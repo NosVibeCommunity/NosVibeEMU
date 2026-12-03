@@ -15,9 +15,9 @@ cargo deny --manifest-path fuzz/Cargo.toml --locked check licenses bans sources 
 | Target | What it checks |
 |---|---|
 | `login_stream` | the login server's decoder on arbitrary bytes cut into arbitrary reads; every packet read as both sign-in packets |
-| `channel_stream` | the channel server's decoder with an arbitrary session key (or the handshake rule) and read size; every packet read as the client lines the server reads |
+| `channel_stream` | the channel server's decoder with an arbitrary session key (or the handshake rule) and read size; every packet read as the client lines the server reads, in the lobby and in the world |
 | `packing` | unpacking arbitrary bytes; packing by either side round-trips |
-| `packet_lines` | decoding arbitrary packet bodies; a packet that decodes re-encodes to a line that decodes to the same packet |
+| `packet_lines` | decoding arbitrary packet bodies (every client packet, and the server packets with a layout of their own); a packet that decodes re-encodes to a line that decodes to the same packet |
 
 Every target must never panic; `packing` and `packet_lines` also assert their round trips.
 

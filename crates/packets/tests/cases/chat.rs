@@ -154,3 +154,16 @@ fn every_message_kind_has_its_number() {
     }
     assert!(proto::decode_line::<ScreenMessage<'_>>("msg 4 x").is_err());
 }
+
+#[test]
+fn texts_that_read_the_same_are_equal() {
+    assert_eq!(ChatText::new("a^b"), ChatText::new("a b"));
+    assert_ne!(ChatText::new("a^b"), ChatText::new("ab"));
+    assert_ne!(ChatText::new("a "), ChatText::new("a"));
+    // So a line relayed with its `^` written as spaces reads back as the same packet.
+    let say = channel_packet::<Say<'_>>("say a^b").unwrap();
+    let mut line = String::new();
+    proto::encode_into(&say, &mut line);
+    assert_eq!(line, "say a b");
+    assert_eq!(channel_packet::<Say<'_>>(&line), Ok(say));
+}

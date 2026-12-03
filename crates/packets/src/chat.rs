@@ -3,6 +3,8 @@
 //! Sources: reference server, say packet and handler, normal chat event, admin shout event, message packet and its
 //! type enum, chat colour enum, and the channel session's command routing.
 
+use core::hash::{Hash, Hasher};
+
 use proto::{DecodeError, DecodeErrorKind, Field, Fields, Reader, Rest, Writer};
 use proto_derive::Packet;
 
@@ -14,7 +16,9 @@ use crate::entity::EntityRef;
 /// client line into a space before reading it. So the text keeps the line's bytes as they are (nothing is copied),
 /// [`ChatText::chars`] reads every `^` as a space, and writing it puts a space for every `^`: a line relayed from one
 /// client to the others reads as the reference server sends it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+///
+/// Two texts are equal when they read the same: `a^b` equals `a b`.
+#[derive(Clone, Copy, Debug)]
 pub struct ChatText<'a>(&'a str);
 
 impl<'a> ChatText<'a> {
@@ -45,6 +49,22 @@ impl<'a> ChatText<'a> {
     #[must_use]
     pub fn is_blank(self) -> bool {
         self.chars().all(char::is_whitespace)
+    }
+}
+
+impl PartialEq for ChatText<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.chars().eq(other.chars())
+    }
+}
+
+impl Eq for ChatText<'_> {}
+
+impl Hash for ChatText<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        for c in self.chars() {
+            c.hash(state);
+        }
     }
 }
 
