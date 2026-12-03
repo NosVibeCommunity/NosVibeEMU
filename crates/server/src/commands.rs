@@ -281,8 +281,10 @@ pub const MAX_HIDDEN_LINE: usize = 1024;
 ///
 /// # Errors
 /// The terminal's error when its settings cannot be read or changed or reading fails;
-/// [`std::io::ErrorKind::Interrupted`] on Ctrl-C; [`std::io::ErrorKind::UnexpectedEof`] when the input ends (Ctrl-D) before a line
-/// end; [`std::io::ErrorKind::InvalidData`] for a line longer than [`MAX_HIDDEN_LINE`] or not UTF-8.
+/// [`std::io::ErrorKind::Interrupted`] on Ctrl-C; [`std::io::ErrorKind::UnexpectedEof`] when Ctrl-D ends the line
+/// before a line end (after some input too: the line is refused, never completed by a second read);
+/// [`std::io::ErrorKind::InvalidData`] for a line longer than [`MAX_HIDDEN_LINE`] (the rest of it is discarded from the
+/// terminal's input) or not UTF-8.
 #[cfg(unix)]
 pub fn read_hidden_line<T: std::os::fd::AsFd>(
     terminal: T,
@@ -290,7 +292,9 @@ pub fn read_hidden_line<T: std::os::fd::AsFd>(
     out: &mut impl std::io::Write,
     prompt: &str,
 ) -> std::io::Result<String> {
-    use rustix::termios::{LocalModes, OptionalActions, SpecialCodeIndex, tcgetattr, tcsetattr};
+    use rustix::termios::{
+        LocalModes, OptionalActions, QueueSelector, SpecialCodeIndex, tcflush, tcgetattr, tcsetattr,
+    };
     use std::io::{Error, ErrorKind};
 
     /// Puts the saved settings back when dropped, also on an error or a panic.
@@ -317,25 +321,31 @@ pub fn read_hidden_line<T: std::os::fd::AsFd>(
 
     out.write_all(prompt.as_bytes())?;
     out.flush()?;
-    // In line mode each read returns at most one line; the line ends with a line end, Ctrl-C, or nothing at the end of
-    // the input.
-    let mut line = Vec::new();
-    let mut chunk = [0; 256];
-    let ended = loop {
-        let n = input.read(&mut chunk)?;
-        if n == 0 {
-            break None;
+    // In line mode one read returns one record, whole when it fits the buffer: up to and with its line end or Ctrl-C,
+    // or up to a Ctrl-D, which ends the record without a character of its own (on an empty record, the end of the
+    // input). The buffer holds the longest line taken plus one byte, so a record without a line end that does not fill
+    // it was ended by Ctrl-D: it is refused, and nothing is read again (a second read would wait with echo off).
+    let mut line = vec![0; MAX_HIDDEN_LINE + 1];
+    let n = loop {
+        match input.read(&mut line) {
+            // A signal arrived during the read (not Ctrl-C: its signal is off), nothing was read.
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            read => break read?,
         }
-        line.extend_from_slice(&chunk[..n]);
-        if line.len() > MAX_HIDDEN_LINE {
-            break Some(Err(Error::new(ErrorKind::InvalidData, "the line is too long")));
-        }
-        if interrupt != 0 && line.contains(&interrupt) {
-            break Some(Err(Error::new(ErrorKind::Interrupted, "interrupted")));
-        }
-        if line.ends_with(b"\n") {
-            break Some(Ok(()));
-        }
+    };
+    line.truncate(n);
+    let ended = if n == 0 {
+        None
+    } else if line.len() > MAX_HIDDEN_LINE {
+        // The rest of the record must not reach whatever reads the terminal next (a shell would run it).
+        let _ = tcflush(&restore.terminal, QueueSelector::IFlush);
+        Some(Err(Error::new(ErrorKind::InvalidData, "the line is too long")))
+    } else if interrupt != 0 && line.contains(&interrupt) {
+        Some(Err(Error::new(ErrorKind::Interrupted, "interrupted")))
+    } else if line.ends_with(b"\n") {
+        Some(Ok(()))
+    } else {
+        None
     };
     drop(restore);
     out.write_all(b"\n")?;

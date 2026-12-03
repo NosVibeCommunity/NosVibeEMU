@@ -134,3 +134,47 @@ fn the_end_of_input_before_a_line_end_is_an_error() {
     assert_eq!(read.unwrap_err().kind(), ErrorKind::UnexpectedEof);
     assert_restored(&slave, &before);
 }
+
+/// Council round 1 of Phase 2: on a terminal in line mode, Ctrl-D after some input ends the record without a line end;
+/// the prompt took those bytes as part of a longer line and read again, blocking with echo still off. A record ended
+/// by Ctrl-D is refused at once, and the terminal comes back.
+#[test]
+fn ctrl_d_after_partial_input_refuses_the_line_without_reading_again() {
+    let (mut master, slave) = pty();
+    let before = tcgetattr(&slave).unwrap();
+    let (prompted, prompt_out) = mpsc::channel();
+    let probe = Probe {
+        terminal: slave.try_clone().unwrap(),
+        echo_at_writes: Vec::new(),
+        written: Vec::new(),
+        prompted,
+    };
+    let terminal = slave.try_clone().unwrap();
+    let (done, outcome) = mpsc::channel();
+    let reader = thread::spawn(move || {
+        let mut probe = probe;
+        let mut input = &terminal;
+        let read = read_hidden_line(&terminal, &mut input, &mut probe, PASSWORD_PROMPT);
+        let _ = done.send(read.map_err(|e| e.kind()));
+    });
+    prompt_out.recv().unwrap();
+    master.write_all(b"s3c\x04").unwrap();
+    let read = match outcome.recv_timeout(std::time::Duration::from_secs(5)) {
+        Ok(read) => read,
+        Err(_) => {
+            // Unblock the reader so the test ends, then fail.
+            master.write_all(b"\x04").unwrap();
+            reader.join().unwrap();
+            panic!("the prompt read again after Ctrl-D");
+        }
+    };
+    reader.join().unwrap();
+    assert_eq!(read, Err(ErrorKind::UnexpectedEof));
+    assert_restored(&slave, &before);
+
+    // A long line split across reads is still read whole.
+    let long = "p".repeat(600);
+    let ((read, _), _master, slave, before) = prompt_and_type(format!("{long}\n").as_bytes());
+    assert_eq!(read.unwrap(), format!("{long}\n"));
+    assert_restored(&slave, &before);
+}

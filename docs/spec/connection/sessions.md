@@ -228,7 +228,7 @@ Two lobby settings of Phase 2 have defaults but no key yet (the `[world]` compos
 At start the server applies the migrations not applied yet. Operator commands: `server account create <name>
 [--role player|moderator|trial-gm|gm|admin]` (password from standard input: piped as one line, or typed on the terminal
 of standard input, whose echo and signal keys are turned off *before* the prompt `password: ` is printed on standard
-error and restored however the read ends; Ctrl-C ends the line and the command; outside Unix a terminal is refused),
+error and restored however the read ends; Ctrl-C ends the line and the command; Ctrl-D ends the command too, after some input as well (the line is refused, never read on: a second read would wait with echo off); a line over 1024 bytes is refused and its rest discarded from the terminal's input, so no shell runs it; outside Unix a terminal is refused),
 `server token issue <name>` (prints a
 launcher code). `help` is a command only as the first word (`server account create help` creates the account `help`);
 options may come anywhere before `--`, and every argument after `--` is a word, so a name starting with `-` is given as
