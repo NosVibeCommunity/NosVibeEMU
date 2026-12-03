@@ -33,3 +33,37 @@ impl Rng {
             .collect()
     }
 }
+
+/// Checks a packet against a line the reference server writes: encoding gives the line, and decoding the line gives
+/// the packet. `$ty` names the packet type (with `'_` for a borrowed one).
+macro_rules! wire {
+    ($packet:expr, $line:expr, $ty:ty) => {{
+        let packet = $packet;
+        let line: &str = $line;
+        let mut out = String::new();
+        proto::encode_into(&packet, &mut out);
+        assert_eq!(out, line, "encoding {packet:?}");
+        let back: $ty = proto::decode_line(line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
+        assert_eq!(back, packet, "decoding {line:?}");
+    }};
+}
+
+/// Encodes `$packet`, decodes it as `$ty`, and compares.
+macro_rules! round_trip {
+    ($packet:expr, $ty:ty) => {{
+        let packet = $packet;
+        let mut line = String::new();
+        proto::encode_into(&packet, &mut line);
+        let back: $ty = proto::decode_line(&line).unwrap_or_else(|e| panic!("{line:?}: {e}"));
+        assert_eq!(back, packet, "{line:?}");
+    }};
+}
+
+/// A client line (after its packet number) read as the server reads it, with `^` as a separator.
+pub fn channel_packet<'a, P: proto::Packet<'a>>(line: &'a str) -> Result<P, (proto::DecodeErrorKind, &'static str)> {
+    let mut r = proto::Reader::channel_line(line);
+    assert_eq!(r.token(), Ok(P::HEADER));
+    P::decode_body(&mut r).map_err(|e| (e.kind(), e.field()))
+}
+
+pub(crate) use {round_trip, wire};
