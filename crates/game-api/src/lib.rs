@@ -1,4 +1,74 @@
-//! What a system sees: the context it runs in, the events it emits and receives, and how it registers its
-//! handlers, commands and reconcilers.
+//! What a system sees: the [`Ctx`] it runs in, the [`Event`]s it receives and the [`Request`]s it makes, and how it
+//! registers its handlers, slots of the entry sequence, commands and content declarations ([`Registrar`]).
 //!
-//! Systems talk to each other only through these events and traits. Deterministic.
+//! Systems talk to each other only through these events and traits; the `shard` crate runs them
+//! (`docs/spec/world/runtime.md`). Deterministic (`AGENTS.md` §1.6).
+//!
+//! A system crate has one entry point, which the `game` crate calls:
+//!
+//! ```
+//! use game_api::{Ctx, PacketError, Registrar, WorldEntrySlot};
+//! use content::reload::ContentPart;
+//! use world::PlayerKey;
+//!
+//! pub fn register(r: &mut Registrar<'_>) {
+//!     r.reads(ContentPart::WorldSettings);
+//!     r.packet("walk", walk);
+//!     r.world_entry(WorldEntrySlot::Gold, send_gold);
+//! }
+//!
+//! fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+//!     // decode with `game_api::decode::<Walk>(line)?`, check, then act through `ctx`
+//!     # let _ = (ctx, player, line);
+//!     Ok(())
+//! }
+//!
+//! fn send_gold(ctx: &mut Ctx<'_>, player: PlayerKey) {
+//!     ctx.send_text(player, "gold 0 0");
+//! }
+//!
+//! let mut builder = game_api::RegistryBuilder::new();
+//! builder.add("example", register);
+//! let registry = builder.build().unwrap();
+//! assert!(registry.packet("walk").is_some());
+//! ```
+
+mod command;
+mod ctx;
+mod event;
+mod registry;
+mod request;
+mod slot;
+mod timer;
+
+pub use command::{Access, Caller, CommandCall, CommandError, CommandHandler, CommandSpec};
+pub use ctx::{Ctx, CtxParts, Queue, QueueMark};
+pub use event::{Event, EventKind};
+pub use registry::{
+    Arrival, ENGINE, ENGINE_READS, EventHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register,
+    Registered, Registrar, Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor, TickHandler,
+};
+pub use request::{DisconnectReason, Request};
+pub use slot::{MapJoinSlot, WorldEntrySlot};
+pub use timer::{SystemTimer, TimerHandler, TimerTarget};
+
+use proto::{DecodeError, DecodeErrorKind, Packet, Reader};
+
+/// Reads a whole channel line (header first) as packet `P`, as the channel reads it: `^` separates fields like a
+/// space (`proto::Reader::channel_line`).
+///
+/// # Errors
+/// [`DecodeError`] when the header is not `P`'s or a field does not read.
+pub fn decode<'a, P: Packet<'a>>(line: &'a str) -> Result<P, DecodeError> {
+    let mut reader = Reader::channel_line(line);
+    if reader.token()? != P::HEADER {
+        return Err(DecodeError::new(DecodeErrorKind::WrongHeader));
+    }
+    P::decode_body(&mut reader)
+}
+
+/// The header of a channel line: its first field.
+#[must_use]
+pub fn header_of(line: &str) -> &str {
+    Reader::channel_line(line).next_token().unwrap_or("")
+}
