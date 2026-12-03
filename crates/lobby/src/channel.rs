@@ -8,10 +8,10 @@
 use crate::inbound::InboundError;
 use crate::lobby::Shared;
 use crate::rules;
-use crate::sessions::{ClaimError, LoginMethod, Session, SessionGuard, SessionState};
+use crate::sessions::{ChannelMove, ClaimError, LoginMethod, Session, SessionGuard, SessionState};
 use crate::world::{WorldEntry, WorldLink};
 use ids::{AccountId, ChannelId, CharacterSlot, ItemVnum};
-use net::{ChannelConnection, Closed, RecvError};
+use net::{ChannelConnection, Closed, RecvError, WhenFull};
 use packets::character_screen::{
     CharacterListEnd, CharacterListEntry, CharacterListEquipment, CharacterListMates, CharacterListStart,
     CharacterSelected, CreateCharacter, CreateMartialArtist, DeleteCharacter, GameStart, SelectCharacter,
@@ -290,18 +290,15 @@ async fn cross_channel<'s>(
     line: &CrossChannelLine<'_>,
 ) -> Result<Entered<'s>, Ended> {
     let slot = line.slot.ok_or(Ended::Refused("cross-channel line without a slot"))?;
-    if !matches!(
-        session.state,
-        SessionState::InWorld { moving_to: Some(_), .. }
-            | SessionState::Leaving { moving_to: Some(_), .. }
-            | SessionState::Moving { .. }
-    ) {
+    // The move found with the key: the handshake waits for and claims this one only, never a later move of the session
+    // (the ticket survives every move).
+    let Some(granted) = session.channel_move() else {
         return Err(refuse(
             connection,
             LoginRefusal::CantConnect,
             "cross-channel line without a channel move",
         ));
-    }
+    };
     if line.account != session.login.as_str() {
         return Err(refuse(
             connection,
@@ -312,9 +309,15 @@ async fn cross_channel<'s>(
     // The old connection may not have ended yet (the client reconnects as soon as it reads `mz`), and the world may
     // still be saving the character: the move waits for both, within the handshake's time (decision D22). The wait and
     // the queries after it read the connection meanwhile, so a client that leaves (it may reconnect again) ends them at
-    // once and claims nothing: the move stays for its next try.
+    // once and claims nothing: the move stays for its next try. A client that fills the receive buffer before `OK`
+    // ends the handshake too: nothing more would be read, so its leaving could not be noticed (and it has no business
+    // sending that much before its answer).
     let checked = connection
-        .wait_for(deadline, move_checks(shared, session.ticket, session.account, deadline))
+        .wait_for(
+            deadline,
+            WhenFull::End,
+            move_checks(shared, granted, session.account, deadline),
+        )
         .await?;
     let account = match checked {
         Ok(account) => account,
@@ -327,7 +330,7 @@ async fn cross_channel<'s>(
     }
     let (claimed, moving) = shared
         .sessions
-        .claim_move(session.ticket, channel, now)
+        .claim_move(granted, channel, now)
         .map_err(|error| match error {
             ClaimError::WrongChannel => Ended::Refused("the session moves to another channel"),
             ClaimError::NoSession | ClaimError::ChannelFull => Ended::Refused("no channel move waits"),
@@ -342,9 +345,14 @@ async fn cross_channel<'s>(
         region: claimed.region,
     };
     // The session is claimed: the lookup must not outlast the client, so the connection is read meanwhile (a client
-    // that leaves ends the wait, and the session with it), within what is left of the handshake's time.
+    // that leaves ends the wait, and the session with it; so does one that fills the receive buffer before `OK`),
+    // within what is left of the handshake's time.
     let character = connection
-        .wait_for(deadline, shared.repos.characters.character_in_slot(account.id, slot))
+        .wait_for(
+            deadline,
+            WhenFull::End,
+            shared.repos.characters.character_in_slot(account.id, slot),
+        )
         .await?
         .map_err(|error| storage("character lookup", &error))?
         .ok_or(Ended::Refused("no character in the cross-channel slot"))?;
@@ -372,11 +380,11 @@ enum MoveRefused {
 /// registry, so the caller reads the connection meanwhile.
 async fn move_checks(
     shared: &Shared,
-    ticket: crate::sessions::Ticket,
+    granted: ChannelMove,
     account: AccountId,
     deadline: Instant,
 ) -> Result<Account, MoveRefused> {
-    if !shared.sessions.move_settled(ticket, deadline).await {
+    if !shared.sessions.move_settled(granted, deadline).await {
         return Err(MoveRefused::Ended(Ended::Recv(RecvError::TimedOut)));
     }
     let account = match shared.repos.accounts.find_by_id(account).await {
@@ -512,8 +520,9 @@ impl Screen<'_> {
         let deadline = Instant::now()
             .checked_add(self.shared.config.timeouts.idle)
             .unwrap_or_else(far_future);
+        // A client may send on the screen while it waits; what fills the buffer is read after the work.
         self.connection
-            .wait_for(deadline, work)
+            .wait_for(deadline, WhenFull::Pause, work)
             .await
             .map_err(|error| match error {
                 RecvError::TimedOut => {

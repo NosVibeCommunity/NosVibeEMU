@@ -345,7 +345,7 @@ pub fn read_hidden_line<T: std::os::fd::AsFd>(
     prompt: &str,
 ) -> std::io::Result<String> {
     use rustix::termios::{
-        LocalModes, OptionalActions, QueueSelector, SpecialCodeIndex, tcflush, tcgetattr, tcsetattr,
+        InputModes, LocalModes, OptionalActions, QueueSelector, SpecialCodeIndex, tcflush, tcgetattr, tcsetattr,
     };
     use std::io::{Error, ErrorKind};
 
@@ -370,6 +370,9 @@ pub fn read_hidden_line<T: std::os::fd::AsFd>(
     // Line mode, whatever mode a program left the terminal in: in character mode a read returns the first keys typed,
     // which would look like a line ended by Ctrl-D.
     hidden.local_modes.insert(LocalModes::ICANON);
+    // Enter ends the line also on a terminal left raw (Enter sends a carriage return there): translated to `\n`.
+    hidden.input_modes.insert(InputModes::ICRNL);
+    hidden.input_modes.remove(InputModes::IGNCR | InputModes::INLCR);
     if !saved.local_modes.contains(LocalModes::ICANON) {
         // Some systems keep the character mode's minimum count in the end-of-file slot: give Ctrl-D back its meaning.
         hidden.special_codes[SpecialCodeIndex::VEOF] = CTRL_D;

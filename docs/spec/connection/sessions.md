@@ -33,7 +33,7 @@ completes the exit after the character's final save.
 | A session not in the world (handshake, character screen) ends with its connection | reference server: channel close disconnects the session |
 | A session in the world is `Leaving` from the end of its connection until the world completes its exit (`ExitCompletion::complete`: the final save is durable, had nothing to store, or a newer save superseded it) | reference server: the disconnect saves the character before it tells its session service (save on disconnect); D22 |
 | A final save that failed for good is completed as unsaved (`ExitCompletion::complete_unsaved`); a completion the world drops (a panic in `leave` before the save, a bug) counts as unsaved, with an error in the log. Either way the session ends, and a channel move granted is cancelled, logged as an error: the target channel would load what the save did not store | D22 (the move waits for the final save); ours |
-| The wait for the world is bounded: **30 s** after the connection ended (`timeouts.leave_seconds`), the session counts as gone, and is forgotten then with an error in the log by the lobby's watch over leaving sessions (`Sessions::expire_leaving`: one task per lobby, waiting for the next bound only), also when no completion and no login comes; a later completion changes nothing, whether a login came in between or not (it carries the issuance, `Ticket`, and finds the wait lapsed: the session is forgotten, never revived as `Moving`) | ours (D22: "or a bounded wait passes, logged as an error") |
+| The wait for the world is bounded: **30 s** after the connection ended (`timeouts.leave_seconds`), the session counts as gone, and is forgotten then with an error in the log by the lobby's watch over leaving sessions (`Sessions::expire_leaving`: one task per lobby, waiting for the next bound only; the bounds are queued in deadline order, whatever order two connections that end at once take the lock in), also when no completion and no login comes; a later completion changes nothing, whether a login came in between or not (it carries the issuance, `Ticket`, and finds the wait lapsed: the session is forgotten, never revived as `Moving`) | ours (D22: "or a bounded wait passes, logged as an error") |
 | A login of a `Leaving` account waits until the exit completes or the wait lapses, within the login's own deadline (no answer when that passes first), then goes on as usual | D22 |
 | A login of an account in the world, `Leaving` or `Moving` is refused with `failc 4` | reference server: session creation fails in every state but the server list and disconnected (cross-channel authentication included) |
 
@@ -114,17 +114,17 @@ line).
 
 | # | Step | On failure | Source |
 |---|---|---|---|
-| 1 | The key line finds a session that waits for a handshake (§3) or moves (`Moving`, or `InWorld` or `Leaving` with a move granted: the client reconnects as soon as it reads `mz`, which can be before its old connection's task has ended the session there); the codepage becomes its region's | close | reference server: channel session; ours: by key, as §3 |
+| 1 | The key line finds a session that waits for a handshake (§3) or moves (`Moving`, or `InWorld` or `Leaving` with a move granted: the client reconnects as soon as it reads `mz`, which can be before its old connection's task has ended the session there); the codepage becomes its region's. The handshake keeps the move it found (`lobby::ChannelMove`: the issuance and the entry into the world that was granted the move) and waits for and claims that move only (steps 5 and 10): the key survives every move, so a handshake stalled during one move must not take a later move of the same session | close | reference server: channel session; ours: by key, as §3; bound to the move as handles are bound to their entry |
 | 2 | The slot is a number | close | reference server: the line does not decode, nothing happens |
 | 3 | The session moves (a session fresh from the login cannot use `DAC`) | `failc 6`, close | reference server: cross-server authentication (state must be cross-channel authentication, else "can't connect") |
 | 4 | The account name equals the session's login name | `failc 6`, close | reference server: cross-server authentication finds the session by account name; ours: by key and name together |
-| 5 | A session still `InWorld` with the move (its old connection has not ended yet) or `Leaving` with it (the world's final save) is waited for, within the handshake's 30 s (`Sessions::move_settled`, woken when the old connection ends and when the world completes). This wait and the lookups of steps 6–9 read the connection meanwhile (`ChannelConnection::wait_for`): a client that leaves ends the handshake there and claims nothing, so the move waits for its next connection | close | D22; ours: the old connection's end and the client's reconnect race, and a client that gives up during a slow save reconnects |
+| 5 | A session still `InWorld` with the move (its old connection has not ended yet) or `Leaving` with it (the world's final save) is waited for, within the handshake's 30 s (`Sessions::move_settled`, woken when the old connection ends and when the world completes). This wait and the lookups of steps 6–9 read the connection meanwhile (`ChannelConnection::wait_for`): a client that leaves ends the handshake there and claims nothing, so the move waits for its next connection. A client that fills the receive buffer (the 8 KiB frame limit) before `OK` ends the handshake there too (`net::WhenFull::End`): nothing more would be read, so its leaving could no longer be noticed, and a client has no business sending that much before its answer | close | D22; ours: the old connection's end and the client's reconnect race, and a client that gives up during a slow save reconnects |
 | 6 | The account is found | `failc 2`, close | reference server: cross-server authentication (account load fails: unhandled error) |
 | 7 | No maintenance, or the account is trial game master or above | `failc 3`, close | reference server: cross-server authentication |
 | 8 | The account is active | close | ours, as §3 step 6 |
 | 9 | No ban in force (a failed lookup answers `failc 2`) | `failc 7`, close | reference server: cross-server authentication |
-| 10 | The move is to this channel and its ticket has not expired; the session moves to `ChoosingCharacter` here, once. The channel's capacity is not checked | close | reference server: cross-channel connect (allowed channel), no account limit on that path |
-| 11 | The slot holds the character that moved; the lookup reads the connection meanwhile (`ChannelConnection::wait_for`, within the handshake's 30 s), so a client that leaves ends it and the session at once | close | reference server: character pre-load (the character in the slot); ours: only the one that moved |
+| 10 | The move found at step 1 still waits (not taken, not a later move), is to this channel and its ticket has not expired; the session moves to `ChoosingCharacter` here, once. The channel's capacity is not checked | close | reference server: cross-channel connect (allowed channel), no account limit on that path |
+| 11 | The slot holds the character that moved; the lookup reads the connection meanwhile (`ChannelConnection::wait_for`, within the handshake's 30 s), so a client that leaves, or fills the receive buffer as at step 5, ends it and the session at once | close | reference server: character pre-load (the character in the slot); ours: only the one that moved |
 | 12 | `OK` (the character is selected), and nothing else: no character list follows (its `clist_end` would send the client back to the character screen); the client answers with `game_start` and enters the world as after `select` | | reference server: character pre-load answers `OK` only and waits for `game_start` |
 
 The ticket lasts **240 s** from the world's completion (`session_key_lifetime`, as a new session key), then the session
@@ -139,7 +139,7 @@ step 10 on ends the session with the connection, as after any claim (§3); befor
 | The sequence is **not enforced**: a gap is logged at debug level | ours, settling protocol open question 6: the reference server's check never fires (it only parses the number), the cipher has no nonce, so a replayed packet is not stopped by a counter an attacker can read off the wire, and TCP already orders the stream |
 | `"<n> 0"` is a keep-alive and is skipped everywhere | game: the client sends it every 10 s; reference server: channel session |
 | After the handshake, **60 s** without any packet closes the connection (`timeouts.idle_seconds`) | ours: six missed keep-alives; the reference server has no idle timeout |
-| On the character screen every wait for storage or a password check (the first list, a creation, a deletion, a selection) lasts at most the idle timeout from its start, keep-alives or not, and the connection is still read meanwhile: a client that leaves, the shutdown, or the deadline ends the connection at once and with it the session, so its channel place is free and the account signs in again at once (no `failc 4`). What the client sends meanwhile is kept and handled after (`net::ChannelConnection::wait_for`) | ours: the session is claimed before the first list, so a query that never answers must not hold it ([`selection.md`](../characters/selection.md) §1) |
+| On the character screen every wait for storage or a password check (the first list, a creation, a deletion, a selection) lasts at most the idle timeout from its start, keep-alives or not, and the connection is still read meanwhile: a client that leaves, the shutdown, or the deadline ends the connection at once and with it the session, so its channel place is free and the account signs in again at once (no `failc 4`). What the client sends meanwhile is kept and handled after (`net::ChannelConnection::wait_for`); once it fills the 8 KiB frame limit, reading pauses until the wait ends (`net::WhenFull::Pause`), still within the idle timeout | ours: the session is claimed before the first list, so a query that never answers must not hold it ([`selection.md`](../characters/selection.md) §1) |
 
 ## 5. Output and input limits
 
@@ -171,9 +171,11 @@ and reads the batch without the lock. Rules (ours, tests: `lobby` `cases::inboun
   grows by doubling within what the other leaves, and a buffer reused from a burst of another shape (many empty lines,
   then long ones) gives back its spare capacity first. A session in the world holds at most two batches: twice the
   limit.
-- A warm session allocates nothing per line: both buffers keep their capacity; once a burst is over (a batch costing at
-  most half of 1 KiB, text and line ends counted as for the limit), the buffer handed back shrinks to 1 KiB in all
-  (`lobby::INBOUND_KEEP`: 768 bytes of text, 64 line ends).
+- A warm session allocates nothing per line: both buffers keep their capacity; once a burst is over, the buffer
+  handed back shrinks to 1 KiB in all (`lobby::INBOUND_KEEP`: 768 bytes of text, 64 line ends). Text and line ends
+  decide apart, each by what the batch just drained used of it: the text shrinks when that batch held at most 384
+  bytes of text, the line ends when it held at most 32 lines. So repeated bursts of many short lines (100 lines of
+  one byte) keep their line ends, and repeated bursts allocate nothing after the first.
 - The world may close the queue (it dropped the session): the connection ends at its next packet, a keep-alive
   included (else a client sending only keep-alives would stay in a world that dropped it, and every login of the
   account would get `failc 4`), and the lines queued are dropped. The world ends a connection after sending what it has with `Outbox::close` (the channel move does).
@@ -242,7 +244,7 @@ At start the server loads the content (refusing to start with the problems found
 (`game::registry`), applies the migrations not applied yet, starts the world, then the lobby. Operator commands: `server account create <name>
 [--role player|moderator|trial-gm|gm|admin]` (password from standard input: piped as one line, or typed on the terminal
 of standard input, whose echo and signal keys are turned off and line mode turned on (also on a terminal a program left
-in character mode) *before* the prompt `password: ` is printed on standard error, all restored however the read ends; Ctrl-C ends the line and the command; Ctrl-D ends the command too, after some input as well (the line is refused, never read on: a second read would wait with echo off); a line over 1024 bytes is refused and its rest discarded from the terminal's input, so no shell runs it; outside Unix a terminal is refused),
+in character mode), a carriage return read as a line end (a terminal left raw sends one for Enter), *before* the prompt `password: ` is printed on standard error, all restored however the read ends; Ctrl-C ends the line and the command; Ctrl-D ends the command too, after some input as well (the line is refused, never read on: a second read would wait with echo off); a line over 1024 bytes is refused and its rest discarded from the terminal's input, so no shell runs it; outside Unix a terminal is refused),
 `server token issue <name>` (prints a
 launcher code). `help` is a command only as the first word (`server account create help` creates the account `help`);
 options may come anywhere before `--`, and every argument after `--` is a word, so a name starting with `-` is given as
@@ -286,8 +288,8 @@ HEADLESS_SECRET=<password> cargo run -p testkit --bin headless -- --login 127.0.
 The headless client takes `--password` or `--code` (a launcher code from `server token issue`) without a value: the
 secret is read from the `HEADLESS_SECRET` environment variable, or, when it is unset, from the first line of standard
 input when that is piped (a terminal would show it as typed, so it is refused), never from the command line, where
-every user of the machine can read it in the process list. An argument it does not understand is reported by its
-position only, never printed (it may be a secret given by mistake).
+every user of the machine can read it in the process list. An argument it does not understand, or one that is not
+valid UTF-8, is reported by its position only, never printed (it may be a secret given by mistake).
 
 What only the real client can check: that it accepts the `NsTeST` and `clist` lines as sent (field meanings marked
 unknown in [`packets.md`](packets.md)), the code page of non-ASCII names and texts, the version text of the pinned

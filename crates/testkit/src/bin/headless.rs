@@ -10,13 +10,14 @@
 //! the machine can read a process's arguments). It comes from the [`SECRET_VARIABLE`] environment variable, or, when
 //! that is unset, from the first line of standard input when that is piped: typed on a terminal it would be shown, so
 //! a terminal is refused. An argument it does not understand is reported by its position, never printed (it may be a
-//! secret given by mistake, as in `--password hunter2`).
+//! secret given by mistake, as in `--password hunter2`); so is one that is not valid UTF-8.
 //!
 //! It signs in, enters a channel, creates a character when the account has none, selects the first one, sends
 //! `game_start` and checks the connection stays open. Each step is printed; the exit code is 0 when all passed.
 //! `docs/spec/connection/sessions.md`, "Live check", lists what only the real client can check.
 
 use packets::handshake::LAUNCHER_PASSWORD;
+use std::ffi::OsString;
 use std::io::{BufRead, IsTerminal};
 use std::net::SocketAddr;
 use std::process::ExitCode;
@@ -47,16 +48,27 @@ const USAGE: &str = "usage: headless --login <addr:port> --account <name> (--pas
                      [--channel <n>] [--version <client version>] [--create <new character name>]\n\
                      the password or launcher code is read from HEADLESS_SECRET, or else from the first line of piped stdin";
 
+/// An argument as text, or its position (from 1) when it is not valid UTF-8: never printed, as it may be a secret.
+fn text(index: usize, argument: OsString) -> Result<String, String> {
+    argument.into_string().map_err(|_| {
+        format!(
+            "argument {} is not valid UTF-8 (not shown: it may be a secret)",
+            index + 1
+        )
+    })
+}
+
 fn parse() -> Result<Args, String> {
-    let mut args = std::env::args().skip(1).enumerate();
+    // `args_os`: `args` panics on an argument that is not UTF-8, printing it before anything here can hide it.
+    let mut args = std::env::args_os().skip(1).enumerate();
     let (mut login, mut account, mut secret, mut version) = (None, None, None, None);
     let mut channel = 1;
     let mut create = "Headless".to_owned();
     while let Some((index, flag)) = args.next() {
-        let mut value = || {
-            args.next()
-                .map(|(_, value)| value)
-                .ok_or_else(|| format!("{flag} needs a value"))
+        let flag = text(index, flag)?;
+        let mut value = || match args.next() {
+            Some((index, value)) => text(index, value),
+            None => Err(format!("{flag} needs a value")),
         };
         match flag.as_str() {
             "--login" => login = Some(value()?.parse().map_err(|e| format!("--login: {e}"))?),

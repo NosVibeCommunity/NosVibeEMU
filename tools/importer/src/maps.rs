@@ -40,8 +40,9 @@ pub struct Report {
 pub enum ImportError<E> {
     /// The file is not an archive at all.
     Archive(ArchiveError),
-    /// The entries unpack to more than `most` bytes in all: no client's map archive is that large (many rows can
-    /// share one small, highly compressible record). What came before was written.
+    /// Unpacking the entries reads and writes more than `most` bytes in all: no client's map archive costs that much
+    /// (many rows can share one record, small and highly compressible, or large and unpacking to little). What came
+    /// before was written.
     TooLarge {
         /// The bound.
         most: usize,
@@ -54,7 +55,10 @@ impl<E: fmt::Display> fmt::Display for ImportError<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Archive(error) => error.fmt(f),
-            Self::TooLarge { most } => write!(f, "its entries unpack to more than {most} bytes in all"),
+            Self::TooLarge { most } => write!(
+                f,
+                "unpacking its entries reads and writes more than {most} bytes in all"
+            ),
             Self::Write(error) => error.fmt(f),
         }
     }
@@ -62,10 +66,10 @@ impl<E: fmt::Display> fmt::Display for ImportError<E> {
 
 impl<E: fmt::Debug + fmt::Display> std::error::Error for ImportError<E> {}
 
-/// The most bytes the entries of an archive may unpack to in all, each entry counted every time it is unpacked (its
-/// header's size, charged before unpacking, whether that succeeds or not): several times the client's whole map
-/// archive.
-pub const MAX_TOTAL_UNPACKED: usize = 1 << 30;
+/// The most bytes unpacking the entries of an archive may read and write in all, each entry charged every time it is
+/// unpacked ([`Record::cost`](crate::archive::Record::cost): its stored bytes and its header's size, before unpacking,
+/// whether that succeeds or not): several times the client's whole map archive.
+pub const MAX_TOTAL_UNPACKING: usize = 1 << 30;
 
 /// Reads every grid of an `NStcData.NOS` archive and hands each to `write` as it is unpacked, in table order, so at
 /// most one entry's bytes are held at a time. An entry that is not a valid grid is skipped, not fatal: the user's
@@ -73,12 +77,13 @@ pub const MAX_TOTAL_UNPACKED: usize = 1 << 30;
 ///
 /// # Errors
 ///
-/// [`ImportError`] when the file is not an archive, unpacks to more than [`MAX_TOTAL_UNPACKED`], or `write` fails.
+/// [`ImportError`] when the file is not an archive, unpacking it costs more than [`MAX_TOTAL_UNPACKING`], or `write`
+/// fails.
 pub fn import<E>(archive: &[u8], write: impl FnMut(u16, &[u8]) -> Result<(), E>) -> Result<Report, ImportError<E>> {
-    import_within(archive, MAX_TOTAL_UNPACKED, write)
+    import_within(archive, MAX_TOTAL_UNPACKING, write)
 }
 
-/// [`import`] with another bound than [`MAX_TOTAL_UNPACKED`] on the bytes unpacked in all.
+/// [`import`] with another bound than [`MAX_TOTAL_UNPACKING`] on the bytes unpacking reads and writes in all.
 ///
 /// # Errors
 ///
@@ -90,7 +95,7 @@ pub fn import_within<E>(
 ) -> Result<Report, ImportError<E>> {
     let archive = Archive::parse(archive).map_err(ImportError::Archive)?;
     let mut report = Report::default();
-    let mut unpacked: usize = 0;
+    let mut spent: usize = 0;
     for entry in archive.entries() {
         let id = entry.id();
         // Filtered before anything is read: an entry that is no map is never unpacked.
@@ -105,11 +110,12 @@ pub fn import_within<E>(
                 continue;
             }
         };
-        // Charged before it is unpacked, whether unpacking then succeeds or not: many rows sharing one record that
-        // unpacks past its header's size cost their share too. One record is at most `MAX_PAYLOAD`, so the work past
-        // the bound is too.
-        unpacked = unpacked.saturating_add(record.size());
-        if unpacked > most {
+        // Charged before it is unpacked, whether unpacking then succeeds or not, for the bytes it reads as well as
+        // those it writes: many rows sharing one record that unpacks past its header's size, or one large stream that
+        // unpacks to little, cost their share every time. One record costs at most twice `MAX_PAYLOAD`, so the work
+        // past the bound is bounded too.
+        spent = spent.saturating_add(record.cost());
+        if spent > most {
             return Err(ImportError::TooLarge { most });
         }
         let bytes = match record.unpack() {

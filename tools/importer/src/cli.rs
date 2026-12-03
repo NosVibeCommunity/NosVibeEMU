@@ -5,7 +5,7 @@ use crate::portals::{self, SourceFile};
 use content::{Grid, PORTALS_FOLDER};
 use std::ffi::OsString;
 use std::fs;
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -26,6 +26,36 @@ commands:
       Loads and validates a content directory and lists every problem.
   help
       Prints this text.";
+
+/// The largest client archive `importer maps` reads (the client's own is a few MiB): a larger file is refused before
+/// it is read into memory.
+pub const MAX_ARCHIVE: u64 = 256 << 20;
+
+/// The largest text file (portal file, drawing) the importer reads.
+pub const MAX_TEXT: u64 = 16 << 20;
+
+/// Reads a whole file of at most `limit` bytes; a larger one is refused (`InvalidData`) after reading `limit + 1` bytes,
+/// so its size never decides what is allocated.
+///
+/// # Errors
+/// The file's I/O error, or `InvalidData` when it holds more than `limit` bytes.
+pub fn read_at_most(path: &Path, limit: u64) -> io::Result<Vec<u8>> {
+    let file = fs::File::open(path)?;
+    let mut bytes = Vec::new();
+    file.take(limit.saturating_add(1)).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("larger than {limit} bytes"),
+        ));
+    }
+    Ok(bytes)
+}
+
+fn read_text(path: &Path) -> io::Result<String> {
+    String::from_utf8(read_at_most(path, MAX_TEXT)?)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "stream did not contain valid UTF-8"))
+}
 
 /// The file `importer portals` writes, in the portal folder.
 pub const IMPORTED_PORTALS: &str = "imported.toml";
@@ -59,7 +89,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
 }
 
 fn import_maps(archive: &Path, content: &Path) -> Result<(), String> {
-    let bytes = fs::read(archive).map_err(|error| format!("{}: {error}", archive.display()))?;
+    let bytes = read_at_most(archive, MAX_ARCHIVE).map_err(|error| format!("{}: {error}", archive.display()))?;
     let folder = grid_path(content, 0);
     if let Some(folder) = folder.parent() {
         fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
@@ -126,7 +156,7 @@ fn yaml_files(top: &Path, relative: &Path, out: &mut Vec<SourceFile>) -> io::Res
             .extension()
             .is_some_and(|extension| extension == "yaml" || extension == "yml")
         {
-            let text = fs::read_to_string(top.join(&path))?;
+            let text = read_text(&top.join(&path))?;
             let shown = path
                 .components()
                 .map(|part| part.as_os_str().to_string_lossy())
@@ -141,7 +171,7 @@ fn yaml_files(top: &Path, relative: &Path, out: &mut Vec<SourceFile>) -> io::Res
 }
 
 fn grid_from_text(drawing: &Path, grid: &Path) -> Result<(), String> {
-    let text = fs::read_to_string(drawing).map_err(|error| format!("{}: {error}", drawing.display()))?;
+    let text = read_text(drawing).map_err(|error| format!("{}: {error}", drawing.display()))?;
     let parsed = Grid::from_text(&text).map_err(|error| format!("{}: {error}", drawing.display()))?;
     fs::write(grid, parsed.to_bytes()).map_err(|error| format!("{}: {error}", grid.display()))?;
     println!(

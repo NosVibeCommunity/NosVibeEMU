@@ -18,7 +18,7 @@ mod race;
 mod rate;
 mod shutdown;
 
-pub use connection::{ChannelConnection, ClientPacket, ConnectionSettings, LoginConnection, RecvError};
+pub use connection::{ChannelConnection, ClientPacket, ConnectionSettings, LoginConnection, RecvError, WhenFull};
 pub use listener::{
     Admission, AdmissionTicket, ChannelHandler, HandlerFuture, Listener, ListenerContext, LoginHandler, Refusal,
 };

@@ -25,8 +25,8 @@ pub use launcher::{DEFAULT_CODE_LIFETIME, IssueCodeError, issue_launcher_code};
 pub use lobby::{Lobby, RunningLobby, Stopped};
 pub use login::{CLIENT_RECEIVE_BUFFER, ServerListTooLong, check_server_list, largest_server_list};
 pub use sessions::{
-    ChannelMoveError, ClaimError, IssueError, LoginMethod, Session, SessionBounds, SessionGuard, SessionState,
-    Sessions, SignedIn, Ticket,
+    ChannelMove, ChannelMoveError, ClaimError, IssueError, LoginMethod, Session, SessionBounds, SessionGuard,
+    SessionState, Sessions, SignedIn, Ticket,
 };
 pub use texts::Texts;
 pub use world::{ExitCompletion, LinkId, SessionHandle, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};

@@ -26,6 +26,7 @@ both_backends!(
     a_world_that_closes_the_queue_ends_a_connection_sending_only_keep_alives,
     a_leaving_session_lapses_at_its_bound_without_a_login,
     an_abandoned_reconnect_does_not_take_the_move,
+    an_abandoned_reconnect_that_filled_its_buffer_does_not_take_the_move,
 );
 
 const ONE: ChannelId = ChannelId::new(1);
@@ -392,6 +393,48 @@ async fn an_abandoned_reconnect_does_not_take_the_move(repos: Repositories) {
     assert_eq!(server.world.complete_exits(), 1);
     assert_eq!(second.recv().await.unwrap(), "OK");
     let sessions = std::sync::Arc::clone(server.lobby.sessions());
+    assert!(matches!(
+        sessions.get(id).map(|s| s.state),
+        Some(SessionState::ChoosingCharacter { channel: TWO })
+    ));
+    assert!(!second.closed_within(Duration::from_millis(100)).await);
+}
+
+/// Council round 3 of Phase 2: the wait of the target channel stopped reading the connection once its receive buffer was
+/// full, so a reconnect that filled it during the save and then left was not noticed, and still took the move once the
+/// save was done. Before `OK` the client has no business sending that much: a full buffer ends the handshake there.
+async fn an_abandoned_reconnect_that_filled_its_buffer_does_not_take_the_move(repos: Repositories) {
+    let server = server(repos).await;
+    let id = server.account("alice", "secret").await;
+    server.world.set_holding_exits(true);
+    let (mut client, granted, entry, _) = in_world(&server, "alice").await;
+    move_to_two(&server, &mut client, &entry).await;
+    // The save is held: the first reconnect waits for it, sends more than the frame limit, then leaves.
+    let mut first = cross_channel(&server, &granted, 2, "DAC alice 0").await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let line = "walk 10 12 1 11";
+    for _ in 0..2 * proto::channel::DEFAULT_LIMIT / line.len() {
+        // The server may close first; the client leaves all the same.
+        if first.send(line).await.is_err() {
+            break;
+        }
+    }
+    first.close().await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(server.world.complete_exits(), 1);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    // The abandoned connection took nothing: the move still waits, and the next reconnect takes it.
+    let sessions = std::sync::Arc::clone(server.lobby.sessions());
+    assert!(
+        matches!(
+            sessions.get(id).map(|s| s.state),
+            Some(SessionState::Moving { to: TWO, .. })
+        ),
+        "{:?}",
+        sessions.get(id)
+    );
+    let mut second = cross_channel(&server, &granted, 2, "DAC alice 0").await;
+    assert_eq!(second.recv().await.unwrap(), "OK");
     assert!(matches!(
         sessions.get(id).map(|s| s.state),
         Some(SessionState::ChoosingCharacter { channel: TWO })

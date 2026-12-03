@@ -4,8 +4,9 @@
 //! The mirror of `net::Outbox`. The connection's task appends each line to one buffer ([`InboundSender::push`]); the
 //! world swaps it for its own, already processed buffer ([`InboundReceiver::drain`]) and reads the batch without the
 //! lock. Both buffers keep their capacity while the session is busy, so a warm session allocates nothing per packet;
-//! once a burst is over (a batch costing at most half of [`INBOUND_KEEP`]), a buffer grown by it shrinks back to
-//! [`INBOUND_KEEP`].
+//! once a burst is over, a buffer grown by it shrinks back to [`INBOUND_KEEP`] in all. Text and line ends decide
+//! apart: each shrinks when the batch just taken used at most half of what that part keeps, so a burst of many short
+//! lines keeps its line ends however little text it has, and a burst of a few long lines keeps its text.
 //!
 //! - **Wake once per burst.** The world is woken ([`Waker::wake_by_ref`]) only when the queue goes from empty to
 //!   non-empty; lines that arrive before it drains join the same batch.
@@ -106,11 +107,18 @@ impl InboundBatch {
         self.ends.clear();
     }
 
-    /// Gives back what a burst grew, keeping at most [`INBOUND_KEEP`] bytes in all: three quarters for text, one for
-    /// line ends (lines of 12 bytes on average fill both at once).
-    fn shrink(&mut self) {
-        self.text.shrink_to(KEEP_TEXT);
-        self.ends.shrink_to(KEEP_ENDS);
+    /// Gives back what a burst grew, once it is over, keeping at most [`INBOUND_KEEP`] bytes in all: three quarters for
+    /// text, one for line ends (lines of 12 bytes on average fill both at once). Each part decides by what `taken`, the
+    /// batch just drained, used of it: the text shrinks when `taken` held at most half of [`KEEP_TEXT`] bytes of text,
+    /// the line ends when it held at most half of [`KEEP_ENDS`] lines. A part still busy keeps its capacity, so the
+    /// next burst of the same shape does not grow it again.
+    fn shrink_after(&mut self, taken: &Self) {
+        if taken.text.len() <= KEEP_TEXT / 2 {
+            self.text.shrink_to(KEEP_TEXT);
+        }
+        if taken.ends.len() <= KEEP_ENDS / 2 {
+            self.ends.shrink_to(KEEP_ENDS);
+        }
     }
 
     /// Makes room for one more line of `extra` bytes, whose cost fits `limit` with the lines already held, without
@@ -274,15 +282,13 @@ impl Drop for InboundSender {
 impl InboundReceiver {
     /// Swaps the lines queued so far into `batch`, whose old lines are dropped (its buffers are reused; they should
     /// come from this queue, or be new, so they stay within its limit). The next line pushed wakes the world again.
-    /// Once a burst is over (the batch taken costs at most half of [`INBOUND_KEEP`]), the buffer given back to the
-    /// queue shrinks to [`INBOUND_KEEP`]. A sealed queue still gives its last lines.
+    /// Once a burst is over, the buffer given back to the queue shrinks to [`INBOUND_KEEP`] in all, its text and its
+    /// line ends each by what the batch taken used of it. A sealed queue still gives its last lines.
     pub fn drain(&self, batch: &mut InboundBatch) {
         batch.clear();
         let mut state = self.shared.state();
         std::mem::swap(&mut state.pending, batch);
-        if batch.cost() <= INBOUND_KEEP / 2 {
-            state.pending.shrink();
-        }
+        state.pending.shrink_after(batch);
     }
 
     /// Closes the queue: lines queued are dropped and every later push is refused ([`InboundError::Closed`]), which

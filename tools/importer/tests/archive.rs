@@ -242,6 +242,18 @@ fn a_negative_record_offset_is_cut() {
     }
 }
 
+/// What unpacking the first entry's record costs against an import's total.
+fn record_cost(bytes: &[u8]) -> usize {
+    Archive::parse(bytes)
+        .unwrap()
+        .entries()
+        .next()
+        .unwrap()
+        .record()
+        .unwrap()
+        .cost()
+}
+
 /// An archive of `rows` table rows that all point at one record holding `payload`, packed.
 fn shared_record(rows: u16, payload: &[u8]) -> Vec<u8> {
     let ids: Vec<i32> = (0..rows).map(i32::from).collect();
@@ -251,6 +263,13 @@ fn shared_record(rows: u16, payload: &[u8]) -> Vec<u8> {
 /// An archive whose rows `ids` all point at one record holding `payload`, packed, whose header says it unpacks to
 /// `declared` bytes.
 fn shared_record_of(ids: &[i32], payload: &[u8], declared: usize) -> Vec<u8> {
+    let stored = miniz_oxide::deflate::compress_to_vec_zlib(payload, 9);
+    shared_stream_of(ids, &stored, declared)
+}
+
+/// An archive whose rows `ids` all point at one packed record whose stored bytes are `stored` (a zlib stream) and
+/// whose header says it unpacks to `declared` bytes.
+fn shared_stream_of(ids: &[i32], stored: &[u8], declared: usize) -> Vec<u8> {
     let mut bytes = b"NT Data 10\0\0\0\0\0\0".to_vec();
     bytes.extend_from_slice(&i32::try_from(ids.len()).unwrap().to_le_bytes());
     bytes.push(0);
@@ -259,27 +278,28 @@ fn shared_record_of(ids: &[i32], payload: &[u8], declared: usize) -> Vec<u8> {
         bytes.extend_from_slice(&id.to_le_bytes());
         bytes.extend_from_slice(&record.to_le_bytes());
     }
-    let stored = miniz_oxide::deflate::compress_to_vec_zlib(payload, 9);
     bytes.extend_from_slice(&0i32.to_le_bytes());
     bytes.extend_from_slice(&i32::try_from(declared).unwrap().to_le_bytes());
     bytes.extend_from_slice(&i32::try_from(stored.len()).unwrap().to_le_bytes());
     bytes.push(1);
-    bytes.extend_from_slice(&stored);
+    bytes.extend_from_slice(stored);
     bytes
 }
 
 /// Council round 1 of Phase 2: every grid was unpacked and kept before anything was written, so many rows sharing
 /// one highly compressible record made a few-KiB archive allocate without bound. Each grid is handed to the writer as
-/// it is unpacked, and the archive's unpacked bytes are bounded in all.
+/// it is unpacked, and what unpacking the archive costs is bounded in all.
 #[test]
 fn grids_are_written_as_they_are_unpacked_within_a_total() {
     let room = grid(&format!("{}\n", ".".repeat(1000)).repeat(4));
     let bytes = shared_record(100, &room);
     assert!(bytes.len() < 2_000, "{}", bytes.len());
+    let cost = record_cost(&bytes);
+    assert!(cost > room.len(), "{cost}");
 
     // Within the total: each written once, in table order, as it is unpacked.
     let mut written = Vec::new();
-    let report = maps::import_within(&bytes, 100 * room.len(), |map, grid| {
+    let report = maps::import_within(&bytes, 100 * cost, |map, grid| {
         assert_eq!(grid, room.as_slice());
         written.push(map);
         Ok::<_, Infallible>(())
@@ -291,15 +311,13 @@ fn grids_are_written_as_they_are_unpacked_within_a_total() {
 
     // Past the total: the import stops there, after writing what came before.
     let mut written = 0;
-    let stopped = maps::import_within(&bytes, 10 * room.len() + 1, |_, _| {
+    let stopped = maps::import_within(&bytes, 10 * cost + 1, |_, _| {
         written += 1;
         Ok::<_, Infallible>(())
     });
     assert_eq!(
         stopped.unwrap_err(),
-        maps::ImportError::TooLarge {
-            most: 10 * room.len() + 1
-        }
+        maps::ImportError::TooLarge { most: 10 * cost + 1 }
     );
     assert_eq!(written, 10);
 }
@@ -343,7 +361,7 @@ fn rows_that_are_no_map_or_unpack_too_far_stop_at_the_total() {
 
     // The same rows within a total that covers them: each is skipped with its size mismatch.
     let bytes = shared_record_of(&[1, 2], &zeros, MIB);
-    let report = maps::import_within(&bytes, 2 * MIB, |_, _| Ok::<_, Infallible>(())).unwrap();
+    let report = maps::import_within(&bytes, 2 * record_cost(&bytes), |_, _| Ok::<_, Infallible>(())).unwrap();
     assert_eq!(
         report.skipped,
         [1, 2].map(|id| (
@@ -354,4 +372,55 @@ fn rows_that_are_no_map_or_unpack_too_far_stop_at_the_total() {
             })
         ))
     );
+}
+
+/// A zlib stream of `empty` empty stored blocks, then one final stored block holding `payload` (at most 64 KiB): it
+/// takes about five bytes per empty block to unpack to `payload` alone.
+fn padded_stream(empty: usize, payload: &[u8]) -> Vec<u8> {
+    let mut stream = vec![0x78, 0x01];
+    for _ in 0..empty {
+        // Not final, stored, padded to the byte; a length of 0 and its complement.
+        stream.extend_from_slice(&[0x00, 0x00, 0x00, 0xFF, 0xFF]);
+    }
+    let len = u16::try_from(payload.len()).unwrap();
+    stream.push(0x01);
+    stream.extend_from_slice(&len.to_le_bytes());
+    stream.extend_from_slice(&(!len).to_le_bytes());
+    stream.extend_from_slice(payload);
+    let (mut a, mut b) = (1u32, 0u32);
+    for &byte in payload {
+        a = (a + u32::from(byte)) % 65_521;
+        b = (b + a) % 65_521;
+    }
+    stream.extend_from_slice(&((b << 16) | a).to_be_bytes());
+    stream
+}
+
+/// Council round 3 of Phase 2: the total charged what a record unpacks to, not the stored bytes unpacking reads, so
+/// many rows sharing one large stored record that unpacks to almost nothing read it again for every row while being
+/// charged a byte each. Each unpacking is charged the bytes it reads too, before it starts.
+#[test]
+fn rows_sharing_a_large_record_that_unpacks_to_little_stop_at_the_total() {
+    const MIB: usize = 1 << 20;
+    // About 2 MiB stored, unpacking to one byte.
+    let stream = padded_stream(2 * MIB / 5, b"x");
+    assert_eq!(miniz_oxide::inflate::decompress_to_vec_zlib(&stream).unwrap(), b"x");
+    let ids: Vec<i32> = (0..200).collect();
+    let bytes = shared_stream_of(&ids, &stream, 1);
+    let cost = record_cost(&bytes);
+    assert_eq!(cost, stream.len() + 1);
+
+    let started = std::time::Instant::now();
+    let stopped = maps::import_within(&bytes, 16 * MIB, |_, _| Ok::<_, Infallible>(()));
+    assert_eq!(stopped.unwrap_err(), maps::ImportError::TooLarge { most: 16 * MIB });
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(5),
+        "{:?}",
+        started.elapsed()
+    );
+
+    // Within a total that covers every row, each is read and skipped (one byte is no grid).
+    let report = maps::import_within(&bytes, ids.len() * cost, |_, _| Ok::<_, Infallible>(())).unwrap();
+    assert_eq!(report.skipped.len(), ids.len());
+    assert!(report.skipped.iter().all(|(_, why)| matches!(why, Skip::Grid(_))));
 }

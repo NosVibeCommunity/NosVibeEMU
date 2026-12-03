@@ -235,6 +235,40 @@ fn a_burst_of_short_lines_keeps_its_buffers_while_it_lasts() {
     }
 }
 
+/// Council round 3 of Phase 2: the drain decided a burst was over by the batch's whole cost, so a burst of 100
+/// one-byte lines (500 bytes, under half of [`INBOUND_KEEP`]) counted as quiet: the line ends handed back were cut to
+/// the kept 64 at every drain and grew again at the next burst, one allocation per burst. Each buffer shrinks only
+/// when the batch used little of that buffer: repeated bursts allocate nothing after the first.
+#[test]
+fn repeated_bursts_of_short_lines_allocate_nothing_after_the_first() {
+    for (count, line) in [(100, "x"), (100, ""), (40, "walk 1 2 3 4 5 6 7 8"), (200, "")] {
+        let (_, waker) = counting();
+        let (sender, receiver) = inbound_queue(64 * 1024, waker);
+        let mut batch = InboundBatch::new();
+        let burst = |batch: &mut InboundBatch| {
+            for _ in 0..count {
+                sender.push(line).unwrap();
+            }
+            receiver.drain(batch);
+            assert_eq!(batch.len(), count);
+        };
+        // The two buffers trade places at each drain: both have grown after two bursts. A buffer cut at a drain grows
+        // back to the same size at the next burst, so the buffer the queue keeps is checked right after each drain:
+        // as large as the one the burst filled, every time.
+        burst(&mut batch);
+        burst(&mut batch);
+        let warm = batch.held();
+        for step in 0..20 {
+            burst(&mut batch);
+            assert_eq!(
+                (receiver.held(), batch.held()),
+                (warm, warm),
+                "{count} × {line:?}, burst {step}"
+            );
+        }
+    }
+}
+
 /// Council round 1 of Phase 2: dropping the connection's end discarded the lines it had accepted, so a final `walk`
 /// before a disconnect was lost. The connection's end seals the queue: what it accepted is still drained, and the
 /// world learns that no line follows.

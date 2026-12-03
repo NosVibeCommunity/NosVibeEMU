@@ -1,7 +1,7 @@
 //! The commands end to end, on scratch folders: what they write is content the server loads.
 
 use crate::support::{Entry, Scratch, archive, grid};
-use importer::cli::run;
+use importer::cli::{read_at_most, run};
 use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
@@ -107,4 +107,16 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
     assert_eq!(command(&[]), ExitCode::from(2));
     assert_eq!(command(&[&"maps", &"only-one-argument"]), ExitCode::from(2));
     assert_eq!(command(&[&"help"]), ExitCode::SUCCESS);
+}
+
+/// Review of PR #4: the archive was read whole before any check, so a huge file could exhaust memory. Files are read up
+/// to their limit and refused beyond it.
+#[test]
+fn a_file_over_its_limit_is_refused_without_reading_it_whole() {
+    let scratch = Scratch::new("limit");
+    scratch.write("ten", [7u8; 10]);
+    scratch.write("eleven", [7u8; 11]);
+    assert_eq!(read_at_most(&scratch.path("ten"), 10).unwrap().len(), 10);
+    let refused = read_at_most(&scratch.path("eleven"), 10).unwrap_err();
+    assert_eq!(refused.kind(), std::io::ErrorKind::InvalidData);
 }
