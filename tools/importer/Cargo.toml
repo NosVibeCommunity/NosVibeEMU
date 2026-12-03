@@ -10,4 +10,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+content.workspace = true
 workspace-hack.workspace = true
+
+# The client's archives store entries as zlib streams. Pure Rust, no dependencies but `adler2`; `with-alloc` for the
+# functions that unpack into a `Vec`.
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
