@@ -8,7 +8,8 @@ on:
   pull_request:
     branches: [dev, main]
   push:
-    branches: [dev]
+    # TEMPORARY (task 1.2): verify the Blacksmith job on this branch; removed before the branch is merged.
+    branches: [dev, feature/connection-persistence]
 
 permissions:
   contents: read
