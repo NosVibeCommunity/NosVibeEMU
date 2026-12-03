@@ -40,7 +40,8 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
 | `world` | maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework |
 | `game-api` | what systems see: context, events, registration |
 | `systems/*` | one crate per game system |
-| `net` | listeners, sessions, rate limits |
+| `net` | listeners, connections, framing and ciphers on the wire, output queues, rate limits |
+| `lobby` | everything before the world: sessions, login, channel handshake, character screen (decision 0004) |
 | `persistence` | `sqlx`, migrations, write-behind; the only place with queries |
 | `control` | admin command registry, MCP, metrics |
 | `server` | composition and the binary; the only crate that lists every system |

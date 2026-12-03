@@ -132,7 +132,8 @@ nosvibeemu/
     world/        maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework
     game-api/     what systems see: context, events, registration
     systems/      one crate per system (movement, combat, inventory, upgrades, shops, groups, ...)
-    net/          listeners, sessions, rate limits
+    net/          listeners, connections, output queues, rate limits
+    lobby/        sessions, login, channel handshake, character screen (decision 0004)
     persistence/  sqlx, migrations, write-behind
     control/      admin command registry, MCP, metrics
     server/       composition and the binary
