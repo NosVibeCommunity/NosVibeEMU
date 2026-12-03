@@ -20,7 +20,7 @@ The pull request gate (`ci.yml`) no longer runs here: since task 1.2 it runs on 
 | Shared tools | `/usr/local/bin`: `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari` (also `clang`, `mold` from apt) |
 | sccache | `build.rustc-wrapper` in `~/.cargo/config.toml`; 30 GiB cache set in `~/.config/sccache/config` |
 | PostgreSQL | 18 on port 5433; role `nosvibe-runner` (`LOGIN CREATEDB`), peer authentication over the Unix socket |
-| Build slots | `/var/lib/nosvibe/build-slots/{0,1}`, shared with the agents; `xtask` takes one before building |
+| Build slots | `/var/lib/nosvibe/build-slots/{0,1}`, shared with the agents; `xtask` takes one before building, and the nightly fuzz build takes one with `flock` |
 
 The service reads `PATH` only from `.path` when it starts: after changing that file, restart the service. Jobs keep
 the checkout and its `target/` between runs (the workflows check out with `clean: false`), so builds start warm.

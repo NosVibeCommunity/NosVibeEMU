@@ -48,6 +48,10 @@ jobs:
         run: cargo deny --manifest-path fuzz/Cargo.toml --locked check licenses bans sources
       # The stable toolchain with the coverage instrumentation `cargo fuzz` uses: the runner has no nightly toolchain or
       # cargo-fuzz, and needs none. `--target` keeps the instrumentation away from build scripts.
+      # The build holds one of the machine-wide build slots (AGENTS.md §3) as xtask takes them: an exclusive `flock` on
+      # `/var/lib/nosvibe/build-slots/{0,1}` (xtask's fallback under ~/.cache when they are missing), trying both
+      # every second so a waiter never sits behind a long build while the other slot is free. The kernel drops the lock
+      # when cargo exits.
       - name: Fuzz targets, build
         working-directory: fuzz
         env:
@@ -56,7 +60,29 @@ jobs:
             -Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=4
             -Cllvm-args=-sanitizer-coverage-inline-8bit-counters -Cllvm-args=-sanitizer-coverage-pc-table
             -Cllvm-args=-sanitizer-coverage-trace-compares -Cdebug-assertions -Coverflow-checks
-        run: cargo build --locked --release --target x86_64-unknown-linux-gnu
+        run: |
+          slots=/var/lib/nosvibe/build-slots
+          if [ ! -f "$slots/0" ] || [ ! -f "$slots/1" ]; then
+            slots="$HOME/.cache/nosvibe/build-slots"
+            mkdir -p "$slots"
+            touch "$slots/0" "$slots/1"
+          fi
+          waiting=
+          while :; do
+            for slot in 0 1; do
+              status=0
+              flock --nonblock --conflict-exit-code 75 "$slots/$slot" \
+                cargo build --locked --release --target x86_64-unknown-linux-gnu || status=$?
+              if [ "$status" -ne 75 ]; then
+                exit "$status"
+              fi
+            done
+            if [ -z "$waiting" ]; then
+              echo "both build slots in $slots are taken; waiting for the first one to free up"
+              waiting=1
+            fi
+            sleep 1
+          done
       # Five minutes per target. A panic or a failed round trip stops the run and fails the job; libFuzzer leaves the
       # input in fuzz/ as `crash-<sha1>` and prints it.
       - name: Fuzz targets, run
