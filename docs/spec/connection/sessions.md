@@ -159,7 +159,9 @@ cargo nextest run -p server --run-ignored only
 
 It creates a scratch database, an account (`server account create`) and a launcher code (`server token issue`),
 starts `server run`, checks that an old client version is refused, signs in with the code, enters the channel with the
-launcher placeholder, creates a character, selects it, sends `game_start` and checks the connection stays open.
+launcher placeholder, creates a character, selects it, sends `game_start`, checks that the stub world logged the
+entry of that character (`world (stub): character entered`, on the server's standard error) and that the connection
+stays open.
 
 Against a server already running (for example with `dev.toml`):
 

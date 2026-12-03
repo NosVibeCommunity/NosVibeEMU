@@ -78,13 +78,24 @@ fn the_binary_serves_the_headless_client_to_game_start() {
     assert!(token.status.success());
     let code = String::from_utf8(token.stdout).unwrap().trim().to_owned();
 
-    let server = Killed(
-        Command::new(SERVER)
-            .args(["run", "--config"])
-            .arg(&config)
-            .spawn()
-            .unwrap(),
-    );
+    let mut child = Command::new(SERVER)
+        .args(["run", "--config"])
+        .arg(&config)
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // The server's log, line by line, also shown as the test's own output.
+    let log = child.stderr.take().unwrap();
+    let (lines, log_rx) = std::sync::mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        for line in std::io::BufRead::lines(std::io::BufReader::new(log)).map_while(Result::ok) {
+            eprintln!("{line}");
+            if lines.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let server = Killed(child);
     let login_addr = SocketAddr::from(([127, 0, 0, 1], login));
     runtime.block_on(async {
         let deadline = Instant::now() + Duration::from_secs(20);
@@ -116,6 +127,18 @@ fn the_binary_serves_the_headless_client_to_game_start() {
         client.send("select 0").await.unwrap();
         assert_eq!(client.recv().await.unwrap(), "OK");
         client.send("game_start").await.unwrap();
+        // The world (the server's stub until Phase 2) took the selected character...
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let entered = loop {
+            let wait = deadline.saturating_duration_since(Instant::now());
+            match log_rx.recv_timeout(wait) {
+                Ok(line) if line.contains("world (stub): character entered") => break line,
+                Ok(_) => {}
+                Err(_) => panic!("no world entry in the server's log"),
+            }
+        };
+        assert!(entered.contains("Live"), "{entered}");
+        // ...and the connection stays open.
         assert!(!client.closed_within(Duration::from_millis(500)).await);
         client.close().await;
     });
