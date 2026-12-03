@@ -7,8 +7,8 @@ use crate::model::{Body, Field, Input, Shape, Variant};
 /// The lifetime the impls use when the type has none.
 const FRESH_LIFETIME: &str = "__packet";
 
-/// The generated code's own bindings: prefixed, so that no field name (a field is bound by a local of its own name
-/// plus [`FIELD`]) can shadow them.
+/// The generated code's own bindings: prefixed, so that no field name can shadow them. A field is bound by a local
+/// named [`FIELD`] plus its index: its name may be a raw identifier (`r#type`), which cannot be part of another one.
 const READER: &str = "__packet_reader";
 const WRITER: &str = "__packet_writer";
 const VALUE: &str = "__packet_value";
@@ -91,11 +91,12 @@ fn fields_impl<S>(head: &str, name: &str, lifetime: &str, fields: &[Field<S>], u
             (_, Some(r)) => format!("::proto::field::via::decode::<{r}, _>({READER})"),
             (_, None) => format!("<{} as ::proto::Field<'{lifetime}>>::decode({READER})", field.ty),
         };
+        // The error names the field as written, without a raw identifier's `r#`.
         let _ = write!(
             decode,
-            "let {FIELD}{f}: {} = {read}.map_err(|e| e.in_field({:?}))?;",
+            "let {FIELD}{index}: {} = {read}.map_err(|e| e.in_field({:?}))?;",
             field.ty,
-            format!("{name}.{f}")
+            format!("{name}.{}", f.strip_prefix("r#").unwrap_or(f))
         );
     }
     if !optional.is_empty() {
@@ -104,7 +105,11 @@ fn fields_impl<S>(head: &str, name: &str, lifetime: &str, fields: &[Field<S>], u
     let construct = if unit {
         "Self".to_owned()
     } else {
-        let bound: Vec<String> = fields.iter().map(|f| format!("{0}: {FIELD}{0}", f.name)).collect();
+        let bound: Vec<String> = fields
+            .iter()
+            .enumerate()
+            .map(|(index, f)| format!("{}: {FIELD}{index}", f.name))
+            .collect();
         format!("Self {{ {} }}", bound.join(", "))
     };
     let w = if fields.is_empty() { "_" } else { WRITER };

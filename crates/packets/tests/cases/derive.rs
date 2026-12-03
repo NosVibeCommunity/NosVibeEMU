@@ -124,3 +124,22 @@ fn fields_may_be_named_like_the_generated_bindings() {
     assert_eq!(line, "names 1 2 three 4 5.6 7");
     assert_eq!(decode_line::<Shadowing<'_>>(&line), Ok(packet));
 }
+
+/// A field named by a raw identifier (`r#type`): the generated code must still compile and keep the name.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "raw")]
+struct RawName {
+    r#type: u8,
+    r#r: u16,
+}
+
+#[test]
+fn fields_may_have_raw_identifiers() {
+    let packet = RawName { r#type: 3, r#r: 9 };
+    let mut line = String::new();
+    encode_into(&packet, &mut line);
+    assert_eq!(line, "raw 3 9");
+    assert_eq!(decode_line::<RawName>(&line), Ok(packet));
+    let error = decode_line::<RawName>("raw x 9").unwrap_err();
+    assert_eq!(error.field(), "RawName.type");
+}
