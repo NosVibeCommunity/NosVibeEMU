@@ -42,7 +42,8 @@ pub enum RepoError {
         /// `table.column` of the bad value.
         column: &'static str,
     },
-    /// A value to write does not fit its column (an unsigned 64-bit value above `i64::MAX`). Names `table.column`.
+    /// A value to write does not fit its column (an unsigned 64-bit value above `i64::MAX`, a non-finite dignity).
+    /// Names `table.column` (or `table.column.field` inside `jsonb`).
     Unstorable {
         /// `table.column` of the value.
         column: &'static str,

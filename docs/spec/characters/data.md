@@ -86,7 +86,8 @@ Core columns, for what is queried or shown on the character list (plan §9):
 | `position` | `MapId` and x, y, 0 to 65535 | | ref |
 | `save_version` | 0 for a new character | raised by every save; an older save is refused | plan §9 |
 
-**`extra`** (`jsonb`, `extra_version` = 1): dignity (float), specialist points and additional points, miniland
+**`extra`** (`jsonb`, `extra_version` = 1): dignity (a finite float: NaN and the infinities have no JSON form and are
+refused as `Unstorable` by both backends), specialist points and additional points, miniland
 points, most pets and partners, and the options quick get-up, "UI blocked", pet and partner auto-revive, hide hat.
 Every change of these fields raises the version; a row with a newer version than the server knows is refused
 (`Corrupt`), never read without its new fields. *ours.*

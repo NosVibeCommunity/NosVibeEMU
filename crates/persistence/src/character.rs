@@ -246,8 +246,9 @@ impl NewCharacter {
         }
     }
 
-    /// Checks that every value fits its column: the slot is below [`CHARACTER_SLOTS`], and the unsigned 64-bit
-    /// values are stored as `bigint`, so they must not exceed `i64::MAX` (no game value comes near).
+    /// Checks that every value fits its column: the slot is below [`CHARACTER_SLOTS`], the unsigned 64-bit values are
+    /// stored as `bigint`, so they must not exceed `i64::MAX` (no game value comes near), and the dignity is finite
+    /// (JSON has no form for NaN or the infinities: it would be stored as `null`, and every later read would fail).
     ///
     /// # Errors
     /// [`RepoError::Unstorable`] naming the first column that does not fit.
@@ -258,6 +259,11 @@ impl NewCharacter {
             });
         }
         let s = &self.stats;
+        if !s.extra.dignity.is_finite() {
+            return Err(RepoError::Unstorable {
+                column: "characters.extra.dignity",
+            });
+        }
         let wide = [
             (s.level_xp, "characters.level_xp"),
             (s.job_level_xp, "characters.job_level_xp"),

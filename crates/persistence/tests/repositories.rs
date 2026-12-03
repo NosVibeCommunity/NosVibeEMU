@@ -543,4 +543,21 @@ async fn values_beyond_the_columns_are_refused(repos: Repositories) {
             .is_ok()
     );
     assert_eq!(repos.characters.list_characters(owner.id).await.unwrap().len(), 1);
+
+    // A non-finite dignity has no JSON form (it would be stored as `null` and every later read would fail).
+    for dignity in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        let mut new = new_character(owner.id, 0, "Odd");
+        new.stats.extra.dignity = dignity;
+        let refused = repos.characters.create_character(new).await;
+        assert!(
+            matches!(
+                refused,
+                Err(CreateCharacterError::Repo(RepoError::Unstorable {
+                    column: "characters.extra.dignity"
+                }))
+            ),
+            "{dignity}: {refused:?}"
+        );
+    }
+    assert_eq!(repos.characters.list_characters(owner.id).await.unwrap().len(), 1);
 }
