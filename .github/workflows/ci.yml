@@ -1,0 +1,49 @@
+# Pull request gate (task 0.6, plan §13.2): `cargo xtask check` on the crates a change touches and their dependents.
+# A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
+name: ci
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request or branch cancels the run it supersedes.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # The self-hosted runner on the agent machine (D8; docs/process/self-hosted-runner.md). It has Rust 1.100.1 with
+    # rustfmt and clippy in ~/.cargo/bin, clang, mold, sccache, cargo-nextest, cargo-deny and cargo-hakari, and keeps
+    # its target directory between runs; xtask takes a build slot like any agent. Allowed only while the repository is
+    # private and closed to forks (plan §13.2).
+    #
+    # Moving to Blacksmith: set `runs-on` to a Blacksmith label, then add before the check step: the Rust toolchain
+    # (`rustup show` installs what rust-toolchain.toml pins), clang and mold from apt (.cargo/config.toml links with
+    # them), prebuilt cargo-nextest, cargo-deny and cargo-hakari, and a cache for ~/.cargo/registry and target/.
+    runs-on: [self-hosted, nosvibe-heavy]
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history, so `--affected` finds the merge base with the base branch.
+          fetch-depth: 0
+          persist-credentials: false
+          # Keep target/ (ignored files) warm between runs; the next step still removes stray untracked files.
+          clean: false
+      - name: Remove untracked files, keep target/
+        run: git clean -ffd
+      - name: cargo xtask check --affected
+        env:
+          # Pull request: its base branch. Push: the previous head of the branch (a missing or unknown commit makes
+          # xtask check the whole workspace).
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: cargo xtask check --affected --base "$BASE"

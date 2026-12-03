@@ -1,0 +1,41 @@
+# Nightly run on `dev` (task 0.7, plan §13.2): the full `xtask check` and the build-time budgets. Later phases add the
+# heavy suites (scenario corpus, soak, memory budget, fuzzing, benchmarks). Never triggered by pull requests.
+# A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
+#
+# GitHub runs scheduled workflows only from the default branch (`main`), and offers the manual trigger only for
+# workflows that exist there, so this starts working once Phase 0 reaches `main`.
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # 02:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    # The self-hosted runner on the agent machine (docs/process/self-hosted-runner.md).
+    runs-on: [self-hosted, nosvibe-heavy]
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: always
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+          # Keep target/ (ignored files) warm between runs; the next step still removes stray untracked files.
+          clean: false
+      - name: Remove untracked files, keep target/
+        run: git clean -ffd
+      - name: cargo xtask check
+        run: cargo xtask check
+      - name: cargo xtask buildtime --check
+        run: cargo xtask buildtime --check
