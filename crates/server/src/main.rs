@@ -52,7 +52,10 @@ fn main() -> ExitCode {
     // `Some` deadline after a stop of the server: the one the stop worked to.
     let outcome = runtime.block_on(async {
         match &command {
-            Command::Run { .. } => commands::run(&config).await.map(Some),
+            Command::Run { .. } => {
+                let config_dir = config_path.parent().unwrap_or_else(|| std::path::Path::new("."));
+                commands::run(&config, config_dir).await.map(Some)
+            }
             Command::CreateAccount { name, role, .. } => {
                 commands::create_account(&config, name, *role).await.map(|()| None)
             }

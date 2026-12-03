@@ -1,7 +1,10 @@
 //! A lobby on loopback ports for tests: the real listeners and flows, a storage backend of the test's choice, and a
-//! world that records what it is handed.
+//! world that records what it is handed ([`TestServer`]), or the real world's runtime on the synthetic content
+//! ([`WorldServer`]).
 
 use crate::client::{self, ChannelClient, ClientError, Granted, LoginAnswer};
+use content::Content;
+use game_api::Registry;
 use ids::{AccountId, ChannelId};
 use lobby::{
     ChannelConfig, ExitCompletion, InboundBatch, InboundReceiver, LinkId, Lobby, LobbyConfig, RunningLobby, Stopped,
@@ -12,9 +15,11 @@ use persistence::{
     AccountStatus, ClientPasswordDigest, CredentialHasher, HasherConfig, LoginName, NewAccount, Repositories, Role,
 };
 use proto::Region;
+use runtime::{Runtime, RuntimeConfig};
 use std::collections::BTreeMap;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Wake, Waker};
@@ -347,3 +352,80 @@ pub fn test_hasher() -> CredentialHasher {
 
 /// The region of an English client.
 pub const ENGLISH: Region = Region::English;
+
+/// The synthetic content of the repository (`synthetic-content/`): every test of the world runs on it.
+///
+/// # Panics
+/// When it does not load (a broken checkout).
+#[must_use]
+pub fn synthetic_content() -> Arc<Content> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content");
+    Arc::new(content::load(&root).unwrap_or_else(|e| panic!("the synthetic content: {e}")))
+}
+
+/// A lobby handing characters to the real world's runtime: shard threads, the save worker, the clock
+/// (`docs/spec/world/saves.md`), on the synthetic content.
+pub struct WorldServer {
+    /// The lobby, with its storage.
+    pub server: TestServer,
+    /// The world.
+    pub runtime: Runtime,
+}
+
+impl WorldServer {
+    /// Starts the runtime with `world` and the systems of `registry`, saving to `repos`, then a lobby with `config`
+    /// handing characters to it. Call it on a multi-threaded tokio runtime: the save worker runs there.
+    ///
+    /// # Errors
+    /// The operating system's error when a port cannot be bound or a thread started.
+    pub async fn start(
+        config: LobbyConfig,
+        repos: Repositories,
+        registry: Arc<Registry>,
+        world: &RuntimeConfig,
+    ) -> io::Result<Self> {
+        let runtime = Runtime::start(
+            world,
+            synthetic_content(),
+            registry,
+            &repos,
+            tokio::runtime::Handle::current(),
+        )
+        .map_err(io::Error::other)?;
+        let server = TestServer::start_with_world(config, repos, Some(runtime.gate())).await?;
+        Ok(Self { server, runtime })
+    }
+
+    /// The runtime configuration for a lobby's channels: one shard per channel up to two, seed 1, the manual clock
+    /// (time moves only when a test says so).
+    #[must_use]
+    pub fn world_config(lobby: &LobbyConfig) -> RuntimeConfig {
+        let mut config = RuntimeConfig::new(lobby.channels.iter().map(|c| c.id).collect());
+        config.seed = 1;
+        config.clock = runtime::ClockMode::Manual;
+        config
+    }
+
+    /// Signs `name` in (password `password`), enters `channel`, creates a character in slot 0 named `<name>Hero` when
+    /// the account has none, and enters the world with it.
+    ///
+    /// # Errors
+    /// [`ClientError`] when a step fails.
+    pub async fn in_world(&self, name: &str, password: &str, channel: u8) -> Result<ChannelClient, ClientError> {
+        let granted = self.server.login(name, password).await?.granted()?;
+        let (mut client, list) = self.server.enter_with(&granted, name, password, channel).await?;
+        if list.is_empty() {
+            client.send(&format!("Char_NEW {name}Hero 0 0 0 0")).await?;
+            client.character_list().await?;
+        }
+        client.enter_world(0).await?;
+        Ok(client)
+    }
+
+    /// Stops the lobby (a second for the connections), then the world (five seconds), in the server's order.
+    pub async fn stop(self) -> (Stopped, runtime::Stopped) {
+        let lobby = self.server.stop().await;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+        (lobby, self.runtime.shutdown(deadline).await)
+    }
+}
