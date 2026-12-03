@@ -6,14 +6,23 @@ use ids::{Class, HairColor, HairStyle};
 use persistence::{CHARACTER_SLOTS, Character, CharacterName, Role};
 use std::time::Duration;
 
-/// Whether an account may have this password: one or more printable ASCII characters, without `^`.
+/// The longest password an account may have, in characters (ASCII, so also in bytes).
+///
+/// The client sends the password in clear twice: as the handshake's third line, in one write with the other two into
+/// its 8 KiB send buffer, and in `Char_DEL`, one packet within the server's 8 KiB frame limit. Packed, a character
+/// takes at most two bytes (a chunk of its own), so 128 leaves either packet far inside its limit (under 300 bytes;
+/// test: `the_longest_password_fits_the_clients_packets`). Ours: the reference server stores only a digest and sets no
+/// limit, and the length the client's password field takes is not known (`docs/spec/connection/sessions.md` §8).
+pub const MAX_PASSWORD_LEN: usize = 128;
+
+/// Whether an account may have this password: 1 to [`MAX_PASSWORD_LEN`] printable ASCII characters, without `^`.
 ///
 /// The channel handshake carries the password in clear as the first word of a channel line, where spaces and `^`
 /// separate words (reference server: channel session, entry point); outside ASCII the client's codepage bytes and the
-/// digest of the UTF-8 text would differ. Source: `docs/spec/connection/sessions.md` §3.
+/// digest of the UTF-8 text would differ. Source: `docs/spec/connection/sessions.md` §3 and §8.
 #[must_use]
 pub fn password_allowed(password: &str) -> bool {
-    !password.is_empty() && password.bytes().all(|b| b.is_ascii_graphic() && b != b'^')
+    (1..=MAX_PASSWORD_LEN).contains(&password.len()) && password.bytes().all(|b| b.is_ascii_graphic() && b != b'^')
 }
 
 /// Whether a launcher login (`NoS0577`) of client `version` may sign in when the server pins `pinned` (`None` accepts

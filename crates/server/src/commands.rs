@@ -225,10 +225,11 @@ pub async fn create_account(config: &Config, name: &str, role: Role) -> Result<(
         .map_err(|e| failed("reading the password")(&e))?;
     let password = password.trim_end_matches(['\r', '\n']);
     if !lobby::rules::password_allowed(password) {
-        return Err(Failed(
-            "the password must be printable ASCII without spaces or `^` (the channel handshake carries it as one word)"
-                .into(),
-        ));
+        return Err(Failed(format!(
+            "the password must be 1 to {} printable ASCII characters without spaces or `^` (the channel handshake \
+             carries it as one word)",
+            lobby::rules::MAX_PASSWORD_LEN
+        )));
     }
     let credential = hasher()?
         .hash(&ClientPasswordDigest::from_password(password))

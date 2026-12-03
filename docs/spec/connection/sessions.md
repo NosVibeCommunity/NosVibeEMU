@@ -147,9 +147,13 @@ launcher code).
 
 What an account may be called and its password follow from the handshake, which carries both as the first word of a
 channel line (§3): a login name is 1 to 32 printable ASCII characters without spaces or `^` (`persistence::LoginName`,
-also a `CHECK` of `accounts.login`); a password is printable ASCII without spaces or `^`
-(`lobby::rules::password_allowed`; outside ASCII the client's codepage bytes and our digest of the UTF-8 text would
-differ). Ours: the reference server leaves account creation to its web front.
+also a `CHECK` of `accounts.login`); a password is 1 to **128** printable ASCII characters without spaces or `^`
+(`lobby::rules::password_allowed`, `MAX_PASSWORD_LEN`; outside ASCII the client's codepage bytes and our digest of
+the UTF-8 text would differ). The length bound is ours: the client sends the password in clear in the handshake (its
+three lines in one write into its 8 KiB send buffer) and in `Char_DEL` (one packet within the 8 KiB frame limit, §5),
+and packed a character takes at most two bytes, so the longest password keeps either packet under 300 bytes. The
+reference server stores only a digest and sets no limit. `server account create` refuses a longer password. Ours: the
+reference server leaves account creation to its web front.
 
 ## 9. Live check
 
@@ -188,3 +192,6 @@ list, and what the client does while the stub world sends nothing after `game_st
 4. **Idle timeout.** 60 s is our choice; does any client screen stop sending keep-alives (loading, minimised)?
 5. **Sessions across processes.** The registry is in memory: one process holds the login and every channel (plan §1).
    Several processes would need a shared registry.
+6. **Password field length.** The longest password the client's login form takes is not known; ours allows 128
+   characters (§8). If the client takes fewer, the accounts with longer passwords cannot sign in and the limit should
+   follow it. Only the real client shows it.

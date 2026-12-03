@@ -3,10 +3,12 @@
 
 use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle};
 use lobby::rules::{
-    MAX_LAUNCHER_CODE, appearance_allowed, cooldown_minutes, decode_launcher_code, forbidden_word,
+    MAX_LAUNCHER_CODE, MAX_PASSWORD_LEN, appearance_allowed, cooldown_minutes, decode_launcher_code, forbidden_word,
     martial_artist_allowed, name_length_allowed, new_name, password_allowed, slot_exists, version_accepted,
 };
-use persistence::{Character, CharacterName, Role, StartingValues};
+use persistence::{Character, CharacterName, LoginName, Role, StartingValues};
+use proto::Codepage;
+use proto::channel::{ClientEncoder, SessionKey};
 use std::time::Duration;
 
 #[test]
@@ -137,4 +139,37 @@ fn a_password_is_one_word_of_printable_ascii_without_carets() {
     for password in ["", "two words", "a^b", "tab\t", "pässword", "\u{7f}"] {
         assert!(!password_allowed(password), "{password:?}");
     }
+}
+
+#[test]
+fn a_password_has_at_most_128_characters() {
+    assert!(password_allowed(&"x".repeat(MAX_PASSWORD_LEN)));
+    assert!(!password_allowed(&"x".repeat(MAX_PASSWORD_LEN + 1)));
+    assert!(!password_allowed(&"x".repeat(8 * 1024)));
+}
+
+/// The client's send buffer: a write fails when the bytes queued and the new packet reach 8 KiB (client notes,
+/// `QueueSend`: `fill + len >= 0x2000`).
+const CLIENT_SEND_BUFFER: usize = 0x2000;
+
+#[test]
+fn the_longest_password_fits_the_clients_packets() {
+    // Letters and digits in turn: each character its own chunk, two bytes packed, the worst case.
+    let password: String = "a1".repeat(MAX_PASSWORD_LEN / 2);
+    assert!(password_allowed(&password));
+    let login = "b2".repeat(LoginName::MAX_LEN / 2);
+    // Five-digit packet numbers, the longest session key.
+    let mut encoder = ClientEncoder::new(Codepage::Windows1252, 65_530);
+    let mut handshake = Vec::new();
+    let key = SessionKey::new(SessionKey::MAX).unwrap();
+    encoder.encode(&key.get().to_string(), &mut handshake);
+    encoder.set_session_key(key);
+    encoder.encode(&login, &mut handshake);
+    encoder.encode(&password, &mut handshake);
+    // The three handshake lines go in one write.
+    assert!(handshake.len() < CLIENT_SEND_BUFFER, "{}", handshake.len());
+    let mut delete = Vec::new();
+    encoder.encode(&format!("Char_DEL 255 {password}"), &mut delete);
+    assert!(delete.len() < proto::channel::DEFAULT_LIMIT, "{}", delete.len());
+    assert!(delete.len() < 300, "{}", delete.len());
 }
