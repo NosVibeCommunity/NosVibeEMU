@@ -187,8 +187,17 @@ impl Sessions {
             Some(old) => Some(old.ticket.key),
             None => None,
         };
-        if inner.by_key.contains_key(&key) {
-            return Err(IssueError::KeyInUse);
+        if let Some(&holder) = inner.by_key.get(&key) {
+            // The sweep pops in issue order, so an expired session can wait behind a live one for a moment (see
+            // `expiring`); its key is free all the same.
+            let expired = inner.by_account.get(&holder).is_some_and(|session| {
+                session.ticket.key == key && matches!(session.state, SessionState::Issued { expires } if now >= expires)
+            });
+            if !expired || holder == login.account {
+                return Err(IssueError::KeyInUse);
+            }
+            inner.by_account.remove(&holder);
+            inner.by_key.remove(&key);
         }
         if let Some(old_key) = old_key {
             inner.by_key.remove(&old_key);

@@ -162,6 +162,32 @@ fn the_expiry_sweep_leaves_replaced_and_claimed_sessions_alone() {
 }
 
 #[test]
+fn an_expired_key_behind_a_live_one_in_the_sweep_is_free() {
+    let sessions = Sessions::new();
+    let now = Instant::now();
+    // Two logins computed their expiry before taking the lock, and the later expiry took it first.
+    let live = SignedIn {
+        expires: now + Duration::from_secs(300),
+        ..signed_in(1, now)
+    };
+    sessions.issue(live, key(1), now).unwrap();
+    sessions.issue(signed_in(2, now), key(2), now).unwrap();
+    let later = now + Duration::from_secs(250);
+    assert!(sessions.pending(key(2), later).is_none());
+    // The sweep stops at the live session, but the expired key is free for another account.
+    sessions.issue(signed_in(3, later), key(2), later).unwrap();
+    assert!(sessions.get(AccountId::new(2)).is_none());
+    assert_eq!(
+        sessions.pending(key(2), later).map(|s| s.account),
+        Some(AccountId::new(3))
+    );
+    assert_eq!(
+        sessions.pending(key(1), later).map(|s| s.account),
+        Some(AccountId::new(1))
+    );
+}
+
+#[test]
 fn a_full_channel_takes_only_moderators() {
     let sessions = Sessions::new();
     let now = Instant::now();
