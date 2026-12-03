@@ -8,7 +8,7 @@ use content::{CellPos, Content, Place};
 use game_api::{Arrival, DisconnectReason, Event, Request};
 use ids::{AccountId, ChannelId, MapId};
 use proto::Codepage;
-use world::{Appearance, Levels, NewPlayer, Player, PlayerKey, Rng, Role, SessionId, random_walkable_cell};
+use world::{Appearance, Levels, NewPlayer, Player, PlayerKey, Rng, Role, SessionId, random_open_cell};
 
 /// A character entering, as [`crate::Inbound::Enter`] gives it.
 #[derive(Debug)]
@@ -172,7 +172,7 @@ impl Shard {
         let located = self.state.world.player(player).is_some_and(|p| p.location().is_some());
         let target = self.env.content.map(map).and_then(|definition| match cell {
             Some(cell) => definition.grid().is_walkable(cell).then_some(cell),
-            None => random_walkable_cell(definition.grid(), &mut self.state.rng),
+            None => random_open_cell(definition.grid(), &mut self.state.rng),
         });
         let (true, Some(cell)) = (located, target) else {
             self.state.stats.stale_requests += 1;
@@ -274,8 +274,9 @@ fn is_walkable(content: &Content, place: Place) -> bool {
         .is_some_and(|map| map.grid().is_walkable(place.cell))
 }
 
-/// The engine's placement: the stored cell when it is walkable; a random walkable cell of the stored map when it is
-/// not (reference server, character load); the safe place when the map is gone or has no walkable cell.
+/// The engine's placement: the stored cell when it is walkable; a random position of the stored map when it is not
+/// ([`random_open_cell`]; reference server, character load); the safe place when the map is gone or has no walkable
+/// cell.
 fn default_place(content: &Content, rng: &mut Rng, arrival: Arrival) -> Place {
     let safe = content.world().safe();
     let Some(map) = content.map(arrival.map) else {
@@ -287,5 +288,5 @@ fn default_place(content: &Content, rng: &mut Rng, arrival: Arrival) -> Place {
             cell: arrival.cell,
         };
     }
-    random_walkable_cell(map.grid(), rng).map_or(safe, |cell| Place { map: arrival.map, cell })
+    random_open_cell(map.grid(), rng).map_or(safe, |cell| Place { map: arrival.map, cell })
 }

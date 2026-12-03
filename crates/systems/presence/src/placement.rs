@@ -1,11 +1,11 @@
 //! Where a character entering the world stands (`docs/spec/world/entry.md` §1).
 
 use content::{CellPos, Content, Place};
-use game_api::{Arrival, Ctx, PlayerKey, Rng, random_walkable_cell};
+use game_api::{Arrival, Ctx, PlayerKey, Rng, random_open_cell};
 
 /// The placement the engine asks for on every entry: a character the world never saved starts around the start
-/// point ([`start_place`]); any other stands where it was saved, or on a random walkable cell of that map when the
-/// saved cell is not walkable ([`saved_place`]).
+/// point ([`start_place`]); any other stands where it was saved, or on a random position of that map when the saved
+/// cell is not walkable ([`saved_place`]).
 pub fn place(ctx: &mut Ctx<'_>, _player: PlayerKey, arrival: Arrival) -> Place {
     let content = ctx.content();
     if arrival.never_saved {
@@ -35,10 +35,12 @@ pub fn start_place(content: &Content, rng: &mut Rng) -> Place {
     }
 }
 
-/// A saved character's place: its saved cell when walkable; a random walkable cell of its map when the cell is
-/// blocked or outside the grid; the safe place when the map no longer exists or has no walkable cell.
+/// A saved character's place: its saved cell when walkable; a random position of its map when the cell is blocked or
+/// outside the grid (a cell whose 3×3 neighbourhood is walkable, any walkable cell when none has that room:
+/// [`random_open_cell`]); the safe place when the map no longer exists or has no walkable cell.
 ///
-/// Source: reference server, character load (a blocked saved cell becomes a random position of the map).
+/// Source: reference server, character load (a blocked saved cell becomes a random position of the map, drawn among
+/// the cells with walkable neighbours).
 pub fn saved_place(content: &Content, rng: &mut Rng, arrival: Arrival) -> Place {
     let Some(map) = content.map(arrival.map) else {
         return content.world().safe();
@@ -49,7 +51,7 @@ pub fn saved_place(content: &Content, rng: &mut Rng, arrival: Arrival) -> Place 
             cell: arrival.cell,
         };
     }
-    random_walkable_cell(map.grid(), rng)
+    random_open_cell(map.grid(), rng)
         .map_or_else(|| content.world().safe(), |cell| Place { map: arrival.map, cell })
 }
 

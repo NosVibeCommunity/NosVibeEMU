@@ -85,6 +85,25 @@ fn a_saved_cell_that_is_blocked_or_off_the_grid_becomes_a_random_walkable_cell_o
 }
 
 #[test]
+fn a_blocked_saved_cell_moves_to_a_cell_with_room_around_it() {
+    // Isolated walkable cells everywhere but one room whose only cell with a walkable 3×3 square is (5, 1).
+    let content = start_on(".#.#...\n#.#....\n.#.#...\n#.#.#.#", (0, 0), 0);
+    let arrival = Arrival {
+        map: MapId::new(1),
+        cell: CellPos::new(1, 0),
+        never_saved: false,
+    };
+    for seed in 0..300 {
+        let place = saved_place(&content, &mut Rng::seeded(seed), arrival);
+        assert_eq!(place.cell, CellPos::new(5, 1), "seed {seed}");
+    }
+    // No cell with room: any walkable cell (ours; the reference server's draw has no answer there).
+    let cramped = start_on("#.#\n.#.\n#.#", (1, 0), 0);
+    let place = saved_place(&cramped, &mut Rng::seeded(3), Arrival { cell: CellPos::new(0, 0), ..arrival });
+    assert!(cramped.map(MapId::new(1)).unwrap().grid().is_walkable(place.cell), "{place:?}");
+}
+
+#[test]
 fn a_saved_map_that_no_longer_exists_sends_the_character_to_the_safe_place() {
     let content = content();
     let arrival = Arrival {

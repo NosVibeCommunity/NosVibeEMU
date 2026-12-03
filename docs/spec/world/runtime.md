@@ -45,7 +45,11 @@ measures `incremental_system`: a one-line change in the first system crate, or i
 - **Randomness** is `Rng` (xoshiro256**, seeded through SplitMix64; `below` is Lemire's unbiased method). Each shard
   gets `Rng::for_shard(seed, index)`. Test vectors in `crates/world/tests/rng.rs` were computed independently.
 - **Random walkable cell**: 64 random draws, then a scan from a random index; `None` when the map has no walkable
-  cell. *Reference server: a map's random position draws cells until one is walkable; the scan bounds the loop.*
+  cell. *Here: the scan bounds the loop.*
+- **Random position** (`random_open_cell`): the same search for a cell whose 3×3 neighbourhood is walkable (a cell
+  outside the grid counts as blocked); a random walkable cell when no cell has that room. *Reference server: a map's
+  random position draws among the cells it can "walk around" (the cell and its eight neighbours walkable); on a map
+  with none its draw fails, the fallback is ours.* Placement and a map change without a cell use it.
 
 ## 3. Output
 
@@ -125,14 +129,14 @@ systems must not stall the shard.*
   { Duplicate }`. Otherwise: the player is added with the base speed of its class (content), placed, sent the world
   entry slots, joins its map, `EnteredWorld` is raised, and its first periodic save is scheduled.
 - **Placement.** A placement system may choose the cell (`Arrival { map, cell, never_saved }`). Without one, or when
-  its choice is not a walkable cell: the stored cell if walkable; else a random walkable cell of the stored map; else
+  its choice is not a walkable cell: the stored cell if walkable; else a random position of the stored map; else
   the safe place (content, world settings). *Reference server: character load event handler (a blocked stored cell
   becomes a random walkable cell of the map).* A player placed where it was saved is not dirty.
 - **Join.** Open the base instance, attach, reset the map-change time and the last walk, run the map join slots,
   raise `JoinedMap`.
 - **Leave.** Detach; a warm instance gets its wind-down timer; raise `LeftMap { from }`.
 - **Change map** (request). A missing map, a blocked cell or a player who stands nowhere is counted as stale and
-  ignored. No cell means a random walkable one. Leave, join, then save.
+  ignored. No cell means a random position. Leave, join, then save.
 - **Exit.** Save while still on the map, leave, raise `LeavingWorld`, remove, send `Left { final_save }`. *Reference
   server: character save on disconnect handler (leave groups and activities, then save).*
 - **Move channel** (request). Save, then `ChannelMove { after_save }`; the host moves the session.

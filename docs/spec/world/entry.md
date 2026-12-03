@@ -17,7 +17,7 @@ The engine asks the placement system on every entry ([`runtime.md`](runtime.md) 
 |---|---|---|
 | A character the world never saved (stored save version 0: a new character) | the start point (`world.toml`, `[start]`) moved by an offset drawn in `[-radius, radius]` on each axis, x first; the start point itself when that cell is blocked or outside the grid | reference server: character creation (offset, then the start point on a blocked cell); the range: [`maps.md`](maps.md) §5 |
 | A saved character on a walkable cell | that cell | reference server: character load |
-| A saved character on a blocked cell, or a cell outside the grid | a random walkable cell of the same map ([`runtime.md`](runtime.md) §2, random walkable cell) | reference server: character load (a blocked saved cell becomes a random position of the map) |
+| A saved character on a blocked cell, or a cell outside the grid | a random position of the same map: a cell whose 3×3 neighbourhood is walkable; any walkable cell when no cell has that room ([`runtime.md`](runtime.md) §2, random position) | reference server: character load (a blocked saved cell becomes a random position of the map, drawn among the cells it can "walk around"); the fallback is ours (its draw has no answer on such a map) |
 | A saved map that no longer exists, or that has no walkable cell | the safe place (`world.toml`, `[safe]`) | here: the reference server has no rule (its lookup fails); the safe place is where a lost map sends players (plan, "Faults") |
 
 - The start point of a new character replaces the position the lobby stored at creation (`persistence::StartingValues`):
