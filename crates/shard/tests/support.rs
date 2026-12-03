@@ -292,7 +292,11 @@ fn doomed(ctx: &mut Ctx<'_>, player: PlayerKey, _: &str) -> Result<(), PacketErr
 
 /// `pin <ms>`: a `ding <ms>` in `<ms>` milliseconds, its key kept for `unpin-boom`.
 fn pin(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
-    let delay = line.split(' ').nth(1).and_then(|w| w.parse().ok()).ok_or(PacketError::NotNow)?;
+    let delay = line
+        .split(' ')
+        .nth(1)
+        .and_then(|w| w.parse().ok())
+        .ok_or(PacketError::NotNow)?;
     let key = ctx.schedule(
         delay,
         SystemTimer {

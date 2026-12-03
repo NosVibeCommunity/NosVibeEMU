@@ -97,6 +97,8 @@ pub struct World {
     /// The base instance of each map of each channel: the one players walk into (instances of other kinds come with
     /// their phases).
     base: BTreeMap<(ChannelId, MapId), MapInstanceId>,
+    /// The active instances (players on them), in key order: what ticks, without a scan of the warm ones.
+    active: Vec<MapInstanceId>,
     /// Sessions whose output became non-empty since the last flush, in that order.
     pending: Vec<PlayerKey>,
     /// Scratch: recipients of a broadcast.
@@ -225,6 +227,18 @@ impl World {
         self.base.get(&(channel, map)).copied()
     }
 
+    /// The active map instances (players on them), in a fixed order (by key).
+    #[must_use]
+    pub fn active_instances(&self) -> &[MapInstanceId] {
+        &self.active
+    }
+
+    /// A new map instance of a map on a channel that is not its base instance (warm, without players): players are
+    /// put on it by the engine only, like the staging instance of fault recovery. It winds down like any other.
+    pub fn open_instance(&mut self, channel: ChannelId, map: MapId, now: GameTime) -> MapInstanceId {
+        MapInstanceId(self.instances.insert(MapInstance::new(map, channel, now)))
+    }
+
     /// The base instance of a map on a channel, created (warm, without players) if the map was cold. The second value
     /// says whether it was created. The caller checks that the map exists in the content.
     pub fn open_base_instance(&mut self, channel: ChannelId, map: MapId, now: GameTime) -> (MapInstanceId, bool) {
@@ -256,6 +270,9 @@ impl World {
         };
         let woke = map_instance.add(key);
         set_location(&mut entry.player, Some(location));
+        if woke && let Err(at) = self.active.binary_search(&instance) {
+            self.active.insert(at, instance);
+        }
         Ok(Joined { woke })
     }
 
@@ -272,6 +289,9 @@ impl World {
             .instances
             .get_mut(location.instance.0)
             .and_then(|instance| instance.remove(key, now).then_some(instance.warm_epoch()));
+        if went_warm.is_some() {
+            self.deactivate(location.instance);
+        }
         Ok(Left { location, went_warm })
     }
 
@@ -317,11 +337,18 @@ impl World {
         let Some(dropped) = self.instances.remove(instance.0) else {
             return false;
         };
+        self.deactivate(instance);
         let base = (dropped.channel(), dropped.map());
         if self.base.get(&base) == Some(&instance) {
             self.base.remove(&base);
         }
         true
+    }
+
+    fn deactivate(&mut self, instance: MapInstanceId) {
+        if let Ok(at) = self.active.binary_search(&instance) {
+            self.active.remove(at);
+        }
     }
 
     // Output.
@@ -469,7 +496,8 @@ impl World {
         let indexes = 2
             * (self.by_session.len() * size_of::<(SessionId, PlayerKey)>()
                 + self.by_character.len() * size_of::<(CharacterId, PlayerKey)>()
-                + self.base.len() * size_of::<((ChannelId, MapId), MapInstanceId)>());
+                + self.base.len() * size_of::<((ChannelId, MapId), MapInstanceId)>())
+            + self.active.capacity() * size_of::<MapInstanceId>();
         let scratch = (self.pending.capacity() + self.recipients.capacity()) * size_of::<PlayerKey>()
             + self.stage.touched.capacity() * size_of::<(PlayerKey, usize, bool)>()
             + self.encoded.capacity()

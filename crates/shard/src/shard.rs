@@ -249,22 +249,23 @@ impl Shard {
         let next = due.plus_millis(tick);
         self.state.next_tick = Some(if next <= now { now.plus_millis(tick) } else { next });
 
+        // The instances active when the tick starts, in key order; each is checked again before every handler, since
+        // a tick before may have emptied it (warm) or failed and dropped it.
         let mut active = core::mem::take(&mut self.state.scratch_instances);
         active.clear();
-        active.extend(
-            self.state
-                .world
-                .instances()
-                .filter(|(_, instance)| instance.lifecycle() == world::Lifecycle::Active)
-                .map(|(id, _)| id),
-        );
+        active.extend_from_slice(self.state.world.active_instances());
         for &instance in &active {
             for index in 0..self.env.registry.ticks().len() {
                 let Some(&handler) = self.env.registry.ticks().get(index) else {
                     break;
                 };
-                if self.state.world.instance(instance).is_none() {
-                    break; // A tick before failed and dropped it.
+                let still_active = self
+                    .state
+                    .world
+                    .instance(instance)
+                    .is_some_and(|map| map.lifecycle() == world::Lifecycle::Active);
+                if !still_active {
+                    break;
                 }
                 let scope = crate::dispatch::Scope::instance(handler.system, "tick", instance);
                 let _ = self.call(scope, |ctx| (handler.function)(ctx, instance));

@@ -95,3 +95,43 @@ fn a_stopped_shard_runs_no_timer_or_tick_and_has_no_deadline() {
     );
     assert!(h.take(1).iter().all(|line| line != "tick" && !line.starts_with("ding")));
 }
+
+#[test]
+fn a_map_emptied_by_an_earlier_tick_of_the_same_round_is_not_ticked() {
+    let mut builder = RegistryBuilder::new();
+    builder.add("probe", crate::support::probe);
+    builder.add("ticker", |r| {
+        r.tick(|ctx, instance| {
+            let map = ctx.world().instance(instance).unwrap().map();
+            ctx.broadcast_text(world::Audience::Shard, &format!("tick {}", map.get()));
+            // The town's tick calls everyone on the field over: the field goes warm in the same round.
+            if map == TOWN
+                && let Some(field) = ctx
+                    .world()
+                    .base_instance(crate::support::CHANNEL, crate::support::FIELD)
+            {
+                let players: Vec<_> = ctx.world().instance(field).unwrap().players().to_vec();
+                for player in players {
+                    ctx.request(game_api::Request::ChangeMap {
+                        player,
+                        map: TOWN,
+                        cell: Some(cell(5, 3)),
+                    });
+                }
+            }
+        });
+    });
+    let mut h = Harness::new(content(), Arc::new(builder.build().unwrap()), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, crate::support::FIELD, cell(0, 0));
+    h.take(1);
+    h.advance_to(100);
+    assert_eq!(
+        h.take(1)
+            .iter()
+            .filter(|line| line.starts_with("tick"))
+            .collect::<Vec<_>>(),
+        ["tick 1"],
+        "the field went warm before its turn"
+    );
+}

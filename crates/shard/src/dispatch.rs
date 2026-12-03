@@ -135,8 +135,9 @@ impl Shard {
     }
 
     /// Contains a fault: reports it and, when it had a map instance, drops the instance and moves its players to a
-    /// fresh instance of the safe place (with the map join sequence). A fault while moving players to safety
-    /// disconnects the players of that instance instead, so recovery always ends.
+    /// fresh instance of the safe place (with the map join sequence), opened for them alone: the players already on
+    /// the safe map's own instance never share a failure of the recovery. A fault while moving players to safety
+    /// (the fresh instance failed) disconnects the evacuees instead, so recovery always ends.
     fn fault(&mut self, scope: Scope, payload: &(dyn Any + Send)) {
         self.state.stats.faults += 1;
         let mut report = FaultReport {
@@ -150,24 +151,45 @@ impl Shard {
             self.state.outbound.push(Outbound::Fault(report));
             return;
         };
-        if let Some(dropped) = self.state.world.instance(instance) {
+        let channel = self.state.world.instance(instance).map(|dropped| {
             report.instance = Some((dropped.map(), dropped.channel()));
-        }
+            dropped.channel()
+        });
         let mut evicted = Vec::new();
         self.state.world.evict_instance(instance, &mut evicted);
         report.players = evicted.len();
         self.state.outbound.push(Outbound::Fault(report));
 
+        let Some(channel) = channel.filter(|_| self.state.recovering == 0) else {
+            // The staging instance itself failed: only the evacuees stood on it.
+            for player in evicted {
+                self.disconnect(player, DisconnectReason::Fault);
+            }
+            return;
+        };
+        if evicted.is_empty() {
+            return;
+        }
         let safe = self.env.content.world().safe();
+        let staging = self.state.world.open_instance(channel, safe.map, self.state.now);
         self.state.recovering += 1;
         for player in evicted {
-            if self.state.recovering > 1 {
-                self.disconnect(player, DisconnectReason::Fault);
+            if self.state.world.instance(staging).is_some() {
+                let _ = self.join_instance(player, staging, safe.cell);
             } else {
-                let _ = self.join(player, safe.map, safe.cell);
+                // An evacuee before broke it: the rest are not sent into a failed instance.
+                self.disconnect(player, DisconnectReason::Fault);
             }
         }
         self.state.recovering -= 1;
+        if self
+            .state
+            .world
+            .instance(staging)
+            .is_some_and(|map| map.players().is_empty())
+        {
+            self.state.world.wind_down(staging, 0);
+        }
     }
 }
 

@@ -135,14 +135,25 @@ impl Shard {
         default_place(&self.env.content, &mut self.state.rng, arrival)
     }
 
-    /// Puts a player that stands nowhere on a map of its channel: it stands there, the map join slots are sent to it,
-    /// then `JoinedMap` is raised. A fault on the way moves it (and everyone of that instance) to the safe place.
+    /// Puts a player that stands nowhere on the base instance of a map of its channel ([`Shard::join_instance`]).
     pub(crate) fn join(&mut self, player: PlayerKey, map: MapId, cell: CellPos) -> Result<(), Faulted> {
         let now = self.state.now;
         let Some(channel) = self.state.world.player(player).map(|p| p.channel) else {
             return Ok(());
         };
         let (instance, _) = self.state.world.open_base_instance(channel, map, now);
+        self.join_instance(player, instance, cell)
+    }
+
+    /// Puts a player that stands nowhere on a map instance: it stands there, the map join slots are sent to it, then
+    /// `JoinedMap` is raised. A fault on the way moves it (and everyone of that instance) to the safe place.
+    pub(crate) fn join_instance(
+        &mut self,
+        player: PlayerKey,
+        instance: world::MapInstanceId,
+        cell: CellPos,
+    ) -> Result<(), Faulted> {
+        let now = self.state.now;
         if self.state.world.attach(player, instance, cell).is_err() {
             self.state.stats.stale_requests += 1;
             return Ok(());

@@ -1,8 +1,10 @@
 //! Fault containment: a panic drops its map instance, moves its players to safety, and the shard keeps running.
 
-use crate::support::{CHANNEL, DUNGEON, FIELD, Harness, SAFE, TOWN, cell, content_with_safe, lines, registry};
+use crate::support::{CHANNEL, DUNGEON, FIELD, Harness, SAFE, TOWN, cell, content, content_with_safe, lines, registry};
 use game_api::DisconnectReason;
+use game_api::{MapJoinSlot, RegistryBuilder};
 use shard::{FaultReport, Outbound};
+use std::sync::Arc;
 
 fn faults(outbound: &[Outbound]) -> Vec<FaultReport> {
     outbound
@@ -88,8 +90,8 @@ fn a_fault_while_moving_players_to_safety_disconnects_them_and_ends() {
     let outbound = h.take_outbound();
     assert_eq!(
         faults(&outbound).len(),
-        3,
-        "the town, then the dungeon once per player sent there"
+        2,
+        "the town, then the staging dungeon once: the second evacuee is not sent into a failed instance"
     );
     let disconnected: Vec<_> = outbound
         .iter()
@@ -173,4 +175,71 @@ fn a_failed_timer_is_reported_under_the_system_that_scheduled_it() {
         (reports[0].system, reports[0].during, reports[0].instance),
         ("probe", "timer", Some((TOWN, CHANNEL)))
     );
+}
+
+#[test]
+fn a_recovery_that_fails_disconnects_the_evacuees_only_not_the_players_already_on_the_safe_map() {
+    // A second system whose map join breaks for a sitting player: recovery itself fails for the evacuees.
+    let mut builder = RegistryBuilder::new();
+    builder.add("probe", crate::support::probe);
+    builder.add("fragile", |r| {
+        r.packet("sit", |ctx, player, _| {
+            if let Some(p) = ctx.player_mut(player) {
+                p.flags.sitting = true;
+            }
+            Ok(())
+        });
+        r.map_join(MapJoinSlot::Condition, |ctx, player| {
+            assert!(!ctx.player(player).is_some_and(|p| p.flags.sitting), "a sitting join");
+        });
+    });
+    let mut h = Harness::new(content(), Arc::new(builder.build().unwrap()), 7);
+    h.enter(3, SAFE, cell(2, 2));
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, TOWN, cell(1, 0));
+    h.send(1, &["sit"]);
+    h.send(2, &["sit"]);
+    let safe_room = h.shard.world().base_instance(CHANNEL, SAFE);
+    h.take(3);
+    h.take_outbound();
+
+    h.send(1, &["boom"]);
+    let outbound = h.take_outbound();
+    let reports = faults(&outbound);
+    assert_eq!(reports.len(), 2, "{reports:?}");
+    assert_eq!((reports[1].instance, reports[1].players), (Some((SAFE, CHANNEL)), 1));
+    let disconnected: Vec<u64> = outbound
+        .iter()
+        .filter_map(|m| match m {
+            Outbound::Disconnect { session, .. } => Some(session.get()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(disconnected, [1, 2], "the evacuees only");
+    // The player who already stood on the safe map saw nothing of it.
+    assert_eq!(h.location(3), Some((SAFE, cell(2, 2))));
+    assert_eq!(h.shard.world().base_instance(CHANNEL, SAFE), safe_room);
+    assert!(h.take(3).is_empty());
+}
+
+#[test]
+fn evacuees_are_staged_on_a_fresh_instance_of_the_safe_map() {
+    let mut h = Harness::standard();
+    h.enter(3, SAFE, cell(2, 2));
+    h.enter(1, TOWN, cell(0, 0));
+    h.take(3);
+    h.take(1);
+    h.send(1, &["boom"]);
+    assert_eq!(h.location(1), Some((SAFE, cell(1, 1))));
+    let world = h.shard.world();
+    let staged = world
+        .player(world.player_by_session(world::SessionId::new(1)).unwrap())
+        .unwrap()
+        .instance();
+    assert_ne!(
+        staged,
+        world.base_instance(CHANNEL, SAFE),
+        "not the safe map's own instance"
+    );
+    assert!(h.take(3).is_empty(), "nobody arrived on the ordinary safe room");
 }

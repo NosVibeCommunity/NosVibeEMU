@@ -35,7 +35,8 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   `Cold` (no instance) → `Active` (players on it) → `Warm` (empty, kept) → `Cold`. When the last player leaves, the
   instance turns warm with a new epoch and the shard schedules a wind-down timer `map_idle_seconds` later (content,
   world settings); the timer drops the instance only if it is still warm in the same epoch. A player who comes back
-  in between makes it active again and the old timer does nothing. *Plan, "Maps": warm maps keep monsters and drops
+  in between makes it active again and the old timer does nothing. Fault recovery opens a **staging instance** of the safe map that is not
+  its base instance (§6, "Faults"); it winds down like any other once its players leave. *Plan, "Maps": warm maps keep monsters and drops
   for a while; the reference server keeps base maps for ever, which is what a long idle time gives.*
 - **Timers** are a binary heap ordered by `(deadline, sequence)`: equal deadlines run in scheduling order. Cancelling
   is lazy; the heap is rebuilt when stale entries outnumber live ones by more than 64. *Here: determinism needs a
@@ -121,9 +122,9 @@ the host's per-session queue, `PacketQueues`), `Exit { session }`, `Command { id
 
 The host calls, in order: `handle` for each message (with the time), `run_due_timers` (engine and system timers in
 deadline order, the engine's first on a tie), `tick_active_maps` every `tick_ms` (default 100; only active instances,
-only when some system has a tick handler; a shard that fell behind skips missed ticks instead of running a burst),
-`flush_output`, `drain_outbound`. `next_deadline` tells it when to wake. One message's
-handlers, then everything they queued (events first, then requests, in order) runs before the next message. *Plan,
+which the world keeps in a list in key order, each checked again before every handler since an earlier tick may have
+emptied or dropped it; only when some system has a tick handler; a shard that fell behind skips missed ticks instead
+of running a burst), `flush_output`, `drain_outbound`. `next_deadline` tells it when to wake. One message's handlers, then everything they queued (events first, then requests, in order) runs before the next message. *Plan,
 "Shards and messages".*
 
 Budgets: at most 4096 events and requests settle per message and 4096 timers fire per step; the rest is dropped (a
@@ -172,8 +173,12 @@ systems must not stall the shard.*
   does through `Ctx` is staged until it returns: events and requests it queued, timers it scheduled or cancelled,
   output it wrote. On a panic all of that is dropped (changes it made to a player's row stay), a `Fault` report goes
   out (system, what it was doing, message, map and channel, players moved), the instance is dropped, and its players
-  join a fresh instance of the safe place. A fault in a system timer is reported under the system that scheduled it.
-- A fault while players are being moved to safety disconnects them with `Fault` instead, so recovery always ends.
+  join a fresh instance of the safe place opened for them alone (not the safe map's base instance: the players
+  already there never share a failure of the recovery). A fault in a system timer is reported under the system that
+  scheduled it.
+- A fault while players are being moved to safety (the fresh instance failed) disconnects the evacuees on it with
+  `Fault`, and the evacuees not moved yet are disconnected instead of being sent into it, so recovery always ends and
+  touches no one else. *Here.*
 - A fault with no map instance (world entry slot, placement, a command, a timer without one) is reported; the call's
   effect is lost and nothing else changes. A failed world entry slot is skipped.
 - `Shutdown` disconnects every player (`Shutdown`) and exits it (with its final save), then sends `Stopped`; later
