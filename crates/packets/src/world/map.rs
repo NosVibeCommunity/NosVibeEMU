@@ -1,9 +1,9 @@
 //! The map and who is on it: where the player stands (`at`), the map's name (`c_map`), its portals (`gp`), the
-//! players who appear (`in`) and the entities that leave (`out`).
+//! players who appear (`in`), the entities that leave (`out`) and the player's own departure (`mapout`).
 //!
-//! Sources: reference server, the `at`, `c_map`, `gp`, `in` (player layout) and `out` packets and their generators,
-//! the map join event (everyone present is sent to the joiner and the joiner to everyone present) and the map leave
-//! event.
+//! Sources: reference server, the `at`, `c_map`, `gp`, `in` (player layout), `out` and `mapout` packets and their
+//! generators, the map join event (everyone present is sent to the joiner and the joiner to everyone present) and the
+//! map leave event.
 
 use ids::{CharacterId, Class, Gender, HairColor, HairStyle, ItemVnum, MapId, PortalId, PortalType};
 use proto::{DecodeError, Field, Nullable, Reader, Writer};
@@ -189,3 +189,12 @@ pub struct EntityOut {
     /// The entity.
     pub entity: EntityRef,
 }
+
+/// `mapout`, server to client: the player left its map; the client clears the map and hides its interface until the
+/// next `at`.
+///
+/// Source: reference server, map leave event (sent to the leaver after `c_map` with `entering` = 0); client notes,
+/// the `mapout` handler (resets the map state and hides the world interface).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "mapout")]
+pub struct MapLeft;
