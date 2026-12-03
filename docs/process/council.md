@@ -17,28 +17,22 @@ The council runs after implementation and **before** the pull request is opened.
 - the spec exists. For a game system it is `docs/spec/<system>/`. For a Phase 0 foundation task it is the task's
   section in `docs/plan/phase-0.md`.
 
-## 2. Reviewers and rotation
+## 2. Reviewers
 
-Each round uses three **fresh** reviewers (new sessions, no memory of earlier rounds), started in parallel, all at
-**high** effort. Each gets one angle:
+Each round uses three **fresh** reviewers (new sessions, no memory of earlier rounds): GPT 6.2 Sol, Claude Opus 5.5
+and Gemini 4 Neon, started in parallel, all at **high** effort. All three get the **identical** brief (§3), and each
+reviews **all** changes on the branch in full against every item of its "What to check" list: correctness against the
+spec, architecture and contract rules, performance, memory and live reload. There are no angles and no rotation
+(decision D11 in `docs/plan/phase-0.md`).
 
-- **(a) Correctness against the spec.**
-- **(b) Architecture and contract rules** (`AGENTS.md`, `docs/architecture/` once it exists).
-- **(c) Performance, memory and live-reload compliance** (plan §6, §7, §11).
-
-For a very large batch the brain may give each reviewer a list of the crates to focus on under their angle.
-
-| Round | GPT 6.2 Sol | Claude Opus 5.5 | Gemini 4 Neon |
-|---|---|---|---|
-| 1 | a | b | c |
-| 2 | b | c | a |
-| 3 | c | a | b |
+For a very large batch the brain may point all reviewers to the areas with the most risk, but every reviewer still
+reviews everything.
 
 ## 3. Reviewer brief template
 
-Fill the placeholders and send the same brief to each reviewer, changing only `{angle}`. `{angle}` is one of the three
-angle blocks below, pasted in full. `{previous_round}` is "None: this is round 1." or the findings and answers of the
-previous round (§5).
+Fill the placeholders and send the identical brief to each reviewer. `{previous_round}` is "None: this is round 1." or
+the findings and answers of the previous round (§5). `{focus}` is "None." or, for a very large batch, the areas with
+the most risk (§2).
 
 ```text
 You are a reviewer on the NosVibeEMU review council. NosVibeEMU is a NosTale game server emulator in Rust.
@@ -59,8 +53,26 @@ Previous round:
 If there is a previous round, check each answer. Re-raise a finding only if the answer is wrong or the fix is
 incomplete, and say why.
 
-Your angle (review only this; others cover the rest):
-{angle}
+Review ALL changes on the branch in full, against every item below. Two other reviewers get this same brief; do not
+leave anything to them.
+Areas with the most risk (look at them first, then review everything else just as fully): {focus}
+
+What to check:
+- Correctness against the spec. Does the code do what the spec says, all of it and nothing more? Check every rule,
+  boundary and rounding case, error and edge path, and the open questions (nothing guessed where the spec says
+  "open"). Are tests present for real logic, with the evidence linked (AGENTS.md §5)? Does any test only restate the
+  implementation?
+- Architecture and contract rules. Hard rules of AGENTS.md §1: no other emulator as a source, spec first, no game
+  data or secrets, contract changes (ids, proto, game-api, migrations, CI, new dependencies) in their own commits and
+  listed in the pull request description, no unsafe outside proto and telemetry, determinism in game crates (no wall
+  clock, global randomness, I/O; fixed-order collections), permissive licences. Dependency rules and registration
+  (§2), compile-time rules (§6: crate size, generics at boundaries, proc-macros, default-features = false), branch
+  and pull-request rules (§7).
+- Performance and memory. Plan §6: nothing touches state outside its owning shard thread, no polling, broadcasts
+  encoded once, bounded queues, small entity structs, panics contained. Plan §11: allocations or copies on hot paths,
+  work that scales with the world instead of the active part, anything that threatens a target in the table.
+- Live reload. Plan §7: live state holds IDs, never definitions; every content kind read is declared with a reload
+  policy (ReadAtUse, Reconcile, Pin); no derived data kept without a reconciler.
 
 Rules for findings:
 - Each finding is a concrete defect: a file, a line, and a scenario where it fails or breaks a written rule.
@@ -78,24 +90,6 @@ SCORE: <1-10>   (rubric: would merge into dev as is)
 FINDINGS:
 - [blocker|major|minor] <file>:<line> — <defect>. Failure: <concrete scenario>. Fix: <suggestion>.
 ```
-
-Angle blocks for `{angle}`:
-
-- **(a) Correctness against the spec.** Does the code do what the spec says, all of it and nothing more? Check every
-  rule, boundary and rounding case, error and edge path, and the open questions (nothing guessed where the spec says
-  "open"). Are tests present for real logic, with the evidence linked (`AGENTS.md` §5)? Does any test only restate the
-  implementation?
-- **(b) Architecture and contract rules.** Hard rules of `AGENTS.md` §1: no other emulator as a source, spec first,
-  no game data or secrets, contract changes (`ids`, `proto`, `game-api`, migrations, CI, new dependencies) in their own
-  commits and listed in the pull request description, no `unsafe` outside `proto` and telemetry, determinism in game crates (no wall clock,
-  global randomness, I/O; fixed-order collections), permissive licences. Dependency rules and registration (§2),
-  compile-time rules (§6: crate size, generics at boundaries, proc-macros, `default-features = false`), branch and
-  pull-request rules (§7).
-- **(c) Performance, memory and live reload.** Plan §6: nothing touches state outside its owning shard thread, no
-  polling, broadcasts encoded once, bounded queues, small entity structs, panics contained. Plan §7: live state holds
-  IDs, never definitions; every content kind read is declared with a reload policy (`ReadAtUse`, `Reconcile`, `Pin`);
-  no derived data kept without a reconciler. Plan §11: allocations or copies on hot paths, work that scales with the
-  world instead of the active part, anything that threatens a target in the table.
 
 ## 4. Aggregation and gate
 
@@ -132,8 +126,8 @@ evidence block:
 ### Council
 | Round | GPT 6.2 Sol | Claude Opus 5.5 | Gemini 4 Neon | Average |
 |---|---|---|---|---|
-| 1 | 6 (a) | 7 (b) | 8 (c) | 7.0 |
-| 2 | 8 (b) | 9 (c) | 8 (a) | 8.3 |
+| 1 | 6 | 7 | 8 | 7.0 |
+| 2 | 8 | 9 | 8 | 8.3 |
 Gate: passed in round 2 | not passed after round 3
 Unresolved: R1-2 [major] <file>:<line> — <defect>. Answer: not fixed: <reason>. | none
 ```

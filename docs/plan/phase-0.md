@@ -187,12 +187,13 @@ is added when the content tests need it, in Phase 3.
 ### 0.8 The council as a procedure
 
 - **Delivers:**
-  - `docs/process/council.md`: when it runs, the three angles and their rotation table across rounds, the exact brief
-    template for a reviewer (read-only, reads `git diff dev...<branch>`, the spec, `AGENTS.md`, trusts the evidence
-    block), the written rubric for the 1–10 score, the output format, the gate (average ≥ 8; the council stops when it
-    passes or after 3 rounds, then the pull request opens), the answer format for the implementer, and how results are
-    recorded (a summary in the pull request description, not files in the repository). After the pull request opens,
-    Greptile reviews it; the brain merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
+  - `docs/process/council.md`: when it runs, the three reviewers (one identical brief; each reviews all changes in
+    full, D11), the exact brief template for a reviewer (read-only, reads `git diff dev...<branch>`, the spec,
+    `AGENTS.md`, trusts the evidence block), the written rubric for the 1–10 score, the output format, the gate
+    (average ≥ 8; the council stops when it passes or after 3 rounds, then the pull request opens), the answer format
+    for the implementer, and how results are recorded (a summary in the pull request description, not files in the
+    repository). After the pull request opens, Greptile reviews it; the brain merges into `dev` when Greptile's
+    confidence score is 5/5 and CI is green.
   - `xtask council prepare <branch>`: prints the reviewer packet: base and head commits, the diff stat, changed lines
     with generated files (marked `linguist-generated` in `.gitattributes`) and fixtures excluded, a refusal when the
     15,000-line batch limit is exceeded, the specs the change touches, and the evidence block.
@@ -253,6 +254,7 @@ the brain prepares the Phase 0 dossier and asks the owner for the `dev → main`
 | D8 | CI runner | Blacksmith is not configured yet; the pull request gate runs on the self-hosted runner meanwhile (task 0.6). |
 | D9 | Contract changes | Not approved pull request by pull request: they go in their own commits, are listed under "Contract changes" in the pull request, and the owner reviews them in the `dev → main` review (owner, 2026-12-03). Replaces "the owner approves each contract pull request" (plan §5). |
 | D10 | Size of pull requests | Reviews cost money (Greptile about $1 each), so work is grouped into big batches: one pull request, one council, one Greptile review per batch; all fixes of a round pushed at once. Replaces the ~800-line cap; split only above roughly 15,000 changed lines, not counting generated files and fixtures: a batch is normally a whole system or a large part of one, since the emulator is expected to exceed 500k lines (owner, 2026-12-03; first set at 3000, raised the same day). |
+| D11 | Council reviewers | Council reviewers: identical brief, full review each; no angles or rotation (owner, 2026-12-03). Replaces plan §13.3 item 2. |
 
 ## Not in Phase 0
 
