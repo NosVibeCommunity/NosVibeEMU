@@ -2,9 +2,14 @@
 //! `packets` alone.
 //!
 //! It sends what the client sends (the login packet; the three handshake lines in one write; numbered, encrypted
-//! packets) and reads what the server answers as text, so a test checks the lines the client would get.
+//! packets) and reads what the server answers as text, so a test checks the lines the client would get. In the world
+//! it enters with `game_start` ([`ChannelClient::enter_world`]), walks, says and takes portals with the real packets
+//! of `packets`, waits for a packet by its header with a deadline ([`ChannelClient::wait_for`]) and reads it into a
+//! typed value ([`decode`]).
 
+use packets::chat::{ChatText, Say};
 use packets::login::{LauncherLogin, LoginRefusal, LoginRefused, PasswordLogin, ServerList};
+use packets::movement::{TakePortal, Walk};
 use persistence::ClientPasswordDigest;
 use proto::channel::{ChannelDecoder, ClientEncoder, SessionKey};
 use proto::login::{LoginDecoder, encrypt_client_packet};
@@ -381,8 +386,93 @@ impl ChannelClient {
         }
     }
 
+    /// Sends a packet of `packets`.
+    ///
+    /// # Errors
+    /// [`ClientError::Io`] when writing fails.
+    pub async fn send_packet<'p, P: Packet<'p>>(&mut self, packet: &P) -> Result<(), ClientError> {
+        let mut line = String::new();
+        encode_into(packet, &mut line);
+        self.send(&line).await
+    }
+
+    /// Selects the character in `slot` (`select`, answered `OK`) and enters the world with it (`game_start`).
+    ///
+    /// # Errors
+    /// [`ClientError::Unexpected`] when the selection is not answered `OK`.
+    pub async fn enter_world(&mut self, slot: u8) -> Result<(), ClientError> {
+        self.send(&format!("select {slot}")).await?;
+        let answer = self.recv().await?;
+        if answer != "OK" {
+            return Err(ClientError::Unexpected(answer));
+        }
+        self.send("game_start").await
+    }
+
+    /// The next line whose header is `header`, within `wait`; lines with other headers are read and dropped.
+    ///
+    /// # Errors
+    /// [`ClientError::TimedOut`] when none comes in time, [`ClientError::Closed`] when the server closes first.
+    pub async fn wait_for(&mut self, header: &str, wait: Duration) -> Result<String, ClientError> {
+        let deadline = tokio::time::Instant::now() + wait;
+        loop {
+            let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+            let line = self.recv_within(left).await?;
+            if header_of(&line) == header {
+                return Ok(line);
+            }
+        }
+    }
+
+    /// Walks to a cell at `speed` (`walk`, with the check value the client computes).
+    ///
+    /// # Errors
+    /// [`ClientError::Io`] when writing fails.
+    pub async fn walk(&mut self, x: u16, y: u16, speed: u8) -> Result<(), ClientError> {
+        let walk = Walk {
+            x,
+            y,
+            check: Walk::check_of(x, y),
+            speed,
+        };
+        self.send_packet(&walk).await
+    }
+
+    /// Says a line to the map (`say`).
+    ///
+    /// # Errors
+    /// [`ClientError::Io`] when writing fails.
+    pub async fn say(&mut self, text: &str) -> Result<(), ClientError> {
+        self.send_packet(&Say {
+            message: ChatText::new(text),
+        })
+        .await
+    }
+
+    /// Asks to take the portal it stands on (`preq`).
+    ///
+    /// # Errors
+    /// [`ClientError::Io`] when writing fails.
+    pub async fn take_portal(&mut self) -> Result<(), ClientError> {
+        self.send_packet(&TakePortal { confirmed: None }).await
+    }
+
     /// Closes the connection.
     pub async fn close(mut self) {
         let _ = self.stream.shutdown().await;
     }
+}
+
+/// The header of a server line (its first word).
+#[must_use]
+pub fn header_of(line: &str) -> &str {
+    line.split(' ').next().unwrap_or("")
+}
+
+/// Reads a server line into a packet of `packets`.
+///
+/// # Errors
+/// [`ClientError::Decode`] when the line is not that packet.
+pub fn decode<'a, P: Packet<'a>>(line: &'a str) -> Result<P, ClientError> {
+    Ok(decode_line::<P>(line)?)
 }

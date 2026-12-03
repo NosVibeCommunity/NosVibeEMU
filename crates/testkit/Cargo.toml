@@ -25,6 +25,7 @@ net.workspace = true
 packets.workspace = true
 persistence.workspace = true
 proto.workspace = true
+runtime.workspace = true
 shard.workspace = true
 world.workspace = true
 workspace-hack.workspace = true
