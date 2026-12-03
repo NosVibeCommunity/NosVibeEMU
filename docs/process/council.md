@@ -9,7 +9,8 @@ The council runs after implementation and **before** the pull request is opened.
 - the work is committed on its branch `feature/<system>-<topic>` (base `dev`);
 - the implementation agent has run the verification ladder (`AGENTS.md` §4) and written the evidence block, and every
   rung that exists passed (`xtask verify` once it exists). The block names any rung that does not exist yet. A failing
-  rung is fixed first: the council reviews code that passes;
+  rung is fixed first: the council reviews code that passes. `xtask council prepare` refuses an evidence block written
+  at another commit, from a tree with uncommitted changes, or with a failing check;
 - the branch is a whole **batch** of related work, not a small change: one council and one Greptile review per batch.
   Split only above roughly **3000 changed lines** (`git diff --stat dev...<branch>`), not counting generated files and
   fixtures;

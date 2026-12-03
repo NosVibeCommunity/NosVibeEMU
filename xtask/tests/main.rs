@@ -513,7 +513,7 @@ mod deps_check {
 
 mod council {
     use super::{read, set};
-    use xtask::council::{count_lines, generated_paths, is_excluded};
+    use xtask::council::{check_evidence, count_lines, generated_paths, is_excluded};
 
     #[test]
     fn generated_files_are_set_or_true() {
@@ -526,6 +526,26 @@ mod council {
         let generated = generated_paths(&read("council/check-attr.txt"));
         // council.rs 123 + fixtures.rs 10 (a file name, not a fixtures/ folder) + the spec 8; the binary file has none.
         assert_eq!(count_lines(&read("council/numstat.txt"), &generated), 141);
+    }
+
+    fn evidence(commit: &str, check: &str) -> String {
+        format!("### Evidence\n- Commit: {commit}   Branch: feature/x\n- xtask check: {check} (1.0s): fmt 0.1s\n")
+    }
+
+    #[test]
+    fn evidence_must_come_from_the_reviewed_head_clean_and_passing() {
+        let head = "a1b2c3";
+        assert_eq!(check_evidence(&evidence(head, "pass"), head), Ok(()));
+        let other = check_evidence(&evidence("ffff00", "pass"), head).unwrap_err();
+        assert!(
+            other.contains("for commit ffff00, not the reviewed head a1b2c3"),
+            "{other}"
+        );
+        let dirty = check_evidence(&evidence("a1b2c3 (plus uncommitted changes)", "pass"), head).unwrap_err();
+        assert!(dirty.contains("uncommitted changes"), "{dirty}");
+        let failed = check_evidence(&evidence(head, "fail"), head).unwrap_err();
+        assert!(failed.contains("failing"), "{failed}");
+        assert!(check_evidence("### Evidence\n", head).is_err(), "no commit line");
     }
 
     #[test]

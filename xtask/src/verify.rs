@@ -3,16 +3,24 @@
 
 use std::path::Path;
 
+/// Marks the commit line of an evidence block from a tree with uncommitted changes; `council prepare` refuses it.
+pub const DIRTY: &str = "(plus uncommitted changes)";
+
 pub fn run(root: &Path) -> crate::Result<()> {
+    let git = |args: &[&str]| crate::proc::git(root, args);
+    // The state before and after the check: a commit or an edit made while it runs also makes the evidence dirty.
+    let state =
+        || -> crate::Result<(String, String)> { Ok((git(&["rev-parse", "HEAD"])?, git(&["status", "--porcelain"])?)) };
+    let before = state()?;
+
     // Rung 1. Rungs 2 and 3 (scenarios in simulator and live mode) arrive with the test kit in Phase 2.
     let report = crate::check::run(root, None);
     println!("verify: rungs 2-3 (scenarios, simulator and live) do not exist yet; they arrive in Phase 2");
 
-    let git = |args: &[&str]| crate::proc::git(root, args);
-    let dirty = if git(&["status", "--porcelain"])?.is_empty() {
-        ""
+    let dirty = if before.1.is_empty() && state()? == before {
+        String::new()
     } else {
-        " (plus uncommitted changes)"
+        format!(" {DIRTY}")
     };
     let branch = Some(git(&["branch", "--show-current"])?)
         .filter(|b| !b.is_empty())
@@ -45,7 +53,7 @@ pub fn run(root: &Path) -> crate::Result<()> {
          - Spec: {specs}\n\
          - Build time: {build_time}\n\
          - Not verified: scenario rungs (they do not exist yet)\n",
-        sha = git(&["rev-parse", "HEAD"])?,
+        sha = before.0,
     );
     println!("\n{block}");
     let path = root.join("target/evidence.md");

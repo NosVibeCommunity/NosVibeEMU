@@ -44,14 +44,52 @@ pub fn prepare(root: &Path, branch: Option<&str>) -> crate::Result<()> {
             specs.iter().map(|s| format!("  - {s}\n")).collect::<String>()
         ),
     }
-    match std::fs::read_to_string(root.join("target/evidence.md")) {
-        Ok(evidence) => println!("\n{evidence}"),
-        Err(_) => println!("\nNo target/evidence.md: run `cargo xtask verify` on the branch first."),
-    }
+    let evidence = std::fs::read_to_string(root.join("target/evidence.md"))
+        .map_err(|_| "no target/evidence.md".to_owned())
+        .and_then(|evidence| check_evidence(&evidence, &head_sha).map(|()| evidence));
+    let evidence_error = match evidence {
+        Ok(evidence) => {
+            println!("\n{evidence}");
+            None
+        }
+        Err(e) => {
+            println!("\nNo evidence block: {e}.");
+            Some(format!(
+                "{e}: run `cargo xtask verify` on a clean checkout of {head} ({head_sha}) first"
+            ))
+        }
+    };
     if lines > LIMIT {
         return Err(format!(
             "{lines} changed lines exceed the batch limit of {LIMIT} (D10): split the branch"
         ));
+    }
+    evidence_error.map_or(Ok(()), Err)
+}
+
+/// The evidence block belongs to the reviewed head: written by `xtask verify` at commit `head_sha`, from a tree without
+/// uncommitted changes, with a passing `xtask check`.
+pub fn check_evidence(evidence: &str, head_sha: &str) -> crate::Result<()> {
+    let line = |prefix: &str| {
+        evidence
+            .lines()
+            .find_map(|l| l.strip_prefix(prefix))
+            .ok_or_else(|| format!("target/evidence.md has no `{prefix}` line"))
+    };
+    let commit = line("- Commit: ")?;
+    let sha = commit.split_whitespace().next().unwrap_or_default();
+    if sha != head_sha {
+        return Err(format!(
+            "target/evidence.md is for commit {sha}, not the reviewed head {head_sha}"
+        ));
+    }
+    if commit.contains(crate::verify::DIRTY) {
+        return Err(format!(
+            "target/evidence.md comes from a tree with uncommitted changes at {sha}"
+        ));
+    }
+    if !line("- xtask check: ")?.starts_with("pass") {
+        return Err("target/evidence.md reports a failing `xtask check`".to_owned());
     }
     Ok(())
 }
