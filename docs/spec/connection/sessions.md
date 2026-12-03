@@ -278,8 +278,8 @@ HEADLESS_SECRET=<password> cargo run -p testkit --bin headless -- --login 127.0.
 The headless client takes `--password` or `--code` (a launcher code from `server token issue`) without a value: the
 secret is read from the `HEADLESS_SECRET` environment variable, or, when it is unset, from the first line of standard
 input when that is piped (a terminal would show it as typed, so it is refused), never from the command line, where
-every user of the machine can read it in the process list. An argument it does not understand is reported by its
-position only, never printed (it may be a secret given by mistake).
+every user of the machine can read it in the process list. An argument it does not understand, or one that is not
+valid UTF-8, is reported by its position only, never printed (it may be a secret given by mistake).
 
 What only the real client can check: that it accepts the `NsTeST` and `clist` lines as sent (field meanings marked
 unknown in [`packets.md`](packets.md)), the code page of non-ASCII names and texts, the version text of the pinned
