@@ -89,6 +89,8 @@ impl Default for ConnectionSettings {
 #[derive(Debug)]
 struct Link {
     peer: SocketAddr,
+    /// When the listener accepted the connection.
+    accepted_at: Instant,
     reader: OwnedReadHalf,
     outbox: AbortOnDrop,
     shutdown: ShutdownSignal,
@@ -171,6 +173,7 @@ impl LoginConnection {
         Self {
             link: Link {
                 peer,
+                accepted_at: Instant::now(),
                 reader,
                 outbox: AbortOnDrop(outbox),
                 shutdown,
@@ -188,6 +191,12 @@ impl LoginConnection {
     #[must_use]
     pub fn peer(&self) -> SocketAddr {
         self.link.peer
+    }
+
+    /// When the listener accepted the connection: the start of its login or handshake deadline.
+    #[must_use]
+    pub fn accepted_at(&self) -> Instant {
+        self.link.accepted_at
     }
 
     /// The next packet, as text, waiting until `deadline` at most.
@@ -265,6 +274,7 @@ impl ChannelConnection {
         Self {
             link: Link {
                 peer,
+                accepted_at: Instant::now(),
                 reader,
                 outbox: AbortOnDrop(outbox),
                 shutdown,
@@ -283,6 +293,12 @@ impl ChannelConnection {
     #[must_use]
     pub fn peer(&self) -> SocketAddr {
         self.link.peer
+    }
+
+    /// When the listener accepted the connection: the start of its login or handshake deadline.
+    #[must_use]
+    pub fn accepted_at(&self) -> Instant {
+        self.link.accepted_at
     }
 
     /// Decrypts every packet after the one just read with `key` (the handshake's first line carries it).

@@ -143,21 +143,25 @@ impl Listener {
         self.tcp.local_addr()
     }
 
-    /// Accepts login connections until the shutdown starts, each run by `handler` in a task of its own.
+    /// Accepts login connections until the shutdown starts, each run by `handler` in a task of its own, which
+    /// [`Shutdown::cancel`](crate::Shutdown::cancel) drops wherever it waits.
     pub fn serve_login(self, context: ListenerContext, handler: LoginHandler) -> JoinHandle<()> {
         tokio::spawn(self.accept_loop(context, move |stream, peer, context, held| {
             let (outbox, reader) = start(stream, &context.settings);
+            let cancel = context.shutdown.clone();
             let connection = LoginConnection::new(peer, reader, outbox, context.shutdown, &context.settings, held);
-            tokio::spawn(handler(connection));
+            tokio::spawn(cancellable(handler(connection), cancel));
         }))
     }
 
-    /// Accepts channel connections until the shutdown starts, each run by `handler` in a task of its own.
+    /// Accepts channel connections until the shutdown starts, each run by `handler` in a task of its own, which
+    /// [`Shutdown::cancel`](crate::Shutdown::cancel) drops wherever it waits.
     pub fn serve_channel(self, context: ListenerContext, handler: ChannelHandler) -> JoinHandle<()> {
         tokio::spawn(self.accept_loop(context, move |stream, peer, context, held| {
             let (outbox, reader) = start(stream, &context.settings);
+            let cancel = context.shutdown.clone();
             let connection = ChannelConnection::new(peer, reader, outbox, context.shutdown, &context.settings, held);
-            tokio::spawn(handler(connection));
+            tokio::spawn(cancellable(handler(connection), cancel));
         }))
     }
 
@@ -198,6 +202,14 @@ impl Listener {
             spawn(stream, peer, context.clone(), held);
         }
         tracing::debug!(listener = ?local, "listener stopped");
+    }
+}
+
+/// Runs a connection's handler until it ends or the shutdown cancels it; cancelling drops the handler, and with it
+/// the connection and whatever the handler holds.
+async fn cancellable(handler: impl Future<Output = ()>, mut shutdown: ShutdownSignal) {
+    if let Either::Right(()) = race(handler, shutdown.cancelled()).await {
+        tracing::debug!("connection cancelled by the shutdown");
     }
 }
 

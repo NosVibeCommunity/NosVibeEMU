@@ -1,4 +1,5 @@
-//! Graceful shutdown: one signal every listener and connection watches, and a count of the connections still open.
+//! Graceful shutdown: one signal every listener and connection watches, a count of the connections still open, and a
+//! second signal that cancels the connections still running after the grace period.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -9,6 +10,7 @@ use tokio::sync::{Notify, watch};
 #[derive(Debug)]
 pub struct Shutdown {
     trigger: watch::Sender<bool>,
+    cancel: watch::Sender<bool>,
     tasks: Arc<Tasks>,
 }
 
@@ -16,6 +18,7 @@ pub struct Shutdown {
 #[derive(Debug, Clone)]
 pub struct ShutdownSignal {
     started: watch::Receiver<bool>,
+    cancelled: watch::Receiver<bool>,
     tasks: Arc<Tasks>,
 }
 
@@ -36,8 +39,10 @@ impl Shutdown {
     #[must_use]
     pub fn new() -> Self {
         let (trigger, _) = watch::channel(false);
+        let (cancel, _) = watch::channel(false);
         Self {
             trigger,
+            cancel,
             tasks: Arc::default(),
         }
     }
@@ -47,6 +52,7 @@ impl Shutdown {
     pub fn signal(&self) -> ShutdownSignal {
         ShutdownSignal {
             started: self.trigger.subscribe(),
+            cancelled: self.cancel.subscribe(),
             tasks: Arc::clone(&self.tasks),
         }
     }
@@ -54,6 +60,12 @@ impl Shutdown {
     /// Starts the shutdown: listeners stop accepting, connections finish what they are doing and close.
     pub fn start(&self) {
         self.trigger.send_replace(true);
+    }
+
+    /// Cancels every connection task still running: each is dropped where it waits (a query, a hash, a write), which
+    /// runs its clean-up (`Drop`), as at the end of a connection. For the end of the grace period.
+    pub fn cancel(&self) {
+        self.cancel.send_replace(true);
     }
 
     /// How many tracked tasks are still running.
@@ -97,6 +109,14 @@ impl ShutdownSignal {
     pub async fn started(&mut self) {
         // An error means the owner is gone, which is a shutdown too.
         let _ = self.started.wait_for(|started| *started).await;
+    }
+
+    /// Resolves once [`Shutdown::cancel`] was called (at once if it was).
+    pub async fn cancelled(&mut self) {
+        // An error means the owner is gone: nothing will cancel any more, so this never resolves.
+        if self.cancelled.wait_for(|cancelled| *cancelled).await.is_err() {
+            std::future::pending::<()>().await;
+        }
     }
 
     /// Counts a task the shutdown waits for, until the guard is dropped.

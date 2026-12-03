@@ -155,3 +155,36 @@ fn the_shutdown_ends_reads_stops_accepting_and_drains() {
         assert!(TcpStream::connect(served.addr).await.is_err());
     });
 }
+
+#[test]
+fn cancelling_drops_a_connection_stuck_after_the_grace_period() {
+    runtime().block_on(async {
+        /// Tells the test when the handler's state is dropped: its clean-up runs on cancellation too.
+        struct Dropped(mpsc::UnboundedSender<&'static str>);
+        impl Drop for Dropped {
+            fn drop(&mut self) {
+                let _ = self.0.send("dropped");
+            }
+        }
+        let (seen, mut seen_rx) = mpsc::unbounded_channel();
+        let served = serve_login(ConnectionSettings::default(), move |connection| {
+            let dropped = Dropped(seen.clone());
+            async move {
+                // Stuck where no shutdown signal reaches it (a query blocked on a lock, say).
+                let _held = (connection, dropped);
+                std::future::pending::<()>().await;
+            }
+        })
+        .await;
+        let mut client = TcpStream::connect(served.addr).await.unwrap();
+        while served.shutdown.running() == 0 {
+            tokio::task::yield_now().await;
+        }
+        served.shutdown.start();
+        assert!(!served.shutdown.drained(Duration::from_millis(50)).await);
+        served.shutdown.cancel();
+        assert!(served.shutdown.drained(Duration::from_secs(5)).await);
+        assert_eq!(seen_rx.recv().await, Some("dropped"));
+        assert_eq!(answers(&mut client).await, Vec::<String>::new());
+    });
+}
