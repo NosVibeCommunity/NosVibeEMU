@@ -76,6 +76,10 @@ pub fn run(root: &Path, scope: Option<&Scope>) -> Report {
     println!("check: build slot {slot}, CARGO_BUILD_JOBS={}", crate::slot::jobs());
 
     let selection = selection(scope);
+    match &selection {
+        Some(args) => println!("check: clippy and nextest with `{}`", args.join(" ")),
+        None => println!("check: clippy and nextest skipped: no affected crates"),
+    }
     let cargo = |args: &[&str]| -> crate::Result<()> {
         let mut command = crate::proc::cargo(root);
         crate::proc::status(command.args(args))
