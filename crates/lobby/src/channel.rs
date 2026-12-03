@@ -239,9 +239,10 @@ async fn handshake<'s>(
     })
 }
 
-/// The cross-channel line that replaces the account and password lines after a channel move: `DAC <account> <slot>`
-/// (reference server: channel session, which takes a second line of at least three words starting with `DAC`, `^`
-/// read as a space, as cross-server authentication).
+/// The cross-channel line that replaces the account and password lines after a channel move: `DAC <account> <slot>
+/// <region>`, the region ignored (reference server: channel session, which takes a second line of at least three words
+/// starting with `DAC`, `^` read as a space, as cross-server authentication; game: the client's sender writes the
+/// region, `docs/spec/world/packets.md` §5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct CrossChannelLine<'a> {
     account: &'a str,

@@ -92,15 +92,19 @@ session waits as `Moving` until the client connects to the target channel and se
 place of the account and password lines, one line:
 
 ```text
-DAC <account> <slot>
+DAC <account> <slot> <region>
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
 | `account` | word | the account's login name |
 | `slot` | `u8` | the slot of the character to enter with (`mz` tells the client) |
+| `region` | `u8`, `0..=9` | the client's region from its command line; ignored |
 
-A second line is this one when its first word is `DAC` and two more words follow, `^` read as a space (reference
+Sources: game (the client's `DAC` sender writes the three fields; the region is its second command-line argument,
+clamped to `0..=9`, else `0`: [`../world/packets.md`](../world/packets.md) §5); reference server (channel session and
+its cross-server authentication packet read the account and the slot and ignore the rest). A second line is this one
+when its first word is `DAC` and at least two more words follow, `^` read as a space, whatever follows them (reference
 server: channel session, which takes such a line as cross-server authentication instead of waiting for a password
 line).
 
