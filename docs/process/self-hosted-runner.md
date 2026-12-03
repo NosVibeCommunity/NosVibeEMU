@@ -1,7 +1,11 @@
 # The self-hosted runner
 
-One GitHub Actions runner on the agent machine (WSL2, plan §12). It runs the nightly workflow and, until Blacksmith is
-configured (D8), the pull request gate. Workflows select it with `runs-on: [self-hosted, nosvibe-heavy]`.
+One GitHub Actions runner on the agent machine (WSL2, plan §12). It runs the nightly workflow (`nightly.yml`): the full
+`xtask check` and the build-time budgets, later the heavy suites. Workflows select it with
+`runs-on: [self-hosted, nosvibe-heavy]`.
+
+The pull request gate (`ci.yml`) no longer runs here: since task 1.2 it runs on Blacksmith (D14, see
+[below](#the-pull-request-gate-on-blacksmith)).
 
 ## Setup
 
@@ -46,9 +50,33 @@ it was removed on GitHub):
 ## Rules
 
 - **Going public (plan §13.2):** once the repository is public and forks are possible, no workflow that runs code
-  from pull requests may use this runner. `ci.yml` moves to Blacksmith first (its comment lists the steps); the runner
-  keeps only `schedule` and `workflow_dispatch` workflows on branches of this repository, and fork pull requests
-  need approval before any workflow runs.
+  from pull requests may use this runner. `ci.yml` already runs on Blacksmith; the runner keeps only `schedule` and
+  `workflow_dispatch` workflows on branches of this repository, and fork pull requests need approval before any
+  workflow runs.
 - No secrets on the runner beyond what a workflow needs; read-only access to `NosVibeEMU-content` (a deploy key)
   arrives in Phase 3.
 - The runner competes with the agents for the two build slots, so a nightly run may wait for one.
+
+## The pull request gate on Blacksmith
+
+`ci.yml` runs on `blacksmith-4vcpu-ubuntu-2404`: a fresh VM per run with the GitHub Ubuntu image, 4 vCPU and 16 GB.
+It needs no repository variable or secret; the Blacksmith GitHub app on the organisation is all it needs.
+
+| Item | How the job gets it |
+|---|---|
+| Rust | `rustup toolchain install` reads `rust-toolchain.toml` (1.100.1, rustfmt, clippy) |
+| clang, mold | `apt-get install` (the linker setup of `.cargo/config.toml`) |
+| cargo-nextest, cargo-deny, cargo-hakari | built once with `cargo install --locked` at the versions of task 0.0 into `~/.cargo-tools`, then restored from the cache; a new version changes the cache key |
+| PostgreSQL | a `postgres:18` service container; `NOSVIBE_TEST_DATABASE_URL` points the PostgreSQL tests at it |
+| Warm build | `actions/cache` (served by Blacksmith's colocated cache) of the cargo registry and `target/`, keyed by the toolchain and `Cargo.lock` |
+| Build slots | none on the VM: xtask falls back to slots under `~/.cache`, and `CARGO_BUILD_JOBS=4` uses every core |
+
+sccache is not used there: Blacksmith does not serve its GitHub cache backend, and the cache of `target/` already
+holds the dependencies.
+
+**Minutes.** The free plan has 3,000 two-vCPU minutes a month; the 4-vCPU size counts double. A pull request
+checks only the crates it touches (`--affected`), a push to `dev` the whole workspace. Measured on this branch
+(task 1.2): see the durations in `docs/decisions/0003-runtime-queries.md`, "Consequences".
+
+**Cache.** Entries are scoped by branch like GitHub's: a pull request restores what its base branch saved, so the
+first run after a dependency change on `dev` is the cold one. Entries unused for 7 days are evicted.

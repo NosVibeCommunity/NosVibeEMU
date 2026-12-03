@@ -20,7 +20,9 @@ concurrency:
 
 jobs:
   nightly:
-    # The self-hosted runner on the agent machine (docs/process/self-hosted-runner.md).
+    # The self-hosted runner on the agent machine (docs/process/self-hosted-runner.md): no Blacksmith minutes, warm
+    # target directory, PostgreSQL 18 on port 5433 for the persistence tests. The pull request gate runs on
+    # Blacksmith (ci.yml, D14).
     runs-on: [self-hosted, nosvibe-heavy]
     timeout-minutes: 120
     env:
