@@ -65,7 +65,7 @@ It needs no repository variable or secret; the Blacksmith GitHub app on the orga
 | Item | How the job gets it |
 |---|---|
 | Rust | `rustup toolchain install` reads `rust-toolchain.toml` (1.100.1, rustfmt, clippy) |
-| clang, mold | `apt-get install` (the linker setup of `.cargo/config.toml`) |
+| clang, mold | clang from the runner image; mold 2.40.4 from its GitHub release, checked against its SHA-256 (the linker setup of `.cargo/config.toml`) |
 | cargo-nextest, cargo-deny, cargo-hakari | built once with `cargo install --locked` at the versions of task 0.0 into `~/.cargo-tools`, then restored from the cache; a new version changes the cache key |
 | PostgreSQL | a `postgres:18` service container; `NOSVIBE_TEST_DATABASE_URL` points the PostgreSQL tests at it |
 | Warm build | `actions/cache` (served by Blacksmith's colocated cache) of the cargo registry and `target/`, keyed by the toolchain and `Cargo.lock` |

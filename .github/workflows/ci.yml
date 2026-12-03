@@ -59,8 +59,18 @@ jobs:
       - name: Rust toolchain from rust-toolchain.toml
         # rustup 1.28 and later install the toolchain the file pins, with its components.
         run: rustup toolchain install && rustc --version
-      - name: clang and mold (.cargo/config.toml links with them)
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends clang mold
+      # .cargo/config.toml links with clang and mold. clang is in the runner image; mold is the release binary of the
+      # version on the agent machine, checked against its published SHA-256 (seconds, where apt took up to a minute).
+      - name: mold
+        env:
+          MOLD: mold-2.40.4-x86_64-linux
+          MOLD_SHA256: 4c999e19ffa31afa5aa429c679b665d5e2ca5a6b6832ad4b79668e8dcf3d8ec1
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/mold.tar.gz" \
+            "https://github.com/rui314/mold/releases/download/v2.40.4/$MOLD.tar.gz"
+          echo "$MOLD_SHA256  $RUNNER_TEMP/mold.tar.gz" | sha256sum --check --strict
+          sudo tar -xzf "$RUNNER_TEMP/mold.tar.gz" -C /usr/local --strip-components=1
+          clang --version && mold --version
       # cargo-nextest, cargo-deny and cargo-hakari at the versions of task 0.0, built once and kept in the cache: a
       # change of version changes the key and builds them again.
       - name: Restore the cargo tools
