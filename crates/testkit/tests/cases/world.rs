@@ -586,7 +586,10 @@ async fn a_save_landing_between_select_and_game_start_is_where_the_character_ent
 
     held.holding.store(false, Ordering::Release);
     held.gate.add_permits(1);
-    assert_eq!(stored_position(&stored_until(&repos, account, 2).await), position(&nudged));
+    assert_eq!(
+        stored_position(&stored_until(&repos, account, 2).await),
+        position(&nudged)
+    );
     // The worker has answered and settled the old session by now.
     tokio::time::sleep(Duration::from_millis(50)).await;
     new.send("game_start").await.unwrap();

@@ -509,10 +509,7 @@ fn a_newer_session_takes_the_character_over() {
     );
     b.worker.submit(job(OLD, 7, 12)); // a late save of the old session
     b.worker.submit(job(NEW, highest + 1, 99));
-    assert_eq!(
-        b.answers(),
-        [(6, SaveOutcome::TakenOver), (7, SaveOutcome::TakenOver)]
-    );
+    assert_eq!(b.answers(), [(6, SaveOutcome::TakenOver), (7, SaveOutcome::TakenOver)]);
     // The old write lands first, then the new one.
     b.release_one();
     b.release_one();
@@ -552,13 +549,7 @@ fn a_character_let_go_is_forgotten_once_written() {
         "a save taken before the release is still written"
     );
     // Nothing is kept (`remember` is zero here): the next session starts from the stored version alone.
-    assert_eq!(
-        b.worker.claim(HERO, NEW, 0),
-        Claimed {
-            floor: 0,
-            newer: None
-        }
-    );
+    assert_eq!(b.worker.claim(HERO, NEW, 0), Claimed { floor: 0, newer: None });
     // A save of a session that let go is dropped.
     b.worker.submit(job(OLD, 5, 11));
     assert_eq!(b.answers().last(), Some(&(5, SaveOutcome::TakenOver)));

@@ -223,7 +223,8 @@ pub fn send_map_name(ctx: &mut Ctx<'_>, player: PlayerKey) {
     ctx.send(player, &packet);
 }
 
-/// `sc`: the statistics window: the class's attack kinds, every number 0 until stat sheets exist (`entry.md`, open
+/// `sc`: the statistics window: the class's attack kinds and the statistics of a level-1 character of the class
+/// without items (plan D29; [`level_one_statistics`]), whatever its level, until stat sheets exist (`entry.md`, open
 /// questions).
 ///
 /// Source: reference server, `sc` generation ("refresh stat char"), attack kinds by class.
@@ -231,15 +232,66 @@ pub fn send_statistics(ctx: &mut Ctx<'_>, player: PlayerKey) {
     let Some(class) = ctx.player(player).map(|p| p.appearance.class) else {
         return;
     };
-    let (main, secondary) = attack_types(class);
-    ctx.send(
-        player,
-        &Statistics {
-            main_attack_type: main,
-            secondary_attack_type: secondary,
-            ..NO_STATISTICS
-        },
-    );
+    ctx.send(player, &level_one_statistics(class));
+}
+
+/// What `sc` shows for a level-1 character of `class` with no item, no specialist card, no passive skill and no buff.
+///
+/// Source: reference server, battle entity algorithm (base statistic): each statistic at level `l` is
+/// `l + 9 + floor((l - 1) * rate / 10)` (hit rate at range twice that, defences half of it, rounded down) plus a
+/// class bonus; at level 1 the rate term is 0, so a statistic is 10 (20, 5) plus the bonus. Which statistic is the
+/// main and which the secondary weapon's follows the class (player entity: damage, hit rate); a mage's main hit
+/// rate, critical chance and critical damage are 0, and so is every critical value and resistance without items.
+/// The bonuses (melee attack, melee hit, ranged attack, ranged hit, magic attack, melee defence, melee dodge, ranged
+/// defence, ranged dodge, magic defence): adventurer none; swordsman melee hit 15; archer melee hit 15, ranged attack
+/// 50, ranged hit 15, melee dodge 10, ranged dodge 10; mage melee dodge 10, ranged defence 20; martial artist ranged
+/// attack 20, melee dodge 20, ranged defence 10, ranged dodge 10.
+#[must_use]
+pub const fn level_one_statistics(class: Class) -> Statistics {
+    // (melee attack, ranged attack, magic attack, melee hit, ranged hit, melee defence, melee dodge, ranged defence,
+    // ranged dodge, magic defence) at level 1.
+    let (
+        melee,
+        ranged,
+        magic,
+        melee_hit,
+        ranged_hit,
+        melee_defense,
+        melee_dodge,
+        ranged_defense,
+        ranged_dodge,
+        magic_defense,
+    ) = match class {
+        Class::Adventurer => (10, 10, 10, 10, 20, 5, 10, 5, 10, 5),
+        Class::Swordsman => (10, 10, 10, 25, 20, 5, 10, 5, 10, 5),
+        Class::Archer => (10, 60, 10, 25, 35, 5, 20, 5, 20, 5),
+        Class::Mage => (10, 10, 10, 10, 20, 5, 20, 25, 10, 5),
+        Class::MartialArtist => (10, 30, 10, 10, 20, 5, 30, 15, 20, 5),
+    };
+    // (main damage, main hit rate, secondary damage, secondary hit rate).
+    let (main, main_hit, secondary, secondary_hit) = match class {
+        Class::Adventurer | Class::MartialArtist => (melee, melee_hit, ranged, melee_hit),
+        Class::Swordsman => (melee, melee_hit, ranged, ranged_hit),
+        Class::Archer => (ranged, ranged_hit, melee, melee_hit),
+        Class::Mage => (magic, 0, ranged, ranged_hit),
+    };
+    let (main_attack_type, secondary_attack_type) = attack_types(class);
+    Statistics {
+        main_attack_type,
+        main_min_damage: main,
+        main_max_damage: main,
+        main_hit_rate: main_hit,
+        secondary_attack_type,
+        secondary_min_damage: secondary,
+        secondary_max_damage: secondary,
+        secondary_hit_rate: secondary_hit,
+        melee_defense,
+        melee_dodge,
+        ranged_defense,
+        ranged_dodge,
+        magic_defense,
+        ..NO_STATISTICS
+    }
 }
 
 /// The main and secondary attack kinds of a class (`0` melee, `1` ranged, `2` magic).

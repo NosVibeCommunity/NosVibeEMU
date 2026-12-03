@@ -17,7 +17,7 @@ const HERO1_IN_TOWN: [&str; 10] = [
     "cond 1 1 0 0 14",
     "eq 1 0 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00",
     "c_map 0 1001 1",
-    "sc 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "sc 0 0 10 10 25 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0",
 ];
 
 #[test]
@@ -72,27 +72,38 @@ fn an_adventurer_needs_the_adventurer_job_experience_below_job_level_20() {
             lines[3],
             format!("lev 1 0 {job_level} 0 300 {job_xp_max} 0 0 0 0 1068540 0")
         );
-        assert_eq!(lines[9], "sc 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0");
+        assert_eq!(lines[9], "sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0");
     }
 }
 
+/// Plan D29: `sc` carries the reference server's statistics of a level-1 character of the class without items (its
+/// base statistic formula at level 1 with the class bonuses; `entry.md` §2), whatever the level.
 #[test]
-fn the_statistics_window_carries_the_attack_kinds_of_the_class() {
+fn the_statistics_window_carries_the_level_one_statistics_of_the_class() {
     let mut sim = game(1);
     let cases = [
-        (Class::Archer, "1", "0"),
-        (Class::Mage, "2", "1"),
-        (Class::MartialArtist, "0", "0"),
+        (
+            Class::Archer,
+            "sc 1 0 60 60 35 0 0 0 0 10 10 25 0 0 0 5 20 5 20 5 0 0 0 0",
+        ),
+        (
+            Class::Mage,
+            "sc 2 0 10 10 0 0 0 1 0 10 10 20 0 0 0 5 20 25 10 5 0 0 0 0",
+        ),
+        (
+            Class::MartialArtist,
+            "sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0",
+        ),
     ];
-    for (n, (class, main, secondary)) in (5..).zip(cases) {
+    for (n, (class, sc)) in (5..).zip(cases) {
         sim.store_mut().insert(testkit::sim::CharacterRecord {
             class,
+            level: 40,
             ..character(n, FIELD, CellPos::new(3, 3))
         });
         let session = sim.enter(login(n)).unwrap();
         let lines = sim.received(session).unwrap();
-        let sc: Vec<&str> = lines[9].split(' ').collect();
-        assert_eq!((sc[1], sc[8]), (main, secondary), "{class:?}: {}", lines[9]);
+        assert_eq!(lines[9], sc, "{class:?}");
     }
 }
 

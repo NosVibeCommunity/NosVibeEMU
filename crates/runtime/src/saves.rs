@@ -317,7 +317,11 @@ impl SaveWorker {
         let dropped = slot.waiting.take_if(|job| job.session != session);
         let claimed = Claimed {
             floor: slot.highest,
-            newer: slot.written.as_ref().filter(|written| written.version > stored).cloned(),
+            newer: slot
+                .written
+                .as_ref()
+                .filter(|written| written.version > stored)
+                .cloned(),
         };
         drop(state);
         if let Some(job) = dropped {

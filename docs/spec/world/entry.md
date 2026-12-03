@@ -43,9 +43,25 @@ order). Presence fills these slots; a slot without a system sends nothing.
 | condition | `cond` | the player, may attack, may move, its speed | reference server: `cond` generation |
 | equipment look | `eq` | character, `0` (player), `2` (game master) or `6` (invisible game master), gender, hair style, hair colour, class, nothing worn, `00`, `00` | reference server: `eq` generation |
 | map name | `c_map` | `0`, the map's name ID, `1` | reference server: `c_map` generation |
-| stat sheet | `sc` | the class's main and secondary attack kinds (adventurer and swordsman `0`/`1`, archer `1`/`0`, mage `2`/`1`, martial artist `0`/`0`), every other number `0` | reference server: "refresh stat char" |
+| stat sheet | `sc` | the class's main and secondary attack kinds (adventurer and swordsman `0`/`1`, archer `1`/`0`, mage `2`/`1`, martial artist `0`/`0`) and the statistics of a level-1 character of the class without items, whatever the level (table below) | reference server: "refresh stat char"; battle entity algorithm, base statistic; player entity, damage and hit rate by class; plan D29 |
 | portals | `gp` each | task 2.8 (portals system) | |
 | players | `in` each | [`visibility.md`](visibility.md) | reference server: map join |
+
+**`sc` before stat sheets** (plan D29). The reference server computes each statistic at level `l` as
+`l + 9 + floor((l - 1) × rate / 10)` (hit rate at range twice that, defences half of it, rounded down) plus a class
+bonus (*battle entity algorithm, base statistic and its class bonus table*); at level 1 the rate term is 0. The main
+weapon's damage and hit rate are the class's own kind (melee; archer ranged; mage magic, with hit rate 0), the
+secondary's the other (*player entity: damage minimum and maximum, hit rate, by class*). With no item, specialist card,
+passive skill or buff, critical chance, critical damage, upgrades and resistances are 0 (*algorithm extensions:
+damage, hit rate, defence, dodge, resistance*). Golden lines (`crates/systems/presence/tests/entry.rs`):
+
+| Class | `sc` |
+|---|---|
+| adventurer | `sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0` |
+| swordsman | `sc 0 0 10 10 25 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0` |
+| archer | `sc 1 0 60 60 35 0 0 0 0 10 10 25 0 0 0 5 20 5 20 5 0 0 0 0` |
+| mage | `sc 2 0 10 10 0 0 0 1 0 10 10 20 0 0 0 5 20 25 10 5 0 0 0 0` |
+| martial artist | `sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0` |
 
 The golden sequence of a level-1 swordsman is pinned in `crates/systems/presence/tests/entry.rs`.
 
@@ -88,8 +104,9 @@ packets are written, then dropped with the session.
 3. **`cond` once.** The reference server sends `cond` twice in a row in the map join and a third time after the party
    information; ours once, with the same values.
 4. **Values before their systems** (plan D29): experience and its maxima (level 1's, whatever the level), reputation
-   and skill points `0`, `stat` options `0` (the stored options are not in the world's character record), every `sc`
-   number `0` (the reference server computes level-1 statistics per class: stat sheets, Phase 4), the reputation icon
+   and skill points `0`, `stat` options `0` (the stored options are not in the world's character record), `sc` the
+   level-1 statistics of the class (§2) whatever the level (stat sheets, Phase 4, compute them per level, items and
+   skills), the reputation icon
    `0` (the reference server's reputation table is game data of a later phase). Each changes when its system exists.
 5. **`stat` in the first seconds.** The reference server writes `stat` one way during the first 5 seconds after the
    game start and another after (*"refresh stat"*); both carry the same fields for a character without
