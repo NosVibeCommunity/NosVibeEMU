@@ -1,0 +1,110 @@
+//! The commands end to end, on scratch folders: what they write is content the server loads.
+
+use crate::support::{Entry, Scratch, archive, grid};
+use importer::cli::run;
+use std::ffi::OsString;
+use std::fs;
+use std::path::Path;
+use std::process::ExitCode;
+
+fn command(args: &[&dyn AsRef<std::ffi::OsStr>]) -> ExitCode {
+    run(&args.iter().map(OsString::from).collect::<Vec<_>>())
+}
+
+fn synthetic() -> &'static Path {
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../synthetic-content"))
+}
+
+#[test]
+fn maps_writes_each_grid_of_the_archive() {
+    let scratch = Scratch::new("maps");
+    let room = grid("###\n#.#\n###");
+    scratch.write(
+        "client/NStcData.NOS",
+        archive(&[
+            Entry {
+                id: 7,
+                payload: &room,
+                packed: true,
+            },
+            Entry {
+                id: 8,
+                payload: b"not a grid",
+                packed: false,
+            },
+        ]),
+    );
+    let content = scratch.path("content");
+    assert_eq!(
+        command(&[&"maps", &scratch.path("client/NStcData.NOS"), &content]),
+        ExitCode::SUCCESS
+    );
+    assert_eq!(fs::read(content.join("grids/7.bin")).unwrap(), room);
+    assert!(!content.join("grids/8.bin").exists());
+    assert_eq!(
+        command(&[&"maps", &scratch.path("missing.NOS"), &content]),
+        ExitCode::FAILURE
+    );
+}
+
+/// D21: the converter is tested on a sample in the reference server's format; what it writes loads with the
+/// synthetic maps.
+#[test]
+fn portals_writes_a_document_the_content_loads() {
+    let scratch = Scratch::new("portals");
+    scratch.copy(synthetic(), "content");
+    fs::remove_dir_all(scratch.path("content/portals")).unwrap();
+    scratch.write(
+        "map_portals/town.yaml",
+        "portals:\n- {source_map_id: 1, source_map_x: 22, source_map_y: 6, destination_map_id: 2, destination_map_x: 3, destination_map_y: 10, type: -1}\n",
+    );
+    scratch.write(
+        "map_portals/field/field.yml",
+        "portals:\n  - source_map_id: 2\n    source_map_x: 30\n    source_map_y: 18\n    destination_map_id: 4\n    destination_map_x: -1\n    destination_map_y: -1\n    type: -1\n",
+    );
+    scratch.write("map_portals/notes.txt", "not read");
+    let content = scratch.path("content");
+    assert_eq!(
+        command(&[&"portals", &scratch.path("map_portals"), &content]),
+        ExitCode::SUCCESS
+    );
+    let loaded = content::load(&content).unwrap_or_else(|refused| panic!("{refused}"));
+    assert_eq!(loaded.portals().len(), 2);
+    assert_eq!(command(&[&"check", &content]), ExitCode::SUCCESS);
+
+    // A refused file: nothing is written over the last import.
+    let before = fs::read(content.join("portals/imported.toml")).unwrap();
+    scratch.write("map_portals/broken.yaml", "portals:\n- {source_map_id: -5}\n");
+    assert_eq!(
+        command(&[&"portals", &scratch.path("map_portals"), &content]),
+        ExitCode::FAILURE
+    );
+    assert_eq!(fs::read(content.join("portals/imported.toml")).unwrap(), before);
+}
+
+#[test]
+fn grid_from_text_writes_the_grid_of_a_drawing() {
+    let scratch = Scratch::new("draw");
+    scratch.write("map.txt", "#.\n..\n");
+    assert_eq!(
+        command(&[&"grid-from-text", &scratch.path("map.txt"), &scratch.path("map.bin")]),
+        ExitCode::SUCCESS
+    );
+    assert_eq!(fs::read(scratch.path("map.bin")).unwrap(), grid("#.\n.."));
+    scratch.write("bad.txt", "#x\n");
+    assert_eq!(
+        command(&[&"grid-from-text", &scratch.path("bad.txt"), &scratch.path("bad.bin")]),
+        ExitCode::FAILURE
+    );
+}
+
+#[test]
+fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
+    let scratch = Scratch::new("check");
+    scratch.write("content/maps/a.toml", "[[map]]\nid = 1\n");
+    assert_eq!(command(&[&"check", &scratch.path("content")]), ExitCode::FAILURE);
+    assert_eq!(command(&[&"check", &synthetic()]), ExitCode::SUCCESS);
+    assert_eq!(command(&[]), ExitCode::from(2));
+    assert_eq!(command(&[&"maps", &"only-one-argument"]), ExitCode::from(2));
+    assert_eq!(command(&[&"help"]), ExitCode::SUCCESS);
+}
