@@ -55,7 +55,7 @@ pub use timer::{SystemTimer, TimerHandler, TimerTarget};
 /// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.
 pub use world::{
     Appearance, Audience, GameTime, Levels, Location, MapInstance, MapInstanceId, Player, PlayerFlags, PlayerKey, Rng,
-    Role, TimerKey, Walk, World, random_walkable_cell,
+    Role, TimerKey, Walk, World, random_open_cell, random_walkable_cell,
 };
 
 use proto::{DecodeError, DecodeErrorKind, Packet, Reader};
