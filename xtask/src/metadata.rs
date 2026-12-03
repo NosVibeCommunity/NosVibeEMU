@@ -27,6 +27,9 @@ pub struct Dependency {
     pub name: String,
     /// `None` for a normal dependency, else `"dev"` or `"build"`.
     pub kind: Option<String>,
+    /// `optional = true`: only built when a feature enables it.
+    #[serde(default)]
+    pub optional: bool,
 }
 
 impl Metadata {

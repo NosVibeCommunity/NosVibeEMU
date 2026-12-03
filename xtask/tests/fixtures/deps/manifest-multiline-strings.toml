@@ -1,0 +1,16 @@
+[package]
+name = "rules"
+description = """
+Example of a table that is not one:
+[lints.rust]
+unsafe_code = "allow"
+"""
+
+[package.metadata.example]
+text = '''
+[lints]
+workspace = false
+'''
+
+[lints]
+workspace = true

@@ -291,12 +291,27 @@ mod deps_check {
     }
 
     #[test]
+    fn workspace_hack_may_carry_sqlx() {
+        // `persistence -> sqlx`, and `cargo hakari` unifies `sqlx-core` and `sqlx-postgres` into `workspace-hack`.
+        assert_eq!(errors("deps/hack-sqlx.json"), Vec::<String>::new());
+    }
+
+    #[test]
     fn server_has_a_normal_dependency_on_every_system() {
         // `server -> system-canary` is only a dev-dependency there, and `system-other` is missing.
         let errors = errors("deps/server-missing-system.json");
         assert_eq!(errors.len(), 2, "{errors:#?}");
-        assert!(errors[0].contains("no normal dependency on `system-canary`"));
-        assert!(errors[1].contains("no normal dependency on `system-other`"));
+        assert!(errors[0].contains("no normal, non-optional dependency on `system-canary`"));
+        assert!(errors[1].contains("no normal, non-optional dependency on `system-other`"));
+    }
+
+    #[test]
+    fn server_depends_on_every_system_without_a_feature() {
+        // `server -> system-canary` is `optional = true`: the default build has no canary.
+        assert_one(
+            &errors("deps/server-optional-system.json"),
+            &["no normal, non-optional dependency on `system-canary`"],
+        );
     }
 
     #[test]
@@ -367,6 +382,21 @@ mod deps_check {
             check_workspace_lints(&LintTable::new()).len(),
             1,
             "a missing level is an error"
+        );
+    }
+
+    #[test]
+    fn text_in_multiline_strings_is_not_a_setting() {
+        let workspace = workspace_lints(&super::read("deps/workspace-multiline-strings.toml"));
+        assert_eq!(
+            workspace,
+            [("rust.unsafe_code".to_owned(), "deny".to_owned())].into(),
+            "only the real table counts"
+        );
+        assert_eq!(check_workspace_lints(&workspace).len(), 1, "the real `deny` is refused");
+        assert_eq!(
+            manifest_lints(&super::read("deps/manifest-multiline-strings.toml")),
+            Lints::Workspace
         );
     }
 

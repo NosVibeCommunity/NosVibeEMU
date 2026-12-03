@@ -185,7 +185,8 @@ pub fn check_metadata(metadata: &Metadata) -> Vec<String> {
     errors
 }
 
-/// `server` has a normal dependency on every system of the workspace.
+/// `server` has a normal, non-optional dependency on every system of the workspace: a system behind an optional
+/// dependency is missing from the default build.
 fn check_server_lists_every_system(metadata: &Metadata) -> Vec<String> {
     let Some(server) = metadata.packages.iter().find(|p| p.name == SERVER) else {
         return Vec::new(); // Only partial fixtures lack it; the real workspace always has it.
@@ -198,12 +199,12 @@ fn check_server_lists_every_system(metadata: &Metadata) -> Vec<String> {
             !server
                 .dependencies
                 .iter()
-                .any(|d| d.name == system.name && d.kind.is_none())
+                .any(|d| d.name == system.name && d.kind.is_none() && !d.optional)
         })
         .map(|system| {
             format!(
-                "`{SERVER}` has no normal dependency on `{}`: `{SERVER}` lists every system, or the system is not in \
-                 the server (docs/architecture/crate-graph.md)",
+                "`{SERVER}` has no normal, non-optional dependency on `{}`: `{SERVER}` lists every system, or the \
+                 system is not in the server (docs/architecture/crate-graph.md)",
                 system.name
             )
         })
@@ -229,7 +230,9 @@ fn check_edge(metadata: &Metadata, package: &Package, key: &str, dep: &str, kind
              through events and the traits in `game-api`"
         ));
     }
-    if !internal && is_sqlx(dep) && key != DATABASE {
+    // `workspace-hack` only unifies the features of what members already use: `cargo hakari` puts `sqlx` there once
+    // `persistence` uses it.
+    if !internal && is_sqlx(dep) && key != DATABASE && key != HACK {
         return Some(format!(
             "{edge}: database queries and `sqlx` belong only in `{DATABASE}` (plan §5.1); go through its API"
         ));
@@ -407,9 +410,9 @@ fn lint_table(manifest: &str, prefix: &str) -> ParsedLints {
         entries: LintTable::new(),
     };
     let mut section = String::new();
-    for line in manifest.lines() {
-        let line = line.split(" #").next().unwrap_or("").trim();
-        if line.starts_with('#') || line.is_empty() {
+    for line in strip_comments_and_multiline_strings(manifest).lines() {
+        let line = line.trim();
+        if line.is_empty() {
             continue;
         }
         if let Some(header) = line.strip_prefix('[') {
@@ -443,4 +446,82 @@ fn lint_table(manifest: &str, prefix: &str) -> ParsedLints {
         }
     }
     parsed
+}
+
+/// The manifest without comments and with the body of every multiline string (`"""..."""` and `'''...'''`)
+/// removed, so text inside them that looks like a table or a setting is never read as one. Single-line strings are
+/// kept as they are: a `#` inside one is not a comment.
+fn strip_comments_and_multiline_strings(manifest: &str) -> String {
+    #[derive(Clone, Copy, PartialEq)]
+    enum State {
+        Normal,
+        Basic,
+        Literal,
+        MultiBasic,
+        MultiLiteral,
+        Comment,
+    }
+    let chars: Vec<char> = manifest.chars().collect();
+    let triple = |i: usize, quote: char| chars.get(i..i + 3).is_some_and(|w| w.iter().all(|c| *c == quote));
+    let mut out = String::with_capacity(manifest.len());
+    let mut state = State::Normal;
+    let mut i = 0;
+    while let Some(&c) = chars.get(i) {
+        match state {
+            State::Normal | State::Basic | State::Literal if c == '\n' => {
+                out.push(c);
+                state = State::Normal; // An unterminated single-line string ends with its line.
+            }
+            State::Normal if c == '#' => state = State::Comment,
+            State::Normal if c == '"' || c == '\'' => {
+                let multi = triple(i, c);
+                state = match (c, multi) {
+                    ('"', true) => State::MultiBasic,
+                    ('"', false) => State::Basic,
+                    (_, true) => State::MultiLiteral,
+                    (_, false) => State::Literal,
+                };
+                let len = if multi { 3 } else { 1 };
+                out.extend(&chars[i..i + len]);
+                i += len;
+                continue;
+            }
+            State::Basic if c == '\\' => {
+                out.extend(&chars[i..(i + 2).min(chars.len())]);
+                i += 2;
+                continue;
+            }
+            State::Basic if c == '"' => {
+                out.push(c);
+                state = State::Normal;
+            }
+            State::Literal if c == '\'' => {
+                out.push(c);
+                state = State::Normal;
+            }
+            State::MultiBasic if c == '\\' => {
+                i += 2;
+                continue;
+            }
+            State::MultiBasic | State::MultiLiteral => {
+                let quote = if state == State::MultiBasic { '"' } else { '\'' };
+                if triple(i, quote) {
+                    // Up to two quotes right before the closing delimiter belong to the string.
+                    let run = chars[i..].iter().take_while(|q| **q == quote).count().min(5);
+                    out.extend([quote; 3]);
+                    state = State::Normal;
+                    i += run;
+                    continue;
+                }
+            }
+            State::Comment if c == '\n' => {
+                out.push(c);
+                state = State::Normal;
+            }
+            State::Comment => {}
+            State::Normal | State::Basic | State::Literal => out.push(c),
+        }
+        i += 1;
+    }
+    out
 }

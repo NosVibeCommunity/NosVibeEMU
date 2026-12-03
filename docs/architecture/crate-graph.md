@@ -46,8 +46,8 @@ runs before every build and must not compile the server's unified dependencies f
 |---|---|
 | A system never depends on another system. | plan |
 | A system never depends on `net`, `persistence`, `tokio` or `sqlx`. | plan |
-| `server` has a normal dependency on every system; no other crate lists systems. | plan |
-| Database queries (and `sqlx`, any dependency kind) only in `persistence`. | plan (§5.1) |
+| `server` has a normal, non-optional dependency on every system; no other crate lists systems. | plan |
+| Database queries (and `sqlx`, any dependency kind) only in `persistence`; `workspace-hack` may carry `sqlx` crates that `cargo hakari` unifies. | plan (§5.1) |
 | A deterministic game crate never depends on `net`, `persistence`, `control`, `server`, `testkit` or `tools/*`. | proposal (follows from the determinism rule) |
 | No crate depends on `testkit` except as a dev-dependency. | proposal |
 | Dev-dependencies: any crate may use `testkit` and the crates it may already depend on. | proposal |
