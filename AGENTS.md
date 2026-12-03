@@ -12,8 +12,9 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
    write it down as an open question.
 3. **No game data, assets or secrets here.** Game data lives in the separate content repository. Tests use the small
    hand-written synthetic content set.
-4. **Contracts are separate.** New external dependencies and changes to `ids`, `proto`, `game-api`, migrations and CI
-   go in their own small pull request, never mixed into a feature. The owner reviews them in the `dev → main` review.
+4. **Contracts are flagged.** New external dependencies and changes to `ids`, `proto`, `game-api`, migrations and CI
+   go in their own commits and are listed under "Contract changes" in the pull request description. The owner reviews
+   them in the `dev → main` review.
 5. **No `unsafe`** outside `proto` and low-level telemetry.
 6. **Game crates are deterministic** (`rules`, `effects`, `world`, `game-api`, `systems/*`): no wall clock, no global
    randomness, no I/O. Time and randomness come from the context. Use fixed-order collections.
@@ -96,5 +97,6 @@ writes the evidence block. Skip a rung only if it does not exist yet, and say so
 ## 7. Branches and pull requests
 
 - Branch `feature/<system>-<topic>` from `dev`; open the pull request into `dev`. Never commit to `main`.
-- About 800 changed lines at most per pull request, not counting generated files and fixtures. Split bigger work.
+- One pull request per **batch** of related work: reviews cost money, so never open one for a small change. Split only
+  above roughly 3000 changed lines, not counting generated files and fixtures.
 - Every pull request carries the evidence block. Decisions go in `docs/decisions/` (see its README).

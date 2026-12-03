@@ -146,8 +146,9 @@ Dependency rules, enforced by `xtask deps-check`:
 - Only `server` lists every system. Handlers, commands and reconcilers register from inside their own crate, so
   parallel agents rarely edit the same file.
 - `unsafe` is forbidden outside `proto` and low-level telemetry.
-- **Contract changes need the owner's approval** in a small separate pull request: new external dependencies, and
-  changes to `ids`, `proto`, `game-api`, migrations and CI configuration.
+- **Contract changes are flagged:** new external dependencies, and changes to `ids`, `proto`, `game-api`, migrations
+  and CI configuration, go in their own commits and are listed under "Contract changes" in the pull request
+  description. The owner reviews them in the system's `dev → main` review (owner decision, 2026-12-03).
 
 ### 5.1 Compile-time rules, from day one
 
@@ -492,7 +493,9 @@ Before a pull request is opened:
 4. **Gate:** open the pull request when the **average score is at least 8**, or after the third round.
 5. **Rounds:** the implementer fixes or answers each finding with evidence. Each new round uses **fresh** reviewers
    who get the previous findings and answers. At most 3 rounds.
-6. **Small diffs:** a cap per pull request (for example ~800 changed lines, excluding generated files and fixtures).
+6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each Greptile review
+   covers a lot (owner decision, 2026-12-03: reviews cost money). Split only when a reviewer could no longer follow
+   it, roughly above 3000 changed lines excluding generated files and fixtures.
 7. **Greptile** then reviews the pull request; its findings go through the same fix-or-answer step. The root agent
    merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
 

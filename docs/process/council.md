@@ -7,10 +7,12 @@ The exact procedure the root ("brain") agent follows before opening every pull r
 The council runs after implementation and **before** the pull request is opened. Do not start it until:
 
 - the work is committed on its branch `feature/<system>-<topic>` (base `dev`);
-- the implementation agent has run the verification ladder (`AGENTS.md` §4) and written the evidence block. If
-  `xtask check` failed, fix that first: the council reviews code that passes;
-- the diff is within the cap: about **800 changed lines** (`git diff --stat dev...<branch>`), not counting generated
-  files and fixtures. A bigger change is split into several branches first;
+- the implementation agent has run the verification ladder (`AGENTS.md` §4) and written the evidence block, and every
+  rung that exists passed (`xtask verify` once it exists). The block names any rung that does not exist yet. A failing
+  rung is fixed first: the council reviews code that passes;
+- the branch is a whole **batch** of related work, not a small change: one council and one Greptile review per batch.
+  Split only above roughly **3000 changed lines** (`git diff --stat dev...<branch>`), not counting generated files and
+  fixtures;
 - the spec exists. For a game system it is `docs/spec/<system>/`. For a Phase 0 foundation task it is the task's
   section in `docs/plan/phase-0.md`.
 
@@ -60,7 +62,7 @@ Your angle (review only this; others cover the rest):
 Rules for findings:
 - Each finding is a concrete defect: a file, a line, and a scenario where it fails or breaks a written rule.
 - No style preferences, no "consider", no speculation without a scenario. If you find nothing, say so.
-- Severity: blocker = wrong behaviour, broken rule in AGENTS.md, or a contract change mixed into a feature;
+- Severity: blocker = wrong behaviour, broken rule in AGENTS.md, or a contract change not listed in the description;
   major = a real defect that must be fixed before merging but is limited in scope; minor = a small real defect.
 
 Score the change 1-10 with this rubric ("would merge into dev as is"):
@@ -82,7 +84,7 @@ Angle blocks for `{angle}`:
   implementation?
 - **(b) Architecture and contract rules.** Hard rules of `AGENTS.md` §1: no other emulator as a source, spec first,
   no game data or secrets, contract changes (`ids`, `proto`, `game-api`, migrations, CI, new dependencies) in their own
-  pull request, no `unsafe` outside `proto` and telemetry, determinism in game crates (no wall clock,
+  commits and listed in the pull request description, no `unsafe` outside `proto` and telemetry, determinism in game crates (no wall clock,
   global randomness, I/O; fixed-order collections), permissive licences. Dependency rules and registration (§2),
   compile-time rules (§6: crate size, generics at boundaries, proc-macros, `default-features = false`), branch and
   pull-request rules (§7).
@@ -115,7 +117,7 @@ R1-1 fixed in <sha>
 R1-2 not fixed: <reason with evidence: spec section, file:line, test name, or measurement>
 ```
 
-"I disagree" is not evidence. If a fix moves the diff over the cap, split the work instead. The next round's
+"I disagree" is not evidence. All fixes of a round are pushed together, once. The next round's
 `{previous_round}` is the full list of findings with these answers; the reviewers read the new diff against `{base}`.
 
 ## 6. Recording the result
@@ -138,4 +140,5 @@ Unresolved: R1-2 [major] <file>:<line> — <defect>. Answer: not fixed: <reason>
 1. Greptile reviews the pull request. Each Greptile finding is fixed (reply with the commit SHA) or answered with
    evidence in the review thread, in the same format as §5.
 2. The brain merges into `dev` only when **Greptile's confidence score is 5/5** and **CI is green** (once CI exists).
-   Contract pull requests merge the same way; the owner reviews them in the `dev → main` review of the system.
+   Pull requests with contract changes merge the same way; the owner reviews those changes in the `dev → main` review
+   of the system. Each push can trigger a new Greptile review, which costs money: push all fixes of a round at once.
