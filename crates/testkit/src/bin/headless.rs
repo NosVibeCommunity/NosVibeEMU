@@ -50,9 +50,12 @@ const USAGE: &str = "usage: headless --login <addr:port> --account <name> (--pas
 
 /// An argument as text, or its position (from 1) when it is not valid UTF-8: never printed, as it may be a secret.
 fn text(index: usize, argument: OsString) -> Result<String, String> {
-    argument
-        .into_string()
-        .map_err(|_| format!("argument {} is not valid UTF-8 (not shown: it may be a secret)", index + 1))
+    argument.into_string().map_err(|_| {
+        format!(
+            "argument {} is not valid UTF-8 (not shown: it may be a secret)",
+            index + 1
+        )
+    })
 }
 
 fn parse() -> Result<Args, String> {

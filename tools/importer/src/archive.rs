@@ -219,6 +219,14 @@ impl Record<'_> {
         if self.packed { self.unpacked } else { self.data.len() }
     }
 
+    /// What unpacking it costs against an import's total, whether it succeeds or not: the stored bytes it reads (a
+    /// stream may hold far more than it unpacks to) plus the most it writes ([`Record::size`]). At most twice
+    /// [`MAX_PAYLOAD`].
+    #[must_use]
+    pub const fn cost(&self) -> usize {
+        self.data.len() + self.size()
+    }
+
     /// The payload, unpacked.
     ///
     /// # Errors

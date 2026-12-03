@@ -224,9 +224,6 @@ fn a_plain_value_takes_no_mapping_colon() {
     let items = read("portals:\n- {a: 'x: y', b: c:d}\n- e: \"f: g\"\n").unwrap();
     assert_eq!(
         pairs(&items),
-        [
-            vec![("a", text("x: y")), ("b", text("c:d"))],
-            vec![("e", text("f: g"))]
-        ]
+        [vec![("a", text("x: y")), ("b", text("c:d"))], vec![("e", text("f: g"))]]
     );
 }
