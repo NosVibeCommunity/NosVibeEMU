@@ -1,10 +1,11 @@
 //! The repository suite: every backend gives these results (`docs/spec/characters/data.md`).
 
 use crate::support::{both_backends, hasher};
-use ids::{AccountId, CharacterId, CharacterSlot, Gender, HairColor, HairStyle};
+use ids::{AccountId, CharacterId, CharacterSlot, Gender, HairColor, HairStyle, MapId};
 use persistence::{
-    Account, AccountStatus, Ban, CharacterName, ClientPasswordDigest, CreateAccountError, CreateCharacterError,
-    LoginName, NewAccount, NewCharacter, RepoError, Repositories, Role, StartingValues, Timestamp,
+    Account, AccountStatus, Ban, Character, CharacterName, CharacterSnapshot, ClientPasswordDigest, CreateAccountError,
+    CreateCharacterError, LoginName, NewAccount, NewCharacter, Position, RepoError, Repositories, Role,
+    SaveCharacterError, StartingValues, Timestamp,
 };
 use std::time::Duration;
 
@@ -28,6 +29,11 @@ both_backends!(
     concurrent_creations_with_one_name_let_exactly_one_win,
     concurrent_creations_in_one_slot_let_exactly_one_win,
     values_beyond_the_columns_are_refused,
+    a_save_writes_what_changes_in_play_and_nothing_else,
+    a_save_must_carry_a_version_above_the_stored_one,
+    a_save_of_a_missing_or_deleted_character_is_refused,
+    a_save_refuses_values_beyond_the_columns,
+    of_concurrent_saves_the_highest_version_stays,
 );
 
 const HOUR: Duration = Duration::from_secs(3600);
@@ -632,4 +638,194 @@ async fn values_beyond_the_columns_are_refused(repos: Repositories) {
         );
     }
     assert_eq!(repos.characters.list_characters(owner.id).await.unwrap().len(), 1);
+}
+
+/// A snapshot of `character` with every saved value away from what it was created with.
+fn moved(character: &Character, x: u16) -> CharacterSnapshot {
+    let mut stats = character.stats.clone();
+    stats.level = 42;
+    stats.level_xp = 1_234;
+    stats.job_level = 7;
+    stats.job_level_xp = 56;
+    stats.hero_level = 2;
+    stats.hero_xp = 9;
+    stats.hp = 777;
+    stats.mp = 0;
+    stats.gold = u64::try_from(i64::MAX).unwrap();
+    stats.reputation = -40;
+    stats.position = Position {
+        map: MapId::new(145),
+        x,
+        y: u16::MAX,
+    };
+    stats.extra.dignity = -3.5;
+    stats.extra.sp_points = 10_000;
+    stats.extra.options.hide_hat = !stats.extra.options.hide_hat;
+    CharacterSnapshot {
+        id: character.id,
+        stats,
+    }
+}
+
+async fn stored(repos: &Repositories, character: &Character) -> Character {
+    repos
+        .characters
+        .character_in_slot(character.account, character.slot)
+        .await
+        .unwrap()
+        .expect("the character is stored")
+}
+
+async fn a_save_writes_what_changes_in_play_and_nothing_else(repos: Repositories) {
+    let owner = account(&repos, "owner").await;
+    let created = repos
+        .characters
+        .create_character(new_character(owner.id, 1, "Saver"))
+        .await
+        .unwrap();
+    let neighbour = repos
+        .characters
+        .create_character(new_character(owner.id, 2, "Neighbour"))
+        .await
+        .unwrap();
+    let snapshot = moved(&created, 12);
+    repos.characters.save_character(snapshot.clone(), 1).await.unwrap();
+
+    let read = stored(&repos, &created).await;
+    assert_eq!(read.stats, snapshot.stats);
+    assert_eq!(read.save_version, 1);
+    // Who the character is stays as created.
+    assert_eq!(
+        (read.id, read.account, read.slot, &read.name, read.class, read.gender),
+        (
+            created.id,
+            created.account,
+            created.slot,
+            &created.name,
+            created.class,
+            created.gender
+        )
+    );
+    assert_eq!(
+        (read.hair_style, read.hair_color),
+        (created.hair_style, created.hair_color)
+    );
+    // Another character of the account is untouched.
+    assert_eq!(stored(&repos, &neighbour).await, neighbour);
+}
+
+async fn a_save_must_carry_a_version_above_the_stored_one(repos: Repositories) {
+    let owner = account(&repos, "owner").await;
+    let created = repos
+        .characters
+        .create_character(new_character(owner.id, 0, "Versioned"))
+        .await
+        .unwrap();
+    // A new character has version 0: a save of version 0 is not above it.
+    let zero = repos.characters.save_character(moved(&created, 1), 0).await;
+    assert!(matches!(zero, Err(SaveCharacterError::Stale)), "{zero:?}");
+    assert_eq!(stored(&repos, &created).await, created);
+
+    // Versions may skip numbers.
+    repos.characters.save_character(moved(&created, 5), 5).await.unwrap();
+    for (version, x) in [(5, 6), (4, 7), (1, 8)] {
+        let late = repos.characters.save_character(moved(&created, x), version).await;
+        assert!(matches!(late, Err(SaveCharacterError::Stale)), "{version}: {late:?}");
+    }
+    let read = stored(&repos, &created).await;
+    assert_eq!((read.save_version, read.stats.position.x), (5, 5));
+
+    repos.characters.save_character(moved(&created, 9), 6).await.unwrap();
+    let read = stored(&repos, &created).await;
+    assert_eq!((read.save_version, read.stats.position.x), (6, 9));
+}
+
+async fn a_save_of_a_missing_or_deleted_character_is_refused(repos: Repositories) {
+    let owner = account(&repos, "owner").await;
+    let created = repos
+        .characters
+        .create_character(new_character(owner.id, 0, "Ghost"))
+        .await
+        .unwrap();
+    for id in [CharacterId::new(404), CharacterId::new(0), CharacterId::new(u64::MAX)] {
+        let snapshot = CharacterSnapshot {
+            id,
+            ..moved(&created, 1)
+        };
+        let refused = repos.characters.save_character(snapshot, 1).await;
+        assert!(
+            matches!(refused, Err(SaveCharacterError::UnknownCharacter)),
+            "{id}: {refused:?}"
+        );
+    }
+
+    repos
+        .characters
+        .delete_character(owner.id, slot(0), t0())
+        .await
+        .unwrap();
+    let refused = repos.characters.save_character(moved(&created, 1), 1).await;
+    assert!(
+        matches!(refused, Err(SaveCharacterError::UnknownCharacter)),
+        "{refused:?}"
+    );
+}
+
+async fn a_save_refuses_values_beyond_the_columns(repos: Repositories) {
+    let owner = account(&repos, "owner").await;
+    let created = repos
+        .characters
+        .create_character(new_character(owner.id, 0, "Bounded"))
+        .await
+        .unwrap();
+    let mut rich = moved(&created, 1);
+    rich.stats.gold = u64::MAX;
+    let mut strange = moved(&created, 1);
+    strange.stats.extra.dignity = f32::NAN;
+    let cases = [
+        (rich, 1, "characters.gold"),
+        (strange, 1, "characters.extra.dignity"),
+        (moved(&created, 1), u64::MAX, "characters.save_version"),
+    ];
+    for (snapshot, version, expected) in cases {
+        let refused = repos.characters.save_character(snapshot, version).await;
+        assert!(
+            matches!(&refused, Err(SaveCharacterError::Repo(RepoError::Unstorable { column })) if *column == expected),
+            "{expected}: {refused:?}"
+        );
+    }
+    assert_eq!(stored(&repos, &created).await, created);
+
+    // The largest version the column holds is stored.
+    let largest = u64::try_from(i64::MAX).unwrap();
+    repos
+        .characters
+        .save_character(moved(&created, 2), largest)
+        .await
+        .unwrap();
+    assert_eq!(stored(&repos, &created).await.save_version, largest);
+}
+
+async fn of_concurrent_saves_the_highest_version_stays(repos: Repositories) {
+    let owner = account(&repos, "owner").await;
+    let created = repos
+        .characters
+        .create_character(new_character(owner.id, 0, "Contested"))
+        .await
+        .unwrap();
+    // Versions 1 to 16 at once; each writes its version as the column, so the stored row shows which save won.
+    let tasks: Vec<_> = (1..=16_u16)
+        .map(|version| {
+            let (repos, snapshot) = (repos.clone(), moved(&created, version));
+            tokio::spawn(async move { repos.characters.save_character(snapshot, u64::from(version)).await })
+        })
+        .collect();
+    for task in tasks {
+        match task.await.unwrap() {
+            Ok(()) | Err(SaveCharacterError::Stale) => {}
+            Err(e) => panic!("unexpected error: {e:?}"),
+        }
+    }
+    let read = stored(&repos, &created).await;
+    assert_eq!((read.save_version, read.stats.position.x), (16, 16));
 }

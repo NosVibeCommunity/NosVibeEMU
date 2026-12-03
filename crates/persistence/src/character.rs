@@ -130,6 +130,32 @@ pub struct CharacterStats {
     pub extra: CharacterExtra,
 }
 
+impl CharacterStats {
+    /// Checks that every value fits its column: the unsigned 64-bit values are stored as `bigint`, so they must not
+    /// exceed `i64::MAX` (no game value comes near), and the dignity is finite (JSON has no form for NaN or the
+    /// infinities: it would be stored as `null`, and every later read would fail).
+    ///
+    /// # Errors
+    /// [`RepoError::Unstorable`] naming the first column that does not fit.
+    pub(crate) fn check_storable(&self) -> Result<(), RepoError> {
+        if !self.extra.dignity.is_finite() {
+            return Err(RepoError::Unstorable {
+                column: "characters.extra.dignity",
+            });
+        }
+        let wide = [
+            (self.level_xp, "characters.level_xp"),
+            (self.job_level_xp, "characters.job_level_xp"),
+            (self.hero_xp, "characters.hero_xp"),
+            (self.gold, "characters.gold"),
+        ];
+        match wide.into_iter().find(|(value, _)| i64::try_from(*value).is_err()) {
+            Some((_, column)) => Err(RepoError::Unstorable { column }),
+            None => Ok(()),
+        }
+    }
+}
+
 /// The part of a character that is never queried, stored as `jsonb` with a version (`extra_version`).
 ///
 /// Version 1. Every change of the fields raises [`CharacterExtra::VERSION`]; the reader upgrades older versions (or a
@@ -246,9 +272,8 @@ impl NewCharacter {
         }
     }
 
-    /// Checks that every value fits its column: the slot is below [`CHARACTER_SLOTS`], the unsigned 64-bit values are
-    /// stored as `bigint`, so they must not exceed `i64::MAX` (no game value comes near), and the dignity is finite
-    /// (JSON has no form for NaN or the infinities: it would be stored as `null`, and every later read would fail).
+    /// Checks that every value fits its column: the slot is below [`CHARACTER_SLOTS`], and the stats fit
+    /// ([`CharacterStats::check_storable`]).
     ///
     /// # Errors
     /// [`RepoError::Unstorable`] naming the first column that does not fit.
@@ -258,22 +283,7 @@ impl NewCharacter {
                 column: "characters.slot",
             });
         }
-        let s = &self.stats;
-        if !s.extra.dignity.is_finite() {
-            return Err(RepoError::Unstorable {
-                column: "characters.extra.dignity",
-            });
-        }
-        let wide = [
-            (s.level_xp, "characters.level_xp"),
-            (s.job_level_xp, "characters.job_level_xp"),
-            (s.hero_xp, "characters.hero_xp"),
-            (s.gold, "characters.gold"),
-        ];
-        match wide.into_iter().find(|(value, _)| i64::try_from(*value).is_err()) {
-            Some((_, column)) => Err(RepoError::Unstorable { column }),
-            None => Ok(()),
-        }
+        self.stats.check_storable()
     }
 
     /// The stored character this becomes under `id`.
@@ -291,4 +301,14 @@ impl NewCharacter {
             save_version: 0,
         }
     }
+}
+
+/// What a save writes: the state of a character that changes in play (plan §9: core columns and the versioned `extra`).
+/// The world builds one from its live player; later phases add their columns here.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CharacterSnapshot {
+    /// The character.
+    pub id: CharacterId,
+    /// Its progress and state, position included.
+    pub stats: CharacterStats,
 }
