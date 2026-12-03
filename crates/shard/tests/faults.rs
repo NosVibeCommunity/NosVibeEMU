@@ -138,3 +138,39 @@ fn exactly_the_settle_budget_is_not_an_overrun_and_one_more_is() {
     assert_eq!(reports.len(), 1);
     assert_eq!((reports[0].system, reports[0].during), ("engine", "settle"));
 }
+
+#[test]
+fn a_failed_handler_takes_its_output_and_the_timers_it_scheduled_with_it() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.take(1);
+    h.send(1, &["doomed"]);
+    assert_eq!(h.take(1), lines(&["c_info 1", "at 3 1 1"]), "only the safe room's join");
+    h.advance_to(1_000);
+    assert!(h.take(1).is_empty(), "the timer was never scheduled");
+}
+
+#[test]
+fn a_failed_handler_leaves_the_timers_it_cancelled() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["pin 50", "unpin-boom"]);
+    h.take(1);
+    h.advance_to(60);
+    assert_eq!(h.take(1), lines(&["ding 50"]), "the cancellation died with the handler");
+}
+
+#[test]
+fn a_failed_timer_is_reported_under_the_system_that_scheduled_it() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["time-bomb"]);
+    h.take_outbound();
+    h.advance_to(10);
+    let reports = faults(&h.take_outbound());
+    assert_eq!(reports.len(), 1);
+    assert_eq!(
+        (reports[0].system, reports[0].during, reports[0].instance),
+        ("probe", "timer", Some((TOWN, CHANNEL)))
+    );
+}

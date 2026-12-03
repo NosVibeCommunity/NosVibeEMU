@@ -72,8 +72,15 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   header taken twice or not a header, a slot filled twice, a command name taken twice or malformed, two placement
   rules, one content kind read with two policies. The engine (`"engine"`) declares the kinds it reads itself
   (`ENGINE_READS`).
-- **`Ctx`** gives the time, content, world (read and write), the shard's `Rng`, `send`/`broadcast` of packets or text,
-  `emit` of events, `request` of engine actions, and `schedule`/`cancel` of system timers.
+- **`Ctx`** gives the time, content, the world to read, a player's row to change (`player_mut`: direction, flags,
+  last walk, ...), a move to another cell of the player's map (`move_player`: walkable cells only; it marks the
+  player for saving), the shard's `Rng`, `send`/`broadcast` of packets or text, `emit` of events, `request` of engine
+  actions, and `schedule`/`cancel` of system timers (each timer carries the system that scheduled it). **Systems
+  ask, the engine does:** no handler gets the world mutably, so putting players in or out of the world or a map,
+  opening, evicting or winding down map instances, and the flush stay the engine's. *Plan D17; here: a system that
+  could attach or remove players directly would bypass the sequences of §6 (saves, events, fault scopes).* A
+  player's identity fields (character, session, account, channel) are indexed by the world; handlers must not change
+  them through `player_mut` (open question 10).
 - **Events**: `EnteredWorld`, `JoinedMap`, `LeftMap { from }`, `LeavingWorld`. Subscribers run in registration order.
 - **Requests**: `ChangeMap { map, cell }`, `Save`, `Disconnect { reason }`, `MoveChannel { channel }`. Systems ask;
   the engine does, so map changes and saves follow one sequence.
@@ -161,9 +168,11 @@ systems must not stall the shard.*
 
 ### Faults
 
-- Every call of system code runs under `catch_unwind` with the map instance it concerns as its scope. On a panic, what
-  the call queued is dropped, a `Fault` report goes out (system, what it was doing, message, map and channel, players
-  moved), the instance is dropped, and its players join a fresh instance of the safe place.
+- Every call of system code runs under `catch_unwind` with the map instance it concerns as its scope. What the call
+  does through `Ctx` is staged until it returns: events and requests it queued, timers it scheduled or cancelled,
+  output it wrote. On a panic all of that is dropped (changes it made to a player's row stay), a `Fault` report goes
+  out (system, what it was doing, message, map and channel, players moved), the instance is dropped, and its players
+  join a fresh instance of the safe place. A fault in a system timer is reported under the system that scheduled it.
 - A fault while players are being moved to safety disconnects them with `Fault` instead, so recovery always ends.
 - A fault with no map instance (world entry slot, placement, a command, a timer without one) is reported; the call's
   effect is lost and nothing else changes. A failed world entry slot is skipped.
@@ -207,3 +216,7 @@ systems must not stall the shard.*
    had no systems glob until the first system crate (`presence`, task 2.6) added it back.
 9. **The `runtime` row** of the crate graph was added here, ahead of the crate (task 2.5), with the edges of D17
    except `telemetry`, which joins when that crate exists.
+10. **Identity fields through `player_mut`.** `Player`'s identity fields are public, so a handler could change them
+    through `Ctx::player_mut` and desynchronise the world's indexes. Systems are reviewed code, so this is a rule
+    (§4), not a check; splitting the row into an identity the engine owns and a state systems change would make it
+    one. Worth it when the row grows (Phase 3).
