@@ -10,6 +10,9 @@ disallowed-methods = [
     # Wall clock.
     { path = "std::time::Instant::now", reason = "game crates are deterministic: read the time from the context" },
     { path = "std::time::SystemTime::now", reason = "game crates are deterministic: read the time from the context" },
+    # `elapsed` reads the clock itself: an `Instant` or `SystemTime` handed in from outside still gives a wall-clock age.
+    { path = "std::time::Instant::elapsed", reason = "game crates are deterministic: measure durations against the context's time" },
+    { path = "std::time::SystemTime::elapsed", reason = "game crates are deterministic: measure durations against the context's time" },
     { path = "std::thread::sleep", reason = "game crates never block on the wall clock: schedule a timer instead" },
 
     # Global randomness. `rand` is not a dependency yet; clippy only checks a path whose crate is in the build, so these
