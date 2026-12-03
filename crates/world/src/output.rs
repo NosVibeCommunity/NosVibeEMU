@@ -1,0 +1,84 @@
+//! Per-session output buffers and audiences: what a step sends, collected until the host flushes it.
+
+use crate::instance::MapInstanceId;
+use crate::player::{PlayerKey, SessionId};
+use proto::Codepage;
+
+/// Who a packet goes to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Audience {
+    /// One player.
+    Player(PlayerKey),
+    /// Every player of a map instance (the audience of this phase, D19).
+    Map(MapInstanceId),
+    /// Every player of a map instance but one (the one who acted).
+    MapExcept(MapInstanceId, PlayerKey),
+    /// Every player of the shard.
+    Shard,
+}
+
+/// The most bytes one session may collect in one step before it is cut off: a step that produces more for one client
+/// is a bug or a flood, and the client could not read it in time anyway. The host disconnects such a session.
+pub const OUTPUT_LIMIT: usize = 256 * 1024;
+
+/// The capacity a session's buffer keeps after a quiet step; a buffer a burst grew beyond it shrinks back at the first
+/// flush of less than a quarter of it, so an idle session holds little and a busy one does not reallocate every step.
+pub const OUTPUT_KEEP: usize = 4 * 1024;
+
+/// One session's output for the host, after a step.
+#[derive(Debug)]
+pub struct Flushed<'a> {
+    /// The session.
+    pub session: SessionId,
+    /// Packed server packets, ready for the connection's queue.
+    pub bytes: &'a [u8],
+    /// Whether output was dropped because the session reached [`OUTPUT_LIMIT`] in this step.
+    pub overflowed: bool,
+}
+
+/// A session's output buffer.
+#[derive(Debug, Default)]
+pub(crate) struct Output {
+    pub(crate) bytes: Vec<u8>,
+    pub(crate) overflowed: bool,
+}
+
+impl Output {
+    /// Appends `bytes`; whether the buffer was empty before (so the session joins the pending list).
+    pub(crate) fn push(&mut self, bytes: &[u8]) -> bool {
+        let was_empty = self.bytes.is_empty() && !self.overflowed;
+        if self.bytes.len() + bytes.len() > OUTPUT_LIMIT {
+            self.overflowed = true;
+        } else {
+            self.bytes.extend_from_slice(bytes);
+        }
+        was_empty
+    }
+
+    pub(crate) fn clear(&mut self) {
+        let quiet = self.bytes.len() < OUTPUT_KEEP / 4;
+        self.bytes.clear();
+        self.overflowed = false;
+        if quiet && self.bytes.capacity() > OUTPUT_KEEP {
+            self.bytes.shrink_to(OUTPUT_KEEP);
+        }
+    }
+}
+
+/// The codepages, in a fixed order: a broadcast writes its text once per codepage present in its audience.
+pub(crate) const CODEPAGES: [Codepage; 4] = [
+    Codepage::Windows1250,
+    Codepage::Windows1251,
+    Codepage::Windows1252,
+    Codepage::Windows1254,
+];
+
+/// Whether `codepage` is `CODEPAGES[index]`; a codepage added to `proto` fails to compile here until it is listed.
+pub(crate) const fn codepage_index(codepage: Codepage) -> usize {
+    match codepage {
+        Codepage::Windows1250 => 0,
+        Codepage::Windows1251 => 1,
+        Codepage::Windows1252 => 2,
+        Codepage::Windows1254 => 3,
+    }
+}
