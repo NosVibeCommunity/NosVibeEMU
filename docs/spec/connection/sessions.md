@@ -145,7 +145,9 @@ Source: ours.
 
 At start the server applies the migrations not applied yet. Operator commands: `server account create <name>
 [--role player|moderator|trial-gm|gm|admin]` (password from standard input), `server token issue <name>` (prints a
-launcher code).
+launcher code). `help` is a command only as the first word (`server account create help` creates the account `help`);
+options may come anywhere before `--`, and every argument after `--` is a word, so a name starting with `-` is given as
+`server account create -- -name`.
 
 What an account may be called and its password follow from the handshake, which carries both as the first word of a
 channel line (§3): a login name is 1 to 32 printable ASCII characters without spaces or `^` (`persistence::LoginName`,

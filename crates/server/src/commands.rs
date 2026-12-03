@@ -49,7 +49,9 @@ usage:
   server account create <name> [--role <role>] [--config <file>]
                                                         create an account; the password is read from stdin
                                                         roles: player (default), moderator, trial-gm, gm, admin
-  server token issue <name> [--config <file>]           print a launcher code for the account (2 minutes)";
+  server token issue <name> [--config <file>]           print a launcher code for the account (2 minutes)
+  server help | -h | --help                             print this text
+options come before `--`; put `--` before a name that starts with `-`";
 
 /// The command line is not understood.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,15 +67,25 @@ impl std::error::Error for UsageError {}
 
 /// Reads the command line (without the program name).
 ///
+/// Options (`--config`, `--role`, `-h`/`--help`) may come anywhere before `--`; every argument after `--` is a word,
+/// so a name may start with `-`. `help` is a command only as the first word: `server account create help` creates
+/// the account `help`.
+///
 /// # Errors
 /// [`UsageError`] for anything not in [`USAGE`].
 pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, UsageError> {
     let mut config = PathBuf::from(DEFAULT_CONFIG);
     let mut role = Role::Player;
     let mut words = Vec::new();
+    let mut options_ended = false;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
+        if options_ended {
+            words.push(arg);
+            continue;
+        }
         match arg.as_str() {
+            "--" => options_ended = true,
             "--config" => {
                 config = args
                     .next()
@@ -84,14 +96,19 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, Usa
                 let text = args.next().ok_or_else(|| UsageError("--role needs a role".into()))?;
                 role = parse_role(&text).ok_or_else(|| UsageError(format!("unknown role {text}")))?;
             }
-            "-h" | "--help" | "help" => return Ok(Command::Help),
-            flag if flag.starts_with("--") => return Err(UsageError(format!("unknown option {flag}"))),
+            "-h" | "--help" => return Ok(Command::Help),
+            flag if flag.starts_with('-') => {
+                return Err(UsageError(format!(
+                    "unknown option {flag} (put `--` before a name that starts with `-`)"
+                )));
+            }
             _ => words.push(arg),
         }
     }
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     match words.as_slice() {
         [] | ["run"] => Ok(Command::Run { config }),
+        ["help", ..] => Ok(Command::Help),
         ["account", "create", name] => Ok(Command::CreateAccount {
             config,
             name: (*name).to_owned(),

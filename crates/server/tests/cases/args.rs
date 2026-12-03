@@ -50,3 +50,56 @@ fn anything_else_is_a_usage_error() {
     assert!(parse("--verbose").is_err());
     assert_eq!(parse("--help"), Ok(Command::Help));
 }
+
+/// `help` is a command only in command position: after `account create` it is a name. Council round 3.
+#[test]
+fn help_is_a_name_outside_command_position() {
+    assert_eq!(parse("help"), Ok(Command::Help));
+    assert_eq!(parse("account create --help"), Ok(Command::Help));
+    assert_eq!(
+        parse("account create help"),
+        Ok(Command::CreateAccount {
+            config: DEFAULT_CONFIG.into(),
+            name: "help".into(),
+            role: Role::Player,
+        })
+    );
+    assert_eq!(
+        parse("token issue help --config x.toml"),
+        Ok(Command::IssueToken {
+            config: "x.toml".into(),
+            name: "help".into(),
+        })
+    );
+}
+
+/// After `--` every argument is a word, so a name may start with `-`. Council round 3.
+#[test]
+fn double_dash_ends_the_options() {
+    assert_eq!(
+        parse("account create --role gm --config x.toml -- --bob"),
+        Ok(Command::CreateAccount {
+            config: "x.toml".into(),
+            name: "--bob".into(),
+            role: Role::GameMaster,
+        })
+    );
+    assert_eq!(
+        parse("token issue -- -h"),
+        Ok(Command::IssueToken {
+            config: DEFAULT_CONFIG.into(),
+            name: "-h".into(),
+        })
+    );
+    assert_eq!(
+        parse("account -- create --help"),
+        Ok(Command::CreateAccount {
+            config: DEFAULT_CONFIG.into(),
+            name: "--help".into(),
+            role: Role::Player,
+        })
+    );
+    // A single dash is an option-like word and needs `--` too.
+    assert!(parse("token issue -x").is_err());
+    assert!(parse("account create -- alice bob").is_err());
+}
