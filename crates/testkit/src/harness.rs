@@ -183,12 +183,14 @@ impl WorldGate for RecordingWorld {
             .get(&exit.link)
             .is_some_and(InboundReceiver::is_sealed);
         lock(&self.sealed_at_exit).insert(exit.link, sealed);
-        self.record(WorldEvent::Left(exit));
+        // Kept (or completed) before the exit is recorded: a test that sees `Left` finds the completion held, or the
+        // session done with.
         if self.hold_exits.load(Ordering::Relaxed) {
             lock(&self.held_exits).push(done);
         } else {
             done.complete();
         }
+        self.record(WorldEvent::Left(exit));
     }
 }
 
