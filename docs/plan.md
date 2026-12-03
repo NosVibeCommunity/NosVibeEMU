@@ -386,7 +386,7 @@ Open questions already known, each with a test that tells the options apart:
 - A **conformance check** compares the packet registry with what the pinned client binary actually parses (a tool we
   write). This also covers the blind spot of headless testing: the headless client shares our packet definitions, so
   a wrong field order would otherwise pass on both sides.
-- Zero-copy reader, writer into pooled buffers, codepages through `encoding_rs`; fuzzing of decode and ciphers;
+- Zero-copy reader, writer into pooled buffers, codepages as hand-written tables (D15 in [phase 1](plan/phase-1.md)); fuzzing of decode and ciphers;
   encode/decode round-trip property tests.
 - One pinned client build to start.
 - Login with password and with the launcher's pipe login (NoS0577) from the first phase.

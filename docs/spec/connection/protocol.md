@@ -152,8 +152,7 @@ into a per-connection scratch buffer otherwise).
 **Why not `encoding_rs`** (plan §10.1 names it): the crate graph policy (`xtask deps-check`) allows `proto` no external
 crates; the tables must match the reference server's runtime exactly, including the undefined positions and the
 encoder's replacement, which hand-written tables do with certainty; and four tables of 128 characters compile in no
-time against a large crate. `encoding_rs` does work without `std`. Recorded here for the owner's review; a decision
-record can follow if the owner wants one.
+time against a large crate. `encoding_rs` does work without `std`. Decision D15 in `docs/plan/phase-1.md`.
 
 ## 5. Buffers and allocation
 
