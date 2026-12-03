@@ -1,0 +1,22 @@
+# Rust
+/target/
+**/target/
+**/*.rs.bk
+*.pdb
+
+# Secrets and local environment
+.env
+.env*
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.#*
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

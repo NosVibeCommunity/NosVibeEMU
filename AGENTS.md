@@ -1,0 +1,100 @@
+# NosVibeEMU: rules for agents
+
+A game server emulator for the NosTale client, written in Rust from scratch: one process, every piece of state owned
+by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md`](docs/plan.md); it wins over this file.
+
+## 1. Hard rules
+
+1. **No other emulator is a source.** Do not read, copy or paraphrase code from any other emulator, and never write
+   another emulator's name anywhere in this repository.
+2. **Spec first.** Game behaviour comes from a spec in `docs/spec/<system>/`, backed by evidence in `evidence/` (source
+   and confidence; `game` outranks `calculator`, `video`, `wiki`). No spec, no implementation. Do not guess behaviour:
+   write it down as an open question.
+3. **No game data, assets or secrets here.** Game data lives in the separate content repository. Tests use the small
+   hand-written synthetic content set.
+4. **Contracts need the owner.** New external dependencies and changes to `ids`, `proto`, `game-api`, migrations and CI
+   go in their own small pull request that the owner approves. Never mix them into a feature.
+5. **No `unsafe`** outside `proto` and low-level telemetry.
+6. **Game crates are deterministic** (`rules`, `effects`, `world`, `game-api`, `systems/*`): no wall clock, no global
+   randomness, no I/O. Time and randomness come from the context. Use fixed-order collections.
+7. **Only permissive dependencies** (MIT, Apache-2.0, BSD, ISC, Zlib and similar), `default-features = false`.
+   `deny.toml` rejects GPL, LGPL and AGPL.
+
+## 2. Layout
+
+| Crate | Purpose |
+|---|---|
+| `ids` | typed IDs; no dependencies |
+| `proto` | framing, ciphers, codepages, packet traits; `no_std` + `alloc` |
+| `proto-derive` | `#[derive(Packet)]` |
+| `packets` | every packet, one module per domain |
+| `content` | kinds, schema, loading, validation, versioned store, live reload |
+| `effects` | the `Effect` model and decoders from raw data |
+| `rules` | pure formulas, stat sheets, the damage pipeline |
+| `world` | maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework |
+| `game-api` | what systems see: context, events, registration |
+| `systems/*` | one crate per game system |
+| `net` | listeners, sessions, rate limits |
+| `persistence` | `sqlx`, migrations, write-behind; the only place with queries |
+| `control` | admin command registry, MCP, metrics |
+| `server` | composition and the binary; the only crate that lists every system |
+| `testkit` | simulator, headless client, scenario runner, replay |
+| `tools/damage-lab`, `tools/importer` | formula lab; reads a user's own client files into the content format |
+
+Dependency rules (`xtask deps-check` enforces them):
+
+- `systems/*` may depend on `game-api`, `rules`, `effects`, `content`, `packets`, `ids`. Never on another system, `net`,
+  `persistence`, `tokio` or `sqlx`. Systems talk through events and the traits in `game-api`.
+- Handlers, commands and reconcilers register from inside their own crate.
+- Live state holds IDs, never copies of definitions. Every system declares the content kinds it reads and a reload
+  policy for each (`ReadAtUse`, `Reconcile`, `Pin`).
+
+## 3. Commands
+
+Filled in as `xtask` grows. Do not invent commands that are not listed here.
+
+| Command | What it does |
+|---|---|
+| `cargo xtask check` | (planned) fmt, clippy, deps-check, deny, tests of the whole workspace |
+| `cargo xtask check --affected` | (planned) the same for changed crates and their dependents |
+| `cargo xtask verify` | (planned) the full ladder; prints the evidence block |
+
+Inner loop: `cargo check -p <crate>` on the crate you touch.
+
+## 4. Verification ladder and evidence block
+
+1. `xtask check` → 2. scenarios in simulator mode → 3. the same scenarios live against a dev server → 4. `xtask verify`
+writes the evidence block. Skip a rung only if it does not exist yet, and say so. Paste the block into the pull request:
+
+```
+### Evidence
+- Commit: <sha>   Branch: feature/<system>-<topic>
+- xtask check: pass|fail (<duration>)
+- Scenarios, simulator: <passed>/<total> (<list or "none yet">)
+- Scenarios, live: <passed>/<total> | not run: <reason>
+- Spec: docs/spec/<system>/<file>.md (open questions: <n>)
+- Build time: incremental <s> after a one-line change (budget <s>)
+- Not verified: <anything not covered, or "nothing">
+```
+
+## 5. Tests
+
+- **Test:** real logic (formulas, state machines, parsers, ciphers), every rule backed by evidence (with a link to it),
+  boundary and rounding cases, every bug found (a failing test first), each system's scenarios.
+- **Do not test:** glue, plain getters, generated code, re-statements of the implementation.
+- One integration-test binary per crate (`tests/main.rs` with modules), run with `cargo nextest`. Tests are
+  deterministic: seeded randomness, virtual time.
+
+## 6. Compile-time rules
+
+- Many small crates with thin leaves; split a crate before it reaches ~15k lines.
+- Generics stop at crate boundaries: concrete types or `dyn` at registration points.
+- Few proc-macros: the in-house `Packet` derive and `serde`. No `async-trait`, no macro-heavy frameworks.
+- Minimal dependencies with `default-features = false`; `cargo-hakari` controls feature unification.
+- Build time is tracked against budgets; exceeding a budget is a bug.
+
+## 7. Branches and pull requests
+
+- Branch `feature/<system>-<topic>` from `dev`; open the pull request into `dev`. Never commit to `main`.
+- About 800 changed lines at most per pull request, not counting generated files and fixtures. Split bigger work.
+- Every pull request carries the evidence block. Decisions go in `docs/decisions/` (see its README).
