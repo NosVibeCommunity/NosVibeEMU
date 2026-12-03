@@ -37,6 +37,10 @@ A build of `server` with no change takes 0.06 s, so the incremental numbers are 
 for the first two rows with `RUSTC_WRAPPER=` and `CARGO_BUILD_RUSTC_WRAPPER=` (both empty); its statistics confirm
 that such a build sends it no requests.
 
+The budgets catch a slowdown (task 0.9, R2-8): on a scratch branch (since deleted) a generic `heavy::<N>()` in
+`systems/canary`, instantiated 10,000 times, made `cargo xtask buildtime --check` fail with "incremental_canary:
+7.0s exceeds the budget of 1s" and "clean_sccache_warm: 8.8s exceeds the budget of 7s".
+
 ## Decision
 
 - Budgets as in the table, in `xtask/budgets.json` (JSON, so `xtask` needs no TOML parser; D6). Whole seconds,
