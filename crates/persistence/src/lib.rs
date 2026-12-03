@@ -25,8 +25,8 @@ pub mod scratch;
 
 pub use account::{Account, AccountStatus, Ban, LoginName, LoginNameError, NewAccount, NewBan, Role};
 pub use character::{
-    Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterSlot, CharacterStats,
-    Class, Gender, HairColor, HairStyle, NewCharacter, Position,
+    CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterStats,
+    NewCharacter, Position,
 };
 pub use credential::{ClientPasswordDigest, CredentialHasher, DigestError, HasherConfig, PasswordHash};
 pub use error::{CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, RepoError};

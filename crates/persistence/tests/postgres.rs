@@ -1,10 +1,11 @@
 //! What only the PostgreSQL backend has: migrations, the schema's own checks, scratch databases.
 
 use crate::support::{runtime, with_scratch};
+use ids::{CharacterSlot, Gender, HairColor, HairStyle};
 use persistence::scratch::{ScratchDatabase, admin_url};
 use persistence::{
-    AccountStatus, CharacterName, CharacterSlot, ClientPasswordDigest, Database, DatabaseConfig, Gender, HairColor,
-    HairStyle, LoginName, NewAccount, NewCharacter, RepoError, Role, StartingValues,
+    AccountStatus, CharacterName, ClientPasswordDigest, Database, DatabaseConfig, LoginName, NewAccount, NewCharacter,
+    RepoError, Role, StartingValues,
 };
 use sqlx::{Connection, PgConnection, Row};
 
@@ -58,9 +59,9 @@ fn a_newer_extra_version_is_refused_not_misread() {
                 .unwrap();
             let new = NewCharacter::new(
                 account.id,
-                CharacterSlot::new(0).unwrap(),
+                CharacterSlot::new(0),
                 CharacterName::new("Future").unwrap(),
-                (Gender::Male, HairStyle(0), HairColor(0)),
+                (Gender::Male, HairStyle::A, HairColor::new(0)),
                 &StartingValues::adventurer(),
             );
             repos.characters.create_character(new).await.unwrap();

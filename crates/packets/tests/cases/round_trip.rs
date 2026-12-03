@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use ids::{ChannelId, CharacterSlot, ItemVnum, MonsterVnum, ServerId};
-use packets::character::{Class, Gender, HairColor, HairStyle};
+use ids::{Class, Gender, HairColor, HairStyle};
 use packets::character_screen::{
     CharacterListEnd, CharacterListEntry, CharacterListEquipment, CharacterListMates, CharacterListStart,
     CharacterSelected, CreateCharacter, CreateMartialArtist, DeleteCharacter, GameStart, MATE_SLOTS, MateLook,
@@ -117,19 +117,7 @@ impl Gen {
     }
 
     fn hair_style(&mut self) -> HairStyle {
-        self.pick(&[
-            HairStyle::A,
-            HairStyle::B,
-            HairStyle::Gel,
-            HairStyle::Wax,
-            HairStyle::NoHair,
-            HairStyle::FrenchBraid,
-            HairStyle::ChoppyBangs,
-            HairStyle::FemaleSpecial,
-            HairStyle::FauxHawk,
-            HairStyle::MaleSpecial,
-            HairStyle::JellyRolls,
-        ])
+        HairStyle::new(self.u8())
     }
 
     fn item(&mut self) -> Nullable<ItemVnum> {
@@ -247,7 +235,7 @@ fn character_screen_packets() {
                 unknown_2: g.i32(),
                 gender: g.gender(),
                 hair_style: g.hair_style(),
-                hair_color: HairColor(g.u8()),
+                hair_color: HairColor::new(g.u8()),
                 unknown_6: g.i32(),
                 class: g.pick(&[
                     Class::Adventurer,
@@ -285,7 +273,7 @@ fn character_screen_packets() {
                 slot: g.slot(),
                 gender: g.gender(),
                 hair_style: g.hair_style(),
-                hair_color: HairColor(g.u8()),
+                hair_color: HairColor::new(g.u8()),
             },
             CreateCharacter<'_>
         );
@@ -295,7 +283,7 @@ fn character_screen_packets() {
                 slot: g.slot(),
                 gender: g.gender(),
                 hair_style: g.hair_style(),
-                hair_color: HairColor(g.u8()),
+                hair_color: HairColor::new(g.u8()),
             },
             CreateMartialArtist<'_>
         );

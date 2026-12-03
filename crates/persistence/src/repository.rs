@@ -6,10 +6,10 @@
 //! (login, the character screen, saves). The `async-trait` crate is not used (`AGENTS.md` §6).
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
-use crate::character::{Character, CharacterSlot, NewCharacter};
+use crate::character::{Character, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, RepoError};
 use crate::time::Timestamp;
-use ids::{AccountId, CharacterId};
+use ids::{AccountId, CharacterId, CharacterSlot};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;

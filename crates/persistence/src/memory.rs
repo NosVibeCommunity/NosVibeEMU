@@ -5,11 +5,11 @@
 //! shared test suite holds both backends to the same results.
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
-use crate::character::{Character, CharacterSlot, NewCharacter};
+use crate::character::{Character, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, RepoError};
 use crate::repository::{AccountRepository, CharacterRepository, RepoFuture, Repositories};
 use crate::time::Timestamp;
-use ids::{AccountId, CharacterId};
+use ids::{AccountId, CharacterId, CharacterSlot};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// The in-memory backend. Nothing survives the process.

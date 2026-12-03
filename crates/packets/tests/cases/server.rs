@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use ids::{ChannelId, CharacterSlot, ItemVnum, MonsterVnum, ServerId};
-use packets::character::{Class, Gender, HairColor, HairStyle};
+use ids::{Class, Gender, HairColor, HairStyle};
 use packets::character_screen::{
     CharacterListEnd, CharacterListEntry, CharacterListEquipment, CharacterListMates, CharacterListStart,
     CharacterSelected, MATE_SLOTS, MateLook,
@@ -138,7 +138,7 @@ fn a_character_list_entry_follows_the_reference_field_order() {
         unknown_2: 0,
         gender: Gender::Female,
         hair_style: HairStyle::B,
-        hair_color: HairColor(5),
+        hair_color: HairColor::new(5),
         unknown_6: 0,
         class: Class::Swordsman,
         level: 55,

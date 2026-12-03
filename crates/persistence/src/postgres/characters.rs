@@ -3,13 +3,12 @@
 use super::Database;
 use super::rows::{self, Violation, database, db_id, ts_param};
 use crate::character::{
-    Character, CharacterExtra, CharacterName, CharacterSlot, CharacterStats, Class, Gender, HairColor, HairStyle,
-    NewCharacter, Position,
+    CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterStats, NewCharacter, Position,
 };
 use crate::error::{CreateCharacterError, RepoError};
 use crate::repository::{CharacterRepository, RepoFuture};
 use crate::time::Timestamp;
-use ids::{AccountId, CharacterId, MapId};
+use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
 use sqlx::Row;
 use sqlx::postgres::PgRow;
 
@@ -34,7 +33,10 @@ fn character_from_row(row: &PgRow) -> Result<Character, RepoError> {
         id: CharacterId::new(rows::value::<i64, u64>(row, "id", "characters.id")?),
         account: AccountId::new(rows::value::<i64, u64>(row, "account_id", "characters.account_id")?),
         slot: rows::parsed(row, "slot", "characters.slot", |v: i16| {
-            u8::try_from(v).ok().and_then(CharacterSlot::new)
+            u8::try_from(v)
+                .ok()
+                .filter(|s| *s < CHARACTER_SLOTS)
+                .map(CharacterSlot::new)
         })?,
         name: rows::parsed(row, "name", "characters.name", |s: &str| CharacterName::new(s).ok())?,
         class: rows::parsed(row, "class", "characters.class", |v: i16| {
@@ -43,8 +45,8 @@ fn character_from_row(row: &PgRow) -> Result<Character, RepoError> {
         gender: rows::parsed(row, "gender", "characters.gender", |v: i16| {
             u8::try_from(v).ok().and_then(Gender::from_code)
         })?,
-        hair_style: HairStyle(rows::value::<i16, u8>(row, "hair_style", "characters.hair_style")?),
-        hair_color: HairColor(rows::value::<i16, u8>(row, "hair_color", "characters.hair_color")?),
+        hair_style: HairStyle::new(rows::value::<i16, u8>(row, "hair_style", "characters.hair_style")?),
+        hair_color: HairColor::new(rows::value::<i16, u8>(row, "hair_color", "characters.hair_color")?),
         stats: CharacterStats {
             level: rows::value::<i16, u8>(row, "level", "characters.level")?,
             level_xp: rows::value::<i64, u64>(row, "level_xp", "characters.level_xp")?,
@@ -104,7 +106,7 @@ impl CharacterRepository for Database {
             };
             let row = sqlx::query(SQL)
                 .bind(account)
-                .bind(i16::from(slot.index()))
+                .bind(i16::from(slot.get()))
                 .fetch_optional(self.pool())
                 .await
                 .map_err(database("reading a character slot"))?;
@@ -136,12 +138,12 @@ impl CharacterRepository for Database {
             })?;
             let inserted = sqlx::query(SQL)
                 .bind(account)
-                .bind(i16::from(character.slot.index()))
+                .bind(i16::from(character.slot.get()))
                 .bind(character.name.as_str())
                 .bind(i16::from(character.class.code()))
                 .bind(i16::from(character.gender.code()))
-                .bind(i16::from(character.hair_style.0))
-                .bind(i16::from(character.hair_color.0))
+                .bind(i16::from(character.hair_style.code()))
+                .bind(i16::from(character.hair_color.code()))
                 .bind(i16::from(stats.level))
                 .bind(unsigned(stats.level_xp))
                 .bind(i16::from(stats.job_level))
@@ -192,7 +194,7 @@ impl CharacterRepository for Database {
             };
             let row = sqlx::query(SQL)
                 .bind(account)
-                .bind(i16::from(slot.index()))
+                .bind(i16::from(slot.get()))
                 .bind(now.unix_micros())
                 .fetch_optional(self.pool())
                 .await
