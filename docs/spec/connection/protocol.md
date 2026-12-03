@@ -114,7 +114,7 @@ Every packet the client sends on the channel starts with a **packet number**, th
 The server's packets carry no number.
 
 `ChannelDecoder` returns the text with the number; the connection reads it first (`u16` field) and passes the rest to
-the packet decoders. Checking the sequence is the session's job (task 1.2/1.3); see open question 6.
+the packet decoders. The sequence is not enforced ([`sessions.md`](sessions.md) §4; open question 6, settled).
 
 ### 3.4 Handshake
 
@@ -200,9 +200,9 @@ Source: reference server, packet deserializer (splits on runs of non-space chara
 5. **Literal chunk headers `0x7B`–`0x7E`.** The reference server's decrypter treats a header `≤ 0x7A` as literal and
    anything above as a nibble chunk, so it misreads a literal chunk of 123–126 bytes; we use bit 7 (client notes).
    Does the client ever send such chunks (literal runs of over 122 characters, e.g. long chat)?
-6. **Packet number checks.** The reference server reads each number but its sequence check never fires (only a
-   number that is not an integer closes the connection). Should we enforce `previous + 1` (with the wrap at 65535) and
-   close on a gap or a replay? Decision for task 1.2.
+6. **Packet number checks.** *Settled:* not enforced, a gap is logged ([`sessions.md`](sessions.md) §4, with the
+   reasons). The reference server reads each number but its sequence check never fires (only a number that is not an
+   integer closes the connection).
 7. **Strict parsing.** The reference server coerces bad input (any non-`0` boolean is true, numbers parse leniently,
    an enum takes any number). We refuse malformed numbers, booleans other than `0`/`1`, and unknown enum values
    (`DecodeError`). Assumed safer; is there a client packet that relies on the lenient parse?

@@ -39,7 +39,7 @@ Source: reference server, login packet definitions and pipe-login handler; the l
 
 Every field after the token may be missing; the reference server then uses defaults. `region_and_version()` returns
 the region (from field 4, else field 5; `None` when absent or not a region, which the reference server treats as
-English) and the version text. Decoding the hex token and checking it is the login flow's job (task 1.3).
+English) and the version text. Decoding the hex token and checking it: [`login.md`](login.md) §3.
 
 ### `NsTeST`: server list, S→C (`ServerList`)
 
@@ -220,8 +220,8 @@ Packets of these flows that the reference server handles but Phase 1 does not ne
 
 1. **Gender.** The reference server's gender enum has a third value (unisex, `2`) used by items; `Gender` here only
    accepts `0` and `1`, so `Char_NEW` with `2` is a decode error. Can the client send `2`?
-2. **Hair colour range.** `HairColor` takes any `u8`; which colours the creation screen allows is checked by the
-   character flow (task 1.3), from the reference server's create handler.
+2. **Hair colour range.** *Settled:* `HairColor` takes any `u8`; creation allows colours 0 to 9 and styles A and B
+   ([`selection.md`](../characters/selection.md) §2, from the reference server's create handlers).
 3. **Unknown fields.** `NsTeST`: the blank field, the `2`, and the `-99 0` block (presumably a character count per
    server, `-99` meaning unknown); `clist`: fields 3 and 7, and `clist_start`'s `0`. Meanings unknown; sent as the
    reference server sends them.
@@ -233,5 +233,5 @@ Packets of these flows that the reference server handles but Phase 1 does not ne
    or launcher data)? Ignored, as the reference server does.
 7. **Channel list.** Addresses are IPv4 text; a server name must not contain `:` or a space (written as `^`). Is there
    a limit on the number of channels or the length of the line?
-8. **Launcher token.** `NoS0577`'s token is kept as hex text; decoding it (and its exact text format) is left to the
-   login flow (task 1.3), as is how strictly to parse the optional fields.
+8. **Launcher token.** *Settled:* `NoS0577`'s token stays hex text in the packet; the login decodes and checks it,
+   and reads the optional fields leniently ([`login.md`](login.md) §3 and §3.1).

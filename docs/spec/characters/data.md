@@ -1,7 +1,7 @@
 # Characters and accounts: stored data
 
 What `persistence` stores for accounts and characters in Phase 1, the rules that belong to the data, and what the
-flows (task 1.3) must check on top. Code: `crates/persistence`; schema: `crates/persistence/migrations/`.
+flows ([`selection.md`](selection.md), [`../connection/login.md`](../connection/login.md)) check on top. Code: `crates/persistence`; schema: `crates/persistence/migrations/`.
 
 **Sources.** *ref* = the reference server (`AGENTS.md` §1.1), named by the part of it in prose; *ours* = a choice of
 this design where the reference server's behaviour does not reach the wire; *game* = the game itself.
@@ -26,7 +26,7 @@ this design where the reference server's behaviour does not reach the wire; *gam
   → `Player` (VIP and donator tiers have no rights in these flows) except `Moderator (25)` → `Moderator`;
   `ControlledGameMaster (39)` → `TrialGameMaster`; `GameMaster (40)` and `SuperGameMaster (500)` → `GameMaster`;
   `CommunityManager (900)` and above → `Administrator`. Stored codes 0, 10, 20, 30, 40 leave room between them.
-- **Status at login** (flow, task 1.3): `unconfirmed` and `closed` refuse with "can't connect". *ref: login handler.*
+- **Status at login** (the login flow): `unconfirmed` and `closed` refuse with "can't connect". *ref: login handler.*
 
 ### Credential
 
@@ -103,7 +103,7 @@ Storage (enforced by `CharacterName` and the schema), for every account:
   in that lookup, so `a_b` there also collides with `axb`; ours compares the names themselves, folding ASCII case
   only (as for login names).
 
-The creation flow (task 1.3) checks, in this order (*ref: character creation handler*):
+The creation flow ([`selection.md`](selection.md) §2) checks, in this order (*ref: character creation handler*):
 
 1. The slot is free, else nothing is answered. A slot above 3: nothing is answered.
 2. Length 3 to 14 unless the account is a trial game master or above, else "invalid name"
@@ -141,8 +141,8 @@ later (open question 1).
 | options | quick get-up, "UI blocked", pet and partner auto-revive on; hide hat off | same | ref: creation handler |
 
 - The reference server moves a new character to its NosVille respawn point with a random offset within the
-  respawn's radius (the base position when that cell is blocked). That is the creation flow's to do (task 1.3,
-  with the seeded randomness of its context); the stored default is the base position.
+  respawn's radius (the base position when that cell is blocked). Not done yet: it needs map data, so a new
+  character starts at the base position ([`selection.md`](selection.md), open question 4).
 - Starting skills (200, 201, 209 for an adventurer), quick-list entries and items (weapon 1, armour 12, secondary
   weapon 8 equipped; 10 × item 2024 and item 2081 in the etc inventory) are not stored in Phase 1: they arrive with
   the skill and inventory systems and their child tables. *ref: base skill, quick list and inventory content.*
@@ -152,7 +152,7 @@ later (open question 1).
 - **Soft**, as the reference server does (its data layer turns a delete into `DeletedAt = now`): the row stays for
   audits and the event log; every query skips it; slot and name are free at once. *ref: character data access,
   save override.*
-- The flow (task 1.3) deletes only during character selection, after checking the account password sent with
+- The flow ([`selection.md`](selection.md) §4) deletes only during character selection, after checking the account password sent with
   `Char_DEL` (clear text, see "Credential"): a wrong password answers "bad ID" (`ACCOUNT_INFO_BAD_ID`); an empty slot
   answers "unable to retrieve the character". Before deleting, the reference server removes the character's bazaar
   items and family membership (later phases). *ref: character deletion handler.*
@@ -173,6 +173,6 @@ later (open question 1).
    case. Does the launcher or registration allow other characters?
 6. **Hair style and colour of an existing character** are stored as any code 0 to 255; which codes the game knows is
    for the appearance systems to settle.
-7. **Pipe login tokens** (`NoS0577`): settled in task 1.3. They are a table (`launcher_tokens`, migration 0003) holding
+7. **Pipe login tokens** (`NoS0577`): *settled.* They are a table (`launcher_tokens`, migration 0003) holding
    only the SHA-256 of each code; issuing and redeeming are described in
    [`../connection/login.md`](../connection/login.md) §3.1.
