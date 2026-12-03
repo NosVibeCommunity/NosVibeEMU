@@ -2,7 +2,7 @@
 
 use crate::support::{CHANNEL, Harness, SAFE, TOWN, cell, lines, record};
 use content::Place;
-use game_api::{DisconnectReason, RegistryBuilder};
+use game_api::{DisconnectReason, Event, EventKind, RegistryBuilder};
 use ids::{AccountId, ChannelId, MapId};
 use proto::Region;
 use shard::{Inbound, Outbound};
@@ -81,6 +81,40 @@ fn a_placement_system_chooses_and_a_bad_answer_falls_back_to_the_engines_rule() 
         h.location(2),
         Some((TOWN, cell(4, 3))),
         "the engine's rule: the stored cell"
+    );
+}
+
+/// Council E8: a map-join handler moves the entering player off its stored cell. The entry judges the clean flag by
+/// where the player stands after the join, not by the placement it proposed, so the logout saves the new cell.
+#[test]
+fn a_player_moved_by_a_join_handler_stays_dirty() {
+    fn registry() -> Arc<game_api::Registry> {
+        let mut builder = RegistryBuilder::new();
+        builder.add("probe", crate::support::probe);
+        builder.add("nudge", |r| {
+            r.on(EventKind::JoinedMap, |ctx, event| {
+                let Event::JoinedMap { player } = *event else { return };
+                let _ = ctx.move_player(player, cell(1, 0));
+            });
+        });
+        Arc::new(builder.build().unwrap())
+    }
+    let mut h = Harness::new(crate::support::content(), registry(), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    assert_eq!(h.location(1), Some((TOWN, cell(1, 0))));
+    let player = h.shard.world().players().next().unwrap().1;
+    assert!(player.save().dirty, "it no longer stands where it is stored");
+    h.take_outbound();
+    h.exit(1);
+    assert!(
+        h.take_outbound().iter().any(|m| matches!(
+            m,
+            Outbound::Save {
+                snapshot: shard::SaveSnapshot { cell: at, .. },
+                ..
+            } if *at == cell(1, 0)
+        )),
+        "the logout saves the moved cell"
     );
 }
 

@@ -97,11 +97,12 @@ impl Shard {
         let joined = self.join(player, place.map, place.cell).is_ok();
         // Not dirty only when it stands where the database holds it: a saved character (a new one has nothing stored
         // by the world yet) on its stored cell, read with no later save of an older session in between (a takeover's
-        // floor above the stored version means the row may be behind the database).
+        // floor above the stored version means the row may be behind the database). Where it stands is read after
+        // the join: a join handler may have moved it from the placement.
+        let stands = self.state.world.player(player).and_then(world::Player::location);
         let as_stored = character.save_version > 0
             && save_floor <= character.save_version
-            && place.map == character.map
-            && place.cell == character.cell;
+            && stands.is_some_and(|at| at.map == character.map && at.cell == character.cell);
         if joined
             && as_stored
             && let Some(save) = self.state.world.save_state_mut(player)

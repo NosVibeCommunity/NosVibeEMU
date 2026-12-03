@@ -147,8 +147,8 @@ systems must not stall the shard.*
   its choice is not a walkable cell: the stored cell if walkable; else a random position of the stored map; else
   the safe place (content, world settings). *Reference server: character load event handler (a blocked stored cell
   becomes a random walkable cell of the map).* `never_saved` is the stored version being 0, never the floor: a new
-  character whose first save is still in flight at a takeover starts around the start point again. A player placed
-  where it was saved is not dirty, but only a saved character (a new one is saved by its first periodic save even
+  character whose first save is still in flight at a takeover starts around the start point again. A player that
+  stands where it was saved once its map join is done (judged after the join: a join handler may move it) is not dirty, but only a saved character (a new one is saved by its first periodic save even
   on its creation cell) whose row was read with no newer version in flight (`save_floor` not above the stored
   version: otherwise the database may hold a later place than the row).
 - **Join.** Open the base instance, attach, reset the map-change time and the last walk, run the map join slots,
