@@ -36,6 +36,7 @@ both_backends!(
     a_new_login_takes_over_a_character_still_saving,
     the_stop_saves_everyone_and_a_restart_puts_them_back,
     leaving_waits_for_a_save_still_in_flight,
+    a_last_packet_before_the_disconnect_is_in_the_final_save,
     an_entry_overtaken_by_the_stop_is_refused_and_let_go,
     a_poisoned_shard_ends_its_sessions_and_refuses_new_ones,
 );
@@ -116,6 +117,26 @@ fn probe(r: &mut Registrar<'_>) {
         Ok(())
     });
     r.packet("poison", |_, _, _| std::panic::panic_any(Bomb));
+    // Steps to the first walkable neighbour cell (a stand-in for `walk`).
+    r.packet("nudge", |ctx, player, _| {
+        let at = ctx
+            .player(player)
+            .and_then(|p| p.location())
+            .ok_or(PacketError::NotNow)?;
+        let (x, y) = (at.cell.x, at.cell.y);
+        let neighbours = [
+            (x.wrapping_add(1), y),
+            (x.wrapping_sub(1), y),
+            (x, y.wrapping_add(1)),
+            (x, y.wrapping_sub(1)),
+        ];
+        for (x, y) in neighbours {
+            if ctx.move_player(player, content::CellPos { x, y }).is_ok() {
+                return Ok(());
+            }
+        }
+        Err(PacketError::NotNow)
+    });
     r.command(CommandSpec {
         name: "stall",
         summary: "waits until the test lets the shard go on",
@@ -345,6 +366,30 @@ async fn the_session_ends_after_the_final_save(repos: Repositories) {
 }
 
 /// Plan, "Maps": the last player leaving makes the instance warm; `map_idle_seconds` later (content) it is dropped.
+/// `sessions.md` §5: the lines a connection sent before it ended are handled before the exit, so the final save holds
+/// them (a last `walk` before a disconnect is not lost).
+async fn a_last_packet_before_the_disconnect_is_in_the_final_save(repos: Repositories) {
+    let server = start(repos.clone()).await;
+    let account = server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let placed = position(&players_until(&server, |p| p.len() == 1).await[0]);
+    client.send("nudge").await.unwrap();
+    client.close().await;
+    players_until(&server, <[PlayerView]>::is_empty).await;
+
+    // The login waits for the exit, which waits for the final save.
+    server.server.login("alice", "secret").await.unwrap().granted().unwrap();
+    let (map, x, y) = stored_position(&stored(&repos, account).await);
+    assert_eq!(map, placed.0);
+    assert_eq!(
+        x.abs_diff(placed.1) + y.abs_diff(placed.2),
+        1,
+        "the nudge is saved: {placed:?} -> {x} {y}"
+    );
+    server.stop().await;
+}
+
 async fn an_empty_map_winds_down_on_the_manual_clock(repos: Repositories) {
     let server = start(repos).await;
     server.server.account("alice", "secret").await;

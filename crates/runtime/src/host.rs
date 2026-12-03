@@ -138,6 +138,8 @@ struct Held {
     phase: Phase,
     /// The lobby's completion of the exit, once the connection ended.
     done: Option<ExitCompletion>,
+    /// The final save failed for good: the exit completes as unsaved, so a granted channel move is cancelled (D22).
+    unsaved: bool,
 }
 
 /// The sessions' inbound queues (the lobby's), as the shard reads them.
@@ -391,6 +393,7 @@ impl ShardHost {
                 outbox,
                 phase: Phase::InWorld,
                 done: None,
+                unsaved: false,
             },
         );
         tracing::info!(shard = self.index, %session, %account, %character, %channel, "character entered the world");
@@ -415,6 +418,11 @@ impl ShardHost {
         };
         held.done = Some(done);
         if held.phase == Phase::InWorld {
+            // The connection's end sealed the session's inbound queue (`InboundReceiver::is_sealed`): the lines it
+            // accepted before the end (a last `walk`) are handled before the exit, so the final save holds them
+            // (`docs/spec/connection/sessions.md` §5). The wake that announced them is ahead of this exit in the
+            // inbox already; draining here does not rest on that order. An empty queue costs one lock.
+            self.handle(Inbound::Packets { session }, now);
             self.handle(Inbound::Exit { session }, now);
         }
         self.try_finish(session);
@@ -460,6 +468,7 @@ impl ShardHost {
             if answer.outcome == SaveOutcome::Failed {
                 tracing::error!(session = %answer.session, character = %answer.character, version,
                     "the final save failed: the character's last changes are lost");
+                held.unsaved = true;
             }
             held.phase = Phase::Left { final_save: None };
             self.try_finish(answer.session);
@@ -476,7 +485,11 @@ impl ShardHost {
             && let Some(held) = self.sessions.remove(&session)
             && let Some(done) = held.done
         {
-            done.complete();
+            if held.unsaved {
+                done.complete_unsaved();
+            } else {
+                done.complete();
+            }
         }
     }
 
@@ -610,7 +623,7 @@ impl ShardHost {
             held.outbox.abort();
             self.hub.release(held.character, session);
             if let Some(done) = held.done {
-                done.complete();
+                done.complete_unsaved();
             }
         }
         for (_, receiver) in self.queues.receivers.drain() {
@@ -627,7 +640,8 @@ impl ShardHost {
                 entering.inbound.close();
                 self.hub.release(entering.record.id, entering.session);
             }
-            Envelope::Exit { done, .. } => done.complete(),
+            // The shard's state was lost with the panic: nothing was saved since the last save.
+            Envelope::Exit { done, .. } => done.complete_unsaved(),
             Envelope::Halt => self.halted = true,
             Envelope::Message(_)
             | Envelope::Supersede { .. }
@@ -652,7 +666,7 @@ impl ShardHost {
         for (_, held) in self.sessions.drain() {
             held.outbox.abort();
             if let Some(done) = held.done {
-                done.complete();
+                done.complete_unsaved();
             }
         }
         self.hub.set_state(self.index, ShardState::Ended);

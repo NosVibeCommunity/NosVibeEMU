@@ -275,7 +275,7 @@ impl WorldGate for Gate {
         };
         if let Err(Envelope::Exit { done, .. }) = self.0.send(shard, Envelope::Exit { session, done }) {
             tracing::warn!(%session, character = %exit.character, "the shard is gone; the exit completes without a save");
-            done.complete();
+            done.complete_unsaved();
         }
     }
 }
