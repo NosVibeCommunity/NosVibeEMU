@@ -1,0 +1,187 @@
+//! [`Lobby`]: binds the login and channel ports and runs the flows on every connection.
+
+use crate::channel;
+use crate::config::{ChannelConfig, LobbyConfig};
+use crate::login;
+use crate::sessions::Sessions;
+use crate::world::WorldGate;
+use ids::{AccountId, ChannelId};
+use net::{Admission, Listener, ListenerContext, RateLimiter, Shutdown};
+use persistence::{CredentialHasher, Repositories};
+use std::collections::HashMap;
+use std::io;
+use std::net::SocketAddr;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+use tokio::task::JoinHandle;
+use tokio::time::Instant;
+
+/// What the flows share: configuration, storage, the session registry and the limits.
+pub(crate) struct Shared {
+    pub(crate) config: LobbyConfig,
+    /// The server name as the server list writes it (`^` for spaces).
+    pub(crate) server_name: String,
+    /// Each channel with the address it is actually bound to.
+    pub(crate) channels: Vec<BoundChannel>,
+    pub(crate) repos: Repositories,
+    pub(crate) hasher: CredentialHasher,
+    pub(crate) world: Arc<dyn WorldGate>,
+    pub(crate) sessions: Sessions,
+    pub(crate) login_attempts: RateLimiter,
+    pub(crate) maintenance: AtomicBool,
+    /// When each account may create a character again.
+    pub(crate) creation_cooldowns: Mutex<HashMap<AccountId, Instant>>,
+}
+
+/// A channel and the address it listens on.
+#[derive(Debug, Clone)]
+pub(crate) struct BoundChannel {
+    pub(crate) config: ChannelConfig,
+    pub(crate) port: u16,
+    /// The public address as text, for the server list.
+    pub(crate) address: String,
+}
+
+impl Shared {
+    pub(crate) fn in_maintenance(&self) -> bool {
+        self.maintenance.load(Ordering::Relaxed)
+    }
+
+    /// The time left of the account's creation cooldown at `now`, if any.
+    pub(crate) fn creation_cooldown(&self, account: AccountId, now: Instant) -> Option<Duration> {
+        let cooldowns = self.creation_cooldowns.lock().unwrap_or_else(PoisonError::into_inner);
+        cooldowns
+            .get(&account)
+            .map(|until| until.saturating_duration_since(now))
+            .filter(|left| !left.is_zero())
+    }
+
+    /// Starts the account's creation cooldown at `now`.
+    pub(crate) fn start_creation_cooldown(&self, account: AccountId, now: Instant) {
+        let mut cooldowns = self.creation_cooldowns.lock().unwrap_or_else(PoisonError::into_inner);
+        // Forget the ones that are over, so the map holds only accounts that created recently.
+        cooldowns.retain(|_, until| *until > now);
+        cooldowns.insert(account, now + self.config.creation_cooldown);
+    }
+}
+
+/// The lobby of a server: everything before the world.
+pub struct Lobby;
+
+/// A running lobby: its addresses, its sessions, and the way to stop it.
+pub struct RunningLobby {
+    shared: Arc<Shared>,
+    shutdown: Shutdown,
+    listeners: Vec<JoinHandle<()>>,
+    login_addr: SocketAddr,
+}
+
+impl Lobby {
+    /// Binds the login and every channel, and starts accepting.
+    ///
+    /// # Errors
+    /// The operating system's error when a port cannot be bound.
+    pub async fn start(
+        config: LobbyConfig,
+        repos: Repositories,
+        hasher: CredentialHasher,
+        world: Arc<dyn WorldGate>,
+    ) -> io::Result<RunningLobby> {
+        let login_listener = Listener::bind(config.login).await?;
+        let login_addr = login_listener.local_addr()?;
+        let mut channel_listeners = Vec::with_capacity(config.channels.len());
+        let mut channels = Vec::with_capacity(config.channels.len());
+        for channel in &config.channels {
+            let listener = Listener::bind(channel.bind).await?;
+            channels.push(BoundChannel {
+                config: channel.clone(),
+                port: listener.local_addr()?.port(),
+                address: channel.public_address.to_string(),
+            });
+            channel_listeners.push((channel.id, listener));
+        }
+        let limits = config.limits;
+        let shutdown = Shutdown::new();
+        let context = ListenerContext {
+            settings: limits.connection,
+            admission: Arc::new(Admission::new(limits.connections_per_address, limits.connection_rate)),
+            shutdown: shutdown.signal(),
+        };
+        let shared = Arc::new(Shared {
+            server_name: config.server_name.replace(' ', "^"),
+            maintenance: AtomicBool::new(config.maintenance),
+            login_attempts: RateLimiter::new(limits.login_attempts),
+            channels,
+            repos,
+            hasher,
+            world,
+            sessions: Sessions::new(),
+            creation_cooldowns: Mutex::new(HashMap::new()),
+            config,
+        });
+
+        let mut listeners = Vec::with_capacity(channel_listeners.len() + 1);
+        let login_shared = Arc::clone(&shared);
+        listeners.push(login_listener.serve_login(
+            context.clone(),
+            Arc::new(move |connection| Box::pin(login::serve(Arc::clone(&login_shared), connection))),
+        ));
+        for (id, listener) in channel_listeners {
+            let channel_shared = Arc::clone(&shared);
+            listeners.push(listener.serve_channel(
+                context.clone(),
+                Arc::new(move |connection| Box::pin(channel::serve(Arc::clone(&channel_shared), id, connection))),
+            ));
+        }
+        tracing::info!(login = %login_addr, channels = shared.channels.len(), "lobby started");
+        Ok(RunningLobby {
+            shared,
+            shutdown,
+            listeners,
+            login_addr,
+        })
+    }
+}
+
+impl RunningLobby {
+    /// The address the login listens on.
+    #[must_use]
+    pub fn login_addr(&self) -> SocketAddr {
+        self.login_addr
+    }
+
+    /// The address a channel listens on (its public address and bound port).
+    #[must_use]
+    pub fn channel_addr(&self, id: ChannelId) -> Option<SocketAddr> {
+        self.shared
+            .channels
+            .iter()
+            .find(|c| c.config.id == id)
+            .map(|c| SocketAddr::new(c.config.public_address.into(), c.port))
+    }
+
+    /// The session registry.
+    #[must_use]
+    pub fn sessions(&self) -> &Sessions {
+        &self.shared.sessions
+    }
+
+    /// Turns maintenance on or off: while on, only trial game masters and above sign in, enter a channel or select a
+    /// character.
+    pub fn set_maintenance(&self, on: bool) {
+        self.shared.maintenance.store(on, Ordering::Relaxed);
+    }
+
+    /// Stops accepting, ends every connection (sessions in the world leave it), and waits up to `grace` for the
+    /// connections to finish. Returns whether they all did.
+    pub async fn stop(self, grace: Duration) -> bool {
+        self.shutdown.start();
+        for listener in self.listeners {
+            let _ = listener.await;
+        }
+        let drained = self.shutdown.drained(grace).await;
+        tracing::info!(drained, "lobby stopped");
+        drained
+    }
+}
