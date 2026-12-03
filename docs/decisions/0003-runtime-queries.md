@@ -62,4 +62,7 @@ install at a pinned version, here and in CI) plus a CI check that the committed 
 - Rejected: `query!` with offline data (workflow cost above, for checks the suite already makes); the `async-trait`
   crate (`AGENTS.md` §6); an enum over the two backends (closes the set of backends inside this crate, and callers
   would still match on it).
-- CI durations of the first Blacksmith runs of this gate (task 1.2, 4 vCPU): see the pull request's evidence.
+- Build time: the dependencies of `persistence` (mostly `sqlx` with `url`, `tokio`, `argon2`) raise the clean
+  workspace build from 8 s to 32.4 s and 34.0 s (two runs of `cargo xtask buildtime`, 6 jobs, no sccache) and the
+  warm-sccache build from 4 s to 8.8 s and 8.9 s; the incremental builds stay at 0.5 s (`systems/canary`) and 0.6 s
+  (`ids`). The budgets in `xtask/budgets.json` move to 52 s and 14 s (worst × 1.5, rounded up, decision 0002).
