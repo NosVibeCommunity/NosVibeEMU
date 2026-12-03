@@ -52,13 +52,17 @@ Dependency rules (`xtask deps-check` enforces them):
 
 ## 3. Commands
 
-Filled in as `xtask` grows. Do not invent commands that are not listed here.
+Do not invent commands that are not listed here. Every command that builds takes one of the two machine-wide build
+slots first (it says so when it has to wait) and sets `CARGO_BUILD_JOBS` for its cargo processes.
 
 | Command | What it does |
 |---|---|
-| `cargo xtask check` | (planned) fmt, clippy, deps-check, deny, tests of the whole workspace |
-| `cargo xtask check --affected` | (planned) the same for changed crates and their dependents |
-| `cargo xtask verify` | (planned) the full ladder; prints the evidence block |
+| `cargo xtask check` | fmt, clippy (`-D warnings`), deps-check, deny, hakari, nextest on the whole workspace |
+| `cargo xtask check --affected [--base <ref>]` | the same, with clippy and tests only for the crates changed since the merge base with `<ref>` (default `origin/dev`) and their dependents |
+| `cargo xtask deps-check` | the crate graph and lint policy of `docs/architecture/crate-graph.md` |
+| `cargo xtask verify` | the full ladder; prints the evidence block and writes it to `target/evidence.md` |
+| `cargo xtask council prepare [<branch>]` | the reviewer packet for the council (`docs/process/council.md`) |
+| `cargo xtask buildtime [--check]` | build times into `target/buildtime.json`; `--check` enforces `xtask/budgets.json` |
 
 Inner loop: `cargo check -p <crate>` on the crate you touch.
 
