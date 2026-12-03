@@ -1,8 +1,16 @@
 # Fuzz targets
 
-Fuzzing of decoding and the ciphers (plan §10.1). This folder is its own Cargo workspace: the main build, `cargo
-xtask check` and the workspace's dependency policy never see it. Its one dependency, `libfuzzer-sys` (MIT or
-Apache-2.0), is only used here.
+Fuzzing of decoding and the ciphers (plan §10.1). This folder is its own Cargo workspace: the main build and `cargo
+xtask check` never see it, and the protocol crates it builds are outside the workspace-hack, so it does not compile
+the server's dependencies. Its one dependency, `libfuzzer-sys` (MIT or Apache-2.0, and NCSA for the libFuzzer runtime
+it links; decision 0005), is only used here. `Cargo.lock` is committed: every command below uses `--locked`.
+
+The nightly workflow (`.github/workflows/nightly.yml`) checks its licences and runs every target for a bounded time
+with the stable commands below:
+
+```sh
+cargo deny --manifest-path fuzz/Cargo.toml --locked check licenses bans sources   # from the repository root
+```
 
 | Target | What it checks |
 |---|---|
@@ -19,8 +27,8 @@ With `cargo-fuzz` and a nightly toolchain (`cargo install cargo-fuzz`, `rustup t
 repository root:
 
 ```sh
-cargo +nightly fuzz build
-cargo +nightly fuzz run channel_stream -- -max_total_time=600 -max_len=4096
+cargo +nightly fuzz build --locked
+cargo +nightly fuzz run --locked channel_stream -- -max_total_time=600 -max_len=4096
 ```
 
 Without them, on stable, the same coverage instrumentation `cargo fuzz` uses (no address sanitizer), from this
@@ -30,7 +38,7 @@ folder:
 RUSTFLAGS="-Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=4 \
   -Cllvm-args=-sanitizer-coverage-inline-8bit-counters -Cllvm-args=-sanitizer-coverage-pc-table \
   -Cllvm-args=-sanitizer-coverage-trace-compares -Cdebug-assertions -Coverflow-checks" \
-  cargo build --release --target x86_64-unknown-linux-gnu
+  cargo build --locked --release --target x86_64-unknown-linux-gnu
 ./target/x86_64-unknown-linux-gnu/release/channel_stream -max_total_time=600 -max_len=4096
 ```
 

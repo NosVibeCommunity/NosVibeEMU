@@ -173,12 +173,13 @@ mod affected {
     }
 
     #[test]
-    fn workspace_hack_reaches_every_member_but_proto_and_xtask() {
+    fn workspace_hack_reaches_every_member_but_the_excluded_ones() {
         let Scope::Packages(names) = scope(&["crates/workspace-hack/Cargo.toml"]) else {
             panic!("not a package list")
         };
-        assert_eq!(names.len(), 17, "{names:?}");
-        assert!(!names.iter().any(|n| n == "proto" || n == "xtask"), "{names:?}");
+        assert_eq!(names.len(), 14, "{names:?}");
+        let excluded = ["ids", "packets", "proto", "proto-derive", "xtask"];
+        assert!(!names.iter().any(|n| excluded.contains(&n.as_str())), "{names:?}");
     }
 
     #[test]

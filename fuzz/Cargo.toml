@@ -1,5 +1,7 @@
-# Fuzz targets for decoding and the ciphers (plan §10.1), run with `cargo fuzz` on a nightly toolchain. Not a
-# member of the main workspace (its own `[workspace]` below), so the normal build never compiles it. See README.md.
+# Fuzz targets for decoding and the ciphers (plan §10.1), run with `cargo fuzz` on a nightly toolchain or with the
+# stable instrumentation of README.md. Not a member of the main workspace (its own `[workspace]` below), so the normal
+# build never compiles it; the protocol crates it builds are outside the workspace-hack (`.config/hakari.toml`), so it
+# does not compile the server's unified dependencies either. A contract file (AGENTS.md §1.4).
 
 [package]
 name = "nosvibe-fuzz"
@@ -12,7 +14,8 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
-libfuzzer-sys = "0.4"
+# `link_libfuzzer` (the crate's only default feature) builds and links libFuzzer's runtime, which the targets need.
+libfuzzer-sys = { version = "0.4", default-features = false, features = ["link_libfuzzer"] }
 packets = { path = "../crates/packets" }
 proto = { path = "../crates/proto" }
 

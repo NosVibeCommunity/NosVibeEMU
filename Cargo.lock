@@ -568,9 +568,6 @@ dependencies = [
 [[package]]
 name = "ids"
 version = "0.0.0"
-dependencies = [
- "workspace-hack",
-]
 
 [[package]]
 name = "importer"
@@ -752,7 +749,6 @@ dependencies = [
  "ids",
  "proto",
  "proto-derive",
- "workspace-hack",
 ]
 
 [[package]]
@@ -862,9 +858,6 @@ version = "0.0.0"
 [[package]]
 name = "proto-derive"
 version = "0.0.0"
-dependencies = [
- "workspace-hack",
-]
 
 [[package]]
 name = "quote"

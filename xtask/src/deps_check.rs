@@ -21,9 +21,10 @@ pub enum Allowed {
 pub const SYSTEMS: &str = "systems/*";
 /// The `cargo hakari` crate: every member may depend on it.
 pub const HACK: &str = "workspace-hack";
-/// Members kept out of the workspace-hack in `.config/hakari.toml`: `proto` is `no_std`, and `xtask` must not compile
-/// the server's unified dependencies before every build.
-pub const HACK_EXCLUDED: &[&str] = &["proto", "xtask"];
+/// Members kept out of the workspace-hack in `.config/hakari.toml`: `proto` is `no_std`; `ids`, `proto-derive` and
+/// `packets` have no external dependency, and the fuzz workspace builds them without the unified set; `xtask` must not
+/// compile the server's unified dependencies before every build.
+pub const HACK_EXCLUDED: &[&str] = &["ids", "packets", "proto", "proto-derive", "xtask"];
 /// The binary that lists every system; a system it does not depend on is not in the server.
 pub const SERVER: &str = "server";
 /// The only crate that may use `sqlx` (database queries only in `persistence`, plan §5.1).
@@ -245,8 +246,9 @@ fn check_edge(metadata: &Metadata, package: &Package, key: &str, dep: &str, kind
     }
     if dep == HACK && HACK_EXCLUDED.contains(&key) {
         return Some(format!(
-            "{edge}: `{key}` is excluded from the workspace-hack in .config/hakari.toml (`proto` is `no_std`, \
-             `xtask` runs before every build); run `cargo hakari manage-deps`"
+            "{edge}: `{key}` is excluded from the workspace-hack in .config/hakari.toml (`proto` is `no_std`, the \
+             fuzz workspace builds the protocol crates without it, `xtask` runs before every build); run `cargo \
+             hakari manage-deps`"
         ));
     }
     if !internal {

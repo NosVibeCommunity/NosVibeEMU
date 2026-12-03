@@ -13,4 +13,3 @@ proc-macro = true
 workspace = true
 
 [dependencies]
-workspace-hack.workspace = true

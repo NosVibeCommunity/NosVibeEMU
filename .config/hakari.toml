@@ -29,8 +29,11 @@ platforms = [
 
 # `proto` is `no_std` + `alloc`: it must not pull the unified (std) features of the workspace-hack into a build for a
 # target without std. Its dependencies are still unified for the rest of the workspace.
+# `ids`, `proto-derive` and `packets` have no external dependency, so the unification has nothing to give them; kept
+# out, the fuzz workspace (fuzz/, which builds `packets` and `proto`) does not compile tokio and the rest of the
+# unified set.
 [final-excludes]
-workspace-members = ["proto"]
+workspace-members = ["ids", "packets", "proto", "proto-derive"]
 
 # `xtask` runs before every build: its dependencies (`serde`, `serde_json`) stay out of the unified set, and it does not
 # compile the server's unified dependencies on each fresh `cargo xtask`.
