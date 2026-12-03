@@ -226,7 +226,9 @@ fn split_key(pair: &str) -> Option<(&str, &str)> {
     (plain && (value.is_empty() || value.starts_with(' '))).then(|| (key, value.trim()))
 }
 
-/// A scalar: null, a quoted text without escapes, or a plain one that starts with no YAML indicator.
+/// A scalar: null, a quoted text without escapes, or a plain one that starts with no YAML indicator and holds no
+/// mapping colon (a `:` followed by a space or a tab, or ending it: YAML would open a mapping there, so `1: 2` is not a
+/// value; a colon inside a word, `a:b`, is text).
 fn scalar(value: &str) -> Option<Scalar> {
     if matches!(value, "" | "~" | "null" | "Null" | "NULL") {
         return Some(Scalar::Null);
@@ -241,7 +243,8 @@ fn scalar(value: &str) -> Option<Scalar> {
     let first = value.chars().next()?;
     let negative_number = first == '-' && value[1..].starts_with(|digit: char| digit.is_ascii_digit());
     let indicator = "[]{},&*!|>%@`#-".contains(first) && !negative_number;
-    (!indicator).then(|| Scalar::Text(value.to_owned()))
+    let mapping_colon = value.ends_with(':') || value.contains(": ") || value.contains(":\t");
+    (!indicator && !mapping_colon).then(|| Scalar::Text(value.to_owned()))
 }
 
 /// The pairs of a flow mapping's inside, split at commas outside quotes.

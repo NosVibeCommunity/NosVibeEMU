@@ -201,3 +201,32 @@ fn a_hash_inside_a_quote_or_a_word_is_not_a_comment() {
     let items = read("portals:\n- {a: 'x # y', b: c#d} # end\n").unwrap();
     assert_eq!(pairs(&items), [vec![("a", text("x # y")), ("b", text("c#d"))]]);
 }
+
+/// Council round 3 of Phase 2: a plain value was taken whole up to the line's end, so `raid_type: 1: 2` was read as
+/// the text `1: 2`, although YAML refuses a `: ` inside a plain scalar (it would open a mapping there). A plain value
+/// with a colon followed by a space, or ending in one, is refused; a colon inside a word (`a:b`) and inside quotes
+/// stays text.
+#[test]
+fn a_plain_value_takes_no_mapping_colon() {
+    for refused in [
+        "- raid_type: 1: 2",
+        "- raid_type: 1:",
+        "- raid_type: a:\tb",
+        "- {raid_type: 1: 2}",
+        "- {raid_type: 1:, type: 2}",
+        "- type: 1\n  raid_type: x: y",
+    ] {
+        let text = format!("portals:\n{refused}\n");
+        let YamlError { line, kind } = error(&text);
+        assert_eq!(kind, YamlErrorKind::Unsupported, "{text:?}");
+        assert_eq!(line, 1 + refused.lines().count(), "{text:?}");
+    }
+    let items = read("portals:\n- {a: 'x: y', b: c:d}\n- e: \"f: g\"\n").unwrap();
+    assert_eq!(
+        pairs(&items),
+        [
+            vec![("a", text("x: y")), ("b", text("c:d"))],
+            vec![("e", text("f: g"))]
+        ]
+    );
+}
