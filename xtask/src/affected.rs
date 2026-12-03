@@ -52,6 +52,10 @@ pub fn resolve(root: &Path, base: Option<&str>) -> crate::Result<Scope> {
     Ok(scope)
 }
 
+/// Files outside every package that a package's tests read, with that package. Without this entry a change to the
+/// document alone would count as documentation and skip the test that keeps it equal to the `deps-check` policy.
+pub const READ_BY_TESTS: &[(&str, &str)] = &[("docs/architecture/crate-graph.md", "xtask")];
+
 /// The scope for a set of changed paths, relative to the workspace root.
 pub fn scope_for(files: &BTreeSet<String>, metadata: &Metadata) -> Scope {
     let dirs: Vec<(&str, String)> = metadata
@@ -64,6 +68,10 @@ pub fn scope_for(files: &BTreeSet<String>, metadata: &Metadata) -> Scope {
         .collect();
     let mut changed = BTreeSet::new();
     for file in files {
+        if let Some((_, package)) = READ_BY_TESTS.iter().find(|(path, _)| path == file) {
+            changed.insert(*package);
+            continue;
+        }
         let owner = dirs
             .iter()
             .filter(|(_, dir)| !dir.is_empty() && file.strip_prefix(dir.as_str()).is_some_and(|r| r.starts_with('/')))

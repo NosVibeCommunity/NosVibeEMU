@@ -165,6 +165,15 @@ mod affected {
     }
 
     #[test]
+    fn the_crate_graph_document_is_read_by_the_xtask_tests() {
+        assert_eq!(
+            scope(&["docs/architecture/crate-graph.md", "docs/plan.md"]),
+            packages(&["xtask"])
+        );
+        assert_eq!(scope(&["docs/architecture/other.md"]), packages(&[]));
+    }
+
+    #[test]
     fn documentation_alone_needs_nothing() {
         assert_eq!(
             scope(&["docs/plan.md", "AGENTS.md", "README.md", "LICENSE"]),
