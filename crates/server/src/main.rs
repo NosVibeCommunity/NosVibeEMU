@@ -49,16 +49,27 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    // `Some` deadline after a stop of the server: the one the stop worked to.
     let outcome = runtime.block_on(async {
         match &command {
-            Command::Run { .. } => commands::run(&config).await,
-            Command::CreateAccount { name, role, .. } => commands::create_account(&config, name, *role).await,
-            Command::IssueToken { name, .. } => commands::issue_token(&config, name).await,
-            Command::Help => Ok(()),
+            Command::Run { .. } => commands::run(&config).await.map(Some),
+            Command::CreateAccount { name, role, .. } => {
+                commands::create_account(&config, name, *role).await.map(|()| None)
+            }
+            Command::IssueToken { name, .. } => commands::issue_token(&config, name).await.map(|()| None),
+            Command::Help => Ok(None),
         }
     });
+    // Dropping the runtime would wait for whatever still runs on its blocking pool (a password hash of a connection
+    // the stop cancelled) without bound: the teardown gets what is left of the stop's deadline, or the shutdown time
+    // when the command did not stop a server.
+    let teardown = match &outcome {
+        Ok(Some(deadline)) => deadline.saturating_duration_since(std::time::Instant::now()),
+        _ => config.shutdown_grace(),
+    };
+    runtime.shutdown_timeout(teardown);
     match outcome {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(_) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!(%error, "failed");
             eprintln!("{error}");

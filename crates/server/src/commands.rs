@@ -159,11 +159,13 @@ fn hasher() -> Result<CredentialHasher, Failed> {
     CredentialHasher::new(HasherConfig::RECOMMENDED).map_err(|e| failed("password hasher")(&e))
 }
 
-/// Runs the server until Ctrl-C (or SIGTERM on Unix), then stops it gracefully.
+/// Runs the server until Ctrl-C (or SIGTERM on Unix), then stops it gracefully. Returns the stop's deadline (its start
+/// plus the shutdown time), which also bounds the runtime's teardown: work still on the blocking pool (a password
+/// hash) must not keep the process alive past it.
 ///
 /// # Errors
 /// [`Failed`] when the database or a port is not available.
-pub async fn run(config: &Config) -> Result<(), Failed> {
+pub async fn run(config: &Config) -> Result<std::time::Instant, Failed> {
     let database = database(config).await?;
     tracing::info!(migration = Database::latest_migration(), "database ready");
     let lobby = Lobby::start(config.lobby(), database.repositories(), hasher()?, Arc::new(StubWorld))
@@ -172,7 +174,7 @@ pub async fn run(config: &Config) -> Result<(), Failed> {
     stop_signal().await;
     tracing::info!("stopping");
     // The whole stop fits the shutdown time: four fifths for the connections (cancelled when they overrun), the rest
-    // for the database pool, which waits for its connections to come back.
+    // for the database pool, which waits for its connections to come back, and for the runtime's teardown (`main`).
     let grace = config.shutdown_grace();
     let deadline = tokio::time::Instant::now() + grace;
     match lobby.stop(grace.saturating_mul(4) / 5).await {
@@ -183,7 +185,7 @@ pub async fn run(config: &Config) -> Result<(), Failed> {
     if tokio::time::timeout_at(deadline, database.close()).await.is_err() {
         tracing::error!("the database pool did not close in time");
     }
-    Ok(())
+    Ok(deadline.into_std())
 }
 
 /// Waits for Ctrl-C, or SIGTERM on Unix.

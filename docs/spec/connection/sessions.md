@@ -112,13 +112,15 @@ time).
 
 On Ctrl-C or SIGTERM the server stops accepting and ends every connection (a session in the world sends its
 `WorldExit`). The whole stop takes at most **10 s** (`timeouts.shutdown_seconds`), split as follows
-(`server::commands::run`, `RunningLobby::stop`, `net::Shutdown::cancel`):
+(`server::commands::run` and the binary's `main`, `RunningLobby::stop`, `net::Shutdown::cancel`); one deadline, taken
+when the stop starts, bounds every step:
 
 | Share | What |
 |---|---|
 | 3/5 | connections end on their own: reads end at once, queued output is flushed |
 | 1/5 | connections still running (waiting on a query, a password hash, a write) are cancelled where they wait; their clean-up ends their sessions and tells the world |
 | 1/5 | the database pool closes; it is abandoned if it does not close in time |
+| what is left | the runtime is torn down (`Runtime::shutdown_timeout`): work still on its blocking pool, such as a password hash of a cancelled connection, is abandoned at the deadline instead of keeping the process alive |
 
 Source: ours.
 
