@@ -33,6 +33,10 @@ while `ids` already had `CharacterSlot`.
    dependencies, and is already where the game's numbers get types. `packets` sends them with `#[packet(as = u8)]`;
    `persistence` stores the same codes. `ids::CharacterSlot` is the only slot type; the four-slot limit of the schema
    is `persistence::CHARACTER_SLOTS`.
+5. **The configuration file is TOML**, read with `serde` (derive) and `toml` (parse only, no writer). TOML has
+   comments and sections, which an operator edits by hand; `serde` is the one proc-macro the rules already allow
+   (`AGENTS.md` §6). Rejected: environment variables only (channels are a list), a hand-written format (a parser to
+   maintain), JSON (no comments), YAML (a large parser for a small file).
 
 ## Consequences
 

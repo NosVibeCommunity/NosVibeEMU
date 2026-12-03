@@ -169,5 +169,6 @@ later (open question 1).
    characters?
 6. **Hair style and colour of an existing character** are stored as any code 0 to 255; which codes the game knows is
    for the appearance systems to settle.
-7. **Pipe login tokens** (`NoS0577`) are kept by the launcher's side in the reference server (an external store);
-   whether they become a table here is task 1.3's question.
+7. **Pipe login tokens** (`NoS0577`): settled in task 1.3. They are a table (`launcher_tokens`, migration 0003) holding
+   only the SHA-256 of each code; issuing and redeeming are described in
+   [`../connection/login.md`](../connection/login.md) §3.1.

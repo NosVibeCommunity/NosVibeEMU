@@ -1,0 +1,156 @@
+# Sessions
+
+A session is an account between its login and the end of its channel connection. This spec covers the session
+registry, the channel handshake, connection limits and timeouts, shutdown, the server's configuration and the live
+check. Code: `crates/lobby` (registry, handshake, flows; decision 0004), `crates/net` (listeners, connections, output
+queues, rate limits, shutdown), `crates/server` (configuration, composition). The login is in [`login.md`](login.md),
+the character screen in [`../characters/selection.md`](../characters/selection.md).
+
+Sources as in [`login.md`](login.md): "reference server" (its session service, channel session and entry-point
+handler), "game" (the client's behaviour, client notes), "ours" (a choice with its reason).
+
+## 1. States
+
+```text
+  login ok           handshake ok                game_start                  connection ends
+──────────► Issued ──────────────► ChoosingCharacter ──────────► InWorld ─────────────────────► (gone)
+              │ expires, or a new login replaces it
+              ▼
+            (gone)
+```
+
+Plan §3's *authenticating* is the login and the handshake (no entry yet, or `Issued`); *leaving* is the removal, which
+tells the world (`WorldExit`) when the session was in it. The registry (`lobby::Sessions`) keeps one entry per account
+and one per key; every transition runs under one lock, so two logins or two handshakes at once settle on one winner
+(tests: `testkit` `cases::concurrency`).
+
+## 2. One session per account
+
+| Rule | Source |
+|---|---|
+| A login starts a session in `Issued` with a new key, valid for **240 s** (`timeouts.session_key_seconds`) | reference server: session service (a session lives 4 minutes unless refreshed) |
+| A login while the account's session is `Issued` replaces it: the old key stops working | reference server: session creation succeeds from the server-list state (the client went back to the server list) |
+| A login while the account is on a channel (`ChoosingCharacter`, `InWorld`) is refused with `failc 4` | reference server: session creation fails in every other state |
+| Keys are random non-zero `u32`s from the operating system, never two alike at once | ours: the reference server counts keys up from 2 by 2, so the next key is guessable, and the key is the first secret the handshake checks |
+| The end of the channel connection ends the session; the account may sign in again at once | reference server: channel close disconnects the session |
+
+## 3. Channel handshake
+
+The client connects to the channel of its choice and sends three lines in one write, each starting with its packet
+number ([`protocol.md`](protocol.md) §3.3–3.4). The whole handshake must finish within **30 s** of the accept
+(`timeouts.handshake_seconds`); keep-alives in between are skipped.
+
+| # | Step | On failure | Source |
+|---|---|---|---|
+| 1 | Line 1: the session key is its first word up to a `\`; the decoder switches to the key | close | reference server: channel session |
+| 2 | A session waits in `Issued` with this key and has not expired; the codepage becomes its region's | close | reference server: entry point (session looked up, state server list, key equal) |
+| 3 | Line 2: its first word equals the session's login name exactly (the rest of the line is ignored) | close | reference server: entry point |
+| 4 | Line 3: its first word is the account's password; `thisisgfmode` is accepted instead only after a launcher login | close | reference server: entry point (password as SHA-512, or the launcher's placeholder at any time); ours: the placeholder only after `NoS0577`, else anyone holding a key would skip the password |
+| 4a | Checking a password counts as a login attempt of the address | close | ours (rate limit, §6) |
+| 5 | No maintenance, or the account is trial game master or above | close | reference server: entry point |
+| 6 | The account is active | close | ours (status could change after the login) |
+| 7 | No ban in force | close | reference server: entry point |
+| 8 | The channel has room (sessions < `capacity`), or the account is moderator or above; the session moves to `ChoosingCharacter` on this channel | close | reference server: entry point (account limit per channel, moderators exempt) |
+
+A failure closes the connection without an answer; the session stays `Issued` until it expires or a new login replaces
+it, so a client refused by a full channel can try another (ours; the reference server ends the session with the
+connection). Then the character list is sent ([`selection.md`](../characters/selection.md) §1).
+
+The reference server also accepts a `DAC` line (cross-server authentication) in place of lines 2 and 3; not
+implemented ([`packets.md`](packets.md) §5).
+
+## 4. Packet numbers and keep-alives
+
+| Rule | Source |
+|---|---|
+| Every client packet must start with a decimal `u16` number; one that does not closes the connection | reference server: channel session |
+| The sequence is **not enforced**: a gap is logged at debug level | ours, settling protocol open question 6: the reference server's check never fires (it only parses the number), the cipher has no nonce, so a replayed packet is not stopped by a counter an attacker can read off the wire, and TCP already orders the stream |
+| `"<n> 0"` is a keep-alive and is skipped everywhere | game: the client sends it every 10 s; reference server: channel session |
+| After the handshake, **60 s** without any packet closes the connection (`timeouts.idle_seconds`) | ours: six missed keep-alives; the reference server has no idle timeout |
+
+## 5. Output and input limits
+
+| Limit | Value | On breach | Source |
+|---|---|---|---|
+| One client packet | 8 KiB (`ConnectionSettings::frame_limit`) | close | game: the client's send buffer (client notes) |
+| Output queued and not yet written, per connection | 256 KiB (`output_limit`) | close (a slow reader) | ours |
+| One write to the socket | 10 s (`write_timeout`) | close | ours |
+
+The output queue (`net::Outbox`) is shared with the world after `game_start`: the world pushes wire bytes, the
+connection's writer task writes them.
+
+## 6. Rate limits
+
+| Limit | Default | Where | Source |
+|---|---|---|---|
+| Connections open at once per address, login and channels together | 16 | `limits.connections_per_address` | ours |
+| New connections per address | 20 in a row, then 1 per 500 ms | `limits.connection_burst`, `connection_refill_ms` | ours: replaces the reference server's spam protector (150 ms between connections, then a blacklist), which also catches players who reconnect quickly |
+| Password and launcher-code attempts per address | 10 in a row, then 1 per 6 s | `limits.login_attempt_burst`, `login_attempt_refill_ms` | ours |
+
+Addresses are counted per IPv4 address and per IPv6 `/64`; at most 65,536 addresses are tracked at once
+(`net::MAX_TRACKED`), new ones are refused while the table is full of active ones.
+
+## 7. Shutdown
+
+On Ctrl-C or SIGTERM the server stops accepting, ends every connection (a session in the world sends its `WorldExit`),
+and waits up to **10 s** (`timeouts.shutdown_seconds`) for the connections to finish their output, then closes the
+database pool (`RunningLobby::stop`, `server::commands::run`). Source: ours.
+
+## 8. Configuration
+
+`server run --config <file>` (default `server.toml`) reads TOML (decision 0004, point 5).
+`crates/server/dev.toml` is the development example. Unknown keys are refused.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `server.name` | (required) | the name in the server list; no `:` or `^` |
+| `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error |
+| `server.maintenance` | `false` | start in maintenance |
+| `server.client_version` | absent (any) | the pinned client build ([`login.md`](login.md) §4) |
+| `server.workers` | `4` | worker threads of the network runtime |
+| `login.bind` | (required) | the login's address and port |
+| `channels[].id`, `bind`, `public_address`, `capacity` | capacity `500` | each channel |
+| `database.url`, `max_connections` | pool `8` | PostgreSQL; the environment variable `NOSVIBE_DATABASE_URL` overrides the URL |
+| `timeouts.*_seconds` | 30, 30, 60, 240, 10 | login, handshake, idle, session key, shutdown |
+| `limits.*` | §6 | connection and attempt limits |
+| `characters.creation_cooldown_seconds`, `forbidden_names` | 1200, none | [`selection.md`](../characters/selection.md) §2 |
+
+At start the server applies the migrations not applied yet. Operator commands: `server account create <name>
+[--role player|moderator|trial-gm|gm|admin]` (password from standard input), `server token issue <name>` (prints a
+launcher code).
+
+## 9. Live check
+
+The ladder's live rung runs the real binary against PostgreSQL with the headless client:
+
+```text
+cargo nextest run -p server --run-ignored only
+```
+
+It creates a scratch database, an account (`server account create`) and a launcher code (`server token issue`),
+starts `server run`, checks that an old client version is refused, signs in with the code, enters the channel with the
+launcher placeholder, creates a character, selects it, sends `game_start` and checks the connection stays open.
+
+Against a server already running (for example with `dev.toml`):
+
+```text
+cargo run -p server -- account create alice --config crates/server/dev.toml      # type the password
+cargo run -p server -- run --config crates/server/dev.toml
+cargo run -p testkit --bin headless -- --login 127.0.0.1:4000 --account alice --password <password>
+```
+
+What only the real client can check: that it accepts the `NsTeST` and `clist` lines as sent (field meanings marked
+unknown in [`packets.md`](packets.md)), the code page of non-ASCII names and texts, the version text of the pinned
+build ([`login.md`](login.md) open questions 1–2), the launcher's delivery of the code, the region check of the server
+list, and what the client does while the stub world sends nothing after `game_start`.
+
+## 10. Open questions
+
+1. **Session line extras.** The key is read up to the first `\`; what the client sends after it (if anything) is
+   unknown and ignored (protocol open question 9).
+2. **Account line extras.** Ignored, as in the reference server (packets open question 6).
+3. **A failed handshake keeps the session.** Ours, so a full channel does not cost a new login. Confirm the client
+   goes back to the channel list rather than to the login screen after a closed handshake.
+4. **Idle timeout.** 60 s is our choice; does any client screen stop sending keep-alives (loading, minimised)?
+5. **Sessions across processes.** The registry is in memory: one process holds the login and every channel (plan §1).
+   Several processes would need a shared registry.
