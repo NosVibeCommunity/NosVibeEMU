@@ -6,8 +6,8 @@
 //! (login, the character screen, saves). The `async-trait` crate is not used (`AGENTS.md` §6).
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
-use crate::character::{Character, NewCharacter};
-use crate::error::{CreateAccountError, CreateCharacterError, RepoError};
+use crate::character::{Character, CharacterSnapshot, NewCharacter};
+use crate::error::{CreateAccountError, CreateCharacterError, RepoError, SaveCharacterError};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot};
@@ -83,6 +83,15 @@ pub trait CharacterRepository: Send + Sync {
         slot: CharacterSlot,
         now: Timestamp,
     ) -> RepoFuture<'_, Option<CharacterId>>;
+
+    /// Writes `snapshot` (the core columns and `extra`) over the live character with its ID, and stores `version` as
+    /// its save version, atomically, only when `version` is above the stored one: of two saves, the higher version
+    /// wins whatever order they land in (plan §9). Versions may skip numbers.
+    ///
+    /// Fails with [`SaveCharacterError::Stale`] when the stored version is `version` or higher (nothing is written),
+    /// [`SaveCharacterError::UnknownCharacter`] when no live character has the ID, and [`RepoError::Unstorable`] when
+    /// a value or the version does not fit its column.
+    fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError>;
 }
 
 /// Both repositories of one backend, shared.

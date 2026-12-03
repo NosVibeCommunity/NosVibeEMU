@@ -12,6 +12,8 @@
 //! - Launcher tokens ([`NewLauncherToken`]) sign a client in without a password (`NoS0577`); only their digest is
 //!   stored.
 //! - [`StartingValues`] are the values of a new character: content data, with defaults in code for now.
+//! - [`CharacterRepository::save_character`] writes what changes in play ([`CharacterSnapshot`]) under a save version
+//!   that must rise with every save, so a late save never overwrites a newer one (plan §9).
 
 mod account;
 mod character;
@@ -28,11 +30,13 @@ pub mod scratch;
 
 pub use account::{Account, AccountStatus, Ban, LoginName, LoginNameError, NewAccount, NewBan, Role};
 pub use character::{
-    CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterStats,
-    NewCharacter, Position,
+    CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterSnapshot,
+    CharacterStats, NewCharacter, Position,
 };
 pub use credential::{ClientPasswordDigest, CredentialHasher, DigestError, HasherConfig, PasswordHash};
-pub use error::{CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, RepoError};
+pub use error::{
+    CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, RepoError, SaveCharacterError,
+};
 pub use launcher::{LauncherCodeDigest, NewLauncherToken};
 pub use memory::MemoryStore;
 pub use postgres::{Database, DatabaseConfig};

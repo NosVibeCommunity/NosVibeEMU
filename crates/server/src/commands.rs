@@ -187,9 +187,14 @@ fn hasher() -> Result<CredentialHasher, Failed> {
 pub async fn run(config: &Config) -> Result<std::time::Instant, Failed> {
     let database = database(config).await?;
     tracing::info!(migration = Database::latest_migration(), "database ready");
-    let lobby = Lobby::start(config.lobby(), database.repositories(), hasher()?, Arc::new(StubWorld))
-        .await
-        .map_err(|e| failed("binding the ports")(&e))?;
+    let lobby = Lobby::start(
+        config.lobby(),
+        database.repositories(),
+        hasher()?,
+        Arc::new(StubWorld::default()),
+    )
+    .await
+    .map_err(|e| failed("binding the ports")(&e))?;
     stop_signal().await;
     tracing::info!("stopping");
     // The whole stop fits the shutdown time: four fifths for the connections (cancelled when they overrun), the rest
@@ -234,15 +239,117 @@ async fn stop_signal() {
     }
 }
 
-/// One line of standard input: on a terminal with a prompt and without echo, so the password does not stay on the
-/// screen or in its scrollback; piped, as it comes.
+/// One line of standard input: on a terminal, without echo and with a prompt printed only once echo is off, so the
+/// password does not show on the screen or stay in its scrollback, and a program that answers the prompt never sees it
+/// echoed; piped, as it comes.
 fn read_password() -> std::io::Result<String> {
-    if std::io::stdin().is_terminal() {
-        return rpassword::prompt_password("password: ");
+    let stdin = std::io::stdin();
+    if stdin.is_terminal() {
+        return read_from_terminal(&stdin);
     }
     let mut line = String::new();
-    std::io::stdin().read_line(&mut line)?;
+    stdin.read_line(&mut line)?;
     Ok(line)
+}
+
+#[cfg(unix)]
+fn read_from_terminal(stdin: &std::io::Stdin) -> std::io::Result<String> {
+    read_hidden_line(stdin, &mut stdin.lock(), &mut std::io::stderr(), PASSWORD_PROMPT)
+}
+
+#[cfg(not(unix))]
+fn read_from_terminal(_: &std::io::Stdin) -> std::io::Result<String> {
+    Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "typing the password on a terminal needs Unix here; pipe it to standard input instead",
+    ))
+}
+
+/// What `server account create` prints before reading the password from a terminal.
+pub const PASSWORD_PROMPT: &str = "password: ";
+
+/// The longest line [`read_hidden_line`] reads: far above any password the handshake carries.
+pub const MAX_HIDDEN_LINE: usize = 1024;
+
+/// Reads one line typed on `terminal` (read through `input`, the same terminal) without echo: echo is turned off
+/// first, then `prompt` is written to `out`, then the line is read; the terminal's settings are restored however this
+/// ends, and a line end is written to `out` for the Enter that was not echoed. Returns the line with its line end.
+///
+/// The terminal keeps its line editing (backspace works). Its signal keys are turned off for the read, so Ctrl-C
+/// cannot end the process with echo still off; Ctrl-C ends the line instead (it becomes an extra end-of-line
+/// character) and the read fails with [`std::io::ErrorKind::Interrupted`].
+///
+/// # Errors
+/// The terminal's error when its settings cannot be read or changed or reading fails;
+/// [`std::io::ErrorKind::Interrupted`] on Ctrl-C; [`std::io::ErrorKind::UnexpectedEof`] when the input ends (Ctrl-D) before a line
+/// end; [`std::io::ErrorKind::InvalidData`] for a line longer than [`MAX_HIDDEN_LINE`] or not UTF-8.
+#[cfg(unix)]
+pub fn read_hidden_line<T: std::os::fd::AsFd>(
+    terminal: T,
+    input: &mut impl std::io::Read,
+    out: &mut impl std::io::Write,
+    prompt: &str,
+) -> std::io::Result<String> {
+    use rustix::termios::{LocalModes, OptionalActions, SpecialCodeIndex, tcgetattr, tcsetattr};
+    use std::io::{Error, ErrorKind};
+
+    /// Puts the saved settings back when dropped, also on an error or a panic.
+    struct Restore<T: std::os::fd::AsFd> {
+        terminal: T,
+        saved: rustix::termios::Termios,
+    }
+
+    impl<T: std::os::fd::AsFd> Drop for Restore<T> {
+        fn drop(&mut self) {
+            let _ = tcsetattr(&self.terminal, OptionalActions::Now, &self.saved);
+        }
+    }
+
+    let saved = tcgetattr(&terminal)?;
+    let interrupt = saved.special_codes[SpecialCodeIndex::VINTR];
+    let mut hidden = saved.clone();
+    hidden
+        .local_modes
+        .remove(LocalModes::ECHO | LocalModes::ECHONL | LocalModes::ISIG);
+    hidden.special_codes[SpecialCodeIndex::VEOL] = interrupt;
+    tcsetattr(&terminal, OptionalActions::Now, &hidden)?;
+    let restore = Restore { terminal, saved };
+
+    out.write_all(prompt.as_bytes())?;
+    out.flush()?;
+    // In line mode each read returns at most one line; the line ends with a line end, Ctrl-C, or nothing at the end of
+    // the input.
+    let mut line = Vec::new();
+    let mut chunk = [0; 256];
+    let ended = loop {
+        let n = input.read(&mut chunk)?;
+        if n == 0 {
+            break None;
+        }
+        line.extend_from_slice(&chunk[..n]);
+        if line.len() > MAX_HIDDEN_LINE {
+            break Some(Err(Error::new(ErrorKind::InvalidData, "the line is too long")));
+        }
+        if interrupt != 0 && line.contains(&interrupt) {
+            break Some(Err(Error::new(ErrorKind::Interrupted, "interrupted")));
+        }
+        if line.ends_with(b"\n") {
+            break Some(Ok(()));
+        }
+    };
+    drop(restore);
+    out.write_all(b"\n")?;
+    out.flush()?;
+    match ended {
+        None => Err(Error::new(
+            ErrorKind::UnexpectedEof,
+            "no line end before the end of the input",
+        )),
+        Some(Err(error)) => Err(error),
+        Some(Ok(())) => {
+            String::from_utf8(line).map_err(|_| Error::new(ErrorKind::InvalidData, "the line is not UTF-8"))
+        }
+    }
 }
 
 /// Creates an account with the password read from standard input (one line): typed without echo when standard input

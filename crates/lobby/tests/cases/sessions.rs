@@ -2,18 +2,21 @@
 
 use ids::{AccountId, ChannelId, CharacterId};
 use lobby::{
-    ClaimError, IssueError, LoginMethod, SessionState, Sessions, SignedIn, WorldEntry, WorldExit, WorldGate,
-    WorldRefused,
+    ChannelMoveError, ClaimError, ExitCompletion, IssueError, LinkId, LoginMethod, Session, SessionBounds,
+    SessionState, Sessions, SignedIn, Ticket, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused,
 };
 use persistence::LoginName;
 use proto::Region;
 use proto::channel::SessionKey;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::time::Instant;
 
 const CHANNEL: ChannelId = ChannelId::new(1);
+const OTHER: ChannelId = ChannelId::new(2);
+const CHARACTER: CharacterId = CharacterId::new(5);
+const LINK: LinkId = LinkId::new(11);
 
 fn key(n: u32) -> SessionKey {
     SessionKey::new(n).unwrap()
@@ -40,7 +43,7 @@ fn a_key_is_claimed_once_then_the_session_is_on_the_channel() {
     let session = sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
     assert_eq!(session.state, SessionState::ChoosingCharacter { channel: CHANNEL });
     assert_eq!(sessions.on_channel(CHANNEL), 1);
-    assert!(sessions.is_on_channel(AccountId::new(1)));
+    assert!(sessions.is_online(AccountId::new(1), now));
     assert_eq!(
         sessions.claim(ticket, CHANNEL, 10, false, now),
         Err(ClaimError::NoSession)
@@ -93,7 +96,7 @@ fn a_claim_takes_only_the_issuance_it_authenticated() {
         Err(ClaimError::NoSession)
     );
     assert_eq!(sessions.on_channel(CHANNEL), 0);
-    assert!(!sessions.is_on_channel(AccountId::new(2)));
+    assert!(!sessions.is_online(AccountId::new(2), now));
     // The same after an expiry instead of a replacement.
     let later = now + Duration::from_secs(240);
     let expired = sessions.pending(key(8), now).unwrap().ticket;
@@ -105,7 +108,7 @@ fn a_claim_takes_only_the_issuance_it_authenticated() {
     // The new holder still claims.
     sessions.claim(third, CHANNEL, 10, false, later).unwrap();
     assert_eq!(sessions.on_channel(CHANNEL), 1);
-    assert!(sessions.is_on_channel(AccountId::new(3)));
+    assert!(sessions.is_online(AccountId::new(3), later));
 }
 
 #[test]
@@ -216,9 +219,9 @@ fn release_frees_the_account_and_the_channel_but_only_with_the_right_ticket() {
     assert!(sessions.enter_world(AccountId::new(1), ticket, CharacterId::new(5)));
     assert!(!sessions.enter_world(AccountId::new(1), ticket, CharacterId::new(5)));
     sessions.release(AccountId::new(1), replaced);
-    assert!(sessions.is_on_channel(AccountId::new(1)));
+    assert!(sessions.is_online(AccountId::new(1), now));
     sessions.release(AccountId::new(1), ticket);
-    assert!(!sessions.is_on_channel(AccountId::new(1)));
+    assert!(!sessions.is_online(AccountId::new(1), now));
     assert_eq!(sessions.on_channel(CHANNEL), 0);
     sessions.issue(signed_in(1, now), key(7), now).unwrap();
 }
@@ -253,11 +256,11 @@ struct PanicsOnExit {
 }
 
 impl WorldGate for PanicsOnExit {
-    fn enter(&self, _: WorldEntry) -> Result<(), WorldRefused> {
-        Ok(())
+    fn enter(&self, _: WorldEntry) -> Result<WorldLink, WorldRefused> {
+        Err(WorldRefused)
     }
 
-    fn leave(&self, exit: WorldExit) {
+    fn leave(&self, exit: WorldExit, _: ExitCompletion) {
         self.exits.lock().unwrap().push(exit);
         panic!("the test world panics on exit");
     }
@@ -265,20 +268,19 @@ impl WorldGate for PanicsOnExit {
 
 /// The connection's task unwinds from a panic of its own (in the character screen, say) while its character is in the
 /// world, and the world's exit panics too: the process must not abort, the world hears the exit once, and the session
-/// ends (`docs/spec/connection/sessions.md` §3).
+/// ends: the completion the panic dropped completes it (`docs/spec/connection/sessions.md` §3).
 #[test]
 fn a_world_that_panics_on_exit_while_the_connection_unwinds_ends_the_session() {
-    let sessions = Sessions::new();
+    let sessions = Arc::new(Sessions::new());
     let now = Instant::now();
     let account = AccountId::new(1);
     let ticket = sessions.issue(signed_in(1, now), key(7), now).unwrap();
     let claimed = sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
     let world = PanicsOnExit::default();
-    let character = CharacterId::new(5);
     let unwound = catch_unwind(AssertUnwindSafe(|| {
         let mut guard = sessions.hold(&claimed, &world).unwrap();
-        assert!(sessions.enter_world(account, ticket, character));
-        guard.entered_world(character);
+        assert!(sessions.enter_world(account, ticket, CHARACTER));
+        guard.entered_world(CHARACTER, LINK);
         panic!("the character screen panics");
     }));
     assert!(unwound.is_err());
@@ -286,12 +288,272 @@ fn a_world_that_panics_on_exit_while_the_connection_unwinds_ends_the_session() {
         *world.exits.lock().unwrap(),
         [WorldExit {
             account,
-            character,
+            character: CHARACTER,
             channel: CHANNEL,
+            link: LINK,
         }]
     );
     assert!(sessions.get(account).is_none());
     assert_eq!(sessions.on_channel(CHANNEL), 0);
     // The account signs in again.
     assert!(sessions.issue(signed_in(1, now), key(8), now).is_ok());
+}
+
+/// A world that keeps every exit with its completion, for the test to complete.
+#[derive(Default)]
+struct Exits {
+    exits: Mutex<Vec<(WorldExit, ExitCompletion)>>,
+}
+
+impl Exits {
+    /// The completion of the only exit so far.
+    fn take(&self) -> (WorldExit, ExitCompletion) {
+        let mut exits = self.exits.lock().unwrap();
+        assert_eq!(exits.len(), 1, "one exit");
+        exits.pop().unwrap()
+    }
+}
+
+impl WorldGate for Exits {
+    fn enter(&self, _: WorldEntry) -> Result<WorldLink, WorldRefused> {
+        Err(WorldRefused)
+    }
+
+    fn leave(&self, exit: WorldExit, done: ExitCompletion) {
+        self.exits.lock().unwrap().push((exit, done));
+    }
+}
+
+const BOUNDS: SessionBounds = SessionBounds {
+    leave: Duration::from_secs(30),
+    move_ticket: Duration::from_secs(240),
+};
+
+/// Account 1 with key 7, in the world on `CHANNEL` with `CHARACTER`, held by a guard on `world`; the guard is dropped
+/// (the connection ends) by `end`.
+fn in_world(sessions: &Arc<Sessions>, now: Instant) -> (Ticket, Session) {
+    let ticket = sessions.issue(signed_in(1, now), key(7), now).unwrap();
+    let claimed = sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
+    assert!(sessions.enter_world(AccountId::new(1), ticket, CHARACTER));
+    (ticket, claimed)
+}
+
+/// Holds `claimed` in the world on `world`, then ends the connection.
+fn end_connection(sessions: &Arc<Sessions>, claimed: &Session, world: &Exits) {
+    let mut guard = sessions.hold(claimed, world).unwrap();
+    guard.entered_world(CHARACTER, LINK);
+}
+
+#[test]
+fn a_session_in_the_world_stays_leaving_until_the_world_completes_its_exit() {
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let now = Instant::now();
+    let account = AccountId::new(1);
+    let (_, claimed) = in_world(&sessions, now);
+    let world = Exits::default();
+    end_connection(&sessions, &claimed, &world);
+
+    let (exit, done) = world.take();
+    assert_eq!(
+        (exit.account, exit.character, exit.channel, exit.link),
+        (account, CHARACTER, CHANNEL, LINK)
+    );
+    assert!(matches!(
+        sessions.get(account).map(|s| s.state),
+        Some(SessionState::Leaving {
+            character: CHARACTER,
+            moving_to: None,
+            ..
+        })
+    ));
+    // Off the channel at once, but still holding the account: a login is refused meanwhile.
+    assert_eq!(sessions.on_channel(CHANNEL), 0);
+    assert!(sessions.is_online(account, now));
+    assert_eq!(
+        sessions.issue(signed_in(1, now), key(8), now),
+        Err(IssueError::AlreadyConnected)
+    );
+
+    done.complete();
+    assert!(sessions.get(account).is_none());
+    assert!(!sessions.is_online(account, now));
+    sessions.issue(signed_in(1, now), key(8), now).unwrap();
+}
+
+#[test]
+fn the_wait_for_the_world_is_bounded() {
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let now = Instant::now();
+    let account = AccountId::new(1);
+    let (ticket, claimed) = in_world(&sessions, now);
+    let world = Exits::default();
+    end_connection(&sessions, &claimed, &world);
+    let (_, done) = world.take();
+
+    // The leaving started at the guard's drop, a moment after `now`: just before the bound it still holds.
+    let before = now + BOUNDS.leave - Duration::from_millis(1);
+    assert!(sessions.is_online(account, before));
+    let after = Instant::now() + BOUNDS.leave;
+    assert!(!sessions.is_online(account, after));
+    // A login after the bound takes the account (the lapsed session is forgotten, with an error in the log), and the
+    // late completion leaves the new session alone.
+    let new = sessions.issue(signed_in(1, after), key(8), after).unwrap();
+    assert_ne!(new, ticket);
+    done.complete();
+    assert_eq!(sessions.get(account).map(|s| s.ticket), Some(new));
+}
+
+#[test]
+fn a_completion_dropped_by_the_world_ends_the_leaving_too() {
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let now = Instant::now();
+    let (_, claimed) = in_world(&sessions, now);
+    let world = Exits::default();
+    end_connection(&sessions, &claimed, &world);
+    drop(world.take());
+    assert!(sessions.get(AccountId::new(1)).is_none());
+}
+
+#[test]
+fn a_login_waits_for_the_leaving_session_and_no_longer() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let bounds = SessionBounds {
+            leave: Duration::from_millis(300),
+            ..BOUNDS
+        };
+        let sessions = Arc::new(Sessions::with_bounds(bounds));
+        let account = AccountId::new(1);
+        let (_, claimed) = in_world(&sessions, Instant::now());
+        let world = Exits::default();
+        end_connection(&sessions, &claimed, &world);
+        let (_, done) = world.take();
+
+        // A deadline before the world answers: not settled.
+        let soon = Instant::now() + Duration::from_millis(20);
+        assert!(!sessions.settled(account, soon).await);
+        assert!(Instant::now() >= soon);
+
+        // The world completes while the login waits: settled at once.
+        let started = Instant::now();
+        let completer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(30));
+            done.complete();
+        });
+        assert!(sessions.settled(account, started + Duration::from_secs(5)).await);
+        assert!(started.elapsed() < bounds.leave);
+        completer.join().unwrap();
+        assert!(sessions.get(account).is_none());
+
+        // The world never answers: settled when the bound lapses, not at the login's deadline.
+        let (_, claimed) = in_world(&sessions, Instant::now());
+        end_connection(&sessions, &claimed, &world);
+        let _kept = world.take();
+        let started = Instant::now();
+        assert!(sessions.settled(account, started + Duration::from_secs(5)).await);
+        assert!(started.elapsed() < Duration::from_secs(5));
+        assert!(!sessions.is_online(account, Instant::now()));
+
+        // No session, or one not leaving: settled at once.
+        assert!(sessions.settled(AccountId::new(9), Instant::now()).await);
+    });
+}
+
+#[test]
+fn a_granted_move_waits_on_the_target_channel_for_one_handshake() {
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let now = Instant::now();
+    let account = AccountId::new(1);
+    let (ticket, claimed) = in_world(&sessions, now);
+    let handle = sessions.handle(account, ticket);
+    assert_eq!(handle.grant_channel_move(CHANNEL), Err(ChannelMoveError::SameChannel));
+    handle.grant_channel_move(OTHER).unwrap();
+    assert_eq!(handle.grant_channel_move(OTHER), Err(ChannelMoveError::AlreadyMoving));
+    // Still on its channel until the connection ends.
+    assert_eq!(sessions.on_channel(CHANNEL), 1);
+
+    let world = Exits::default();
+    end_connection(&sessions, &claimed, &world);
+    let (_, done) = world.take();
+    assert_eq!(handle.grant_channel_move(OTHER), Err(ChannelMoveError::NotInWorld));
+    // Found by its key while leaving, but not taken before the world's final save.
+    assert_eq!(sessions.moving(key(7), now).map(|s| s.ticket), Some(ticket));
+    assert!(sessions.pending(key(7), now).is_none());
+    assert_eq!(sessions.claim_move(ticket, OTHER, now), Err(ClaimError::NoSession));
+
+    done.complete();
+    let moving = sessions.get(account).unwrap().state;
+    assert!(
+        matches!(
+            moving,
+            SessionState::Moving {
+                to: OTHER,
+                character: CHARACTER,
+                ..
+            }
+        ),
+        "{moving:?}"
+    );
+    // The account is still held: a login is refused, the normal handshake does not find the key.
+    assert!(sessions.is_online(account, now));
+    assert_eq!(
+        sessions.issue(signed_in(1, now), key(8), now),
+        Err(IssueError::AlreadyConnected)
+    );
+    assert!(sessions.pending(key(7), now).is_none());
+    assert_eq!(
+        sessions.claim(ticket, OTHER, 10, false, now),
+        Err(ClaimError::NoSession)
+    );
+
+    // Only the target channel takes it, once, whatever its load.
+    assert_eq!(sessions.claim_move(ticket, CHANNEL, now), Err(ClaimError::WrongChannel));
+    let (session, character) = sessions.claim_move(ticket, OTHER, now).unwrap();
+    assert_eq!(character, CHARACTER);
+    assert_eq!(session.state, SessionState::ChoosingCharacter { channel: OTHER });
+    assert_eq!(session.ticket, ticket);
+    assert_eq!(sessions.on_channel(OTHER), 1);
+    assert_eq!(sessions.claim_move(ticket, OTHER, now), Err(ClaimError::NoSession));
+    assert!(sessions.moving(key(7), now).is_none());
+}
+
+#[test]
+fn a_move_not_taken_in_time_ends_the_session() {
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let now = Instant::now();
+    let account = AccountId::new(1);
+    let (ticket, claimed) = in_world(&sessions, now);
+    sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+    let world = Exits::default();
+    end_connection(&sessions, &claimed, &world);
+    world.take().1.complete();
+
+    let expired = Instant::now() + BOUNDS.move_ticket;
+    assert!(sessions.moving(key(7), expired).is_none());
+    assert_eq!(sessions.claim_move(ticket, OTHER, expired), Err(ClaimError::NoSession));
+    assert!(!sessions.is_online(account, expired));
+    // The next login takes the account, and the key is free again.
+    sessions.issue(signed_in(2, expired), key(7), expired).unwrap();
+    sessions.issue(signed_in(1, expired), key(8), expired).unwrap();
+}
+
+#[test]
+fn a_session_not_in_the_world_ends_with_its_connection() {
+    // The guard of a session that never entered the world releases it at once: no exit, no leaving.
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let now = Instant::now();
+    let ticket = sessions.issue(signed_in(1, now), key(7), now).unwrap();
+    let claimed = sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
+    let world = Exits::default();
+    drop(sessions.hold(&claimed, &world).unwrap());
+    assert!(world.exits.lock().unwrap().is_empty());
+    assert!(sessions.get(AccountId::new(1)).is_none());
+    assert_eq!(sessions.on_channel(CHANNEL), 0);
+    assert_eq!(
+        sessions.handle(AccountId::new(1), ticket).grant_channel_move(OTHER),
+        Err(ChannelMoveError::NotInWorld)
+    );
 }

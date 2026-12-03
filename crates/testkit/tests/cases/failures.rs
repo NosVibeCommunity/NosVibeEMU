@@ -5,15 +5,16 @@
 
 use crate::support::{CLOSE_WAIT, info, on_memory, texts};
 use ids::{AccountId, CharacterId, CharacterSlot};
-use lobby::{Stopped, WorldEntry, WorldExit, WorldGate, WorldRefused};
+use lobby::{ExitCompletion, LinkId, Stopped, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
 use packets::login::LoginRefusal;
 use persistence::{
-    Account, AccountRepository, Ban, Character, CharacterRepository, CreateAccountError, CreateCharacterError,
-    LauncherCodeDigest, LoginName, NewAccount, NewBan, NewCharacter, NewLauncherToken, RepoFuture, Repositories,
-    Timestamp,
+    Account, AccountRepository, Ban, Character, CharacterRepository, CharacterSnapshot, CreateAccountError,
+    CreateCharacterError, LauncherCodeDigest, LoginName, NewAccount, NewBan, NewCharacter, NewLauncherToken,
+    RepoFuture, Repositories, SaveCharacterError, Timestamp,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::task::Waker;
 use std::time::Duration;
 use testkit::client::{ChannelClient, LoginAnswer};
 use testkit::harness::{TestServer, test_config};
@@ -199,6 +200,10 @@ impl CharacterRepository for Stalling {
         }
         self.inner.characters.delete_character(account, slot, now)
     }
+
+    fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
+        self.inner.characters.save_character(snapshot, version)
+    }
 }
 
 /// Waits until `done` holds, at most [`CLOSE_WAIT`].
@@ -249,7 +254,7 @@ async fn a_slow_ban_lookup_cannot_outlast_the_handshake_on(repos: Repositories) 
         .unwrap();
     // Closed at the deadline, although the ban lookup never answers; the session was not claimed.
     assert!(client.closed_within(CLOSE_WAIT).await);
-    assert!(!server.lobby.sessions().is_on_channel(id));
+    assert!(!server.lobby.sessions().is_online(id, tokio::time::Instant::now()));
     assert_eq!(server.lobby.sessions().on_channel(ids::ChannelId::new(1)), 0);
 }
 
@@ -286,7 +291,7 @@ async fn the_shutdown_ends_a_stalled_character_screen_and_its_session_on(repos: 
         .await
         .unwrap();
     let sessions = Arc::clone(server.lobby.sessions());
-    assert!(eventually(|| sessions.is_on_channel(id)).await);
+    assert!(eventually(|| sessions.is_online(id, tokio::time::Instant::now())).await);
     let stopped = server.lobby.stop(Duration::from_secs(4)).await;
     assert_eq!(stopped, Stopped::Drained);
     assert!(sessions.get(id).is_none());
@@ -387,7 +392,7 @@ async fn a_stalled_screen_query_releases_the_session_when_the_client_leaves_on(r
     for query in STALLED_QUERIES {
         let client = stall_on(&server, &stalling, query).await;
         let sessions = Arc::clone(server.lobby.sessions());
-        assert!(sessions.is_on_channel(id), "{query:?}");
+        assert!(sessions.is_online(id, tokio::time::Instant::now()), "{query:?}");
         client.close().await;
         released(&server, &stalling, id).await;
     }
@@ -444,12 +449,13 @@ struct Panicking {
 }
 
 impl WorldGate for Panicking {
-    fn enter(&self, _: WorldEntry) -> Result<(), WorldRefused> {
+    fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         assert!(!self.on_entry, "the test world panics on entry");
-        Ok(())
+        // The world's end of the queue is dropped: the client's next packet would end the connection.
+        Ok(entry.link(LinkId::new(1), Waker::noop().clone()).0)
     }
 
-    fn leave(&self, _: WorldExit) {
+    fn leave(&self, _: WorldExit, _: ExitCompletion) {
         assert!(self.on_entry, "the test world panics on exit");
     }
 }

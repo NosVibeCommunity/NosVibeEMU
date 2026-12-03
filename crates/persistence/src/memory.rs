@@ -5,8 +5,8 @@
 //! shared test suite holds both backends to the same results.
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
-use crate::character::{Character, NewCharacter};
-use crate::error::{CreateAccountError, CreateCharacterError, RepoError};
+use crate::character::{Character, CharacterSnapshot, NewCharacter};
+use crate::error::{CreateAccountError, CreateCharacterError, RepoError, SaveCharacterError};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
 use crate::repository::{AccountRepository, CharacterRepository, RepoFuture, Repositories};
 use crate::time::Timestamp;
@@ -73,6 +73,12 @@ impl State {
             .iter()
             .filter(|c| c.deleted_at.is_none())
             .map(|c| &c.character)
+    }
+
+    fn live_character_mut(&mut self, id: CharacterId) -> Option<&mut Character> {
+        let index = usize::try_from(id.get().checked_sub(1)?).ok()?;
+        let stored = self.characters.get_mut(index)?;
+        stored.deleted_at.is_none().then_some(&mut stored.character)
     }
 
     fn live_in_slot(&self, account: AccountId, slot: CharacterSlot) -> Option<&Character> {
@@ -249,5 +255,27 @@ impl CharacterRepository for MemoryStore {
             c.character.id
         });
         ready(Ok(deleted))
+    }
+
+    fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
+        if let Err(e) = snapshot.stats.check_storable() {
+            return ready(Err(e.into()));
+        }
+        if i64::try_from(version).is_err() {
+            return ready(Err(RepoError::Unstorable {
+                column: "characters.save_version",
+            }
+            .into()));
+        }
+        let mut state = self.state();
+        let Some(stored) = state.live_character_mut(snapshot.id) else {
+            return ready(Err(SaveCharacterError::UnknownCharacter));
+        };
+        if version <= stored.save_version {
+            return ready(Err(SaveCharacterError::Stale));
+        }
+        stored.stats = snapshot.stats;
+        stored.save_version = version;
+        ready(Ok(()))
     }
 }

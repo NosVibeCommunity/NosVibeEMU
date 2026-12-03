@@ -8,6 +8,8 @@ mod cases {
     mod characters;
     mod concurrency;
     mod failures;
+    mod handover;
+    mod headless;
     mod launcher;
     mod login;
     mod selection;

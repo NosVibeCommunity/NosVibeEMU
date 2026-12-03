@@ -61,6 +61,9 @@ pub struct Timeouts {
     pub handshake: Duration,
     /// The longest silence on a channel after the handshake; the client sends a keep-alive every 10 seconds.
     pub idle: Duration,
+    /// How long a session whose connection ended waits for the world's final save of its character before it counts
+    /// as gone (an error in the log); a login of the account waits as long at most.
+    pub leave: Duration,
 }
 
 /// Limits per address and per connection.
@@ -74,6 +77,10 @@ pub struct Limits {
     pub login_attempts: RateLimit,
     /// Per connection: packet size, output queue, write timeout.
     pub connection: ConnectionSettings,
+    /// Per session in the world: the most bytes of packet lines waiting for the world, each line costing its length
+    /// plus [`LINE_COST`](crate::LINE_COST); more disconnects the client (a flood). At least one longest packet
+    /// (`connection.frame_limit`) must fit.
+    pub inbound: usize,
 }
 
 /// The starting values of each kind of new character (content data, defaults in code: `StartingValues`).
@@ -100,6 +107,7 @@ impl Default for Timeouts {
             login: Duration::from_secs(30),
             handshake: Duration::from_secs(30),
             idle: Duration::from_secs(60),
+            leave: Duration::from_secs(30),
         }
     }
 }
@@ -117,6 +125,7 @@ impl Default for Limits {
                 refill: Duration::from_secs(6),
             },
             connection: ConnectionSettings::default(),
+            inbound: 32 * 1024,
         }
     }
 }
