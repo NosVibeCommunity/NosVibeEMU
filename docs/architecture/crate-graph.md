@@ -25,6 +25,7 @@ task 0.1 for the owner to confirm or change.
 | `systems/*` | `game-api`, `rules`, `effects`, `content`, `packets`, `ids` | plan |
 | `net` | `ids`, `proto`, `packets` | proposal |
 | `persistence` | `ids`, `content` | proposal |
+| `lobby` | `ids`, `proto`, `packets`, `net`, `persistence`, `content` | decision 0004 (everything before the world: sessions, login, character screen) |
 | `control` | `ids`, `content`, `world`, `game-api` | proposal |
 | `server` | every library crate above and **every** system | plan |
 | `testkit` | every library crate above except `systems/*` | proposal (see open question 1) |
@@ -61,7 +62,7 @@ Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the 
 | Level | Crates | `clippy.toml` |
 |---|---|---|
 | **Strict** | `rules`, `effects`, `world`, `game-api`, `systems/*`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
-| **Relaxed** | `net`, `persistence`, `control`, `server`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
+| **Relaxed** | `net`, `lobby`, `persistence`, `control`, `server`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
 
 - The root file bans what breaks determinism (plan §5, `AGENTS.md` §1.6): the wall clock and `thread::sleep`, global
   randomness (`rand::random`, `rand::rng`, `rand::thread_rng`), file, network, environment and process access,
