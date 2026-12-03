@@ -38,6 +38,8 @@ enum Ended {
     Refused(&'static str),
     /// Storage failed where the reference server has no answer but closing.
     Storage,
+    /// Storage or a password check did not answer within the screen's deadline (the idle timeout).
+    StorageTimedOut(&'static str),
 }
 
 impl std::fmt::Display for Ended {
@@ -47,6 +49,7 @@ impl std::fmt::Display for Ended {
             Self::Output => f.write_str("output closed"),
             Self::Refused(why) => f.write_str(why),
             Self::Storage => f.write_str("storage failed"),
+            Self::StorageTimedOut(what) => write!(f, "{what} did not answer in time"),
         }
     }
 }
@@ -285,6 +288,25 @@ struct Screen<'s> {
 }
 
 impl Screen<'_> {
+    /// Waits for `work` (`what`: a query or a password check) while still reading the connection, at most the idle
+    /// timeout from now. The claim must not outlive the client: a client that leaves, the shutdown or the deadline
+    /// ends the screen at once, dropping `work`, and the session with it (`docs/spec/characters/selection.md` §1).
+    async fn wait<F: Future>(&mut self, what: &'static str, work: F) -> Result<F::Output, Ended> {
+        let deadline = Instant::now()
+            .checked_add(self.shared.config.timeouts.idle)
+            .unwrap_or_else(far_future);
+        self.connection
+            .wait_for(deadline, work)
+            .await
+            .map_err(|error| match error {
+                RecvError::TimedOut => {
+                    tracing::warn!(what, "character screen: no answer before the deadline");
+                    Ended::StorageTimedOut(what)
+                }
+                other => Ended::Recv(other),
+            })
+    }
+
     /// Serves the screen until the connection ends; only ever returns why.
     async fn run(&mut self) -> Result<Infallible, Ended> {
         self.send_list().await?;
@@ -332,13 +354,7 @@ impl Screen<'_> {
 
     /// `clist_start`, a `clist` per character, `clist_end`.
     async fn send_list(&mut self) -> Result<(), Ended> {
-        let characters = self
-            .shared
-            .repos
-            .characters
-            .list_characters(self.account.id)
-            .await
-            .map_err(|error| storage("character list", &error))?;
+        let characters = self.characters().await?;
         self.connection.send(&CharacterListStart { unknown: 0 })?;
         for character in &characters {
             self.connection.send(&list_entry(character))?;
@@ -425,11 +441,16 @@ impl Screen<'_> {
             let text = self.shared.config.texts.forbidden(word);
             return self.info(&text);
         }
-        let new = NewCharacter::new(account.id, request.slot, name, request.appearance, start);
-        match self.shared.repos.characters.create_character(new).await {
+        let account_id = account.id;
+        let new = NewCharacter::new(account_id, request.slot, name, request.appearance, start);
+        let shared = self.shared;
+        match self
+            .wait("character creation", shared.repos.characters.create_character(new))
+            .await?
+        {
             Ok(character) => {
-                tracing::info!(account = %account.id, character = %character.id, "character created");
-                self.shared.start_creation_cooldown(account.id, Instant::now());
+                tracing::info!(account = %account_id, character = %character.id, "character created");
+                self.shared.start_creation_cooldown(account_id, Instant::now());
                 self.send_list().await
             }
             // Another creation took the slot first: nothing, as for a taken slot.
@@ -450,13 +471,14 @@ impl Screen<'_> {
         Some(self.shared.config.texts.cooldown(minutes))
     }
 
-    async fn characters(&self) -> Result<Vec<Character>, Ended> {
-        self.shared
-            .repos
-            .characters
-            .list_characters(self.account.id)
-            .await
-            .map_err(|error| storage("character list", &error))
+    async fn characters(&mut self) -> Result<Vec<Character>, Ended> {
+        let shared = self.shared;
+        self.wait(
+            "character list",
+            shared.repos.characters.list_characters(self.account.id),
+        )
+        .await?
+        .map_err(|error| storage("character list", &error))
     }
 
     /// `Char_DEL`.
@@ -468,9 +490,15 @@ impl Screen<'_> {
         {
             return Err(Ended::Refused("too many password attempts"));
         }
-        let account = find_account(self.shared, self.account.id).await?;
+        let shared = self.shared;
+        let account = self
+            .wait("account lookup", find_account(shared, self.account.id))
+            .await??;
         let digest = ClientPasswordDigest::from_password(packet.password);
-        match self.shared.hasher.verify(&account.credential, &digest).await {
+        match self
+            .wait("password check", shared.hasher.verify(&account.credential, &digest))
+            .await?
+        {
             Ok(true) => {}
             Ok(false) => return self.info(&self.shared.config.texts.wrong_password),
             Err(error) => {
@@ -482,11 +510,14 @@ impl Screen<'_> {
             return self.info(&self.shared.config.texts.no_character);
         }
         match self
-            .shared
-            .repos
-            .characters
-            .delete_character(account.id, packet.slot, Timestamp::now())
-            .await
+            .wait(
+                "character deletion",
+                shared
+                    .repos
+                    .characters
+                    .delete_character(account.id, packet.slot, Timestamp::now()),
+            )
+            .await?
         {
             Ok(Some(character)) => {
                 tracing::info!(account = %account.id, %character, "character deleted");
@@ -508,12 +539,13 @@ impl Screen<'_> {
         if self.shared.in_maintenance() && self.account.role < Role::TrialGameMaster {
             return Err(Ended::Refused("maintenance"));
         }
+        let shared = self.shared;
         let character = self
-            .shared
-            .repos
-            .characters
-            .character_in_slot(self.account.id, packet.slot)
-            .await
+            .wait(
+                "character lookup",
+                shared.repos.characters.character_in_slot(self.account.id, packet.slot),
+            )
+            .await?
             .map_err(|error| storage("character lookup", &error))?
             .ok_or(Ended::Refused("no character in the selected slot"))?;
         self.connection.send(&CharacterSelected)?;

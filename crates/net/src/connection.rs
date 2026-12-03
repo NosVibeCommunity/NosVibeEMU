@@ -125,6 +125,22 @@ impl Link {
         }
     }
 
+    /// Waits for `work` until `deadline` at most, ending early when the shutdown starts or the output ends; reads
+    /// nothing.
+    async fn wait<F: Future>(&mut self, work: F, deadline: Instant) -> Result<F::Output, RecvError> {
+        if self.shutdown.is_started() {
+            return Err(RecvError::Shutdown);
+        }
+        let Self { outbox, shutdown, .. } = self;
+        let stop = race(shutdown.started(), outbox.0.ended());
+        match race(tokio::time::timeout_at(deadline, work), stop).await {
+            Either::Left(Ok(output)) => Ok(output),
+            Either::Left(Err(_)) => Err(RecvError::TimedOut),
+            Either::Right(Either::Left(())) => Err(RecvError::Shutdown),
+            Either::Right(Either::Right(end)) => Err(RecvError::OutputEnded(end)),
+        }
+    }
+
     /// [`RecvError::OutputEnded`] once the output was aborted (an overflow) or ended: checked before every packet is
     /// handed out, so packets buffered or ready on the socket never keep a connection alive whose output is gone.
     fn output_open(&self) -> Result<(), RecvError> {
@@ -360,6 +376,32 @@ impl ChannelConnection {
         }
         self.last_number = Some(number);
         Ok(ClientPacket { number, text })
+    }
+
+    /// Runs `work` (a query, a password check) while the connection is still read, until `deadline` at most.
+    ///
+    /// What arrives meanwhile is kept for [`ChannelConnection::recv`], packets included, up to the frame limit (then
+    /// reading pauses until the work is done). The wait ends early, dropping `work`, when the peer closes the
+    /// connection or reading fails, when the shutdown starts or the output ends: a peer that left is noticed at once,
+    /// not when the work finally answers. When the work and the end are ready together, the work wins.
+    ///
+    /// # Errors
+    /// [`RecvError`] when the connection is over ([`RecvError::TimedOut`] when `deadline` passed first): the caller
+    /// closes it.
+    pub async fn wait_for<F: Future>(&mut self, deadline: Instant, work: F) -> Result<F::Output, RecvError> {
+        let mut work = std::pin::pin!(work);
+        loop {
+            self.link.output_open()?;
+            let buf = self.decoder.read_buf();
+            if buf.is_empty() {
+                // What arrived fills the limit: the client reads it after the work; nothing more is read till then.
+                return self.link.wait(work, deadline).await;
+            }
+            match race(work.as_mut(), self.link.read_into(buf, deadline)).await {
+                Either::Left(output) => return Ok(output),
+                Either::Right(n) => self.decoder.filled(n?),
+            }
+        }
     }
 
     /// Queues `packet` for the client.

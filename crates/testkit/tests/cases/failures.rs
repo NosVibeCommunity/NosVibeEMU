@@ -1,6 +1,7 @@
 //! Connections that end the hard way: storage that never answers, a world that panics, the shutdown cancelling work
-//! in progress (`docs/spec/connection/sessions.md` §3 and §7). The session must end every time, or the account could
-//! never sign in again (`failc 4`). Memory backend only: the storage is a stand-in that stalls on purpose.
+//! in progress (`docs/spec/connection/sessions.md` §3 and §7, `docs/spec/characters/selection.md` §1). The session
+//! must end every time, or the account could never sign in again (`failc 4`). Memory backend only: the storage is a
+//! stand-in that stalls on purpose.
 
 use crate::support::{CLOSE_WAIT, on_memory};
 use ids::{AccountId, CharacterId, CharacterSlot};
@@ -12,7 +13,7 @@ use persistence::{
     Timestamp,
 };
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 use testkit::client::{ChannelClient, LoginAnswer};
 use testkit::harness::{TestServer, test_config};
@@ -28,8 +29,23 @@ fn a_slow_ban_lookup_cannot_outlast_the_handshake() {
 }
 
 #[test]
-fn the_shutdown_cancels_a_stalled_connection_and_ends_its_session() {
-    on_memory(the_shutdown_cancels_a_stalled_connection_and_ends_its_session_on);
+fn the_shutdown_cancels_a_stalled_login() {
+    on_memory(the_shutdown_cancels_a_stalled_login_on);
+}
+
+#[test]
+fn the_shutdown_ends_a_stalled_character_screen_and_its_session() {
+    on_memory(the_shutdown_ends_a_stalled_character_screen_and_its_session_on);
+}
+
+#[test]
+fn a_stalled_screen_query_releases_the_session_when_the_client_leaves() {
+    on_memory(a_stalled_screen_query_releases_the_session_when_the_client_leaves_on);
+}
+
+#[test]
+fn a_stalled_screen_query_releases_the_session_at_its_deadline() {
+    on_memory(a_stalled_screen_query_releases_the_session_at_its_deadline_on);
 }
 
 #[test]
@@ -48,10 +64,23 @@ struct Stalling {
     logins: AtomicBool,
     bans: AtomicBool,
     lists: AtomicBool,
+    slots: AtomicBool,
+    creations: AtomicBool,
+    deletions: AtomicBool,
+    /// How many calls have stalled so far.
+    stalled: AtomicUsize,
 }
 
-fn never<'a, T: Send + 'a, E: Send + 'a>() -> RepoFuture<'a, T, E> {
-    Box::pin(std::future::pending())
+impl Stalling {
+    /// A call that never answers, counted.
+    fn never<'a, T: Send + 'a, E: Send + 'a>(&self) -> RepoFuture<'a, T, E> {
+        self.stalled.fetch_add(1, Ordering::Relaxed);
+        Box::pin(std::future::pending())
+    }
+
+    fn stalled(&self) -> usize {
+        self.stalled.load(Ordering::Relaxed)
+    }
 }
 
 impl Stalling {
@@ -61,6 +90,10 @@ impl Stalling {
             logins: AtomicBool::new(false),
             bans: AtomicBool::new(false),
             lists: AtomicBool::new(false),
+            slots: AtomicBool::new(false),
+            creations: AtomicBool::new(false),
+            deletions: AtomicBool::new(false),
+            stalled: AtomicUsize::new(0),
         })
     }
 
@@ -79,7 +112,7 @@ impl AccountRepository for Stalling {
 
     fn find_by_login<'a>(&'a self, login: &'a LoginName) -> RepoFuture<'a, Option<Account>> {
         if self.logins.load(Ordering::Relaxed) {
-            return never();
+            return self.never();
         }
         self.inner.accounts.find_by_login(login)
     }
@@ -94,7 +127,7 @@ impl AccountRepository for Stalling {
 
     fn active_ban(&self, account: AccountId, now: Timestamp) -> RepoFuture<'_, Option<Ban>> {
         if self.bans.load(Ordering::Relaxed) {
-            return never();
+            return self.never();
         }
         self.inner.accounts.active_ban(account, now)
     }
@@ -120,16 +153,22 @@ impl AccountRepository for Stalling {
 impl CharacterRepository for Stalling {
     fn list_characters(&self, account: AccountId) -> RepoFuture<'_, Vec<Character>> {
         if self.lists.load(Ordering::Relaxed) {
-            return never();
+            return self.never();
         }
         self.inner.characters.list_characters(account)
     }
 
     fn character_in_slot(&self, account: AccountId, slot: CharacterSlot) -> RepoFuture<'_, Option<Character>> {
+        if self.slots.load(Ordering::Relaxed) {
+            return self.never();
+        }
         self.inner.characters.character_in_slot(account, slot)
     }
 
     fn create_character(&self, character: NewCharacter) -> RepoFuture<'_, Character, CreateCharacterError> {
+        if self.creations.load(Ordering::Relaxed) {
+            return self.never();
+        }
         self.inner.characters.create_character(character)
     }
 
@@ -139,6 +178,9 @@ impl CharacterRepository for Stalling {
         slot: CharacterSlot,
         now: Timestamp,
     ) -> RepoFuture<'_, Option<CharacterId>> {
+        if self.deletions.load(Ordering::Relaxed) {
+            return self.never();
+        }
         self.inner.characters.delete_character(account, slot, now)
     }
 }
@@ -195,7 +237,29 @@ async fn a_slow_ban_lookup_cannot_outlast_the_handshake_on(repos: Repositories) 
     assert_eq!(server.lobby.sessions().on_channel(ids::ChannelId::new(1)), 0);
 }
 
-async fn the_shutdown_cancels_a_stalled_connection_and_ends_its_session_on(repos: Repositories) {
+/// A login stuck in storage does not hear the shutdown (its own deadline bounds it): the stop cancels it after the
+/// grace period.
+async fn the_shutdown_cancels_a_stalled_login_on(repos: Repositories) {
+    let stalling = Stalling::over(repos);
+    let mut config = test_config();
+    config.timeouts.login = Duration::from_secs(600);
+    let server = TestServer::start(config, stalling.repositories()).await.unwrap();
+    let id = server.account("alice", "secret").await;
+    stalling.logins.store(true, Ordering::Relaxed);
+    let addr = server.login_addr();
+    let login = tokio::spawn(async move {
+        testkit::client::login(addr, &testkit::client::password_login("alice", "secret", None)).await
+    });
+    assert!(eventually(|| stalling.stalled() == 1).await);
+    let sessions = Arc::clone(server.lobby.sessions());
+    let stopped = server.lobby.stop(Duration::from_secs(1)).await;
+    assert_eq!(stopped, Stopped::Cancelled(1));
+    assert!(sessions.get(id).is_none());
+    let _ = login.await;
+}
+
+/// A character screen waiting on storage still hears the shutdown: it ends at once, and its session with it.
+async fn the_shutdown_ends_a_stalled_character_screen_and_its_session_on(repos: Repositories) {
     let stalling = Stalling::over(repos);
     let server = TestServer::start(test_config(), stalling.repositories()).await.unwrap();
     let id = server.account("alice", "secret").await;
@@ -207,11 +271,128 @@ async fn the_shutdown_cancels_a_stalled_connection_and_ends_its_session_on(repos
         .unwrap();
     let sessions = Arc::clone(server.lobby.sessions());
     assert!(eventually(|| sessions.is_on_channel(id)).await);
-    // Three seconds to end on its own (it cannot), one for the cancellation.
     let stopped = server.lobby.stop(Duration::from_secs(4)).await;
-    assert_eq!(stopped, Stopped::Cancelled(1));
+    assert_eq!(stopped, Stopped::Drained);
     assert!(sessions.get(id).is_none());
     assert_eq!(sessions.on_channel(ids::ChannelId::new(1)), 0);
+}
+
+/// A storage call of the character screen that never answers.
+#[derive(Debug, Clone, Copy)]
+enum StalledQuery {
+    /// The first character list, right after the claim.
+    List,
+    /// `Char_NEW`'s insert.
+    Create,
+    /// `Char_DEL`'s update.
+    Delete,
+    /// `select`'s lookup.
+    Select,
+}
+
+const STALLED_QUERIES: [StalledQuery; 4] = [
+    StalledQuery::List,
+    StalledQuery::Create,
+    StalledQuery::Delete,
+    StalledQuery::Select,
+];
+
+/// Enters channel 1 as alice (who has a character in slot 0) and leaves the screen waiting on `query`.
+async fn stall_on(server: &TestServer, stalling: &Stalling, query: StalledQuery) -> ChannelClient {
+    let before = stalling.stalled();
+    let granted = server.login("alice", "secret").await.unwrap().granted().unwrap();
+    let flag = match query {
+        StalledQuery::List => &stalling.lists,
+        StalledQuery::Create => &stalling.creations,
+        StalledQuery::Delete => &stalling.deletions,
+        StalledQuery::Select => &stalling.slots,
+    };
+    if matches!(query, StalledQuery::List) {
+        flag.store(true, Ordering::Relaxed);
+    }
+    let mut client = ChannelClient::connect(server.channel_addr(1), granted.key, "alice", "secret", granted.region)
+        .await
+        .unwrap();
+    if !matches!(query, StalledQuery::List) {
+        assert_eq!(client.character_list().await.unwrap().len(), 1);
+        flag.store(true, Ordering::Relaxed);
+        let packet = match query {
+            StalledQuery::Create => "Char_NEW Second 1 0 0 0",
+            StalledQuery::Delete => "Char_DEL 0 secret",
+            _ => "select 0",
+        };
+        client.send(packet).await.unwrap();
+    }
+    assert!(eventually(|| stalling.stalled() > before).await, "{query:?}");
+    client
+}
+
+/// The session is gone and the account signs in again (no `failc 4`), without a shutdown.
+async fn released(server: &TestServer, stalling: &Stalling, id: AccountId) {
+    let sessions = Arc::clone(server.lobby.sessions());
+    assert!(eventually(|| sessions.get(id).is_none()).await);
+    assert_eq!(sessions.on_channel(ids::ChannelId::new(1)), 0);
+    for flag in [
+        &stalling.lists,
+        &stalling.creations,
+        &stalling.deletions,
+        &stalling.slots,
+    ] {
+        flag.store(false, Ordering::Relaxed);
+    }
+    let (client, list) = server.enter("alice", "secret").await.unwrap();
+    assert_eq!(list.len(), 1);
+    client.close().await;
+    assert!(eventually(|| sessions.get(id).is_none()).await);
+}
+
+async fn alice_with_a_character(server: &TestServer) -> AccountId {
+    let id = server.account("alice", "secret").await;
+    let (mut client, _) = server.enter("alice", "secret").await.unwrap();
+    client.send("Char_NEW Alice 0 0 0 0").await.unwrap();
+    assert_eq!(client.character_list().await.unwrap().len(), 1);
+    client.close().await;
+    let sessions = Arc::clone(server.lobby.sessions());
+    assert!(eventually(|| sessions.get(id).is_none()).await);
+    id
+}
+
+/// Council round 3: the screen claimed the session, then waited on storage without reading the connection, so a
+/// client that left kept its channel place and the account got `failc 4` until the query answered.
+async fn a_stalled_screen_query_releases_the_session_when_the_client_leaves_on(repos: Repositories) {
+    let stalling = Stalling::over(repos);
+    let mut config = test_config();
+    // Only the client's leaving can end the wait within the test.
+    config.timeouts.idle = Duration::from_secs(600);
+    // The creation must reach its insert.
+    config.creation_cooldown = Duration::ZERO;
+    let server = TestServer::start(config, stalling.repositories()).await.unwrap();
+    let id = alice_with_a_character(&server).await;
+    for query in STALLED_QUERIES {
+        let client = stall_on(&server, &stalling, query).await;
+        let sessions = Arc::clone(server.lobby.sessions());
+        assert!(sessions.is_on_channel(id), "{query:?}");
+        client.close().await;
+        released(&server, &stalling, id).await;
+    }
+}
+
+/// A client that stays but whose query never answers is closed at the deadline (the idle timeout), keep-alives or
+/// not, and its session ends.
+async fn a_stalled_screen_query_releases_the_session_at_its_deadline_on(repos: Repositories) {
+    let stalling = Stalling::over(repos);
+    let mut config = test_config();
+    config.timeouts.idle = Duration::from_secs(1);
+    config.creation_cooldown = Duration::ZERO;
+    let server = TestServer::start(config, stalling.repositories()).await.unwrap();
+    let id = alice_with_a_character(&server).await;
+    for query in STALLED_QUERIES {
+        let mut client = stall_on(&server, &stalling, query).await;
+        // A keep-alive does not move the deadline of a query.
+        client.send("0").await.unwrap();
+        assert!(client.closed_within(CLOSE_WAIT).await, "{query:?}");
+        released(&server, &stalling, id).await;
+    }
 }
 
 /// A world that panics where it is told to.

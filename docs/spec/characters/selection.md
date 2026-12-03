@@ -33,6 +33,15 @@ clist_end
 
 A storage failure while reading the list closes the connection (ours: nothing better to answer).
 
+**Deadline.** The session is claimed before the first list is read, so no storage call of the screen may hold it
+indefinitely: each one (the first list and the lists after a creation or deletion, the creation's insert, the deletion's
+account lookup, password check and update, the selection's lookup) waits at most the idle timeout (`timeouts.idle`, 60 s)
+from its start, while the connection is still read. A client that leaves meanwhile, the shutdown, or the deadline ends the
+connection at once, dropping the call, and the session ends with it: the account signs in again at once instead of
+getting `failc 4`. What the client sends while it waits is kept and handled afterwards, in order. A creation or deletion
+whose call was dropped may still have been applied by the database; the next list shows it. *Ours: the reference server
+has no such bound* ([`sessions.md`](../connection/sessions.md) §4; tests: `testkit` `failures::a_stalled_screen_query_*`).
+
 ## 2. Creating an adventurer: `Char_NEW <name> <slot> <gender> <hair style> <hair colour>`
 
 In this order (reference server: create handler):

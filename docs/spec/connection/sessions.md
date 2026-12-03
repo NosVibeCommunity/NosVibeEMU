@@ -78,6 +78,7 @@ implemented ([`packets.md`](packets.md) §5).
 | The sequence is **not enforced**: a gap is logged at debug level | ours, settling protocol open question 6: the reference server's check never fires (it only parses the number), the cipher has no nonce, so a replayed packet is not stopped by a counter an attacker can read off the wire, and TCP already orders the stream |
 | `"<n> 0"` is a keep-alive and is skipped everywhere | game: the client sends it every 10 s; reference server: channel session |
 | After the handshake, **60 s** without any packet closes the connection (`timeouts.idle_seconds`) | ours: six missed keep-alives; the reference server has no idle timeout |
+| On the character screen every wait for storage or a password check (the first list, a creation, a deletion, a selection) lasts at most the idle timeout from its start, keep-alives or not, and the connection is still read meanwhile: a client that leaves, the shutdown, or the deadline ends the connection at once and with it the session, so its channel place is free and the account signs in again at once (no `failc 4`). What the client sends meanwhile is kept and handled after (`net::ChannelConnection::wait_for`) | ours: the session is claimed before the first list, so a query that never answers must not hold it ([`selection.md`](../characters/selection.md) §1) |
 
 ## 5. Output and input limits
 

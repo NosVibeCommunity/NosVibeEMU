@@ -195,3 +195,83 @@ fn an_overflowed_output_wins_over_a_ready_read() {
         );
     });
 }
+
+/// Work waited on with `wait_for` runs while the connection is still read: packets that arrive meanwhile are kept, in
+/// order, for `recv`, and the work's result comes back (council round 3: the character screen must keep hearing the
+/// client while it waits on storage).
+#[test]
+fn packets_that_arrive_during_a_wait_are_kept_for_recv() {
+    runtime().block_on(async {
+        let (seen, mut seen_rx) = mpsc::unbounded_channel();
+        let (done, done_rx) = tokio::sync::oneshot::channel::<u32>();
+        let done_rx = std::sync::Mutex::new(Some(done_rx));
+        let served = serve_channel(ConnectionSettings::default(), move |mut connection| {
+            let seen = seen.clone();
+            let done_rx = done_rx.lock().unwrap().take();
+            async move {
+                let first = connection.recv(soon()).await.unwrap();
+                seen.send(first.text.to_owned()).unwrap();
+                let answer = connection.wait_for(soon(), done_rx.unwrap()).await.unwrap().unwrap();
+                seen.send(format!("work {answer}")).unwrap();
+                for _ in 0..2 {
+                    let packet = connection.recv(soon()).await.unwrap();
+                    seen.send(packet.text.to_owned()).unwrap();
+                }
+            }
+        })
+        .await;
+
+        let mut encoder = ClientEncoder::new(Codepage::Windows1252, 1);
+        let mut bytes = Vec::new();
+        encoder.encode("66051", &mut bytes);
+        let mut client = TcpStream::connect(served.addr).await.unwrap();
+        client.write_all(&bytes).await.unwrap();
+        assert_eq!(seen_rx.recv().await.unwrap(), "66051");
+        // Two packets while the work runs, then the work answers.
+        bytes.clear();
+        encoder.encode("select 1", &mut bytes);
+        encoder.encode("game_start", &mut bytes);
+        client.write_all(&bytes).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        done.send(7).unwrap();
+        assert_eq!(seen_rx.recv().await.unwrap(), "work 7");
+        assert_eq!(seen_rx.recv().await.unwrap(), "select 1");
+        assert_eq!(seen_rx.recv().await.unwrap(), "game_start");
+    });
+}
+
+/// A peer that leaves ends the wait at once, although the work never answers; so does the deadline.
+#[test]
+fn a_wait_ends_when_the_peer_leaves_or_at_its_deadline() {
+    runtime().block_on(async {
+        let (seen, mut seen_rx) = mpsc::unbounded_channel();
+        let served = serve_channel(ConnectionSettings::default(), move |mut connection| {
+            let seen = seen.clone();
+            async move {
+                let first = connection.recv(soon()).await.unwrap();
+                let deadline = if first.text == "short" {
+                    Instant::now() + Duration::from_millis(100)
+                } else {
+                    soon()
+                };
+                let started = Instant::now();
+                let ended = connection.wait_for(deadline, std::future::pending::<()>()).await;
+                seen.send((ended, started.elapsed() < Duration::from_secs(10))).unwrap();
+            }
+        })
+        .await;
+
+        for (first, expected) in [("leave", RecvError::Closed), ("short", RecvError::TimedOut)] {
+            let mut encoder = ClientEncoder::new(Codepage::Windows1252, 1);
+            let mut bytes = Vec::new();
+            encoder.encode(first, &mut bytes);
+            let mut client = TcpStream::connect(served.addr).await.unwrap();
+            client.write_all(&bytes).await.unwrap();
+            if first == "leave" {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                client.shutdown().await.unwrap();
+            }
+            assert_eq!(seen_rx.recv().await.unwrap(), (Err(expected), true), "{first}");
+        }
+    });
+}
