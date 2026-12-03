@@ -147,6 +147,9 @@ pub struct Session {
     pub region: Region,
     /// Where it is.
     pub state: SessionState,
+    /// The number of its latest entry into the world (0 before the first): a [`SessionHandle`] is bound to the entry
+    /// it was made for, as the ticket survives a channel move.
+    entry: u64,
 }
 
 /// An account that just signed in on the login, for [`Sessions::issue`].
@@ -234,6 +237,8 @@ pub struct Sessions {
     /// Wakes whoever waits for a session to go on out of the world: to stop leaving ([`Sessions::settled`]), or to
     /// become a claimable move ([`Sessions::move_settled`]).
     left: Notify,
+    /// Wakes the watch over leaving sessions ([`Sessions::expire_leaving`]) when one starts leaving.
+    leaving_started: Notify,
 }
 
 #[derive(Debug, Default)]
@@ -243,13 +248,19 @@ struct Inner {
     on_channel: HashMap<ChannelId, usize>,
     /// The number of the last issuance.
     issued: u64,
-    /// Every state that ends by itself (an issued key, a leaving session, a moving one), in the order it started, with
+    /// Every state that ends by itself but leaving (an issued key, a moving session), in the order it started, with
     /// its deadline. States of one kind all last as long, so the front is (nearly) the next to end, and the sweep
     /// pops only ended entries from the front: its cost follows the sessions that end, not everyone online. An entry
     /// whose session has moved on (claimed, replaced, released, or in a later state) is skipped. Kinds last
     /// differently, so an entry can wait behind a longer one for at most the longest bound; every reader still checks
     /// the deadline itself ([`SessionState::lapsed`]), so a late sweep is harmless.
     expiring: VecDeque<(Instant, AccountId, Ticket)>,
+    /// The leaving sessions, apart, in the order they started: all wait as long, so their deadlines come in order, and
+    /// the front is always the next to lapse ([`Sessions::expire_leaving`] waits for it). An entry whose session has
+    /// moved on is skipped.
+    leaving: VecDeque<(Instant, AccountId, Ticket)>,
+    /// The number of the last entry into the world.
+    entered: u64,
 }
 
 impl Sessions {
@@ -316,6 +327,7 @@ impl Sessions {
                 method: login.method,
                 region: login.region,
                 state: SessionState::Issued { expires: login.expires },
+                entry: 0,
             },
         );
         Ok(ticket)
@@ -503,6 +515,8 @@ impl Sessions {
     /// when the session of this ticket is not on the character screen.
     pub fn enter_world(&self, account: AccountId, ticket: Ticket, character: CharacterId) -> bool {
         let mut inner = self.inner();
+        inner.entered = inner.entered.saturating_add(1);
+        let entry = inner.entered;
         let Some(session) = inner.by_account.get_mut(&account) else {
             return false;
         };
@@ -513,27 +527,30 @@ impl Sessions {
                     character,
                     moving_to: None,
                 };
+                session.entry = entry;
                 true
             }
             _ => false,
         }
     }
 
-    /// Grants the session of `ticket`, in the world, a move to channel `to` ([`SessionHandle::grant_channel_move`]).
+    /// Grants the session of `ticket`, in the world in its entry number `entry`, a move to channel `to`
+    /// ([`SessionHandle::grant_channel_move`]).
     ///
     /// # Errors
-    /// [`ChannelMoveError`] when the session is not in the world, already moving, or on `to`.
-    pub fn grant_channel_move(
+    /// [`ChannelMoveError`] when the session is not in the world in that entry, already moving, or on `to`.
+    pub(crate) fn grant_channel_move(
         &self,
         account: AccountId,
         ticket: Ticket,
+        entry: u64,
         to: ChannelId,
     ) -> Result<(), ChannelMoveError> {
         let mut inner = self.inner();
         let session = inner
             .by_account
             .get_mut(&account)
-            .filter(|session| session.ticket == ticket)
+            .filter(|session| session.ticket == ticket && session.entry == entry)
             .ok_or(ChannelMoveError::NotInWorld)?;
         let SessionState::InWorld { channel, moving_to, .. } = &mut session.state else {
             return Err(ChannelMoveError::NotInWorld);
@@ -556,6 +573,8 @@ impl Sessions {
         if started {
             // A target channel may wait for the move to go on ([`Sessions::move_settled`]).
             self.left.notify_waiters();
+            // The watch over leaving sessions waits for the new one's bound (a permit is kept if it is not waiting).
+            self.leaving_started.notify_one();
         }
         started
     }
@@ -582,15 +601,16 @@ impl Sessions {
             moving_to,
         };
         inner.leave_channel(channel);
-        inner.expiring.push_back((until, account, ticket));
+        inner.leaving.push_back((until, account, ticket));
         true
     }
 
-    /// The world completed the exit of the session of `ticket`: the session ends, or waits on the channel it moves to
-    /// for the move's lifetime. A session whose wait lapsed is gone: it is forgotten (with the error in the log) and
-    /// never revived, also when no login came in between. A session no longer leaving (a new login took the account)
-    /// is left alone.
-    pub(crate) fn finish_leaving(&self, account: AccountId, ticket: Ticket, now: Instant) {
+    /// The world completed the exit of the session of `ticket`: the session ends, or, when the final save is durable
+    /// (`saved`), waits on the channel it moves to for the move's lifetime. Without a durable save a granted move is
+    /// cancelled (logged): the target channel would load what the save did not store (D22). A session whose wait
+    /// lapsed is gone: it is forgotten (with the error in the log) and never revived, also when no login came in
+    /// between. A session no longer leaving (a new login took the account) is left alone.
+    pub(crate) fn finish_leaving(&self, account: AccountId, ticket: Ticket, saved: bool, now: Instant) {
         {
             let mut inner = self.inner();
             let Some(session) = inner.by_account.get_mut(&account).filter(|s| s.ticket == ticket) else {
@@ -609,6 +629,11 @@ impl Sessions {
                 return;
             }
             match moving_to {
+                Some(to) if !saved => {
+                    tracing::error!(%account, %character, %to, "the channel move is cancelled: the final save is not durable");
+                    inner.by_account.remove(&account);
+                    inner.by_key.remove(&ticket.key);
+                }
                 Some(to) => {
                     let expires = now
                         .checked_add(self.bounds.move_ticket)
@@ -657,10 +682,35 @@ impl Sessions {
         })
     }
 
-    /// A handle on the session of `ticket`, for the world.
+    /// A handle on the session of `ticket`, for the world, bound to its current entry into the world: once that entry
+    /// is over (after a channel move, the session enters again with the same ticket), the handle grants nothing.
     #[must_use]
     pub fn handle(self: &Arc<Self>, account: AccountId, ticket: Ticket) -> SessionHandle {
-        SessionHandle::new(Arc::clone(self), account, ticket)
+        let entry = self
+            .inner()
+            .by_account
+            .get(&account)
+            .filter(|session| session.ticket == ticket && matches!(session.state, SessionState::InWorld { .. }))
+            .map_or(0, |session| session.entry);
+        SessionHandle::new(Arc::clone(self), account, ticket, entry)
+    }
+
+    /// Watches the leaving sessions: each whose wait for the world lapses is forgotten at its bound, with the error in
+    /// the log, also when no completion and no login comes. Never returns; the lobby runs one per registry and stops it
+    /// with the lobby. One task for every leaving session: it waits for the next bound only.
+    pub(crate) async fn expire_leaving(&self) {
+        loop {
+            let (next, forgot) = self.inner().expire_leaving(Instant::now());
+            if forgot {
+                self.left.notify_waiters();
+            }
+            match next {
+                Some(next) => {
+                    let _ = tokio::time::timeout_at(next, self.leaving_started.notified()).await;
+                }
+                None => self.leaving_started.notified().await,
+            }
+        }
     }
 
     /// The session of an account, if any.
@@ -750,14 +800,35 @@ impl Inner {
                 break;
             }
             self.expiring.pop_front();
-            let lapsed = self
-                .by_account
-                .get(&account)
-                .is_some_and(|session| session.ticket == ticket && session.state.lapsed(now));
-            if lapsed {
-                self.forget(account, now);
-            }
+            self.forget_if_lapsed(account, ticket, now);
         }
+        self.expire_leaving(now);
+    }
+
+    /// Drops the leaving sessions whose wait lapsed at `now`. Returns the next leaving bound, if any, and whether a
+    /// session was dropped.
+    fn expire_leaving(&mut self, now: Instant) -> (Option<Instant>, bool) {
+        let mut forgot = false;
+        while let Some(&(deadline, account, ticket)) = self.leaving.front() {
+            if now < deadline {
+                return (Some(deadline), forgot);
+            }
+            self.leaving.pop_front();
+            forgot |= self.forget_if_lapsed(account, ticket, now);
+        }
+        (None, forgot)
+    }
+
+    /// Drops the session of `ticket` if its state ended by itself at `now`; returns whether it did.
+    fn forget_if_lapsed(&mut self, account: AccountId, ticket: Ticket, now: Instant) -> bool {
+        let lapsed = self
+            .by_account
+            .get(&account)
+            .is_some_and(|session| session.ticket == ticket && session.state.lapsed(now));
+        if lapsed {
+            self.forget(account, now);
+        }
+        lapsed
     }
 
     /// Removes the account's session, which is off every channel; logs a wait for the world that gave up.

@@ -256,6 +256,14 @@ impl InboundSender {
     }
 }
 
+impl InboundSender {
+    /// Whether the queue is closed, by the world or by a flood: every push is refused.
+    #[must_use]
+    pub fn is_closed(&self) -> bool {
+        self.shared.state().closed
+    }
+}
+
 impl Drop for InboundSender {
     /// Seals the queue: the connection ended, no line follows, and the lines it accepted are still drained.
     fn drop(&mut self) {

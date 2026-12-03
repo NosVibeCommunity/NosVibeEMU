@@ -104,6 +104,12 @@ impl WorldLink {
     pub fn forward(&self, line: &str) -> Result<(), InboundError> {
         self.inbound.push(line)
     }
+
+    /// Whether the queue is closed (by the world, or by a flood): the connection must end.
+    #[must_use]
+    pub fn is_closed(&self) -> bool {
+        self.inbound.is_closed()
+    }
 }
 
 /// A character leaving the world: its connection ended.
@@ -120,8 +126,10 @@ pub struct WorldExit {
 }
 
 /// The world's answer to a [`WorldExit`]: the session stays *leaving* (a new login of the account waits, a channel
-/// move is not taken yet) until the world calls [`ExitCompletion::complete`] after the character's final save, or the
-/// bounded wait passes (`timeouts.leave`). Dropping it without completing completes it too, with an error in the log.
+/// move is not taken yet) until the world calls [`ExitCompletion::complete`] after the character's final save (or
+/// [`ExitCompletion::complete_unsaved`] when that save failed for good), or the bounded wait passes
+/// (`timeouts.leave`). Dropping it (a panic in the world before the save, a bug) ends the session as an unsaved
+/// completion does, with an error in the log: a granted channel move is cancelled.
 #[derive(Debug)]
 #[must_use = "the session stays leaving until the completion is completed or dropped"]
 pub struct ExitCompletion {
@@ -147,11 +155,21 @@ impl ExitCompletion {
         self.account
     }
 
-    /// The world is done with the character: its final save is durable (or failed for good). The session ends, or
-    /// waits on the target channel when it was moving there.
+    /// The world is done with the character and its final save is durable (or had nothing to store, or a newer save
+    /// superseded it). The session ends, or waits on the target channel when it was moving there.
     pub fn complete(mut self) {
         self.completed = true;
-        self.sessions.finish_leaving(self.account, self.ticket, Instant::now());
+        self.sessions
+            .finish_leaving(self.account, self.ticket, true, Instant::now());
+    }
+
+    /// The world is done with the character, but its final save failed for good (the last changes are lost). The
+    /// session ends, and a channel move granted is cancelled, with an error in the log: the target channel would load
+    /// what the save did not store (decision D22).
+    pub fn complete_unsaved(mut self) {
+        self.completed = true;
+        self.sessions
+            .finish_leaving(self.account, self.ticket, false, Instant::now());
     }
 }
 
@@ -159,25 +177,30 @@ impl Drop for ExitCompletion {
     fn drop(&mut self) {
         if !self.completed {
             tracing::error!(account = %self.account, "the world dropped a character's exit without completing it");
-            self.sessions.finish_leaving(self.account, self.ticket, Instant::now());
+            self.sessions
+                .finish_leaving(self.account, self.ticket, false, Instant::now());
         }
     }
 }
 
-/// A session in the world, for what the world asks of the lobby about it. Cheap to clone.
+/// A session in the world, for what the world asks of the lobby about it, bound to one entry into the world: after
+/// that entry ends (a channel move enters again with the same session key), it grants nothing. Cheap to clone.
 #[derive(Debug, Clone)]
 pub struct SessionHandle {
     sessions: Arc<Sessions>,
     account: AccountId,
     ticket: Ticket,
+    /// The entry it is bound to.
+    entry: u64,
 }
 
 impl SessionHandle {
-    pub(crate) const fn new(sessions: Arc<Sessions>, account: AccountId, ticket: Ticket) -> Self {
+    pub(crate) const fn new(sessions: Arc<Sessions>, account: AccountId, ticket: Ticket, entry: u64) -> Self {
         Self {
             sessions,
             account,
             ticket,
+            entry,
         }
     }
 
@@ -193,9 +216,11 @@ impl SessionHandle {
     /// §3.1). The world then sends `mz` and closes the connection.
     ///
     /// # Errors
-    /// [`ChannelMoveError`] when the session is no longer in the world, already moving, or already on `to`.
+    /// [`ChannelMoveError`] when the session is no longer in the world in this handle's entry, already moving, or
+    /// already on `to`.
     pub fn grant_channel_move(&self, to: ChannelId) -> Result<(), ChannelMoveError> {
-        self.sessions.grant_channel_move(self.account, self.ticket, to)
+        self.sessions
+            .grant_channel_move(self.account, self.ticket, self.entry, to)
     }
 }
 

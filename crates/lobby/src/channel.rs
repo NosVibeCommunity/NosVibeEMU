@@ -310,36 +310,17 @@ async fn cross_channel<'s>(
         ));
     }
     // The old connection may not have ended yet (the client reconnects as soon as it reads `mz`), and the world may
-    // still be saving the character: the move waits for both, within the handshake's time (decision D22).
-    if !shared.sessions.move_settled(session.ticket, deadline).await {
-        return Err(Ended::Recv(RecvError::TimedOut));
-    }
-    let account = match shared.repos.accounts.find_by_id(session.account).await {
-        Ok(Some(account)) => account,
-        Ok(None) => return Err(refuse(connection, LoginRefusal::UnhandledError, "account gone")),
-        Err(error) => {
-            storage("account lookup", &error);
-            return Err(refuse(
-                connection,
-                LoginRefusal::UnhandledError,
-                "account lookup failed",
-            ));
-        }
+    // still be saving the character: the move waits for both, within the handshake's time (decision D22). The wait and
+    // the queries after it read the connection meanwhile, so a client that leaves (it may reconnect again) ends them at
+    // once and claims nothing: the move stays for its next try.
+    let checked = connection
+        .wait_for(deadline, move_checks(shared, session.ticket, session.account, deadline))
+        .await?;
+    let account = match checked {
+        Ok(account) => account,
+        Err(MoveRefused::Ended(ended)) => return Err(ended),
+        Err(MoveRefused::Answer(reason, why)) => return Err(refuse(connection, reason, why)),
     };
-    if shared.in_maintenance() && account.role < Role::TrialGameMaster {
-        return Err(refuse(connection, LoginRefusal::Maintenance, "maintenance"));
-    }
-    if account.status != AccountStatus::Active {
-        return Err(Ended::Refused("account not active"));
-    }
-    match shared.repos.accounts.active_ban(account.id, Timestamp::now()).await {
-        Ok(None) => {}
-        Ok(Some(_)) => return Err(refuse(connection, LoginRefusal::Banned, "banned")),
-        Err(error) => {
-            storage("ban lookup", &error);
-            return Err(refuse(connection, LoginRefusal::UnhandledError, "ban lookup failed"));
-        }
-    }
     let now = Instant::now();
     if now >= deadline {
         return Err(Ended::Recv(RecvError::TimedOut));
@@ -376,6 +357,53 @@ async fn cross_channel<'s>(
         account,
         selected: Some(character),
     })
+}
+
+/// Why the checks of a channel move before its claim refused it.
+enum MoveRefused {
+    /// Closed without an answer.
+    Ended(Ended),
+    /// `failc` with this reason, then closed.
+    Answer(LoginRefusal, &'static str),
+}
+
+/// The checks of a channel move before its claim, in the reference server's order (cross-server authentication):
+/// the wait for the move to be claimable, the account, maintenance, its status, its bans. Touches only storage and the
+/// registry, so the caller reads the connection meanwhile.
+async fn move_checks(
+    shared: &Shared,
+    ticket: crate::sessions::Ticket,
+    account: AccountId,
+    deadline: Instant,
+) -> Result<Account, MoveRefused> {
+    if !shared.sessions.move_settled(ticket, deadline).await {
+        return Err(MoveRefused::Ended(Ended::Recv(RecvError::TimedOut)));
+    }
+    let account = match shared.repos.accounts.find_by_id(account).await {
+        Ok(Some(account)) => account,
+        Ok(None) => return Err(MoveRefused::Answer(LoginRefusal::UnhandledError, "account gone")),
+        Err(error) => {
+            storage("account lookup", &error);
+            return Err(MoveRefused::Answer(
+                LoginRefusal::UnhandledError,
+                "account lookup failed",
+            ));
+        }
+    };
+    if shared.in_maintenance() && account.role < Role::TrialGameMaster {
+        return Err(MoveRefused::Answer(LoginRefusal::Maintenance, "maintenance"));
+    }
+    if account.status != AccountStatus::Active {
+        return Err(MoveRefused::Ended(Ended::Refused("account not active")));
+    }
+    match shared.repos.accounts.active_ban(account.id, Timestamp::now()).await {
+        Ok(None) => Ok(account),
+        Ok(Some(_)) => Err(MoveRefused::Answer(LoginRefusal::Banned, "banned")),
+        Err(error) => {
+            storage("ban lookup", &error);
+            Err(MoveRefused::Answer(LoginRefusal::UnhandledError, "ban lookup failed"))
+        }
+    }
 }
 
 /// The handshake's password line: the account's password, or the launcher's placeholder after a launcher login.
@@ -509,6 +537,11 @@ impl Screen<'_> {
             let deadline = Instant::now().checked_add(idle).unwrap_or_else(far_future);
             let packet = self.connection.recv(deadline).await?;
             if packet.is_keepalive() {
+                // A keep-alive stays here, but a session whose world closed its queue ends at any packet: a client
+                // sending only keep-alives must not stay in a world that dropped it.
+                if self.link.as_ref().is_some_and(WorldLink::is_closed) {
+                    return Err(Ended::WorldClosed);
+                }
                 continue;
             }
             if let Some(link) = &self.link {

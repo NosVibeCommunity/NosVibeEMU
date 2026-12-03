@@ -414,6 +414,59 @@ fn a_completion_dropped_by_the_world_ends_the_leaving_too() {
     assert!(sessions.get(AccountId::new(1)).is_none());
 }
 
+/// Council round 2 of Phase 2: a completion the world dropped (a panic in `leave` before the final save) completed
+/// the exit as durable, so a granted move became a ticket and the target channel loaded what the save never stored
+/// (D22). A dropped completion, or one completed as unsaved, ends the session and cancels the move.
+#[test]
+fn an_exit_not_saved_cancels_the_channel_move() {
+    for dropped in [true, false] {
+        let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+        let account = AccountId::new(1);
+        let (ticket, claimed) = in_world(&sessions, Instant::now());
+        sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+        let world = Exits::default();
+        end_connection(&sessions, &claimed, &world);
+        let (_, done) = world.take();
+        if dropped {
+            drop(done);
+        } else {
+            done.complete_unsaved();
+        }
+        let now = Instant::now();
+        assert!(sessions.get(account).is_none(), "dropped: {dropped}");
+        assert!(sessions.moving(key(7), now).is_none());
+        assert_eq!(sessions.claim_move(ticket, OTHER, now), Err(ClaimError::NoSession));
+        assert!(!sessions.is_online(account, now));
+        sessions.issue(signed_in(1, now), key(8), now).unwrap();
+    }
+}
+
+/// Council round 2 of Phase 2: a handle was bound to the account and the ticket only, and the ticket survives a
+/// channel move, so a late call through the handle of the entry on the first channel granted a move to the entry on
+/// the second. A handle is bound to the entry it was made for.
+#[test]
+fn a_handle_of_an_earlier_entry_grants_nothing() {
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let account = AccountId::new(1);
+    let (ticket, claimed) = in_world(&sessions, Instant::now());
+    let first = sessions.handle(account, ticket);
+    first.grant_channel_move(OTHER).unwrap();
+    let world = Exits::default();
+    end_connection(&sessions, &claimed, &world);
+    world.take().1.complete();
+    let (moved, _) = sessions.claim_move(ticket, OTHER, Instant::now()).unwrap();
+    assert!(sessions.enter_world(account, ticket, CHARACTER));
+    assert_eq!(moved.ticket, ticket);
+
+    // The entry on the first channel is over: its handle grants nothing, the handle of the entry here does.
+    assert_eq!(first.grant_channel_move(CHANNEL), Err(ChannelMoveError::NotInWorld));
+    assert!(matches!(
+        sessions.get(account).map(|s| s.state),
+        Some(SessionState::InWorld { moving_to: None, .. })
+    ));
+    sessions.handle(account, ticket).grant_channel_move(CHANNEL).unwrap();
+}
+
 #[test]
 fn a_login_waits_for_the_leaving_session_and_no_longer() {
     let runtime = tokio::runtime::Builder::new_current_thread()

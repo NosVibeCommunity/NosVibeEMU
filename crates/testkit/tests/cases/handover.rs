@@ -23,6 +23,9 @@ both_backends!(
     a_reconnect_before_the_old_connection_ended_waits_for_the_move,
     a_cross_channel_line_needs_a_granted_move,
     a_cross_channel_line_selects_only_the_character_that_moved,
+    a_world_that_closes_the_queue_ends_a_connection_sending_only_keep_alives,
+    a_leaving_session_lapses_at_its_bound_without_a_login,
+    an_abandoned_reconnect_does_not_take_the_move,
 );
 
 const ONE: ChannelId = ChannelId::new(1);
@@ -326,4 +329,72 @@ async fn a_cross_channel_line_selects_only_the_character_that_moved(repos: Repos
     let mut after = cross_channel(&server, &granted, 2, "DAC alice 0").await;
     assert!(matches!(after.recv().await, Err(ClientError::Closed)));
     assert!(eventually(|| sessions.get(entry.account).is_none()).await);
+}
+
+/// Council round 2 of Phase 2: keep-alives were skipped before the link was looked at, so a client sending only
+/// keep-alives after the world closed its queue stayed in the world with no world behind it, and every login of the
+/// account got `failc 4`. A closed queue ends the connection at its next packet, keep-alive or not.
+async fn a_world_that_closes_the_queue_ends_a_connection_sending_only_keep_alives(repos: Repositories) {
+    let server = server(repos).await;
+    let id = server.account("alice", "secret").await;
+    let (mut client, _, _, link) = in_world(&server, "alice").await;
+    server.world.close_link(link);
+    client.send("0").await.unwrap();
+    assert!(client.closed_within(CLOSE_WAIT).await);
+    let events = server.world.wait_for(2, CLOSE_WAIT).await;
+    assert!(
+        matches!(events.as_slice(), [WorldEvent::Entered(..), WorldEvent::Left(_)]),
+        "{events:?}"
+    );
+    let sessions = std::sync::Arc::clone(server.lobby.sessions());
+    assert!(eventually(|| sessions.get(id).is_none()).await);
+}
+
+/// Council round 2 of Phase 2: a leave bound that lapsed was only noticed (and logged) by a later completion or login;
+/// with neither, the session stayed in the registry. It is forgotten at its bound.
+async fn a_leaving_session_lapses_at_its_bound_without_a_login(repos: Repositories) {
+    let leave = Duration::from_millis(300);
+    let server = server_with(repos, |config| config.timeouts.leave = leave).await;
+    let id = server.account("alice", "secret").await;
+    server.world.set_holding_exits(true);
+    let (client, _, _, _) = in_world(&server, "alice").await;
+    client.close().await;
+    server.world.wait_for(2, CLOSE_WAIT).await;
+    let sessions = std::sync::Arc::clone(server.lobby.sessions());
+    assert!(matches!(
+        sessions.get(id).map(|s| s.state),
+        Some(SessionState::Leaving { .. })
+    ));
+    let started = Instant::now();
+    assert!(eventually(|| sessions.get(id).is_none()).await);
+    assert!(started.elapsed() < Duration::from_secs(4), "{:?}", started.elapsed());
+    // A completion that comes later changes nothing.
+    assert_eq!(server.world.complete_exits(), 1);
+    assert!(sessions.get(id).is_none());
+}
+
+/// Council round 2 of Phase 2: the target channel of a move waited for the world's final save and ran its queries
+/// without reading the connection, so a first reconnect the client abandoned during the save still took the move once
+/// the save was done, and the client's next reconnect was refused. A connection that ends while it waits takes nothing.
+async fn an_abandoned_reconnect_does_not_take_the_move(repos: Repositories) {
+    let server = server(repos).await;
+    let id = server.account("alice", "secret").await;
+    server.world.set_holding_exits(true);
+    let (mut client, granted, entry, _) = in_world(&server, "alice").await;
+    move_to_two(&server, &mut client, &entry).await;
+    // The save is held: the first reconnect waits for it, then the client leaves.
+    let first = cross_channel(&server, &granted, 2, "DAC alice 0").await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    first.close().await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let mut second = cross_channel(&server, &granted, 2, "DAC alice 0").await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(server.world.complete_exits(), 1);
+    assert_eq!(second.recv().await.unwrap(), "OK");
+    let sessions = std::sync::Arc::clone(server.lobby.sessions());
+    assert!(matches!(
+        sessions.get(id).map(|s| s.state),
+        Some(SessionState::ChoosingCharacter { channel: TWO })
+    ));
+    assert!(!second.closed_within(Duration::from_millis(100)).await);
 }
