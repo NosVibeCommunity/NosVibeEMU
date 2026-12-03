@@ -22,3 +22,7 @@ packets.workspace = true
 persistence.workspace = true
 proto.workspace = true
 workspace-hack.workspace = true
+# Session keys and launcher codes from the operating system's generator (already in the tree through `argon2`).
+getrandom = { version = "0.4", default-features = false }
+tokio = { version = "1", default-features = false, features = ["rt", "sync", "time"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
