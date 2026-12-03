@@ -16,6 +16,7 @@ mod class;
 mod item;
 mod map;
 mod monster;
+mod portal;
 mod server;
 
 pub use account::AccountId;
@@ -27,4 +28,5 @@ pub use class::Class;
 pub use item::ItemVnum;
 pub use map::MapId;
 pub use monster::MonsterVnum;
+pub use portal::{PortalId, PortalType};
 pub use server::ServerId;

@@ -38,3 +38,15 @@ fn hair_keeps_every_code() {
     assert_eq!(HairColor::new(9).code(), 9);
     assert_eq!(HairColor::from(255), HairColor::new(255));
 }
+
+/// Source: reference server, portal type enum (the codes `gp` carries).
+#[test]
+fn portal_type_codes_are_the_clients() {
+    use ids::PortalType;
+    assert_eq!(PortalType::MAP.code(), -1);
+    assert_eq!(PortalType::TIME_SPACE_NORMAL.code(), 0);
+    assert_eq!(PortalType::EFFECT.code(), 9);
+    assert_eq!(PortalType::TIME_SPACE.code(), 12);
+    assert_eq!(PortalType::SHOP_TELEPORT.code(), 20);
+    assert_eq!(i8::from(PortalType::from(-100)), -100);
+}

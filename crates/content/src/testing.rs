@@ -1,0 +1,33 @@
+//! Helpers for tests that build content in code ([`crate::ContentBuilder`]).
+
+use crate::kinds::world::{BaseSpeedDoc, MapsDoc, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, WalkDoc, WorldDoc};
+
+/// World settings with the reference server's values (`docs/spec/content/format.md`, "world"), and both the start
+/// point (radius 0) and the safe place on `cell` of `map`.
+#[must_use]
+pub fn world_doc(map: u16, cell: (u16, u16)) -> WorldDoc {
+    let (x, y) = cell;
+    WorldDoc {
+        start: StartDoc { map, x, y, radius: 0 },
+        safe: PlaceDoc { map, x, y },
+        base_speed: BaseSpeedDoc {
+            adventurer: 14,
+            swordsman: 14,
+            archer: 15,
+            mage: 13,
+            martial_artist: 14,
+        },
+        walk: WalkDoc {
+            base_distance: 5,
+            distance_per_10_speed: 4,
+            vehicle_margin: 3,
+            cell_ms_at_speed_1: 2500,
+        },
+        portals: PortalRulesDoc {
+            cooldown_ms: 2000,
+            reach: 1,
+        },
+        maps: MapsDoc { idle_seconds: 300 },
+        saves: SavesDoc { interval_seconds: 300 },
+    }
+}
