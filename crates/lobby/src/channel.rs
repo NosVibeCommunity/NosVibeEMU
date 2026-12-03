@@ -122,7 +122,7 @@ async fn handshake(shared: &Shared, channel: ChannelId, connection: &mut Channel
     connection.set_region(session.region);
 
     {
-        let packet = next(connection, deadline).await?;
+        let packet = next_line(connection, deadline).await?;
         let name = first_word(&packet).ok_or(Ended::Refused("no account line"))?;
         if name != session.login.as_str() {
             return Err(Ended::Refused("account does not match the session"));
@@ -131,7 +131,7 @@ async fn handshake(shared: &Shared, channel: ChannelId, connection: &mut Channel
 
     let account = find_account(shared, session.account).await?;
     {
-        let packet = next(connection, deadline).await?;
+        let packet = next_line(connection, deadline).await?;
         let password = first_word(&packet).ok_or(Ended::Refused("no password line"))?;
         check_password(shared, connection, &session, &account, password).await?;
     }
@@ -198,8 +198,8 @@ async fn check_password(
     }
 }
 
-/// The text of the next packet that is not a keep-alive. Owned: three short lines per connection, and the borrow
-/// checker cannot yet return a borrowed packet from inside the loop.
+/// The text of the next packet that is not a keep-alive: the session line. Owned: three short lines per connection,
+/// and the borrow checker cannot yet return a borrowed packet from inside the loop.
 async fn next(connection: &mut ChannelConnection, deadline: Instant) -> Result<String, RecvError> {
     loop {
         let packet = connection.recv(deadline).await?;
@@ -207,6 +207,12 @@ async fn next(connection: &mut ChannelConnection, deadline: Instant) -> Result<S
             return Ok(packet.text.to_owned());
         }
     }
+}
+
+/// The text of the next packet, whatever it is: the account and password lines. The reference server takes the two
+/// lines after the session line as they come, so an account or password `0` is not mistaken for a keep-alive.
+async fn next_line(connection: &mut ChannelConnection, deadline: Instant) -> Result<String, RecvError> {
+    Ok(connection.recv(deadline).await?.text.to_owned())
 }
 
 /// The session key of the handshake's first line: its first word, up to a `\` (reference server, channel session).

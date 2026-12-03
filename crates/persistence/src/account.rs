@@ -5,7 +5,10 @@ use crate::time::Timestamp;
 use ids::AccountId;
 use std::fmt;
 
-/// The name an account logs in with: 1 to [`LoginName::MAX_LEN`] printable ASCII characters, no spaces.
+/// The name an account logs in with: 1 to [`LoginName::MAX_LEN`] printable ASCII characters, no spaces and no `^`.
+///
+/// The channel handshake reads the name as the first word of a channel line, where `^` separates words like a space
+/// (`docs/spec/connection/sessions.md` §3): a name with one could sign in but never enter a channel.
 ///
 /// Login names are unique without case (`Admin` cannot be created next to `admin`), but a login matches only the exact
 /// spelling, as in the reference server's account lookup.
@@ -19,7 +22,7 @@ impl LoginName {
     /// Checks `name`.
     ///
     /// # Errors
-    /// [`LoginNameError`] when it is empty, too long, or has a character outside `!`..=`~`.
+    /// [`LoginNameError`] when it is empty, too long, or has a character outside `!`..=`~` or a `^`.
     pub fn new(name: &str) -> Result<Self, LoginNameError> {
         if name.is_empty() {
             return Err(LoginNameError::Empty);
@@ -27,7 +30,7 @@ impl LoginName {
         if name.len() > Self::MAX_LEN {
             return Err(LoginNameError::TooLong);
         }
-        if !name.bytes().all(|b| b.is_ascii_graphic()) {
+        if !name.bytes().all(|b| b.is_ascii_graphic() && b != b'^') {
             return Err(LoginNameError::InvalidCharacter);
         }
         Ok(Self(name.into()))
@@ -53,7 +56,7 @@ pub enum LoginNameError {
     Empty,
     /// The name is longer than [`LoginName::MAX_LEN`] bytes.
     TooLong,
-    /// The name has a character that is not printable ASCII, or a space.
+    /// The name has a character that is not printable ASCII, a space, or a `^`.
     InvalidCharacter,
 }
 
@@ -62,7 +65,7 @@ impl fmt::Display for LoginNameError {
         f.write_str(match self {
             Self::Empty => "the login name is empty",
             Self::TooLong => "the login name is too long",
-            Self::InvalidCharacter => "the login name has a character other than printable ASCII",
+            Self::InvalidCharacter => "the login name has a space, a `^` or a character other than printable ASCII",
         })
     }
 }

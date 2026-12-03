@@ -22,6 +22,7 @@ both_backends!(
     keepalives_hold_an_idle_connection_open,
     too_many_password_attempts_close,
     the_load_counts_the_sessions_on_the_channel,
+    an_account_and_password_like_a_keepalive_enter,
 );
 
 async fn the_handshake_opens_the_character_screen(repos: Repositories) {
@@ -208,4 +209,12 @@ async fn the_load_counts_the_sessions_on_the_channel(repos: Repositories) {
     // One session of four: 1 × 20 / 4.
     assert_eq!(granted.channels[0].load, 5);
     assert_eq!(granted.channels[1].load, 0);
+}
+
+async fn an_account_and_password_like_a_keepalive_enter(repos: Repositories) {
+    // The account and password lines are taken as they come, as in the reference server: `0` there is no keep-alive.
+    let server = server(repos).await;
+    server.account("0", "0").await;
+    let (_client, list) = server.enter("0", "0").await.unwrap();
+    assert!(list.is_empty());
 }

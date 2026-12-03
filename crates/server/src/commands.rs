@@ -216,8 +216,11 @@ pub async fn create_account(config: &Config, name: &str, role: Role) -> Result<(
         .read_line(&mut password)
         .map_err(|e| failed("reading the password")(&e))?;
     let password = password.trim_end_matches(['\r', '\n']);
-    if password.is_empty() {
-        return Err(Failed("the password is empty".into()));
+    if !lobby::rules::password_allowed(password) {
+        return Err(Failed(
+            "the password must be printable ASCII without spaces or `^` (the channel handshake carries it as one word)"
+                .into(),
+        ));
     }
     let credential = hasher()?
         .hash(&ClientPasswordDigest::from_password(password))

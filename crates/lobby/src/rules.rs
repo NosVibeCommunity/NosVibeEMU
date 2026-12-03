@@ -6,6 +6,16 @@ use ids::{Class, HairColor, HairStyle};
 use persistence::{CHARACTER_SLOTS, Character, CharacterName, Role};
 use std::time::Duration;
 
+/// Whether an account may have this password: one or more printable ASCII characters, without `^`.
+///
+/// The channel handshake carries the password in clear as the first word of a channel line, where spaces and `^`
+/// separate words (reference server: channel session, entry point); outside ASCII the client's codepage bytes and the
+/// digest of the UTF-8 text would differ. Source: `docs/spec/connection/sessions.md` §3.
+#[must_use]
+pub fn password_allowed(password: &str) -> bool {
+    !password.is_empty() && password.bytes().all(|b| b.is_ascii_graphic() && b != b'^')
+}
+
 /// Whether a launcher login (`NoS0577`) of client `version` may sign in when the server pins `pinned` (`None` accepts
 /// every client). The password login is not checked (`docs/spec/connection/login.md` §4).
 #[must_use]

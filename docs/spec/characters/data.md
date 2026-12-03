@@ -11,7 +11,7 @@ this design where the reference server's behaviour does not reach the wire; *gam
 | Field | Type | Rule | Source |
 |---|---|---|---|
 | `id` | `AccountId` (`bigint` identity, ≥ 1) | assigned by the database | ours |
-| `login` | `LoginName` | 1 to 32 printable ASCII characters (`!`..`~`), no spaces | ours (the login packet separates fields by spaces) |
+| `login` | `LoginName` | 1 to 32 printable ASCII characters (`!`..`~`), no spaces, no `^` | ours (the login packet separates fields by spaces; the channel handshake also by `^`, [sessions](../connection/sessions.md) §3) |
 | `credential` | `PasswordHash` | argon2id PHC string, see "Credential" | ours |
 | `role` | `Role` | player, moderator, trial game master, game master, administrator; ordered | ours, mapped from ref below |
 | `status` | `AccountStatus` | active, unconfirmed, closed | ref: account authority |
@@ -165,8 +165,8 @@ later (open question 1).
 4. **"UI blocked" option.** The reference server sets it on every new character and flips it from the option packet
    inverted; what it does in the client is unknown.
 5. **Login name rules.** The reference server compares login names exactly and does not limit them; ours limits them
-   to 32 printable ASCII characters and makes them unique without case. Does the launcher or registration allow other
-   characters?
+   to 32 printable ASCII characters without `^` (what the channel handshake can carry) and makes them unique without
+   case. Does the launcher or registration allow other characters?
 6. **Hair style and colour of an existing character** are stored as any code 0 to 255; which codes the game knows is
    for the appearance systems to settle.
 7. **Pipe login tokens** (`NoS0577`): settled in task 1.3. They are a table (`launcher_tokens`, migration 0003) holding

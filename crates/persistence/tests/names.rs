@@ -30,13 +30,15 @@ fn character_names_compare_without_ascii_case() {
 }
 
 #[test]
-fn login_names_are_printable_ascii_without_spaces() {
-    for name in ["a", "Admin", "user.name@example", "~!#", &"l".repeat(32)] {
+fn login_names_are_printable_ascii_without_spaces_or_carets() {
+    for name in ["a", "0", "Admin", "user.name@example", "~!#", &"l".repeat(32)] {
         assert!(LoginName::new(name).is_ok(), "{name:?}");
     }
     assert_eq!(LoginName::new(""), Err(LoginNameError::Empty));
     assert_eq!(LoginName::new(&"l".repeat(33)), Err(LoginNameError::TooLong));
-    for name in ["two words", "tab\t", "é", "\u{7f}"] {
+    // The channel handshake reads the account line's first word, and `^` separates words there like a space
+    // (sessions spec §3): such an account could sign in but never enter a channel.
+    for name in ["two words", "tab\t", "é", "\u{7f}", "a^b", "^"] {
         assert_eq!(LoginName::new(name), Err(LoginNameError::InvalidCharacter), "{name:?}");
     }
 }

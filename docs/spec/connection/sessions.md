@@ -38,13 +38,15 @@ and one per key; every transition runs under one lock, so two logins or two hand
 
 The client connects to the channel of its choice and sends three lines in one write, each starting with its packet
 number ([`protocol.md`](protocol.md) §3.3–3.4). The whole handshake must finish within **30 s** of the accept
-(`timeouts.handshake_seconds`); keep-alives in between are skipped.
+(`timeouts.handshake_seconds`). Keep-alives before the session line are skipped; the two lines after it are the account
+and password lines whatever they hold, so an account or password `0` is not taken for a keep-alive (reference server:
+channel session, which queues the two lines after the session line without looking at them).
 
 | # | Step | On failure | Source |
 |---|---|---|---|
 | 1 | Line 1: the session key is its first word up to a `\`; the decoder switches to the key | close | reference server: channel session |
 | 2 | A session waits in `Issued` with this key and has not expired; the codepage becomes its region's | close | reference server: entry point (session looked up, state server list, key equal) |
-| 3 | Line 2: its first word equals the session's login name exactly (the rest of the line is ignored) | close | reference server: entry point |
+| 3 | Line 2: its first word (up to a space or `^`) equals the session's login name exactly (the rest of the line is ignored) | close | reference server: entry point; channel session (replaces `^` by a space first) |
 | 4 | Line 3: its first word is the account's password; `thisisgfmode` is accepted instead only after a launcher login | close | reference server: entry point (password as SHA-512, or the launcher's placeholder at any time); ours: the placeholder only after `NoS0577`, else anyone holding a key would skip the password |
 | 4a | Checking a password counts as a login attempt of the address | close | ours (rate limit, §6) |
 | 5 | No maintenance, or the account is trial game master or above | close | reference server: entry point |
@@ -118,6 +120,12 @@ database pool (`RunningLobby::stop`, `server::commands::run`). Source: ours.
 At start the server applies the migrations not applied yet. Operator commands: `server account create <name>
 [--role player|moderator|trial-gm|gm|admin]` (password from standard input), `server token issue <name>` (prints a
 launcher code).
+
+What an account may be called and its password follow from the handshake, which carries both as the first word of a
+channel line (§3): a login name is 1 to 32 printable ASCII characters without spaces or `^` (`persistence::LoginName`,
+also a `CHECK` of `accounts.login`); a password is printable ASCII without spaces or `^`
+(`lobby::rules::password_allowed`; outside ASCII the client's codepage bytes and our digest of the UTF-8 text would
+differ). Ours: the reference server leaves account creation to its web front.
 
 ## 9. Live check
 

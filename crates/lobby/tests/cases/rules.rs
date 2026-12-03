@@ -4,7 +4,7 @@
 use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle};
 use lobby::rules::{
     MAX_LAUNCHER_CODE, appearance_allowed, cooldown_minutes, decode_launcher_code, forbidden_word,
-    martial_artist_allowed, name_length_allowed, new_name, slot_exists, version_accepted,
+    martial_artist_allowed, name_length_allowed, new_name, password_allowed, slot_exists, version_accepted,
 };
 use persistence::{Character, CharacterName, Role, StartingValues};
 use std::time::Duration;
@@ -125,4 +125,16 @@ fn a_martial_artist_needs_a_character_of_level_80_and_no_martial_artist() {
         character(Class::Swordsman, 99),
         character(Class::MartialArtist, 81)
     ]));
+}
+
+#[test]
+fn a_password_is_one_word_of_printable_ascii_without_carets() {
+    // The handshake sends the password in clear as the first word of a channel line, where `^` separates words like
+    // a space (sessions spec §3); outside ASCII the client's codepage bytes and our UTF-8 digest would differ.
+    for password in ["0", "secret", "p@ss!word~", &"x".repeat(64)] {
+        assert!(password_allowed(password), "{password:?}");
+    }
+    for password in ["", "two words", "a^b", "tab\t", "pässword", "\u{7f}"] {
+        assert!(!password_allowed(password), "{password:?}");
+    }
 }
