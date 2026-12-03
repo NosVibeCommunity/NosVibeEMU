@@ -119,8 +119,9 @@ exits anyway).
   entry overtaken by the stop, a poisoned shard (sessions end, exits complete, entries refused, the stop not late); and
   on the memory backend only, a last notice before a disconnect, wakes in inbox order, a full inbox.
 - `crates/server/tests/cases/live.rs` (live rung, [`sessions.md`](../connection/sessions.md) §9): the binary takes the
-  headless client onto a map (`at`, `c_map`), stops on SIGTERM after saving, and after a restart the character stands
-  where it stood. It needs a system that fills the `at` and `c_map` slots (task 2.6's `presence`).
+  headless client onto a map (`at`, `c_map`), stops on SIGTERM after saving (the database holds the place the client
+  was shown, under a save version above 0: with the same seed a restart alone would place a new character on the
+  same cell), and after a restart the character stands where it stood. It needs a system that fills the `at` and `c_map` slots (task 2.6's `presence`).
 
 ## 9. Open questions
 

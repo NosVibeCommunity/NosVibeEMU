@@ -190,8 +190,24 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
         client.close().await;
         at
     });
-    // A graceful stop (SIGTERM) saves the character before the database closes...
+    // A graceful stop (SIGTERM) saves the character before the database closes: the database holds the place the
+    // client was shown, under a save version (a restart alone would place a new character on the same cell again,
+    // with the same seed, saved or not)...
     stop(server, &log);
+    let stored = runtime.block_on(async {
+        let repos = scratch.database().repositories();
+        let login = persistence::LoginName::new("alice").unwrap();
+        let account = repos.accounts.find_by_login(&login).await.unwrap().unwrap();
+        repos
+            .characters
+            .character_in_slot(account.id, ids::CharacterSlot::new(0))
+            .await
+            .unwrap()
+            .unwrap()
+    });
+    assert!(stored.save_version > 0, "the world saved the character: {stored:?}");
+    let at = stored.stats.position;
+    assert_eq!((at.map, at.x, at.y), (first.map, first.x, first.y));
     // ...and after a restart it stands where it stood.
     let (server, log) = start(&config);
     runtime.block_on(async {
