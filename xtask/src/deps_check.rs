@@ -185,8 +185,8 @@ pub fn check_metadata(metadata: &Metadata) -> Vec<String> {
     errors
 }
 
-/// `server` has a normal, non-optional dependency on every system of the workspace: a system behind an optional
-/// dependency is missing from the default build.
+/// `server` has a normal, non-optional, unconditional dependency on every system of the workspace: a system behind an
+/// optional dependency or a `[target.'cfg(..)'.dependencies]` condition is missing from some builds.
 fn check_server_lists_every_system(metadata: &Metadata) -> Vec<String> {
     let Some(server) = metadata.packages.iter().find(|p| p.name == SERVER) else {
         return Vec::new(); // Only partial fixtures lack it; the real workspace always has it.
@@ -199,12 +199,12 @@ fn check_server_lists_every_system(metadata: &Metadata) -> Vec<String> {
             !server
                 .dependencies
                 .iter()
-                .any(|d| d.name == system.name && d.kind.is_none() && !d.optional)
+                .any(|d| d.name == system.name && d.kind.is_none() && !d.optional && d.target.is_none())
         })
         .map(|system| {
             format!(
-                "`{SERVER}` has no normal, non-optional dependency on `{}`: `{SERVER}` lists every system, or the \
-                 system is not in the server (docs/architecture/crate-graph.md)",
+                "`{SERVER}` has no normal, non-optional dependency on `{}` for every target: `{SERVER}` lists \
+                 every system, or the system is not in the server (docs/architecture/crate-graph.md)",
                 system.name
             )
         })
@@ -281,6 +281,18 @@ pub fn check_files(metadata: &Metadata) -> Vec<String> {
         Err(e) => return vec![format!("reading {}: {e}", root_manifest.display())],
     };
     let mut errors = check_workspace_lints(&workspace);
+    let root_clippy = metadata.workspace_root.join("clippy.toml");
+    match std::fs::read_to_string(&root_clippy) {
+        Ok(text) if text.contains("disallowed-methods") && text.contains("disallowed-types") => {}
+        Ok(_) => errors.push(
+            "the root clippy.toml lost its `disallowed-methods` or `disallowed-types`: it is the strict policy of the \
+             deterministic crates (docs/architecture/crate-graph.md, Lint policy)"
+                .to_owned(),
+        ),
+        Err(e) => errors.push(format!(
+            "the root clippy.toml is missing ({e}): it is the strict policy of the deterministic crates"
+        )),
+    }
     for package in &metadata.packages {
         let (name, key) = (&package.name, key(&package.name));
         let lints = match std::fs::read_to_string(&package.manifest_path) {
@@ -438,14 +450,28 @@ fn lint_table(manifest: &str, prefix: &str) -> ParsedLints {
             _ => {
                 if let Some(lint) = rest.strip_prefix('.') {
                     parsed.own = true;
-                    parsed
-                        .entries
-                        .insert(lint.to_owned(), value.trim_matches('"').to_owned());
+                    parsed.entries.insert(lint.to_owned(), lint_level(&value));
                 }
             }
         }
     }
     parsed
+}
+
+/// The level of a lint value with spaces removed: `"forbid"`, `'forbid'` and `{level="forbid",priority=0}` all give
+/// `forbid`; a non-zero priority is kept (`{level="warn",priority=1}` gives `warn (priority 1)`), so two tables that
+/// differ only in priority still differ.
+pub fn lint_level(value: &str) -> String {
+    let unquote = |v: &str| v.trim_matches(|c| c == '"' || c == '\'').to_owned();
+    let Some(table) = value.strip_prefix('{').and_then(|v| v.strip_suffix('}')) else {
+        return unquote(value);
+    };
+    let field = |name: &str| table.split(',').find_map(|e| e.strip_prefix(name)).map(unquote);
+    let level = field("level=").unwrap_or_default();
+    match field("priority=") {
+        Some(priority) if priority != "0" => format!("{level} (priority {priority})"),
+        _ => level,
+    }
 }
 
 /// The manifest without comments and with the body of every multiline string (`"""..."""` and `'''...'''`)

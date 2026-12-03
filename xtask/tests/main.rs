@@ -315,6 +315,15 @@ mod deps_check {
     }
 
     #[test]
+    fn server_depends_on_every_system_on_every_target() {
+        // `server -> system-canary` only under `cfg(windows)`: the Linux build has no canary.
+        assert_one(
+            &errors("deps/server-target-system.json"),
+            &["no normal, non-optional dependency on `system-canary` for every target"],
+        );
+    }
+
+    #[test]
     fn proto_and_xtask_stay_out_of_the_workspace_hack() {
         let errors = errors("deps/hack-excluded.json");
         assert_eq!(errors.len(), 2, "{errors:#?}");
@@ -335,6 +344,18 @@ mod deps_check {
         assert_one(
             &errors("deps/unknown-member.json"),
             &["`extra` has no policy", "crate-graph.md"],
+        );
+    }
+
+    #[test]
+    fn the_root_clippy_toml_must_exist() {
+        // The same workspace without its root clippy.toml: strict crates would run without any ban.
+        let mut meta = metadata("deps/files-ok.json", "deps/ws");
+        meta.workspace_root = super::fixture("deps/ws-no-root-clippy");
+        let errors = check_files(&meta);
+        assert!(
+            errors.iter().any(|e| e.contains("the root clippy.toml is missing")),
+            "{errors:#?}"
         );
     }
 
@@ -383,6 +404,22 @@ mod deps_check {
             1,
             "a missing level is an error"
         );
+    }
+
+    #[test]
+    fn every_spelling_of_a_lint_level_is_read() {
+        use xtask::deps_check::lint_level;
+        for value in [
+            "\"forbid\"",
+            "'forbid'",
+            "{level=\"forbid\",priority=0}",
+            "{priority=0,level='forbid'}",
+        ] {
+            assert_eq!(lint_level(value), "forbid", "{value}");
+        }
+        let workspace = workspace_lints("[workspace.lints.rust]\nunsafe_code = { level = 'forbid', priority = 0 }\n");
+        assert_eq!(check_workspace_lints(&workspace), Vec::<String>::new());
+        assert_eq!(lint_level("{level=\"warn\",priority=1}"), "warn (priority 1)");
     }
 
     #[test]
@@ -445,7 +482,7 @@ mod deps_check {
         );
         assert_eq!(
             manifest_lints("[lints]\nclippy.todo = { level = \"warn\", priority = 1 }\n"),
-            own(&[("clippy.todo", "{level=\"warn\",priority=1}")])
+            own(&[("clippy.todo", "warn (priority 1)")])
         );
         assert_eq!(manifest_lints("[lints.rust]\n"), own(&[]), "an empty own table");
         assert_eq!(
@@ -555,7 +592,19 @@ mod deps_check {
 
 mod council {
     use super::{read, set};
-    use xtask::council::{check_evidence, count_lines, generated_paths, is_excluded};
+    use xtask::council::{check_evidence, count_lines, generated_paths, is_excluded, numstat_path};
+
+    #[test]
+    fn a_moved_file_counts_only_its_changes() {
+        assert_eq!(numstat_path("xtask/src/{old.rs => new.rs}"), "xtask/src/new.rs");
+        assert_eq!(numstat_path("{a => b}/fixtures/x.json"), "b/fixtures/x.json");
+        assert_eq!(numstat_path("crates/{a => }/lib.rs"), "crates/lib.rs");
+        assert_eq!(numstat_path("old.rs => new.rs"), "new.rs");
+        assert_eq!(numstat_path("plain.rs"), "plain.rs");
+        // A pure move reports 0 0; a move into fixtures/ is excluded by its new path.
+        let numstat = "0\t0\tsrc/{a.rs => b.rs}\n5\t0\t{src => tests/fixtures}/c.json\n";
+        assert_eq!(count_lines(numstat, &Default::default()), 0);
+    }
 
     #[test]
     fn generated_files_are_set_or_true() {

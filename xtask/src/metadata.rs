@@ -30,6 +30,9 @@ pub struct Dependency {
     /// `optional = true`: only built when a feature enables it.
     #[serde(default)]
     pub optional: bool,
+    /// A `[target.'cfg(..)'.dependencies]` condition; `None` when the dependency applies on every platform.
+    #[serde(default)]
+    pub target: Option<String>,
 }
 
 impl Metadata {

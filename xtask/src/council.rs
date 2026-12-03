@@ -19,8 +19,14 @@ pub fn prepare(root: &Path, branch: Option<&str>) -> crate::Result<()> {
     let range = format!("{BASE}...{head}");
     let (base_sha, head_sha) = (git(&["rev-parse", BASE])?, git(&["rev-parse", &head])?);
     let merge_base = git(&["merge-base", BASE, &head])?;
-    let numstat = git(&["diff", "--numstat", "--no-renames", &range])?;
-    let paths: Vec<&str> = numstat.lines().filter_map(|l| l.splitn(3, '\t').nth(2)).collect();
+    // Rename detection: a moved file counts only its changed lines, not every line twice.
+    let numstat = git(&["diff", "--numstat", "--find-renames", &range])?;
+    let new_paths: Vec<String> = numstat
+        .lines()
+        .filter_map(|l| l.splitn(3, '\t').nth(2))
+        .map(numstat_path)
+        .collect();
+    let paths: Vec<&str> = new_paths.iter().map(String::as_str).collect();
     let mut attr_args = vec!["check-attr", "--source", &head_sha, "linguist-generated", "--"];
     attr_args.extend(&paths);
     let generated = if paths.is_empty() {
@@ -114,12 +120,25 @@ pub fn count_lines(numstat: &str, generated: &BTreeSet<String>) -> usize {
         .filter_map(|line| {
             let mut fields = line.splitn(3, '\t');
             let (added, deleted, path) = (fields.next()?, fields.next()?, fields.next()?);
-            if is_excluded(path, generated) {
+            if is_excluded(&numstat_path(path), generated) {
                 return None;
             }
             Some(added.parse::<usize>().unwrap_or(0) + deleted.parse::<usize>().unwrap_or(0))
         })
         .sum()
+}
+
+/// The path after a change in a `git diff --numstat` line: `a => b` and `dir/{a => b}/f` give the new path.
+pub fn numstat_path(field: &str) -> String {
+    if let (Some(open), Some(close)) = (field.find('{'), field.find('}'))
+        && let Some((_, new)) = field[open + 1..close].split_once(" => ")
+    {
+        return format!("{}{}{}", &field[..open], new, &field[close + 1..]).replace("//", "/");
+    }
+    match field.split_once(" => ") {
+        Some((_, new)) => new.to_owned(),
+        None => field.to_owned(),
+    }
 }
 
 /// Generated files, fixtures (a `fixtures/` path component) and lock files are not reviewed line by line.
