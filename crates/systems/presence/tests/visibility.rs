@@ -1,0 +1,166 @@
+//! Who sees whom (`docs/spec/world/visibility.md`): one, two and three clients, leaving, map changes, invisible game
+//! masters, maps idling out, and the same run twice.
+
+use crate::support::{game, headers, login, login_as, new_character, with_probe};
+use game_api::Role;
+use testkit::sim::{Simulator, run_twice};
+
+/// `Hero<n>`'s `in` as a client receives it, standing on `(x, y)`: `effect` is the entry effect field.
+fn hero_in(n: u64, x: u16, y: u16, effect: u8) -> String {
+    format!(
+        "in 1 Hero{n} - {n} {x} {y} 0 0 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 {effect} 0 0 0 \
+         -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0"
+    )
+}
+
+/// The lines after the map join's ten.
+fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<String> {
+    let lines = sim.received(session).unwrap();
+    assert_eq!(
+        headers(&lines)[..10],
+        [
+            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc"
+        ]
+    );
+    lines[10..].to_vec()
+}
+
+#[test]
+fn two_clients_see_each_other_arrive_and_leave() {
+    let mut sim = game(1);
+    let a = sim.enter(login(1)).unwrap();
+    assert!(after_join(&mut sim, a).is_empty(), "nobody to see on an empty map");
+
+    let b = sim.enter(login(2)).unwrap();
+    // The newcomer gets those present, with the entry effect; those present get the newcomer, without.
+    assert_eq!(after_join(&mut sim, b), [hero_in(1, 11, 6, 0)]);
+    assert_eq!(sim.received(a).unwrap(), [hero_in(2, 12, 6, 1)]);
+
+    sim.disconnect(b).unwrap();
+    assert_eq!(sim.received(a).unwrap(), ["out 1 2"]);
+}
+
+#[test]
+fn a_third_client_sees_the_others_in_the_order_they_came() {
+    let mut sim = game(1);
+    let a = sim.enter(login(1)).unwrap();
+    let b = sim.enter(login(2)).unwrap();
+    sim.received(a).unwrap();
+    sim.received(b).unwrap();
+
+    let c = sim.enter(login(3)).unwrap();
+    assert_eq!(after_join(&mut sim, c), [hero_in(1, 11, 6, 0), hero_in(2, 12, 6, 0)]);
+    assert_eq!(sim.received(a).unwrap(), [hero_in(3, 13, 6, 1)]);
+    assert_eq!(sim.received(b).unwrap(), [hero_in(3, 13, 6, 1)]);
+
+    sim.disconnect(a).unwrap();
+    assert_eq!(sim.received(b).unwrap(), ["out 1 1"]);
+    assert_eq!(sim.received(c).unwrap(), ["out 1 1"]);
+}
+
+#[test]
+fn a_map_change_is_an_out_on_the_old_map_and_an_in_on_the_new() {
+    let mut sim = with_probe();
+    let a = sim.enter(login(1)).unwrap();
+    let b = sim.enter(login(2)).unwrap();
+    let c = sim.enter(login(3)).unwrap();
+    for session in [a, b, c] {
+        sim.received(session).unwrap();
+    }
+
+    sim.send(b, &["go 2 5 5"]).unwrap();
+    assert_eq!(sim.received(a).unwrap(), ["out 1 2"]);
+    assert_eq!(sim.received(c).unwrap(), ["out 1 2"]);
+    let lines = sim.received(b).unwrap();
+    assert_eq!(
+        lines.len(),
+        12,
+        "the leave pair and the join of the empty field: {lines:?}"
+    );
+
+    sim.send(c, &["go 2 6 5"]).unwrap();
+    assert_eq!(sim.received(a).unwrap(), ["out 1 3"]);
+    assert_eq!(sim.received(b).unwrap(), [hero_in(3, 6, 5, 1)]);
+    assert_eq!(sim.received(c).unwrap()[12..], [hero_in(2, 5, 5, 0)]);
+}
+
+#[test]
+fn an_invisible_game_master_is_in_no_ones_view_but_sees_everyone() {
+    let mut sim = with_probe();
+    let a = sim.enter(login(1)).unwrap();
+    let g = sim.enter(login_as(2, Role::GameMaster)).unwrap();
+    sim.received(a).unwrap();
+    sim.received(g).unwrap();
+
+    // Hiding is a command's business (`out` then); here it hides and leaves for the field: no `out`.
+    sim.send(g, &["hide", "go 2 5 5"]).unwrap();
+    assert!(sim.received(a).unwrap().is_empty());
+    sim.received(g).unwrap();
+
+    // A player arriving does not see it; it sees the player.
+    sim.send(a, &["go 2 6 5"]).unwrap();
+    assert_eq!(
+        sim.received(a).unwrap().len(),
+        12,
+        "the leave pair and the join, no `in`"
+    );
+    assert_eq!(sim.received(g).unwrap(), [hero_in(1, 6, 5, 1)]);
+
+    // Leaving the world, it is not seen to go.
+    sim.disconnect(g).unwrap();
+    assert!(sim.received(a).unwrap().is_empty());
+
+    // A game master who is not hidden is seen like anyone, with its flag.
+    let v = sim.enter(login_as(3, Role::GameMaster)).unwrap();
+    sim.send(v, &["go 2 3 3"]).unwrap();
+    let lines = sim.received(a).unwrap();
+    assert_eq!(lines.len(), 1);
+    assert!(lines[0].starts_with("in 1 Hero3 - 3 3 3 0 2 "), "{}", lines[0]);
+}
+
+#[test]
+fn a_map_nobody_stands_on_idles_out_after_the_configured_time() {
+    let mut sim = game(1);
+    let a = sim.enter(login(1)).unwrap();
+    sim.disconnect(a).unwrap();
+    let instances = |sim: &Simulator| sim.shard(0).unwrap().world().instance_count();
+    assert_eq!(instances(&sim), 1, "warm");
+
+    // Someone comes and goes in between: the map stays for the idle time after the last one left.
+    sim.advance(100_000).unwrap();
+    let b = sim.enter(login(2)).unwrap();
+    sim.advance(50_000).unwrap();
+    sim.disconnect(b).unwrap();
+    sim.advance(299_999).unwrap();
+    assert_eq!(instances(&sim), 1);
+    sim.advance(1).unwrap();
+    assert_eq!(instances(&sim), 0);
+}
+
+#[test]
+fn the_same_visits_twice_give_the_same_transcript() {
+    let make = || {
+        let mut sim = with_probe();
+        for n in 5..=6 {
+            sim.store_mut().insert(new_character(n));
+        }
+        sim
+    };
+    let visits = |sim: &mut Simulator| {
+        let a = sim.enter(login(1))?;
+        let fresh = sim.enter(login(5))?;
+        let g = sim.enter(login_as(2, Role::GameMaster))?;
+        sim.send(a, &["go 4"])?;
+        sim.send(g, &["hide", "go 4"])?;
+        let other = sim.enter(login(6))?;
+        sim.send(other, &["go 4"])?;
+        sim.advance(400_000)?;
+        sim.disconnect(fresh)?;
+        sim.send(a, &["go 1"])?;
+        sim.shutdown()
+    };
+    let transcript = run_twice(make, visits).unwrap();
+    let text = transcript.render();
+    assert!(text.contains("< mapout"), "{text}");
+    assert!(text.contains("< in 1 Hero6"), "{text}");
+}

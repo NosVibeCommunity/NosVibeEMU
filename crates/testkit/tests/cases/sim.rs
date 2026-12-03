@@ -334,8 +334,12 @@ fn the_simulator_runs_the_games_registry() {
     let mut sim = Simulator::with_game(content(), SimConfig::default()).unwrap();
     sim.store_mut().insert(character(1, TOWN, CellPos::new(12, 6)));
     let a = sim.enter(login(1, CH1, Region::English)).unwrap();
-    // No system fills a slot yet: entering sends nothing, and the player stands on its cell.
-    assert!(sim.received(a).unwrap().is_empty());
+    // The game's systems send the map join (presence: `docs/spec/world/entry.md`), and the player stands on its cell.
+    let received = sim.received(a).unwrap();
+    assert!(
+        received.iter().any(|line| line == "at 1 1 12 6 2 0 1 -1"),
+        "{received:?}"
+    );
     let world = sim.shard(0).unwrap().world();
     let player = world.player_by_session(SessionId::new(1)).unwrap();
     assert_eq!(
