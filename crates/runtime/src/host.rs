@@ -15,7 +15,7 @@ use crate::hub::{Hub, ShardState};
 use crate::saves::{SaveAnswer, SaveJob, SaveOutcome};
 use content::CellPos;
 use game_api::CommandError;
-use ids::{AccountId, ChannelId, CharacterId, MapId};
+use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
 use lobby::{ExitCompletion, InboundBatch, InboundReceiver};
 use net::Outbox;
 use persistence::CharacterStats;
@@ -72,6 +72,7 @@ pub(crate) struct Entering {
     /// The highest version the save worker took for the character: the shard numbers its saves above it.
     pub(crate) save_floor: u64,
     pub(crate) channel: ChannelId,
+    pub(crate) slot: CharacterSlot,
     pub(crate) region: Region,
     /// The character's stored progress: what a save writes besides what the world changed.
     pub(crate) entered: CharacterStats,
@@ -128,6 +129,9 @@ enum Phase {
 #[derive(Debug)]
 struct Held {
     character: CharacterId,
+    /// The character's account and slot (where the save worker reads it again).
+    account: AccountId,
+    slot: CharacterSlot,
     entered: CharacterStats,
     outbox: Outbox,
     phase: Phase,
@@ -324,6 +328,7 @@ impl ShardHost {
             record,
             save_floor,
             channel,
+            slot,
             region,
             entered,
             outbox,
@@ -336,6 +341,8 @@ impl ShardHost {
             session,
             Held {
                 character,
+                account,
+                slot,
                 entered,
                 outbox,
                 phase: Phase::InWorld,
@@ -386,7 +393,7 @@ impl ShardHost {
     fn saved(&mut self, answer: SaveAnswer, now: GameTime) {
         if self.in_world.get(&answer.character) == Some(&answer.session) {
             let result = match answer.outcome {
-                SaveOutcome::Durable | SaveOutcome::Superseded => Ok(answer.version),
+                SaveOutcome::Durable | SaveOutcome::Superseded => Ok(answer.stored),
                 SaveOutcome::Failed => Err(shard::SaveFailed),
             };
             self.handle(
@@ -456,6 +463,8 @@ impl ShardHost {
                 self.hub.saves.submit(SaveJob {
                     shard: self.index,
                     session,
+                    account: held.account,
+                    slot: held.slot,
                     version,
                     snapshot: convert::snapshot(character, &held.entered, snapshot),
                 });

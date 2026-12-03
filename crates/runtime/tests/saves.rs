@@ -38,6 +38,8 @@ struct Stored {
     script: VecDeque<Fail>,
     /// Writes started, held or not.
     started: usize,
+    /// Reads of the character's row.
+    reads: usize,
 }
 
 /// A character store whose writes can be held (a write waits for a permit of `gate`) and made to fail.
@@ -74,8 +76,28 @@ impl CharacterRepository for FakeStore {
         Box::pin(async { Ok(Vec::new()) })
     }
 
-    fn character_in_slot(&self, _: AccountId, _: CharacterSlot) -> RepoFuture<'_, Option<Character>> {
-        Box::pin(async { Ok(None) })
+    fn character_in_slot(&self, account: AccountId, slot: CharacterSlot) -> RepoFuture<'_, Option<Character>> {
+        let row = self.stored.lock().unwrap().rows.get(&HERO).copied();
+        Box::pin(async move {
+            self.stored.lock().unwrap().reads += 1;
+            Ok(row.map(|(version, x)| {
+                let starting = StartingValues::adventurer();
+                let mut stats = starting.stats;
+                stats.position.x = x;
+                Character {
+                    id: HERO,
+                    account,
+                    slot,
+                    name: persistence::CharacterName::new("Hero").unwrap(),
+                    class: ids::Class::Adventurer,
+                    gender: ids::Gender::Male,
+                    hair_style: ids::HairStyle::new(0),
+                    hair_color: ids::HairColor::new(0),
+                    stats,
+                    save_version: version,
+                }
+            }))
+        })
     }
 
     fn create_character(&self, _: NewCharacter) -> RepoFuture<'_, Character, CreateCharacterError> {
@@ -166,6 +188,8 @@ fn job(session: SessionId, version: u64, x: u16) -> SaveJob {
     SaveJob {
         shard: 0,
         session,
+        account: AccountId::new(1),
+        slot: CharacterSlot::new(0),
         version,
         snapshot: CharacterSnapshot { id: HERO, stats },
     }
@@ -312,16 +336,78 @@ fn a_newer_snapshot_replaces_one_being_retried() {
     assert_eq!(b.answers(), [(1, SaveOutcome::Superseded), (2, SaveOutcome::Durable)]);
 }
 
+/// The lobby read the row at version 1 while an older session's save was still being written; that save landed
+/// (version 5) and the worker forgot the older session before this one claimed the character, so this session numbers
+/// from 1. Its save is refused as stale, yet it is the newest state there is: the worker reads the stored version
+/// again under the claim and writes the snapshot above it, and says so.
 #[test]
-fn a_newer_stored_version_supersedes_the_save() {
+fn an_owners_save_refused_as_stale_is_written_over_the_older_sessions_save() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    assert_eq!(b.worker.claim(HERO, NEW), 0, "the older session is forgotten");
+    b.worker.submit(job(NEW, 2, 10));
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(2, 10), (6, 10)]);
+    assert_eq!(b.store.row(), (6, 10));
+    let answers = b.answers.lock().unwrap().clone();
+    assert_eq!(
+        answers
+            .iter()
+            .map(|a| (a.version, a.stored, a.outcome))
+            .collect::<Vec<_>>(),
+        [(2, 6, SaveOutcome::Durable)],
+        "durable, stored under 6: the session numbers above it"
+    );
+}
+
+#[test]
+fn a_stale_save_of_a_session_that_let_go_is_superseded_without_a_read() {
     let rt = runtime();
     let b = bench(&rt, true, FAST);
     b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
     b.worker.claim(HERO, OLD);
     b.worker.submit(job(OLD, 5, 10));
+    b.worker.release(HERO, OLD);
     b.drain(&rt);
     assert_eq!(b.store.row(), (5, 50));
     assert_eq!(b.answers(), [(5, SaveOutcome::Superseded)]);
+    assert_eq!(b.store.stored.lock().unwrap().reads, 0);
+}
+
+/// A takeover while the old session's save waits out a retry: the old save is dropped, not written over the new
+/// session's state.
+#[test]
+fn a_takeover_during_a_retry_wait_drops_the_old_sessions_save() {
+    let rt = runtime();
+    let policy = SavePolicy {
+        attempts: 4,
+        first_backoff: Duration::from_millis(200),
+        max_backoff: Duration::from_millis(200),
+    };
+    let b = bench(&rt, true, policy);
+    b.store.fail_next(&[Fail::Passing]);
+    b.worker.claim(HERO, OLD);
+    b.worker.submit(job(OLD, 1, 10));
+    b.attempted(1);
+    b.worker.claim(HERO, NEW);
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(1, 10)], "no retry for a session taken over");
+    assert_eq!(b.answers(), [(1, SaveOutcome::Superseded)]);
+}
+
+/// An ordinary leave is not a takeover: the final save goes on being retried.
+#[test]
+fn retries_go_on_after_an_ordinary_leave() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.fail_next(&[Fail::Passing]);
+    b.worker.claim(HERO, OLD);
+    b.worker.submit(job(OLD, 1, 10));
+    b.worker.release(HERO, OLD);
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(1, 10), (1, 10)]);
+    assert_eq!(b.answers(), [(1, SaveOutcome::Durable)]);
 }
 
 /// Sessions open question 7: the lobby's wait for a leaving session lapsed while its final save still waits behind a

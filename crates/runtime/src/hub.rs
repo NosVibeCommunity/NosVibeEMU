@@ -186,6 +186,7 @@ impl WorldGate for Gate {
             record: convert::record(&entry.character),
             save_floor,
             channel: entry.channel,
+            slot: entry.character.slot,
             region: entry.region,
             entered: entry.character.stats.clone(),
             outbox: entry.outbox.clone(),

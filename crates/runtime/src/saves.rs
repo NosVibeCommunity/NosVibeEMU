@@ -18,7 +18,7 @@
 //!   (plan §9) a stale snapshot can then never overwrite a newer one, whatever order the writes land in.
 
 use crate::config::SavePolicy;
-use ids::CharacterId;
+use ids::{AccountId, CharacterId, CharacterSlot};
 use persistence::{CharacterRepository, CharacterSnapshot, RepoError, SaveCharacterError};
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
@@ -34,6 +34,11 @@ pub struct SaveJob {
     pub shard: usize,
     /// The session holding the character when it was taken.
     pub session: SessionId,
+    /// The character's account and slot: where the worker reads the stored version again when the store refuses the
+    /// owner's snapshot as stale.
+    pub account: AccountId,
+    /// See `account`.
+    pub slot: CharacterSlot,
     /// The version: above every earlier one of the same session.
     pub version: u64,
     /// What to write (its ID is the character's).
@@ -71,6 +76,9 @@ pub struct SaveAnswer {
     pub character: CharacterId,
     /// The version of the job.
     pub version: u64,
+    /// The version the state is stored under: `version`, or above it when the worker found an older session's later
+    /// save stored and wrote this one over it (a refresh under the claim). The session's next versions must be above.
+    pub stored: u64,
     /// What became of it.
     pub outcome: SaveOutcome,
 }
@@ -129,13 +137,43 @@ impl Shared {
     }
 
     fn answer(&self, job: &SaveJob, outcome: SaveOutcome) {
+        self.answer_stored(job, outcome, job.version);
+    }
+
+    fn answer_stored(&self, job: &SaveJob, outcome: SaveOutcome, stored: u64) {
         (self.answer)(SaveAnswer {
             shard: job.shard,
             session: job.session,
             character: job.character(),
             version: job.version,
+            stored,
             outcome,
         });
+    }
+
+    /// Whether `job`'s session still holds the character and nothing newer of it waits: its snapshot is the newest
+    /// state there is.
+    fn is_newest(&self, job: &SaveJob) -> bool {
+        self.state()
+            .slots
+            .get(&job.character())
+            .is_some_and(|slot| slot.owner == Some(job.session) && slot.waiting.is_none())
+    }
+
+    /// Whether another session took the character since `job` was taken (a takeover). A session that only let go
+    /// (an ordinary leave) still has its saves written.
+    fn is_taken_over(&self, job: &SaveJob) -> bool {
+        self.state()
+            .slots
+            .get(&job.character())
+            .is_some_and(|slot| slot.owner.is_some_and(|owner| owner != job.session))
+    }
+
+    /// Raises the highest version taken for a character (a renumbered write).
+    fn took(&self, character: CharacterId, version: u64) {
+        if let Some(slot) = self.state().slots.get_mut(&character) {
+            slot.highest = slot.highest.max(version);
+        }
     }
 }
 
@@ -278,54 +316,82 @@ async fn write(shared: Arc<Shared>, character: CharacterId) {
             job
         };
         let Some(job) = job else { return };
-        let outcome = write_one(&shared, &job).await;
-        shared.answer(&job, outcome);
+        let (outcome, stored) = write_one(&shared, &job).await;
+        shared.answer_stored(&job, outcome, stored);
     }
 }
 
-/// Writes one snapshot, with retries.
-async fn write_one(shared: &Shared, job: &SaveJob) -> SaveOutcome {
+/// Writes one snapshot, with retries; what became of it and the version it is stored under.
+///
+/// When the store refuses the snapshot as stale while its session holds the character and nothing newer waits, the
+/// stored version was written by an older session after this session's row was read (the worker had already
+/// forgotten that session's saves when this one claimed the character). The snapshot is the newest state there is,
+/// so the worker reads the stored version again under the claim and writes the snapshot above it: a refused save is
+/// never taken as stored.
+async fn write_one(shared: &Shared, job: &SaveJob) -> (SaveOutcome, u64) {
     let character = job.character();
+    let mut version = job.version;
     let mut failed = 0;
     loop {
-        match shared
-            .repository
-            .save_character(job.snapshot.clone(), job.version)
-            .await
-        {
-            Ok(()) => return SaveOutcome::Durable,
-            Err(SaveCharacterError::Stale) => {
-                tracing::debug!(%character, version = job.version, "a newer save is stored; this one is dropped");
-                return SaveOutcome::Superseded;
+        let error = match shared.repository.save_character(job.snapshot.clone(), version).await {
+            Ok(()) => return (SaveOutcome::Durable, version),
+            Err(SaveCharacterError::Stale) if !shared.is_newest(job) => {
+                tracing::debug!(%character, version, "a newer save is stored or waits; this one is dropped");
+                return (SaveOutcome::Superseded, version);
             }
+            Err(SaveCharacterError::Stale) => match refresh(shared, job).await {
+                Ok(Some(stored)) => {
+                    let above = stored.max(version) + 1;
+                    tracing::warn!(%character, session = %job.session, version, stored, above,
+                        "an older session's save is stored above this session's: written over it");
+                    shared.took(character, above);
+                    version = above;
+                    continue;
+                }
+                Ok(None) => {
+                    tracing::error!(%character, version, "save of a character that is no longer stored");
+                    return (SaveOutcome::Failed, version);
+                }
+                Err(error) => SaveCharacterError::Repo(error),
+            },
             Err(SaveCharacterError::UnknownCharacter) => {
-                tracing::error!(%character, version = job.version, "save of a character that is not stored");
-                return SaveOutcome::Failed;
+                tracing::error!(%character, version, "save of a character that is not stored");
+                return (SaveOutcome::Failed, version);
             }
-            Err(SaveCharacterError::Repo(error @ (RepoError::Unstorable { .. } | RepoError::Corrupt { .. }))) => {
-                // The same snapshot would be refused again: a bug, not a passing failure.
-                tracing::error!(%character, version = job.version, %error, "save refused");
-                return SaveOutcome::Failed;
-            }
-            Err(SaveCharacterError::Repo(error)) => {
-                failed += 1;
-                if failed >= shared.policy.attempts.max(1) {
-                    tracing::error!(%character, version = job.version, attempts = failed, %error, "save failed");
-                    return SaveOutcome::Failed;
-                }
-                let wait = shared.policy.backoff(failed);
-                tracing::warn!(%character, version = job.version, attempt = failed, %error, ?wait, "save failed; retrying");
-                tokio::time::sleep(wait).await;
-                let newer = shared
-                    .state()
-                    .slots
-                    .get(&character)
-                    .is_some_and(|slot| slot.waiting.is_some());
-                if newer {
-                    // A newer snapshot of the session waits: write that one instead.
-                    return SaveOutcome::Superseded;
-                }
-            }
+            Err(error) => error,
+        };
+        if let SaveCharacterError::Repo(error @ (RepoError::Unstorable { .. } | RepoError::Corrupt { .. })) = error {
+            // The same snapshot would be refused again: a bug, not a passing failure.
+            tracing::error!(%character, version, %error, "save refused");
+            return (SaveOutcome::Failed, version);
+        }
+        failed += 1;
+        if failed >= shared.policy.attempts.max(1) {
+            tracing::error!(%character, version, attempts = failed, %error, "save failed");
+            return (SaveOutcome::Failed, version);
+        }
+        let wait = shared.policy.backoff(failed);
+        tracing::warn!(%character, version, attempt = failed, %error, ?wait, "save failed; retrying");
+        tokio::time::sleep(wait).await;
+        if shared.is_taken_over(job) {
+            tracing::warn!(%character, session = %job.session, version,
+                "a newer session took the character during the wait: this save is dropped");
+            return (SaveOutcome::Superseded, version);
+        }
+        if shared
+            .state()
+            .slots
+            .get(&character)
+            .is_some_and(|slot| slot.waiting.is_some())
+        {
+            // A newer snapshot of the session waits: write that one instead.
+            return (SaveOutcome::Superseded, version);
         }
     }
+}
+
+/// The stored version of `job`'s character, read again; `None` when the character is no longer in its slot.
+async fn refresh(shared: &Shared, job: &SaveJob) -> Result<Option<u64>, RepoError> {
+    let row = shared.repository.character_in_slot(job.account, job.slot).await?;
+    Ok(row.filter(|row| row.id == job.character()).map(|row| row.save_version))
 }
