@@ -90,7 +90,9 @@ implemented ([`packets.md`](packets.md) §5).
 The output queue (`net::Outbox`) is shared with the world after `game_start`: the world pushes packets, the
 connection's writer task writes them. The exact bound: the bytes queued plus the bytes of the batch the writer is
 writing never exceed `output_limit`; every push states the most bytes it writes and is refused before anything is
-written (or allocated) when they would not fit. The queue has two buffers (the one filled, the one being written), each
+written (or allocated) when they would not fit. Only encoders whose output is bounded write into the queue's buffer:
+the public pushes take encoded bytes (`Outbox::push`) or one channel packet's text (`Outbox::push_channel_packet`), never
+a callback with the raw buffer. The queue has two buffers (the one filled, the one being written), each
 with a capacity of at most `output_limit`, so a connection holds at most twice `output_limit` of buffers during a
 burst; once idle, each shrinks back to 4 KiB (`net::OUTPUT_KEEP`).
 

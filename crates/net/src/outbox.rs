@@ -114,11 +114,15 @@ impl Outbox {
     /// Appends the bytes `write` produces (one or more encoded packets), at most `max_len` of them, to the queue.
     /// `write` runs only when `max_len` more bytes fit: the queue never allocates past its limit.
     ///
+    /// Private to the crate: `write` gets the raw buffer, so only the encoders whose output length is bounded by
+    /// `max_len` call it ([`Outbox::push`], [`Outbox::push_channel_packet`], the login cipher). A buffer grown past
+    /// the limit anyway is dropped and the queue overflows, so the bound holds even then.
+    ///
     /// # Errors
     /// [`Closed`] when the queue is closed, or when `max_len` more bytes would take the queue and the batch being
-    /// written past the limit (or `write` wrote more than it said and did): that closes the queue, the writer ends at
-    /// once and the connection is dropped.
-    pub fn push_with(&self, max_len: usize, write: impl FnOnce(&mut Vec<u8>)) -> Result<(), Closed> {
+    /// written past the limit (or `write` wrote or reserved more than it said and did): that closes the queue, the
+    /// writer ends at once and the connection is dropped.
+    pub(crate) fn push_with(&self, max_len: usize, write: impl FnOnce(&mut Vec<u8>)) -> Result<(), Closed> {
         let mut state = self.state();
         if state.status != Status::Open {
             return Err(Closed);
@@ -132,7 +136,8 @@ impl Outbox {
         }
         reserve(&mut state.pending, max_len, limit);
         write(&mut state.pending);
-        if state.pending.len() + state.in_flight > limit {
+        if state.pending.len() + state.in_flight > limit || state.pending.capacity() > limit {
+            state.pending = Vec::new();
             drop(state);
             self.abort_with(OutputEnd::Overflow);
             return Err(Closed);
@@ -145,7 +150,8 @@ impl Outbox {
     /// Appends already encoded bytes (a packet encoded once for many clients, for example).
     ///
     /// # Errors
-    /// As [`Outbox::push_with`].
+    /// [`Closed`] when the queue is closed, or when the bytes would take the queue and the batch being written past
+    /// the limit: that closes the queue, the writer ends at once and the connection is dropped.
     pub fn push(&self, bytes: &[u8]) -> Result<(), Closed> {
         self.push_with(bytes.len(), |pending| pending.extend_from_slice(bytes))
     }
@@ -154,7 +160,7 @@ impl Outbox {
     /// ([`proto::channel::encode_server_packet`]).
     ///
     /// # Errors
-    /// As [`Outbox::push_with`].
+    /// As [`Outbox::push`].
     pub fn push_channel_packet(&self, text: &[u8]) -> Result<(), Closed> {
         self.push_with(channel_packet_len(text.len()), |pending| {
             proto::channel::encode_server_packet(text, pending);

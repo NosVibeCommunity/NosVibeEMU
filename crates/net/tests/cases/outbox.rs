@@ -71,21 +71,14 @@ fn a_push_beyond_the_limit_is_refused_before_it_is_written() {
             let seen = seen.clone();
             async move {
                 let outbox = connection.outbox();
-                let mut wrote = false;
-                let pushed = outbox.push_with(2048, |queue| {
-                    wrote = true;
-                    queue.resize(2048, 0);
-                });
-                seen.send(format!("{pushed:?} {wrote} {}", outbox.held())).unwrap();
+                let pushed = outbox.push(&[0; 2048]);
+                seen.send(format!("{pushed:?} {}", outbox.held())).unwrap();
                 seen.send(format!("{:?}", outbox.ended().await)).unwrap();
             }
         })
         .await;
         let _client = TcpStream::connect(served.addr).await.unwrap();
-        assert_eq!(
-            seen_rx.recv().await.unwrap(),
-            format!("{:?} false 0", Err::<(), _>(Closed))
-        );
+        assert_eq!(seen_rx.recv().await.unwrap(), format!("{:?} 0", Err::<(), _>(Closed)));
         assert_eq!(seen_rx.recv().await.unwrap(), format!("{:?}", OutputEnd::Overflow));
     });
 }
@@ -126,5 +119,41 @@ fn an_idle_queue_gives_back_the_memory_of_a_burst() {
         assert_eq!(queued, 0);
         assert!(held <= net::OUTPUT_KEEP * 2, "{held}");
         assert_eq!(reader.await.unwrap(), 512 * 1024);
+    });
+}
+
+/// Only the bounded encoders write into the queue's buffer (council round 3: a public callback given the raw buffer
+/// could reserve past the limit and still pass the length check), so a queue filled to its limit by every public push
+/// holds no more than the limit.
+#[test]
+fn the_public_pushes_never_grow_the_buffer_past_the_limit() {
+    runtime().block_on(async {
+        let (seen, mut seen_rx) = mpsc::unbounded_channel();
+        let settings = ConnectionSettings {
+            output_limit: 1024,
+            ..ConnectionSettings::default()
+        };
+        let served = serve_channel(settings, move |connection| {
+            let seen = seen.clone();
+            async move {
+                let outbox = connection.outbox();
+                let mut held = Vec::new();
+                // 300 text bytes pack into at most 300 + 3 + 1 bytes; three of them and the rest of the limit fit.
+                for _ in 0..3 {
+                    outbox.push_channel_packet(&[b'a'; 300]).unwrap();
+                    held.push(outbox.held());
+                }
+                let rest = 1024 - outbox.queued();
+                outbox.push(&vec![0; rest]).unwrap();
+                held.push(outbox.held());
+                seen.send(held).unwrap();
+                drop(connection);
+            }
+        })
+        .await;
+        let _client = non_reader(served.addr).await;
+        let held = seen_rx.recv().await.unwrap();
+        assert!(held.iter().all(|&h| h <= 2 * 1024), "{held:?}");
+        assert!(held.iter().all(|&h| h > 0), "{held:?}");
     });
 }
