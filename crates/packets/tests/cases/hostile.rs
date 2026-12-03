@@ -1,8 +1,15 @@
 //! Whatever a client sends, decoding returns an error or a packet: it never panics.
 
+use packets::channel::{ChannelMove, ChannelTravel};
 use packets::character_screen::{CreateCharacter, CreateMartialArtist, DeleteCharacter, GameStart, SelectCharacter};
-use packets::handshake::{AccountLine, PasswordLine, SessionLine};
+use packets::chat::{CommandLine, Say, ScreenMessage, Speech};
+use packets::handshake::{AccountLine, CrossChannelLogin, PasswordLine, SessionLine};
 use packets::login::{LauncherLogin, PasswordLogin, ServerList};
+use packets::movement::{Condition, Moved, Rest, RestState, TakePortal, Teleported, Turn, Turned, Walk};
+use packets::world::{
+    Appearance, CharacterInfo, CharacterMode, ClientMap, EntityOut, EquippedItems, Levels, MapArrival, PlayerIn,
+    PortalOnMap, Statistics, Vitals,
+};
 use proto::{Fields, Packet, Reader};
 
 use crate::support::Rng;
@@ -29,6 +36,13 @@ const PIECES: &[&str] = &[
     "-1:-1:-1:10000.10000.1",
     "1.2.x",
     "127.0.0.1:1:2:3.4.n",
+    "$",
+    "$x",
+    "5-2",
+    "0|0|0",
+    "-1.-1.-1",
+    "12.-1",
+    "0.11.7.5.0.0",
 ];
 
 fn hostile_line(rng: &mut Rng, header: &str) -> String {
@@ -64,6 +78,37 @@ fn random_lines_never_panic_a_decoder() {
         if let Ok(login) = proto::decode_line::<LauncherLogin<'_>>(&line) {
             let _ = login.region_and_version();
         }
+        // What a client sends in the world.
+        decode::<Walk>(&line);
+        decode::<Rest>(&line);
+        decode::<Turn>(&line);
+        decode::<TakePortal>(&line);
+        decode::<Say<'_>>(&line);
+        decode::<CrossChannelLogin<'_>>(&line);
+        let _ = CommandLine::decode_fields(&mut Reader::channel_line(&line));
+        let _ = CommandLine::decode_fields(&mut Reader::channel_line(&line[2..]));
+        // What the headless client reads.
+        decode::<CharacterInfo<'_>>(&line);
+        decode::<CharacterMode>(&line);
+        decode::<Appearance>(&line);
+        decode::<EquippedItems<'_>>(&line);
+        decode::<Levels>(&line);
+        decode::<Vitals>(&line);
+        decode::<Statistics>(&line);
+        decode::<MapArrival>(&line);
+        decode::<ClientMap>(&line);
+        decode::<PortalOnMap>(&line);
+        decode::<PlayerIn<'_>>(&line);
+        decode::<EntityOut>(&line);
+        decode::<Moved>(&line);
+        decode::<Condition>(&line);
+        decode::<Teleported>(&line);
+        decode::<RestState>(&line);
+        decode::<Turned>(&line);
+        decode::<Speech<'_>>(&line);
+        decode::<ScreenMessage<'_>>(&line);
+        decode::<ChannelMove<'_>>(&line);
+        decode::<ChannelTravel>(&line);
     }
 }
 

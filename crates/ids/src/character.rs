@@ -23,6 +23,18 @@ impl CharacterId {
     }
 }
 
+impl From<u64> for CharacterId {
+    fn from(raw: u64) -> Self {
+        Self(raw)
+    }
+}
+
+impl From<CharacterId> for u64 {
+    fn from(id: CharacterId) -> Self {
+        id.0
+    }
+}
+
 impl fmt::Display for CharacterId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Display::fmt(&self.0, f)

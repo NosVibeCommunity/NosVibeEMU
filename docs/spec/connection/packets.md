@@ -109,6 +109,12 @@ reads first (protocol §3.3). The types are what follows it.
 | 2 | `AccountLine` | `account: &str`, `extra: Option<Rest>` | the account name; the rest is ignored |
 | 3 | `PasswordLine` | `password: &str`, `extra: Option<Rest>` | the password in plain text, or `thisisgfmode` (`LAUNCHER_PASSWORD`) from a client the launcher started; the rest is ignored |
 
+### `DAC`: enter after a channel move, C→S (`CrossChannelLogin`)
+
+Added in Phase 2. Sent after the session key line in place of the account and password lines:
+`DAC <account> <slot> <region>`. Fields, sources and the client's own sender:
+[`../world/packets.md`](../world/packets.md) §5; the flow and its refusals: [`sessions.md`](sessions.md) §3.1.
+
 ## 3. Character screen (`packets::character_screen`)
 
 Source: reference server, character screen packets and handlers (entry point, create, create martial artist, delete,
@@ -224,7 +230,6 @@ Source: reference server, info packet.
 
 Packets of these flows that the reference server handles but Phase 1 does not need; each is a later decision:
 
-- `DAC`: cross-server authentication in place of the account and password lines (reference server, channel session).
 - `Char_REN`: rename a character (the `can_rename` flag of `clist` offers it).
 - `c_close` and the other packets the client sends on the character screen besides the ones above.
 

@@ -23,6 +23,18 @@ impl MapId {
     }
 }
 
+impl From<u16> for MapId {
+    fn from(raw: u16) -> Self {
+        Self(raw)
+    }
+}
+
+impl From<MapId> for u16 {
+    fn from(id: MapId) -> Self {
+        id.0
+    }
+}
+
 impl fmt::Display for MapId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Display::fmt(&self.0, f)

@@ -5,9 +5,12 @@
 //! connection reads first; these types are what follows it. The first line is encrypted with the handshake rule and
 //! carries the session key; the account and password lines are encrypted with that key.
 //!
+//! After a channel move the second line is [`CrossChannelLogin`] (`DAC`) instead, and there is no third.
+//!
 //! Source: reference server, channel session (the first packet, then two lines of which it keeps the first word
-//! each).
+//! each, or one `DAC` line).
 
+use ids::CharacterSlot;
 use proto::Rest;
 use proto::channel::SessionKey;
 use proto_derive::Packet;
@@ -41,3 +44,21 @@ pub struct PasswordLine<'a> {
 /// The password a client started by the launcher sends: the account was already authenticated by the login
 /// server, and the reference server accepts this word in place of the password.
 pub const LAUNCHER_PASSWORD: &str = "thisisgfmode";
+
+/// `DAC`, the second line after a channel move, in place of the account and password lines: the client comes back
+/// on the channel `mz` named, with the character in the slot `mz` gave it (`docs/spec/connection/sessions.md` §3.1).
+///
+/// A second line is this one when its first word is `DAC` and at least two more follow (reference server: channel
+/// session, which then waits for no password line).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "DAC")]
+pub struct CrossChannelLogin<'a> {
+    /// The account name.
+    pub account: &'a str,
+    /// The slot `mz` gave the client.
+    #[packet(as = u8)]
+    pub slot: CharacterSlot,
+    /// The client's region number from its command line (`gf <region>`), `0..=9`: the client clamps any other to
+    /// `0` (game: its start-up code and its `DAC` sender). The reference server does not read it.
+    pub region: Option<u8>,
+}
