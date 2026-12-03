@@ -63,6 +63,10 @@ character deletion handler*):
 - **Reported ban:** of several in force, the one that ends last, permanent first. *ours: the login refusal is the same
   ("banned") whichever it is.*
 - **Lifting** lifts every ban not yet ended (in force or scheduled). *ours.*
+- **Times** are whole microseconds since the Unix epoch (`persistence::Timestamp`), kept exactly by both backends over
+  the whole positive range, also past 2^53 µs (the year 2255) where a `double` loses microseconds: PostgreSQL gets
+  them as an interval of microseconds and gives them back as the `numeric` epoch of the interval since the epoch.
+  *ours; test: `timestamps_beyond_double_precision_are_exact`.*
 - At login, a ban in force refuses with "banned"; the channel entry closes the connection. *ref: login handler,
   channel entry handler.*
 

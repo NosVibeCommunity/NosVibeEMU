@@ -195,7 +195,7 @@ impl CharacterRepository for Database {
             let row = sqlx::query(SQL)
                 .bind(account)
                 .bind(i16::from(slot.get()))
-                .bind(now.unix_micros())
+                .bind(rows::ts(now))
                 .fetch_optional(self.pool())
                 .await
                 .map_err(database("deleting a character"))?;

@@ -18,6 +18,7 @@ both_backends!(
     the_ban_that_ends_last_is_reported,
     lifted_bans_are_no_longer_in_force,
     a_ban_needs_an_existing_account,
+    timestamps_beyond_double_precision_are_exact,
     characters_are_listed_by_slot_per_account,
     a_created_character_reads_back_unchanged,
     slot_taken_and_name_taken_are_distinct,
@@ -253,6 +254,34 @@ async fn a_ban_is_in_force_from_its_start_until_its_end(repos: Repositories) {
     // Another account is not affected.
     let erin = account(&repos, "erin").await;
     assert_eq!(repos.accounts.active_ban(erin.id, t0()).await.unwrap(), None);
+}
+
+/// Timestamps past 2^53 microseconds (the year 2255), where a `double` loses the last microseconds, up to the largest
+/// one: written, compared and read back exactly by both backends.
+async fn timestamps_beyond_double_precision_are_exact(repos: Repositories) {
+    let at = |micros: i64| Timestamp::from_unix_micros(micros);
+    let edge = 1_i64 << 53;
+    let hana = account(&repos, "hana").await;
+    // An odd number of microseconds past 2^53 is not a `double`: rounding would end the ban a microsecond early.
+    let timed = ban(hana.id, t0(), Some(at(edge + 1)), "until 2255");
+    repos.accounts.add_ban(timed.clone()).await.unwrap();
+    assert_eq!(repos.accounts.active_ban(hana.id, at(edge)).await.unwrap(), Some(timed));
+    assert_eq!(repos.accounts.active_ban(hana.id, at(edge + 1)).await.unwrap(), None);
+
+    // A ban that starts there is not in force a microsecond before.
+    let ivan = account(&repos, "ivan").await;
+    let later = ban(ivan.id, at(edge + 3), Some(at(i64::MAX)), "the longest");
+    repos.accounts.add_ban(later.clone()).await.unwrap();
+    assert_eq!(repos.accounts.active_ban(ivan.id, at(edge + 2)).await.unwrap(), None);
+    assert_eq!(
+        repos.accounts.active_ban(ivan.id, at(edge + 3)).await.unwrap(),
+        Some(later.clone())
+    );
+    assert_eq!(
+        repos.accounts.active_ban(ivan.id, at(i64::MAX - 1)).await.unwrap(),
+        Some(later)
+    );
+    assert_eq!(repos.accounts.active_ban(ivan.id, at(i64::MAX)).await.unwrap(), None);
 }
 
 async fn the_ban_that_ends_last_is_reported(repos: Repositories) {

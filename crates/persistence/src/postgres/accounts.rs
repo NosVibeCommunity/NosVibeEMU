@@ -132,8 +132,8 @@ impl AccountRepository for Database {
                 .bind(account)
                 .bind(&ban.reason)
                 .bind(&ban.issued_by)
-                .bind(ban.starts_at.unix_micros())
-                .bind(ban.ends_at.map(Timestamp::unix_micros))
+                .bind(rows::ts(ban.starts_at))
+                .bind(ban.ends_at.map(rows::ts))
                 .execute(self.pool())
                 .await;
             match result {
@@ -160,7 +160,7 @@ impl AccountRepository for Database {
             };
             let row = sqlx::query(SQL)
                 .bind(account)
-                .bind(now.unix_micros())
+                .bind(rows::ts(now))
                 .fetch_optional(self.pool())
                 .await
                 .map_err(database("reading the active ban"))?;
@@ -183,7 +183,7 @@ impl AccountRepository for Database {
             let done = sqlx::query(SQL)
                 .bind(account)
                 .bind(reason)
-                .bind(now.unix_micros())
+                .bind(rows::ts(now))
                 .execute(self.pool())
                 .await
                 .map_err(database("lifting bans"))?;
@@ -212,8 +212,8 @@ impl AccountRepository for Database {
             let result = sqlx::query(SQL)
                 .bind(token.code.as_bytes().as_slice())
                 .bind(account)
-                .bind(token.issued_at.unix_micros())
-                .bind(token.expires_at.unix_micros())
+                .bind(rows::ts(token.issued_at))
+                .bind(rows::ts(token.expires_at))
                 .execute(self.pool())
                 .await;
             match result {
@@ -247,8 +247,8 @@ impl AccountRepository for Database {
             );
             let row = sqlx::query(SQL)
                 .bind(code.as_bytes().as_slice())
-                .bind(now.unix_micros())
-                .bind(accept_until.unix_micros())
+                .bind(rows::ts(now))
+                .bind(rows::ts(accept_until))
                 .fetch_optional(self.pool())
                 .await
                 .map_err(database("redeeming a launcher token"))?;

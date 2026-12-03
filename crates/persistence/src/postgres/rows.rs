@@ -2,22 +2,31 @@
 
 use crate::error::{DatabaseError, RepoError};
 use crate::time::Timestamp;
+use sqlx::postgres::types::PgInterval;
 use sqlx::postgres::{PgRow, Postgres};
 use sqlx::{Decode, Row, Type};
 
-/// The SQL that turns a `bigint` parameter of microseconds since the epoch into a `timestamptz`. Exact up to 2^53 µs
-/// (the year 2255), where the `bigint × interval` product stops being exact in `double precision`.
+/// The SQL that turns a parameter bound with [`ts`] into a `timestamptz`: the epoch plus an interval of that many
+/// microseconds. Exact for every [`Timestamp`] the column can hold: the interval travels as a 64-bit count of
+/// microseconds, and adding one without months or days is integer arithmetic that does not depend on the session's
+/// time zone. (A `bigint × interval` product goes through `double precision` and loses microseconds past 2^53 µs, the
+/// year 2255.)
 macro_rules! ts_param {
     ($n:literal) => {
-        concat!("(TIMESTAMPTZ 'epoch' + $", $n, "::bigint * INTERVAL '1 microsecond')")
+        concat!("(TIMESTAMPTZ 'epoch' + $", $n, "::interval)")
     };
 }
 
-/// The SQL that reads a `timestamptz` column as `bigint` microseconds since the epoch (exact: `extract` returns
-/// `numeric`).
+/// The SQL that reads a `timestamptz` column as `bigint` microseconds since the epoch, exactly: the epoch of the
+/// interval since the epoch, as `numeric`. (The epoch of the `timestamptz` itself is rounded to fewer digits for the
+/// largest value, `i64::MAX` µs.)
 macro_rules! ts_column {
     ($column:literal) => {
-        concat!("(extract(epoch FROM ", $column, ") * 1000000)::bigint")
+        concat!(
+            "(extract(epoch FROM ",
+            $column,
+            " - TIMESTAMPTZ 'epoch') * 1000000)::bigint"
+        )
     };
 }
 
@@ -51,6 +60,15 @@ where
 {
     let raw: S = row.try_get(name).map_err(database("reading a row"))?;
     parse(raw).ok_or(RepoError::Corrupt { column })
+}
+
+/// A timestamp as the parameter [`ts_param`] reads: its microseconds since the epoch, as an interval.
+pub(crate) const fn ts(at: Timestamp) -> PgInterval {
+    PgInterval {
+        months: 0,
+        days: 0,
+        microseconds: at.unix_micros(),
+    }
 }
 
 /// A timestamp column read with [`ts_column`].
