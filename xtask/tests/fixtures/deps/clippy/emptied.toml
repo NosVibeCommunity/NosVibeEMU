@@ -1,0 +1,4 @@
+# Fixture: both keys are present but ban nothing.
+disallowed-methods = []
+disallowed-types = [
+]

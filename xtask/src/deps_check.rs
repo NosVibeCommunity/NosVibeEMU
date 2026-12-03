@@ -283,12 +283,7 @@ pub fn check_files(metadata: &Metadata) -> Vec<String> {
     let mut errors = check_workspace_lints(&workspace);
     let root_clippy = metadata.workspace_root.join("clippy.toml");
     match std::fs::read_to_string(&root_clippy) {
-        Ok(text) if text.contains("disallowed-methods") && text.contains("disallowed-types") => {}
-        Ok(_) => errors.push(
-            "the root clippy.toml lost its `disallowed-methods` or `disallowed-types`: it is the strict policy of the \
-             deterministic crates (docs/architecture/crate-graph.md, Lint policy)"
-                .to_owned(),
-        ),
+        Ok(text) => errors.extend(check_root_clippy(&text)),
         Err(e) => errors.push(format!(
             "the root clippy.toml is missing ({e}): it is the strict policy of the deterministic crates"
         )),
@@ -326,6 +321,133 @@ pub fn check_files(metadata: &Metadata) -> Vec<String> {
         }
     }
     errors
+}
+
+/// Methods the root `clippy.toml` must keep in `disallowed-methods`: one or more for each kind of nondeterminism the
+/// strict crates must not reach (docs/architecture/crate-graph.md, Lint policy). The file bans more; these are the
+/// entries whose loss would let the wall clock, sleeping, global randomness, files or the network into a game crate.
+pub const ESSENTIAL_METHODS: &[&str] = &[
+    "std::time::Instant::now",
+    "std::time::SystemTime::now",
+    "std::thread::sleep",
+    "rand::random",
+    "rand::rng",
+    "std::fs::File::open",
+    "std::fs::File::create",
+    "std::fs::read",
+    "std::fs::read_to_string",
+    "std::fs::write",
+    "std::net::TcpStream::connect",
+    "std::net::TcpListener::bind",
+    "std::net::UdpSocket::bind",
+];
+
+/// Types the root `clippy.toml` must keep in `disallowed-types`: the randomly seeded hash containers.
+pub const ESSENTIAL_TYPES: &[&str] = &[
+    "std::collections::HashMap",
+    "std::collections::HashSet",
+    "std::hash::RandomState",
+];
+
+/// The root `clippy.toml` still bans every [`ESSENTIAL_METHODS`] and [`ESSENTIAL_TYPES`] entry. Comments and the
+/// bodies of multiline strings are ignored, so a commented-out or emptied list fails; entries are read in both forms
+/// clippy accepts (`"path"` and `{ path = "path", ... }`).
+pub fn check_root_clippy(text: &str) -> Vec<String> {
+    let text = strip_comments_and_multiline_strings(text);
+    let mut errors = Vec::new();
+    for (key, essential) in [
+        ("disallowed-methods", ESSENTIAL_METHODS),
+        ("disallowed-types", ESSENTIAL_TYPES),
+    ] {
+        let Some(banned) = banned_paths(&text, key) else {
+            errors.push(format!(
+                "the root clippy.toml has no `{key}` list: it is the strict policy of the deterministic crates \
+                 (docs/architecture/crate-graph.md, Lint policy)"
+            ));
+            continue;
+        };
+        let missing: Vec<&str> = essential
+            .iter()
+            .copied()
+            .filter(|path| !banned.iter().any(|b| b == path))
+            .collect();
+        if !missing.is_empty() {
+            errors.push(format!(
+                "the root clippy.toml no longer bans {} in `{key}`: the deterministic crates need these bans \
+                 (docs/architecture/crate-graph.md, Lint policy)",
+                missing.iter().map(|p| format!("`{p}`")).collect::<Vec<_>>().join(", ")
+            ));
+        }
+    }
+    errors
+}
+
+/// The paths in the top-level array `key = [...]` of a TOML text already stripped of comments; `None` when the key
+/// is not set to an array before the first table header (clippy reads only top-level keys).
+fn banned_paths(text: &str, key: &str) -> Option<Vec<String>> {
+    let mut offset = 0;
+    let mut start = None;
+    for line in text.split_inclusive('\n') {
+        let line_start = offset;
+        offset += line.len();
+        let trimmed = line.trim();
+        // A table header (`[name]`, `[[name]]`); the lines of an array value start with a string, `{` or `]`.
+        if trimmed.starts_with('[') && trimmed.ends_with(']') && trimmed[1..].starts_with(|c: char| c != ']') {
+            break;
+        }
+        let rest = trimmed
+            .strip_prefix(key)
+            .or_else(|| trimmed.strip_prefix(&format!("\"{key}\"")))
+            .or_else(|| trimmed.strip_prefix(&format!("'{key}'")));
+        if let Some(value) = rest.and_then(|r| r.trim_start().strip_prefix('=')) {
+            let indent = line.len() - line.trim_start().len();
+            start = Some(line_start + indent + trimmed.len() - value.len());
+            break;
+        }
+    }
+    let array = text[start?..].trim_start().strip_prefix('[')?;
+
+    let mut paths = Vec::new();
+    let (mut brackets, mut braces) = (1usize, 0usize);
+    let mut word = String::new();
+    let mut key_of_value = String::new();
+    let mut chars = array.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' | '\'' => {
+                let mut string = String::new();
+                while let Some(s) = chars.next() {
+                    match s {
+                        '\\' if c == '"' => string.extend(chars.next()),
+                        s if s == c => break,
+                        s => string.push(s),
+                    }
+                }
+                // A bare string in the array is a path; in an inline table, only the value of `path` is.
+                if (braces == 0 && brackets == 1) || (braces > 0 && key_of_value == "path") {
+                    paths.push(string);
+                }
+                key_of_value.clear();
+            }
+            '[' => brackets += 1,
+            ']' => {
+                brackets -= 1;
+                if brackets == 0 {
+                    return Some(paths);
+                }
+            }
+            '{' => braces += 1,
+            '}' => braces = braces.saturating_sub(1),
+            '=' => key_of_value = std::mem::take(&mut word),
+            ',' => {
+                word.clear();
+                key_of_value.clear();
+            }
+            c if c.is_ascii_alphanumeric() || c == '-' || c == '_' => word.push(c),
+            _ => {}
+        }
+    }
+    None // The array never closes: not valid TOML, so clippy would not read it either.
 }
 
 /// The root `[workspace.lints]` keeps `unsafe_code = "forbid"`: `deny` would let any crate `#[allow(unsafe_code)]`.

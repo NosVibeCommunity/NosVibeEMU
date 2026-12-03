@@ -1,0 +1,186 @@
+//! [`AccountRepository`] on PostgreSQL.
+
+use super::Database;
+use super::rows::{self, Violation, database, db_id, ts_column, ts_param};
+use crate::account::{Account, AccountStatus, Ban, LoginName, NewAccount, NewBan, Role};
+use crate::credential::PasswordHash;
+use crate::error::{CreateAccountError, RepoError};
+use crate::repository::{AccountRepository, RepoFuture};
+use crate::time::Timestamp;
+use ids::AccountId;
+use sqlx::Row;
+use sqlx::postgres::PgRow;
+
+/// The columns [`account_from_row`] reads (a macro, because `concat!` takes only literals).
+macro_rules! account_columns {
+    () => {
+        "id, login, credential, role, status"
+    };
+}
+
+fn account_from_row(row: &PgRow) -> Result<Account, RepoError> {
+    Ok(Account {
+        id: AccountId::new(rows::value::<i64, u64>(row, "id", "accounts.id")?),
+        login: rows::parsed(row, "login", "accounts.login", |s: &str| LoginName::new(s).ok())?,
+        credential: rows::parsed(row, "credential", "accounts.credential", |s: &str| {
+            PasswordHash::parse(s).ok()
+        })?,
+        role: rows::parsed(row, "role", "accounts.role", Role::from_code)?,
+        status: rows::parsed(row, "status", "accounts.status", AccountStatus::from_code)?,
+    })
+}
+
+/// The columns [`ban_from_row`] reads.
+macro_rules! ban_columns {
+    () => {
+        concat!(
+            "account_id, reason, issued_by, ",
+            ts_column!("starts_at"),
+            " AS starts_at, ",
+            ts_column!("ends_at"),
+            " AS ends_at"
+        )
+    };
+}
+
+fn ban_from_row(row: &PgRow) -> Result<Ban, RepoError> {
+    Ok(Ban {
+        account: AccountId::new(rows::value::<i64, u64>(row, "account_id", "account_bans.account_id")?),
+        reason: row.try_get("reason").map_err(database("reading a row"))?,
+        issued_by: row.try_get("issued_by").map_err(database("reading a row"))?,
+        starts_at: rows::timestamp(row, "starts_at")?,
+        ends_at: rows::optional_timestamp(row, "ends_at")?,
+    })
+}
+
+impl AccountRepository for Database {
+    fn create_account(&self, account: NewAccount) -> RepoFuture<'_, Account, CreateAccountError> {
+        Box::pin(async move {
+            const SQL: &str =
+                "INSERT INTO accounts (login, credential, role, status) VALUES ($1, $2, $3, $4) RETURNING id";
+            let inserted = sqlx::query(SQL)
+                .bind(account.login.as_str())
+                .bind(account.credential.as_str())
+                .bind(account.role.code())
+                .bind(account.status.code())
+                .fetch_one(self.pool())
+                .await;
+            let row = match inserted {
+                Ok(row) => row,
+                Err(e) => {
+                    return Err(match rows::violation(&e) {
+                        Some(Violation::Unique("accounts_login_unique")) => CreateAccountError::LoginTaken,
+                        _ => database("creating an account")(e).into(),
+                    });
+                }
+            };
+            Ok(Account {
+                id: AccountId::new(rows::value::<i64, u64>(&row, "id", "accounts.id")?),
+                login: account.login,
+                credential: account.credential,
+                role: account.role,
+                status: account.status,
+            })
+        })
+    }
+
+    fn find_by_login<'a>(&'a self, login: &'a LoginName) -> RepoFuture<'a, Option<Account>> {
+        Box::pin(async move {
+            const SQL: &str = concat!("SELECT ", account_columns!(), " FROM accounts WHERE login = $1");
+            let row = sqlx::query(SQL)
+                .bind(login.as_str())
+                .fetch_optional(self.pool())
+                .await
+                .map_err(database("finding an account by login"))?;
+            row.as_ref().map(account_from_row).transpose()
+        })
+    }
+
+    fn find_by_id(&self, id: AccountId) -> RepoFuture<'_, Option<Account>> {
+        Box::pin(async move {
+            const SQL: &str = concat!("SELECT ", account_columns!(), " FROM accounts WHERE id = $1");
+            let Some(id) = db_id(id.get()) else { return Ok(None) };
+            let row = sqlx::query(SQL)
+                .bind(id)
+                .fetch_optional(self.pool())
+                .await
+                .map_err(database("finding an account by ID"))?;
+            row.as_ref().map(account_from_row).transpose()
+        })
+    }
+
+    fn add_ban(&self, ban: NewBan) -> RepoFuture<'_, ()> {
+        Box::pin(async move {
+            const SQL: &str = concat!(
+                "INSERT INTO account_bans (account_id, reason, issued_by, starts_at, ends_at) VALUES ($1, $2, $3, ",
+                ts_param!(4),
+                ", ",
+                ts_param!(5),
+                ")"
+            );
+            let Some(account) = db_id(ban.account.get()) else {
+                return Err(RepoError::UnknownAccount);
+            };
+            let result = sqlx::query(SQL)
+                .bind(account)
+                .bind(&ban.reason)
+                .bind(&ban.issued_by)
+                .bind(ban.starts_at.unix_micros())
+                .bind(ban.ends_at.map(Timestamp::unix_micros))
+                .execute(self.pool())
+                .await;
+            match result {
+                Ok(_) => Ok(()),
+                Err(e) if matches!(rows::violation(&e), Some(Violation::ForeignKey)) => Err(RepoError::UnknownAccount),
+                Err(e) => Err(database("adding a ban")(e)),
+            }
+        })
+    }
+
+    fn active_ban(&self, account: AccountId, now: Timestamp) -> RepoFuture<'_, Option<Ban>> {
+        Box::pin(async move {
+            const SQL: &str = concat!(
+                "SELECT ",
+                ban_columns!(),
+                " FROM account_bans WHERE account_id = $1 AND lifted_at IS NULL AND starts_at <= ",
+                ts_param!(2),
+                " AND (ends_at IS NULL OR ends_at > ",
+                ts_param!(2),
+                ") ORDER BY ends_at DESC NULLS FIRST, id DESC LIMIT 1"
+            );
+            let Some(account) = db_id(account.get()) else {
+                return Ok(None);
+            };
+            let row = sqlx::query(SQL)
+                .bind(account)
+                .bind(now.unix_micros())
+                .fetch_optional(self.pool())
+                .await
+                .map_err(database("reading the active ban"))?;
+            row.as_ref().map(ban_from_row).transpose()
+        })
+    }
+
+    fn lift_bans<'a>(&'a self, account: AccountId, reason: &'a str, now: Timestamp) -> RepoFuture<'a, u64> {
+        Box::pin(async move {
+            const SQL: &str = concat!(
+                "UPDATE account_bans SET lifted_at = ",
+                ts_param!(3),
+                ", lift_reason = $2 WHERE account_id = $1 AND lifted_at IS NULL AND (ends_at IS NULL OR ends_at > ",
+                ts_param!(3),
+                ")"
+            );
+            let Some(account) = db_id(account.get()) else {
+                return Ok(0);
+            };
+            let done = sqlx::query(SQL)
+                .bind(account)
+                .bind(reason)
+                .bind(now.unix_micros())
+                .execute(self.pool())
+                .await
+                .map_err(database("lifting bans"))?;
+            Ok(done.rows_affected())
+        })
+    }
+}
