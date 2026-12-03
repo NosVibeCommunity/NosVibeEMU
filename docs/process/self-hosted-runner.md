@@ -75,8 +75,18 @@ sccache is not used there: Blacksmith does not serve its GitHub cache backend, a
 holds the dependencies.
 
 **Minutes.** The free plan has 3,000 two-vCPU minutes a month; the 4-vCPU size counts double. A pull request
-checks only the crates it touches (`--affected`), a push to `dev` the whole workspace. Measured on this branch
-(task 1.2): see the durations in `docs/decisions/0003-runtime-queries.md`, "Consequences".
+checks only the crates it touches (`--affected`), a push to `dev` the whole workspace. Measured with a temporary
+push trigger on the task 1.2 branch (whole workspace, `cargo xtask check`, 99 tests with PostgreSQL), from the run's
+creation to its end:
+
+| Run | Total | Main steps |
+|---|---|---|
+| Cold: no cache at all | 5 min 54 s | building the cargo tools 4 min 2 s, `xtask check` 53 s, apt 26 s |
+| Warm, apt for mold | 1 min 39 s | apt 58 s, `xtask check` 8 s, cache restores 3 s |
+| Warm, mold from its release (current) | 44 s | `xtask check` 6 s, toolchain 7 s, cache restores 4 s, mold 1 s |
+
+The cargo tools rebuild only when their versions change or their cache entry is evicted; `target/` rebuilds from
+the newest older entry when `Cargo.lock` or the toolchain changes.
 
 **Cache.** Entries are scoped by branch like GitHub's: a pull request restores what its base branch saved, so the
 first run after a dependency change on `dev` is the cold one. Entries unused for 7 days are evicted.
