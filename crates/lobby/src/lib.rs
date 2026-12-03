@@ -8,6 +8,7 @@
 
 mod channel;
 mod config;
+mod launcher;
 mod lobby;
 mod login;
 pub mod random;
@@ -17,6 +18,7 @@ mod texts;
 mod world;
 
 pub use config::{ChannelConfig, Limits, LobbyConfig, Starting, Timeouts};
+pub use launcher::{DEFAULT_CODE_LIFETIME, IssueCodeError, issue_launcher_code};
 pub use lobby::{Lobby, RunningLobby};
 pub use sessions::{ClaimError, IssueError, LoginMethod, Session, SessionState, Sessions, SignedIn};
 pub use texts::Texts;
