@@ -1,4 +1,5 @@
-# Pull request gate (task 0.6, plan §13.2): `cargo xtask check` on the crates a change touches and their dependents.
+# Pull request gate (task 0.6, plan §13.2): `cargo xtask check` on the crates a pull request touches and their
+# dependents; the whole workspace on every push to `dev`.
 # A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
 name: ci
 
@@ -11,7 +12,8 @@ on:
 permissions:
   contents: read
 
-# A new push to the same pull request or branch cancels the run it supersedes.
+# A new push to the same pull request or branch cancels the run it supersedes. Safe for pushes to `dev` too: they
+# check the whole workspace, so the newer run covers everything the cancelled one would have.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -41,9 +43,13 @@ jobs:
           clean: false
       - name: Remove untracked files, keep target/
         run: git clean -ffd
+      # Pull request: the crates it changes and their dependents. Push to `dev`: the whole workspace, so a run cancelled
+      # by the next push (concurrency above) leaves no change unchecked.
       - name: cargo xtask check --affected
+        if: github.event_name == 'pull_request'
         env:
-          # Pull request: its base branch. Push: the previous head of the branch (a missing or unknown commit makes
-          # xtask check the whole workspace).
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          BASE: origin/${{ github.base_ref }}
         run: cargo xtask check --affected --base "$BASE"
+      - name: cargo xtask check
+        if: github.event_name == 'push'
+        run: cargo xtask check
