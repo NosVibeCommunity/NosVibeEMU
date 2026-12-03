@@ -8,7 +8,11 @@ use importer::maps::{self, Skip};
 use std::convert::Infallible;
 
 fn entries(bytes: &[u8]) -> Vec<(i32, Result<Vec<u8>, EntryError>)> {
-    Archive::parse(bytes).unwrap().entries().collect()
+    Archive::parse(bytes)
+        .unwrap()
+        .entries()
+        .map(|entry| (entry.id(), entry.unpack()))
+        .collect()
 }
 
 #[test]
@@ -55,9 +59,8 @@ fn of_two_rows_with_one_id_the_first_is_the_entry() {
             packed: true,
         },
     ]);
-    let archive = Archive::parse(&bytes).unwrap();
-    assert_eq!(archive.len(), 1);
-    assert_eq!(archive.entries().collect::<Vec<_>>(), [(1, Ok(b"first".to_vec()))]);
+    assert_eq!(Archive::parse(&bytes).unwrap().len(), 1);
+    assert_eq!(entries(&bytes), [(1, Ok(b"first".to_vec()))]);
 }
 
 #[test]
@@ -241,17 +244,24 @@ fn a_negative_record_offset_is_cut() {
 
 /// An archive of `rows` table rows that all point at one record holding `payload`, packed.
 fn shared_record(rows: u16, payload: &[u8]) -> Vec<u8> {
+    let ids: Vec<i32> = (0..rows).map(i32::from).collect();
+    shared_record_of(&ids, payload, payload.len())
+}
+
+/// An archive whose rows `ids` all point at one record holding `payload`, packed, whose header says it unpacks to
+/// `declared` bytes.
+fn shared_record_of(ids: &[i32], payload: &[u8], declared: usize) -> Vec<u8> {
     let mut bytes = b"NT Data 10\0\0\0\0\0\0".to_vec();
-    bytes.extend_from_slice(&i32::from(rows).to_le_bytes());
+    bytes.extend_from_slice(&i32::try_from(ids.len()).unwrap().to_le_bytes());
     bytes.push(0);
-    let record = i32::try_from(first_record(usize::from(rows))).unwrap();
-    for id in 0..rows {
-        bytes.extend_from_slice(&i32::from(id).to_le_bytes());
+    let record = i32::try_from(first_record(ids.len())).unwrap();
+    for &id in ids {
+        bytes.extend_from_slice(&id.to_le_bytes());
         bytes.extend_from_slice(&record.to_le_bytes());
     }
     let stored = miniz_oxide::deflate::compress_to_vec_zlib(payload, 9);
     bytes.extend_from_slice(&0i32.to_le_bytes());
-    bytes.extend_from_slice(&i32::try_from(payload.len()).unwrap().to_le_bytes());
+    bytes.extend_from_slice(&i32::try_from(declared).unwrap().to_le_bytes());
     bytes.extend_from_slice(&i32::try_from(stored.len()).unwrap().to_le_bytes());
     bytes.push(1);
     bytes.extend_from_slice(&stored);
@@ -292,4 +302,56 @@ fn grids_are_written_as_they_are_unpacked_within_a_total() {
         }
     );
     assert_eq!(written, 10);
+}
+
+/// Council round 2 of Phase 2: every record was unpacked before its ID was checked, and an entry that failed to unpack
+/// (one that unpacks past its header's size is unpacked up to 64 MiB and one byte first) was not counted against the
+/// total, so rows that are no map, or rows sharing one record that unpacks too far, unpacked without bound. An entry
+/// that is no map is never unpacked, and every unpacking is charged before it starts, whatever its outcome.
+#[test]
+fn rows_that_are_no_map_or_unpack_too_far_stop_at_the_total() {
+    const MIB: usize = 1 << 20;
+    // Unpacks to 2 MiB; its header says 1 MiB.
+    let zeros = vec![0; 2 * MIB];
+
+    // Rows that are no map number are skipped without being unpacked: no total, however small, is reached.
+    let not_maps: Vec<i32> = (1..=2_000).map(|id| -id).collect();
+    let bytes = shared_record_of(&not_maps, &zeros, MIB);
+    let started = std::time::Instant::now();
+    let report = maps::import_within(&bytes, 0, |_, _| Ok::<_, Infallible>(())).unwrap();
+    assert_eq!(report.written, 0);
+    assert_eq!(report.skipped.len(), 2_000);
+    assert!(report.skipped.iter().all(|(_, why)| *why == Skip::NotAMapNumber));
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(5),
+        "{:?}",
+        started.elapsed()
+    );
+
+    // Map rows whose record unpacks past its header: each fails, and each is charged all the same, so the import
+    // stops at the total instead of unpacking 1 MiB per row for every row.
+    let ids: Vec<i32> = not_maps.iter().copied().chain(0..2_000).collect();
+    let bytes = shared_record_of(&ids, &zeros, MIB);
+    let started = std::time::Instant::now();
+    let stopped = maps::import_within(&bytes, 10 * MIB, |_, _| Ok::<_, Infallible>(()));
+    assert_eq!(stopped.unwrap_err(), maps::ImportError::TooLarge { most: 10 * MIB });
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(5),
+        "{:?}",
+        started.elapsed()
+    );
+
+    // The same rows within a total that covers them: each is skipped with its size mismatch.
+    let bytes = shared_record_of(&[1, 2], &zeros, MIB);
+    let report = maps::import_within(&bytes, 2 * MIB, |_, _| Ok::<_, Infallible>(())).unwrap();
+    assert_eq!(
+        report.skipped,
+        [1, 2].map(|id| (
+            id,
+            Skip::Entry(EntryError::SizeMismatch {
+                expected: MIB,
+                found: MIB + 1
+            })
+        ))
+    );
 }

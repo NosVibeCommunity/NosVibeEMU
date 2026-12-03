@@ -62,8 +62,9 @@ impl<E: fmt::Display> fmt::Display for ImportError<E> {
 
 impl<E: fmt::Debug + fmt::Display> std::error::Error for ImportError<E> {}
 
-/// The most bytes the entries of an archive may unpack to in all, each entry counted every time it is unpacked:
-/// several times the client's whole map archive.
+/// The most bytes the entries of an archive may unpack to in all, each entry counted every time it is unpacked (its
+/// header's size, charged before unpacking, whether that succeeds or not): several times the client's whole map
+/// archive.
 pub const MAX_TOTAL_UNPACKED: usize = 1 << 30;
 
 /// Reads every grid of an `NStcData.NOS` archive and hands each to `write` as it is unpacked, in table order, so at
@@ -90,23 +91,34 @@ pub fn import_within<E>(
     let archive = Archive::parse(archive).map_err(ImportError::Archive)?;
     let mut report = Report::default();
     let mut unpacked: usize = 0;
-    for (id, payload) in archive.entries() {
+    for entry in archive.entries() {
+        let id = entry.id();
+        // Filtered before anything is read: an entry that is no map is never unpacked.
         let Ok(map) = u16::try_from(id) else {
             report.skipped.push((id, Skip::NotAMapNumber));
             continue;
         };
-        let bytes = match payload {
+        let record = match entry.record() {
+            Ok(record) => record,
+            Err(error) => {
+                report.skipped.push((id, Skip::Entry(error)));
+                continue;
+            }
+        };
+        // Charged before it is unpacked, whether unpacking then succeeds or not: many rows sharing one record that
+        // unpacks past its header's size cost their share too. One record is at most `MAX_PAYLOAD`, so the work past
+        // the bound is too.
+        unpacked = unpacked.saturating_add(record.size());
+        if unpacked > most {
+            return Err(ImportError::TooLarge { most });
+        }
+        let bytes = match record.unpack() {
             Ok(bytes) => bytes,
             Err(error) => {
                 report.skipped.push((id, Skip::Entry(error)));
                 continue;
             }
         };
-        // One entry is at most `MAX_PAYLOAD`, so the work past the bound is too.
-        unpacked = unpacked.saturating_add(bytes.len());
-        if unpacked > most {
-            return Err(ImportError::TooLarge { most });
-        }
         match Grid::parse(&bytes) {
             Ok(_) => {
                 write(map, &bytes).map_err(ImportError::Write)?;

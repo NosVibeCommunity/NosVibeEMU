@@ -143,14 +143,39 @@ impl<'a> Archive<'a> {
         self.rows.is_empty()
     }
 
-    /// Every entry in table order, each ID once, with its payload unpacked or the reason it cannot be read.
-    pub fn entries(&self) -> impl Iterator<Item = (i32, Result<Vec<u8>, EntryError>)> + '_ {
-        self.rows.iter().map(|&(id, offset)| (id, self.record(offset)))
+    /// Every entry in table order, each ID once. Nothing is read from a record until asked
+    /// ([`Entry::record`]), so a caller skips the entries it does not want without unpacking them.
+    pub fn entries(&self) -> impl ExactSizeIterator<Item = Entry<'a>> + '_ {
+        let bytes = self.bytes;
+        self.rows.iter().map(move |&(id, offset)| Entry { bytes, id, offset })
+    }
+}
+
+/// One entry of an archive: its ID and where its record is. Reading the record's header ([`Entry::record`]) and
+/// unpacking it ([`Record::unpack`]) are separate steps, so a caller can bound what unpacking costs before it starts.
+#[derive(Clone, Copy, Debug)]
+pub struct Entry<'a> {
+    bytes: &'a [u8],
+    id: i32,
+    /// The record's offset, an `i32` as the format gives it: a negative one is outside the file.
+    offset: i32,
+}
+
+impl<'a> Entry<'a> {
+    /// Its ID.
+    #[must_use]
+    pub const fn id(&self) -> i32 {
+        self.id
     }
 
-    /// The record at `offset`, an `i32` as the format gives it: a negative one is outside the file.
-    fn record(&self, offset: i32) -> Result<Vec<u8>, EntryError> {
-        let start = usize::try_from(offset).map_err(|_| EntryError::Cut)?;
+    /// The record's header and bytes, not unpacked yet.
+    ///
+    /// # Errors
+    ///
+    /// [`EntryError::Cut`] or [`EntryError::TooLarge`] when the record is not inside the file or a size is out of
+    /// bounds.
+    pub fn record(&self) -> Result<Record<'a>, EntryError> {
+        let start = usize::try_from(self.offset).map_err(|_| EntryError::Cut)?;
         let body_start = start.checked_add(RECORD_HEADER_LEN).ok_or(EntryError::Cut)?;
         let header = self.bytes.get(start..body_start).ok_or(EntryError::Cut)?;
         let size = |at| {
@@ -163,19 +188,58 @@ impl<'a> Archive<'a> {
         let packed = header.get(12).is_some_and(|&flag| flag != 0);
         let body_end = body_start.checked_add(stored).ok_or(EntryError::Cut)?;
         let data = self.bytes.get(body_start..body_end).ok_or(EntryError::Cut)?;
-        if !packed {
-            return Ok(data.to_vec());
+        Ok(Record { data, unpacked, packed })
+    }
+
+    /// Its payload, unpacked: [`Entry::record`], then [`Record::unpack`].
+    ///
+    /// # Errors
+    ///
+    /// [`EntryError`] when the record cannot be read.
+    pub fn unpack(&self) -> Result<Vec<u8>, EntryError> {
+        self.record()?.unpack()
+    }
+}
+
+/// A record whose header was read and whose bytes are inside the file, not unpacked yet.
+#[derive(Clone, Copy, Debug)]
+pub struct Record<'a> {
+    data: &'a [u8],
+    /// The unpacked size its header gives, at most [`MAX_PAYLOAD`].
+    unpacked: usize,
+    packed: bool,
+}
+
+impl Record<'_> {
+    /// The most bytes [`Record::unpack`] produces, whether it succeeds or not, give or take one byte (a stream that
+    /// unpacks to more than its header says is stopped one byte past it): the stored bytes when they are stored as
+    /// is, else the unpacked size its header gives. At most [`MAX_PAYLOAD`].
+    #[must_use]
+    pub const fn size(&self) -> usize {
+        if self.packed { self.unpacked } else { self.data.len() }
+    }
+
+    /// The payload, unpacked.
+    ///
+    /// # Errors
+    ///
+    /// [`EntryError::Inflate`] when the zlib stream is broken; [`EntryError::SizeMismatch`] when it does not unpack to
+    /// the size the header gives.
+    pub fn unpack(&self) -> Result<Vec<u8>, EntryError> {
+        if !self.packed {
+            return Ok(self.data.to_vec());
         }
+        let unpacked = self.unpacked;
         // One byte more than the record says, so that a stream unpacking to more is told apart from an exact one.
         let payload =
-            miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(data, unpacked + 1).map_err(|error| match error
-                .status
-            {
-                miniz_oxide::inflate::TINFLStatus::HasMoreOutput => EntryError::SizeMismatch {
-                    expected: unpacked,
-                    found: error.output.len(),
-                },
-                _ => EntryError::Inflate,
+            miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(self.data, unpacked + 1).map_err(|error| {
+                match error.status {
+                    miniz_oxide::inflate::TINFLStatus::HasMoreOutput => EntryError::SizeMismatch {
+                        expected: unpacked,
+                        found: error.output.len(),
+                    },
+                    _ => EntryError::Inflate,
+                }
             })?;
         if payload.len() != unpacked {
             return Err(EntryError::SizeMismatch {
