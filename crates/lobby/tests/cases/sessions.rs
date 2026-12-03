@@ -137,6 +137,31 @@ fn keys_expire() {
 }
 
 #[test]
+fn the_expiry_sweep_leaves_replaced_and_claimed_sessions_alone() {
+    let sessions = Sessions::new();
+    let now = Instant::now();
+    // Account 1 signs in, goes back to the server list and signs in again 100 s later: its first issuance is still
+    // in the sweep's queue when it expires, but no longer the account's session.
+    sessions.issue(signed_in(1, now), key(1), now).unwrap();
+    let again = now + Duration::from_secs(100);
+    sessions.issue(signed_in(1, again), key(2), again).unwrap();
+    // Account 3 signs in and enters a channel; its key's lifetime passes while it is choosing a character.
+    let entered = sessions.issue(signed_in(3, now), key(3), now).unwrap();
+    sessions.claim(entered, CHANNEL, 10, false, now).unwrap();
+    // A login after the first issuances expired sweeps them.
+    let later = now + Duration::from_secs(250);
+    sessions.issue(signed_in(4, later), key(4), later).unwrap();
+    assert_eq!(
+        sessions.pending(key(2), later).map(|s| s.account),
+        Some(AccountId::new(1))
+    );
+    assert!(sessions.get(AccountId::new(3)).is_some());
+    assert_eq!(sessions.on_channel(CHANNEL), 1);
+    // The key of the replaced issuance is free again.
+    sessions.issue(signed_in(5, later), key(1), later).unwrap();
+}
+
+#[test]
 fn a_full_channel_takes_only_moderators() {
     let sessions = Sessions::new();
     let now = Instant::now();

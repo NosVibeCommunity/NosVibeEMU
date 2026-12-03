@@ -25,7 +25,7 @@ use ids::{AccountId, ChannelId, CharacterId};
 use persistence::LoginName;
 use proto::Region;
 use proto::channel::SessionKey;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::num::NonZeroU64;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -152,6 +152,12 @@ struct Inner {
     on_channel: HashMap<ChannelId, usize>,
     /// The number of the last issuance.
     issued: u64,
+    /// Every issuance in the order it was made, with its expiry. Keys all live as long, so this is (nearly) the order
+    /// in which they expire, and the sweep pops only expired entries from the front: its cost follows the sessions
+    /// that expire, not everyone online. An entry whose account has moved on (claimed, replaced, released) is
+    /// skipped. Callers compute `expires` before taking the lock, so neighbours can be out of order by the time
+    /// between two logins; `pending` and `claim` still check `expires` themselves, so a late sweep is harmless.
+    expiring: VecDeque<(Instant, AccountId, Ticket)>,
 }
 
 impl Sessions {
@@ -192,6 +198,7 @@ impl Sessions {
         let issuance = NonZeroU64::new(inner.issued).unwrap_or(NonZeroU64::MAX);
         let ticket = Ticket { key, issuance };
         inner.by_key.insert(key, login.account);
+        inner.expiring.push_back((login.expires, login.account, ticket));
         inner.by_account.insert(
             login.account,
             Session {
@@ -375,16 +382,21 @@ impl Drop for SessionGuard<'_> {
 }
 
 impl Inner {
-    /// Drops sessions whose key expired before a handshake took them.
+    /// Drops sessions whose key expired before a handshake took them, oldest issuance first.
     fn forget_expired(&mut self, now: Instant) {
-        let by_key = &mut self.by_key;
-        self.by_account.retain(|_, session| match session.state {
-            SessionState::Issued { expires } if now >= expires => {
-                by_key.remove(&session.ticket.key);
-                false
+        while let Some(&(expires, account, ticket)) = self.expiring.front() {
+            if now < expires {
+                break;
             }
-            _ => true,
-        });
+            self.expiring.pop_front();
+            let still_waiting = self.by_account.get(&account).is_some_and(|session| {
+                session.ticket == ticket && matches!(session.state, SessionState::Issued { .. })
+            });
+            if still_waiting {
+                self.by_account.remove(&account);
+                self.by_key.remove(&ticket.key);
+            }
+        }
     }
 
     fn leave_channel(&mut self, channel: ChannelId) {
