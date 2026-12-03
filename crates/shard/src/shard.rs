@@ -369,8 +369,10 @@ impl Shard {
         use game_api::{Caller, CommandCall, CommandError};
         let (system, spec) = self.env.registry.command(name).ok_or(CommandError::Unknown)?;
         let spec = *spec;
-        let (caller, instance) = match caller {
-            CommandCaller::Operator => (Caller::Operator, None),
+        // A command has no map instance (runtime.md §6, "Faults"): a panic loses its effect and nothing else, so one
+        // player's failed command never drops the map everyone around it stands on.
+        let caller = match caller {
+            CommandCaller::Operator => Caller::Operator,
             CommandCaller::Session(session) => {
                 let player = self
                     .state
@@ -381,13 +383,13 @@ impl Shard {
                 if found.role < spec.access.role {
                     return Err(CommandError::Forbidden);
                 }
-                (Caller::Player(player), found.instance())
+                Caller::Player(player)
             }
         };
         let scope = crate::dispatch::Scope {
             system,
             during: "command",
-            instance,
+            instance: None,
         };
         self.call(scope, |ctx| (spec.handler)(ctx, CommandCall { caller, args }))
             .unwrap_or(Err(CommandError::Refused("the command failed; the fault is logged")))

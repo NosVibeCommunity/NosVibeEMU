@@ -35,19 +35,31 @@ fn commands_answer_by_name_and_check_the_role_of_a_player() {
 }
 
 #[test]
-fn a_command_that_panics_answers_an_error_and_is_reported() {
+fn a_command_that_panics_answers_an_error_and_is_reported_without_touching_the_callers_map() {
     let mut h = Harness::standard();
     h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, TOWN, cell(1, 0));
+    h.take(1);
+    h.take(2);
     h.take_outbound();
+    let town = h.shard.world().base_instance(crate::support::CHANNEL, TOWN);
     let answer = h.command("crash", "", CommandCaller::Session(SessionId::new(1)));
     assert!(matches!(answer, Err(CommandError::Refused(_))), "{answer:?}");
-    assert!(
-        h.outbound
-            .iter()
-            .any(|m| matches!(m, Outbound::Fault(r) if r.during == "command"))
-    );
-    // The caller's map was the scope: it was moved to safety.
-    assert_eq!(h.location(1).unwrap().0, crate::support::SAFE);
+    let reports: Vec<_> = h
+        .outbound
+        .iter()
+        .filter_map(|m| match m {
+            Outbound::Fault(report) => Some(report.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(reports.len(), 1);
+    assert_eq!((reports[0].during, reports[0].instance, reports[0].players), ("command", None, 0));
+    // A command has no map instance (runtime.md §6): the caller's town and everyone on it stay as they were.
+    assert_eq!(h.shard.world().base_instance(crate::support::CHANNEL, TOWN), town);
+    assert_eq!(h.location(1), Some((TOWN, cell(0, 0))));
+    assert_eq!(h.location(2), Some((TOWN, cell(1, 0))));
+    assert!(h.take(2).is_empty());
 }
 
 #[test]
