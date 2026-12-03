@@ -11,6 +11,7 @@ use std::time::Duration;
 both_backends!(
     accounts_are_found_by_exact_login_and_by_id,
     login_names_are_unique_without_case,
+    case_folds_ascii_only_whatever_the_collation,
     roles_and_statuses_round_trip,
     the_stored_credential_verifies_only_the_right_password,
     a_ban_is_in_force_from_its_start_until_its_end,
@@ -106,6 +107,48 @@ async fn login_names_are_unique_without_case(repos: Repositories) {
     let refused = repos.accounts.create_account(again).await;
     assert!(matches!(refused, Err(CreateAccountError::LoginTaken)), "{refused:?}");
     account(&repos, "Alice2").await;
+}
+
+/// Both backends fold ASCII case only, whatever the database's collation: under a Turkish collation `lower('I')` is a
+/// dotless `ı`, so `I` and `i` would be two names there while the memory backend refuses the second.
+async fn case_folds_ascii_only_whatever_the_collation(repos: Repositories) {
+    let first = account(&repos, "Ivy").await;
+    let again = NewAccount {
+        login: login("ivy"),
+        credential: first.credential.clone(),
+        role: Role::Player,
+        status: AccountStatus::Active,
+    };
+    let refused = repos.accounts.create_account(again).await;
+    assert!(matches!(refused, Err(CreateAccountError::LoginTaken)), "{refused:?}");
+    // A login still matches its exact spelling only.
+    assert_eq!(
+        repos.accounts.find_by_login(&login("Ivy")).await.unwrap(),
+        Some(first.clone())
+    );
+    assert_eq!(repos.accounts.find_by_login(&login("ivy")).await.unwrap(), None);
+
+    repos
+        .characters
+        .create_character(new_character(first.id, 0, "Iris"))
+        .await
+        .unwrap();
+    let same_name = repos
+        .characters
+        .create_character(new_character(first.id, 1, "iRIS"))
+        .await;
+    assert!(
+        matches!(same_name, Err(CreateCharacterError::NameTaken)),
+        "{same_name:?}"
+    );
+}
+
+/// The collation case on a Turkish database (the default database follows the server's locale).
+mod postgres_turkish {
+    #[test]
+    fn case_folds_ascii_only_whatever_the_collation() {
+        crate::support::on_postgres_turkish(super::case_folds_ascii_only_whatever_the_collation);
+    }
 }
 
 async fn roles_and_statuses_round_trip(repos: Repositories) {

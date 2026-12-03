@@ -48,6 +48,16 @@ impl ScratchDatabase {
     /// [`DatabaseError`] when the administration database cannot be reached, the user may not create databases, or a
     /// migration fails.
     pub async fn create() -> Result<Self, DatabaseError> {
+        Self::create_with("").await
+    }
+
+    /// As [`ScratchDatabase::create`], with `options` appended to `CREATE DATABASE` (for example a template and a
+    /// locale, to check that the schema does not depend on the database's collation). `options` is SQL: pass only
+    /// text the test itself writes.
+    ///
+    /// # Errors
+    /// As [`ScratchDatabase::create`]; also when the server refuses the options (an unknown locale).
+    pub async fn create_with(options: &'static str) -> Result<Self, DatabaseError> {
         static COUNTER: AtomicU32 = AtomicU32::new(0);
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -60,7 +70,7 @@ impl ScratchDatabase {
         let admin = DatabaseConfig::new(admin_url());
         let mut connection = admin_connection(&admin).await?;
         // The name is ours (a prefix, digits and underscores), so it needs no quoting beyond the double quotes.
-        sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE \"{name}\"")))
+        sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE \"{name}\" {options}")))
             .execute(&mut connection)
             .await
             .map_err(|e| DatabaseError::new("creating a scratch database", e))?;

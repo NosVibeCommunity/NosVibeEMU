@@ -18,7 +18,9 @@ this design where the reference server's behaviour does not reach the wire; *gam
 
 - **Login lookup is exact:** `Alice` does not log in as `alice`. *ref: account lookup by name (`Name == name`).*
 - **Login names are unique without case** (`Alice` cannot be created next to `alice`). *ours: the reference server
-  has no unique index; a case-only twin would be a confusable account.*
+  has no unique index; a case-only twin would be a confusable account.* Case folds **ASCII only**, the same on both
+  backends whatever the database's locale (the indexes fold `lower(... COLLATE "C")`; under a Turkish collation a
+  plain `lower('I')` is a dotless `ı`). The lookup reads the unique index and then compares the exact spelling.
 - **Roles.** The reference server has one signed authority number mixing rights, donations and states. Mapping:
   `Closed (-3)` and `Unconfirmed (-1)` → `status`; `Banned (-2)` → a permanent ban; `User (0)` to `BetaGameTester (30)`
   → `Player` (VIP and donator tiers have no rights in these flows) except `Moderator (25)` → `Moderator`;
@@ -97,7 +99,8 @@ Storage (enforced by `CharacterName` and the schema), for every account:
   `^[a-zA-Z0-9_\-\*]*$`; its name column holds 30.*
 - **Unique among live characters, without case**, across all accounts; a deleted character's name is free again at
   once. *ref: name lookup with `ILIKE` on characters not deleted.* The reference server does not escape `_` and `%`
-  in that lookup, so `a_b` there also collides with `axb`; ours compares the names themselves.
+  in that lookup, so `a_b` there also collides with `axb`; ours compares the names themselves, folding ASCII case
+  only (as for login names).
 
 The creation flow (task 1.3) checks, in this order (*ref: character creation handler*):
 

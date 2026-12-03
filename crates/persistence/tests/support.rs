@@ -36,14 +36,36 @@ where
     with_scratch(|scratch| case(scratch.database().repositories()));
 }
 
+/// The options of a scratch database whose collation is Turkish (ICU), where `lower('I')` is a dotless `ı`: the schema
+/// must fold case the same as the memory backend there too.
+pub const TURKISH: &str = "TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER icu ICU_LOCALE 'tr-TR' LOCALE 'C.UTF-8'";
+
+/// Runs `case` against a new scratch PostgreSQL database with a Turkish collation ([`TURKISH`]).
+pub fn on_postgres_turkish<F, Fut>(case: F)
+where
+    F: FnOnce(Repositories) -> Fut,
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    with_scratch_options(TURKISH, |scratch| case(scratch.database().repositories()));
+}
+
 /// Runs `case` with a new scratch database and drops it afterwards, also when the case panics.
 pub fn with_scratch<F, Fut>(case: F)
 where
     F: FnOnce(&ScratchDatabase) -> Fut,
     Fut: Future<Output = ()> + Send + 'static,
 {
+    with_scratch_options("", case);
+}
+
+/// As [`with_scratch`], with options for `CREATE DATABASE`.
+pub fn with_scratch_options<F, Fut>(options: &'static str, case: F)
+where
+    F: FnOnce(&ScratchDatabase) -> Fut,
+    Fut: Future<Output = ()> + Send + 'static,
+{
     runtime().block_on(async {
-        let scratch = ScratchDatabase::create().await.unwrap_or_else(|e| {
+        let scratch = ScratchDatabase::create_with(options).await.unwrap_or_else(|e| {
             panic!(
                 "no scratch database ({e}: {:?}); is PostgreSQL reachable at {}?",
                 std::error::Error::source(&e),

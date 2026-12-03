@@ -87,7 +87,13 @@ impl AccountRepository for Database {
 
     fn find_by_login<'a>(&'a self, login: &'a LoginName) -> RepoFuture<'a, Option<Account>> {
         Box::pin(async move {
-            const SQL: &str = concat!("SELECT ", account_columns!(), " FROM accounts WHERE login = $1");
+            // The first condition reads the unique index on `lower(login COLLATE "C")`; the second keeps the exact
+            // spelling (the reference server matches it exactly).
+            const SQL: &str = concat!(
+                "SELECT ",
+                account_columns!(),
+                " FROM accounts WHERE lower(login COLLATE \"C\") = lower($1 COLLATE \"C\") AND login = $1"
+            );
             let row = sqlx::query(SQL)
                 .bind(login.as_str())
                 .fetch_optional(self.pool())
