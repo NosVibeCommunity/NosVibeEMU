@@ -1,8 +1,11 @@
 //! Testing tools: the deterministic simulator, the headless client, the scenario runner and packet replay.
 //!
-//! Phase 1 holds the [`client`] (the game client's login and channel sides over TCP) and the [`harness`] (a lobby on
-//! loopback ports with a recording world). The `headless` binary runs the client against a live server
-//! (`docs/spec/connection/sessions.md`, "Live check").
+//! - [`client`]: the game client's login and channel sides over TCP; the `headless` binary runs it against a live
+//!   server (`docs/spec/connection/sessions.md`, "Live check").
+//! - [`harness`]: a lobby on loopback ports with a recording world.
+//! - [`sim`]: the deterministic simulator: every shard on one thread, a virtual clock, fake sessions through the real
+//!   codec, transcripts and the run-twice check (`docs/spec/world/runtime.md`, "Simulator").
 
 pub mod client;
 pub mod harness;
+pub mod sim;
