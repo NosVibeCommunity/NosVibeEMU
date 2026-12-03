@@ -63,6 +63,10 @@ pub fn encrypt_client_packet(packet: &[u8], out: &mut Vec<u8>) {
 ///
 /// Read into [`LoginDecoder::read_buf`] (or [`LoginDecoder::feed`]), then call [`LoginDecoder::next_packet`] until
 /// it returns `None`. Bytes are decrypted in place, once; nothing is allocated after the first read.
+///
+/// [`LoginDecoder::has_packet`] answers whether a packet is ready without taking it, for a read loop that returns
+/// the packet it borrows (a loop that returns `next_packet`'s borrow on one path and reads on another does not
+/// borrow-check).
 #[derive(Debug)]
 pub struct LoginDecoder {
     buffer: RecvBuffer,
@@ -70,6 +74,8 @@ pub struct LoginDecoder {
     decrypted: usize,
     /// Pending bytes already searched for a line end, from the start of the pending bytes.
     searched: usize,
+    /// The length of a whole packet [`LoginDecoder::has_packet`] found and [`LoginDecoder::next_packet`] has not taken.
+    ready: Option<usize>,
     decrypt: fn(u8) -> u8,
 }
 
@@ -91,6 +97,7 @@ impl LoginDecoder {
             buffer: RecvBuffer::new(limit),
             decrypted: 0,
             searched: 0,
+            ready: None,
             decrypt,
         }
     }
@@ -111,8 +118,37 @@ impl LoginDecoder {
         self.buffer.extend(bytes)
     }
 
+    /// Whether a whole packet has arrived, which [`LoginDecoder::next_packet`] then returns. Does the same work
+    /// `next_packet` would, once: calling both costs no more than `next_packet` alone.
+    ///
+    /// # Errors
+    /// As [`LoginDecoder::next_packet`].
+    pub fn has_packet(&mut self) -> Result<bool, FrameError> {
+        if self.ready.is_none() {
+            self.ready = self.find()?;
+        }
+        Ok(self.ready.is_some())
+    }
+
     /// The next whole packet, decrypted, without its line end; `None` until one has fully arrived.
+    ///
+    /// # Errors
+    /// [`FrameError::TooLong`] when the limit is full and holds no packet end.
     pub fn next_packet(&mut self) -> Result<Option<&[u8]>, FrameError> {
+        let len = match self.ready.take() {
+            Some(len) => len,
+            None => match self.find()? {
+                Some(len) => len,
+                None => return Ok(None),
+            },
+        };
+        self.decrypted -= len + 1;
+        self.searched = 0;
+        Ok(Some(self.buffer.take(len, 1)))
+    }
+
+    /// Decrypts what arrived and searches it for a line end: the length of the first whole packet, if any.
+    fn find(&mut self) -> Result<Option<usize>, FrameError> {
         let decrypt = self.decrypt;
         let pending = self.buffer.pending_mut();
         if let Some(fresh) = pending.get_mut(self.decrypted..) {
@@ -132,9 +168,6 @@ impl LoginDecoder {
                 Ok(None)
             };
         };
-        let len = self.searched + offset;
-        self.decrypted -= len + 1;
-        self.searched = 0;
-        Ok(Some(self.buffer.take(len, 1)))
+        Ok(Some(self.searched + offset))
     }
 }
