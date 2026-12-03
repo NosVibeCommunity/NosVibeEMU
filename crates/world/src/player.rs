@@ -92,6 +92,12 @@ pub struct Walk {
     pub at: GameTime,
 }
 
+/// The direction a player faces when it enters the world: `2`, as the `at` it is sent says, so the others' `in` shows
+/// it facing the way its own client draws it.
+///
+/// Source: reference server, player entity (its direction starts at 2) and `at` generation (always 2).
+pub const START_DIRECTION: u8 = 2;
+
 /// A player's flags.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PlayerFlags {
@@ -197,7 +203,7 @@ pub struct Player {
     pub mp: u32,
     /// Its speed.
     pub speed: u8,
-    /// The direction it faces (the client's code).
+    /// The direction it faces (the client's code); [`START_DIRECTION`] until it turns.
     pub direction: u8,
     /// Its flags.
     pub flags: PlayerFlags,
@@ -242,7 +248,7 @@ impl Player {
             hp,
             mp,
             speed,
-            direction: 0,
+            direction: START_DIRECTION,
             flags: PlayerFlags::default(),
             last_walk: None,
             map_changed_at: GameTime::ZERO,

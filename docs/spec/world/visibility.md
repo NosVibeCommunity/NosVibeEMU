@@ -25,7 +25,8 @@ Each receiver gets these in the reference server's order: the joiner gets its ow
 each other player gets one `in`. The reference server interleaves the two directions per player present; per session
 the order is the same.
 
-`in` of a player in Phase 2: its name, character, cell, direction, `2` for a game master, gender, hair, class, nothing
+`in` of a player in Phase 2: its name, character, cell, direction (`2` until it turns, as its own `at` says: *reference
+server: player entity, whose direction starts at 2*), `2` for a game master, gender, hair, class, nothing
 worn, HP and MP `100` % (`0` at none: stored values are both current and maximum, plan D29), sitting, no group,
 fairy, form, family or title, level and hero level, size `100` (*reference server: player `in` generation*).
 

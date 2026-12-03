@@ -8,7 +8,7 @@ use testkit::sim::{Simulator, run_twice};
 /// `Hero<n>`'s `in` as a client receives it, standing on `(x, y)`: `effect` is the entry effect field.
 fn hero_in(n: u64, x: u16, y: u16, effect: u8) -> String {
     format!(
-        "in 1 Hero{n} - {n} {x} {y} 0 0 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 {effect} 0 0 0 \
+        "in 1 Hero{n} - {n} {x} {y} 2 0 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 {effect} 0 0 0 \
          -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0"
     )
 }
@@ -115,7 +115,7 @@ fn an_invisible_game_master_is_in_no_ones_view_but_sees_everyone() {
     sim.send(v, &["go 2 3 3"]).unwrap();
     let lines = sim.received(a).unwrap();
     assert_eq!(lines.len(), 1);
-    assert!(lines[0].starts_with("in 1 Hero3 - 3 3 3 0 2 "), "{}", lines[0]);
+    assert!(lines[0].starts_with("in 1 Hero3 - 3 3 3 2 2 "), "{}", lines[0]);
 }
 
 #[test]
