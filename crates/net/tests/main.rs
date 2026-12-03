@@ -5,6 +5,7 @@ mod cases {
     pub mod admission;
     pub mod channel;
     pub mod login;
+    pub mod outbox;
     pub mod rate;
     pub mod support;
 }

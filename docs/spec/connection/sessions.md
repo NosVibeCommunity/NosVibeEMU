@@ -82,11 +82,15 @@ implemented ([`packets.md`](packets.md) §5).
 | Limit | Value | On breach | Source |
 |---|---|---|---|
 | One client packet | 8 KiB (`ConnectionSettings::frame_limit`) | close | game: the client's send buffer (client notes) |
-| Output queued and not yet written, per connection | 256 KiB (`output_limit`) | close (a slow reader) | ours |
+| Output queued plus the batch being written, per connection | 256 KiB (`output_limit`) | close at once, also while a write waits on the socket (a slow reader) | ours |
 | One write to the socket | 10 s (`write_timeout`) | close | ours |
 
-The output queue (`net::Outbox`) is shared with the world after `game_start`: the world pushes wire bytes, the
-connection's writer task writes them.
+The output queue (`net::Outbox`) is shared with the world after `game_start`: the world pushes packets, the
+connection's writer task writes them. The exact bound: the bytes queued plus the bytes of the batch the writer is
+writing never exceed `output_limit`; every push states the most bytes it writes and is refused before anything is
+written (or allocated) when they would not fit. The queue has two buffers (the one filled, the one being written), each
+with a capacity of at most `output_limit`, so a connection holds at most twice `output_limit` of buffers during a
+burst; once idle, each shrinks back to 4 KiB (`net::OUTPUT_KEEP`).
 
 ## 6. Rate limits
 

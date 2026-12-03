@@ -5,7 +5,6 @@ use ids::ChannelId;
 use lobby::SessionState;
 use packets::login::LoginRefusal;
 use persistence::Repositories;
-use proto::channel::encode_server_packet;
 use std::time::Duration;
 use testkit::client::LoginAnswer;
 use testkit::harness::WorldEvent;
@@ -46,10 +45,7 @@ async fn game_start_hands_the_character_to_the_world(repos: Repositories) {
         }
     );
     // The world sends through the client's queue, in wire bytes.
-    entry
-        .outbox
-        .push_with(|out| encode_server_packet(b"info from the world", out))
-        .unwrap();
+    entry.outbox.push_channel_packet(b"info from the world").unwrap();
     assert_eq!(client.recv().await.unwrap(), "info from the world");
     // Later packets go to the world (dropped until Phase 2), keep-alives too; nothing comes back.
     client.send("walk 10 10 1 11").await.unwrap();

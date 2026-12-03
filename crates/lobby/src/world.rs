@@ -23,8 +23,8 @@ pub struct WorldEntry {
     pub channel: ChannelId,
     /// The client's region (its language and codepage).
     pub region: Region,
-    /// The client's output queue: the world sends to the client through it, in wire bytes (each packet's text in the
-    /// region's codepage, through `proto::channel::encode_server_packet`).
+    /// The client's output queue: the world sends to the client through it, each packet's text in the region's
+    /// codepage (`Outbox::push_channel_packet`), or bytes it packed once for many clients (`Outbox::push`).
     pub outbox: Outbox,
 }
 

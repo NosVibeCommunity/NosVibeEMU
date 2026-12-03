@@ -12,7 +12,7 @@ use crate::listener::Held;
 use crate::outbox::{AbortOnDrop, Closed, Outbox, OutputEnd};
 use crate::race::{Either, race};
 use crate::shutdown::ShutdownSignal;
-use proto::channel::{ChannelDecoder, SessionKey, encode_server_packet};
+use proto::channel::{ChannelDecoder, SessionKey};
 use proto::login::{LoginDecoder, encrypt_server_packet};
 use proto::{Codepage, FrameError, Packet, Region};
 use std::io;
@@ -221,7 +221,7 @@ impl LoginConnection {
         self.link
             .outbox
             .0
-            .push_with(|queue| encrypt_server_packet(bytes, queue))
+            .push_with(bytes.len() + 1, |queue| encrypt_server_packet(bytes, queue))
     }
 
     /// Sends what is queued and closes the connection.
@@ -349,7 +349,7 @@ impl ChannelConnection {
     /// [`Closed`] when the output is closed or overflows.
     pub fn send<'p, P: Packet<'p>>(&mut self, packet: &P) -> Result<(), Closed> {
         let bytes = self.encoding.encode(packet, self.codepage);
-        self.link.outbox.0.push_with(|queue| encode_server_packet(bytes, queue))
+        self.link.outbox.0.push_channel_packet(bytes)
     }
 
     /// Sends what is queued and closes the connection.
