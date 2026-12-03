@@ -1,8 +1,11 @@
 //! The configuration file.
 
+use ids::ChannelId;
 use lobby::LobbyConfig;
-use server::config::{Config, ConfigError};
+use runtime::ClockMode;
+use server::config::{Config, ConfigError, MAX_INBOUND_BYTES};
 use std::net::Ipv4Addr;
+use std::path::Path;
 use std::time::Duration;
 
 const DEV: &str = include_str!("../../dev.toml");
@@ -88,6 +91,7 @@ fn timeouts_are_one_second_to_one_day() {
         "idle_seconds",
         "session_key_seconds",
         "shutdown_seconds",
+        "leave_seconds",
     ] {
         for (value, ok) in [
             (0, false),
@@ -152,4 +156,83 @@ fn a_database_pool_needs_a_connection() {
     );
     let one = SMALLEST.replace("postgres:///nosvibe\"", "postgres:///nosvibe\"\nmax_connections = 1");
     assert_eq!(Config::parse(&one).unwrap().database.max_connections, 1);
+}
+
+/// The lobby settings of Phase 2 have keys (sessions.md §8): `timeouts.leave_seconds` and `limits.inbound_bytes`.
+#[test]
+fn the_leave_wait_and_the_inbound_limit_reach_the_lobby() {
+    let defaults = Config::parse(SMALLEST).unwrap().lobby();
+    assert_eq!(defaults.timeouts.leave, Duration::from_secs(30));
+    assert_eq!(defaults.limits.inbound, 32 * 1024);
+    let text = format!("{SMALLEST}\n[timeouts]\nleave_seconds = 45\n[limits]\ninbound_bytes = 65536\n");
+    let lobby = Config::parse(&text).unwrap().lobby();
+    assert_eq!(lobby.timeouts.leave, Duration::from_secs(45));
+    assert_eq!(lobby.limits.inbound, 65_536);
+}
+
+/// The inbound queue must hold one longest packet (8 KiB plus its 4-byte cost), and no more than 1 MiB.
+#[test]
+fn the_inbound_limit_holds_one_longest_packet() {
+    let smallest = proto::channel::DEFAULT_LIMIT + lobby::LINE_COST;
+    for (bytes, ok) in [
+        (0, false),
+        (smallest - 1, false),
+        (smallest, true),
+        (MAX_INBOUND_BYTES, true),
+        (MAX_INBOUND_BYTES + 1, false),
+    ] {
+        let text = format!("{SMALLEST}\n[limits]\ninbound_bytes = {bytes}\n");
+        let parsed = Config::parse(&text);
+        assert_eq!(parsed.is_ok(), ok, "inbound_bytes = {bytes}: {parsed:?}");
+    }
+}
+
+#[test]
+fn the_world_section_reaches_the_runtime() {
+    let config = Config::parse(&with_channels("W", 3)).unwrap();
+    // Absent: one shard per channel up to two, the seed given, the real clock.
+    let runtime = config.runtime(42);
+    assert_eq!(runtime.channels, [1, 2, 3].map(ChannelId::new));
+    assert_eq!((runtime.shards, runtime.seed, runtime.clock), (2, 42, ClockMode::Real));
+    assert_eq!(
+        config.content_path(Path::new("/srv/nosvibe")),
+        Path::new("/srv/nosvibe/content")
+    );
+
+    let text = format!(
+        "{}\n[world]\ncontent = \"/data/content\"\nshards = 3\nseed = 7\nclock = \"manual\"\n",
+        with_channels("W", 3)
+    );
+    let config = Config::parse(&text).unwrap();
+    let runtime = config.runtime(42);
+    assert_eq!((runtime.shards, runtime.seed, runtime.clock), (3, 7, ClockMode::Manual));
+    // An absolute path is kept as it is.
+    assert_eq!(
+        config.content_path(Path::new("/srv/nosvibe")),
+        Path::new("/data/content")
+    );
+}
+
+#[test]
+fn a_shard_owns_whole_channels() {
+    for (shards, ok) in [(0, false), (1, true), (3, true), (4, false)] {
+        let text = format!("{}\n[world]\nshards = {shards}\n", with_channels("W", 3));
+        assert_eq!(Config::parse(&text).is_ok(), ok, "shards = {shards}");
+    }
+    // Without channels one shard still runs (it owns nothing).
+    assert!(Config::parse(&format!("{SMALLEST}\n[world]\nshards = 1\n")).is_ok());
+    let clock = format!("{SMALLEST}\n[world]\nclock = \"fast\"\n");
+    assert!(matches!(Config::parse(&clock), Err(ConfigError::Syntax(_))));
+    // The game values are content (docs/spec/world/saves.md §1): no key for them here.
+    let idle = format!("{SMALLEST}\n[world]\nmap_idle_seconds = 60\n");
+    assert!(matches!(Config::parse(&idle), Err(ConfigError::Syntax(_))));
+}
+
+/// `dev.toml` points at the synthetic content of the repository, read from its own folder.
+#[test]
+fn the_development_file_finds_its_content() {
+    let config = Config::parse(DEV).unwrap();
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let content = content::load(&config.content_path(dir)).unwrap();
+    assert!(content.map(ids::MapId::new(1)).is_some());
 }
