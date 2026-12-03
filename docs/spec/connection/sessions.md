@@ -31,7 +31,7 @@ and one per key; every transition runs under one lock, so two logins or two hand
 | A login starts a session in `Issued` with a new key, valid for **240 s** (`timeouts.session_key_seconds`) | reference server: session service (a session lives 4 minutes unless refreshed) |
 | A login while the account's session is `Issued` replaces it: the old key stops working | reference server: session creation succeeds from the server-list state (the client went back to the server list) |
 | A login while the account is on a channel (`ChoosingCharacter`, `InWorld`) is refused with `failc 4` | reference server: session creation fails in every other state |
-| Keys are random non-zero `u32`s from the operating system, never two alike at once | ours: the reference server counts keys up from 2 by 2, so the next key is guessable, and the key is the first secret the handshake checks |
+| Keys are 31 random bits from the operating system, `1` to `2147483647` (the client reads the key as a signed 32-bit number, [`protocol.md`](protocol.md) §3.2), never two alike at once | ours: the reference server counts keys up from 2 by 2, so the next key is guessable, and the key is the first secret the handshake checks |
 | The end of the channel connection ends the session; the account may sign in again at once | reference server: channel close disconnects the session |
 
 ## 3. Channel handshake

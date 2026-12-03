@@ -105,7 +105,7 @@ impl Gen {
     }
 
     fn key(&mut self) -> SessionKey {
-        SessionKey::new(self.rng.next() as u32 | 1).unwrap()
+        SessionKey::new((self.rng.next() as u32 & SessionKey::MAX) | 1).unwrap()
     }
 
     fn slot(&mut self) -> CharacterSlot {

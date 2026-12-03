@@ -85,7 +85,8 @@ After packing, every byte the client sends is transformed on its own:
 | Keyed, rule 3 | `e = (b XOR 0xC3) − o` | `b = (e + o) XOR 0xC3` |
 
 where `o = (key & 0xFF) + 0x40` (mod 256) and the rule is `(key >> 6) & 3`, for the session key `key` the login server
-handed out (`NsTeST`). All arithmetic is mod 256. The end byte `0xFF` is encrypted like every other byte; the
+handed out (`NsTeST`). A key is `1` to `2147483647` (`SessionKey::MAX`): the client and the reference server's channel
+session read it as a signed 32-bit number, and `0` means no key; `SessionKey` refuses anything else, on decode too. All arithmetic is mod 256. The end byte `0xFF` is encrypted like every other byte; the
 decoder decrypts byte by byte while walking chunk headers, and never past the end of the current packet, so the key can
 change between two packets of the same read (the session line and the account line often arrive together).
 

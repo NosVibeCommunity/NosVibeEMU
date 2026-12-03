@@ -14,15 +14,15 @@ impl std::fmt::Display for RandomUnavailable {
 
 impl std::error::Error for RandomUnavailable {}
 
-/// A random session key. The reference server counts keys up from 2, so anyone can guess the next one; the key is
-/// the only secret the channel handshake checks before the password, so ours are random (`docs/spec/connection/
-/// sessions.md`).
+/// A random session key in `1..=`[`SessionKey::MAX`] (31 random bits; the client reads the key as a signed 32-bit
+/// number). The reference server counts keys up from 2, so anyone can guess the next one; the key is the only secret
+/// the channel handshake checks before the password, so ours are random (`docs/spec/connection/sessions.md`).
 ///
 /// # Errors
 /// [`RandomUnavailable`] when the generator fails.
 pub fn session_key() -> Result<SessionKey, RandomUnavailable> {
     loop {
-        let number = getrandom::u32().map_err(|_| RandomUnavailable)?;
+        let number = getrandom::u32().map_err(|_| RandomUnavailable)? & SessionKey::MAX;
         if let Some(key) = SessionKey::new(number) {
             return Ok(key);
         }

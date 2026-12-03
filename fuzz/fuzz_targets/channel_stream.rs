@@ -19,7 +19,7 @@ fuzz_target!(|data: &[u8]| {
     };
     let read_size = usize::from(head[0]).max(1);
     let mut decoder = ChannelDecoder::from_client(2048);
-    if let Some(key) = SessionKey::new(u32::from_le_bytes(*head)) {
+    if let Some(key) = SessionKey::new(u32::from_le_bytes(*head) & SessionKey::MAX) {
         decoder.set_session_key(key);
     }
     let mut scratch = String::new();

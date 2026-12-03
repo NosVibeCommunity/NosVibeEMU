@@ -10,15 +10,23 @@ use crate::writer::Writer;
 /// The session key: the number the login server hands out in the server list, which the client sends back as its
 /// first channel packet and which then keys the cipher of everything it sends.
 ///
-/// Its low byte plus `0x40` is the cipher's offset, and bits 6 and 7 pick one of four rules. Never zero: the
-/// reference server uses zero for "no key yet".
+/// Its low byte plus `0x40` is the cipher's offset, and bits 6 and 7 pick one of four rules. Always in
+/// `1..=`[`SessionKey::MAX`]: the reference server uses zero for "no key yet", and both the client and the reference
+/// server read the key (in `NsTeST` and in the session line) as a signed 32-bit number, so a larger one would not
+/// survive the round trip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SessionKey(NonZeroU32);
 
 impl SessionKey {
-    /// The key of its number, or `None` for zero.
+    /// The largest key: `i32::MAX`.
+    pub const MAX: u32 = i32::MAX.unsigned_abs();
+
+    /// The key of its number, or `None` for zero or a number above [`SessionKey::MAX`].
     #[must_use]
     pub const fn new(number: u32) -> Option<Self> {
+        if number > Self::MAX {
+            return None;
+        }
         match NonZeroU32::new(number) {
             Some(n) => Some(Self(n)),
             None => None,
@@ -42,7 +50,7 @@ impl SessionKey {
     }
 }
 
-/// Decimal, like every number on the wire; zero is refused.
+/// Decimal, like every number on the wire; zero and numbers above [`SessionKey::MAX`] are refused.
 impl Field<'_> for SessionKey {
     fn encode(&self, w: &mut Writer<'_>) {
         w.push_u64(u64::from(self.get()));

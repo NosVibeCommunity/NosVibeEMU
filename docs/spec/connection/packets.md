@@ -57,7 +57,7 @@ NsTeST  <region> <account> 2 <60 × "-99 0", see below> <session key> <channel> 
 | 3 | `account` | `&str` | account name |
 | 4 | `unknown` | `u8` | always `2` (`SERVER_LIST_UNKNOWN`) |
 | 5 | `character_counts` | `CharacterCounts` | 60 pairs `-99 0`; after `NoS0575` the last `0` is missing (59 × `0`) |
-| 6 | `session_key` | `SessionKey` | the key the client sends first on the channel; never `0` |
+| 6 | `session_key` | `SessionKey` | the key the client sends first on the channel; `1` to `2147483647` (the client and the reference server read it as a signed 32-bit number; `0` means no key) |
 | 7 | `channels` | `ChannelList` | each channel, then the end mark `-1:-1:-1:10000.10000.1` (`CHANNEL_LIST_END`) |
 
 A channel (`ChannelEntry`, elements separated by `:`), then its location (`ChannelLocation`, separated by `.`):

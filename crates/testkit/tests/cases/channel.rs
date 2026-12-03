@@ -52,7 +52,7 @@ async fn an_unknown_key_closes(repos: Repositories) {
     let server = server(repos).await;
     server.account("alice", "secret").await;
     let granted = server.login("alice", "secret").await.unwrap().granted().unwrap();
-    let other = SessionKey::new(granted.key.get().wrapping_add(1).max(1)).unwrap();
+    let other = SessionKey::new(granted.key.get() % SessionKey::MAX + 1).unwrap();
     let mut client = ChannelClient::connect(server.channel_addr(1), other, "alice", "secret", Region::English)
         .await
         .unwrap();

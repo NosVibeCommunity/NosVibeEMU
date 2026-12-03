@@ -212,7 +212,7 @@ fn random_text_round_trips_through_both_sides() {
         decoder.feed(&packed).unwrap();
         assert_eq!(decoder.next_packet(), Ok(Some(text.as_slice())));
 
-        let key = SessionKey::new(rng.next() as u32 | 1).unwrap();
+        let key = SessionKey::new((rng.next() as u32 & SessionKey::MAX) | 1).unwrap();
         let first = rng.next() as u16;
         let mut encoder = ClientEncoder::new(Codepage::Windows1252, first);
         encoder.set_session_key(key);
@@ -234,7 +234,7 @@ fn random_bytes_never_panic() {
     let mut rng = Rng::new(0x5EED_0003);
     for _ in 0..300 {
         let mut decoder = ChannelDecoder::from_client(512);
-        decoder.set_session_key(SessionKey::new(rng.next() as u32 | 1).unwrap());
+        decoder.set_session_key(SessionKey::new((rng.next() as u32 & SessionKey::MAX) | 1).unwrap());
         for _ in 0..8 {
             let len = rng.below(160);
             let bytes = rng.bytes(len, &[]);
@@ -267,4 +267,21 @@ fn a_session_key_is_never_zero() {
         Err(DecodeErrorKind::InvalidValue)
     );
     assert_eq!(SessionKey::decode(&mut Reader::line("42")).map(SessionKey::get), Ok(42));
+}
+
+#[test]
+fn a_session_key_fits_a_signed_32_bit_number() {
+    // The client and the reference server read the key of `NsTeST` and of the session line as a signed 32-bit number.
+    assert_eq!(SessionKey::MAX, 2_147_483_647);
+    assert_eq!(SessionKey::new(2_147_483_647).map(SessionKey::get), Some(2_147_483_647));
+    assert_eq!(SessionKey::new(2_147_483_648), None);
+    assert_eq!(SessionKey::new(u32::MAX), None);
+    assert_eq!(
+        SessionKey::decode(&mut Reader::line("2147483648")).map_err(|e| e.kind()),
+        Err(DecodeErrorKind::InvalidValue)
+    );
+    assert_eq!(
+        SessionKey::decode(&mut Reader::line("2147483647")).map(SessionKey::get),
+        Ok(2_147_483_647)
+    );
 }
