@@ -70,7 +70,7 @@ A channel (`ChannelEntry`, elements separated by `:`), then its location (`Chann
 |---|---|---|
 | `address` | `&str` | the channel's IPv4 address |
 | `port` | `u16` | the channel's port |
-| `load` | `u8` | how full the channel is, `0..=20`: `sessions × 20 / limit`, rounded down |
+| `load` | `u8` | how full the channel is, `0..=20`: `sessions × 20 / limit`, rounded down; capped at 20 by us (the reference server does not cap: [`login.md`](login.md) §5) |
 | `server` | `ServerId` (`u8`) | the server, counted from 1 in list order |
 | `channel` | `ChannelId` (`u8`) | the channel of that server |
 | `server_name` | `Rest` | the server's name, `^` for every space; the rest of the element, so it may contain `.` |

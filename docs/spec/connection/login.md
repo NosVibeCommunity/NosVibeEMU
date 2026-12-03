@@ -137,7 +137,8 @@ version is refused when a pin is set.
 |---|---|---|
 | address | the channel's `public_address` | reference server: channel list builder |
 | port | the port the channel is bound to | same |
-| load | sessions on the channel × 20 / capacity, rounded down, at most 20 | same |
+| load | sessions on the channel × 20 / capacity, rounded down | reference server: channel list builder |
+| load cap | at most 20, the value of a full channel | ours: the reference server does not cap, so moderators admitted past capacity make it send more than 20; whether the client shows such values differently is not known |
 | server | `1`: one server per process | ours (one process, plan §1) |
 | channel | the channel's `id` | same |
 | server name | `server.name`, spaces written as `^` (`:`, `^` and control characters refused in the configuration) | same |
