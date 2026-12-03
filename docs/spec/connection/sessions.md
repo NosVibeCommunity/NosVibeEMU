@@ -299,5 +299,4 @@ it is forwarded and completes every exit at once).
 12. **An account named `DAC`.** An account line whose first word is `DAC`, followed by two more words, is taken as
     a cross-channel line (as in the reference server). Login names cannot hold spaces or `^`, so this needs a client
     that sends extra words after the account name (open question 2).
-13. **`packets.md` §5** still lists `DAC` as not included; its fields are in §3.1 here (that file belongs to no task of
-    Phase 2).
+13. *Settled:* `DAC` is defined in `packets` and listed in [`packets.md`](packets.md) §2.

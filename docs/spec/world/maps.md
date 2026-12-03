@@ -110,8 +110,8 @@ Rules the content checks now, for the portal system of task 2.8:
 2. **Disabled portals.** The reference server reads `is_disabled` from its portal files but never passes it to the
    portal it creates, so every file portal is sent with `gp` disabled = 0. Our content keeps the mark; whether the
    game shows such portals disabled, or the mark should be dropped, is for task 2.8 and the owner.
-3. **The `gp` portal number.** The reference server sends a portal ID in `gp` that is never set for file portals (so
-   0). Whether the client needs a distinct number (our `PortalId` exists for it) is for task 2.3 to check.
+3. *Settled:* **the `gp` portal number.** The client never reads it ([`packets.md`](packets.md), `gp`), so it may stay
+   0 as in the reference server.
 4. **Grids changed at run time.** The reference server sets bit 0 on cells of a miniland instance's own grid when
    objects are placed (miniland object placement). Shared immutable grids cannot do that; a per-instance overlay is
    for the miniland phase.
