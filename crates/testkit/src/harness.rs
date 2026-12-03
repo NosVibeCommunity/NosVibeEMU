@@ -48,7 +48,11 @@ impl RecordingWorld {
     pub async fn wait_for(&self, count: usize, wait: Duration) -> Vec<WorldEvent> {
         let deadline = tokio::time::Instant::now() + wait;
         loop {
+            // Registered before the check: `record` wakes only waiters already registered (`notify_waiters`), so an
+            // event between the check and the wait would otherwise be missed until the timeout.
             let notified = self.changed.notified();
+            let mut notified = std::pin::pin!(notified);
+            notified.as_mut().enable();
             let events = self.events();
             if events.len() >= count {
                 return events;
