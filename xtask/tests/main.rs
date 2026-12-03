@@ -81,7 +81,8 @@ mod args {
 
 mod slot {
     use std::fs::File;
-    use xtask::slot::{take_blocking, try_take};
+    use std::time::Duration;
+    use xtask::slot::{take_first_free, try_take};
 
     #[test]
     fn takes_a_free_slot_and_reports_when_all_are_taken() {
@@ -97,7 +98,27 @@ mod slot {
         let slot = try_take(&dir).unwrap().expect("slot 1 was released");
         assert_eq!(slot.index, 1);
         drop(zero);
-        assert_eq!(take_blocking(&dir, 0).unwrap().index, 0);
+        assert_eq!(take_first_free(&dir, Duration::ZERO).unwrap().index, 0);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_waiter_takes_whichever_slot_frees_first() {
+        let dir = std::env::temp_dir().join(format!("xtask-slots-wait-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let open = |i: usize| File::create(dir.join(i.to_string())).unwrap();
+        let (zero, one) = (open(0), open(1));
+        zero.lock().unwrap();
+        one.lock().unwrap();
+        // Slot 1 frees up while slot 0 stays held for the whole test: the waiter must not wait on slot 0.
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            drop(one);
+        });
+        let slot = take_first_free(&dir, Duration::from_millis(10)).unwrap();
+        assert_eq!(slot.index, 1);
+        release.join().unwrap();
+        drop((slot, zero));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

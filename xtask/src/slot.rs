@@ -5,6 +5,7 @@
 use std::fs::{File, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use std::time::Duration;
 
 /// Shared slot files, created by the machine setup (root-owned, readable by everyone).
 pub const SHARED_DIR: &str = "/var/lib/nosvibe/build-slots";
@@ -12,6 +13,8 @@ pub const SHARED_DIR: &str = "/var/lib/nosvibe/build-slots";
 pub const SLOTS: usize = 2;
 /// Set for child processes, so a nested `xtask` knows its parent already holds a slot.
 pub const HELD_ENV: &str = "NOSVIBE_BUILD_SLOT";
+/// How often a waiting process tries both slots again.
+pub const POLL: Duration = Duration::from_millis(250);
 
 /// A held slot; dropping it releases the lock.
 #[derive(Debug)]
@@ -31,12 +34,11 @@ pub fn ensure() -> crate::Result<()> {
     let slot = match try_take(&dir)? {
         Some(slot) => slot,
         None => {
-            let index = std::process::id() as usize % SLOTS;
             println!(
-                "xtask: both build slots in {} are taken; waiting for slot {index}",
+                "xtask: both build slots in {} are taken; waiting for the first one to free up",
                 dir.display()
             );
-            take_blocking(&dir, index)?
+            take_first_free(&dir, POLL)?
         }
     };
     // A concurrent `ensure` cannot happen (xtask is single-threaded); if it did, the extra slot is simply dropped.
@@ -90,11 +92,15 @@ pub fn try_take(dir: &Path) -> crate::Result<Option<Slot>> {
     Ok(None)
 }
 
-/// Blocks until slot `index` in `dir` is free.
-pub fn take_blocking(dir: &Path, index: usize) -> crate::Result<Slot> {
-    let file = open(dir, index)?;
-    file.lock().map_err(|e| format!("locking build slot {index}: {e}"))?;
-    Ok(Slot { index, _file: file })
+/// Waits for whichever slot in `dir` frees up first, trying all of them every `poll`. (A blocking `flock` can wait on
+/// one file only, which would leave a waiter stuck behind a long build while the other slot is idle.)
+pub fn take_first_free(dir: &Path, poll: Duration) -> crate::Result<Slot> {
+    loop {
+        if let Some(slot) = try_take(dir)? {
+            return Ok(slot);
+        }
+        std::thread::sleep(poll);
+    }
 }
 
 /// Read-only: the shared files belong to root, and `flock` does not need write access.
