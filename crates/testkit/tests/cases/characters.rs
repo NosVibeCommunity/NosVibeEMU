@@ -12,6 +12,7 @@ both_backends!(
     forbidden_words_are_refused_with_the_word,
     a_taken_name_is_refused_without_case,
     a_second_creation_waits_for_the_cooldown,
+    a_refused_creation_does_not_start_the_cooldown,
     refusals_without_a_dialog_answer_nothing,
     a_martial_artist_needs_a_level_80_character,
     deleting_needs_the_password_and_a_character,
@@ -95,6 +96,22 @@ async fn a_second_creation_waits_for_the_cooldown(repos: Repositories) {
     client.character_list().await.unwrap();
     client.send("Char_NEW Second 1 0 0 0").await.unwrap();
     assert_eq!(client.recv().await.unwrap(), info(&texts().cooldown(20)));
+}
+
+/// The cooldown is taken before the insert and given back when the insert certainly stored nothing
+/// (`docs/spec/characters/selection.md` §3.1).
+async fn a_refused_creation_does_not_start_the_cooldown(repos: Repositories) {
+    let server = server_with(repos, |c| c.creation_cooldown = Duration::from_secs(20 * 60)).await;
+    server.account("alice", "secret").await;
+    server.account("bob", "secret").await;
+    let (mut alice, _) = server.enter("alice", "secret").await.unwrap();
+    alice.send("Char_NEW Hero 0 0 0 0").await.unwrap();
+    alice.character_list().await.unwrap();
+    let (mut bob, _) = server.enter("bob", "secret").await.unwrap();
+    bob.send("Char_NEW hERO 0 0 0 0").await.unwrap();
+    assert_eq!(bob.recv().await.unwrap(), info(&texts().name_taken));
+    bob.send("Char_NEW Other 0 0 0 0").await.unwrap();
+    assert_eq!(bob.character_list().await.unwrap().len(), 1);
 }
 
 async fn refusals_without_a_dialog_answer_nothing(repos: Repositories) {

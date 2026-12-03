@@ -444,20 +444,29 @@ impl Screen<'_> {
         let account_id = account.id;
         let new = NewCharacter::new(account_id, request.slot, name, request.appearance, start);
         let shared = self.shared;
+        // The cooldown starts before the insert: if the answer is lost (the client leaves, the deadline passes) the
+        // character may still have been stored, and the cooldown must hold then too. Only a certain refusal drops it.
+        shared.start_creation_cooldown(account_id, Instant::now());
         match self
             .wait("character creation", shared.repos.characters.create_character(new))
             .await?
         {
             Ok(character) => {
                 tracing::info!(account = %account_id, character = %character.id, "character created");
-                self.shared.start_creation_cooldown(account_id, Instant::now());
                 self.send_list().await
             }
             // Another creation took the slot first: nothing, as for a taken slot.
-            Err(CreateCharacterError::SlotTaken) => Ok(()),
-            Err(CreateCharacterError::NameTaken) => self.info(&self.shared.config.texts.name_taken),
+            Err(CreateCharacterError::SlotTaken) => {
+                shared.cancel_creation_cooldown(account_id);
+                Ok(())
+            }
+            Err(CreateCharacterError::NameTaken) => {
+                shared.cancel_creation_cooldown(account_id);
+                self.info(&self.shared.config.texts.name_taken)
+            }
             Err(CreateCharacterError::Repo(error)) => {
-                // The reference server shows the taken-name dialog when storing fails.
+                // Whether the insert committed is unknown, so the cooldown stays. The reference server shows the
+                // taken-name dialog when storing fails.
                 tracing::error!(%error, "character creation failed");
                 self.info(&self.shared.config.texts.name_taken)
             }

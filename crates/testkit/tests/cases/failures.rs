@@ -3,7 +3,7 @@
 //! must end every time, or the account could never sign in again (`failc 4`). Memory backend only: the storage is a
 //! stand-in that stalls on purpose.
 
-use crate::support::{CLOSE_WAIT, on_memory};
+use crate::support::{CLOSE_WAIT, info, on_memory, texts};
 use ids::{AccountId, CharacterId, CharacterSlot};
 use lobby::{Stopped, WorldEntry, WorldExit, WorldGate, WorldRefused};
 use packets::login::LoginRefusal;
@@ -49,6 +49,11 @@ fn a_stalled_screen_query_releases_the_session_at_its_deadline() {
 }
 
 #[test]
+fn a_creation_stored_without_a_reply_still_starts_the_cooldown() {
+    on_memory(a_creation_stored_without_a_reply_still_starts_the_cooldown_on);
+}
+
+#[test]
 fn a_world_that_panics_on_entry_does_not_keep_the_session() {
     on_memory(a_world_that_panics_on_entry_does_not_keep_the_session_on);
 }
@@ -66,6 +71,8 @@ struct Stalling {
     lists: AtomicBool,
     slots: AtomicBool,
     creations: AtomicBool,
+    /// Creations are stored, then their answer never comes (the insert committed, the reply was lost).
+    stored_creations: AtomicBool,
     deletions: AtomicBool,
     /// How many calls have stalled so far.
     stalled: AtomicUsize,
@@ -92,6 +99,7 @@ impl Stalling {
             lists: AtomicBool::new(false),
             slots: AtomicBool::new(false),
             creations: AtomicBool::new(false),
+            stored_creations: AtomicBool::new(false),
             deletions: AtomicBool::new(false),
             stalled: AtomicUsize::new(0),
         })
@@ -168,6 +176,14 @@ impl CharacterRepository for Stalling {
     fn create_character(&self, character: NewCharacter) -> RepoFuture<'_, Character, CreateCharacterError> {
         if self.creations.load(Ordering::Relaxed) {
             return self.never();
+        }
+        if self.stored_creations.load(Ordering::Relaxed) {
+            self.stalled.fetch_add(1, Ordering::Relaxed);
+            let stored = self.inner.characters.create_character(character);
+            return Box::pin(async move {
+                let _ = stored.await;
+                std::future::pending().await
+            });
         }
         self.inner.characters.create_character(character)
     }
@@ -393,6 +409,33 @@ async fn a_stalled_screen_query_releases_the_session_at_its_deadline_on(repos: R
         assert!(client.closed_within(CLOSE_WAIT).await, "{query:?}");
         released(&server, &stalling, id).await;
     }
+}
+
+/// Greptile on pull request #3: the cooldown started only once the insert had answered, so a client that left while
+/// the insert committed could create again right after reconnecting. The cooldown is reserved before the insert and
+/// kept whenever the insert's outcome is not a refusal (`docs/spec/characters/selection.md` §3.1).
+async fn a_creation_stored_without_a_reply_still_starts_the_cooldown_on(repos: Repositories) {
+    let stalling = Stalling::over(repos);
+    let mut config = test_config();
+    config.timeouts.idle = Duration::from_secs(600);
+    config.creation_cooldown = Duration::from_secs(20 * 60);
+    let server = TestServer::start(config, stalling.repositories()).await.unwrap();
+    let id = server.account("alice", "secret").await;
+    let (mut client, list) = server.enter("alice", "secret").await.unwrap();
+    assert!(list.is_empty());
+    stalling.stored_creations.store(true, Ordering::Relaxed);
+    let before = stalling.stalled();
+    client.send("Char_NEW Hero 0 0 0 0").await.unwrap();
+    assert!(eventually(|| stalling.stalled() > before).await);
+    client.close().await;
+    let sessions = Arc::clone(server.lobby.sessions());
+    assert!(eventually(|| sessions.get(id).is_none()).await);
+    stalling.stored_creations.store(false, Ordering::Relaxed);
+    // The character was stored; a second creation right after reconnecting meets the cooldown.
+    let (mut client, list) = server.enter("alice", "secret").await.unwrap();
+    assert_eq!(list.len(), 1);
+    client.send("Char_NEW Second 1 0 0 0").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), info(&texts().cooldown(20)));
 }
 
 /// A world that panics where it is told to.

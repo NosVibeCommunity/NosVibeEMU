@@ -57,7 +57,9 @@ impl Shared {
             .filter(|left| !left.is_zero())
     }
 
-    /// Starts the account's creation cooldown at `now`.
+    /// Starts the account's creation cooldown at `now`, before the insert: a creation whose answer is lost (the
+    /// client left, the deadline passed) may still have been stored, so the cooldown stays unless
+    /// [`Shared::cancel_creation_cooldown`] is called for a creation that was certainly refused.
     pub(crate) fn start_creation_cooldown(&self, account: AccountId, now: Instant) {
         let mut cooldowns = self.creation_cooldowns.lock().unwrap_or_else(PoisonError::into_inner);
         // Forget the ones that are over, so the map holds only accounts that created recently.
@@ -65,6 +67,13 @@ impl Shared {
         if let Some(until) = now.checked_add(self.config.creation_cooldown) {
             cooldowns.insert(account, until);
         }
+    }
+
+    /// Drops the account's cooldown again: the creation that started it was refused and stored nothing (taken name or
+    /// slot). Only called when the account had no cooldown before (the creation checks that first).
+    pub(crate) fn cancel_creation_cooldown(&self, account: AccountId) {
+        let mut cooldowns = self.creation_cooldowns.lock().unwrap_or_else(PoisonError::into_inner);
+        cooldowns.remove(&account);
     }
 }
 

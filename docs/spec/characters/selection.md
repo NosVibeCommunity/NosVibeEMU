@@ -57,9 +57,10 @@ In this order (reference server: create handler):
 | 7 | The lower-cased name contains no forbidden word (accounts up to trial game master) | `info` forbidden name, with the word |
 | 8 | No live character of any account has the name, without case; stored atomically (one of two creations of one name at the same moment wins) | `info` name taken |
 
-Then the character is stored with the adventurer's starting values ([`data.md`](data.md), "Starting values"), the
-account's cooldown starts, and the list is sent again. If storing fails for another reason the answer is the
-name-taken dialog (reference server: create handler), and if another creation took the slot in the meantime, nothing.
+Then the account's cooldown starts (§3.1), the character is stored with the adventurer's starting values
+([`data.md`](data.md), "Starting values"), and the list is sent again. If storing fails for another reason the answer is
+the name-taken dialog (reference server: create handler), and if another creation took the slot in the meantime,
+nothing.
 
 ## 3. Creating a martial artist: `Char_NEW_JOB <name> <slot> <gender> <hair style> <hair colour> <button>`
 
@@ -79,8 +80,8 @@ In this order (reference server: create-martial-artist handler):
 | 10 | No forbidden word | `info` forbidden name |
 | 11 | Name not taken | `info` name taken |
 
-Then it is stored with the martial artist's starting values (level 81, job level 55: [`data.md`](data.md)), the
-cooldown starts, and the list is sent again. `<button>` is the index (1 to 4) of the class button the player pressed
+Then the cooldown starts (§3.1), it is stored with the martial artist's starting values (level 81, job level 55:
+[`data.md`](data.md)), and the list is sent again. `<button>` is the index (1 to 4) of the class button the player pressed
 ([`packets.md`](../connection/packets.md), `Char_NEW_JOB`); every index creates a martial artist (open question 10).
 
 ### 3.1 Cooldown, names and texts
@@ -89,6 +90,7 @@ cooldown starts, and the list is sent again. `<button>` is the index (1 to 4) of
 |---|---|---|
 | Cooldown between two creations of one account | 20 minutes (`characters.creation_cooldown_seconds`), kept in memory | reference server: both create handlers (a lock in its shared cache) |
 | Forbidden words | `characters.forbidden_names` (empty by default), matched as substrings of the lower-cased name | reference server: create handlers (a list from its configuration) |
+| The cooldown starts before the insert and is dropped only when the insert certainly stored nothing (name or slot taken); it stays when the insert succeeded, failed otherwise, or its answer was lost (the client left, the deadline passed), since the character may have been stored | *ours*: the reference server starts it after a successful insert and has no deadline on the insert; tests: `testkit` `failures::a_creation_stored_without_a_reply_still_starts_the_cooldown` |
 | Texts | `lobby::Texts`, English defaults | reference server: translation keys per client language (`CHARACTER_CREATION_INFO_*`, `ACCOUNT_INFO_BAD_ID`, `CHARACTER_DELETION_INFO_*`) |
 
 ## 4. Deleting: `Char_DEL <slot> <password>`
