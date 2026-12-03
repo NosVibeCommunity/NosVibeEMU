@@ -10,7 +10,7 @@
 //! Other entries of the root are not read. Files are read in name order, so the problems of a refused directory come
 //! in the same order on every machine.
 
-use crate::assemble::{GridSlot, Located, Sources, assemble};
+use crate::assemble::{GridSlot, Located, Sources, WorldSlot, assemble};
 use crate::grid::Grid;
 use crate::kinds::map::MapDoc;
 use crate::kinds::portal::PortalDoc;
@@ -123,21 +123,23 @@ pub fn load_version(root: &Path, version: ContentVersion) -> Result<Content, Ref
     assemble(sources, version)
 }
 
-/// The world document; none when it is missing (the assembly reports that) or refused.
-fn read_world(root: &Path, problems: &mut Vec<Problem>) -> Option<Located<WorldDoc>> {
+/// The world document: missing (the assembly reports that), refused (its problem is listed here, once), or read.
+fn read_world(root: &Path, problems: &mut Vec<Problem>) -> WorldSlot {
     let text = match fs::read_to_string(root.join(WORLD_FILE)) {
         Ok(text) => text,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return None,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return WorldSlot::Missing,
         Err(error) => {
             problems.push(Problem::new(Location::file(WORLD_FILE), Reason::Read(error.kind())));
-            return None;
+            return WorldSlot::Refused;
         }
     };
-    let doc = parse::<WorldDoc>(Path::new(WORLD_FILE), &text, problems)?;
-    Some(Located {
-        location: Location::file(WORLD_FILE),
-        doc,
-    })
+    match parse::<WorldDoc>(Path::new(WORLD_FILE), &text, problems) {
+        Some(doc) => WorldSlot::Ready(Located {
+            location: Location::file(WORLD_FILE),
+            doc,
+        }),
+        None => WorldSlot::Refused,
+    }
 }
 
 /// The `.toml` files of a folder, by name, with their text (paths relative to the root). A missing folder has none.

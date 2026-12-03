@@ -86,6 +86,17 @@ pub struct RunningLobby {
     shutdown: Shutdown,
     listeners: Vec<JoinHandle<()>>,
     login_addr: SocketAddr,
+    /// The watch that forgets leaving sessions at their bound ([`Sessions::expire_leaving`]); stopped with the lobby.
+    leaving: AbortOnDrop,
+}
+
+/// A task aborted when it is dropped.
+struct AbortOnDrop(JoinHandle<()>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
 }
 
 impl Lobby {
@@ -148,12 +159,15 @@ impl Lobby {
                 Arc::new(move |connection| Box::pin(channel::serve(Arc::clone(&channel_shared), id, connection))),
             ));
         }
+        let sessions = Arc::clone(&shared.sessions);
+        let leaving = AbortOnDrop(tokio::spawn(async move { sessions.expire_leaving().await }));
         tracing::info!(login = %login_addr, channels = shared.channels.len(), "lobby started");
         Ok(RunningLobby {
             shared,
             shutdown,
             listeners,
             login_addr,
+            leaving,
         })
     }
 }
@@ -208,6 +222,7 @@ impl RunningLobby {
                 Stopped::Stuck(self.shutdown.running())
             }
         };
+        drop(self.leaving);
         tracing::info!(?stopped, "lobby stopped");
         stopped
     }

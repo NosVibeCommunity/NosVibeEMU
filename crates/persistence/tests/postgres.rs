@@ -4,8 +4,8 @@ use crate::support::{runtime, with_scratch};
 use ids::{CharacterSlot, Gender, HairColor, HairStyle};
 use persistence::scratch::{ScratchDatabase, admin_url};
 use persistence::{
-    AccountStatus, CharacterName, ClientPasswordDigest, Database, DatabaseConfig, LoginName, NewAccount, NewCharacter,
-    RepoError, Role, StartingValues,
+    AccountStatus, CharacterName, CharacterSnapshot, ClientPasswordDigest, Database, DatabaseConfig, LoginName,
+    NewAccount, NewCharacter, RepoError, Role, SaveCharacterError, StartingValues,
 };
 use sqlx::{Connection, PgConnection, Row};
 
@@ -136,5 +136,84 @@ fn a_wrong_url_fails_at_connect() {
     runtime().block_on(async {
         let config = DatabaseConfig::new("not a url");
         assert!(Database::connect(&config).await.is_err());
+    });
+}
+
+/// Council round 1 of Phase 2: the save classified a refused update from the statement's snapshot, older than the row
+/// the update saw. A soft delete that committed while the save waited on the row's lock made the update skip the
+/// row (deleted) while the classification still saw it live: `Stale` instead of `UnknownCharacter`. Existence,
+/// deletion and version now come from the same locked row.
+#[test]
+fn a_save_racing_a_soft_delete_reports_the_character_gone() {
+    with_scratch(|scratch| {
+        let repos = scratch.database().repositories();
+        let name = scratch.name().to_owned();
+        async move {
+            let credential = crate::support::hasher()
+                .hash(&ClientPasswordDigest::from_password("x"))
+                .await
+                .unwrap();
+            let account = repos
+                .accounts
+                .create_account(NewAccount {
+                    login: LoginName::new("owner").unwrap(),
+                    credential,
+                    role: Role::Player,
+                    status: AccountStatus::Active,
+                })
+                .await
+                .unwrap();
+            let new = NewCharacter::new(
+                account.id,
+                CharacterSlot::new(0),
+                CharacterName::new("Racer").unwrap(),
+                (Gender::Male, HairStyle::A, HairColor::new(0)),
+                &StartingValues::adventurer(),
+            );
+            let character = repos.characters.create_character(new).await.unwrap();
+
+            // Another session deletes the character and holds the row's lock until it commits.
+            let mut deleter = raw(&name).await;
+            sqlx::query("BEGIN").execute(&mut deleter).await.unwrap();
+            sqlx::query("UPDATE characters SET deleted_at = now() WHERE id = $1")
+                .bind(i64::try_from(character.id.get()).unwrap())
+                .execute(&mut deleter)
+                .await
+                .unwrap();
+
+            let snapshot = CharacterSnapshot {
+                id: character.id,
+                stats: character.stats.clone(),
+            };
+            let save = tokio::spawn({
+                let repos = repos.clone();
+                async move { repos.characters.save_character(snapshot, 1).await }
+            });
+            // The save waits on the lock: its statement started before the delete committed.
+            let mut watcher = raw(&name).await;
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+            loop {
+                let waiting: i64 = sqlx::query(
+                    "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = \
+                     'Lock'",
+                )
+                .fetch_one(&mut watcher)
+                .await
+                .unwrap()
+                .get(0);
+                if waiting > 0 {
+                    break;
+                }
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "the save never waited on the lock"
+                );
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+            sqlx::query("COMMIT").execute(&mut deleter).await.unwrap();
+
+            let saved = save.await.unwrap();
+            assert!(matches!(saved, Err(SaveCharacterError::UnknownCharacter)), "{saved:?}");
+        }
     });
 }

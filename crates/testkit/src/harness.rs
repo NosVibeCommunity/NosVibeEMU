@@ -41,8 +41,10 @@ pub enum WorldEvent {
 #[derive(Debug, Default)]
 pub struct RecordingWorld {
     events: Mutex<Vec<WorldEvent>>,
-    /// The world's end of each link's inbound queue.
+    /// The world's end of each link's inbound queue; kept after the exit, so a test reads the last lines.
     links: Mutex<BTreeMap<LinkId, InboundReceiver>>,
+    /// For each link that left, whether its inbound queue was sealed when the world heard the exit.
+    sealed_at_exit: Mutex<BTreeMap<LinkId, bool>>,
     /// Exits waiting for [`RecordingWorld::complete_exits`].
     held_exits: Mutex<Vec<ExitCompletion>>,
     refuse: AtomicBool,
@@ -96,7 +98,15 @@ impl RecordingWorld {
         count
     }
 
-    /// Takes the lines the link has queued so far (empty for a link the world no longer holds).
+    /// Whether the link's inbound queue was sealed when the world heard its exit (`None` before the exit): the lines
+    /// the connection accepted stay readable ([`RecordingWorld::lines`]).
+    #[must_use]
+    pub fn sealed_at_exit(&self, link: LinkId) -> Option<bool> {
+        lock(&self.sealed_at_exit).get(&link).copied()
+    }
+
+    /// Takes the lines the link has queued so far, also the last ones of a link that left (empty for a link the
+    /// world never took).
     #[must_use]
     pub fn lines(&self, link: LinkId) -> Vec<String> {
         let links = lock(&self.links);
@@ -174,13 +184,18 @@ impl WorldGate for RecordingWorld {
     }
 
     fn leave(&self, exit: WorldExit, done: ExitCompletion) {
-        lock(&self.links).remove(&exit.link);
-        self.record(WorldEvent::Left(exit));
+        let sealed = lock(&self.links)
+            .get(&exit.link)
+            .is_some_and(InboundReceiver::is_sealed);
+        lock(&self.sealed_at_exit).insert(exit.link, sealed);
+        // Kept (or completed) before the exit is recorded: a test that sees `Left` finds the completion held, or the
+        // session done with.
         if self.hold_exits.load(Ordering::Relaxed) {
             lock(&self.held_exits).push(done);
         } else {
             done.complete();
         }
+        self.record(WorldEvent::Left(exit));
     }
 }
 

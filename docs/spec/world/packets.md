@@ -382,8 +382,8 @@ after the last one a packet models are ignored, as the reference server ignores 
 |---|---|
 | `WrongHeader` | another packet's header; a command line without `$` or name |
 | `UnexpectedEnd` | a missing field; `say` with no text; a broken `rest` pair |
-| `InvalidNumber` | not a number, or out of the field's range (negative coordinates, `-1` as an ID) |
-| `InvalidValue` | an unknown entity kind, message kind or enum code; a boolean other than `0`/`1`; an `in` whose kind is not `1`; an upgrade-rarity token that is not one |
+| `InvalidNumber` | not a number, or out of the field's range (negative coordinates, `-1` as an ID); an upgrade-rarity token that is not one of its forms or whose rarity is outside `-9..=9` (the client reads the field as one number; tests: `world::upgrade_and_rarity_refuse_what_is_not_one_of_the_forms`) |
+| `InvalidValue` | an unknown entity kind, message kind or enum code; a boolean other than `0`/`1`; an `in` whose kind is not `1` |
 | `TrailingElements` | a fourth `rest` pair; more parts than a `.`-separated field has (`WornItems`, `FamilyRef`, an equipped item) |
 
 Hostile lines for every decoder are in `crates/packets/tests/cases/hostile.rs`; the fuzz targets `packet_lines` and

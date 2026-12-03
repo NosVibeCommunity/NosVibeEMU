@@ -95,9 +95,23 @@ fn an_empty_list_has_no_items() {
         "portals: []\n",
         "portals:\n",
         "portals: ~\n",
+        "portals: null\n",
+        "portals: NULL # none\n",
         "\u{feff}portals:\n# nothing yet\n",
     ] {
         assert_eq!(read(empty).unwrap(), [], "{empty:?}");
+    }
+}
+
+/// Council round 1 of Phase 2: an explicit null opened the list, so items after `portals: null` were read although
+/// the YAML is invalid (a key cannot have a null value and items at once). Only an empty value opens the list; a null
+/// is an empty file, like `[]`.
+#[test]
+fn items_after_an_explicit_null_or_empty_list_are_refused() {
+    for null in ["~", "null", "Null", "NULL", "[]"] {
+        let text = format!("portals: {null}\n- type: 1\n");
+        let YamlError { line, kind } = error(&text);
+        assert_eq!((line, kind), (2, YamlErrorKind::Unsupported), "{text:?}");
     }
 }
 
@@ -152,6 +166,34 @@ fn what_is_not_a_flat_list_of_scalars_is_refused_at_its_line() {
     assert_eq!(kind("portals:\n\t- type: 1\n"), (2, YamlErrorKind::Tab));
     assert_eq!(kind("portals:\n- type: '1\n"), (2, YamlErrorKind::UnclosedQuote));
     assert_eq!(kind("portals:\n- {type: \"1}\n"), (2, YamlErrorKind::UnclosedQuote));
+}
+
+/// Council round 2 of Phase 2: empty entries of a flow item were dropped anywhere, so a doubled comma between two
+/// fields was read although YAML refuses it. Only `{}` and one comma after the last field are allowed.
+#[test]
+fn a_flow_item_takes_no_empty_entry_between_fields() {
+    for allowed in [
+        "- {}",
+        "- { }",
+        "- {type: 1,}",
+        "- {type: 1, }",
+        "- {type: 1, source_map_id: 2 ,}",
+    ] {
+        let text = format!("portals:\n{allowed}\n");
+        assert!(read(&text).is_ok(), "{text:?}");
+    }
+    for refused in [
+        "- {type: 1,, source_map_id: 2}",
+        "- {type: 1, , source_map_id: 2}",
+        "- {, type: 1}",
+        "- {,}",
+        "- {type: 1,,}",
+        "- {type: 1, ,}",
+    ] {
+        let text = format!("portals:\n{refused}\n");
+        let YamlError { line, kind } = error(&text);
+        assert_eq!((line, kind), (2, YamlErrorKind::Unsupported), "{text:?}");
+    }
 }
 
 #[test]

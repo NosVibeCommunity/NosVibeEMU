@@ -60,11 +60,17 @@ The client stores the grids in one archive, `NostaleData/NStcData.NOS`, an `NT D
 
 - Two rows with one ID: the first is the entry (the client's lookup finds it first: *client notes, find function*).
 - The importer refuses a count above 2²⁰ and a record size above 64 MiB (larger than anything the client holds), a
-  record outside the file, a zlib stream that is broken or that does not unpack to its recorded size.
+  record outside the file (a negative offset included: offsets are signed, all arithmetic on them is checked), a zlib
+  stream that is broken or that does not unpack to its recorded size.
 
 `importer maps <NStcData.NOS> <content-dir>` writes each entry that is a valid grid and whose ID is a map number
 (`0..=65535`) to `<content-dir>/grids/<id>.bin`, unchanged, and lists the others (not a map number, unreadable record,
-not a grid). The user runs it on their own client; no client file is in this repository.
+not a grid). An entry whose ID is not a map number is listed without its record being read. Each grid is written as
+soon as it is unpacked, so at most one entry's bytes are held at a time; the entries may unpack to at most 1 GiB in all
+(`maps::MAX_TOTAL_UNPACKED`), past which the import stops with an error (ours: bounds memory, time and disk on a
+hostile file). Each entry is charged every time it is unpacked (many rows may point at one small, highly compressible
+record), *before* it is unpacked and whatever comes of it: its stored size, or the unpacked size its header gives when
+packed (an unpacking stops one byte past that size, so a stream that unpacks too far costs its share as well). The user runs it on their own client; no client file is in this repository.
 
 ## 3. Maps and client maps
 

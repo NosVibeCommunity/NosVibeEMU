@@ -10,7 +10,7 @@ use crate::reload::ContentKind;
 use crate::table::Table;
 use crate::version::{Content, ContentVersion};
 use ids::MapId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// A document and where it was written.
@@ -29,12 +29,24 @@ pub(crate) enum GridSlot {
     Refused,
 }
 
+/// The world document, read or not.
+#[derive(Debug, Default)]
+pub(crate) enum WorldSlot {
+    /// No world document: the assembly reports it missing.
+    #[default]
+    Missing,
+    /// Its file was refused (unreadable, or not a world document); the problem is already listed.
+    Refused,
+    /// Read.
+    Ready(Located<WorldDoc>),
+}
+
 /// Everything read before the checks: the documents, the grids by client map, and the problems found while reading.
 #[derive(Debug, Default)]
 pub(crate) struct Sources {
     pub maps: Vec<Located<MapDoc>>,
     pub portals: Vec<Located<PortalDoc>>,
-    pub world: Option<Located<WorldDoc>>,
+    pub world: WorldSlot,
     pub grids: BTreeMap<MapId, GridSlot>,
     /// Where a missing world document is reported.
     pub root: Option<Location>,
@@ -63,8 +75,9 @@ pub(crate) fn assemble(sources: Sources, version: ContentVersion) -> Result<Cont
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
     let world = match world {
-        Some(world) => world_settings(&world, &maps, &mut problems),
-        None => {
+        WorldSlot::Ready(world) => world_settings(&world, &maps, &mut problems),
+        WorldSlot::Refused => None,
+        WorldSlot::Missing => {
             let location = root.unwrap_or_else(|| Location::file(Location::BUILDER));
             problems.push(Problem::new(location, Reason::MissingWorld));
             None
@@ -81,16 +94,18 @@ pub(crate) fn assemble(sources: Sources, version: ContentVersion) -> Result<Cont
     }
 }
 
-/// The map table: one map per ID, each with its client map's grid.
+/// The map table: one map per ID, each with its client map's grid. An ID is a duplicate when any definition before it
+/// had it, built or refused: a refused first definition does not let a second one in.
 fn map_table(
     docs: Vec<Located<MapDoc>>,
     grids: &BTreeMap<MapId, GridSlot>,
     problems: &mut Vec<Problem>,
 ) -> Table<MapDef> {
     let mut rows: BTreeMap<MapId, MapDef> = BTreeMap::new();
+    let mut seen: BTreeSet<MapId> = BTreeSet::new();
     for Located { location, doc } in docs {
         let id = MapId::new(doc.id);
-        if rows.contains_key(&id) {
+        if !seen.insert(id) {
             let reason = Reason::Duplicate {
                 kind: ContentKind::Map,
                 id: u32::from(doc.id),
@@ -113,12 +128,13 @@ fn map_table(
     Table::from_sorted(rows.into_values().collect())
 }
 
-/// The portals: one per ID, standing on a walkable cell of a known map, leading to a known map (and a walkable cell
-/// when the destination is fixed).
+/// The portals: one per ID (a duplicate of any definition before it, built or refused), standing on a walkable cell
+/// of a known map, leading to a known map (and a walkable cell when the destination is fixed).
 fn portal_table(docs: Vec<Located<PortalDoc>>, maps: &Table<MapDef>, problems: &mut Vec<Problem>) -> Vec<PortalDef> {
     let mut rows: BTreeMap<u32, PortalDef> = BTreeMap::new();
+    let mut seen: BTreeSet<u32> = BTreeSet::new();
     for Located { location, doc } in docs {
-        if rows.contains_key(&doc.id) {
+        if !seen.insert(doc.id) {
             let reason = Reason::Duplicate {
                 kind: ContentKind::Portal,
                 id: doc.id,

@@ -90,14 +90,14 @@ entry when known, the field, and a reason (`content::Reason`):
 | Rule | Reason | Source |
 |---|---|---|
 | a document parses as its kind, without unknown fields | `Syntax` (the TOML parser's message, at its line) | plan D20 |
-| one definition per ID within a kind, across files (the first in file order wins, the later ones are reported) | `Duplicate` | ours |
+| one definition per ID within a kind, across files (the first in file order wins, the later ones are reported, also when the first was refused for another problem: a second definition never takes its place) | `Duplicate` | ours |
 | a map's client map has a grid file, and the grid is valid | `MissingGrid`, `Grid` (once per grid file) | plan |
 | a portal's maps exist | `UnknownMap` | plan |
 | a portal stands on a walkable cell; a fixed destination is a walkable cell | `NotWalkable`, `OutsideGrid` | plan |
 | a destination has `to_x` and `to_y`, or neither | `HalfDestination` | reference server: portal trigger (`-1, -1` is random) |
 | the start centre and the safe cell are walkable cells of known maps | `UnknownMap`, `NotWalkable`, `OutsideGrid` | plan |
 | base speeds, `walk.cell_ms_at_speed_1` and `saves.interval_seconds` are above zero | `Zero` | ours: they divide or repeat |
-| `world.toml` exists | `MissingWorld` | ours |
+| `world.toml` exists (a file that exists but cannot be read or parsed is reported once, for that, not also as missing) | `MissingWorld` | ours |
 
 Nothing of a refused directory is used: a version exists only when there is no problem (plan §7.2, step 2).
 
@@ -161,8 +161,11 @@ is in either repository until then.
   its source file and line. Convert again rather than edit by hand.
 - The YAML is read by a small reader in the importer (`portals/yaml.rs`), not a library (D20: the serde YAML crates
   are unmaintained or young forks): one top-level key `portals`, a list of flat mappings of scalars in block or flow
-  style, comments, `---`, quoted scalars without escapes, `null`/`~`/empty. Anything else (anchors, nested values,
-  multi-line scalars, several documents, tabs in indentation) is refused at its line.
+  style, comments, `---`, quoted scalars without escapes, `null`/`~`/empty. Only an empty value opens the list:
+  `portals: null` (or `~`) is a file without portals, like `portals: []`, and an item after it is refused. Anything else
+  (anchors, nested values, multi-line scalars, several documents, tabs in indentation, an empty entry in a flow item
+  other than `{}` or one comma after its last field, such as `{type: 1,, source_map_id: 2}`) is refused at its line,
+  as YAML refuses it.
 - Every problem of every file is listed and nothing is written when there is one.
 
 ### Grid drawings

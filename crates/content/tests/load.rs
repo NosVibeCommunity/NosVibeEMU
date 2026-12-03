@@ -257,3 +257,19 @@ fn a_missing_root_is_one_read_problem() {
     let refused = content::load(&scratch.root().join("nowhere")).unwrap_err();
     assert_eq!(reasons(&refused), [Reason::Read(ErrorKind::NotFound)]);
 }
+
+/// Council round 1 of Phase 2: a `world.toml` that does not parse was reported twice, once for its syntax and once as
+/// missing. It is reported once, where it is wrong.
+#[test]
+fn a_world_file_that_does_not_parse_is_not_also_missing() {
+    let scratch = Scratch::new("broken-world");
+    scratch
+        .write("maps/one.toml", ONE_MAP)
+        .write("grids/1.bin", room())
+        .write("world.toml", "[start\nmap = 1\n");
+    let refused = content::load(scratch.root()).unwrap_err();
+    let found = problems(&refused);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].0, "world.toml");
+    assert_ne!(found[0].3, Reason::MissingWorld);
+}

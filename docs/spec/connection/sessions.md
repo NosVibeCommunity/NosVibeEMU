@@ -31,8 +31,9 @@ completes the exit after the character's final save.
 | Rule | Source |
 |---|---|
 | A session not in the world (handshake, character screen) ends with its connection | reference server: channel close disconnects the session |
-| A session in the world is `Leaving` from the end of its connection until the world completes its exit; a completion the world drops (a panic, a bug) completes it too, with an error in the log | reference server: the disconnect saves the character before it tells its session service (save on disconnect); D22 |
-| The wait for the world is bounded: **30 s** after the connection ended (`timeouts.leave_seconds`), the session counts as gone, with an error in the log; a later completion changes nothing (it carries the issuance, `Ticket`) | ours (D22: "or a bounded wait passes, logged as an error") |
+| A session in the world is `Leaving` from the end of its connection until the world completes its exit (`ExitCompletion::complete`: the final save is durable, had nothing to store, or a newer save superseded it) | reference server: the disconnect saves the character before it tells its session service (save on disconnect); D22 |
+| A final save that failed for good is completed as unsaved (`ExitCompletion::complete_unsaved`); a completion the world drops (a panic in `leave` before the save, a bug) counts as unsaved, with an error in the log. Either way the session ends, and a channel move granted is cancelled, logged as an error: the target channel would load what the save did not store | D22 (the move waits for the final save); ours |
+| The wait for the world is bounded: **30 s** after the connection ended (`timeouts.leave_seconds`), the session counts as gone, and is forgotten then with an error in the log by the lobby's watch over leaving sessions (`Sessions::expire_leaving`: one task per lobby, waiting for the next bound only), also when no completion and no login comes; a later completion changes nothing, whether a login came in between or not (it carries the issuance, `Ticket`, and finds the wait lapsed: the session is forgotten, never revived as `Moving`) | ours (D22: "or a bounded wait passes, logged as an error") |
 | A login of a `Leaving` account waits until the exit completes or the wait lapses, within the login's own deadline (no answer when that passes first), then goes on as usual | D22 |
 | A login of an account in the world, `Leaving` or `Moving` is refused with `failc 4` | reference server: session creation fails in every state but the server list and disconnected (cross-channel authentication included) |
 
@@ -79,45 +80,52 @@ From the claim on, the session ends with the connection however it ends: its clo
 screen or in the world's entry or exit, or the shutdown cancelling it (§7). The world hears a `WorldExit` exactly when
 it took the character (its `enter` returned a `WorldLink`), with the link and an `ExitCompletion`; the session is then
 `Leaving` (§1) until the world completes it. A session the world never took ends at once. A panic in `leave` is
-contained, also while the connection unwinds from a panic of its own, and completes the exit (the completion it held
-is dropped) (`lobby::SessionGuard`; ours: the registry must never keep an account online that no connection or world
+contained, also while the connection unwinds from a panic of its own, and ends the session (the completion it held is
+dropped: an unsaved exit, so a granted move is cancelled, §1) (`lobby::SessionGuard`; ours: the registry must never keep an account online that no connection or world
 holds, or every later login of it gets `failc 4`, and a second panic during unwinding would abort the process).
 
 ### 3.1 Channel move: the cross-channel handshake
 
 The world moves a session to another channel (a game master's `channel.move`, later the client's channel menu) by
 granting it a cross-channel ticket (`SessionHandle::grant_channel_move`), sending `mz` with the target's address and
-closing the connection. When the world completed the exit (the save before `mz` and the final one are durable), the
+closing the connection. A `SessionHandle` is bound to the entry into the world it was handed with (`WorldEntry`): the
+session key survives a move, so the handle of an earlier entry grants nothing once the session entered again (ours: a
+late call through it must not move the session's next entry). An exit completed unsaved, or dropped, cancels the move
+and ends the session (§1). When the world completed the exit (the save before `mz` and the final one are durable), the
 session waits as `Moving` until the client connects to the target channel and sends its session key line, then, in
 place of the account and password lines, one line:
 
 ```text
-DAC <account> <slot>
+DAC <account> <slot> <region>
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
 | `account` | word | the account's login name |
 | `slot` | `u8` | the slot of the character to enter with (`mz` tells the client) |
+| `region` | `u8`, `0..=9` | the client's region from its command line; ignored |
 
-A second line is this one when its first word is `DAC` and two more words follow, `^` read as a space (reference
+Sources: game (the client's `DAC` sender writes the three fields; the region is its second command-line argument,
+clamped to `0..=9`, else `0`: [`../world/packets.md`](../world/packets.md) §5); reference server (channel session and
+its cross-server authentication packet read the account and the slot and ignore the rest). A second line is this one
+when its first word is `DAC` and at least two more words follow, `^` read as a space, whatever follows them (reference
 server: channel session, which takes such a line as cross-server authentication instead of waiting for a password
 line).
 
 | # | Step | On failure | Source |
 |---|---|---|---|
-| 1 | The key line finds a session that waits for a handshake (§3) or moves (`Moving`, or `Leaving` with a move granted); the codepage becomes its region's | close | reference server: channel session; ours: by key, as §3 |
+| 1 | The key line finds a session that waits for a handshake (§3) or moves (`Moving`, or `InWorld` or `Leaving` with a move granted: the client reconnects as soon as it reads `mz`, which can be before its old connection's task has ended the session there); the codepage becomes its region's | close | reference server: channel session; ours: by key, as §3 |
 | 2 | The slot is a number | close | reference server: the line does not decode, nothing happens |
 | 3 | The session moves (a session fresh from the login cannot use `DAC`) | `failc 6`, close | reference server: cross-server authentication (state must be cross-channel authentication, else "can't connect") |
 | 4 | The account name equals the session's login name | `failc 6`, close | reference server: cross-server authentication finds the session by account name; ours: by key and name together |
-| 5 | A session still `Leaving` is waited for (the world's final save), within the handshake's 30 s | close | D22 |
+| 5 | A session still `InWorld` with the move (its old connection has not ended yet) or `Leaving` with it (the world's final save) is waited for, within the handshake's 30 s (`Sessions::move_settled`, woken when the old connection ends and when the world completes). This wait and the lookups of steps 6–9 read the connection meanwhile (`ChannelConnection::wait_for`): a client that leaves ends the handshake there and claims nothing, so the move waits for its next connection | close | D22; ours: the old connection's end and the client's reconnect race, and a client that gives up during a slow save reconnects |
 | 6 | The account is found | `failc 2`, close | reference server: cross-server authentication (account load fails: unhandled error) |
 | 7 | No maintenance, or the account is trial game master or above | `failc 3`, close | reference server: cross-server authentication |
 | 8 | The account is active | close | ours, as §3 step 6 |
 | 9 | No ban in force (a failed lookup answers `failc 2`) | `failc 7`, close | reference server: cross-server authentication |
 | 10 | The move is to this channel and its ticket has not expired; the session moves to `ChoosingCharacter` here, once. The channel's capacity is not checked | close | reference server: cross-channel connect (allowed channel), no account limit on that path |
-| 11 | The slot holds the character that moved | close | reference server: character pre-load (the character in the slot); ours: only the one that moved |
-| 12 | `OK` (the character is selected); the client answers with `game_start` and enters the world as after `select` | | reference server: character pre-load answers `OK` |
+| 11 | The slot holds the character that moved; the lookup reads the connection meanwhile (`ChannelConnection::wait_for`, within the handshake's 30 s), so a client that leaves ends it and the session at once | close | reference server: character pre-load (the character in the slot); ours: only the one that moved |
+| 12 | `OK` (the character is selected), and nothing else: no character list follows (its `clist_end` would send the client back to the character screen); the client answers with `game_start` and enters the world as after `select` | | reference server: character pre-load answers `OK` only and waits for `game_start` |
 
 The ticket lasts **240 s** from the world's completion (`session_key_lifetime`, as a new session key), then the session
 is gone and the account may sign in again (reference server: a session lives 4 minutes unless refreshed). A failure from
@@ -158,11 +166,21 @@ and reads the batch without the lock. Rules (ours, tests: `lobby` `cases::inboun
 
 - The world is woken only when the queue goes from empty to non-empty: one wake per burst.
 - A line costs its bytes plus 4 (its end offset); a line that would take the queue past `limits.inbound` closes the
-  queue and the connection (the client sends faster than the world reads). Neither buffer's capacity passes the limit.
-- A warm session allocates nothing per line: both buffers keep their capacity; after a burst (a batch of at most half of
-  1 KiB), the buffer handed back shrinks to 1 KiB (`lobby::INBOUND_KEEP`).
-- The world may close the queue (it dropped the session): the connection ends at its next packet. The world ends a
-  connection after sending what it has with `Outbox::close` (the channel move does).
+  queue and the connection (the client sends faster than the world reads), and the lines queued are dropped.
+- Each batch holds at most `limits.inbound` bytes of buffers, text and line ends together (`InboundBatch::held`): each
+  grows by doubling within what the other leaves, and a buffer reused from a burst of another shape (many empty lines,
+  then long ones) gives back its spare capacity first. A session in the world holds at most two batches: twice the
+  limit.
+- A warm session allocates nothing per line: both buffers keep their capacity; once a burst is over (a batch costing at
+  most half of 1 KiB, text and line ends counted as for the limit), the buffer handed back shrinks to 1 KiB in all
+  (`lobby::INBOUND_KEEP`: 768 bytes of text, 64 line ends).
+- The world may close the queue (it dropped the session): the connection ends at its next packet, a keep-alive
+  included (else a client sending only keep-alives would stay in a world that dropped it, and every login of the
+  account would get `failc 4`), and the lines queued are dropped. The world ends a connection after sending what it has with `Outbox::close` (the channel move does).
+- When the connection ends (its close, an error, the shutdown), its end of the queue *seals* it before the world hears
+  the `WorldExit`: no line follows, but the lines already accepted are still drained (`InboundReceiver::is_sealed`).
+  The world drains a sealed queue before it handles the exit and saves after it, so a last `walk` before a disconnect
+  counts (ours: the client's last packets were accepted by the server; dropping them would save the cell before).
 
 ## 6. Rate limits
 
@@ -223,8 +241,8 @@ close the database).
 At start the server loads the content (refusing to start with the problems found), registers the systems
 (`game::registry`), applies the migrations not applied yet, starts the world, then the lobby. Operator commands: `server account create <name>
 [--role player|moderator|trial-gm|gm|admin]` (password from standard input: piped as one line, or typed on the terminal
-of standard input, whose echo and signal keys are turned off *before* the prompt `password: ` is printed on standard
-error and restored however the read ends; Ctrl-C ends the line and the command; outside Unix a terminal is refused),
+of standard input, whose echo and signal keys are turned off and line mode turned on (also on a terminal a program left
+in character mode) *before* the prompt `password: ` is printed on standard error, all restored however the read ends; Ctrl-C ends the line and the command; Ctrl-D ends the command too, after some input as well (the line is refused, never read on: a second read would wait with echo off); a line over 1024 bytes is refused and its rest discarded from the terminal's input, so no shell runs it; outside Unix a terminal is refused),
 `server token issue <name>` (prints a
 launcher code). `help` is a command only as the first word (`server account create help` creates the account `help`);
 options may come anywhere before `--`, and every argument after `--` is a word, so a name starting with `-` is given as
