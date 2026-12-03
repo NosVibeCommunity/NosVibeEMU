@@ -39,5 +39,6 @@ CREATE TABLE characters (
 
 -- One live character per slot of an account; also serves "the characters of an account".
 CREATE UNIQUE INDEX characters_slot_unique ON characters (account_id, slot) WHERE deleted_at IS NULL;
--- Live character names are unique without case; a deleted character's name is free again.
-CREATE UNIQUE INDEX characters_name_unique ON characters (lower(name)) WHERE deleted_at IS NULL;
+-- Live character names are unique without ASCII case (`COLLATE "C"`: whatever the database's locale, as the memory
+-- backend); a deleted character's name is free again.
+CREATE UNIQUE INDEX characters_name_unique ON characters (lower(name COLLATE "C")) WHERE deleted_at IS NULL;

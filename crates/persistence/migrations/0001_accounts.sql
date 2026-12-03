@@ -3,8 +3,8 @@
 
 CREATE TABLE accounts (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    -- LoginName: 1 to 32 printable ASCII characters, no spaces.
-    login      text        NOT NULL CHECK (login ~ '^[!-~]{1,32}$'),
+    -- LoginName: 1 to 32 printable ASCII characters, no spaces, no `^` (a word separator in the channel handshake).
+    login      text        NOT NULL CHECK (login ~ '^[!-~]{1,32}$' AND strpos(login, '^') = 0),
     -- An argon2id hash of the client's SHA-512 password digest, in the PHC string format.
     credential text        NOT NULL CHECK (credential LIKE '$argon2id$%'),
     -- Role: 0 player, 10 moderator, 20 trial game master, 30 game master, 40 administrator.
@@ -14,8 +14,10 @@ CREATE TABLE accounts (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Login names are unique without case; a login matches the exact spelling (the lookup uses `login = $1`).
-CREATE UNIQUE INDEX accounts_login_unique ON accounts (lower(login));
+-- Login names are unique without ASCII case; a login matches the exact spelling. `COLLATE "C"` makes `lower` fold
+-- ASCII only, whatever the database's locale (under a Turkish one `lower('I')` is a dotless `ı`), as the memory backend
+-- does. The lookup uses `lower(login COLLATE "C") = lower($1 COLLATE "C") AND login = $1`, so it reads this index.
+CREATE UNIQUE INDEX accounts_login_unique ON accounts (lower(login COLLATE "C"));
 
 CREATE TABLE account_bans (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
