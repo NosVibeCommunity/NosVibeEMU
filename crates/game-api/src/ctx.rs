@@ -2,8 +2,9 @@
 
 use crate::event::Event;
 use crate::request::Request;
-use crate::timer::SystemTimer;
-use content::Content;
+use crate::timer::{Scheduled, SystemTimer, TimerEdits};
+use content::{CellPos, Content};
+use core::fmt;
 use proto::Packet;
 use std::collections::VecDeque;
 use world::{Audience, GameTime, Player, PlayerKey, Rng, TimerKey, Timers, World};
@@ -13,13 +14,20 @@ use world::{Audience, GameTime, Player, PlayerKey, Rng, TimerKey, Timers, World}
 ///
 /// Everything a handler does goes through it, so a run is a function of the shard's messages, its time and its seed
 /// (`AGENTS.md` §1.6). The engine builds one per dispatch ([`Ctx::new`]); systems never build one.
+///
+/// **Systems ask, the engine does** (`docs/spec/world/runtime.md` §4). A handler reads the whole world but changes
+/// only what is its to change: a player's row ([`Ctx::player_mut`]), its cell on its map ([`Ctx::move_player`]),
+/// output, events and its own timers. Putting players in or out of the world or a map, map instances and the flush
+/// are the engine's ([`Ctx::request`]); a handler never reaches them.
 #[derive(Debug)]
 pub struct Ctx<'s> {
+    system: &'static str,
     now: GameTime,
     content: &'s Content,
     world: &'s mut World,
     rng: &'s mut Rng,
-    timers: &'s mut Timers<SystemTimer>,
+    timers: &'s mut Timers<Scheduled>,
+    edits: &'s mut TimerEdits,
     queue: &'s mut Queue,
     text: &'s mut String,
 }
@@ -27,6 +35,8 @@ pub struct Ctx<'s> {
 /// The parts the engine lends a [`Ctx`].
 #[derive(Debug)]
 pub struct CtxParts<'s> {
+    /// The system whose code runs (the timers it schedules carry it).
+    pub system: &'static str,
     /// The time of the step.
     pub now: GameTime,
     /// The content version of the step.
@@ -36,32 +46,61 @@ pub struct CtxParts<'s> {
     /// The shard's generator.
     pub rng: &'s mut Rng,
     /// The systems' timers.
-    pub timers: &'s mut Timers<SystemTimer>,
+    pub timers: &'s mut Timers<Scheduled>,
+    /// Where the call's timer changes wait for the engine's verdict on the call.
+    pub edits: &'s mut TimerEdits,
     /// Where events and requests wait for the engine.
     pub queue: &'s mut Queue,
     /// Scratch space for a packet's text, kept by the engine so that writing a packet allocates nothing once warm.
     pub text: &'s mut String,
 }
 
+/// Why [`Ctx::move_player`] did not move a player.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MoveError {
+    /// No such player (it left, or the key is stale).
+    NoPlayer,
+    /// The player stands on no map (between two maps).
+    NotPlaced,
+    /// The cell is not walkable on the player's map (blocked, or outside the grid).
+    Blocked,
+}
+
+impl fmt::Display for MoveError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NoPlayer => "no such player",
+            Self::NotPlaced => "the player stands on no map",
+            Self::Blocked => "the cell is not walkable",
+        })
+    }
+}
+
+impl std::error::Error for MoveError {}
+
 impl<'s> Ctx<'s> {
     /// The context of one dispatch. For the engine.
     #[must_use]
     pub fn new(parts: CtxParts<'s>) -> Self {
         let CtxParts {
+            system,
             now,
             content,
             world,
             rng,
             timers,
+            edits,
             queue,
             text,
         } = parts;
         Self {
+            system,
             now,
             content,
             world,
             rng,
             timers,
+            edits,
             queue,
             text,
         }
@@ -79,15 +118,9 @@ impl<'s> Ctx<'s> {
         self.content
     }
 
-    /// The shard's world.
+    /// The shard's world, to read. It changes through the other methods: see the type's documentation.
     #[must_use]
     pub fn world(&self) -> &World {
-        self.world
-    }
-
-    /// The shard's world, to change. Map changes, saves and disconnects are not done here but requested
-    /// ([`Ctx::request`]): other systems take part in them.
-    pub fn world_mut(&mut self) -> &mut World {
         self.world
     }
 
@@ -100,6 +133,30 @@ impl<'s> Ctx<'s> {
     #[must_use]
     pub fn player(&self, key: PlayerKey) -> Option<&Player> {
         self.world.player(key)
+    }
+
+    /// A player's row, to change its state (direction, flags, the last walk, ...). Its identity (character, session,
+    /// account, channel) is the engine's: the world indexes it, so a handler never changes it.
+    pub fn player_mut(&mut self, key: PlayerKey) -> Option<&mut Player> {
+        self.world.player_mut(key)
+    }
+
+    /// Moves a player to another cell of the map it stands on, which marks it for saving. A move to another map is a
+    /// [`crate::Request::ChangeMap`].
+    ///
+    /// # Errors
+    /// [`MoveError`] when the player is gone, stands on no map, or the cell is not walkable on its map.
+    pub fn move_player(&mut self, key: PlayerKey, cell: CellPos) -> Result<(), MoveError> {
+        let at = self
+            .world
+            .player(key)
+            .ok_or(MoveError::NoPlayer)?
+            .location()
+            .ok_or(MoveError::NotPlaced)?;
+        if !self.content.map(at.map).is_some_and(|map| map.grid().is_walkable(cell)) {
+            return Err(MoveError::Blocked);
+        }
+        self.world.move_player(key, cell).map_err(|_| MoveError::NotPlaced)
     }
 
     /// Sends a packet to one player.
@@ -157,14 +214,21 @@ impl<'s> Ctx<'s> {
         self.queue.requests.push_back(request);
     }
 
-    /// Runs `timer` `delay_ms` milliseconds from now.
+    /// Runs `timer` `delay_ms` milliseconds from now, under the name of the system whose handler schedules it. If the
+    /// handler panics, the timer is never scheduled.
     pub fn schedule(&mut self, delay_ms: u64, timer: SystemTimer) -> TimerKey {
-        self.timers.schedule(self.now.plus_millis(delay_ms), timer)
+        let scheduled = Scheduled {
+            system: self.system,
+            timer,
+        };
+        let key = self.timers.schedule(self.now.plus_millis(delay_ms), scheduled);
+        self.edits.scheduled(key);
+        key
     }
 
-    /// Cancels a timer that has not fired; whether it was still scheduled.
+    /// Cancels a timer that has not fired; whether it was still scheduled. If the handler panics, the timer stays.
     pub fn cancel(&mut self, key: TimerKey) -> bool {
-        self.timers.cancel(key).is_some()
+        self.edits.cancel(self.timers, key)
     }
 }
 

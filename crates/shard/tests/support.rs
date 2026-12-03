@@ -79,6 +79,24 @@ pub fn probe(r: &mut Registrar<'_>) {
     r.packet("later", later);
     r.packet("echo", echo);
     r.packet("spin", spin);
+    r.packet("doomed", doomed);
+    r.packet("pin", pin);
+    r.packet("unpin-boom", |ctx, _, _| {
+        let key = PINNED.with(std::cell::Cell::get).expect("a pinned timer");
+        assert!(ctx.cancel(key));
+        panic!("unpinned");
+    });
+    r.packet("time-bomb", |ctx, player, _| {
+        ctx.schedule(
+            10,
+            SystemTimer {
+                handler: |_, _, _| panic!("the timer went off"),
+                target: TimerTarget::Player(player),
+                data: 0,
+            },
+        );
+        Ok(())
+    });
     r.packet("burst", |ctx, player, line| {
         // `burst <n>`: `n` requests at once (each is one settle step).
         let n: u32 = line
@@ -185,9 +203,7 @@ fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketEr
         .player(player)
         .and_then(|p| p.location())
         .ok_or(PacketError::NotNow)?;
-    ctx.world_mut()
-        .move_player(player, cell(x, y))
-        .map_err(|_| PacketError::NotNow)?;
+    ctx.move_player(player, cell(x, y)).map_err(|_| PacketError::NotNow)?;
     let me = name(ctx, player);
     ctx.broadcast_text(
         Audience::MapExcept(location.instance, player),
@@ -246,6 +262,49 @@ fn later(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketE
     Ok(())
 }
 
+std::thread_local! {
+    /// The timer `pin` scheduled last.
+    static PINNED: std::cell::Cell<Option<world::TimerKey>> = const { std::cell::Cell::new(None) };
+}
+
+/// `ding <data>` to the player the timer is about, if it is still there.
+fn ding(ctx: &mut Ctx<'_>, target: TimerTarget, data: u64) {
+    if let TimerTarget::Player(player) = target
+        && ctx.player(player).is_some()
+    {
+        ctx.send_text(player, &format!("ding {data}"));
+    }
+}
+
+/// `doomed`: says so, schedules a `ding 7` in 10 ms, then panics: neither must happen.
+fn doomed(ctx: &mut Ctx<'_>, player: PlayerKey, _: &str) -> Result<(), PacketError> {
+    ctx.send_text(player, "doomed");
+    ctx.schedule(
+        10,
+        SystemTimer {
+            handler: ding,
+            target: TimerTarget::Player(player),
+            data: 7,
+        },
+    );
+    panic!("doomed");
+}
+
+/// `pin <ms>`: a `ding <ms>` in `<ms>` milliseconds, its key kept for `unpin-boom`.
+fn pin(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let delay = line.split(' ').nth(1).and_then(|w| w.parse().ok()).ok_or(PacketError::NotNow)?;
+    let key = ctx.schedule(
+        delay,
+        SystemTimer {
+            handler: ding,
+            target: TimerTarget::Player(player),
+            data: delay,
+        },
+    );
+    PINNED.with(|pinned| pinned.set(Some(key)));
+    Ok(())
+}
+
 /// `echo <text>`: the typed send path (a hand-written stand-in packet).
 fn echo(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let echoed: Echo<'_> = game_api::decode(line)?;
@@ -255,7 +314,7 @@ fn echo(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketEr
 
 /// `spin`: starts an endless chain of events.
 fn spin(ctx: &mut Ctx<'_>, player: PlayerKey, _: &str) -> Result<(), PacketError> {
-    if let Some(p) = ctx.world_mut().player_mut(player) {
+    if let Some(p) = ctx.player_mut(player) {
         p.flags.sitting = true;
     }
     ctx.emit(Event::EnteredWorld { player });

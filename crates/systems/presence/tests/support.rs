@@ -117,7 +117,7 @@ fn go(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketErro
 }
 
 fn hide(ctx: &mut Ctx<'_>, player: PlayerKey, _: &str) -> Result<(), PacketError> {
-    let hidden = ctx.world_mut().player_mut(player).ok_or(PacketError::NotNow)?;
+    let hidden = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
     hidden.flags.invisible = true;
     Ok(())
 }

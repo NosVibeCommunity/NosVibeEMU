@@ -38,36 +38,47 @@ const SETTLE_BUDGET: u32 = 4096;
 pub(crate) const ENGINE: &str = game_api::ENGINE;
 
 impl Shard {
-    /// Runs `f` with a [`Ctx`]. On a panic, what the call queued is dropped and the fault is contained: the scope's
-    /// map instance is dropped and its players are moved to the safe place.
+    /// Runs `f` with a [`Ctx`]. Everything the call does through it is staged: events and requests, timers scheduled
+    /// and cancelled, output. On success it stands; on a panic all of it is dropped and the fault is contained: the
+    /// scope's map instance is dropped and its players are moved to the safe place.
     pub(crate) fn call<R>(&mut self, scope: Scope, f: impl FnOnce(&mut Ctx<'_>) -> R) -> Result<R, Faulted> {
         let Self { env, state } = self;
         let mark = state.queue.mark();
+        state.world.stage_output();
         let State {
             now,
             world,
             rng,
             system_timers,
+            timer_edits,
             queue,
             text,
             ..
         } = state;
         let outcome = catch_unwind(AssertUnwindSafe(|| {
             let mut ctx = Ctx::new(CtxParts {
+                system: scope.system,
                 now: *now,
                 content: &env.content,
                 world,
                 rng,
                 timers: system_timers,
+                edits: timer_edits,
                 queue,
                 text,
             });
             f(&mut ctx)
         }));
         match outcome {
-            Ok(value) => Ok(value),
+            Ok(value) => {
+                self.state.timer_edits.commit(&mut self.state.system_timers);
+                self.state.world.commit_output();
+                Ok(value)
+            }
             Err(payload) => {
                 self.state.queue.rollback(mark);
+                self.state.timer_edits.rollback(&mut self.state.system_timers);
+                self.state.world.rollback_output();
                 self.fault(scope, payload.as_ref());
                 Err(Faulted)
             }

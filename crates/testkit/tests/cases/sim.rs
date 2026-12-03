@@ -102,12 +102,7 @@ fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketEr
         .player(player)
         .and_then(|p| p.location())
         .ok_or(PacketError::NotNow)?;
-    if !ctx.content().map(at.map).is_some_and(|m| m.grid().is_walkable(to)) {
-        return Err(PacketError::NotNow);
-    }
-    ctx.world_mut()
-        .move_player(player, to)
-        .map_err(|_| PacketError::NotNow)?;
+    ctx.move_player(player, to).map_err(|_| PacketError::NotNow)?;
     let me = id(ctx, player);
     ctx.broadcast_text(Audience::MapExcept(at.instance, player), &format!("mv {me} {x} {y}"));
     Ok(())

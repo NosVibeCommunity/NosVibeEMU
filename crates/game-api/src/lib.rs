@@ -41,7 +41,7 @@ mod slot;
 mod timer;
 
 pub use command::{Access, Caller, CommandCall, CommandError, CommandHandler, CommandSpec};
-pub use ctx::{Ctx, CtxParts, Outgoing, Queue, QueueMark};
+pub use ctx::{Ctx, CtxParts, MoveError, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
 pub use registry::{
     Arrival, ENGINE, ENGINE_READS, EventHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register,
@@ -49,7 +49,7 @@ pub use registry::{
 };
 pub use request::{DisconnectReason, Request};
 pub use slot::{MapJoinSlot, WorldEntrySlot};
-pub use timer::{SystemTimer, TimerHandler, TimerTarget};
+pub use timer::{Scheduled, SystemTimer, TimerEdits, TimerHandler, TimerTarget};
 
 /// The `world` types a system names. Systems depend on `game-api`, not on `world` (`docs/architecture/crate-graph.md`),
 /// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.

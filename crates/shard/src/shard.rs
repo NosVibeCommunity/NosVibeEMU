@@ -4,7 +4,7 @@
 use crate::config::ShardConfig;
 use crate::message::{CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, SaveFailed};
 use content::Content;
-use game_api::{Queue, Registry, SystemTimer};
+use game_api::{Queue, Registry, Scheduled, TimerEdits};
 use ids::CharacterId;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -51,7 +51,9 @@ pub(crate) struct State {
     pub(crate) world: World,
     pub(crate) rng: Rng,
     pub(crate) timers: Timers<EngineTimer>,
-    pub(crate) system_timers: Timers<SystemTimer>,
+    pub(crate) system_timers: Timers<Scheduled>,
+    /// The timer changes of the call running now, kept or undone when it returns.
+    pub(crate) timer_edits: TimerEdits,
     /// Each player's next periodic save, cancelled when it leaves the world.
     pub(crate) save_timers: BTreeMap<PlayerKey, TimerKey>,
     pub(crate) queue: Queue,
@@ -110,6 +112,7 @@ impl Shard {
                 rng,
                 timers: Timers::new(),
                 system_timers: Timers::new(),
+                timer_edits: TimerEdits::new(),
                 save_timers: BTreeMap::new(),
                 queue: Queue::new(),
                 text: String::new(),
@@ -326,9 +329,10 @@ impl Shard {
         }
     }
 
-    fn system_timer(&mut self, timer: SystemTimer) {
+    fn system_timer(&mut self, scheduled: Scheduled) {
+        let Scheduled { system, timer } = scheduled;
         let scope = crate::dispatch::Scope {
-            system: "timer",
+            system,
             during: "timer",
             instance: timer.instance(&self.state.world),
         };
