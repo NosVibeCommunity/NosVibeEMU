@@ -170,12 +170,14 @@ fn the_leave_wait_and_the_inbound_limit_reach_the_lobby() {
     assert_eq!(lobby.limits.inbound, 65_536);
 }
 
-/// The inbound queue must hold one longest packet (8 KiB plus its 4-byte cost), and no more than 1 MiB.
+/// The inbound queue must hold one longest packet as the queue counts it (its decoded UTF-8 text plus a 4-byte cost),
+/// and no more than 1 MiB.
 #[test]
 fn the_inbound_limit_holds_one_longest_packet() {
-    let smallest = proto::channel::DEFAULT_LIMIT + lobby::LINE_COST;
+    let smallest = 3 * proto::channel::DEFAULT_LIMIT + lobby::LINE_COST;
     for (bytes, ok) in [
         (0, false),
+        (proto::channel::DEFAULT_LIMIT + lobby::LINE_COST, false),
         (smallest - 1, false),
         (smallest, true),
         (MAX_INBOUND_BYTES, true),
@@ -185,6 +187,21 @@ fn the_inbound_limit_holds_one_longest_packet() {
         let parsed = Config::parse(&text);
         assert_eq!(parsed.is_ok(), ok, "inbound_bytes = {bytes}: {parsed:?}");
     }
+}
+
+/// Why three bytes per frame byte: a packet of upper-half codepage characters (`€` is byte 0x80 in Windows-1252 and
+/// three bytes in UTF-8) fits the 8 KiB frame packed, and decodes to almost three times as many bytes of text.
+#[test]
+fn the_longest_packet_decodes_to_almost_three_times_its_frame() {
+    let codepage_text = vec![0x80_u8; 8_000];
+    let mut packed = Vec::new();
+    proto::channel::pack::pack_client(&codepage_text, &mut packed);
+    assert!(packed.len() < proto::channel::DEFAULT_LIMIT, "{}", packed.len());
+    let mut line = String::new();
+    proto::Codepage::Windows1252.decode_into(&codepage_text, &mut line);
+    let cost = line.len() + lobby::LINE_COST;
+    assert!(cost > proto::channel::DEFAULT_LIMIT + lobby::LINE_COST, "the frame-sized budget would refuse it");
+    assert!(cost <= 3 * proto::channel::DEFAULT_LIMIT + lobby::LINE_COST);
 }
 
 #[test]

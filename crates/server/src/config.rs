@@ -236,6 +236,13 @@ impl Default for CharactersSection {
 /// is a mistake (and could overflow the clock).
 const TIMEOUT_SECONDS: std::ops::RangeInclusive<u64> = 1..=86_400;
 
+/// The most bytes of decoded text (UTF-8) one byte of a client's packed frame can stand for. A literal chunk holds 126
+/// codepage bytes in 127 frame bytes, and an upper-half character of a Windows-125x codepage (`€`, `ł`, `ж`, ...) is
+/// up to three bytes in UTF-8 (they are all in the Basic Multilingual Plane); a nibble chunk holds two ASCII
+/// characters per byte. The inbound queue charges a line's decoded bytes (`lobby::InboundSender::push`), so its limit
+/// is sized for this worst case (`docs/spec/connection/sessions.md` §8).
+const UTF8_BYTES_PER_FRAME_BYTE: usize = 3;
+
 /// The largest `limits.inbound_bytes`: far above any burst a client sends, and a bound on what a flooding session
 /// can make the server hold (twice this, the queue's two buffers).
 pub const MAX_INBOUND_BYTES: usize = 1024 * 1024;
@@ -311,8 +318,10 @@ impl Config {
                 return invalid(format!("channel {} has no capacity", channel.id));
             }
         }
-        // At least one longest packet must fit, or the client's largest packet would count as a flood.
-        let smallest_inbound = net::ConnectionSettings::default().frame_limit + lobby::LINE_COST;
+        // At least one longest packet must fit as the queue counts it (its decoded text), or the client's largest
+        // packet would count as a flood.
+        let smallest_inbound =
+            UTF8_BYTES_PER_FRAME_BYTE * net::ConnectionSettings::default().frame_limit + lobby::LINE_COST;
         if !(smallest_inbound..=MAX_INBOUND_BYTES).contains(&self.limits.inbound_bytes) {
             return invalid(format!(
                 "limits.inbound_bytes must be {smallest_inbound} (one longest packet) to {MAX_INBOUND_BYTES}"

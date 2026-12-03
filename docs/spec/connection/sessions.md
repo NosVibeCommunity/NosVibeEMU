@@ -140,7 +140,7 @@ step 10 on ends the session with the connection, as after any claim (§3); befor
 | One client packet | 8 KiB (`ConnectionSettings::frame_limit`) | close | game: the client's send buffer (client notes) |
 | Output queued plus the batch being written, per connection | 256 KiB (`output_limit`) | close at once, also while a write waits on the socket (a slow reader); no packet is read after it, not even one already received | ours |
 | One write to the socket | 10 s (`write_timeout`) | close | ours |
-| Packet lines queued for the world, per session in the world: each line's bytes plus 4 | 32 KiB (`limits.inbound_bytes`) | close (a flood) | ours (D30) |
+| Packet lines queued for the world, per session in the world: each line's bytes (decoded, UTF-8) plus 4 | 32 KiB (`limits.inbound_bytes`) | close (a flood) | ours (D30) |
 
 The output queue (`net::Outbox`) is shared with the world after `game_start`: the world pushes packets, the
 connection's writer task writes them. The exact bound: the bytes queued plus the bytes of the batch the writer is
@@ -216,7 +216,7 @@ close the database).
 | `timeouts.*_seconds` | 30, 30, 60, 240, 10 | login, handshake, idle, session key, shutdown; each 1 to 86400 (one day) |
 | `limits.*` | §6 | connection and attempt limits |
 | `timeouts.leave_seconds` | 30 | how long a leaving session waits for the world's final save (§1); 1 to 86400 like the other timeouts |
-| `limits.inbound_bytes` | 32768 | packet lines waiting for the world per session (§5); at least one longest packet (8192 + 4) and at most 1 MiB |
+| `limits.inbound_bytes` | 32768 | packet lines waiting for the world per session (§5); at least one longest packet as the queue counts it, its decoded UTF-8 text: up to three bytes per byte of the 8 KiB frame (a Windows-125x upper-half character is three bytes in UTF-8), so 3 × 8192 + 4 = 24580; at most 1 MiB |
 | `characters.creation_cooldown_seconds`, `forbidden_names` | 1200, none | [`selection.md`](../characters/selection.md) §2 |
 | `world.content`, `shards`, `seed`, `clock` | `content`, one shard per channel up to 2, a new seed, `real` | [`../world/saves.md`](../world/saves.md) §1; the world's game values (map idle time, save interval, safe place) are content, not keys here |
 
