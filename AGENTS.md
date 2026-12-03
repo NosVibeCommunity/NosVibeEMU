@@ -12,8 +12,8 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
    write it down as an open question.
 3. **No game data, assets or secrets here.** Game data lives in the separate content repository. Tests use the small
    hand-written synthetic content set.
-4. **Contracts need the owner.** New external dependencies and changes to `ids`, `proto`, `game-api`, migrations and CI
-   go in their own small pull request that the owner approves. Never mix them into a feature.
+4. **Contracts are separate.** New external dependencies and changes to `ids`, `proto`, `game-api`, migrations and CI
+   go in their own small pull request, never mixed into a feature. The owner reviews them in the `dev → main` review.
 5. **No `unsafe`** outside `proto` and low-level telemetry.
 6. **Game crates are deterministic** (`rules`, `effects`, `world`, `game-api`, `systems/*`): no wall clock, no global
    randomness, no I/O. Time and randomness come from the context. Use fixed-order collections.

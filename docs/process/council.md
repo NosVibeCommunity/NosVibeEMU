@@ -60,7 +60,7 @@ Your angle (review only this; others cover the rest):
 Rules for findings:
 - Each finding is a concrete defect: a file, a line, and a scenario where it fails or breaks a written rule.
 - No style preferences, no "consider", no speculation without a scenario. If you find nothing, say so.
-- Severity: blocker = wrong behaviour, broken rule in AGENTS.md, or a contract change without owner approval;
+- Severity: blocker = wrong behaviour, broken rule in AGENTS.md, or a contract change mixed into a feature;
   major = a real defect that must be fixed before merging but is limited in scope; minor = a small real defect.
 
 Score the change 1-10 with this rubric ("would merge into dev as is"):
@@ -82,7 +82,7 @@ Angle blocks for `{angle}`:
   implementation?
 - **(b) Architecture and contract rules.** Hard rules of `AGENTS.md` §1: no other emulator as a source, spec first,
   no game data or secrets, contract changes (`ids`, `proto`, `game-api`, migrations, CI, new dependencies) in their own
-  owner-approved pull request, no `unsafe` outside `proto` and telemetry, determinism in game crates (no wall clock,
+  pull request, no `unsafe` outside `proto` and telemetry, determinism in game crates (no wall clock,
   global randomness, I/O; fixed-order collections), permissive licences. Dependency rules and registration (§2),
   compile-time rules (§6: crate size, generics at boundaries, proc-macros, `default-features = false`), branch and
   pull-request rules (§7).
@@ -138,4 +138,4 @@ Unresolved: R1-2 [major] <file>:<line> — <defect>. Answer: not fixed: <reason>
 1. Greptile reviews the pull request. Each Greptile finding is fixed (reply with the commit SHA) or answered with
    evidence in the review thread, in the same format as §5.
 2. The brain merges into `dev` only when **Greptile's confidence score is 5/5** and **CI is green** (once CI exists).
-   Contract pull requests also wait for the owner's approval.
+   Contract pull requests merge the same way; the owner reviews them in the `dev → main` review of the system.

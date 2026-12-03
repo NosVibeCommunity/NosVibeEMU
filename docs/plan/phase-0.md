@@ -35,8 +35,8 @@ No game code is written in Phase 0. The crates are empty shells with a doc comme
 ## Tasks
 
 Each task is one branch `feature/foundations-<topic>` and one pull request into `dev`, through the council (task 0.8
-defines it), unless marked otherwise. Tasks marked **contract** change a contract (plan §5): the owner approves that pull
-request before it merges.
+defines it), unless marked otherwise. Tasks marked **contract** change a contract (plan §5): they stay separate pull
+requests, and the Phase 0 dossier lists them for the owner's `dev → main` review.
 
 Models follow the table in the workspace `AGENTS.md`: *light* = Claude Opus 5.5 at medium effort, *serious* = Claude
 Opus 5.5 at high effort.
@@ -231,8 +231,9 @@ At most 2 agents compile at once; writing documents and reviews run freely along
 | 6 | 0.7 nightly workflow · 0.8 `xtask council` | |
 
 Every pull request goes through the council before it opens and merges on Greptile 5/5 and green CI (once CI exists).
-Contract pull requests (0.1, 0.4 for its dependencies, 0.6, 0.7) also wait for the owner's approval before merging. When all tasks are merged into `dev`, the brain prepares the
-Phase 0 dossier and asks the owner for the `dev → main` review.
+Contract pull requests (0.1, 0.4 for its dependencies, 0.6, 0.7) merge the same way; the owner reviews them with the
+rest of Phase 0. When all tasks are merged into `dev`, the brain prepares the Phase 0 dossier and asks the owner for
+the `dev → main` review.
 
 ## Done when
 
