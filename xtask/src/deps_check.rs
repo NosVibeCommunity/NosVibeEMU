@@ -3,9 +3,11 @@
 //! error names the crate, the offending edge or file, and the rule. A test keeps this table and the document equal.
 
 use crate::metadata::{Metadata, Package};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// What a crate may depend on inside the workspace (normal and build dependencies; `workspace-hack` always).
+/// What a crate may depend on inside the workspace (normal and build dependencies; `workspace-hack` always, except
+/// the crates in [`HACK_EXCLUDED`]).
 #[derive(Debug, Clone, Copy)]
 pub enum Allowed {
     Only(&'static [&'static str]),
@@ -19,6 +21,13 @@ pub enum Allowed {
 pub const SYSTEMS: &str = "systems/*";
 /// The `cargo hakari` crate: every member may depend on it.
 pub const HACK: &str = "workspace-hack";
+/// Members kept out of the workspace-hack in `.config/hakari.toml`: `proto` is `no_std`, and `xtask` must not compile
+/// the server's unified dependencies before every build.
+pub const HACK_EXCLUDED: &[&str] = &["proto", "xtask"];
+/// The binary that lists every system; a system it does not depend on is not in the server.
+pub const SERVER: &str = "server";
+/// The only crate that may use `sqlx` (database queries only in `persistence`, plan §5.1).
+pub const DATABASE: &str = "persistence";
 pub const LICENSE: &str = "AGPL-3.0-only";
 
 /// The library crates of the table, in its order ("every library crate above" for `server` and `testkit`).
@@ -100,7 +109,8 @@ pub const RELAXED: &[&str] = &[
 /// External (non-workspace) crates a strict crate may use, any dependency kind. Empty until a decision adds one.
 pub const EXTERNAL_ALLOWED: &[(&str, &[&str])] = &[];
 
-/// The only crate with its own `[lints]` table, where `unsafe_code` is `deny` instead of `forbid`.
+/// The only crate with its own `[lints]` table: `[workspace.lints]` entry for entry, with `unsafe_code` at `deny`
+/// instead of `forbid`.
 pub const OWN_LINTS: &str = "proto";
 
 /// The policy key of a package name: `system-*` → `systems/*`, the tools by their folder, otherwise the name.
@@ -146,7 +156,7 @@ pub fn run(root: &Path) -> crate::Result<()> {
     }
 }
 
-/// Rules read from `cargo metadata`: edges, systems, external crates, `publish` and the licence.
+/// Rules read from `cargo metadata`: edges, systems, external crates, `sqlx`, `publish` and the licence.
 pub fn check_metadata(metadata: &Metadata) -> Vec<String> {
     let mut errors = Vec::new();
     for package in &metadata.packages {
@@ -171,7 +181,38 @@ pub fn check_metadata(metadata: &Metadata) -> Vec<String> {
             errors.extend(check_edge(metadata, package, key, &dep.name, dep.kind.as_deref()));
         }
     }
+    errors.extend(check_server_lists_every_system(metadata));
     errors
+}
+
+/// `server` has a normal dependency on every system of the workspace.
+fn check_server_lists_every_system(metadata: &Metadata) -> Vec<String> {
+    let Some(server) = metadata.packages.iter().find(|p| p.name == SERVER) else {
+        return Vec::new(); // Only partial fixtures lack it; the real workspace always has it.
+    };
+    metadata
+        .packages
+        .iter()
+        .filter(|p| key(&p.name) == Some(SYSTEMS))
+        .filter(|system| {
+            !server
+                .dependencies
+                .iter()
+                .any(|d| d.name == system.name && d.kind.is_none())
+        })
+        .map(|system| {
+            format!(
+                "`{SERVER}` has no normal dependency on `{}`: `{SERVER}` lists every system, or the system is not in \
+                 the server (docs/architecture/crate-graph.md)",
+                system.name
+            )
+        })
+        .collect()
+}
+
+/// `sqlx` and its sub-crates (`sqlx-core`, `sqlx-postgres`, ...).
+fn is_sqlx(name: &str) -> bool {
+    name == "sqlx" || name.starts_with("sqlx-")
 }
 
 fn check_edge(metadata: &Metadata, package: &Package, key: &str, dep: &str, kind: Option<&str>) -> Option<String> {
@@ -186,6 +227,17 @@ fn check_edge(metadata: &Metadata, package: &Package, key: &str, dep: &str, kind
         return Some(format!(
             "{edge}: a system never depends on another system, `net`, `persistence`, `tokio` or `sqlx`; systems talk \
              through events and the traits in `game-api`"
+        ));
+    }
+    if !internal && is_sqlx(dep) && key != DATABASE {
+        return Some(format!(
+            "{edge}: database queries and `sqlx` belong only in `{DATABASE}` (plan §5.1); go through its API"
+        ));
+    }
+    if dep == HACK && HACK_EXCLUDED.contains(&key) {
+        return Some(format!(
+            "{edge}: `{key}` is excluded from the workspace-hack in .config/hakari.toml (`proto` is `no_std`, \
+             `xtask` runs before every build); run `cargo hakari manage-deps`"
         ));
     }
     if !internal {
@@ -217,9 +269,15 @@ fn check_edge(metadata: &Metadata, package: &Package, key: &str, dep: &str, kind
     })
 }
 
-/// Rules read from the files of each member: its `[lints]` table and the `clippy.toml` files that apply to it.
+/// Rules read from the files: the root `[workspace.lints]` table, each member's `[lints]` table and the `clippy.toml`
+/// files that apply to it.
 pub fn check_files(metadata: &Metadata) -> Vec<String> {
-    let mut errors = Vec::new();
+    let root_manifest = metadata.workspace_root.join("Cargo.toml");
+    let workspace = match std::fs::read_to_string(&root_manifest) {
+        Ok(text) => workspace_lints(&text),
+        Err(e) => return vec![format!("reading {}: {e}", root_manifest.display())],
+    };
+    let mut errors = check_workspace_lints(&workspace);
     for package in &metadata.packages {
         let (name, key) = (&package.name, key(&package.name));
         let lints = match std::fs::read_to_string(&package.manifest_path) {
@@ -230,15 +288,7 @@ pub fn check_files(metadata: &Metadata) -> Vec<String> {
             }
         };
         if key == Some(OWN_LINTS) {
-            if lints
-                != (Lints::Own {
-                    unsafe_code: Some("deny".to_owned()),
-                })
-            {
-                errors.push(format!(
-                    "`{name}` must keep its own `[lints]` table with `unsafe_code = \"deny\"` (found {lints:?})"
-                ));
-            }
+            errors.extend(check_own_lints(name, &lints, &workspace));
         } else if lints != Lints::Workspace {
             errors.push(format!(
                 "`{name}` lacks `[lints] workspace = true` (found {lints:?}): only `{OWN_LINTS}` may relax \
@@ -263,6 +313,48 @@ pub fn check_files(metadata: &Metadata) -> Vec<String> {
     errors
 }
 
+/// The root `[workspace.lints]` keeps `unsafe_code = "forbid"`: `deny` would let any crate `#[allow(unsafe_code)]`.
+pub fn check_workspace_lints(workspace: &LintTable) -> Vec<String> {
+    match workspace.get(UNSAFE_CODE).map(String::as_str) {
+        Some("forbid") => Vec::new(),
+        found => vec![format!(
+            "the root `[workspace.lints]` must set `unsafe_code = \"forbid\"` (found {found:?}): only `{OWN_LINTS}` \
+             relaxes it (plan §5)"
+        )],
+    }
+}
+
+/// `proto`'s own table equals `[workspace.lints]` except `rust.unsafe_code = "deny"`.
+pub fn check_own_lints(name: &str, lints: &Lints, workspace: &LintTable) -> Option<String> {
+    let Lints::Own(own) = lints else {
+        return Some(format!(
+            "`{name}` must keep its own `[lints]` table with `unsafe_code = \"deny\"` (found {lints:?})"
+        ));
+    };
+    let mut expected = workspace.clone();
+    expected.insert(UNSAFE_CODE.to_owned(), "deny".to_owned());
+    let mut differences = Vec::new();
+    for (lint, level) in &expected {
+        match own.get(lint) {
+            None => differences.push(format!("missing {lint} = {level:?}")),
+            Some(found) if found != level => differences.push(format!("{lint} is {found:?}, expected {level:?}")),
+            Some(_) => {}
+        }
+    }
+    for (lint, level) in own {
+        if !expected.contains_key(lint) {
+            differences.push(format!("extra {lint} = {level:?}"));
+        }
+    }
+    (!differences.is_empty()).then(|| {
+        format!(
+            "`{name}` must keep its own `[lints]` table equal to `[workspace.lints]` with only \
+             `unsafe_code = \"deny\"` changed: {}",
+            differences.join("; ")
+        )
+    })
+}
+
 /// The `clippy.toml` (or `.clippy.toml`) files from `dir` up to, not including, the workspace root.
 pub fn clippy_files(dir: &Path, root: &Path) -> Vec<PathBuf> {
     dir.ancestors()
@@ -272,16 +364,49 @@ pub fn clippy_files(dir: &Path, root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The lint setup of a manifest, read line by line (no TOML parser, D6).
+/// Lint levels by `group.lint` (for example `rust.unsafe_code` → `forbid`); values without quotes and spaces.
+pub type LintTable = BTreeMap<String, String>;
+
+const UNSAFE_CODE: &str = "rust.unsafe_code";
+
+/// The lint setup of a member's manifest, read line by line (no TOML parser, D6).
 #[derive(Debug, PartialEq, Eq)]
 pub enum Lints {
     Workspace,
-    Own { unsafe_code: Option<String> },
+    Own(LintTable),
     Missing,
 }
 
 pub fn manifest_lints(manifest: &str) -> Lints {
-    let (mut section, mut workspace, mut own, mut unsafe_code) = (String::new(), false, false, None);
+    let table = lint_table(manifest, "lints");
+    match (table.inherits, table.own) {
+        (true, false) => Lints::Workspace,
+        (_, true) => Lints::Own(table.entries),
+        (false, false) => Lints::Missing,
+    }
+}
+
+/// The `[workspace.lints]` table of the root manifest.
+pub fn workspace_lints(manifest: &str) -> LintTable {
+    lint_table(manifest, "workspace.lints").entries
+}
+
+struct ParsedLints {
+    /// `workspace = true` under the prefix.
+    inherits: bool,
+    /// A `[<prefix>.<group>]` header or a lint entry exists.
+    own: bool,
+    entries: LintTable,
+}
+
+/// Every lint under `prefix` (`lints` or `workspace.lints`), in table, dotted-key and inline forms.
+fn lint_table(manifest: &str, prefix: &str) -> ParsedLints {
+    let mut parsed = ParsedLints {
+        inherits: false,
+        own: false,
+        entries: LintTable::new(),
+    };
+    let mut section = String::new();
     for line in manifest.lines() {
         let line = line.split(" #").next().unwrap_or("").trim();
         if line.starts_with('#') || line.is_empty() {
@@ -289,7 +414,7 @@ pub fn manifest_lints(manifest: &str) -> Lints {
         }
         if let Some(header) = line.strip_prefix('[') {
             section = header.trim_end_matches(']').trim().to_owned();
-            own |= section.starts_with("lints.");
+            parsed.own |= section.strip_prefix(prefix).is_some_and(|r| r.starts_with('.'));
             continue;
         }
         let Some((key, value)) = line.split_once('=') else {
@@ -300,17 +425,22 @@ pub fn manifest_lints(manifest: &str) -> Lints {
         } else {
             format!("{section}.{}", key.trim())
         };
-        let value = value.trim();
-        match key.as_str() {
-            "lints.workspace" => workspace = value == "true",
-            "lints" => workspace = value.replace(' ', "") == "{workspace=true}",
-            "lints.rust.unsafe_code" => unsafe_code = Some(value.trim_matches('"').to_owned()),
-            _ => own |= key.starts_with("lints."),
+        let value = value.trim().replace(' ', "");
+        let Some(rest) = key.strip_prefix(prefix) else {
+            continue;
+        };
+        match rest {
+            "" => parsed.inherits = value == "{workspace=true}",
+            ".workspace" => parsed.inherits = value == "true",
+            _ => {
+                if let Some(lint) = rest.strip_prefix('.') {
+                    parsed.own = true;
+                    parsed
+                        .entries
+                        .insert(lint.to_owned(), value.trim_matches('"').to_owned());
+                }
+            }
         }
     }
-    match (workspace, own) {
-        (true, false) => Lints::Workspace,
-        (_, true) => Lints::Own { unsafe_code },
-        (false, false) => Lints::Missing,
-    }
+    parsed
 }

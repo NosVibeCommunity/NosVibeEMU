@@ -140,11 +140,12 @@ mod affected {
     }
 
     #[test]
-    fn workspace_hack_reaches_every_member() {
+    fn workspace_hack_reaches_every_member_but_proto_and_xtask() {
         let Scope::Packages(names) = scope(&["crates/workspace-hack/Cargo.toml"]) else {
             panic!("not a package list")
         };
-        assert_eq!(names.len(), 19);
+        assert_eq!(names.len(), 17, "{names:?}");
+        assert!(!names.iter().any(|n| n == "proto" || n == "xtask"), "{names:?}");
     }
 
     #[test]
@@ -175,7 +176,10 @@ mod affected {
 
 mod deps_check {
     use super::metadata;
-    use xtask::deps_check::{self, Lints, check_files, check_metadata, manifest_lints};
+    use xtask::deps_check::{
+        self, LintTable, Lints, check_files, check_metadata, check_own_lints, check_workspace_lints, manifest_lints,
+        workspace_lints,
+    };
 
     fn errors(rel: &str) -> Vec<String> {
         check_metadata(&metadata(rel, "deps/ws"))
@@ -236,6 +240,32 @@ mod deps_check {
     }
 
     #[test]
+    fn sqlx_only_in_persistence() {
+        // `persistence -> sqlx` in the same fixture is fine.
+        let errors = errors("deps/sqlx-outside-persistence.json");
+        assert_eq!(errors.len(), 2, "{errors:#?}");
+        assert!(errors[0].contains("`net -> sqlx`") && errors[0].contains("only in `persistence`"));
+        assert!(errors[1].contains("`testkit -> sqlx-postgres` (dev)"));
+    }
+
+    #[test]
+    fn server_has_a_normal_dependency_on_every_system() {
+        // `server -> system-canary` is only a dev-dependency there, and `system-other` is missing.
+        let errors = errors("deps/server-missing-system.json");
+        assert_eq!(errors.len(), 2, "{errors:#?}");
+        assert!(errors[0].contains("no normal dependency on `system-canary`"));
+        assert!(errors[1].contains("no normal dependency on `system-other`"));
+    }
+
+    #[test]
+    fn proto_and_xtask_stay_out_of_the_workspace_hack() {
+        let errors = errors("deps/hack-excluded.json");
+        assert_eq!(errors.len(), 2, "{errors:#?}");
+        assert!(errors[0].contains("`proto -> workspace-hack`") && errors[0].contains(".config/hakari.toml"));
+        assert!(errors[1].contains("`xtask -> workspace-hack` (build)"));
+    }
+
+    #[test]
     fn every_member_is_unpublished_and_agpl() {
         let errors = errors("deps/publish-licence.json");
         assert_eq!(errors.len(), 2, "{errors:#?}");
@@ -260,7 +290,7 @@ mod deps_check {
         let errors = check_files(&metadata("deps/files-bad.json", "deps/ws"));
         let expected = [
             "`rules` lacks `[lints] workspace = true` (found Missing)",
-            "`proto` must keep its own `[lints]` table with `unsafe_code = \"deny\"`",
+            "`proto` must keep its own `[lints]` table equal to `[workspace.lints]`",
             "`world` is strict but",
             "`control` is relaxed but has no clippy.toml",
             "`system-a` is strict but",
@@ -274,12 +304,49 @@ mod deps_check {
             "{}",
             errors[4]
         );
+        // Every difference from the root table is named, not only `unsafe_code`.
+        assert!(
+            errors[1].ends_with(
+                "missing clippy.todo = \"warn\"; rust.unsafe_code is \"allow\", expected \"deny\"; \
+                 extra clippy.disallowed_methods = \"allow\""
+            ),
+            "{}",
+            errors[1]
+        );
+    }
+
+    #[test]
+    fn the_workspace_keeps_unsafe_code_forbidden() {
+        let deny = workspace_lints(&super::read("deps/workspace-unsafe-deny.toml"));
+        let errors = check_workspace_lints(&deny);
+        assert_eq!(errors.len(), 1, "{errors:#?}");
+        assert!(errors[0].contains("must set `unsafe_code = \"forbid\"` (found Some(\"deny\"))"));
+        assert_eq!(
+            check_workspace_lints(&LintTable::new()).len(),
+            1,
+            "a missing level is an error"
+        );
+    }
+
+    #[test]
+    fn the_real_lint_tables_pass() {
+        let read = |rel: &str| std::fs::read_to_string(xtask::root().join(rel)).unwrap();
+        let workspace = workspace_lints(&read("Cargo.toml"));
+        assert_eq!(workspace.get("rust.unsafe_code").map(String::as_str), Some("forbid"));
+        assert_eq!(check_workspace_lints(&workspace), Vec::<String>::new());
+        let proto = manifest_lints(&read("crates/proto/Cargo.toml"));
+        assert_eq!(check_own_lints("proto", &proto, &workspace), None);
     }
 
     #[test]
     fn manifest_lints_are_read_line_by_line() {
-        let own = |v: &str| Lints::Own {
-            unsafe_code: Some(v.to_owned()),
+        let own = |entries: &[(&str, &str)]| {
+            Lints::Own(
+                entries
+                    .iter()
+                    .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                    .collect(),
+            )
         };
         assert_eq!(
             manifest_lints("[package]\nname = \"a\"\n\n[lints]\nworkspace = true\n"),
@@ -298,15 +365,22 @@ mod deps_check {
         );
         assert_eq!(
             manifest_lints("[lints.rust]\nunsafe_code = \"deny\"\n[lints.clippy]\ntodo = \"warn\"\n"),
-            own("deny")
+            own(&[("rust.unsafe_code", "deny"), ("clippy.todo", "warn")])
         );
         assert_eq!(
             manifest_lints("[lints]\nworkspace = true\n[lints.rust]\nunsafe_code = \"allow\"\n"),
-            own("allow")
+            own(&[("rust.unsafe_code", "allow")])
         );
         assert_eq!(
-            manifest_lints("[lints.clippy]\ntodo = \"warn\"\n"),
-            Lints::Own { unsafe_code: None }
+            manifest_lints("[lints]\nclippy.todo = { level = \"warn\", priority = 1 }\n"),
+            own(&[("clippy.todo", "{level=\"warn\",priority=1}")])
+        );
+        assert_eq!(manifest_lints("[lints.rust]\n"), own(&[]), "an empty own table");
+        assert_eq!(
+            workspace_lints(
+                "[workspace.lints.rust]\nunsafe_code = \"forbid\" # no unsafe\n[lints]\nworkspace = true\n"
+            ),
+            [("rust.unsafe_code".to_owned(), "forbid".to_owned())].into()
         );
     }
 

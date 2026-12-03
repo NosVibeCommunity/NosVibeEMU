@@ -4,4 +4,7 @@ name = "fixture"
 [lints.rust]
 unsafe_code = "allow"
 
+[lints.clippy]
+disallowed_methods = "allow"
+
 [dependencies]

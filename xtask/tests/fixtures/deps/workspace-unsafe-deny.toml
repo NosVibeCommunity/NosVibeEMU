@@ -1,0 +1,9 @@
+[workspace]
+members = ["crates/rules"]
+
+[workspace.lints.rust]
+# `deny` can be overridden by `#[allow(unsafe_code)]` in any crate.
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+todo = "warn"

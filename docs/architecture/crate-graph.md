@@ -34,9 +34,11 @@ task 0.1 for the owner to confirm or change.
 
 `server`, `tools/*` and `xtask` are binaries; nothing can depend on them.
 
-**Every member** may also depend on `workspace-hack`, and does: it is the `cargo-hakari` crate that unifies the features
-of external dependencies (plan §5.1). `cargo hakari manage-deps` adds the edge; the crate itself has no internal
-dependencies and no code. Source: plan.
+**Every member** except `proto` and `xtask` may also depend on `workspace-hack`, and does: it is the `cargo-hakari`
+crate that unifies the features of external dependencies (plan §5.1). `cargo hakari manage-deps` adds the edge; the
+crate itself has no internal dependencies and no code. Source: plan. `.config/hakari.toml` excludes `proto`, which is
+`no_std` + `alloc` and must not pull unified `std` features into a build for a target without `std`, and `xtask`, which
+runs before every build and must not compile the server's unified dependencies first (`deps-check` refuses both edges).
 
 ## Rules across the graph
 
@@ -44,12 +46,12 @@ dependencies and no code. Source: plan.
 |---|---|
 | A system never depends on another system. | plan |
 | A system never depends on `net`, `persistence`, `tokio` or `sqlx`. | plan |
-| Only `server` depends on every system; no other crate lists systems. | plan |
-| Database queries (and `sqlx`) only in `persistence`. | plan (§5.1) |
+| `server` has a normal dependency on every system; no other crate lists systems. | plan |
+| Database queries (and `sqlx`, any dependency kind) only in `persistence`. | plan (§5.1) |
 | A deterministic game crate never depends on `net`, `persistence`, `control`, `server`, `testkit` or `tools/*`. | proposal (follows from the determinism rule) |
 | No crate depends on `testkit` except as a dev-dependency. | proposal |
 | Dev-dependencies: any crate may use `testkit` and the crates it may already depend on. | proposal |
-| `unsafe_code` is `forbid` everywhere; only `proto` relaxes it to `deny`. | plan (§5; the telemetry crate joins when it exists) |
+| `unsafe_code` is `forbid` in `[workspace.lints]`, which every member inherits; only `proto` relaxes it to `deny`, in a table otherwise equal to `[workspace.lints]`. | plan (§5; the telemetry crate joins when it exists) |
 | No cycles (Cargo rejects them anyway). | — |
 
 ## Lint policy: strict and relaxed crates
