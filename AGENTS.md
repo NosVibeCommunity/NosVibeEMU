@@ -54,8 +54,8 @@ Dependency rules (`xtask deps-check` enforces them):
 
 Do not invent commands that are not listed here. Every command that builds takes one of the two machine-wide build
 slots first (it says so when it has to wait) and sets `CARGO_BUILD_JOBS` for its cargo processes. The first
-`cargo xtask` in a fresh worktree compiles xtask itself outside the slot (14 small crates: about 7 s from clean, 4.5 s
-with sccache).
+`cargo xtask` in a fresh worktree compiles xtask itself outside the slots, capped at 2 jobs by the alias (14 small
+crates: about 13 s from clean, 5.5 s with sccache).
 
 | Command | What it does |
 |---|---|
