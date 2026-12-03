@@ -25,7 +25,7 @@ No game code is written in Phase 0. The crates are empty shells with a doc comme
 |---|---|
 | Rust | 1.100.1 stable with rustfmt and clippy, pinned in `rust-toolchain.toml` |
 | Linker | `mold` 2.40.4; gcc 15.2, clang 21.1 |
-| Dev tools | `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari`: being installed by the brain (task 0.0) |
+| Dev tools | `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari`: installed by the brain in `/usr/local/bin`, sccache on for both users (task 0.0, done) |
 | WSL | Ubuntu 26.04, systemd on, 12 threads, 24 GB (`.wslconfig`) |
 | PostgreSQL | **18.6 installed with apt, port 5433** (a Windows-side service holds `localhost:5432`). Roles `administrator` and `nosvibe-runner`, both `LOGIN CREATEDB`, not superuser, peer authentication over the Unix socket |
 | Build slots | `/var/lib/nosvibe/build-slots/{0,1}`: two root-owned files, readable by everyone, locked with `flock`; shared by agents and the runner |
@@ -34,8 +34,8 @@ No game code is written in Phase 0. The crates are empty shells with a doc comme
 
 ## Tasks
 
-Tasks are grouped into **two batches**, each one branch and one pull request into `dev` with one council (D10; see
-"Order and parallelism"). Tasks marked **contract** change a contract (plan §5): their commits are listed under
+All Phase 0 tasks form **one batch**: one branch, one council, one pull request into `dev` (D10; see "Order and
+parallelism"). Tasks marked **contract** change a contract (plan §5): their commits are listed under
 "Contract changes" in the pull request, and the Phase 0 dossier lists them for the owner's `dev → main` review (D9).
 
 Models follow the table in the workspace `AGENTS.md`: *light* = Claude Opus 5.5 at medium effort, *serious* = Claude
@@ -219,17 +219,16 @@ is added when the content tests need it, in Phase 3.
 
 ## Order and parallelism
 
-At most 2 agents compile at once; writing documents and reviews run freely alongside. Tasks inside a batch run one
-after another on the batch branch (or on side branches merged into it); only the finished batch is reviewed.
+At most 2 agents compile at once; writing documents and reviews run freely alongside. The tasks run one after
+another on the batch branch `feature/foundations-base`, in two steps; only the finished batch is reviewed.
 
-| Batch | Branch | Tasks |
-|---|---|---|
-| A: base | `feature/foundations-base` | 0.1 workspace · 0.2 build configuration · 0.3 lint policy · 0.8 council document |
-| B: tooling and CI | `feature/foundations-tooling` | 0.4 xtask base · 0.5a deps-check · 0.5b affected and verify · 0.9 build-time budgets · 0.8 `xtask council` · 0.6 CI · 0.7 nightly workflow |
+| Step | Tasks |
+|---|---|
+| A: base | 0.1 workspace · 0.2 build configuration · 0.3 lint policy · 0.8 council document |
+| B: tooling and CI | 0.4 xtask base · 0.5a deps-check · 0.5b affected and verify · 0.9 build-time budgets · 0.8 `xtask council` · 0.6 CI · 0.7 nightly workflow |
 
-Each batch goes through the council once before its pull request opens, and merges on Greptile 5/5 and green CI (once
-CI exists). When both are merged into `dev`, the brain prepares the Phase 0 dossier and asks the owner for the
-`dev → main` review.
+The batch goes through the council once before its pull request opens, and merges on Greptile 5/5 and green CI. Then
+the brain prepares the Phase 0 dossier and asks the owner for the `dev → main` review.
 
 ## Done when
 
