@@ -108,11 +108,19 @@ impl Runtime {
             };
             let shard = Shard::new(shard_config, Arc::clone(&content), Arc::clone(&registry));
             let host = ShardHost::new(index, shard, inbox, Arc::clone(&clock), Arc::clone(&hub));
-            let thread = std::thread::Builder::new()
+            let spawned = std::thread::Builder::new()
                 .name(format!("shard-{index}"))
-                .spawn(move || host.run())
-                .map_err(RuntimeError::Spawn)?;
-            threads.push(thread);
+                .spawn(move || host.run());
+            match spawned {
+                Ok(thread) => threads.push(thread),
+                Err(error) => {
+                    // The threads already started hold the hub that holds their inboxes: end them.
+                    for shard in 0..hub.shards.len() {
+                        let _ = hub.send(shard, Envelope::Halt);
+                    }
+                    return Err(RuntimeError::Spawn(error));
+                }
+            }
         }
         tracing::info!(shards = threads.len(), seed = config.seed, clock = ?config.clock, "world started");
         Ok(Self { hub, clock, threads })
