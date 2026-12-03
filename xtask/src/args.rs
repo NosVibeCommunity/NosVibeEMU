@@ -8,7 +8,7 @@ pub enum Command {
     DepsCheck,
     Verify,
     CouncilPrepare { branch: Option<String> },
-    Buildtime { check: bool },
+    Buildtime { check: bool, compare_jobs: bool },
 }
 
 pub const USAGE: &str = "\
@@ -20,8 +20,10 @@ usage: cargo xtask <command>
   deps-check                         the crate graph and lint policy of docs/architecture/crate-graph.md
   verify                             the verification ladder; writes the evidence block to target/evidence.md
   council prepare [<branch>]         the reviewer packet for <branch> (default: the current branch) against dev
-  buildtime [--check]                measures build times into target/buildtime.json; --check enforces
-                                     xtask/budgets.json
+  buildtime [--check] [--compare-jobs]
+                                     measures build times of HEAD in temporary worktrees into
+                                     target/buildtime.json, and sccache hits across two worktrees; --check enforces
+                                     xtask/budgets.json and the hits; --compare-jobs adds a clean build at 3 jobs
 ";
 
 pub fn parse(args: &[String]) -> crate::Result<Command> {
@@ -35,11 +37,22 @@ pub fn parse(args: &[String]) -> crate::Result<Command> {
         ["council", "prepare", branch] if !branch.starts_with('-') => Command::CouncilPrepare {
             branch: Some((*branch).to_owned()),
         },
-        ["buildtime"] => Command::Buildtime { check: false },
-        ["buildtime", "--check"] => Command::Buildtime { check: true },
+        ["buildtime", rest @ ..] => parse_buildtime(rest)?,
         _ => return Err(format!("unknown arguments `{}`\n{USAGE}", words.join(" "))),
     };
     Ok(command)
+}
+
+fn parse_buildtime(rest: &[&str]) -> crate::Result<Command> {
+    let (mut check, mut compare_jobs) = (false, false);
+    for word in rest {
+        match *word {
+            "--check" if !check => check = true,
+            "--compare-jobs" if !compare_jobs => compare_jobs = true,
+            other => return Err(format!("unknown or repeated flag `{other}` for `buildtime`\n{USAGE}")),
+        }
+    }
+    Ok(Command::Buildtime { check, compare_jobs })
 }
 
 fn parse_check(rest: &[&str]) -> crate::Result<Command> {

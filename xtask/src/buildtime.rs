@@ -1,5 +1,10 @@
-//! `xtask buildtime [--check]`: build times against the budgets in `xtask/budgets.json` (plan §5.1, task 0.9).
-//! Builds go to `target/buildtime`, so the normal target directory stays warm.
+//! `xtask buildtime [--check] [--compare-jobs]`: build times against the budgets in `xtask/budgets.json` (plan §5.1,
+//! task 0.9), and whether sccache hits across worktrees.
+//!
+//! Everything is measured on the committed `HEAD`, in two temporary `git worktree`s under the system temporary
+//! directory, each with its own target directory. The live source tree and its target directory are never touched,
+//! and both worktrees are removed at the end, also when a build fails. A run killed before that leaves them behind;
+//! the next run removes them.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -8,82 +13,103 @@ use std::time::Instant;
 /// Seconds per measurement, by name. Budgets use the same names.
 pub type Times = BTreeMap<String, f64>;
 
-/// The one-line change for the incremental measurements, removed again afterwards.
+/// The one-line change for the incremental measurements, made in the temporary worktree only.
 const PROBE: &str = "pub fn buildtime_probe() {} // xtask-buildtime-probe";
 const PROBED: [(&str, &str); 2] = [
     ("incremental_canary", "crates/systems/canary/src/lib.rs"),
     ("incremental_ids", "crates/ids/src/lib.rs"),
 ];
+/// The temporary directory of a run is `<temp>/<SCRATCH_PREFIX><pid>`.
+const SCRATCH_PREFIX: &str = "nosvibe-buildtime-";
+/// Cache hits of a clean workspace build in a second worktree, after the same commit was built in the first one.
+pub const CROSS_HITS: &str = "cross_worktree_sccache_hits";
+pub const CROSS_MISSES: &str = "cross_worktree_sccache_misses";
 
-pub fn run(root: &Path, check: bool) -> crate::Result<()> {
+pub fn run(root: &Path, check: bool, compare_jobs: bool) -> crate::Result<()> {
     crate::slot::ensure()?;
-    // A run killed during an incremental measurement leaves its probe line behind; remove it first.
-    for (_, file) in PROBED {
-        let path = root.join(file);
-        let text = read(&path)?;
-        if text.contains(PROBE) {
-            write(&path, &text.replace(&format!("{PROBE}\n"), ""))?;
-        }
+    let git = |args: &[&str]| crate::proc::git(root, args);
+    remove_stale_scratch(root)?;
+    // Left by versions of this command that measured in the live target directory.
+    remove_dir(&root.join("target/buildtime"))?;
+
+    let head = git(&["rev-parse", "HEAD"])?;
+    let scratch = Scratch::new(root)?;
+    println!(
+        "buildtime: measuring HEAD {head} in temporary worktrees under {}",
+        scratch.dir.display()
+    );
+    if !git(&["status", "--porcelain"])?.is_empty() {
+        println!("buildtime: uncommitted changes are not measured");
     }
-    let target = root.join("target/buildtime");
-    let build = |args: &[&str], env: &[(&str, &str)]| -> crate::Result<f64> {
-        let mut command = crate::proc::cargo(root);
-        command
-            .args(["build", "--quiet"])
-            .args(args)
-            .env("CARGO_TARGET_DIR", &target)
-            .envs(env.iter().copied());
-        let start = Instant::now();
-        crate::proc::status(&mut command)?;
-        Ok(start.elapsed().as_secs_f64())
-    };
-    let clean = || {
-        std::fs::remove_dir_all(&target).or_else(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                Ok(())
-            } else {
-                Err(e.to_string())
-            }
-        })
-    };
+    let first = scratch.add("a", &head)?;
     let no_sccache = [("RUSTC_WRAPPER", ""), ("CARGO_BUILD_RUSTC_WRAPPER", "")];
 
     let mut times = Times::new();
-    for jobs in ["3", "6"] {
-        clean()?;
+    // 3 jobs per slot was rejected in decision 0002; the comparison only runs on request.
+    let jobs: &[&str] = if compare_jobs { &["3", "6"] } else { &["6"] };
+    for jobs in jobs {
         let env = [no_sccache[0], no_sccache[1], ("CARGO_BUILD_JOBS", jobs)];
-        times.insert(format!("clean_no_sccache_jobs{jobs}"), build(&["--workspace"], &env)?);
+        clean(&first)?;
+        times.insert(
+            format!("clean_no_sccache_jobs{jobs}"),
+            build(&first, &["--workspace"], &env)?,
+        );
     }
-    // The first run fills sccache (it may already be warm); the second is the measurement.
+    // The first build fills sccache (it may already be warm); the second is the measurement.
     for _ in 0..2 {
-        clean()?;
-        times.insert("clean_sccache_warm".into(), build(&["--workspace"], &[])?);
+        clean(&first)?;
+        times.insert("clean_sccache_warm".into(), build(&first, &["--workspace"], &[])?);
     }
+    // Each probe stays in place: the worktree is thrown away, so nothing is restored or rebuilt.
     for (name, file) in PROBED {
-        let probe = Probe::add(root.join(file))?;
-        let seconds = build(&["-p", "server"], &[]);
-        drop(probe);
-        times.insert(name.into(), seconds?);
-        build(&["-p", "server"], &[])?; // Rebuild the restored file, so the next measurement starts clean.
+        let path = first.join(file);
+        write(&path, &format!("{}{PROBE}\n", read(&path)?))?;
+        times.insert(name.into(), build(&first, &["-p", "server"], &[])?);
     }
 
+    // The same commit from a second worktree: dependencies come from the same registry paths, so they should hit.
+    let second = scratch.add("b", &head)?;
+    let before = sccache_stats();
+    build(&second, &["--workspace"], &[])?;
+    let cross = match (before, sccache_stats()) {
+        (Some(before), Some(after)) => Some(after.since(&before)),
+        _ => None,
+    };
+    drop(scratch);
+
+    if let Some(cross) = &cross {
+        times.insert(CROSS_HITS.into(), cross.hits as f64);
+        times.insert(CROSS_MISSES.into(), cross.misses as f64);
+    }
     let json = serde_json::to_string_pretty(&times).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(root.join("target")).map_err(|e| e.to_string())?;
     write(&root.join("target/buildtime.json"), &(json + "\n"))?;
     let budgets = load_budgets(root)?;
-    for (name, seconds) in &times {
+    for (name, seconds) in times.iter().filter(|(name, _)| !name.starts_with("cross_worktree")) {
         let budget = budgets.get(name).map_or("no budget".into(), |b| format!("budget {b}s"));
         println!(
             "buildtime: {name:<24} {seconds:>7.1}s  ({budget}; ×1.5 rounded up: {}s)",
             budget_for(*seconds)
         );
     }
+    let mut failures = over_budget(&times, &budgets);
+    match &cross {
+        Some(cross) => println!(
+            "buildtime: sccache, clean build in a second worktree: {} hits, {} misses (counters of the sccache server, \
+             which other builds of this user may also feed)",
+            cross.hits, cross.misses
+        ),
+        None => println!("buildtime: sccache, second worktree: not measured (`sccache --show-stats` failed)"),
+    }
+    if let Some(problem) = cross_worktree_problem(cross.as_ref()) {
+        failures.push(problem);
+    }
     println!("buildtime: written to target/buildtime.json");
-    let over = over_budget(&times, &budgets);
-    over.iter().for_each(|line| println!("buildtime: {line}"));
-    if check && !over.is_empty() {
+    failures.iter().for_each(|line| println!("buildtime: {line}"));
+    if check && !failures.is_empty() {
         return Err(format!(
-            "{} build-time budgets exceeded (xtask/budgets.json)",
-            over.len()
+            "{} build-time checks failed (budgets in xtask/budgets.json, sccache across worktrees)",
+            failures.len()
         ));
     }
     Ok(())
@@ -106,6 +132,18 @@ pub fn over_budget(measured: &Times, budgets: &Times) -> Vec<String> {
         .collect()
 }
 
+/// sccache must serve a second worktree of the same commit from the cache (task 0.9).
+pub fn cross_worktree_problem(cross: Option<&CacheCounts>) -> Option<String> {
+    match cross {
+        None => Some("sccache across worktrees: not measured".to_owned()),
+        Some(cross) if cross.hits == 0 => Some(format!(
+            "sccache across worktrees: no hits ({} misses); check that cargo runs rustc through sccache",
+            cross.misses
+        )),
+        Some(_) => None,
+    }
+}
+
 pub fn load_budgets(root: &Path) -> crate::Result<Times> {
     serde_json::from_str(&read(&root.join("xtask/budgets.json"))?).map_err(|e| format!("xtask/budgets.json: {e}"))
 }
@@ -115,25 +153,132 @@ pub fn load_measurements(root: &Path) -> Option<Times> {
     serde_json::from_str(&std::fs::read_to_string(root.join("target/buildtime.json")).ok()?).ok()
 }
 
-/// A probe line appended to a source file; dropping it restores the file, also when the build fails or panics.
-struct Probe {
-    path: PathBuf,
-    original: String,
+/// Cache hits and misses of the sccache server, all languages together.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CacheCounts {
+    pub hits: u64,
+    pub misses: u64,
 }
 
-impl Probe {
-    fn add(path: PathBuf) -> crate::Result<Self> {
-        let original = read(&path)?;
-        write(&path, &format!("{original}{PROBE}\n"))?;
-        Ok(Self { path, original })
+impl CacheCounts {
+    /// Reads `sccache --show-stats --stats-format=json`.
+    pub fn parse(json: &str) -> Option<Self> {
+        let value: serde_json::Value = serde_json::from_str(json).ok()?;
+        let sum = |field: &str| -> Option<u64> {
+            let counts = value.get("stats")?.get(field)?.get("counts")?.as_object()?;
+            Some(counts.values().filter_map(serde_json::Value::as_u64).sum())
+        };
+        Some(Self {
+            hits: sum("cache_hits")?,
+            misses: sum("cache_misses")?,
+        })
+    }
+
+    fn since(&self, before: &Self) -> Self {
+        Self {
+            hits: self.hits.saturating_sub(before.hits),
+            misses: self.misses.saturating_sub(before.misses),
+        }
     }
 }
 
-impl Drop for Probe {
+fn sccache_stats() -> Option<CacheCounts> {
+    let mut command = std::process::Command::new("sccache");
+    let json = crate::proc::output(command.args(["--show-stats", "--stats-format=json"])).ok()?;
+    CacheCounts::parse(&json)
+}
+
+/// `cargo build --quiet <args>` in a worktree, into its own target directory; the seconds it took.
+fn build(worktree: &Path, args: &[&str], env: &[(&str, &str)]) -> crate::Result<f64> {
+    let mut command = crate::proc::cargo(worktree);
+    command
+        .args(["build", "--quiet"])
+        .args(args)
+        .env("CARGO_TARGET_DIR", worktree.join("target"))
+        .envs(env.iter().copied());
+    let start = Instant::now();
+    crate::proc::status(&mut command)?;
+    Ok(start.elapsed().as_secs_f64())
+}
+
+fn clean(worktree: &Path) -> crate::Result<()> {
+    remove_dir(&worktree.join("target"))
+}
+
+/// The temporary directory of one run and the worktrees in it; dropping it removes both, also after an error.
+struct Scratch {
+    root: PathBuf,
+    dir: PathBuf,
+    worktrees: std::cell::RefCell<Vec<PathBuf>>,
+}
+
+impl Scratch {
+    fn new(root: &Path) -> crate::Result<Self> {
+        let dir = std::env::temp_dir().join(format!("{SCRATCH_PREFIX}{}", std::process::id()));
+        remove_dir(&dir)?;
+        std::fs::create_dir_all(&dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
+        Ok(Self {
+            root: root.to_path_buf(),
+            dir,
+            worktrees: Default::default(),
+        })
+    }
+
+    /// A detached worktree of `commit` in `<dir>/<name>`.
+    fn add(&self, name: &str, commit: &str) -> crate::Result<PathBuf> {
+        let path = self.dir.join(name);
+        let text = path.to_string_lossy().into_owned();
+        crate::proc::git(&self.root, &["worktree", "add", "--detach", "--quiet", &text, commit])?;
+        self.worktrees.borrow_mut().push(path.clone());
+        Ok(path)
+    }
+}
+
+impl Drop for Scratch {
     fn drop(&mut self) {
-        if let Err(e) = write(&self.path, &self.original) {
-            eprintln!("buildtime: could not restore {}: {e}", self.path.display());
+        for path in self.worktrees.borrow().iter() {
+            let text = path.to_string_lossy();
+            if let Err(e) = crate::proc::git(&self.root, &["worktree", "remove", "--force", &text]) {
+                eprintln!("buildtime: {e}");
+            }
         }
+        if let Err(e) = remove_dir(&self.dir) {
+            eprintln!("buildtime: {e}");
+        }
+        let _ = crate::proc::git(&self.root, &["worktree", "prune"]);
+    }
+}
+
+/// Removes the worktrees and directories of earlier runs whose process no longer exists.
+fn remove_stale_scratch(root: &Path) -> crate::Result<()> {
+    let git = |args: &[&str]| crate::proc::git(root, args);
+    git(&["worktree", "prune"])?;
+    let list = git(&["worktree", "list", "--porcelain"])?;
+    for path in list.lines().filter_map(|l| l.strip_prefix("worktree ")).map(Path::new) {
+        if let Some(scratch) = path.parent().filter(|dir| is_stale(dir)) {
+            git(&["worktree", "remove", "--force", &path.to_string_lossy()])?;
+            remove_dir(scratch)?;
+            println!("buildtime: removed {} left by an interrupted run", path.display());
+        }
+    }
+    Ok(())
+}
+
+/// A scratch directory whose process is gone.
+fn is_stale(dir: &Path) -> bool {
+    dir.parent() == Some(std::env::temp_dir().as_path())
+        && dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| n.strip_prefix(SCRATCH_PREFIX))
+            .and_then(|pid| pid.parse::<u32>().ok())
+            .is_some_and(|pid| pid != std::process::id() && !Path::new(&format!("/proc/{pid}")).exists())
+}
+
+fn remove_dir(path: &Path) -> crate::Result<()> {
+    match std::fs::remove_dir_all(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("removing {}: {e}", path.display())),
+        _ => Ok(()),
     }
 }
 

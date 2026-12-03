@@ -62,7 +62,7 @@ slots first (it says so when it has to wait) and sets `CARGO_BUILD_JOBS` for its
 | `cargo xtask deps-check` | the crate graph and lint policy of `docs/architecture/crate-graph.md` |
 | `cargo xtask verify` | the full ladder; prints the evidence block and writes it to `target/evidence.md` |
 | `cargo xtask council prepare [<branch>]` | the reviewer packet for the council (`docs/process/council.md`) |
-| `cargo xtask buildtime [--check]` | build times into `target/buildtime.json`; `--check` enforces `xtask/budgets.json` |
+| `cargo xtask buildtime [--check] [--compare-jobs]` | build times of the committed `HEAD`, measured in two temporary worktrees, into `target/buildtime.json`, plus sccache hits across the two; `--check` enforces `xtask/budgets.json` and the hits; `--compare-jobs` adds a clean build at 3 jobs |
 
 Inner loop: `cargo check -p <crate>` on the crate you touch.
 

@@ -43,6 +43,6 @@ pub fn run(args: &[String]) -> Result<()> {
         args::Command::DepsCheck => deps_check::run(&root()),
         args::Command::Verify => verify::run(&root()),
         args::Command::CouncilPrepare { branch } => council::prepare(&root(), branch.as_deref()),
-        args::Command::Buildtime { check } => buildtime::run(&root(), check),
+        args::Command::Buildtime { check, compare_jobs } => buildtime::run(&root(), check, compare_jobs),
     }
 }

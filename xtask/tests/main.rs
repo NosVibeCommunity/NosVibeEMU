@@ -71,8 +71,20 @@ mod args {
         );
         assert_eq!(
             parse(&words("buildtime --check")),
-            Ok(Command::Buildtime { check: true })
+            Ok(Command::Buildtime {
+                check: true,
+                compare_jobs: false
+            })
         );
+        assert_eq!(
+            parse(&words("buildtime --compare-jobs --check")),
+            Ok(Command::Buildtime {
+                check: true,
+                compare_jobs: true
+            })
+        );
+        assert!(parse(&words("buildtime --check --check")).is_err());
+        assert!(parse(&words("buildtime --jobs")).is_err());
         assert_eq!(parse(&[]), Ok(Command::Help));
         assert!(parse(&words("council prepare a b")).is_err());
         assert!(parse(&words("verify --fast")).is_err());
@@ -560,7 +572,7 @@ mod council {
 }
 
 mod buildtime {
-    use xtask::buildtime::{Times, budget_for, over_budget};
+    use xtask::buildtime::{CacheCounts, Times, budget_for, cross_worktree_problem, over_budget};
 
     fn times(entries: &[(&str, f64)]) -> Times {
         entries.iter().map(|(k, v)| ((*k).to_owned(), *v)).collect()
@@ -571,6 +583,24 @@ mod buildtime {
         assert_eq!(budget_for(0.4), 1.0);
         assert_eq!(budget_for(2.0), 3.0);
         assert_eq!(budget_for(10.1), 16.0);
+    }
+
+    #[test]
+    fn sccache_counts_add_up_every_language() {
+        let json = r#"{"stats":{"cache_hits":{"counts":{"Rust":12,"C/C++":3},"adv_counts":{}},
+            "cache_misses":{"counts":{"Rust":2},"adv_counts":{}}},"version":"0.20.1"}"#;
+        let counts = CacheCounts::parse(json).unwrap();
+        assert_eq!(counts, CacheCounts { hits: 15, misses: 2 });
+        assert_eq!(CacheCounts::parse(r#"{"stats":{}}"#), None);
+    }
+
+    #[test]
+    fn a_second_worktree_without_hits_fails() {
+        let counts = |hits, misses| CacheCounts { hits, misses };
+        assert_eq!(cross_worktree_problem(Some(&counts(40, 5))), None);
+        let none = cross_worktree_problem(Some(&counts(0, 45))).unwrap();
+        assert!(none.contains("no hits (45 misses)"), "{none}");
+        assert!(cross_worktree_problem(None).unwrap().contains("not measured"));
     }
 
     #[test]
