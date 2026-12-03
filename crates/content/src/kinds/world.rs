@@ -1,0 +1,248 @@
+//! The `world` kind: one document of settings for the whole world (`world.toml`).
+//!
+//! Every value is required in the file, so nothing tunable hides in code; `docs/spec/content/format.md` gives the
+//! reference server's value of each as the default to write.
+
+use crate::grid::CellPos;
+use ids::{Class, MapId};
+use serde::Deserialize;
+
+/// The world settings document as written.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct WorldDoc {
+    /// `[start]`: where new characters appear.
+    pub start: StartDoc,
+    /// `[safe]`: where players go when their map is lost.
+    pub safe: PlaceDoc,
+    /// `[base_speed]`: the speed of each class before items and buffs.
+    pub base_speed: BaseSpeedDoc,
+    /// `[walk]`: how far a walk may be from where the server expects the player.
+    pub walk: WalkDoc,
+    /// `[portals]`: taking portals.
+    pub portals: PortalRulesDoc,
+    /// `[maps]`: map instances.
+    pub maps: MapsDoc,
+    /// `[saves]`: periodic saves.
+    pub saves: SavesDoc,
+}
+
+/// `[start]`.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct StartDoc {
+    /// The map.
+    pub map: u16,
+    /// The column of the centre.
+    pub x: u16,
+    /// The row of the centre.
+    pub y: u16,
+    /// How far from the centre, in cells on each axis, a new character may appear.
+    pub radius: u8,
+}
+
+/// A map and a cell (`[safe]`).
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PlaceDoc {
+    /// The map.
+    pub map: u16,
+    /// The column.
+    pub x: u16,
+    /// The row.
+    pub y: u16,
+}
+
+/// `[base_speed]`, one value per class.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct BaseSpeedDoc {
+    /// Adventurers.
+    pub adventurer: u8,
+    /// Swordsmen.
+    pub swordsman: u8,
+    /// Archers.
+    pub archer: u8,
+    /// Mages.
+    pub mage: u8,
+    /// Martial artists.
+    pub martial_artist: u8,
+}
+
+/// `[walk]`: a walk is accepted when its target is at most `base_distance + speed × distance_per_10_speed / 10` cells
+/// from the expected position (plus `vehicle_margin` on a vehicle).
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct WalkDoc {
+    /// Cells always allowed.
+    pub base_distance: u16,
+    /// Cells allowed per 10 points of speed.
+    pub distance_per_10_speed: u16,
+    /// Cells added on a vehicle.
+    pub vehicle_margin: u16,
+    /// How long one cell takes at speed 1, in milliseconds: a walk of `d` cells at speed `s` lasts
+    /// `d × cell_ms_at_speed_1 / s`.
+    pub cell_ms_at_speed_1: u32,
+}
+
+/// `[portals]`.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PortalRulesDoc {
+    /// How long after a map change a portal may be taken again, in milliseconds.
+    pub cooldown_ms: u32,
+    /// How far from a portal, in cells on each axis, a player may take it.
+    pub reach: u8,
+}
+
+/// `[maps]`.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct MapsDoc {
+    /// How long a map instance stays after its last player left, in seconds.
+    pub idle_seconds: u32,
+}
+
+/// `[saves]`.
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct SavesDoc {
+    /// How often a player in the world is saved, in seconds.
+    pub interval_seconds: u32,
+}
+
+/// Where new characters appear: a centre cell and a radius around it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StartPoint {
+    /// The map.
+    pub map: MapId,
+    /// The centre, walkable.
+    pub cell: CellPos,
+    /// How far from the centre, in cells on each axis.
+    pub radius: u8,
+}
+
+/// A map and a walkable cell of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Place {
+    /// The map.
+    pub map: MapId,
+    /// The cell, walkable.
+    pub cell: CellPos,
+}
+
+/// The walk tolerances (see [`WalkDoc`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WalkRules {
+    /// Cells always allowed.
+    pub base_distance: u16,
+    /// Cells allowed per 10 points of speed.
+    pub distance_per_10_speed: u16,
+    /// Cells added on a vehicle.
+    pub vehicle_margin: u16,
+    /// How long one cell takes at speed 1, in milliseconds; above zero.
+    pub cell_ms_at_speed_1: u32,
+}
+
+/// The world settings. Not `Clone`: readers borrow them from the version.
+#[derive(Debug)]
+pub struct WorldSettings {
+    start: StartPoint,
+    safe: Place,
+    base_speed: BaseSpeedDoc,
+    walk: WalkRules,
+    portal_cooldown_ms: u32,
+    portal_reach: u8,
+    map_idle_seconds: u32,
+    save_interval_seconds: u32,
+}
+
+impl WorldSettings {
+    /// The settings of a checked document.
+    pub(crate) fn new(doc: &WorldDoc) -> Self {
+        let speed = &doc.base_speed;
+        Self {
+            start: StartPoint {
+                map: MapId::new(doc.start.map),
+                cell: CellPos::new(doc.start.x, doc.start.y),
+                radius: doc.start.radius,
+            },
+            safe: Place {
+                map: MapId::new(doc.safe.map),
+                cell: CellPos::new(doc.safe.x, doc.safe.y),
+            },
+            base_speed: BaseSpeedDoc {
+                adventurer: speed.adventurer,
+                swordsman: speed.swordsman,
+                archer: speed.archer,
+                mage: speed.mage,
+                martial_artist: speed.martial_artist,
+            },
+            walk: WalkRules {
+                base_distance: doc.walk.base_distance,
+                distance_per_10_speed: doc.walk.distance_per_10_speed,
+                vehicle_margin: doc.walk.vehicle_margin,
+                cell_ms_at_speed_1: doc.walk.cell_ms_at_speed_1,
+            },
+            portal_cooldown_ms: doc.portals.cooldown_ms,
+            portal_reach: doc.portals.reach,
+            map_idle_seconds: doc.maps.idle_seconds,
+            save_interval_seconds: doc.saves.interval_seconds,
+        }
+    }
+
+    /// Where new characters appear.
+    #[must_use]
+    pub const fn start(&self) -> StartPoint {
+        self.start
+    }
+
+    /// Where players go when their map is lost (a removed map, a map instance that failed).
+    #[must_use]
+    pub const fn safe(&self) -> Place {
+        self.safe
+    }
+
+    /// A class's speed before items and buffs; above zero.
+    #[must_use]
+    pub fn base_speed(&self, class: Class) -> u8 {
+        let speed = &self.base_speed;
+        match class {
+            Class::Adventurer => speed.adventurer,
+            Class::Swordsman => speed.swordsman,
+            Class::Archer => speed.archer,
+            Class::Mage => speed.mage,
+            Class::MartialArtist => speed.martial_artist,
+        }
+    }
+
+    /// The walk tolerances.
+    #[must_use]
+    pub const fn walk(&self) -> WalkRules {
+        self.walk
+    }
+
+    /// How long after a map change a portal may be taken again, in milliseconds.
+    #[must_use]
+    pub const fn portal_cooldown_ms(&self) -> u32 {
+        self.portal_cooldown_ms
+    }
+
+    /// How far from a portal, in cells on each axis, a player may take it.
+    #[must_use]
+    pub const fn portal_reach(&self) -> u8 {
+        self.portal_reach
+    }
+
+    /// How long a map instance stays after its last player left, in seconds.
+    #[must_use]
+    pub const fn map_idle_seconds(&self) -> u32 {
+        self.map_idle_seconds
+    }
+
+    /// How often a player in the world is saved, in seconds; above zero.
+    #[must_use]
+    pub const fn save_interval_seconds(&self) -> u32 {
+        self.save_interval_seconds
+    }
+}

@@ -5,15 +5,16 @@
 
 use crate::support::{CLOSE_WAIT, info, on_memory, texts};
 use ids::{AccountId, CharacterId, CharacterSlot};
-use lobby::{Stopped, WorldEntry, WorldExit, WorldGate, WorldRefused};
+use lobby::{ExitCompletion, LinkId, Stopped, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
 use packets::login::LoginRefusal;
 use persistence::{
-    Account, AccountRepository, Ban, Character, CharacterRepository, CreateAccountError, CreateCharacterError,
-    LauncherCodeDigest, LoginName, NewAccount, NewBan, NewCharacter, NewLauncherToken, RepoFuture, Repositories,
-    Timestamp,
+    Account, AccountRepository, Ban, Character, CharacterRepository, CharacterSnapshot, CreateAccountError,
+    CreateCharacterError, LauncherCodeDigest, LoginName, NewAccount, NewBan, NewCharacter, NewLauncherToken,
+    RepoFuture, Repositories, SaveCharacterError, Timestamp,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::task::Waker;
 use std::time::Duration;
 use testkit::client::{ChannelClient, LoginAnswer};
 use testkit::harness::{TestServer, test_config};
@@ -46,6 +47,11 @@ fn a_stalled_screen_query_releases_the_session_when_the_client_leaves() {
 #[test]
 fn a_stalled_screen_query_releases_the_session_at_its_deadline() {
     on_memory(a_stalled_screen_query_releases_the_session_at_its_deadline_on);
+}
+
+#[test]
+fn a_stalled_cross_channel_slot_lookup_releases_the_session_when_the_client_leaves() {
+    on_memory(a_stalled_cross_channel_slot_lookup_releases_the_session_when_the_client_leaves_on);
 }
 
 #[test]
@@ -199,6 +205,10 @@ impl CharacterRepository for Stalling {
         }
         self.inner.characters.delete_character(account, slot, now)
     }
+
+    fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
+        self.inner.characters.save_character(snapshot, version)
+    }
 }
 
 /// Waits until `done` holds, at most [`CLOSE_WAIT`].
@@ -249,7 +259,7 @@ async fn a_slow_ban_lookup_cannot_outlast_the_handshake_on(repos: Repositories) 
         .unwrap();
     // Closed at the deadline, although the ban lookup never answers; the session was not claimed.
     assert!(client.closed_within(CLOSE_WAIT).await);
-    assert!(!server.lobby.sessions().is_on_channel(id));
+    assert!(!server.lobby.sessions().is_online(id, tokio::time::Instant::now()));
     assert_eq!(server.lobby.sessions().on_channel(ids::ChannelId::new(1)), 0);
 }
 
@@ -286,7 +296,7 @@ async fn the_shutdown_ends_a_stalled_character_screen_and_its_session_on(repos: 
         .await
         .unwrap();
     let sessions = Arc::clone(server.lobby.sessions());
-    assert!(eventually(|| sessions.is_on_channel(id)).await);
+    assert!(eventually(|| sessions.is_online(id, tokio::time::Instant::now())).await);
     let stopped = server.lobby.stop(Duration::from_secs(4)).await;
     assert_eq!(stopped, Stopped::Drained);
     assert!(sessions.get(id).is_none());
@@ -387,7 +397,7 @@ async fn a_stalled_screen_query_releases_the_session_when_the_client_leaves_on(r
     for query in STALLED_QUERIES {
         let client = stall_on(&server, &stalling, query).await;
         let sessions = Arc::clone(server.lobby.sessions());
-        assert!(sessions.is_on_channel(id), "{query:?}");
+        assert!(sessions.is_online(id, tokio::time::Instant::now()), "{query:?}");
         client.close().await;
         released(&server, &stalling, id).await;
     }
@@ -409,6 +419,56 @@ async fn a_stalled_screen_query_releases_the_session_at_its_deadline_on(repos: R
         assert!(client.closed_within(CLOSE_WAIT).await, "{query:?}");
         released(&server, &stalling, id).await;
     }
+}
+
+/// Council round 1 of Phase 2: after the target channel claimed a move, the `DAC` slot lookup waited on storage without
+/// reading the connection, so a client that left kept the session on the channel until the handshake's deadline.
+async fn a_stalled_cross_channel_slot_lookup_releases_the_session_when_the_client_leaves_on(repos: Repositories) {
+    let stalling = Stalling::over(repos);
+    let mut config = test_config();
+    // Only the client's leaving can end the wait within the test.
+    config.timeouts.handshake = Duration::from_secs(600);
+    let server = TestServer::start(config, stalling.repositories()).await.unwrap();
+    let id = alice_with_a_character(&server).await;
+    let granted = server.login("alice", "secret").await.unwrap().granted().unwrap();
+    let (mut client, _) = server.enter_with(&granted, "alice", "secret", 1).await.unwrap();
+    client.send("select 0").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), "OK");
+    client.send("game_start").await.unwrap();
+    server.world.wait_for(1, CLOSE_WAIT).await;
+    let Some(testkit::harness::WorldEvent::Entered(entry, _)) = server.world.events().first().cloned() else {
+        panic!("not in the world");
+    };
+    entry.session.grant_channel_move(ids::ChannelId::new(2)).unwrap();
+    entry.outbox.close();
+    assert!(client.closed_within(CLOSE_WAIT).await);
+    let sessions = Arc::clone(server.lobby.sessions());
+    assert!(
+        eventually(|| matches!(
+            sessions.get(id).map(|s| s.state),
+            Some(lobby::SessionState::Moving { .. })
+        ))
+        .await
+    );
+
+    stalling.slots.store(true, Ordering::Relaxed);
+    let before = stalling.stalled();
+    let key = granted.key;
+    let moved = ChannelClient::connect_with_lines(
+        server.channel_addr(2),
+        &key.get().to_string(),
+        key,
+        &["DAC alice 0"],
+        granted.region,
+    )
+    .await
+    .unwrap();
+    assert!(eventually(|| stalling.stalled() > before).await);
+    assert_eq!(sessions.on_channel(ids::ChannelId::new(2)), 1);
+    moved.close().await;
+    assert!(eventually(|| sessions.get(id).is_none()).await);
+    assert_eq!(sessions.on_channel(ids::ChannelId::new(2)), 0);
+    stalling.slots.store(false, Ordering::Relaxed);
 }
 
 /// Greptile on pull request #3: the cooldown started only once the insert had answered, so a client that left while
@@ -444,12 +504,13 @@ struct Panicking {
 }
 
 impl WorldGate for Panicking {
-    fn enter(&self, _: WorldEntry) -> Result<(), WorldRefused> {
+    fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         assert!(!self.on_entry, "the test world panics on entry");
-        Ok(())
+        // The world's end of the queue is dropped: the client's next packet would end the connection.
+        Ok(entry.link(LinkId::new(1), Waker::noop().clone()).0)
     }
 
-    fn leave(&self, _: WorldExit) {
+    fn leave(&self, _: WorldExit, _: ExitCompletion) {
         assert!(self.on_entry, "the test world panics on exit");
     }
 }

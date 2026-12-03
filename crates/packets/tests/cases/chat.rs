@@ -1,0 +1,169 @@
+//! Talking (`packets::chat`): `say` both ways, `msg`, and the `$` command line.
+
+use ids::CharacterId;
+use packets::chat::{COMMAND_PREFIX, ChatColor, ChatText, CommandLine, MessageKind, Say, ScreenMessage, Speech};
+use packets::entity::EntityRef;
+use proto::{DecodeErrorKind, Fields, Reader, Rest, Writer};
+
+use crate::support::{channel_packet, wire};
+
+#[test]
+fn the_server_lines() {
+    wire!(
+        Speech {
+            speaker: EntityRef::player(CharacterId::new(42)),
+            color: ChatColor::WHITE,
+            message: ChatText::new("hello world"),
+        },
+        "say 1 42 0 hello world",
+        Speech<'_>
+    );
+    // A shout reaches each player with the player itself as the speaker.
+    wire!(
+        Speech {
+            speaker: EntityRef::player(CharacterId::new(7)),
+            color: ChatColor::YELLOW,
+            message: ChatText::new("(Administrator): Server restarts soon"),
+        },
+        "say 1 7 10 (Administrator): Server restarts soon",
+        Speech<'_>
+    );
+    wire!(
+        ScreenMessage {
+            kind: MessageKind::MiddleYellow,
+            message: ChatText::new("Server restarts soon"),
+        },
+        "msg 2 Server restarts soon",
+        ScreenMessage<'_>
+    );
+}
+
+#[test]
+fn say_as_the_client_sends_it() {
+    let say = channel_packet::<Say<'_>>("say hello world").unwrap();
+    assert_eq!(say.message.raw(), "hello world");
+    // The reference server reads the text from the first character after the spaces that follow the header, and
+    // keeps the rest as it is (its handler trims it).
+    let spaced = channel_packet::<Say<'_>>("say   spaced  out  ").unwrap();
+    assert_eq!(spaced.message.raw(), "spaced  out  ");
+    // Nothing to say is no `say`.
+    assert_eq!(
+        channel_packet::<Say<'_>>("say"),
+        Err((DecodeErrorKind::UnexpectedEnd, "Say.message"))
+    );
+    assert_eq!(
+        channel_packet::<Say<'_>>("say   "),
+        Err((DecodeErrorKind::UnexpectedEnd, "Say.message"))
+    );
+}
+
+#[test]
+fn a_caret_is_a_space_once_read_and_once_written() {
+    let say = channel_packet::<Say<'_>>("say^a^b c^").unwrap();
+    assert_eq!(say.message.raw(), "a^b c^");
+    assert_eq!(say.message.chars().collect::<String>(), "a b c ");
+    assert_eq!(say.message.char_count(), 6);
+    let mut line = String::new();
+    proto::encode_into(
+        &Speech {
+            speaker: EntityRef::player(CharacterId::new(1)),
+            color: ChatColor::WHITE,
+            message: say.message,
+        },
+        &mut line,
+    );
+    assert_eq!(line, "say 1 1 0 a b c ");
+}
+
+#[test]
+fn text_counts_characters_not_bytes_and_knows_blank_text() {
+    assert_eq!(ChatText::new("żółw").char_count(), 4);
+    assert!(ChatText::new("^ ^").is_blank());
+    assert!(ChatText::new("").is_blank());
+    assert!(!ChatText::new("^a").is_blank());
+}
+
+#[test]
+fn a_command_line() {
+    let line = "$teleport 1 79 116";
+    let command = CommandLine::decode_fields(&mut Reader::channel_line(line)).unwrap();
+    assert_eq!(command.name, "teleport");
+    assert_eq!(command.arguments, Some(Rest("1 79 116")));
+    let mut arguments = command.arguments();
+    assert_eq!(arguments.token(), Ok("1"));
+    assert_eq!(arguments.token(), Ok("79"));
+    assert_eq!(arguments.token(), Ok("116"));
+    assert!(arguments.is_at_end());
+
+    // Arguments stay as typed (`^` included); reading them field by field splits on `^` as on a space.
+    let shout = CommandLine::decode_fields(&mut Reader::channel_line("$shout^hello^world")).unwrap();
+    assert_eq!(shout.name, "shout");
+    assert_eq!(shout.arguments, Some(Rest("hello^world")));
+    assert_eq!(shout.arguments().token(), Ok("hello"));
+
+    let bare = CommandLine::decode_fields(&mut Reader::channel_line("$players")).unwrap();
+    assert_eq!(bare.arguments, None);
+    assert!(bare.arguments().is_at_end());
+}
+
+#[test]
+fn what_is_not_a_command_line() {
+    for line in ["$", "say $x", "teleport 1", "%teleport 1"] {
+        let error = CommandLine::decode_fields(&mut Reader::channel_line(line)).map_err(|e| e.kind());
+        assert_eq!(error, Err(DecodeErrorKind::WrongHeader), "{line:?}");
+    }
+    assert!(CommandLine::is_command("$x"));
+    assert!(!CommandLine::is_command("$"));
+    assert!(!CommandLine::is_command("x$"));
+    assert!(!CommandLine::is_command(""));
+    assert_eq!(COMMAND_PREFIX, '$');
+}
+
+#[test]
+fn a_command_line_written_reads_back() {
+    for command in [
+        CommandLine {
+            name: "teleport",
+            arguments: Some(Rest("1 79 116")),
+        },
+        CommandLine {
+            name: "players",
+            arguments: None,
+        },
+    ] {
+        let mut line = String::new();
+        command.encode_fields(&mut Writer::new(&mut line));
+        assert!(line.starts_with('$'));
+        let back = CommandLine::decode_fields(&mut Reader::channel_line(&line)).unwrap();
+        assert_eq!(back, command, "{line:?}");
+    }
+}
+
+#[test]
+fn every_message_kind_has_its_number() {
+    for (kind, number) in [
+        (MessageKind::Middle, "0"),
+        (MessageKind::BottomCard, "1"),
+        (MessageKind::MiddleYellow, "2"),
+        (MessageKind::SmallMiddle, "3"),
+        (MessageKind::BottomRed, "5"),
+        (MessageKind::MiddleAndBottomCard, "6"),
+    ] {
+        let line = format!("msg {number} x");
+        assert_eq!(proto::decode_line::<ScreenMessage<'_>>(&line).map(|m| m.kind), Ok(kind));
+    }
+    assert!(proto::decode_line::<ScreenMessage<'_>>("msg 4 x").is_err());
+}
+
+#[test]
+fn texts_that_read_the_same_are_equal() {
+    assert_eq!(ChatText::new("a^b"), ChatText::new("a b"));
+    assert_ne!(ChatText::new("a^b"), ChatText::new("ab"));
+    assert_ne!(ChatText::new("a "), ChatText::new("a"));
+    // So a line relayed with its `^` written as spaces reads back as the same packet.
+    let say = channel_packet::<Say<'_>>("say a^b").unwrap();
+    let mut line = String::new();
+    proto::encode_into(&say, &mut line);
+    assert_eq!(line, "say a b");
+    assert_eq!(channel_packet::<Say<'_>>(&line), Ok(say));
+}

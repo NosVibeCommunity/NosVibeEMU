@@ -279,9 +279,7 @@ async fn password_login(
         return Err(LoginRefusal::WrongCredentials.into());
     }
     // The reference server creates the session here, before the ban check: a second login is refused first.
-    if shared.sessions.is_on_channel(account.id) {
-        return Err(LoginRefusal::AlreadyConnected.into());
-    }
+    not_online(shared, account.id, deadline).await?;
     may_sign_in(shared, &account).await?;
     grant(
         shared,
@@ -322,9 +320,7 @@ async fn launcher_login(
     let account = find_account(shared, account).await?;
     may_sign_in(shared, &account).await?;
     // The reference server creates the launcher login's session after its maintenance check.
-    if shared.sessions.is_on_channel(account.id) {
-        return Err(LoginRefusal::AlreadyConnected.into());
-    }
+    not_online(shared, account.id, deadline).await?;
     let region = region.unwrap_or(Region::English);
     grant(
         shared,
@@ -344,6 +340,18 @@ async fn find_account(shared: &Shared, id: AccountId) -> Result<Account, LoginRe
         .await
         .map_err(database)?
         .ok_or(LoginRefusal::CantConnect)
+}
+
+/// Refuses an account that is on a channel or moving to another, after waiting for a session of it that is still
+/// leaving (the world saving its character, decision D22) until the wait for the world ends, at most until `deadline`.
+async fn not_online(shared: &Shared, account: AccountId, deadline: Instant) -> Result<(), Denied> {
+    if !shared.sessions.settled(account, deadline).await {
+        return Err(Denied::TimedOut);
+    }
+    if shared.sessions.is_online(account, Instant::now()) {
+        return Err(LoginRefusal::AlreadyConnected.into());
+    }
+    Ok(())
 }
 
 /// The checks after the credentials: ban, account status, maintenance.

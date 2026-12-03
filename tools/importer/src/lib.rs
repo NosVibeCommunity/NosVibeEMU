@@ -1,0 +1,8 @@
+//! Importer: reads a user's own client files, and the reference server's data where the owner allows it, into the
+//! content format of `crates/content` (`docs/spec/content/format.md`, "Importer"). Nothing it reads is in this
+//! repository; its tests build small synthetic inputs.
+
+pub mod archive;
+pub mod cli;
+pub mod maps;
+pub mod portals;

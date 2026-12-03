@@ -2,7 +2,7 @@
 //! what the server sends.
 
 use crate::cases::support::{runtime, serve_channel};
-use net::{ConnectionSettings, RecvError};
+use net::{ConnectionSettings, RecvError, WhenFull};
 use packets::ui::Info;
 use proto::channel::{self, ChannelDecoder, ClientEncoder, SessionKey, pack};
 use proto::{Codepage, Rest};
@@ -211,7 +211,11 @@ fn packets_that_arrive_during_a_wait_are_kept_for_recv() {
             async move {
                 let first = connection.recv(soon()).await.unwrap();
                 seen.send(first.text.to_owned()).unwrap();
-                let answer = connection.wait_for(soon(), done_rx.unwrap()).await.unwrap().unwrap();
+                let answer = connection
+                    .wait_for(soon(), WhenFull::Pause, done_rx.unwrap())
+                    .await
+                    .unwrap()
+                    .unwrap();
                 seen.send(format!("work {answer}")).unwrap();
                 for _ in 0..2 {
                     let packet = connection.recv(soon()).await.unwrap();
@@ -255,7 +259,9 @@ fn a_wait_ends_when_the_peer_leaves_or_at_its_deadline() {
                     soon()
                 };
                 let started = Instant::now();
-                let ended = connection.wait_for(deadline, std::future::pending::<()>()).await;
+                let ended = connection
+                    .wait_for(deadline, WhenFull::Pause, std::future::pending::<()>())
+                    .await;
                 seen.send((ended, started.elapsed() < Duration::from_secs(10))).unwrap();
             }
         })
@@ -272,6 +278,70 @@ fn a_wait_ends_when_the_peer_leaves_or_at_its_deadline() {
                 client.shutdown().await.unwrap();
             }
             assert_eq!(seen_rx.recv().await.unwrap(), (Err(expected), true), "{first}");
+        }
+    });
+}
+
+/// Council round 3 of Phase 2: once what the peer sent filled the frame limit, the wait stopped reading, so a peer that
+/// then left was not noticed until the work answered. With `WhenFull::End` a full buffer ends the wait at once; with
+/// `WhenFull::Pause` reading pauses and the work still answers, with the packets kept.
+#[test]
+fn a_full_buffer_ends_or_pauses_a_wait() {
+    runtime().block_on(async {
+        let settings = ConnectionSettings {
+            frame_limit: 256,
+            ..ConnectionSettings::default()
+        };
+        let (seen, mut seen_rx) = mpsc::unbounded_channel();
+        let (release, release_rx) = tokio::sync::watch::channel(false);
+        let served = serve_channel(settings, move |mut connection| {
+            let seen = seen.clone();
+            let mut release_rx = release_rx.clone();
+            async move {
+                let first = connection.recv(soon()).await.unwrap();
+                let when_full = if first.text == "end" {
+                    WhenFull::End
+                } else {
+                    WhenFull::Pause
+                };
+                let work = async move {
+                    let _ = release_rx.wait_for(|released| *released).await;
+                    7
+                };
+                let ended = connection.wait_for(soon(), when_full, work).await;
+                let next = connection.recv(soon()).await.map(|packet| packet.text.to_owned());
+                seen.send((ended, next)).unwrap();
+            }
+        })
+        .await;
+
+        for first in ["end", "pause"] {
+            let mut encoder = ClientEncoder::new(Codepage::Windows1252, 1);
+            let mut bytes = Vec::new();
+            encoder.encode(first, &mut bytes);
+            let mut client = TcpStream::connect(served.addr).await.unwrap();
+            client.write_all(&bytes).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            // More than the frame limit of whole packets while the work runs; the peer stays.
+            bytes.clear();
+            for _ in 0..64 {
+                encoder.encode("walk 1 2 3", &mut bytes);
+            }
+            client.write_all(&bytes).await.unwrap();
+            if first == "end" {
+                let (ended, _) = tokio::time::timeout(Duration::from_secs(5), seen_rx.recv())
+                    .await
+                    .expect("a full buffer ends the wait at once")
+                    .unwrap();
+                assert_eq!(ended, Err(RecvError::Flooded));
+            } else {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                assert!(seen_rx.try_recv().is_err(), "the paused wait still runs");
+                release.send(true).unwrap();
+                let (ended, next) = seen_rx.recv().await.unwrap();
+                assert_eq!(ended, Ok(7));
+                assert_eq!(next.as_deref(), Ok("walk 1 2 3"));
+            }
         }
     });
 }

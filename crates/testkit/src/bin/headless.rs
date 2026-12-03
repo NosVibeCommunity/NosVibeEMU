@@ -8,14 +8,17 @@
 //!
 //! `--password` and `--code` say which secret it is; the secret itself never goes on the command line (any user of
 //! the machine can read a process's arguments). It comes from the [`SECRET_VARIABLE`] environment variable, or, when
-//! that is unset, from the first line of standard input.
+//! that is unset, from the first line of standard input when that is piped: typed on a terminal it would be shown, so
+//! a terminal is refused. An argument it does not understand is reported by its position, never printed (it may be a
+//! secret given by mistake, as in `--password hunter2`); so is one that is not valid UTF-8.
 //!
 //! It signs in, enters a channel, creates a character when the account has none, selects the first one, sends
 //! `game_start` and checks the connection stays open. Each step is printed; the exit code is 0 when all passed.
 //! `docs/spec/connection/sessions.md`, "Live check", lists what only the real client can check.
 
 use packets::handshake::LAUNCHER_PASSWORD;
-use std::io::BufRead;
+use std::ffi::OsString;
+use std::io::{BufRead, IsTerminal};
 use std::net::SocketAddr;
 use std::process::ExitCode;
 use std::time::Duration;
@@ -43,15 +46,30 @@ struct Args {
 
 const USAGE: &str = "usage: headless --login <addr:port> --account <name> (--password | --code) \
                      [--channel <n>] [--version <client version>] [--create <new character name>]\n\
-                     the password or launcher code is read from HEADLESS_SECRET, or else from the first line of stdin";
+                     the password or launcher code is read from HEADLESS_SECRET, or else from the first line of piped stdin";
+
+/// An argument as text, or its position (from 1) when it is not valid UTF-8: never printed, as it may be a secret.
+fn text(index: usize, argument: OsString) -> Result<String, String> {
+    argument.into_string().map_err(|_| {
+        format!(
+            "argument {} is not valid UTF-8 (not shown: it may be a secret)",
+            index + 1
+        )
+    })
+}
 
 fn parse() -> Result<Args, String> {
-    let mut args = std::env::args().skip(1);
+    // `args_os`: `args` panics on an argument that is not UTF-8, printing it before anything here can hide it.
+    let mut args = std::env::args_os().skip(1).enumerate();
     let (mut login, mut account, mut secret, mut version) = (None, None, None, None);
     let mut channel = 1;
     let mut create = "Headless".to_owned();
-    while let Some(flag) = args.next() {
-        let mut value = || args.next().ok_or_else(|| format!("{flag} needs a value"));
+    while let Some((index, flag)) = args.next() {
+        let flag = text(index, flag)?;
+        let mut value = || match args.next() {
+            Some((index, value)) => text(index, value),
+            None => Err(format!("{flag} needs a value")),
+        };
         match flag.as_str() {
             "--login" => login = Some(value()?.parse().map_err(|e| format!("--login: {e}"))?),
             "--account" => account = Some(value()?),
@@ -60,7 +78,13 @@ fn parse() -> Result<Args, String> {
             "--channel" => channel = value()?.parse().map_err(|e| format!("--channel: {e}"))?,
             "--version" => version = Some(value()?),
             "--create" => create = value()?,
-            other => return Err(format!("unknown argument {other}")),
+            // Not printed: it may be a secret (`--password` and `--code` take no value).
+            _ => {
+                return Err(format!(
+                    "argument {} is not understood (not shown: it may be a secret)",
+                    index + 1
+                ));
+            }
         }
     }
     let login = login.ok_or("--login is required")?;
@@ -90,15 +114,22 @@ fn choose(current: Option<Secret>, wanted: Secret) -> Result<Secret, String> {
     }
 }
 
-/// The password or launcher code: [`SECRET_VARIABLE`], else the first line of standard input.
+/// The password or launcher code: [`SECRET_VARIABLE`], else the first line of standard input, which must not be a
+/// terminal (the secret would be shown as it is typed).
 fn read_secret() -> Result<String, String> {
     if let Some(value) = std::env::var_os(SECRET_VARIABLE) {
         return value
             .into_string()
             .map_err(|_| format!("{SECRET_VARIABLE} is not valid UTF-8"));
     }
+    let stdin = std::io::stdin();
+    if stdin.is_terminal() {
+        return Err(format!(
+            "set {SECRET_VARIABLE} or pipe the secret to standard input: typed on a terminal it would be shown"
+        ));
+    }
     let mut line = String::new();
-    std::io::stdin()
+    stdin
         .lock()
         .read_line(&mut line)
         .map_err(|e| format!("reading the secret from standard input: {e}"))?;

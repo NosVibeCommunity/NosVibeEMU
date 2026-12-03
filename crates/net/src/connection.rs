@@ -40,6 +40,8 @@ pub enum RecvError {
     OutputEnded(OutputEnd),
     /// A channel packet does not start with a packet number (protocol §3.3).
     NoPacketNumber,
+    /// The peer filled the frame limit during a wait that does not take that much ([`WhenFull::End`]).
+    Flooded,
 }
 
 impl std::fmt::Display for RecvError {
@@ -52,6 +54,7 @@ impl std::fmt::Display for RecvError {
             Self::Io(kind) => write!(f, "reading failed: {kind}"),
             Self::OutputEnded(end) => write!(f, "the output ended: {end:?}"),
             Self::NoPacketNumber => f.write_str("a channel packet without a packet number"),
+            Self::Flooded => f.write_str("the peer filled the frame limit during a wait"),
         }
     }
 }
@@ -62,6 +65,18 @@ impl From<FrameError> for RecvError {
     fn from(e: FrameError) -> Self {
         Self::Frame(e)
     }
+}
+
+/// What [`ChannelConnection::wait_for`] does when what the peer sends meanwhile fills the frame limit: the connection
+/// can only notice the peer's end by reading, and nothing more is read until the buffered packets are taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WhenFull {
+    /// Reading pauses until the work is done; the peer's end is noticed after it. For waits a client may legitimately
+    /// send through (the character screen's queries), whose work does not outlast the peer in a way that matters.
+    Pause,
+    /// The wait ends with [`RecvError::Flooded`]. For waits the peer has no business sending that much through (a
+    /// handshake before its answer), where the work must not finish for a peer that may have left.
+    End,
 }
 
 /// Limits of every connection of a listener.
@@ -380,22 +395,33 @@ impl ChannelConnection {
 
     /// Runs `work` (a query, a password check) while the connection is still read, until `deadline` at most.
     ///
-    /// What arrives meanwhile is kept for [`ChannelConnection::recv`], packets included, up to the frame limit (then
-    /// reading pauses until the work is done). The wait ends early, dropping `work`, when the peer closes the
-    /// connection or reading fails, when the shutdown starts or the output ends: a peer that left is noticed at once,
-    /// not when the work finally answers. When the work and the end are ready together, the work wins.
+    /// What arrives meanwhile is kept for [`ChannelConnection::recv`], packets included, up to the frame limit; then
+    /// `when_full` decides: reading pauses until the work is done ([`WhenFull::Pause`]), or the wait ends
+    /// ([`WhenFull::End`]). The wait ends early, dropping `work`, when the peer closes the connection or reading fails,
+    /// when the shutdown starts or the output ends: a peer that left is noticed at once, not when the work finally
+    /// answers (with [`WhenFull::Pause`], only while the frame limit is not full). When the work and the end are ready
+    /// together, the work wins.
     ///
     /// # Errors
-    /// [`RecvError`] when the connection is over ([`RecvError::TimedOut`] when `deadline` passed first): the caller
-    /// closes it.
-    pub async fn wait_for<F: Future>(&mut self, deadline: Instant, work: F) -> Result<F::Output, RecvError> {
+    /// [`RecvError`] when the connection is over ([`RecvError::TimedOut`] when `deadline` passed first,
+    /// [`RecvError::Flooded`] when the frame limit filled with [`WhenFull::End`]): the caller closes it.
+    pub async fn wait_for<F: Future>(
+        &mut self,
+        deadline: Instant,
+        when_full: WhenFull,
+        work: F,
+    ) -> Result<F::Output, RecvError> {
         let mut work = std::pin::pin!(work);
         loop {
             self.link.output_open()?;
             let buf = self.decoder.read_buf();
             if buf.is_empty() {
-                // What arrived fills the limit: the client reads it after the work; nothing more is read till then.
-                return self.link.wait(work, deadline).await;
+                // What arrived fills the limit: nothing more is read until the packets are taken, so the peer's end
+                // cannot be noticed meanwhile.
+                return match when_full {
+                    WhenFull::Pause => self.link.wait(work, deadline).await,
+                    WhenFull::End => Err(RecvError::Flooded),
+                };
             }
             match race(work.as_mut(), self.link.read_into(buf, deadline)).await {
                 Either::Left(output) => return Ok(output),

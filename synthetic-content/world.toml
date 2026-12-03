@@ -1,0 +1,38 @@
+# World settings of the synthetic content. Every value but the places is the reference server's
+# (docs/spec/content/format.md, "world").
+
+# New characters appear around the middle of the town; some cells within the radius are blocked on purpose.
+[start]
+map = 1
+x = 12
+y = 6
+radius = 2
+
+# The safe room.
+[safe]
+map = 4
+x = 3
+y = 3
+
+[base_speed]
+adventurer = 14
+swordsman = 14
+archer = 15
+mage = 13
+martial_artist = 14
+
+[walk]
+base_distance = 5
+distance_per_10_speed = 4
+vehicle_margin = 3
+cell_ms_at_speed_1 = 2500
+
+[portals]
+cooldown_ms = 2000
+reach = 1
+
+[maps]
+idle_seconds = 300
+
+[saves]
+interval_seconds = 300

@@ -152,6 +152,44 @@ impl From<RepoError> for CreateCharacterError {
     }
 }
 
+/// Saving a character failed. The save worker answers each case differently: a stale save is done (a newer one is
+/// stored), a missing character is given up, a repository failure is retried.
+#[derive(Debug)]
+pub enum SaveCharacterError {
+    /// The stored save version is the same as the one given or newer: a later save already landed, and this one is
+    /// dropped (plan §9). Nothing was written.
+    Stale,
+    /// No live character has this ID (never created, or deleted).
+    UnknownCharacter,
+    /// The repository failed, or a value does not fit its column ([`RepoError::Unstorable`]).
+    Repo(RepoError),
+}
+
+impl fmt::Display for SaveCharacterError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Stale => f.write_str("a save with the same or a newer version is stored"),
+            Self::UnknownCharacter => f.write_str("no such character"),
+            Self::Repo(e) => e.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for SaveCharacterError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Stale | Self::UnknownCharacter => None,
+            Self::Repo(e) => Some(e),
+        }
+    }
+}
+
+impl From<RepoError> for SaveCharacterError {
+    fn from(e: RepoError) -> Self {
+        Self::Repo(e)
+    }
+}
+
 /// Hashing or checking a credential failed. A wrong password is not an error: verification returns `false`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CredentialError {

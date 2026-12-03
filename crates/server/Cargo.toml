@@ -29,15 +29,19 @@ workspace-hack.workspace = true
 # file people edit, read into typed structs with serde. `parse` and `serde` only (no writer, no ordered maps).
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
-# `server account create` reads the password without echo when standard input is a terminal (on Unix, termios through
-# `libc`; on Windows, the console mode). Apache-2.0; it has no features.
-rpassword = { version = "7", default-features = false }
 # The runtime of the sockets and the database: a few worker threads (plan §6); `signal` for a graceful stop on Ctrl-C.
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "signal", "sync", "time"] }
 # Logging: `tracing` events from every crate, printed by `tracing-subscriber`'s plain formatter (no colours, no
 # environment filter with its regex engine: the level comes from the configuration).
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+
+# `server account create` turns echo off on the terminal of standard input before it prompts for the password
+# (termios, without `unsafe` here). Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; on Linux it talks to the
+# kernel directly (`linux-raw-sys`). `pty` is for the prompt's test, which runs it on a pseudo-terminal: a
+# dev-dependency with more features than this one would make `cargo hakari` build rustix into every crate.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", default-features = false, features = ["pty", "std", "termios"] }
 
 [dev-dependencies]
 # The live test drives the binary with the headless client.

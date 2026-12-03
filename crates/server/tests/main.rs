@@ -4,4 +4,6 @@ mod cases {
     mod args;
     mod config;
     mod live;
+    #[cfg(unix)]
+    mod terminal;
 }

@@ -164,6 +164,23 @@ later (open question 1).
   answers "unable to retrieve the character". Before deleting, the reference server removes the character's bazaar
   items and family membership (later phases). *ref: character deletion handler.*
 
+### Saving
+
+`CharacterRepository::save_character(snapshot, version)` is the one write of a character in play (Phase 2: the world's
+write-behind saves, `docs/spec/world/saves.md`).
+
+| Rule | Source |
+|---|---|
+| A snapshot (`CharacterSnapshot`) is the character's ID and every core column that changes in play (levels and their experience, HP, MP, gold, reputation, position) plus `extra`; ID, account, slot, name, class, gender and hair are not written. Later phases add their columns to the snapshot | plan §9; ours (class changes and renames come with their systems) |
+| The save is written only when `version` is above the stored `save_version`, which then becomes `version`, in one atomic step; versions may skip numbers | plan §9 ("a save version stops a late periodic save from overwriting a newer transactional one") |
+| A save whose version is the stored one or lower writes nothing and answers `Stale` (the newer save is already stored, so the caller treats its save as done); a new character's version 0 is never above | plan §9 |
+| Of saves of one character landing at the same time, the one with the highest version stays, in any order (PostgreSQL locks the row, `FOR UPDATE`, and reads its version from the newest row once a concurrent save commits) | plan §9; tests: `repositories::*::of_concurrent_saves_the_highest_version_stays` |
+| A save of a character that does not exist or is deleted answers `UnknownCharacter` and writes nothing; existence, deletion and version are read from the one locked row the save decides on, so a save racing a soft delete answers `UnknownCharacter`, never `Stale` | ours: a deleted character's row is kept for audits and must not change; tests: `postgres::a_save_racing_a_soft_delete_reports_the_character_gone` |
+| Values that do not fit their columns (as for a creation) and a version above `i64::MAX` answer `Unstorable`, naming the column | ours |
+
+The reference server saves the whole character through its database service on logout, map change and a periodic
+timer, without a version (*ref: save on disconnect*); the version is ours, from plan §9.
+
 ## Open questions
 
 1. **Where starting values live.** Defaults are in code (`StartingValues`) until the content pipeline exists; they

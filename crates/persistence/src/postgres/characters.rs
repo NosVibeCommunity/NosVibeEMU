@@ -3,9 +3,10 @@
 use super::Database;
 use super::rows::{self, Violation, database, db_id, ts_param};
 use crate::character::{
-    CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterStats, NewCharacter, Position,
+    CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterSnapshot, CharacterStats, NewCharacter,
+    Position,
 };
-use crate::error::{CreateCharacterError, RepoError};
+use crate::error::{CreateCharacterError, RepoError, SaveCharacterError};
 use crate::repository::{CharacterRepository, RepoFuture};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
@@ -69,7 +70,7 @@ fn character_from_row(row: &PgRow) -> Result<Character, RepoError> {
     })
 }
 
-/// A `u64` value for a `bigint CHECK (>= 0)` column; [`NewCharacter::check_storable`] has checked that it fits.
+/// A `u64` value for a `bigint CHECK (>= 0)` column; [`CharacterStats::check_storable`] has checked that it fits.
 fn unsigned(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
 }
@@ -201,6 +202,66 @@ impl CharacterRepository for Database {
                 .map_err(database("deleting a character"))?;
             row.map(|row| Ok(CharacterId::new(rows::value::<i64, u64>(&row, "id", "characters.id")?)))
                 .transpose()
+        })
+    }
+
+    fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
+        Box::pin(async move {
+            // One statement. `target` locks the row (`FOR UPDATE`) and reads whether it is live and older than this
+            // save from the row it locked: once a concurrent save or soft delete of the same character commits, the
+            // lock is taken on the newest row and the values are read from it, never from the statement's older
+            // snapshot. The update writes only when those values say so, and the answer is classified from the same
+            // values, so a save racing a delete reports the character gone, and the higher version wins in any order.
+            const SQL: &str = concat!(
+                "WITH target AS (SELECT id, deleted_at IS NULL AS live, save_version < $17 AS newer ",
+                "FROM characters WHERE id = $1 FOR UPDATE), ",
+                "saved AS (UPDATE characters SET level = $2, level_xp = $3, job_level = $4, job_level_xp = $5, ",
+                "hero_level = $6, hero_xp = $7, hp = $8, mp = $9, gold = $10, reputation = $11, map_id = $12, ",
+                "map_x = $13, map_y = $14, extra = $15::jsonb, extra_version = $16, save_version = $17 ",
+                "FROM target WHERE characters.id = target.id AND target.live AND target.newer ",
+                "RETURNING characters.id) ",
+                "SELECT EXISTS (SELECT 1 FROM saved) AS saved, ",
+                "COALESCE((SELECT live FROM target), FALSE) AS live"
+            );
+            snapshot.stats.check_storable()?;
+            let version = i64::try_from(version).map_err(|_| RepoError::Unstorable {
+                column: "characters.save_version",
+            })?;
+            let Some(id) = db_id(snapshot.id.get()) else {
+                return Err(SaveCharacterError::UnknownCharacter);
+            };
+            let stats = &snapshot.stats;
+            let extra = serde_json::to_string(&stats.extra).map_err(|_| RepoError::Unstorable {
+                column: "characters.extra",
+            })?;
+            let row = sqlx::query(SQL)
+                .bind(id)
+                .bind(i16::from(stats.level))
+                .bind(unsigned(stats.level_xp))
+                .bind(i16::from(stats.job_level))
+                .bind(unsigned(stats.job_level_xp))
+                .bind(i16::from(stats.hero_level))
+                .bind(unsigned(stats.hero_xp))
+                .bind(i64::from(stats.hp))
+                .bind(i64::from(stats.mp))
+                .bind(unsigned(stats.gold))
+                .bind(stats.reputation)
+                .bind(i32::from(stats.position.map.get()))
+                .bind(i32::from(stats.position.x))
+                .bind(i32::from(stats.position.y))
+                .bind(extra)
+                .bind(CharacterExtra::VERSION)
+                .bind(version)
+                .fetch_one(self.pool())
+                .await
+                .map_err(database("saving a character"))?;
+            let saved: bool = row.try_get("saved").map_err(database("reading a row"))?;
+            let live: bool = row.try_get("live").map_err(database("reading a row"))?;
+            match (saved, live) {
+                (true, _) => Ok(()),
+                (false, true) => Err(SaveCharacterError::Stale),
+                (false, false) => Err(SaveCharacterError::UnknownCharacter),
+            }
         })
     }
 }
