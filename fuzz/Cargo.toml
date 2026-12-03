@@ -1,0 +1,47 @@
+# Fuzz targets for decoding and the ciphers (plan §10.1), run with `cargo fuzz` on a nightly toolchain. Not a
+# member of the main workspace (its own `[workspace]` below), so the normal build never compiles it. See README.md.
+
+[package]
+name = "nosvibe-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+packets = { path = "../crates/packets" }
+proto = { path = "../crates/proto" }
+
+[workspace]
+
+[[bin]]
+name = "login_stream"
+path = "fuzz_targets/login_stream.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "channel_stream"
+path = "fuzz_targets/channel_stream.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "packing"
+path = "fuzz_targets/packing.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "packet_lines"
+path = "fuzz_targets/packet_lines.rs"
+test = false
+doc = false
+bench = false
