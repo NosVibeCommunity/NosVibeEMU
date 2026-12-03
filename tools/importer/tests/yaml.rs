@@ -168,6 +168,34 @@ fn what_is_not_a_flat_list_of_scalars_is_refused_at_its_line() {
     assert_eq!(kind("portals:\n- {type: \"1}\n"), (2, YamlErrorKind::UnclosedQuote));
 }
 
+/// Council round 2 of Phase 2: empty entries of a flow item were dropped anywhere, so a doubled comma between two
+/// fields was read although YAML refuses it. Only `{}` and one comma after the last field are allowed.
+#[test]
+fn a_flow_item_takes_no_empty_entry_between_fields() {
+    for allowed in [
+        "- {}",
+        "- { }",
+        "- {type: 1,}",
+        "- {type: 1, }",
+        "- {type: 1, source_map_id: 2 ,}",
+    ] {
+        let text = format!("portals:\n{allowed}\n");
+        assert!(read(&text).is_ok(), "{text:?}");
+    }
+    for refused in [
+        "- {type: 1,, source_map_id: 2}",
+        "- {type: 1, , source_map_id: 2}",
+        "- {, type: 1}",
+        "- {,}",
+        "- {type: 1,,}",
+        "- {type: 1, ,}",
+    ] {
+        let text = format!("portals:\n{refused}\n");
+        let YamlError { line, kind } = error(&text);
+        assert_eq!((line, kind), (2, YamlErrorKind::Unsupported), "{text:?}");
+    }
+}
+
 #[test]
 fn a_hash_inside_a_quote_or_a_word_is_not_a_comment() {
     let items = read("portals:\n- {a: 'x # y', b: c#d} # end\n").unwrap();

@@ -2,10 +2,10 @@
 //! (`docs/spec/content/format.md`, "importer portals").
 //!
 //! A file is one mapping with the key `portals`, whose value is a list of flat mappings of scalars, each written as a
-//! block (`- key: value` and more `key: value` lines under it) or in flow style (`- {key: value, key: value}`). The
-//! list may be empty (`portals: []`, or no item). Comments, a `---` document start and quoted scalars are taken.
-//! Anything else (anchors, nested values, multi-line scalars, several documents) is refused with its line, never
-//! guessed.
+//! block (`- key: value` and more `key: value` lines under it) or in flow style (`- {key: value, key: value}`, `{}`, one
+//! comma after the last field). The list may be empty (`portals: []`, or no item). Comments, a `---` document start and
+//! quoted scalars are taken. Anything else (anchors, nested values, multi-line scalars, several documents, an empty
+//! entry between flow fields) is refused with its line, never guessed.
 
 use core::fmt;
 
@@ -138,10 +138,20 @@ pub fn read(text: &str) -> Result<Vec<Item>, YamlError> {
                 state = State::Block(None);
             } else if let Some(flow) = rest.strip_prefix('{') {
                 let inner = flow.strip_suffix('}').ok_or_else(|| fail(YamlErrorKind::Unsupported))?;
-                for pair in split_flow(inner).map_err(fail)? {
-                    if !pair.trim().is_empty() {
-                        push_field(&mut item, line, pair.trim())?;
+                let pairs = split_flow(inner).map_err(fail)?;
+                let last = pairs.len().saturating_sub(1);
+                for (at, pair) in pairs.iter().enumerate() {
+                    let pair = pair.trim();
+                    if pair.is_empty() {
+                        // `{}`, or one comma after the last field; YAML refuses an empty entry anywhere else.
+                        let empty_item = pairs.len() == 1;
+                        let trailing_comma = at == last && at > 0 && !pairs[at - 1].trim().is_empty();
+                        if empty_item || trailing_comma {
+                            continue;
+                        }
+                        return Err(fail(YamlErrorKind::Unsupported));
                     }
+                    push_field(&mut item, line, pair)?;
                 }
                 state = State::List;
             } else {
