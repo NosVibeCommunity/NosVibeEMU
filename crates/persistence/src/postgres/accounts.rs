@@ -5,6 +5,7 @@ use super::rows::{self, Violation, database, db_id, ts_column, ts_param};
 use crate::account::{Account, AccountStatus, Ban, LoginName, NewAccount, NewBan, Role};
 use crate::credential::PasswordHash;
 use crate::error::{CreateAccountError, RepoError};
+use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
 use crate::repository::{AccountRepository, RepoFuture};
 use crate::time::Timestamp;
 use ids::AccountId;
@@ -181,6 +182,68 @@ impl AccountRepository for Database {
                 .await
                 .map_err(database("lifting bans"))?;
             Ok(done.rows_affected())
+        })
+    }
+
+    fn issue_launcher_token(&self, token: NewLauncherToken) -> RepoFuture<'_, ()> {
+        Box::pin(async move {
+            // One statement: the account's dead tokens go, the new one comes.
+            const SQL: &str = concat!(
+                "WITH dead AS (DELETE FROM launcher_tokens WHERE account_id = $2 AND ",
+                "((accepted_until IS NULL AND expires_at <= ",
+                ts_param!(3),
+                ") OR accepted_until <= ",
+                ts_param!(3),
+                ")) INSERT INTO launcher_tokens (code_sha256, account_id, issued_at, expires_at) VALUES ($1, $2, ",
+                ts_param!(3),
+                ", ",
+                ts_param!(4),
+                ")"
+            );
+            let Some(account) = db_id(token.account.get()) else {
+                return Err(RepoError::UnknownAccount);
+            };
+            let result = sqlx::query(SQL)
+                .bind(token.code.as_bytes().as_slice())
+                .bind(account)
+                .bind(token.issued_at.unix_micros())
+                .bind(token.expires_at.unix_micros())
+                .execute(self.pool())
+                .await;
+            match result {
+                Ok(_) => Ok(()),
+                Err(e) if matches!(rows::violation(&e), Some(Violation::ForeignKey)) => Err(RepoError::UnknownAccount),
+                Err(e) => Err(database("issuing a launcher token")(e)),
+            }
+        })
+    }
+
+    fn redeem_launcher_token<'a>(
+        &'a self,
+        code: &'a LauncherCodeDigest,
+        now: Timestamp,
+        accept_until: Timestamp,
+    ) -> RepoFuture<'a, Option<AccountId>> {
+        Box::pin(async move {
+            // One statement, so two sign-ins with one code see each other's acceptance.
+            const SQL: &str = concat!(
+                "UPDATE launcher_tokens SET accepted_until = ",
+                ts_param!(3),
+                " WHERE code_sha256 = $1 AND ((accepted_until IS NULL AND expires_at > ",
+                ts_param!(2),
+                ") OR accepted_until > ",
+                ts_param!(2),
+                ") RETURNING account_id"
+            );
+            let row = sqlx::query(SQL)
+                .bind(code.as_bytes().as_slice())
+                .bind(now.unix_micros())
+                .bind(accept_until.unix_micros())
+                .fetch_optional(self.pool())
+                .await
+                .map_err(database("redeeming a launcher token"))?;
+            row.map(|row| rows::value::<i64, u64>(&row, "account_id", "launcher_tokens.account_id").map(AccountId::new))
+                .transpose()
         })
     }
 }

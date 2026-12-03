@@ -7,6 +7,7 @@
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
 use crate::character::{Character, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, RepoError};
+use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
 use crate::repository::{AccountRepository, CharacterRepository, RepoFuture, Repositories};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot};
@@ -25,6 +26,7 @@ struct State {
     bans: Vec<StoredBan>,
     /// Indexed by `CharacterId - 1`; deleted characters stay, as rows do.
     characters: Vec<StoredCharacter>,
+    launcher_tokens: Vec<StoredLauncherToken>,
 }
 
 #[derive(Debug)]
@@ -151,6 +153,40 @@ impl AccountRepository for MemoryStore {
             }
         }
         ready(Ok(lifted))
+    }
+
+    fn issue_launcher_token(&self, token: NewLauncherToken) -> RepoFuture<'_, ()> {
+        let mut state = self.state();
+        if state.account(token.account).is_none() {
+            return ready(Err(RepoError::UnknownAccount));
+        }
+        let (account, issued_at) = (token.account, token.issued_at);
+        state
+            .launcher_tokens
+            .retain(|t| t.token.account != account || t.signs_in_at(issued_at));
+        state.launcher_tokens.push(StoredLauncherToken {
+            token,
+            accepted_until: None,
+        });
+        ready(Ok(()))
+    }
+
+    fn redeem_launcher_token<'a>(
+        &'a self,
+        code: &'a LauncherCodeDigest,
+        now: Timestamp,
+        accept_until: Timestamp,
+    ) -> RepoFuture<'a, Option<AccountId>> {
+        let mut state = self.state();
+        let redeemed = state
+            .launcher_tokens
+            .iter_mut()
+            .find(|t| t.token.code == *code && t.signs_in_at(now))
+            .map(|t| {
+                t.accepted_until = Some(accept_until);
+                t.token.account
+            });
+        ready(Ok(redeemed))
     }
 }
 
