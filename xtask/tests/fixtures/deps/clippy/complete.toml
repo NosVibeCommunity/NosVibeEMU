@@ -1,0 +1,18 @@
+# Fixture: every essential ban, in every form clippy accepts, with comments and extra entries around them.
+"disallowed-methods" = [
+    # Wall clock.
+    { path = "std::time::Instant::now", reason = "a reason with a \"quote\" and a # sign" },
+    { reason = "the path need not come first", path = "std::time::SystemTime::now" },
+    'std::thread::sleep',
+    { path = "rand::random", reason = "fixture" }, { path = "rand::rng", reason = "fixture" },
+    { path = "rand::thread_rng", reason = "fixture", allow-invalid = true },
+    "std::fs::File::open", "std::fs::File::create", "std::fs::read", "std::fs::read_to_string", "std::fs::write",
+    "std::net::TcpStream::connect",
+    "std::net::TcpListener::bind",
+    "std::net::UdpSocket::bind", # a trailing comment
+]
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "fixture" },
+    { path = "std::collections::HashSet", reason = "fixture" },
+    { path = "std::hash::RandomState", reason = "fixture" },
+]
