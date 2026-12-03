@@ -10,4 +10,19 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+ids.workspace = true
 workspace-hack.workspace = true
+# Password hashing of the stored credential (argon2id, a random salt from the OS).
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "getrandom", "password-hash"] }
+# The versioned `jsonb` part of a character.
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+# SHA-512 of a password typed in the client, which some packets carry in clear text.
+sha2 = { version = "0.11", default-features = false }
+# PostgreSQL with runtime queries (no `macros`: docs/decisions/0003-runtime-queries.md) and embedded migrations.
+sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "migrate"] }
+# Password hashing runs on the blocking pool, bounded by a semaphore.
+tokio = { version = "1", default-features = false, features = ["rt", "sync"] }
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "sync", "time"] }
