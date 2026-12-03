@@ -13,8 +13,8 @@ pub enum Allowed {
     Only(&'static [&'static str]),
     /// Every crate in [`LIBRARIES`].
     Libraries,
-    /// Every crate in [`LIBRARIES`] and every system.
-    LibrariesAndSystems,
+    /// The listed crates and every system: only [`GAME`], the crate that lists the systems.
+    OnlyAndSystems(&'static [&'static str]),
 }
 
 /// Policy key of every system crate (`crates/systems/*`, package `system-*`).
@@ -25,8 +25,9 @@ pub const HACK: &str = "workspace-hack";
 /// `packets` have no external dependency, and the fuzz workspace builds them without the unified set; `xtask` must not
 /// compile the server's unified dependencies before every build.
 pub const HACK_EXCLUDED: &[&str] = &["ids", "packets", "proto", "proto-derive", "xtask"];
-/// The binary that lists every system; a system it does not depend on is not in the server.
-pub const SERVER: &str = "server";
+/// The crate that lists every system (decision D17 in `docs/plan/phase-2.md`): `server` and `testkit` reach the systems
+/// through it, so a system it does not depend on is in neither the server nor the simulator.
+pub const GAME: &str = "game";
 /// The only crate that may use `sqlx` (database queries only in `persistence`, plan §5.1).
 pub const DATABASE: &str = "persistence";
 pub const LICENSE: &str = "AGPL-3.0-only";
@@ -42,10 +43,13 @@ pub const LIBRARIES: &[&str] = &[
     "rules",
     "world",
     "game-api",
+    "shard",
+    "game",
     "net",
     "persistence",
     "lobby",
     "control",
+    "runtime",
 ];
 
 /// "Allowed normal dependencies" of `docs/architecture/crate-graph.md`, row by row. `workspace-hack` is not a row
@@ -58,15 +62,20 @@ pub const EDGES: &[(&str, Allowed)] = &[
     ("effects", Allowed::Only(&["ids"])),
     ("content", Allowed::Only(&["ids", "effects"])),
     ("rules", Allowed::Only(&["ids", "effects", "content"])),
-    ("world", Allowed::Only(&["ids", "content", "effects", "rules"])),
+    ("world", Allowed::Only(&["ids", "proto", "content", "effects", "rules"])),
     (
         "game-api",
-        Allowed::Only(&["ids", "content", "effects", "rules", "world", "packets"]),
+        Allowed::Only(&["ids", "proto", "content", "effects", "rules", "world", "packets"]),
     ),
     (
         SYSTEMS,
         Allowed::Only(&["game-api", "rules", "effects", "content", "packets", "ids"]),
     ),
+    (
+        "shard",
+        Allowed::Only(&["ids", "proto", "packets", "content", "world", "game-api"]),
+    ),
+    (GAME, Allowed::OnlyAndSystems(&["game-api"])),
     ("net", Allowed::Only(&["ids", "proto", "packets"])),
     ("persistence", Allowed::Only(&["ids", "content"])),
     (
@@ -74,7 +83,23 @@ pub const EDGES: &[(&str, Allowed)] = &[
         Allowed::Only(&["ids", "proto", "packets", "net", "persistence", "content"]),
     ),
     ("control", Allowed::Only(&["ids", "content", "world", "game-api"])),
-    ("server", Allowed::LibrariesAndSystems),
+    (
+        "runtime",
+        Allowed::Only(&[
+            "ids",
+            "proto",
+            "packets",
+            "content",
+            "world",
+            "game-api",
+            "shard",
+            "lobby",
+            "net",
+            "persistence",
+            "control",
+        ]),
+    ),
+    ("server", Allowed::Libraries),
     ("testkit", Allowed::Libraries),
     (
         "tools/damage-lab",
@@ -94,6 +119,8 @@ pub const STRICT: &[&str] = &[
     "world",
     "game-api",
     SYSTEMS,
+    "shard",
+    GAME,
     "ids",
     "proto",
     "proto-derive",
@@ -104,6 +131,7 @@ pub const RELAXED: &[&str] = &[
     "lobby",
     "persistence",
     "control",
+    "runtime",
     "server",
     "testkit",
     "content",
@@ -113,8 +141,9 @@ pub const RELAXED: &[&str] = &[
     "xtask",
 ];
 
-/// External (non-workspace) crates a strict crate may use, any dependency kind. Empty until a decision adds one.
-pub const EXTERNAL_ALLOWED: &[(&str, &[&str])] = &[];
+/// External (non-workspace) crates a strict crate may use, any dependency kind; each entry comes from a decision.
+/// `world -> smallvec`: the small lists of entities (plan §6; dependency table of `docs/plan/phase-2.md`).
+pub const EXTERNAL_ALLOWED: &[(&str, &[&str])] = &[("world", &["smallvec"])];
 
 /// The only crate with its own `[lints]` table: `[workspace.lints]` entry for entry, with `unsafe_code` at `deny`
 /// instead of `forbid`.
@@ -138,7 +167,7 @@ pub fn allowed(key: &str) -> Vec<&'static str> {
         None => Vec::new(),
         Some(Allowed::Only(list)) => list.to_vec(),
         Some(Allowed::Libraries) => LIBRARIES.to_vec(),
-        Some(Allowed::LibrariesAndSystems) => LIBRARIES.iter().copied().chain([SYSTEMS]).collect(),
+        Some(Allowed::OnlyAndSystems(list)) => list.iter().copied().chain([SYSTEMS]).collect(),
     }
 }
 
@@ -188,14 +217,14 @@ pub fn check_metadata(metadata: &Metadata) -> Vec<String> {
             errors.extend(check_edge(metadata, package, key, &dep.name, dep.kind.as_deref()));
         }
     }
-    errors.extend(check_server_lists_every_system(metadata));
+    errors.extend(check_game_lists_every_system(metadata));
     errors
 }
 
-/// `server` has a normal, non-optional, unconditional dependency on every system of the workspace: a system behind an
+/// `game` has a normal, non-optional, unconditional dependency on every system of the workspace: a system behind an
 /// optional dependency or a `[target.'cfg(..)'.dependencies]` condition is missing from some builds.
-fn check_server_lists_every_system(metadata: &Metadata) -> Vec<String> {
-    let Some(server) = metadata.packages.iter().find(|p| p.name == SERVER) else {
+fn check_game_lists_every_system(metadata: &Metadata) -> Vec<String> {
+    let Some(game) = metadata.packages.iter().find(|p| p.name == GAME) else {
         return Vec::new(); // Only partial fixtures lack it; the real workspace always has it.
     };
     metadata
@@ -203,15 +232,15 @@ fn check_server_lists_every_system(metadata: &Metadata) -> Vec<String> {
         .iter()
         .filter(|p| key(&p.name) == Some(SYSTEMS))
         .filter(|system| {
-            !server
+            !game
                 .dependencies
                 .iter()
                 .any(|d| d.name == system.name && d.kind.is_none() && !d.optional && d.target.is_none())
         })
         .map(|system| {
             format!(
-                "`{SERVER}` has no normal, non-optional dependency on `{}` for every target: `{SERVER}` lists \
-                 every system, or the system is not in the server (docs/architecture/crate-graph.md)",
+                "`{GAME}` has no normal, non-optional dependency on `{}` for every target: `{GAME}` lists every \
+                 system, or the system is in neither the server nor the simulator (docs/architecture/crate-graph.md)",
                 system.name
             )
         })

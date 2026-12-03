@@ -377,10 +377,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "game"
+version = "0.0.0"
+dependencies = [
+ "game-api",
+ "workspace-hack",
+]
+
+[[package]]
 name = "game-api"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "ids",
+ "proto",
  "workspace-hack",
+ "world",
 ]
 
 [[package]]
@@ -1027,7 +1039,6 @@ dependencies = [
  "rules",
  "rustix",
  "serde",
- "system-canary",
  "testkit",
  "tokio",
  "toml",
@@ -1057,6 +1068,18 @@ dependencies = [
  "cfg-if",
  "cpufeatures",
  "digest",
+]
+
+[[package]]
+name = "shard"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "proto",
+ "workspace-hack",
+ "world",
 ]
 
 [[package]]
@@ -1329,25 +1352,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "system-canary"
-version = "0.0.0"
-dependencies = [
- "game-api",
- "workspace-hack",
-]
-
-[[package]]
 name = "testkit"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "game",
+ "game-api",
  "ids",
  "lobby",
  "net",
  "packets",
  "persistence",
  "proto",
+ "shard",
  "tokio",
  "workspace-hack",
+ "world",
 ]
 
 [[package]]
@@ -1676,6 +1696,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "serde_core",
+ "smallvec",
  "syn 3.0.10",
  "tokio",
  "tracing",
@@ -1685,6 +1706,10 @@ dependencies = [
 name = "world"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "ids",
+ "proto",
+ "smallvec",
  "workspace-hack",
 ]
 

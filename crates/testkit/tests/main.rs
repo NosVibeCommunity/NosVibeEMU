@@ -1,5 +1,5 @@
 //! The one integration-test binary of `testkit` (`AGENTS.md` §5): the lobby's flows over TCP with the headless
-//! client, each case on the in-memory backend and on a scratch PostgreSQL database.
+//! client, each case on the in-memory backend and on a scratch PostgreSQL database; and the simulator (`cases::sim`).
 
 mod support;
 
@@ -13,4 +13,5 @@ mod cases {
     mod launcher;
     mod login;
     mod selection;
+    mod sim;
 }

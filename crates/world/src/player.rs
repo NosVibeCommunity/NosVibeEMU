@@ -1,0 +1,275 @@
+//! [`Player`]: a character in the world, one row of the players table.
+
+use crate::instance::MapInstanceId;
+use crate::slab::SlabKey;
+use crate::time::GameTime;
+use content::CellPos;
+use core::fmt;
+use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use proto::Codepage;
+
+/// A player of a shard: its row in the players table. Shard-local and never reused: a key kept after the player left
+/// misses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PlayerKey(pub(crate) SlabKey);
+
+impl fmt::Display for PlayerKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "player {}#{}", self.0.index(), self.0.generation())
+    }
+}
+
+/// A client's session, numbered by the host (`runtime`) when the lobby hands it over; the world addresses its output
+/// by it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct SessionId(u64);
+
+impl SessionId {
+    /// The session with this number.
+    #[must_use]
+    pub const fn new(number: u64) -> Self {
+        Self(number)
+    }
+
+    /// Its number.
+    #[must_use]
+    pub const fn get(self) -> u64 {
+        self.0
+    }
+}
+
+impl fmt::Display for SessionId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "session {}", self.0)
+    }
+}
+
+/// What an account may do in the world, lowest first: a role allows everything a lower one does.
+///
+/// The world's own copy of the stored role (`runtime` converts it), so game crates never see `persistence`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Role {
+    /// A player.
+    Player,
+    /// Moderates chat.
+    Moderator,
+    /// A game master on probation.
+    TrialGameMaster,
+    /// A game master.
+    GameMaster,
+    /// Runs the server.
+    Administrator,
+}
+
+impl Role {
+    /// Whether the role has a game master's rights (a game master on probation has some of them).
+    #[must_use]
+    pub fn is_game_master(self) -> bool {
+        self >= Self::TrialGameMaster
+    }
+}
+
+/// Where a player stands: a map instance, its map and a cell of the map's grid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Location {
+    /// The map instance.
+    pub instance: MapInstanceId,
+    /// The map it is an instance of.
+    pub map: MapId,
+    /// The cell.
+    pub cell: CellPos,
+}
+
+/// The last walk the server accepted: the client is expected somewhere between its start and its target, depending
+/// on the time since it started (movement, `docs/spec/world/movement.md`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Walk {
+    /// Where it started.
+    pub from: CellPos,
+    /// Where it goes.
+    pub to: CellPos,
+    /// When it was accepted.
+    pub at: GameTime,
+}
+
+/// A player's flags.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PlayerFlags {
+    /// Sitting (`rest`).
+    pub sitting: bool,
+    /// A game master hidden from the other players.
+    pub invisible: bool,
+}
+
+/// What the world has saved of a player, and whether it changed since.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SaveState {
+    /// The version of the last snapshot sent to be saved (the stored version when none was sent yet).
+    pub version: u64,
+    /// The version the database confirmed last.
+    pub confirmed: u64,
+    /// Whether something saved changed since the last snapshot.
+    pub dirty: bool,
+}
+
+/// The appearance and progress the client needs to draw a character.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Appearance {
+    /// Class.
+    pub class: Class,
+    /// Gender.
+    pub gender: Gender,
+    /// Hair style.
+    pub hair_style: HairStyle,
+    /// Hair colour.
+    pub hair_color: HairColor,
+}
+
+/// Level, job level and hero level.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Levels {
+    /// Level.
+    pub level: u8,
+    /// Job level.
+    pub job: u8,
+    /// Hero level (0 until the character becomes a hero).
+    pub hero: u8,
+}
+
+/// A character entering the world, before it has a key: everything [`Player`] holds but its location.
+#[derive(Debug)]
+pub struct NewPlayer {
+    /// The character.
+    pub character: CharacterId,
+    /// The account playing it.
+    pub account: AccountId,
+    /// The session.
+    pub session: SessionId,
+    /// What the account may do.
+    pub role: Role,
+    /// The channel.
+    pub channel: ChannelId,
+    /// The codepage of the client's text.
+    pub codepage: Codepage,
+    /// Its name.
+    pub name: Box<str>,
+    /// How it looks.
+    pub appearance: Appearance,
+    /// Its levels.
+    pub levels: Levels,
+    /// Hit points (current; maximum until stat sheets exist, D29).
+    pub hp: u32,
+    /// Mana points (current; maximum until stat sheets exist, D29).
+    pub mp: u32,
+    /// Its speed.
+    pub speed: u8,
+    /// The stored save version.
+    pub save_version: u64,
+}
+
+/// A character in the world: a small row of IDs and numbers (plan §6); definitions are referred to by ID.
+///
+/// Every field but the location is public; the location changes only through the [`crate::World`] functions that keep
+/// map instances and players in step (one place where the spatial index will hook in, D19).
+#[derive(Debug)]
+pub struct Player {
+    /// The character: also its ID on the wire.
+    pub character: CharacterId,
+    /// The account playing it.
+    pub account: AccountId,
+    /// The session.
+    pub session: SessionId,
+    /// What the account may do.
+    pub role: Role,
+    /// The channel.
+    pub channel: ChannelId,
+    /// The codepage of the client's text.
+    pub codepage: Codepage,
+    /// Its name.
+    pub name: Box<str>,
+    /// How it looks.
+    pub appearance: Appearance,
+    /// Its levels.
+    pub levels: Levels,
+    /// Hit points.
+    pub hp: u32,
+    /// Mana points.
+    pub mp: u32,
+    /// Its speed.
+    pub speed: u8,
+    /// The direction it faces (the client's code).
+    pub direction: u8,
+    /// Its flags.
+    pub flags: PlayerFlags,
+    /// The last walk the server accepted.
+    pub last_walk: Option<Walk>,
+    /// When it last entered a map (the portal cooldown counts from it).
+    pub map_changed_at: GameTime,
+    /// Its save state.
+    pub save: SaveState,
+    pub(crate) location: Option<Location>,
+}
+
+impl Player {
+    /// A player of `new`, on no map yet.
+    #[must_use]
+    pub fn new(new: NewPlayer) -> Self {
+        let NewPlayer {
+            character,
+            account,
+            session,
+            role,
+            channel,
+            codepage,
+            name,
+            appearance,
+            levels,
+            hp,
+            mp,
+            speed,
+            save_version,
+        } = new;
+        Self {
+            character,
+            account,
+            session,
+            role,
+            channel,
+            codepage,
+            name,
+            appearance,
+            levels,
+            hp,
+            mp,
+            speed,
+            direction: 0,
+            flags: PlayerFlags::default(),
+            last_walk: None,
+            map_changed_at: GameTime::ZERO,
+            save: SaveState {
+                version: save_version,
+                confirmed: save_version,
+                dirty: false,
+            },
+            location: None,
+        }
+    }
+
+    /// Where it stands; `None` between two maps (while entering the world or changing maps).
+    #[must_use]
+    pub const fn location(&self) -> Option<Location> {
+        self.location
+    }
+
+    /// The map instance it stands on.
+    #[must_use]
+    pub fn instance(&self) -> Option<MapInstanceId> {
+        self.location.map(|location| location.instance)
+    }
+
+    /// The bytes it holds on the heap: its name.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.name.len()
+    }
+}

@@ -23,10 +23,15 @@ pub struct Measurements {
 
 /// The one-line change for the incremental measurements, made in the temporary worktree only.
 const PROBE: &str = "pub fn buildtime_probe() {} // xtask-buildtime-probe";
-const PROBED: [(&str, &str); 2] = [
-    ("incremental_canary", "crates/systems/canary/src/lib.rs"),
-    ("incremental_ids", "crates/ids/src/lib.rs"),
-];
+/// The incremental measurement in a game system: the first system crate in name order, or `game` (which lists the
+/// systems, so it sits where a system's change lands) while there is none. Built with `testkit` as well as `server`:
+/// both reach the systems through `game`.
+pub const INCREMENTAL_SYSTEM: &str = "incremental_system";
+const SYSTEM_PACKAGES: [&str; 4] = ["-p", "server", "-p", "testkit"];
+const GAME_LIB: &str = "crates/game/src/lib.rs";
+/// The incremental measurement in the crate everything depends on.
+const INCREMENTAL_IDS: &str = "incremental_ids";
+const IDS_LIB: &str = "crates/ids/src/lib.rs";
 /// The temporary directory of a run is `<temp>/<SCRATCH_PREFIX><pid>`.
 pub const SCRATCH_PREFIX: &str = "nosvibe-buildtime-";
 /// Cache hits of a clean workspace build in a second worktree, after the same commit was built in the first one.
@@ -69,10 +74,16 @@ pub fn run(root: &Path, check: bool, compare_jobs: bool) -> crate::Result<()> {
         times.insert("clean_sccache_warm".into(), build(&first, &["--workspace"], &[])?);
     }
     // Each probe stays in place: the worktree is thrown away, so nothing is restored or rebuilt.
-    for (name, file) in PROBED {
+    let system = system_probe(&first)?;
+    println!("buildtime: {INCREMENTAL_SYSTEM} probes {system}");
+    let probed: [(&str, &str, &[&str]); 2] = [
+        (INCREMENTAL_SYSTEM, &system, &SYSTEM_PACKAGES),
+        (INCREMENTAL_IDS, IDS_LIB, &["-p", "server"]),
+    ];
+    for (name, file, packages) in probed {
         let path = first.join(file);
         write(&path, &format!("{}{PROBE}\n", read(&path)?))?;
-        times.insert(name.into(), build(&first, &["-p", "server"], &[])?);
+        times.insert(name.into(), build(&first, packages, &[])?);
     }
 
     // The same commit from a second worktree: dependencies come from the same registry paths, so they should hit.
@@ -310,4 +321,25 @@ fn read(path: &Path) -> crate::Result<String> {
 
 fn write(path: &Path, text: &str) -> crate::Result<()> {
     std::fs::write(path, text).map_err(|e| format!("writing {}: {e}", path.display()))
+}
+
+/// The file [`INCREMENTAL_SYSTEM`] changes in the worktree at `root`: `crates/systems/<first>/src/lib.rs` in name
+/// order, or `game`'s while no system exists.
+pub fn system_probe(root: &Path) -> crate::Result<String> {
+    let systems = root.join("crates/systems");
+    let mut names = Vec::new();
+    if systems.is_dir() {
+        let entries = std::fs::read_dir(&systems).map_err(|e| format!("reading {}: {e}", systems.display()))?;
+        for entry in entries {
+            let entry = entry.map_err(|e| format!("reading {}: {e}", systems.display()))?;
+            if entry.path().join("src/lib.rs").is_file() {
+                names.push(entry.file_name().to_string_lossy().into_owned());
+            }
+        }
+    }
+    names.sort();
+    Ok(names.first().map_or_else(
+        || GAME_LIB.to_owned(),
+        |name| format!("crates/systems/{name}/src/lib.rs"),
+    ))
 }

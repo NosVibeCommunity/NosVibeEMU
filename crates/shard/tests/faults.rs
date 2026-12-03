@@ -1,0 +1,124 @@
+//! Fault containment: a panic drops its map instance, moves its players to safety, and the shard keeps running.
+
+use crate::support::{CHANNEL, DUNGEON, FIELD, Harness, SAFE, TOWN, cell, content_with_safe, lines, registry};
+use game_api::DisconnectReason;
+use shard::{FaultReport, Outbound};
+
+fn faults(outbound: &[Outbound]) -> Vec<FaultReport> {
+    outbound
+        .iter()
+        .filter_map(|message| match message {
+            Outbound::Fault(report) => Some(report.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_panicking_packet_handler_drops_its_map_and_moves_its_players_to_the_safe_place() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, TOWN, cell(1, 0));
+    h.enter(3, FIELD, cell(0, 0));
+    for n in 1..=3 {
+        h.take(n);
+    }
+    h.take_outbound();
+    let town = h.shard.world().base_instance(CHANNEL, TOWN).unwrap();
+
+    h.send(1, &["boom"]);
+    let outbound = h.take_outbound();
+    assert_eq!(
+        faults(&outbound),
+        [FaultReport {
+            system: "probe",
+            during: "packet",
+            message: "boom".to_owned(),
+            instance: Some((TOWN, CHANNEL)),
+            players: 2,
+        }]
+    );
+    assert!(h.shard.world().instance(town).is_none());
+    // Both town players stand in the safe room and got its map join; the request made before the panic never ran.
+    assert_eq!(h.location(1), Some((SAFE, cell(1, 1))));
+    assert_eq!(h.location(2), Some((SAFE, cell(1, 1))));
+    assert_eq!(h.take(1), lines(&["c_info 1", "at 3 1 1", "in 2"]));
+    assert_eq!(h.take(2), lines(&["c_info 2", "at 3 1 1", "in 1"]));
+    // The field never noticed.
+    assert!(h.take(3).is_empty());
+    assert_eq!(h.location(3), Some((FIELD, cell(0, 0))));
+
+    // The shard runs on, and the town comes back fresh for the next visitor.
+    h.send(1, &["go 1 0 0"]);
+    assert_eq!(h.location(1), Some((TOWN, cell(0, 0))));
+    assert_ne!(h.shard.world().base_instance(CHANNEL, TOWN), Some(town));
+}
+
+#[test]
+fn a_map_join_that_breaks_moves_the_joiner_to_the_safe_place() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.take(1);
+    h.take_outbound();
+    h.send(1, &["go 5 0 0"]);
+    let outbound = h.take_outbound();
+    let reports = faults(&outbound);
+    assert_eq!(reports.len(), 1);
+    assert_eq!(
+        (reports[0].during, reports[0].instance),
+        ("map join", Some((DUNGEON, CHANNEL)))
+    );
+    assert_eq!(h.location(1), Some((SAFE, cell(1, 1))));
+    // The broken join sent `c_info` before failing; then the safe room's join.
+    assert_eq!(h.take(1), lines(&["c_info 1", "c_info 1", "at 3 1 1"]));
+    assert!(
+        !outbound.iter().any(|m| matches!(m, Outbound::Save { .. })),
+        "the failed map change saves nothing"
+    );
+}
+
+#[test]
+fn a_fault_while_moving_players_to_safety_disconnects_them_and_ends() {
+    // The safe place is the broken dungeon: recovery itself fails.
+    let mut h = crate::support::Harness::new(content_with_safe(DUNGEON), registry(), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, TOWN, cell(1, 0));
+    h.take_outbound();
+    h.send(1, &["boom"]);
+    let outbound = h.take_outbound();
+    assert_eq!(
+        faults(&outbound).len(),
+        3,
+        "the town, then the dungeon once per player sent there"
+    );
+    let disconnected: Vec<_> = outbound
+        .iter()
+        .filter_map(|m| match m {
+            Outbound::Disconnect {
+                session,
+                reason: DisconnectReason::Fault,
+            } => Some(session.get()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(disconnected, [1, 2]);
+    assert_eq!((h.location(1), h.location(2)), (None, None));
+    // They still leave cleanly when their connections end.
+    h.exit(1);
+    h.exit(2);
+    assert_eq!(h.shard.world().player_count(), 0);
+}
+
+#[test]
+fn events_and_requests_that_feed_each_other_forever_are_cut_off() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.take_outbound();
+    h.send(1, &["spin"]);
+    let reports = faults(&h.take_outbound());
+    assert_eq!(reports.len(), 1);
+    assert_eq!((reports[0].system, reports[0].during), ("engine", "settle"));
+    // The shard still answers.
+    h.send(1, &["echo still here"]);
+    assert_eq!(h.take(1).last().map(String::as_str), Some("echo still here"));
+}

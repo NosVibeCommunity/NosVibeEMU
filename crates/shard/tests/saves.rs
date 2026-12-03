@@ -1,0 +1,142 @@
+//! Saves: on map change, periodic, on exit; versions; base maps only; a failed save is retried.
+
+use crate::support::{Harness, TOWN, cell};
+use ids::CharacterId;
+use shard::{Inbound, Outbound, SaveFailed, SaveSnapshot};
+use world::SessionId;
+
+fn saves(outbound: &[Outbound]) -> Vec<(u64, u16, (u16, u16), u64)> {
+    outbound
+        .iter()
+        .filter_map(|message| match message {
+            Outbound::Save {
+                character,
+                snapshot: SaveSnapshot { map, cell },
+                version,
+            } => Some((character.get(), map.get(), (cell.x, cell.y), *version)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_map_change_saves_the_new_place_with_the_next_version() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0)); // Stored at version 3.
+    h.take_outbound();
+    h.send(1, &["go 2 4 1"]);
+    assert_eq!(saves(&h.take_outbound()), [(1, 2, (4, 1), 4)]);
+    h.send(1, &["go 1 0 0"]);
+    assert_eq!(saves(&h.take_outbound()), [(1, 1, (0, 0), 5)]);
+}
+
+#[test]
+fn nothing_is_saved_on_a_map_that_is_not_a_base_map() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["go 6 0 0", "walk 1 1"]);
+    h.exit(1);
+    let outbound = h.take_outbound();
+    assert!(saves(&outbound).is_empty(), "{outbound:?}");
+    assert!(outbound.contains(&Outbound::Left {
+        session: SessionId::new(1),
+        character: CharacterId::new(1),
+        final_save: None
+    }));
+}
+
+#[test]
+fn leaving_saves_a_moved_player_and_names_the_final_version() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["walk 3 3"]);
+    h.exit(1);
+    let outbound = h.take_outbound();
+    assert_eq!(saves(&outbound), [(1, 1, (3, 3), 4)]);
+    assert_eq!(
+        outbound.last(),
+        Some(&Outbound::Left {
+            session: SessionId::new(1),
+            character: CharacterId::new(1),
+            final_save: Some(4)
+        })
+    );
+}
+
+#[test]
+fn periodic_saves_come_within_the_first_interval_then_every_interval_and_only_when_dirty() {
+    let interval = 300_000;
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["walk 1 1"]);
+    h.take_outbound();
+    h.advance_to(interval);
+    let first = saves(&h.take_outbound());
+    assert_eq!(first, [(1, 1, (1, 1), 4)], "within the first interval");
+    // Not dirty: the next periodic save sends nothing.
+    h.advance_to(2 * interval);
+    assert!(saves(&h.take_outbound()).is_empty());
+    h.send(1, &["walk 2 2"]);
+    h.advance_to(3 * interval);
+    assert_eq!(saves(&h.take_outbound()), [(1, 1, (2, 2), 5)]);
+}
+
+#[test]
+fn a_failed_save_is_sent_again_at_the_next_periodic_save() {
+    let interval = 300_000;
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["go 2 1 1"]);
+    assert_eq!(saves(&h.take_outbound()), [(1, 2, (1, 1), 4)]);
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(1),
+        version: 4,
+        result: Err(SaveFailed),
+    });
+    h.advance_to(2 * interval);
+    assert_eq!(saves(&h.take_outbound()), [(1, 2, (1, 1), 5)]);
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(1),
+        version: 5,
+        result: Ok(()),
+    });
+    let player = h.shard.world().players().next().unwrap().1;
+    assert_eq!((player.save.confirmed, player.save.dirty), (5, false));
+}
+
+#[test]
+fn a_channel_move_saves_first_and_names_the_save_to_wait_for() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["walk 1 1"]);
+    h.take_outbound();
+    h.send(1, &["hop 2"]);
+    assert_eq!(
+        h.take_outbound(),
+        [
+            Outbound::Save {
+                character: CharacterId::new(1),
+                snapshot: SaveSnapshot {
+                    map: TOWN,
+                    cell: cell(1, 1)
+                },
+                version: 4
+            },
+            Outbound::ChannelMove {
+                session: SessionId::new(1),
+                channel: ids::ChannelId::new(2),
+                after_save: Some(4)
+            },
+        ]
+    );
+    // Nothing changed since: the next move has no save to wait for.
+    h.send(1, &["hop 3"]);
+    assert_eq!(
+        h.take_outbound(),
+        [Outbound::ChannelMove {
+            session: SessionId::new(1),
+            channel: ids::ChannelId::new(3),
+            after_save: None
+        }]
+    );
+}

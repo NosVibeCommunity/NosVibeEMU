@@ -17,6 +17,7 @@ publish.workspace = true
 ### BEGIN HAKARI SECTION
 [dependencies]
 serde_core = { version = "1", default-features = false, features = ["alloc", "result", "std"] }
+smallvec = { version = "1", default-features = false, features = ["const_generics"] }
 tokio = { version = "1", features = ["fs", "io-util", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tracing = { version = "0.1", features = ["log"] }
 
@@ -24,6 +25,7 @@ tracing = { version = "0.1", features = ["log"] }
 proc-macro2 = { version = "1" }
 quote = { version = "1" }
 serde_core = { version = "1", default-features = false, features = ["alloc", "result", "std"] }
+smallvec = { version = "1", default-features = false, features = ["const_generics"] }
 syn = { version = "3", features = ["extra-traits", "fold", "visit"] }
 tokio = { version = "1", features = ["fs", "io-util", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tracing = { version = "0.1", features = ["log"] }

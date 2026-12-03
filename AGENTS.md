@@ -21,8 +21,8 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
    go in their own commits and are listed under "Contract changes" in the pull request description. The owner reviews
    them in the `dev → main` review.
 5. **No `unsafe`** outside `proto` and low-level telemetry.
-6. **Game crates are deterministic** (`rules`, `effects`, `world`, `game-api`, `systems/*`): no wall clock, no global
-   randomness, no I/O. Time and randomness come from the context. Use fixed-order collections.
+6. **Game crates are deterministic** (`rules`, `effects`, `world`, `game-api`, `shard`, `game`, `systems/*`): no wall
+   clock, no global randomness, no I/O. Time and randomness come from the context. Use fixed-order collections.
 7. **Only permissive dependencies** (MIT, Apache-2.0, BSD, ISC, Zlib and similar), `default-features = false`.
    `deny.toml` rejects GPL, LGPL and AGPL.
 
@@ -39,12 +39,15 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
 | `rules` | pure formulas, stat sheets, the damage pipeline |
 | `world` | maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework |
 | `game-api` | what systems see: context, events, registration |
+| `shard` | the deterministic shard core: inbox messages, dispatch, timers and ticks, map changes, fault containment |
 | `systems/*` | one crate per game system |
+| `game` | lists every system and builds the registry; `server` and `testkit` reach the systems through it |
 | `net` | listeners, connections, framing and ciphers on the wire, output queues, rate limits |
 | `lobby` | everything before the world: sessions, login, channel handshake, character screen (decision 0004) |
 | `persistence` | `sqlx`, migrations, write-behind; the only place with queries |
-| `control` | admin command registry, MCP, metrics |
-| `server` | composition and the binary; the only crate that lists every system |
+| `control` | admin command front ends, MCP, metrics |
+| `runtime` | the host: shard threads, inbound queues, the clock, output flush, write-behind saves |
+| `server` | composition and the binary |
 | `testkit` | simulator, headless client, scenario runner, replay |
 | `tools/damage-lab`, `tools/importer` | formula lab; reads a user's own client files into the content format |
 
