@@ -19,6 +19,7 @@ both_backends!(
     lifted_bans_are_no_longer_in_force,
     a_ban_needs_an_existing_account,
     timestamps_beyond_double_precision_are_exact,
+    the_earliest_timestamps_are_stored_by_both_backends,
     characters_are_listed_by_slot_per_account,
     a_created_character_reads_back_unchanged,
     slot_taken_and_name_taken_are_distinct,
@@ -282,6 +283,48 @@ async fn timestamps_beyond_double_precision_are_exact(repos: Repositories) {
         Some(later)
     );
     assert_eq!(repos.accounts.active_ban(ivan.id, at(i64::MAX)).await.unwrap(), None);
+}
+
+/// The earliest timestamps (council round 3: memory stored `i64::MIN` µs, PostgreSQL refused it as before the earliest
+/// `timestamptz`): both backends accept and read back the whole range of [`Timestamp`] down to [`Timestamp::MIN`], and
+/// below it there is nothing to store.
+async fn the_earliest_timestamps_are_stored_by_both_backends(repos: Repositories) {
+    let at = |micros: i64| Timestamp::from_unix_micros(micros);
+    let jana = account(&repos, "jana").await;
+    let ancient = ban(
+        jana.id,
+        at(i64::MIN),
+        Some(at(i64::MIN).saturating_add(HOUR)),
+        "since forever",
+    );
+    assert_eq!(ancient.starts_at, Timestamp::MIN);
+    repos.accounts.add_ban(ancient.clone()).await.unwrap();
+    assert_eq!(
+        repos.accounts.active_ban(jana.id, at(i64::MIN)).await.unwrap(),
+        Some(ancient.clone())
+    );
+    assert_eq!(
+        repos
+            .accounts
+            .active_ban(jana.id, Timestamp::MIN.saturating_add(HOUR))
+            .await
+            .unwrap(),
+        None
+    );
+
+    let karl = account(&repos, "karl").await;
+    let edge = ban(
+        karl.id,
+        at(Timestamp::MIN.unix_micros() + 1),
+        None,
+        "from the second microsecond",
+    );
+    repos.accounts.add_ban(edge.clone()).await.unwrap();
+    assert_eq!(repos.accounts.active_ban(karl.id, Timestamp::MIN).await.unwrap(), None);
+    assert_eq!(
+        repos.accounts.active_ban(karl.id, at(i64::MAX)).await.unwrap(),
+        Some(edge)
+    );
 }
 
 async fn the_ban_that_ends_last_is_reported(repos: Repositories) {

@@ -35,3 +35,18 @@ fn adding_saturates() {
         6
     );
 }
+
+/// The range both backends store (council round 3: `i64::MIN` µs was stored by memory and refused by PostgreSQL).
+#[test]
+fn the_range_starts_at_the_earliest_timestamptz() {
+    assert_eq!(Timestamp::from_unix_micros(i64::MIN), Timestamp::MIN);
+    assert_eq!(
+        Timestamp::from_unix_micros(Timestamp::MIN.unix_micros() - 1),
+        Timestamp::MIN
+    );
+    let second = Timestamp::MIN.unix_micros() + 1;
+    assert_eq!(Timestamp::from_unix_micros(second).unix_micros(), second);
+    let past = UNIX_EPOCH - Duration::from_secs(300_000 * 365 * 86_400);
+    assert_eq!(Timestamp::from_system_time(past), Timestamp::MIN);
+    assert_eq!(Timestamp::from_unix_micros(i64::MAX), Timestamp::MAX);
+}

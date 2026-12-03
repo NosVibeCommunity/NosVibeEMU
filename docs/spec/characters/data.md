@@ -64,9 +64,12 @@ character deletion handler*):
   ("banned") whichever it is.*
 - **Lifting** lifts every ban not yet ended (in force or scheduled). *ours.*
 - **Times** are whole microseconds since the Unix epoch (`persistence::Timestamp`), kept exactly by both backends over
-  the whole positive range, also past 2^53 µs (the year 2255) where a `double` loses microseconds: PostgreSQL gets
+  the whole range, also past 2^53 µs (the year 2255) where a `double` loses microseconds: PostgreSQL gets
   them as an interval of microseconds and gives them back as the `numeric` epoch of the interval since the epoch.
-  *ours; test: `timestamps_beyond_double_precision_are_exact`.*
+  The range is one both backends accept: from `Timestamp::MIN`, −210,866,803,200,000,000 µs (4714-11-24 BC 00:00
+  UTC, PostgreSQL's earliest `timestamptz`, whatever the session's time zone), to `Timestamp::MAX`, `i64::MAX` µs;
+  every constructor saturates at those ends, so no backend is ever given a time the other refuses.
+  *ours; tests: `timestamps_beyond_double_precision_are_exact`, `the_earliest_timestamps_are_stored_by_both_backends`.*
 - At login, a ban in force refuses with "banned"; the channel entry closes the connection. *ref: login handler,
   channel entry handler.*
 
