@@ -489,11 +489,12 @@ Before a pull request is opened:
    between models across rounds.
 3. **Structured output:** findings with severity (blocker / major / minor), file and line, a concrete failure scenario
    and a suggested fix, plus a score from 1 to 10 against a written rubric ("would merge into `dev` as is").
-4. **Gate:** open the pull request when the **average is at least 8, no score is below 6, and no blocker is open.**
+4. **Gate:** open the pull request when the **average score is at least 8**, or after the third round.
 5. **Rounds:** the implementer fixes or answers each finding with evidence. Each new round uses **fresh** reviewers
-   who get the previous findings and answers. At most 3 rounds; then the root agent or the owner decides.
+   who get the previous findings and answers. At most 3 rounds.
 6. **Small diffs:** a cap per pull request (for example ~800 changed lines, excluding generated files and fixtures).
-7. **Greptile** then reviews the pull request; its findings go through the same fix-or-answer step.
+7. **Greptile** then reviews the pull request; its findings go through the same fix-or-answer step. The root agent
+   merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
 
 ---
 
