@@ -23,11 +23,11 @@ pub fn run(root: &Path) -> crate::Result<()> {
         crate::proc::secs(report.total),
         report.step_summary()
     );
-    let specs = crate::council::touched_specs(root, &format!("{}...HEAD", crate::council::BASE))?;
-    let specs = if specs.is_empty() {
-        "none touched (name the spec or plan task this implements)".into()
-    } else {
-        specs.join(", ")
+    let range = format!("{}...HEAD", crate::council::BASE);
+    let specs = match crate::council::touched_specs(root, &range) {
+        Ok(specs) if specs.is_empty() => "none touched (name the spec or plan task this implements)".to_owned(),
+        Ok(specs) => specs.join(", "),
+        Err(_) => format!("unknown: no `{}` branch to compare with", crate::council::BASE),
     };
     let budget = crate::buildtime::load_budgets(root)?.get("incremental_canary").copied();
     let measured = crate::buildtime::load_measurements(root).and_then(|m| m.get("incremental_canary").copied());
