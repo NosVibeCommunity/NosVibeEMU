@@ -66,3 +66,7 @@ install at a pinned version, here and in CI) plus a CI check that the committed 
   workspace build from 8 s to 32.4 s and 34.0 s (two runs of `cargo xtask buildtime`, 6 jobs, no sccache) and the
   warm-sccache build from 4 s to 8.8 s and 8.9 s; the incremental builds stay at 0.5 s (`systems/canary`) and 0.6 s
   (`ids`). The budgets in `xtask/budgets.json` move to 52 s and 14 s (worst × 1.5, rounded up, decision 0002).
+- Default features we cannot turn off: `sqlx-core` depends on `tracing` with its default features, which include
+  the `tracing-attributes` proc-macro, so that macro is compiled whenever `persistence` is, and `cargo hakari`
+  unifies `tracing` with those features in `workspace-hack`. Our own manifests keep `default-features = false`
+  (`AGENTS.md` §1.7); the exception is upstream's and is accepted here (council round 3 of the Phase 1 batch).
