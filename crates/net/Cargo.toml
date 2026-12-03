@@ -24,3 +24,6 @@ workspace-hack.workspace = true
 tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "sync", "time"] }
 # Structured logs of connections; the server installs the subscriber.
 tracing = { version = "0.1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+packets.workspace = true
