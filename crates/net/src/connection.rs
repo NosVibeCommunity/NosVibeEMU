@@ -6,7 +6,8 @@
 //! buffers are warm. Sending encodes into buffers the connection keeps and appends to the output queue.
 //!
 //! Every read is bounded by a deadline the caller gives, and ends early when the shutdown starts or the output fails
-//! (the peer stopped reading, or is gone).
+//! (the peer stopped reading, or is gone). An output that failed wins over input: no packet is handed out after it,
+//! buffered or not.
 
 use crate::listener::Held;
 use crate::outbox::{AbortOnDrop, Closed, Outbox, OutputEnd};
@@ -113,14 +114,24 @@ impl Link {
         } = self;
         let read = tokio::time::timeout_at(deadline, reader.read(buf));
         let stop = race(shutdown.started(), outbox.0.ended());
-        match race(read, stop).await {
-            Either::Left(Ok(Ok(0))) => Err(RecvError::Closed),
-            Either::Left(Ok(Ok(n))) => Ok(n),
-            Either::Left(Ok(Err(e))) => Err(RecvError::Io(e.kind())),
-            Either::Left(Err(_)) => Err(RecvError::TimedOut),
-            Either::Right(Either::Left(())) => Err(RecvError::Shutdown),
-            Either::Right(Either::Right(end)) => Err(RecvError::OutputEnded(end)),
+        // The stop first: when the output ended and bytes are ready at once, the connection ends.
+        match race(stop, read).await {
+            Either::Right(Ok(Ok(0))) => Err(RecvError::Closed),
+            Either::Right(Ok(Ok(n))) => Ok(n),
+            Either::Right(Ok(Err(e))) => Err(RecvError::Io(e.kind())),
+            Either::Right(Err(_)) => Err(RecvError::TimedOut),
+            Either::Left(Either::Left(())) => Err(RecvError::Shutdown),
+            Either::Left(Either::Right(end)) => Err(RecvError::OutputEnded(end)),
         }
+    }
+
+    /// [`RecvError::OutputEnded`] once the output was aborted (an overflow) or ended: checked before every packet is
+    /// handed out, so packets buffered or ready on the socket never keep a connection alive whose output is gone.
+    fn output_open(&self) -> Result<(), RecvError> {
+        self.outbox
+            .0
+            .end()
+            .map_or(Ok(()), |end| Err(RecvError::OutputEnded(end)))
     }
 
     /// Sends what is queued, closes the sending side and waits for it (at most the write timeout).
@@ -204,7 +215,11 @@ impl LoginConnection {
     /// # Errors
     /// [`RecvError`] when the connection is over: the caller closes it.
     pub async fn recv(&mut self, deadline: Instant) -> Result<&str, RecvError> {
-        while !self.decoder.has_packet()? {
+        loop {
+            self.link.output_open()?;
+            if self.decoder.has_packet()? {
+                break;
+            }
             let n = self.link.read_into(self.decoder.read_buf(), deadline).await?;
             self.decoder.filled(n);
         }
@@ -324,7 +339,11 @@ impl ChannelConnection {
     /// [`RecvError`] when the connection is over: the caller closes it. [`RecvError::NoPacketNumber`] when the packet
     /// does not start with a number, which the reference server also answers by closing the connection.
     pub async fn recv(&mut self, deadline: Instant) -> Result<ClientPacket<'_>, RecvError> {
-        while !self.decoder.has_packet()? {
+        loop {
+            self.link.output_open()?;
+            if self.decoder.has_packet()? {
+                break;
+            }
             let n = self.link.read_into(self.decoder.read_buf(), deadline).await?;
             self.decoder.filled(n);
         }

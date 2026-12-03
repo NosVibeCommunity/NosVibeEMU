@@ -111,3 +111,87 @@ fn a_closed_peer_is_reported() {
         assert_eq!(seen_rx.recv().await.unwrap(), Some(RecvError::Closed));
     });
 }
+
+/// The packets `texts` as the client sends them, each encoded on its own, numbered from 1 (no session key).
+fn client_packets(texts: &[&str]) -> Vec<Vec<u8>> {
+    let mut encoder = ClientEncoder::new(Codepage::Windows1252, 1);
+    texts
+        .iter()
+        .map(|text| {
+            let mut bytes = Vec::new();
+            encoder.encode(text, &mut bytes);
+            bytes
+        })
+        .collect()
+}
+
+/// Settings whose output overflows with one push of [`OVERFLOW`] bytes.
+fn small_output() -> ConnectionSettings {
+    ConnectionSettings {
+        output_limit: 64,
+        ..ConnectionSettings::default()
+    }
+}
+
+const OVERFLOW: [u8; 65] = [b'x'; 65];
+
+#[test]
+fn an_overflowed_output_ends_the_connection_before_a_buffered_packet() {
+    runtime().block_on(async {
+        let (seen, mut seen_rx) = mpsc::unbounded_channel();
+        let served = serve_channel(small_output(), move |mut connection| {
+            let seen = seen.clone();
+            async move {
+                assert_eq!(connection.recv(soon()).await.unwrap().text, "first");
+                // The world overflows the queue while the second packet waits in the decoder.
+                assert!(connection.outbox().push(&OVERFLOW).is_err());
+                seen.send(connection.recv(soon()).await.map(|p| p.text.to_owned()))
+                    .unwrap();
+            }
+        })
+        .await;
+        let mut client = TcpStream::connect(served.addr).await.unwrap();
+        client
+            .write_all(&client_packets(&["first", "second"]).concat())
+            .await
+            .unwrap();
+        assert_eq!(
+            seen_rx.recv().await.unwrap(),
+            Err(RecvError::OutputEnded(net::OutputEnd::Overflow))
+        );
+    });
+}
+
+#[test]
+fn an_overflowed_output_wins_over_a_ready_read() {
+    runtime().block_on(async {
+        let (seen, mut seen_rx) = mpsc::unbounded_channel();
+        let (sent, sent_rx) = tokio::sync::oneshot::channel::<()>();
+        let sent_rx = std::sync::Mutex::new(Some(sent_rx));
+        let served = serve_channel(small_output(), move |mut connection| {
+            let seen = seen.clone();
+            let sent_rx = sent_rx.lock().unwrap().take().unwrap();
+            async move {
+                assert_eq!(connection.recv(soon()).await.unwrap().text, "first");
+                assert!(connection.outbox().push(&OVERFLOW).is_err());
+                // The next packet is on the socket, ready to read, before the connection reads again.
+                sent_rx.await.unwrap();
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                seen.send(connection.recv(soon()).await.map(|p| p.text.to_owned()))
+                    .unwrap();
+            }
+        })
+        .await;
+        let packets = client_packets(&["first", "second"]);
+        let mut client = TcpStream::connect(served.addr).await.unwrap();
+        // The first packet alone, then the second once the server has read it.
+        client.write_all(&packets[0]).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        client.write_all(&packets[1]).await.unwrap();
+        sent.send(()).unwrap();
+        assert_eq!(
+            seen_rx.recv().await.unwrap(),
+            Err(RecvError::OutputEnded(net::OutputEnd::Overflow))
+        );
+    });
+}

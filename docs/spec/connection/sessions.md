@@ -82,7 +82,7 @@ implemented ([`packets.md`](packets.md) §5).
 | Limit | Value | On breach | Source |
 |---|---|---|---|
 | One client packet | 8 KiB (`ConnectionSettings::frame_limit`) | close | game: the client's send buffer (client notes) |
-| Output queued plus the batch being written, per connection | 256 KiB (`output_limit`) | close at once, also while a write waits on the socket (a slow reader) | ours |
+| Output queued plus the batch being written, per connection | 256 KiB (`output_limit`) | close at once, also while a write waits on the socket (a slow reader); no packet is read after it, not even one already received | ours |
 | One write to the socket | 10 s (`write_timeout`) | close | ours |
 
 The output queue (`net::Outbox`) is shared with the world after `game_start`: the world pushes packets, the

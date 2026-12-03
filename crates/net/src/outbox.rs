@@ -201,6 +201,16 @@ impl Outbox {
         self.shared.aborted.notify_waiters();
     }
 
+    /// Why the queue ended, once it was aborted (an overflow, the connection dropped) or its writer ended; `None` while
+    /// it is open or closing. The connection checks it before each packet it reads, so a connection whose output ended
+    /// stops at once, even with packets still buffered or ready on the socket.
+    pub(crate) fn end(&self) -> Option<OutputEnd> {
+        match self.state().status {
+            Status::Open | Status::Closing => None,
+            Status::Aborting(reason) | Status::Ended(reason) => Some(reason),
+        }
+    }
+
     /// Whether the queue still takes packets.
     #[must_use]
     pub fn is_open(&self) -> bool {
