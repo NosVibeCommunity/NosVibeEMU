@@ -25,9 +25,9 @@ jobs:
     # its target directory between runs; xtask takes a build slot like any agent. Allowed only while the repository is
     # private and closed to forks (plan §13.2).
     #
-    # Moving to Blacksmith: set `runs-on` to a Blacksmith label, then add before the check step: the Rust toolchain
-    # (`rustup show` installs what rust-toolchain.toml pins), clang and mold from apt (.cargo/config.toml links with
-    # them), prebuilt cargo-nextest, cargo-deny and cargo-hakari, and a cache for ~/.cargo/registry and target/.
+    # Moving to Blacksmith: set `runs-on` to a Blacksmith label and the repository variable `CI_RUNNER` to
+    # `blacksmith`; the setup steps below then run (they are skipped while the variable is unset, as on the self-hosted
+    # runner, which has everything installed). Add a cache for ~/.cargo and target/ in the same change.
     runs-on: [self-hosted, nosvibe-heavy]
     timeout-minutes: 60
     env:
@@ -43,6 +43,17 @@ jobs:
           clean: false
       - name: Remove untracked files, keep target/
         run: git clean -ffd
+      # Setup for a fresh runner (Blacksmith); skipped on the self-hosted runner.
+      - name: Rust toolchain from rust-toolchain.toml
+        if: vars.CI_RUNNER == 'blacksmith'
+        # rustup 1.28 and later install the toolchain the file pins, with its components.
+        run: rustup toolchain install
+      - name: clang and mold (.cargo/config.toml links with them)
+        if: vars.CI_RUNNER == 'blacksmith'
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends clang mold
+      - name: cargo-nextest, cargo-deny, cargo-hakari (the versions of task 0.0)
+        if: vars.CI_RUNNER == 'blacksmith'
+        run: cargo install --locked cargo-nextest@0.9.152 cargo-deny@0.22.3 cargo-hakari@0.9.39
       # Pull request: the crates it changes and their dependents. Push to `dev`: the whole workspace, so a run cancelled
       # by the next push (concurrency above) leaves no change unchecked.
       - name: cargo xtask check --affected
