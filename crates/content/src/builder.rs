@@ -1,6 +1,6 @@
 //! [`ContentBuilder`]: content written in code, for tests. It goes through the same checks as a directory.
 
-use crate::assemble::{GridSlot, Located, Sources, assemble};
+use crate::assemble::{GridSlot, Located, Sources, WorldSlot, assemble};
 use crate::grid::Grid;
 use crate::kinds::map::MapDoc;
 use crate::kinds::portal::PortalDoc;
@@ -33,7 +33,7 @@ impl ContentBuilder {
     #[must_use]
     pub fn new(world: WorldDoc) -> Self {
         let sources = Sources {
-            world: Some(Self::located(world)),
+            world: WorldSlot::Ready(Self::located(world)),
             ..Sources::default()
         };
         Self {

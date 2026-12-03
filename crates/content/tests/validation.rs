@@ -282,3 +282,43 @@ fn a_refusal_lists_every_problem_in_one_report() {
     assert!(report.contains("\n  <builder> (map): there is no map 9"), "{report}");
     assert!(report.contains("\n  <builder> (to_map): there is no map 9"), "{report}");
 }
+
+/// Council round 1 of Phase 2: duplicates were found only among the rows already built, so an ID whose first
+/// definition was refused could be given again without a problem, and portals then resolved against the second.
+/// Every ID is checked against every definition before it, refused or not.
+#[test]
+fn an_id_given_again_after_a_refused_definition_is_a_duplicate_too() {
+    let mut elsewhere = MapDoc::new(30, 130, 1);
+    elsewhere.client_map = Some(40);
+    let mut again = MapDoc::new(30, 131, 1);
+    again.client_map = Some(1);
+    let refused = two_rooms()
+        // Refused: no grid for client map 40...
+        .map(elsewhere)
+        // ...and its ID given again, on a grid that exists.
+        .map(again)
+        // Refused: no map 99...
+        .portal(portal(4, (99, 1, 1), 1, None))
+        // ...and its ID given again, valid otherwise.
+        .portal(portal(4, (1, 1, 1), 2, None))
+        // A portal on the duplicated map: map 30 is not defined, the second definition does not count.
+        .portal(portal(5, (30, 1, 1), 1, None))
+        .build()
+        .unwrap_err();
+    assert_eq!(
+        reasons(&refused),
+        [
+            Reason::MissingGrid(MapId::new(40)),
+            Reason::Duplicate {
+                kind: ContentKind::Map,
+                id: 30
+            },
+            Reason::UnknownMap(MapId::new(99)),
+            Reason::Duplicate {
+                kind: ContentKind::Portal,
+                id: 4
+            },
+            Reason::UnknownMap(MapId::new(30)),
+        ]
+    );
+}

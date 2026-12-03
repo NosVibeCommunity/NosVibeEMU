@@ -90,14 +90,14 @@ entry when known, the field, and a reason (`content::Reason`):
 | Rule | Reason | Source |
 |---|---|---|
 | a document parses as its kind, without unknown fields | `Syntax` (the TOML parser's message, at its line) | plan D20 |
-| one definition per ID within a kind, across files (the first in file order wins, the later ones are reported) | `Duplicate` | ours |
+| one definition per ID within a kind, across files (the first in file order wins, the later ones are reported, also when the first was refused for another problem: a second definition never takes its place) | `Duplicate` | ours |
 | a map's client map has a grid file, and the grid is valid | `MissingGrid`, `Grid` (once per grid file) | plan |
 | a portal's maps exist | `UnknownMap` | plan |
 | a portal stands on a walkable cell; a fixed destination is a walkable cell | `NotWalkable`, `OutsideGrid` | plan |
 | a destination has `to_x` and `to_y`, or neither | `HalfDestination` | reference server: portal trigger (`-1, -1` is random) |
 | the start centre and the safe cell are walkable cells of known maps | `UnknownMap`, `NotWalkable`, `OutsideGrid` | plan |
 | base speeds, `walk.cell_ms_at_speed_1` and `saves.interval_seconds` are above zero | `Zero` | ours: they divide or repeat |
-| `world.toml` exists | `MissingWorld` | ours |
+| `world.toml` exists (a file that exists but cannot be read or parsed is reported once, for that, not also as missing) | `MissingWorld` | ours |
 
 Nothing of a refused directory is used: a version exists only when there is no problem (plan §7.2, step 2).
 
