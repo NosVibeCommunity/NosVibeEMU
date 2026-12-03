@@ -3,7 +3,7 @@
 
 use crate::client::{self, ChannelClient, ClientError, Granted, LoginAnswer};
 use ids::{AccountId, ChannelId};
-use lobby::{ChannelConfig, Lobby, LobbyConfig, RunningLobby, WorldEntry, WorldExit, WorldGate, WorldRefused};
+use lobby::{ChannelConfig, Lobby, LobbyConfig, RunningLobby, Stopped, WorldEntry, WorldExit, WorldGate, WorldRefused};
 use net::RateLimit;
 use persistence::{
     AccountStatus, ClientPasswordDigest, CredentialHasher, HasherConfig, LoginName, NewAccount, Repositories, Role,
@@ -124,9 +124,22 @@ impl TestServer {
     /// # Errors
     /// The operating system's error when a port cannot be bound.
     pub async fn start(config: LobbyConfig, repos: Repositories) -> io::Result<Self> {
+        Self::start_with_world(config, repos, None).await
+    }
+
+    /// Starts a lobby with `config` on `repos`, handing characters to `gate` instead of the recording world when one
+    /// is given (the recording world then records nothing).
+    ///
+    /// # Errors
+    /// The operating system's error when a port cannot be bound.
+    pub async fn start_with_world(
+        config: LobbyConfig,
+        repos: Repositories,
+        gate: Option<Arc<dyn WorldGate>>,
+    ) -> io::Result<Self> {
         let hasher = test_hasher();
         let world = Arc::new(RecordingWorld::default());
-        let gate: Arc<dyn WorldGate> = Arc::clone(&world) as Arc<dyn WorldGate>;
+        let gate = gate.unwrap_or_else(|| Arc::clone(&world) as Arc<dyn WorldGate>);
         let lobby = Lobby::start(config, repos.clone(), hasher.clone(), gate).await?;
         Ok(Self {
             lobby,
@@ -217,8 +230,8 @@ impl TestServer {
         Ok((client, list))
     }
 
-    /// Stops the lobby, giving connections a second to end.
-    pub async fn stop(self) -> bool {
+    /// Stops the lobby, giving connections a second to end (cancelling those still running after three quarters).
+    pub async fn stop(self) -> Stopped {
         self.lobby.stop(Duration::from_secs(1)).await
     }
 }

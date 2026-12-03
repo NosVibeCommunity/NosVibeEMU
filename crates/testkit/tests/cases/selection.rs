@@ -146,7 +146,7 @@ async fn the_screen_is_closed_on_shutdown(repos: Repositories) {
     bob.send("game_start").await.unwrap();
     server.world.wait_for(1, CLOSE_WAIT).await;
     let world = std::sync::Arc::clone(&server.world);
-    assert!(server.stop().await);
+    assert_eq!(server.stop().await, lobby::Stopped::Drained);
     assert!(alice.closed_within(CLOSE_WAIT).await);
     assert!(bob.closed_within(CLOSE_WAIT).await);
     assert!(matches!(

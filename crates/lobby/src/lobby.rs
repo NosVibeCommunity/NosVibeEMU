@@ -27,7 +27,7 @@ pub(crate) struct Shared {
     pub(crate) repos: Repositories,
     pub(crate) hasher: CredentialHasher,
     pub(crate) world: Arc<dyn WorldGate>,
-    pub(crate) sessions: Sessions,
+    pub(crate) sessions: Arc<Sessions>,
     pub(crate) login_attempts: RateLimiter,
     pub(crate) maintenance: AtomicBool,
     /// When each account may create a character again.
@@ -62,7 +62,9 @@ impl Shared {
         let mut cooldowns = self.creation_cooldowns.lock().unwrap_or_else(PoisonError::into_inner);
         // Forget the ones that are over, so the map holds only accounts that created recently.
         cooldowns.retain(|_, until| *until > now);
-        cooldowns.insert(account, now + self.config.creation_cooldown);
+        if let Some(until) = now.checked_add(self.config.creation_cooldown) {
+            cooldowns.insert(account, until);
+        }
     }
 }
 
@@ -116,7 +118,7 @@ impl Lobby {
             repos,
             hasher,
             world,
-            sessions: Sessions::new(),
+            sessions: Arc::new(Sessions::new()),
             creation_cooldowns: Mutex::new(HashMap::new()),
             config,
         });
@@ -161,9 +163,9 @@ impl RunningLobby {
             .map(|c| SocketAddr::new(c.config.public_address.into(), c.port))
     }
 
-    /// The session registry.
+    /// The session registry (shared: it outlives [`RunningLobby::stop`], so a caller can check it afterwards).
     #[must_use]
-    pub fn sessions(&self) -> &Sessions {
+    pub fn sessions(&self) -> &Arc<Sessions> {
         &self.shared.sessions
     }
 
@@ -173,15 +175,40 @@ impl RunningLobby {
         self.shared.maintenance.store(on, Ordering::Relaxed);
     }
 
-    /// Stops accepting, ends every connection (sessions in the world leave it), and waits up to `grace` for the
-    /// connections to finish. Returns whether they all did.
-    pub async fn stop(self, grace: Duration) -> bool {
+    /// Stops accepting, ends every connection (sessions in the world leave it), and gives the connections `grace` to
+    /// finish. Three quarters of it they get to end on their own; then every connection still running is cancelled
+    /// where it waits (a query, a password hash, a write), which ends its session and tells the world as a normal end
+    /// does, and the rest of `grace` is for that.
+    pub async fn stop(self, grace: Duration) -> Stopped {
         self.shutdown.start();
         for listener in self.listeners {
             let _ = listener.await;
         }
-        let drained = self.shutdown.drained(grace).await;
-        tracing::info!(drained, "lobby stopped");
-        drained
+        let own_time = grace.saturating_mul(3) / 4;
+        let stopped = if self.shutdown.drained(own_time).await {
+            Stopped::Drained
+        } else {
+            let cancelled = self.shutdown.running();
+            self.shutdown.cancel();
+            if self.shutdown.drained(grace.saturating_sub(own_time)).await {
+                Stopped::Cancelled(cancelled)
+            } else {
+                Stopped::Stuck(self.shutdown.running())
+            }
+        };
+        tracing::info!(?stopped, "lobby stopped");
+        stopped
     }
+}
+
+/// How the connections ended when the lobby stopped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stopped {
+    /// Every connection ended on its own.
+    Drained,
+    /// This many were still running after their time and were cancelled; all have ended.
+    Cancelled(usize),
+    /// This many had not ended even after the cancellation (a task blocking its thread): the process should exit
+    /// anyway.
+    Stuck(usize),
 }

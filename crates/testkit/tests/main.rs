@@ -7,6 +7,7 @@ mod cases {
     mod channel;
     mod characters;
     mod concurrency;
+    mod failures;
     mod launcher;
     mod login;
     mod selection;

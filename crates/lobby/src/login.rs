@@ -37,7 +37,10 @@ struct Granted {
 
 /// Serves one login connection.
 pub(crate) async fn serve(shared: Arc<Shared>, mut connection: LoginConnection) {
-    let deadline = Instant::now() + shared.config.timeouts.login;
+    let deadline = connection
+        .accepted_at()
+        .checked_add(shared.config.timeouts.login)
+        .unwrap_or_else(crate::channel::far_future);
     let peer = connection.peer();
     let line = match connection.recv(deadline).await {
         // One short line per connection: copied so the connection is free to answer.
@@ -232,9 +235,11 @@ fn grant(
         login: account.login.clone(),
         method,
         region,
-        expires: Instant::now() + shared.config.session_key_lifetime,
+        expires: Instant::now()
+            .checked_add(shared.config.session_key_lifetime)
+            .unwrap_or_else(crate::channel::far_future),
     };
-    // A drawn key already in use (one chance in four billion per session) is drawn again.
+    // A drawn key already in use (one chance in two billion per session) is drawn again.
     let mut attempts = 0;
     let key = loop {
         let key = random::session_key().map_err(|error| {
@@ -242,7 +247,7 @@ fn grant(
             LoginRefusal::UnhandledError
         })?;
         match shared.sessions.issue(signed_in.clone(), key, Instant::now()) {
-            Ok(()) => break key,
+            Ok(ticket) => break ticket.key(),
             Err(IssueError::AlreadyConnected) => return Err(LoginRefusal::AlreadyConnected),
             Err(IssueError::KeyInUse) if attempts < 8 => attempts += 1,
             Err(IssueError::KeyInUse) => return Err(LoginRefusal::UnhandledError),

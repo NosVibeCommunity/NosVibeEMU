@@ -15,12 +15,17 @@
 //! A new login of the account replaces an `Issued` session (the client went back to the server list) and is refused
 //! while the account is on a channel, as the reference server's session service does (`docs/spec/connection/
 //! sessions.md`). All transitions happen under one lock, so two logins of one account at once cannot both win.
+//!
+//! Each issuance is a [`Ticket`]: the key and a number no other issuance gets. A handshake claims, and a connection
+//! releases, by ticket, never by key alone: a key comes free again when its session expires or is replaced, and a
+//! handshake that authenticated against the old session must not take the new one.
 
 use ids::{AccountId, ChannelId, CharacterId};
 use persistence::LoginName;
 use proto::Region;
 use proto::channel::SessionKey;
 use std::collections::HashMap;
+use std::num::NonZeroU64;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use tokio::time::Instant;
 
@@ -66,6 +71,22 @@ impl SessionState {
     }
 }
 
+/// One issuance of a session: its key, and a number that tells it apart from every other issuance, also from a later
+/// one that drew the same key. Only [`Sessions::issue`] makes one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ticket {
+    key: SessionKey,
+    issuance: NonZeroU64,
+}
+
+impl Ticket {
+    /// The session key the client presents.
+    #[must_use]
+    pub const fn key(self) -> SessionKey {
+        self.key
+    }
+}
+
 /// A session as the registry keeps it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Session {
@@ -73,8 +94,8 @@ pub struct Session {
     pub account: AccountId,
     /// Its login name, which the handshake's account line must repeat.
     pub login: LoginName,
-    /// Its key.
-    pub key: SessionKey,
+    /// Its issuance: the key and what tells it apart.
+    pub ticket: Ticket,
     /// How it signed in.
     pub method: LoginMethod,
     /// The client's region (its codepage on the channel).
@@ -103,14 +124,14 @@ pub struct SignedIn {
 pub enum IssueError {
     /// The account is on a channel.
     AlreadyConnected,
-    /// Another session has this key.
+    /// Another session has this key, or the session it would replace (the caller draws another).
     KeyInUse,
 }
 
 /// Why a handshake cannot take its session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClaimError {
-    /// No session waits for a handshake with this key (unknown, expired, replaced, or already taken).
+    /// No session of this issuance waits for a handshake (expired, replaced, or already taken).
     NoSession,
     /// The channel has as many sessions as its capacity.
     ChannelFull,
@@ -127,6 +148,8 @@ struct Inner {
     by_account: HashMap<AccountId, Session>,
     by_key: HashMap<SessionKey, AccountId>,
     on_channel: HashMap<ChannelId, usize>,
+    /// The number of the last issuance.
+    issued: u64,
 }
 
 impl Sessions {
@@ -142,38 +165,43 @@ impl Sessions {
     }
 
     /// Starts a session with `key` for an account that just signed in, replacing a session of it that still waits for
-    /// its handshake.
+    /// its handshake. Returns the session's ticket.
     ///
     /// # Errors
-    /// [`IssueError::AlreadyConnected`] when the account is on a channel; [`IssueError::KeyInUse`] when another
-    /// session has the key (the caller draws another).
-    pub fn issue(&self, login: SignedIn, key: SessionKey, now: Instant) -> Result<(), IssueError> {
+    /// [`IssueError::AlreadyConnected`] when the account is on a channel; [`IssueError::KeyInUse`] when any session
+    /// has the key, including the one this login replaces (the caller draws another: a handshake that read the old
+    /// session must never find the new one under the same key).
+    pub fn issue(&self, login: SignedIn, key: SessionKey, now: Instant) -> Result<Ticket, IssueError> {
         let mut inner = self.inner();
         inner.forget_expired(now);
         let old_key = match inner.by_account.get(&login.account) {
             Some(old) if old.state.channel().is_some() => return Err(IssueError::AlreadyConnected),
-            Some(old) => Some(old.key),
+            Some(old) => Some(old.ticket.key),
             None => None,
         };
-        if inner.by_key.get(&key).is_some_and(|holder| *holder != login.account) {
+        if inner.by_key.contains_key(&key) {
             return Err(IssueError::KeyInUse);
         }
         if let Some(old_key) = old_key {
             inner.by_key.remove(&old_key);
         }
+        // A `u64` counted up by one per login does not wrap in the life of a process.
+        inner.issued = inner.issued.saturating_add(1);
+        let issuance = NonZeroU64::new(inner.issued).unwrap_or(NonZeroU64::MAX);
+        let ticket = Ticket { key, issuance };
         inner.by_key.insert(key, login.account);
         inner.by_account.insert(
             login.account,
             Session {
                 account: login.account,
                 login: login.login,
-                key,
+                ticket,
                 method: login.method,
                 region: login.region,
                 state: SessionState::Issued { expires: login.expires },
             },
         );
-        Ok(())
+        Ok(ticket)
     }
 
     /// Whether the account is on a channel.
@@ -197,23 +225,27 @@ impl Sessions {
         }
     }
 
-    /// Moves the session of `key` onto `channel`, if it still waits for its handshake and the channel has room
-    /// (`bypass_capacity` lets moderators in anyway). Of two handshakes with one key, one wins.
+    /// Moves the session of `ticket` onto `channel`, if it still waits for its handshake and the channel has room
+    /// (`bypass_capacity` lets moderators in anyway). Of two handshakes with one ticket, one wins; a ticket whose
+    /// session expired or was replaced takes nothing, even if its key was issued again since.
     ///
     /// # Errors
     /// [`ClaimError`] when the session cannot be taken.
     pub fn claim(
         &self,
-        key: SessionKey,
+        ticket: Ticket,
         channel: ChannelId,
         capacity: usize,
         bypass_capacity: bool,
         now: Instant,
     ) -> Result<Session, ClaimError> {
         let mut inner = self.inner();
-        let account = *inner.by_key.get(&key).ok_or(ClaimError::NoSession)?;
+        let account = *inner.by_key.get(&ticket.key).ok_or(ClaimError::NoSession)?;
         let load = inner.on_channel.get(&channel).copied().unwrap_or(0);
         let session = inner.by_account.get_mut(&account).ok_or(ClaimError::NoSession)?;
+        if session.ticket != ticket {
+            return Err(ClaimError::NoSession);
+        }
         match session.state {
             SessionState::Issued { expires } if now < expires => {}
             _ => return Err(ClaimError::NoSession),
@@ -228,14 +260,14 @@ impl Sessions {
     }
 
     /// Records that the session's character was handed over to the world. Returns `false` (and changes nothing)
-    /// when the session is not on the character screen under this key.
-    pub fn enter_world(&self, account: AccountId, key: SessionKey, character: CharacterId) -> bool {
+    /// when the session of this ticket is not on the character screen.
+    pub fn enter_world(&self, account: AccountId, ticket: Ticket, character: CharacterId) -> bool {
         let mut inner = self.inner();
         let Some(session) = inner.by_account.get_mut(&account) else {
             return false;
         };
         match session.state {
-            SessionState::ChoosingCharacter { channel } if session.key == key => {
+            SessionState::ChoosingCharacter { channel } if session.ticket == ticket => {
                 session.state = SessionState::InWorld { channel, character };
                 true
             }
@@ -243,19 +275,19 @@ impl Sessions {
         }
     }
 
-    /// Ends the session of `account` with this key (the connection that holds it has ended). A newer session of the
-    /// account, with another key, stays.
-    pub fn release(&self, account: AccountId, key: SessionKey) {
+    /// Ends the session of `account` with this ticket (the connection that holds it has ended). A newer session of
+    /// the account stays.
+    pub fn release(&self, account: AccountId, ticket: Ticket) {
         let mut inner = self.inner();
         let Some(session) = inner.by_account.get(&account) else {
             return;
         };
-        if session.key != key {
+        if session.ticket != ticket {
             return;
         }
         let channel = session.state.channel();
         inner.by_account.remove(&account);
-        inner.by_key.remove(&key);
+        inner.by_key.remove(&ticket.key);
         if let Some(channel) = channel {
             inner.leave_channel(channel);
         }
@@ -280,7 +312,7 @@ impl Inner {
         let by_key = &mut self.by_key;
         self.by_account.retain(|_, session| match session.state {
             SessionState::Issued { expires } if now >= expires => {
-                by_key.remove(&session.key);
+                by_key.remove(&session.ticket.key);
                 false
             }
             _ => true,

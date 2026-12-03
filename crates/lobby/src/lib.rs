@@ -19,7 +19,7 @@ mod world;
 
 pub use config::{ChannelConfig, Limits, LobbyConfig, Starting, Timeouts};
 pub use launcher::{DEFAULT_CODE_LIFETIME, IssueCodeError, issue_launcher_code};
-pub use lobby::{Lobby, RunningLobby};
-pub use sessions::{ClaimError, IssueError, LoginMethod, Session, SessionState, Sessions, SignedIn};
+pub use lobby::{Lobby, RunningLobby, Stopped};
+pub use sessions::{ClaimError, IssueError, LoginMethod, Session, SessionState, Sessions, SignedIn, Ticket};
 pub use texts::Texts;
 pub use world::{WorldEntry, WorldExit, WorldGate, WorldRefused};

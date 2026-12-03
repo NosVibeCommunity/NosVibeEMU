@@ -2,7 +2,7 @@
 
 use crate::config::Config;
 use crate::world::StubWorld;
-use lobby::{DEFAULT_CODE_LIFETIME, Lobby, issue_launcher_code};
+use lobby::{DEFAULT_CODE_LIFETIME, Lobby, Stopped, issue_launcher_code};
 use persistence::{
     AccountStatus, ClientPasswordDigest, CredentialHasher, Database, DatabaseConfig, HasherConfig, LoginName,
     NewAccount, Role,
@@ -171,10 +171,18 @@ pub async fn run(config: &Config) -> Result<(), Failed> {
         .map_err(|e| failed("binding the ports")(&e))?;
     stop_signal().await;
     tracing::info!("stopping");
-    if !lobby.stop(config.shutdown_grace()).await {
-        tracing::warn!("some connections did not end in time");
+    // The whole stop fits the shutdown time: four fifths for the connections (cancelled when they overrun), the rest
+    // for the database pool, which waits for its connections to come back.
+    let grace = config.shutdown_grace();
+    let deadline = tokio::time::Instant::now() + grace;
+    match lobby.stop(grace.saturating_mul(4) / 5).await {
+        Stopped::Drained => {}
+        Stopped::Cancelled(n) => tracing::warn!(connections = n, "connections cancelled after the grace period"),
+        Stopped::Stuck(n) => tracing::error!(connections = n, "connections did not end even when cancelled"),
     }
-    database.close().await;
+    if tokio::time::timeout_at(deadline, database.close()).await.is_err() {
+        tracing::error!("the database pool did not close in time");
+    }
     Ok(())
 }
 

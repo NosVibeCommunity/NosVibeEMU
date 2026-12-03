@@ -31,6 +31,7 @@ and one per key; every transition runs under one lock, so two logins or two hand
 | A login starts a session in `Issued` with a new key, valid for **240 s** (`timeouts.session_key_seconds`) | reference server: session service (a session lives 4 minutes unless refreshed) |
 | A login while the account's session is `Issued` replaces it: the old key stops working | reference server: session creation succeeds from the server-list state (the client went back to the server list) |
 | A login while the account is on a channel (`ChoosingCharacter`, `InWorld`) is refused with `failc 4` | reference server: session creation fails in every other state |
+| Each login is a new issuance (`lobby::Ticket`: the key and a number no other login gets); a handshake claims, and a connection ends, its own issuance only, so a key that came free (expired, replaced) and was issued again is never taken by a handshake that read the old session; a login that replaces a waiting session never gets that session's key | ours (the reference server's keys are never reused) |
 | Keys are 31 random bits from the operating system, `1` to `2147483647` (the client reads the key as a signed 32-bit number, [`protocol.md`](protocol.md) §3.2), never two alike at once | ours: the reference server counts keys up from 2 by 2, so the next key is guessable, and the key is the first secret the handshake checks |
 | The end of the channel connection ends the session; the account may sign in again at once | reference server: channel close disconnects the session |
 
@@ -38,7 +39,8 @@ and one per key; every transition runs under one lock, so two logins or two hand
 
 The client connects to the channel of its choice and sends three lines in one write, each starting with its packet
 number ([`protocol.md`](protocol.md) §3.3–3.4). The whole handshake must finish within **30 s** of the accept
-(`timeouts.handshake_seconds`). Keep-alives before the session line are skipped; the two lines after it are the account
+(`timeouts.handshake_seconds`), authentication included: a password check or a storage query still running at the
+deadline ends the connection, and the session is claimed only before it (ours). Keep-alives before the session line are skipped; the two lines after it are the account
 and password lines whatever they hold, so an account or password `0` is not taken for a keep-alive (reference server:
 channel session, which queues the two lines after the session line without looking at them).
 
@@ -57,6 +59,11 @@ channel session, which queues the two lines after the session line without looki
 A failure closes the connection without an answer; the session stays `Issued` until it expires or a new login replaces
 it, so a client refused by a full channel can try another (ours; the reference server ends the session with the
 connection). Then the character list is sent ([`selection.md`](../characters/selection.md) §1).
+
+From the claim on, the session ends with the connection however it ends: its close, an error, a panic in the character
+screen or in the world's entry or exit, or the shutdown cancelling it (§7). The world hears a `WorldExit` exactly when
+it took the character (its `enter` returned), even if its `leave` panics (ours: the registry must never keep an
+account online that no connection holds, or every later login of it gets `failc 4`).
 
 The reference server also accepts a `DAC` line (cross-server authentication) in place of lines 2 and 3; not
 implemented ([`packets.md`](packets.md) §5).
@@ -94,9 +101,17 @@ Addresses are counted per IPv4 address and per IPv6 `/64`; at most 65,536 addres
 
 ## 7. Shutdown
 
-On Ctrl-C or SIGTERM the server stops accepting, ends every connection (a session in the world sends its `WorldExit`),
-and waits up to **10 s** (`timeouts.shutdown_seconds`) for the connections to finish their output, then closes the
-database pool (`RunningLobby::stop`, `server::commands::run`). Source: ours.
+On Ctrl-C or SIGTERM the server stops accepting and ends every connection (a session in the world sends its
+`WorldExit`). The whole stop takes at most **10 s** (`timeouts.shutdown_seconds`), split as follows
+(`server::commands::run`, `RunningLobby::stop`, `net::Shutdown::cancel`):
+
+| Share | What |
+|---|---|
+| 3/5 | connections end on their own: reads end at once, queued output is flushed |
+| 1/5 | connections still running (waiting on a query, a password hash, a write) are cancelled where they wait; their clean-up ends their sessions and tells the world |
+| 1/5 | the database pool closes; it is abandoned if it does not close in time |
+
+Source: ours.
 
 ## 8. Configuration
 
