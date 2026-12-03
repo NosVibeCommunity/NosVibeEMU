@@ -172,10 +172,10 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 
 ## 7. Open questions
 
-1. **Map idle time and save interval in two places.** The plan lists them in the `world` kind (2.1) and in the
+1. *Settled* ([`../world/saves.md`](../world/saves.md) §1: content wins, the configuration has no key). **Map idle time and save interval in two places.** The plan lists them in the `world` kind (2.1) and in the
    server's `[world]` configuration (2.5). Here they are content; task 2.5 decides whether the configuration
    overrides them or loses them.
-2. **The safe place.** Also listed in both places (see 1). The reference server has no single safe map; ours sends
+2. *Settled* (same). **The safe place.** Also listed in both places (see 1). The reference server has no single safe map; ours sends
    players there when their map instance fails or their map is removed.
 3. **Portal fields the reference server has.** `raid_type` (raid portals) and `map_name_id` (the destination name `gp`
    shows instead of the destination map) are dropped by the importer. They come back as fields when the raid phase and

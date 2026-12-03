@@ -181,7 +181,7 @@ systems must not stall the shard.*
    then change in `game-api`.
 3. **Saves in the simulator** use `SimStore`, not `persistence`. After task 2.2 the simulator could save through the
    memory backend of `persistence`, at the cost of an edge from `testkit` that it already has.
-4. **No catch-all around a whole message.** Each system call is contained; a panic inside the engine itself (not in
+4. *Settled* ([`saves.md`](saves.md) §6: such a panic poisons its shard). **No catch-all around a whole message.** Each system call is contained; a panic inside the engine itself (not in
    system code) would still unwind out of `handle`. The host (2.5) should decide whether to contain that too.
 5. **Packets from a player who stands nowhere** (between leave and join) reach handlers; handlers answer `NotNow`.
    Should the engine drop them instead?

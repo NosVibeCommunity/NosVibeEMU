@@ -317,7 +317,7 @@ effort. Every task writes its spec part and keeps `docs/architecture/crate-graph
 - **Delivers:** `runtime` (shard threads, inboxes and inbound queues, `WorldGate` v2, flush to `Outbox`, the save
   worker, disconnects, the clock with a manual mode for dev, the shutdown order: stop accepting, end connections, save
   everyone, stop shards, close the database). `server`: composition through `game`, the `[world]` section (content
-  path, shards, seed, safe map, idle and save intervals, clock mode). `testkit`: the headless client in the world, a
+  path, shards, seed, clock mode; the safe map and the idle and save intervals stay in content, `docs/spec/world/saves.md` §1). `testkit`: the headless client in the world, a
   harness with the real runtime, integration tests over TCP with PostgreSQL and the memory backend; the live test of
   the binary reaches a map.
 - **Owns:** `crates/runtime`, `crates/server`, `crates/testkit/src/{client.rs,harness.rs}`, `docs/spec/world/saves.md`,
