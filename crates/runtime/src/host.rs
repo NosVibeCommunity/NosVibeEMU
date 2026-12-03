@@ -69,6 +69,8 @@ pub(crate) struct Entering {
     pub(crate) account: AccountId,
     pub(crate) role: Role,
     pub(crate) record: CharacterRecord,
+    /// The highest version the save worker took for the character: the shard numbers its saves above it.
+    pub(crate) save_floor: u64,
     pub(crate) channel: ChannelId,
     pub(crate) region: Region,
     /// The character's stored progress: what a save writes besides what the world changed.
@@ -320,6 +322,7 @@ impl ShardHost {
             account,
             role,
             record,
+            save_floor,
             channel,
             region,
             entered,
@@ -346,6 +349,7 @@ impl ShardHost {
                 account,
                 role,
                 character: record,
+                save_floor,
                 channel,
                 region,
             },

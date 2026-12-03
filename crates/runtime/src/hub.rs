@@ -176,13 +176,15 @@ impl WorldGate for Gate {
                 },
             );
         }
-        let highest = hub.saves.claim(character, session);
-        let record = convert::record(&entry.character, entry.character.save_version.max(highest));
+        // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
+        // session's saves still in flight took); the floor numbers this session's saves above all of them.
+        let save_floor = hub.saves.claim(character, session);
         let entering = Entering {
             session,
             account: entry.account,
             role: convert::role(entry.role),
-            record,
+            record: convert::record(&entry.character),
+            save_floor,
             channel: entry.channel,
             region: entry.region,
             entered: entry.character.stats.clone(),

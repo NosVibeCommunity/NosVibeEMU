@@ -17,6 +17,7 @@ pub(crate) struct Entering {
     pub(crate) account: AccountId,
     pub(crate) role: Role,
     pub(crate) character: CharacterRecord,
+    pub(crate) save_floor: u64,
     pub(crate) channel: ChannelId,
     pub(crate) codepage: Codepage,
 }
@@ -32,6 +33,7 @@ impl Shard {
             account,
             role,
             character,
+            save_floor,
             channel,
             codepage,
         } = entering;
@@ -64,7 +66,7 @@ impl Shard {
             hp: character.hp,
             mp: character.mp,
             speed: self.env.content.world().base_speed(character.class),
-            save_version: character.save_version,
+            save_version: character.save_version.max(save_floor),
         };
         let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
             self.state.outbound.push(Outbound::Refused {
@@ -92,16 +94,27 @@ impl Shard {
             // A failed slot is reported and skipped: the player has no map yet, so there is nothing to drop.
             let _ = self.call(scope, |ctx| (contributor.function)(ctx, player));
         }
-        if self.join(player, place.map, place.cell).is_ok() {
-            if place.map == character.map
-                && place.cell == character.cell
-                && let Some(entered) = self.state.world.player_mut(player)
-            {
-                entered.save.dirty = false; // It stands where it was saved.
-            }
+        let joined = self.join(player, place.map, place.cell).is_ok();
+        // Not dirty only when it stands where the database holds it: a saved character (a new one has nothing stored
+        // by the world yet) on its stored cell, read with no later save of an older session in between (a takeover's
+        // floor above the stored version means the row may be behind the database).
+        let as_stored = character.save_version > 0
+            && save_floor <= character.save_version
+            && place.map == character.map
+            && place.cell == character.cell;
+        if joined
+            && as_stored
+            && let Some(entered) = self.state.world.player_mut(player)
+        {
+            entered.save.dirty = false;
+        }
+        // A join that failed may still have landed it in safety (fault recovery): it is in the world all the same.
+        if self.state.world.player(player).is_some_and(|p| p.location().is_some()) {
             let _ = self.raise(Event::EnteredWorld { player });
         }
-        self.schedule_periodic_save(player, true);
+        if self.state.world.player(player).is_some() {
+            self.schedule_periodic_save(player, true);
+        }
     }
 
     /// Where an entering player stands: the placement system's choice, or the engine's rule, and the safe place when

@@ -88,6 +88,10 @@ fn a_stopped_shard_runs_no_timer_or_tick_and_has_no_deadline() {
     assert_eq!(h.shard.next_deadline(), None, "nothing wakes a stopped shard");
     let fired = h.shard.stats().timers;
     h.advance_to(10 * 300_000);
-    assert_eq!(h.shard.stats().timers, fired, "the wind-down and the system timer never fire");
+    assert_eq!(
+        h.shard.stats().timers,
+        fired,
+        "the wind-down and the system timer never fire"
+    );
     assert!(h.take(1).iter().all(|line| line != "tick" && !line.starts_with("ding")));
 }

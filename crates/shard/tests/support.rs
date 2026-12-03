@@ -359,11 +359,17 @@ impl Harness {
     }
 
     pub fn enter_as(&mut self, n: u64, role: Role, character: CharacterRecord) {
+        self.enter_above(n, role, character, 0);
+    }
+
+    /// Character `n` enters, its save versions numbered above `save_floor` (a takeover).
+    pub fn enter_above(&mut self, n: u64, role: Role, character: CharacterRecord, save_floor: u64) {
         self.handle(Inbound::Enter {
             session: SessionId::new(n),
             account: AccountId::new(n),
             role,
             character,
+            save_floor,
             channel: CHANNEL,
             region: Region::English,
         });

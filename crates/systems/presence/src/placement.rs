@@ -51,8 +51,7 @@ pub fn saved_place(content: &Content, rng: &mut Rng, arrival: Arrival) -> Place 
             cell: arrival.cell,
         };
     }
-    random_open_cell(map.grid(), rng)
-        .map_or_else(|| content.world().safe(), |cell| Place { map: arrival.map, cell })
+    random_open_cell(map.grid(), rng).map_or_else(|| content.world().safe(), |cell| Place { map: arrival.map, cell })
 }
 
 /// A random offset in `[-radius, radius]`, every value equally likely.

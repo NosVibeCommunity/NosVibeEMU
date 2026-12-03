@@ -314,6 +314,7 @@ impl Simulator {
                 account: login.account,
                 role: login.role,
                 character,
+                save_floor: 0,
                 channel: login.channel,
                 region: login.region,
             },

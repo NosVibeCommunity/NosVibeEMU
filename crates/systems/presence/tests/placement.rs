@@ -99,8 +99,18 @@ fn a_blocked_saved_cell_moves_to_a_cell_with_room_around_it() {
     }
     // No cell with room: any walkable cell (ours; the reference server's draw has no answer there).
     let cramped = start_on("#.#\n.#.\n#.#", (1, 0), 0);
-    let place = saved_place(&cramped, &mut Rng::seeded(3), Arrival { cell: CellPos::new(0, 0), ..arrival });
-    assert!(cramped.map(MapId::new(1)).unwrap().grid().is_walkable(place.cell), "{place:?}");
+    let place = saved_place(
+        &cramped,
+        &mut Rng::seeded(3),
+        Arrival {
+            cell: CellPos::new(0, 0),
+            ..arrival
+        },
+    );
+    assert!(
+        cramped.map(MapId::new(1)).unwrap().grid().is_walkable(place.cell),
+        "{place:?}"
+    );
 }
 
 #[test]

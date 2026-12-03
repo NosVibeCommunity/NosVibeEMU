@@ -54,7 +54,10 @@ fn a_command_that_panics_answers_an_error_and_is_reported_without_touching_the_c
         })
         .collect();
     assert_eq!(reports.len(), 1);
-    assert_eq!((reports[0].during, reports[0].instance, reports[0].players), ("command", None, 0));
+    assert_eq!(
+        (reports[0].during, reports[0].instance, reports[0].players),
+        ("command", None, 0)
+    );
     // A command has no map instance (runtime.md §6): the caller's town and everyone on it stay as they were.
     assert_eq!(h.shard.world().base_instance(crate::support::CHANNEL, TOWN), town);
     assert_eq!(h.location(1), Some((TOWN, cell(0, 0))));

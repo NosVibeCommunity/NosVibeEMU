@@ -4,8 +4,8 @@ use content::CellPos;
 use persistence::{Character, CharacterSnapshot, CharacterStats, Position};
 use shard::{CharacterRecord, SaveSnapshot};
 
-/// The shard's record of a stored character, entering with save version `save_version`.
-pub(crate) fn record(character: &Character, save_version: u64) -> CharacterRecord {
+/// The shard's record of a stored character, as stored.
+pub(crate) fn record(character: &Character) -> CharacterRecord {
     let stats = &character.stats;
     CharacterRecord {
         id: character.id,
@@ -24,7 +24,7 @@ pub(crate) fn record(character: &Character, save_version: u64) -> CharacterRecor
             x: stats.position.x,
             y: stats.position.y,
         },
-        save_version,
+        save_version: character.save_version,
     }
 }
 

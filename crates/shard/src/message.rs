@@ -36,7 +36,7 @@ pub struct CharacterRecord {
     pub map: MapId,
     /// The cell it was saved on.
     pub cell: CellPos,
-    /// The stored save version (0: never saved by the world).
+    /// The stored save version (0: never saved by the world, a new character).
     pub save_version: u64,
 }
 
@@ -70,6 +70,10 @@ pub enum Inbound {
         role: Role,
         /// The character as stored.
         character: CharacterRecord,
+        /// The highest save version the host's worker took for the character (an older session's saves, still being
+        /// written or written since the row was read): the shard numbers its saves above it and above the stored
+        /// version. 0 when none.
+        save_floor: u64,
         /// The channel, one of the shard's.
         channel: ChannelId,
         /// The client's region (its codepage).

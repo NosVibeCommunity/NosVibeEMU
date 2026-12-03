@@ -172,6 +172,7 @@ impl Shard {
                 account,
                 role,
                 character,
+                save_floor,
                 channel,
                 region,
             } => self.enter(crate::sequence::Entering {
@@ -179,6 +180,7 @@ impl Shard {
                 account,
                 role,
                 character,
+                save_floor,
                 channel,
                 codepage: region.codepage(),
             }),

@@ -104,7 +104,7 @@ Which slots are filled in Phase 2, and why the others are left out rather than s
 
 ### Messages
 
-Inbound: `Enter { session, account, role, character, channel, region }`, `Packets { session }` (lines are taken from
+Inbound: `Enter { session, account, role, character, save_floor, channel, region }`, `Packets { session }` (lines are taken from
 the host's per-session queue, `PacketQueues`), `Exit { session }`, `Command { id, name, args, caller }`,
 `SaveDone { character, version, result }`, `Shutdown`. Outbound: `Save { character, snapshot, version }`,
 `Refused`, `Disconnect`, `Left { final_save }`, `ChannelMove { after_save }`, `Reply`, `Fault`, `Stopped`.
@@ -127,11 +127,18 @@ systems must not stall the shard.*
 
 - **Enter.** A channel the shard does not own → `Refused { WrongShard }`; a character already in → `Refused
   { Duplicate }`. Otherwise: the player is added with the base speed of its class (content), placed, sent the world
-  entry slots, joins its map, `EnteredWorld` is raised, and its first periodic save is scheduled.
+  entry slots, joins its map, `EnteredWorld` is raised (also when the join failed but fault recovery put it on the
+  safe place: it stands on a map either way), and its first periodic save is scheduled. Its save versions are
+  numbered above the stored version and above `save_floor` (the versions an older session of the character still
+  had in flight, saves.md §5).
 - **Placement.** A placement system may choose the cell (`Arrival { map, cell, never_saved }`). Without one, or when
   its choice is not a walkable cell: the stored cell if walkable; else a random position of the stored map; else
   the safe place (content, world settings). *Reference server: character load event handler (a blocked stored cell
-  becomes a random walkable cell of the map).* A player placed where it was saved is not dirty.
+  becomes a random walkable cell of the map).* `never_saved` is the stored version being 0, never the floor: a new
+  character whose first save is still in flight at a takeover starts around the start point again. A player placed
+  where it was saved is not dirty, but only a saved character (a new one is saved by its first periodic save even
+  on its creation cell) whose row was read with no newer version in flight (`save_floor` not above the stored
+  version: otherwise the database may hold a later place than the row).
 - **Join.** Open the base instance, attach, reset the map-change time and the last walk, run the map join slots,
   raise `JoinedMap`.
 - **Leave.** Detach; a warm instance gets its wind-down timer; raise `LeftMap { from }`.

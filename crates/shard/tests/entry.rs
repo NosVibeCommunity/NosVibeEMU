@@ -95,6 +95,7 @@ fn a_character_or_session_already_in_the_world_is_refused() {
         account: AccountId::new(1),
         role: Role::Player,
         character: record(1, TOWN, cell(0, 0)),
+        save_floor: 0,
         channel: CHANNEL,
         region: Region::English,
     });
@@ -116,6 +117,7 @@ fn a_channel_of_another_shard_is_refused() {
         account: AccountId::new(1),
         role: Role::Player,
         character: record(1, TOWN, cell(0, 0)),
+        save_floor: 0,
         channel: ChannelId::new(2),
         region: Region::English,
     });
@@ -167,4 +169,66 @@ fn packets_dispatch_by_header_and_unknown_or_refused_ones_are_counted() {
     // Packets of a session that is not in the world are dropped.
     h.send(9, &["walk 1 1"]);
     assert_eq!(h.shard.stats().packets, 3);
+}
+
+#[test]
+fn a_character_never_saved_stays_dirty_even_where_it_was_created() {
+    let mut h = Harness::standard();
+    let mut new = record(1, TOWN, cell(0, 0));
+    new.save_version = 0;
+    h.enter_as(1, Role::Player, new);
+    assert_eq!(h.location(1), Some((TOWN, cell(0, 0))), "the creation row's cell");
+    let player = h.shard.world().players().next().unwrap().1;
+    assert!(player.save.dirty, "nothing is stored by the world yet");
+    h.take_outbound();
+    h.exit(1);
+    assert!(
+        h.take_outbound().contains(&Outbound::Save {
+            character: ids::CharacterId::new(1),
+            snapshot: shard::SaveSnapshot {
+                map: TOWN,
+                cell: cell(0, 0)
+            },
+            version: 1
+        }),
+        "its first save"
+    );
+}
+
+#[test]
+fn a_takeover_numbers_saves_above_the_floor_and_keeps_the_player_dirty() {
+    let mut h = Harness::standard();
+    // Stored at version 3 when the lobby read it; an older session already took version 5.
+    h.enter_above(1, Role::Player, record(1, TOWN, cell(0, 0)), 5);
+    let player = h.shard.world().players().next().unwrap().1;
+    assert_eq!(
+        (player.save.version, player.save.dirty),
+        (5, true),
+        "the stored row may be behind the database"
+    );
+    h.take_outbound();
+    h.exit(1);
+    let outbound = h.take_outbound();
+    assert!(
+        outbound.iter().any(|m| matches!(m, Outbound::Save { version: 6, .. })),
+        "{outbound:?}"
+    );
+}
+
+#[test]
+fn a_character_whose_join_fails_but_lands_in_safety_still_enters_the_world() {
+    let mut builder = RegistryBuilder::new();
+    builder.add("probe", crate::support::probe);
+    builder.add("greeter", |r| {
+        r.on(game_api::EventKind::EnteredWorld, |ctx, event| {
+            if let game_api::Event::EnteredWorld { player } = *event {
+                ctx.send_text(player, "welcome");
+            }
+        });
+    });
+    let mut h = Harness::new(crate::support::content(), Arc::new(builder.build().unwrap()), 7);
+    // The dungeon's join breaks: the character is moved to the safe room on the way in.
+    h.enter(1, crate::support::DUNGEON, cell(0, 0));
+    assert_eq!(h.location(1), Some((SAFE, cell(1, 1))));
+    assert_eq!(h.take(1).last().map(String::as_str), Some("welcome"));
 }
