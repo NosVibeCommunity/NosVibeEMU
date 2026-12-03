@@ -51,8 +51,9 @@ measures `incremental_system`: a one-line change in the first system crate, or i
 
 - A packet goes to an `Audience`: one player, a map instance, a map instance except one player, or the whole shard.
 - A broadcast is encoded **once per codepage** used by the audience (once for all when it is ASCII), framed with
-  `proto::channel::encode_server_packet`, then copied into each session's buffer. *Plan, "Output": no per-recipient
-  encoding.*
+  `proto::channel::encode_server_packet`, then copied into each session's buffer in the audience's order (a map's
+  players in arrival order), whatever their codepages. *Plan, "Output": no per-recipient encoding; here for the order:
+  the flush order follows who got output first, so it must not depend on the clients' languages.*
 - Each session buffer holds at most `OUTPUT_LIMIT` (256 KiB). A packet that does not fit is dropped and the flush
   reports `overflowed`; the shard then disconnects the session with `OutputOverflow`. After a quiet step a buffer
   shrinks back to `OUTPUT_KEEP` (4 KiB). *Here: a client that does not read must not grow the shard's memory.*

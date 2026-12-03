@@ -117,3 +117,25 @@ fn a_broadcast_to_a_dropped_or_empty_instance_sends_nothing() {
     world.broadcast(Audience::Map(town), "x");
     assert!(!world.has_output());
 }
+
+#[test]
+fn a_non_ascii_broadcast_reaches_its_audience_in_arrival_order_whatever_the_codepages() {
+    // Arrival order English, Russian, Polish: the reverse of the codepages' own order.
+    let mut world = World::new();
+    let codepages = [Codepage::Windows1252, Codepage::Windows1251, Codepage::Windows1250];
+    let keys: Vec<PlayerKey> = (0..3)
+        .map(|i| {
+            world
+                .insert_player(player(u64::try_from(i).unwrap() + 1, codepages[i]))
+                .unwrap()
+        })
+        .collect();
+    let (town, _) = world.open_base_instance(CHANNEL, MapId::new(1), GameTime::ZERO);
+    for key in &keys {
+        world.attach(*key, town, CellPos::new(1, 1)).unwrap();
+    }
+    world.broadcast(Audience::Map(town), "say łж");
+    let mut order = Vec::new();
+    world.flush(&mut |f| order.push(f.session.get()));
+    assert_eq!(order, [1, 2, 3], "the flush follows the audience, not the codepages");
+}

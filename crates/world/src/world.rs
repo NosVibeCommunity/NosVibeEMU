@@ -90,6 +90,9 @@ pub struct World {
     encoded: Vec<u8>,
     /// Scratch: the packed packet.
     packed: Vec<u8>,
+    /// Scratch: a non-ASCII broadcast packed once per codepage ([`CODEPAGES`] order), so the recipients can be served
+    /// in the audience's order.
+    packed_by_codepage: [Vec<u8>; CODEPAGES.len()],
 }
 
 impl World {
@@ -347,34 +350,42 @@ impl World {
             // The same bytes in every codepage.
             self.packed.clear();
             encode_server_packet(text.as_bytes(), &mut self.packed);
-            self.deliver(None);
+            for &key in &self.recipients {
+                if let Some(entry) = self.players.get_mut(key.0)
+                    && entry.output.push(&self.packed)
+                {
+                    self.pending.push(key);
+                }
+            }
             return;
         }
+        // Written and packed once per codepage present, then delivered in the audience's order (the flush order
+        // follows who got output first).
         let mut present = [false; CODEPAGES.len()];
         for key in &self.recipients {
             if let Some(entry) = self.players.get(key.0) {
                 present[codepage_index(entry.player.codepage)] = true;
             }
         }
-        for (codepage, _) in CODEPAGES.iter().zip(present).filter(|(_, present)| *present) {
+        for ((codepage, packed), _) in CODEPAGES
+            .iter()
+            .zip(self.packed_by_codepage.iter_mut())
+            .zip(present)
+            .filter(|(_, present)| *present)
+        {
             self.encoded.clear();
             codepage.encode_into(text, &mut self.encoded);
-            self.packed.clear();
-            encode_server_packet(&self.encoded, &mut self.packed);
-            self.deliver(Some(*codepage));
+            packed.clear();
+            encode_server_packet(&self.encoded, packed);
         }
-    }
-
-    /// Appends the packed bytes to every recipient (of `codepage` only, when given).
-    fn deliver(&mut self, codepage: Option<proto::Codepage>) {
         for &key in &self.recipients {
             let Some(entry) = self.players.get_mut(key.0) else {
                 continue;
             };
-            if codepage.is_some_and(|codepage| codepage != entry.player.codepage) {
+            let Some(packed) = self.packed_by_codepage.get(codepage_index(entry.player.codepage)) else {
                 continue;
-            }
-            if entry.output.push(&self.packed) {
+            };
+            if entry.output.push(packed) {
                 self.pending.push(key);
             }
         }
@@ -421,7 +432,8 @@ impl World {
                 + self.base.len() * size_of::<((ChannelId, MapId), MapInstanceId)>());
         let scratch = (self.pending.capacity() + self.recipients.capacity()) * size_of::<PlayerKey>()
             + self.encoded.capacity()
-            + self.packed.capacity();
+            + self.packed.capacity()
+            + self.packed_by_codepage.iter().map(Vec::capacity).sum::<usize>();
         self.players.heap_bytes() + players + self.instances.heap_bytes() + instances + indexes + scratch
     }
 
