@@ -13,6 +13,6 @@
 ]
 disallowed-types = [
     { path = "std::collections::HashMap", reason = "fixture" },
-    { path = "std::collections::HashSet", reason = "fixture" },
+    { "path" = "std::collections::HashSet", 'reason' = "a quoted key is a key like any other" },
     { path = "std::hash::RandomState", reason = "fixture" },
 ]

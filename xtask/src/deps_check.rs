@@ -429,11 +429,21 @@ fn banned_paths(text: &str, key: &str) -> Option<Vec<String>> {
                         s => string.push(s),
                     }
                 }
-                // A bare string in the array is a path; in an inline table, only the value of `path` is.
-                if (braces == 0 && brackets == 1) || (braces > 0 && key_of_value == "path") {
-                    paths.push(string);
+                if braces == 0 {
+                    // A bare string in the array is a path.
+                    if brackets == 1 {
+                        paths.push(string);
+                    }
+                } else if key_of_value.is_empty() {
+                    // Before its `=`: a quoted key (`"path" = ...`), read like a bare one.
+                    word = string;
+                } else {
+                    // In an inline table, only the value of `path` is a path.
+                    if key_of_value == "path" {
+                        paths.push(string);
+                    }
+                    key_of_value.clear();
                 }
-                key_of_value.clear();
             }
             '[' => brackets += 1,
             ']' => {
@@ -442,7 +452,11 @@ fn banned_paths(text: &str, key: &str) -> Option<Vec<String>> {
                     return Some(paths);
                 }
             }
-            '{' => braces += 1,
+            '{' => {
+                braces += 1;
+                word.clear();
+                key_of_value.clear();
+            }
             '}' => braces = braces.saturating_sub(1),
             '=' => key_of_value = std::mem::take(&mut word),
             ',' => {
