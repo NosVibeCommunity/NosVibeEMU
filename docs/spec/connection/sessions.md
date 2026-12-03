@@ -171,9 +171,11 @@ and reads the batch without the lock. Rules (ours, tests: `lobby` `cases::inboun
   grows by doubling within what the other leaves, and a buffer reused from a burst of another shape (many empty lines,
   then long ones) gives back its spare capacity first. A session in the world holds at most two batches: twice the
   limit.
-- A warm session allocates nothing per line: both buffers keep their capacity; once a burst is over (a batch costing at
-  most half of 1 KiB, text and line ends counted as for the limit), the buffer handed back shrinks to 1 KiB in all
-  (`lobby::INBOUND_KEEP`: 768 bytes of text, 64 line ends).
+- A warm session allocates nothing per line: both buffers keep their capacity; once a burst is over, the buffer
+  handed back shrinks to 1 KiB in all (`lobby::INBOUND_KEEP`: 768 bytes of text, 64 line ends). Text and line ends
+  decide apart, each by what the batch just drained used of it: the text shrinks when that batch held at most 384
+  bytes of text, the line ends when it held at most 32 lines. So repeated bursts of many short lines (100 lines of
+  one byte) keep their line ends, and repeated bursts allocate nothing after the first.
 - The world may close the queue (it dropped the session): the connection ends at its next packet, a keep-alive
   included (else a client sending only keep-alives would stay in a world that dropped it, and every login of the
   account would get `failc 4`), and the lines queued are dropped. The world ends a connection after sending what it has with `Outbox::close` (the channel move does).
