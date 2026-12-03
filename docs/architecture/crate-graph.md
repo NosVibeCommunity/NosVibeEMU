@@ -50,6 +50,26 @@ dependencies and no code. Source: plan.
 | `unsafe_code` is `forbid` everywhere; only `proto` relaxes it to `deny`. | plan (§5; the telemetry crate joins when it exists) |
 | No cycles (Cargo rejects them anyway). | — |
 
+## Lint policy: strict and relaxed crates
+
+Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the policy has two levels:
+
+| Level | Crates | `clippy.toml` |
+|---|---|---|
+| **Strict** | `rules`, `effects`, `world`, `game-api`, `systems/*`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
+| **Relaxed** | `net`, `persistence`, `control`, `server`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack` (and `xtask` when it exists) | their own, with no bans |
+
+- The root file bans what breaks determinism (plan §5, `AGENTS.md` §1.6): the wall clock and `thread::sleep`, global
+  randomness (`rand::random`, `rand::rng`, `rand::thread_rng`), file, network, environment and process access,
+  starting threads, and `HashMap`, `HashSet` and `RandomState` (randomly seeded iteration order).
+- The game crates need it because replays and the simulator must give the same result every run. `ids`, `proto` and
+  `packets` are pure data and encoding, so they follow it too; `proto-derive` as well, so generated code does not
+  depend on a hash order.
+- The relaxed crates are where time, I/O, threads and hash maps belong (sockets, the database, files, the binary,
+  tools). Every strict entry exists only for determinism, so their files keep none of them.
+- A new crate is strict by default. Making it relaxed means adding a `clippy.toml` to it and to this table;
+  `xtask deps-check` (task 0.5a) will check that no strict crate has one.
+
 ## Open questions for the owner
 
 1. The simulator in `testkit` runs the real game code, so it needs the systems, but only `server` may list them. A

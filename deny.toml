@@ -1,0 +1,56 @@
+# `cargo deny check`: licences, advisories, duplicate versions and sources of every dependency (plan §5.1,
+# AGENTS.md §1.7). Run from the workspace root.
+
+[graph]
+# The only platform we build for (development machine, CI runner, server); dependencies for other targets are ignored.
+targets = ["x86_64-unknown-linux-gnu"]
+
+[advisories]
+# Vulnerabilities in the RustSec database always fail. Unmaintained and unsound crates fail when a workspace member
+# depends on them directly; a transitive one is the direct dependency's problem to fix first.
+unmaintained = "workspace"
+unsound = "workspace"
+# A yanked version fails: it was pulled for a reason.
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Decision D4 (docs/plan/phase-0.md). cargo-deny rejects every licence not on this list, so GPL, LGPL, AGPL and MPL
+# (MPL-2.0 was excluded on purpose in D4) are all refused, as are unknown and missing licences.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "BSL-1.0",
+    "CC0-1.0",
+    "Unicode-3.0",
+]
+# The list is decided up front (D4), so an entry no dependency uses yet is not a warning.
+unused-allowed-license = "allow"
+# How sure the licence-text detector must be when a crate ships a licence file instead of an SPDX expression.
+confidence-threshold = 0.93
+# Per-crate exceptions to the list above; each one needs a decision in docs/decisions/.
+exceptions = []
+
+[licenses.private]
+# Our own crates are AGPL-3.0-only and unpublished (`publish = false`), so the allowlist does not apply to them.
+ignore = true
+
+[bans]
+# Two versions of one crate cost compile time; warn so it is noticed, without blocking.
+multiple-versions = "warn"
+# A `*` version requirement is refused, except on path dependencies between our own (unpublished) crates.
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+# Crates only from crates.io: no git dependencies, no other registries.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
