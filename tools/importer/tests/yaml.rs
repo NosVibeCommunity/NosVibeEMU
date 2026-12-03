@@ -168,6 +168,22 @@ fn what_is_not_a_flat_list_of_scalars_is_refused_at_its_line() {
     assert_eq!(kind("portals:\n- {type: \"1}\n"), (2, YamlErrorKind::UnclosedQuote));
 }
 
+/// Review of PR #4: a space before the colon (`type : -1`, keys aligned by hand) is valid YAML; one such key stopped the
+/// whole import. A tab after the colon separates too.
+#[test]
+fn a_key_may_have_spaces_before_its_colon() {
+    let block = "portals:\n  - type : -1\n    source_map_id\t:\t10\n";
+    let flow = "portals:\n  - {type : -1, source_map_id :\t10}\n";
+    for file in [block, flow] {
+        let items = read(file).unwrap_or_else(|e| panic!("{file:?}: {e:?}"));
+        assert_eq!(
+            pairs(&items),
+            vec![vec![("type", text("-1")), ("source_map_id", text("10"))]],
+            "{file:?}"
+        );
+    }
+}
+
 /// Council round 2 of Phase 2: empty entries of a flow item were dropped anywhere, so a doubled comma between two
 /// fields was read although YAML refuses it. Only `{}` and one comma after the last field are allowed.
 #[test]

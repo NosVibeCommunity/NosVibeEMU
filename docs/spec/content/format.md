@@ -166,7 +166,8 @@ is in either repository until then.
   (anchors, nested values, multi-line scalars, several documents, tabs in indentation, an empty entry in a flow item
   other than `{}` or one comma after its last field, such as `{type: 1,, source_map_id: 2}`, a plain value with a
   colon followed by a space or ending in one, such as `raid_type: 1: 2`) is refused at its line, as YAML refuses it. A
-  colon inside a word (`a:b`) or inside quotes is text.
+  colon inside a word (`a:b`) or inside quotes is text. A key may have spaces before its colon (`type : -1`), and a
+  space or a tab separates the colon from the value.
 - Every problem of every file is listed and nothing is written when there is one.
 
 ### Grid drawings

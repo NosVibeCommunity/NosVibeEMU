@@ -221,9 +221,11 @@ fn push_field(item: &mut Item, line: usize, pair: &str) -> Result<(), YamlError>
 /// `key: value` split at its colon; the key is plain (letters, digits, `_`).
 fn split_key(pair: &str) -> Option<(&str, &str)> {
     let (key, value) = pair.split_once(':')?;
+    // Spaces may stand between a key and its colon (`type : -1`, keys aligned by hand).
+    let key = key.trim_end_matches([' ', '\t']);
     let plain = !key.is_empty() && key.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_');
-    // A colon must be followed by a space or end the line (`a:b` is one plain scalar in YAML, not a pair).
-    (plain && (value.is_empty() || value.starts_with(' '))).then(|| (key, value.trim()))
+    // A colon must be followed by a space or a tab, or end the line (`a:b` is one plain scalar in YAML, not a pair).
+    (plain && (value.is_empty() || value.starts_with([' ', '\t']))).then(|| (key, value.trim()))
 }
 
 /// A scalar: null, a quoted text without escapes, or a plain one that starts with no YAML indicator and holds no
