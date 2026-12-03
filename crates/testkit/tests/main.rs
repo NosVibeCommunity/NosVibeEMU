@@ -1,0 +1,13 @@
+//! The one integration-test binary of `testkit` (`AGENTS.md` §5): the lobby's flows over TCP with the headless
+//! client, each case on the in-memory backend and on a scratch PostgreSQL database.
+
+mod support;
+
+mod cases {
+    mod channel;
+    mod characters;
+    mod concurrency;
+    mod launcher;
+    mod login;
+    mod selection;
+}

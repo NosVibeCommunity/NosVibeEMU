@@ -15,6 +15,16 @@ publish.workspace = true
 # are managed by hakari.
 
 ### BEGIN HAKARI SECTION
+[dependencies]
+serde_core = { version = "1", default-features = false, features = ["alloc", "result", "std"] }
+tokio = { version = "1", features = ["fs", "io-util", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tracing = { version = "0.1", features = ["log"] }
+
+[build-dependencies]
+serde_core = { version = "1", default-features = false, features = ["alloc", "result", "std"] }
+tokio = { version = "1", features = ["fs", "io-util", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tracing = { version = "0.1", features = ["log"] }
+
 ### END HAKARI SECTION
 
 [lints]

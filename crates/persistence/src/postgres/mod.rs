@@ -55,6 +55,11 @@ pub struct Database {
 const MIGRATIONS: &[(i64, &str, &str)] = &[
     (1, "accounts", include_str!("../../migrations/0001_accounts.sql")),
     (2, "characters", include_str!("../../migrations/0002_characters.sql")),
+    (
+        3,
+        "launcher_tokens",
+        include_str!("../../migrations/0003_launcher_tokens.sql"),
+    ),
 ];
 
 impl Database {

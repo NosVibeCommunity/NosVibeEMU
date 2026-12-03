@@ -13,6 +13,9 @@ use crate::error::FrameError;
 /// until it returns `None`. Bytes are decrypted in place as a packet is found, and never past its end, so the session
 /// key can be set between two packets of one read. The text is unpacked into a buffer the decoder keeps: nothing is
 /// allocated once both buffers have grown to the largest packet.
+///
+/// [`ChannelDecoder::has_packet`] answers whether a packet is ready without taking it, for a read loop that returns
+/// the packet it borrows.
 #[derive(Debug)]
 pub struct ChannelDecoder {
     buffer: RecvBuffer,
@@ -21,6 +24,9 @@ pub struct ChannelDecoder {
     decrypted: usize,
     /// The chunk header the scan of the current packet resumes at.
     resume: usize,
+    /// The end of a whole packet [`ChannelDecoder::has_packet`] found and [`ChannelDecoder::next_packet`] has not
+    /// taken; it is decrypted, and nothing after it is.
+    ready: Option<usize>,
     text: Vec<u8>,
 }
 
@@ -44,6 +50,7 @@ impl ChannelDecoder {
             stage,
             decrypted: 0,
             resume: 0,
+            ready: None,
             text: Vec::new(),
         }
     }
@@ -70,10 +77,42 @@ impl ChannelDecoder {
         self.buffer.extend(bytes)
     }
 
+    /// Whether a whole packet has arrived, which [`ChannelDecoder::next_packet`] then returns. Does the same work
+    /// `next_packet` would, once. The session key may still change between the two calls: only this packet's bytes
+    /// are decrypted.
+    ///
+    /// # Errors
+    /// As [`ChannelDecoder::next_packet`].
+    pub fn has_packet(&mut self) -> Result<bool, FrameError> {
+        if self.ready.is_none() {
+            self.ready = self.find()?;
+        }
+        Ok(self.ready.is_some())
+    }
+
     /// The text of the next whole packet, still in its codepage; `None` until one has fully arrived.
     ///
     /// The client's packets start with its packet number; the server's do not.
+    ///
+    /// # Errors
+    /// [`FrameError::TooLong`] when the limit is full and holds no whole packet.
     pub fn next_packet(&mut self) -> Result<Option<&[u8]>, FrameError> {
+        let end = match self.ready.take() {
+            Some(end) => end,
+            None => match self.find()? {
+                Some(end) => end,
+                None => return Ok(None),
+            },
+        };
+        self.decrypted = 0;
+        self.resume = 0;
+        self.text.clear();
+        pack::unpack(self.buffer.take(end, 1), &mut self.text);
+        Ok(Some(&self.text))
+    }
+
+    /// Walks the chunk headers of what arrived, decrypting as it goes: the end of the first whole packet, if any.
+    fn find(&mut self) -> Result<Option<usize>, FrameError> {
         let pending = self.buffer.pending_mut();
         match pack::scan(pending, self.resume, &mut self.decrypted, self.stage) {
             Scan::Incomplete(at) => {
@@ -86,13 +125,7 @@ impl ChannelDecoder {
                     Ok(None)
                 }
             }
-            Scan::Complete(end) => {
-                self.decrypted = 0;
-                self.resume = 0;
-                self.text.clear();
-                pack::unpack(self.buffer.take(end, 1), &mut self.text);
-                Ok(Some(&self.text))
-            }
+            Scan::Complete(end) => Ok(Some(end)),
         }
     }
 }

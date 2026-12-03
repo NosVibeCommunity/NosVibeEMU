@@ -1,11 +1,10 @@
 //! The repository suite: every backend gives these results (`docs/spec/characters/data.md`).
 
 use crate::support::{both_backends, hasher};
-use ids::{AccountId, CharacterId};
+use ids::{AccountId, CharacterId, CharacterSlot, Gender, HairColor, HairStyle};
 use persistence::{
-    Account, AccountStatus, Ban, CharacterName, CharacterSlot, ClientPasswordDigest, CreateAccountError,
-    CreateCharacterError, Gender, HairColor, HairStyle, LoginName, NewAccount, NewCharacter, RepoError, Repositories,
-    Role, StartingValues, Timestamp,
+    Account, AccountStatus, Ban, CharacterName, ClientPasswordDigest, CreateAccountError, CreateCharacterError,
+    LoginName, NewAccount, NewCharacter, RepoError, Repositories, Role, StartingValues, Timestamp,
 };
 use std::time::Duration;
 
@@ -35,7 +34,7 @@ fn login(name: &str) -> LoginName {
 }
 
 fn slot(index: u8) -> CharacterSlot {
-    CharacterSlot::new(index).expect("a valid slot")
+    CharacterSlot::new(index)
 }
 
 /// A point in time with a sub-millisecond part, so lost precision shows.
@@ -65,7 +64,7 @@ fn new_character(account: AccountId, index: u8, name: &str) -> NewCharacter {
         account,
         slot(index),
         CharacterName::new(name).expect("a valid name"),
-        (Gender::Female, HairStyle(1), HairColor(7)),
+        (Gender::Female, HairStyle::B, HairColor::new(7)),
         &StartingValues::adventurer(),
     )
 }
@@ -276,7 +275,7 @@ async fn characters_are_listed_by_slot_per_account(repos: Repositories) {
         .unwrap();
 
     let listed = repos.characters.list_characters(owner.id).await.unwrap();
-    let slots: Vec<(u8, &str)> = listed.iter().map(|c| (c.slot.index(), c.name.as_str())).collect();
+    let slots: Vec<(u8, &str)> = listed.iter().map(|c| (c.slot.get(), c.name.as_str())).collect();
     assert_eq!(slots, [(0, "First"), (2, "Second"), (3, "Third")]);
     assert!(listed.iter().all(|c| c.account == owner.id));
 }
@@ -478,5 +477,27 @@ async fn values_beyond_the_columns_are_refused(repos: Repositories) {
         ),
         "{refused:?}"
     );
-    assert_eq!(repos.characters.list_characters(owner.id).await.unwrap(), Vec::new());
+
+    // Reference server: character creation refuses a slot above 3; the schema has four slots.
+    let beyond = repos
+        .characters
+        .create_character(new_character(owner.id, 4, "Fifth"))
+        .await;
+    assert!(
+        matches!(
+            beyond,
+            Err(CreateCharacterError::Repo(RepoError::Unstorable {
+                column: "characters.slot"
+            }))
+        ),
+        "{beyond:?}"
+    );
+    assert!(
+        repos
+            .characters
+            .create_character(new_character(owner.id, 3, "Fourth"))
+            .await
+            .is_ok()
+    );
+    assert_eq!(repos.characters.list_characters(owner.id).await.unwrap().len(), 1);
 }

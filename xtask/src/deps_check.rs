@@ -43,6 +43,7 @@ pub const LIBRARIES: &[&str] = &[
     "game-api",
     "net",
     "persistence",
+    "lobby",
     "control",
 ];
 
@@ -67,6 +68,10 @@ pub const EDGES: &[(&str, Allowed)] = &[
     ),
     ("net", Allowed::Only(&["ids", "proto", "packets"])),
     ("persistence", Allowed::Only(&["ids", "content"])),
+    (
+        "lobby",
+        Allowed::Only(&["ids", "proto", "packets", "net", "persistence", "content"]),
+    ),
     ("control", Allowed::Only(&["ids", "content", "world", "game-api"])),
     ("server", Allowed::LibrariesAndSystems),
     ("testkit", Allowed::Libraries),
@@ -95,6 +100,7 @@ pub const STRICT: &[&str] = &[
 ];
 pub const RELAXED: &[&str] = &[
     "net",
+    "lobby",
     "persistence",
     "control",
     "server",

@@ -96,6 +96,31 @@ fn the_key_applies_from_the_packet_after_the_handshake_in_the_same_read() {
     assert_eq!(decoder.next_packet(), Ok(None));
 }
 
+/// A connection asks whether the session line is ready, reads it, sets the key, then reads the next packet of the
+/// same read: `has_packet` must not decrypt past the packet it found.
+#[test]
+fn has_packet_leaves_the_next_packet_for_the_new_key() {
+    let key = SessionKey::new(0x0001_02C3).unwrap();
+    let mut encoder = ClientEncoder::new(Codepage::Windows1252, 7);
+    let mut stream = Vec::new();
+    encoder.encode("123456", &mut stream);
+    encoder.set_session_key(key);
+    encoder.encode("account", &mut stream);
+
+    let mut decoder = ChannelDecoder::from_client(channel::DEFAULT_LIMIT);
+    assert_eq!(decoder.has_packet(), Ok(false));
+    decoder.feed(&stream).unwrap();
+    assert_eq!(decoder.has_packet(), Ok(true));
+    assert_eq!(decoder.has_packet(), Ok(true));
+    assert_eq!(decoder.next_packet(), Ok(Some(&b"7 123456"[..])));
+    decoder.set_session_key(key);
+    assert_eq!(decoder.has_packet(), Ok(true));
+    // A read before taking it compacts the buffer; the packet found stays the same.
+    let _ = decoder.read_buf();
+    assert_eq!(decoder.next_packet(), Ok(Some(&b"8 account"[..])));
+    assert_eq!(decoder.has_packet(), Ok(false));
+}
+
 #[test]
 fn packets_are_found_whatever_the_reads() {
     let key = SessionKey::new(194).unwrap();

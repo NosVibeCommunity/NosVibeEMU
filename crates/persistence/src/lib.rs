@@ -9,12 +9,15 @@
 //! - [`CredentialHasher`] turns what the client sends for a password into the stored argon2id hash and checks it,
 //!   on the blocking pool so the async runtime stays responsive.
 //! - [`Database::migrate`] applies the embedded migrations; the server binary calls it at start.
+//! - Launcher tokens ([`NewLauncherToken`]) sign a client in without a password (`NoS0577`); only their digest is
+//!   stored.
 //! - [`StartingValues`] are the values of a new character: content data, with defaults in code for now.
 
 mod account;
 mod character;
 mod credential;
 mod error;
+mod launcher;
 mod memory;
 mod postgres;
 mod repository;
@@ -25,11 +28,12 @@ pub mod scratch;
 
 pub use account::{Account, AccountStatus, Ban, LoginName, LoginNameError, NewAccount, NewBan, Role};
 pub use character::{
-    Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterSlot, CharacterStats,
-    Class, Gender, HairColor, HairStyle, NewCharacter, Position,
+    CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterStats,
+    NewCharacter, Position,
 };
 pub use credential::{ClientPasswordDigest, CredentialHasher, DigestError, HasherConfig, PasswordHash};
 pub use error::{CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, RepoError};
+pub use launcher::{LauncherCodeDigest, NewLauncherToken};
 pub use memory::MemoryStore;
 pub use postgres::{Database, DatabaseConfig};
 pub use repository::{AccountRepository, CharacterRepository, RepoFuture, Repositories};

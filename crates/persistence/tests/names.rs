@@ -1,6 +1,6 @@
 //! The storage rules of names and slots (`docs/spec/characters/data.md`, "Name rules").
 
-use persistence::{CharacterName, CharacterNameError, CharacterSlot, LoginName, LoginNameError};
+use persistence::{CharacterName, CharacterNameError, LoginName, LoginNameError};
 
 #[test]
 fn character_names_follow_the_reference_pattern() {
@@ -39,11 +39,4 @@ fn login_names_are_printable_ascii_without_spaces() {
     for name in ["two words", "tab\t", "é", "\u{7f}"] {
         assert_eq!(LoginName::new(name), Err(LoginNameError::InvalidCharacter), "{name:?}");
     }
-}
-
-#[test]
-fn an_account_has_four_slots() {
-    // Reference server: character creation refuses a slot above 3.
-    let indexes: Vec<u8> = (0..=u8::MAX).filter(|i| CharacterSlot::new(*i).is_some()).collect();
-    assert_eq!(indexes, [0, 1, 2, 3]);
 }

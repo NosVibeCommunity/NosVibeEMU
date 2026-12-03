@@ -1,0 +1,48 @@
+# Development configuration: `cargo run -p server -- run --config crates/server/dev.toml`.
+# Every key is described in docs/spec/connection/sessions.md, "Configuration".
+
+[server]
+name = "NosVibe Dev"
+log = "info"
+maintenance = false
+# The client build this server accepts (docs/spec/connection/login.md, "Client version"). Absent: any client.
+# client_version = "0.9.3.3207"
+workers = 2
+
+[login]
+bind = "127.0.0.1:4000"
+
+[[channels]]
+id = 1
+bind = "127.0.0.1:4001"
+public_address = "127.0.0.1"
+capacity = 100
+
+[[channels]]
+id = 2
+bind = "127.0.0.1:4002"
+public_address = "127.0.0.1"
+capacity = 100
+
+[database]
+# The local development database over its Unix socket; NOSVIBE_DATABASE_URL overrides it.
+url = "postgres:///nosvibe?host=/var/run/postgresql&port=5433"
+max_connections = 8
+
+[timeouts]
+login_seconds = 30
+handshake_seconds = 30
+idle_seconds = 60
+session_key_seconds = 240
+shutdown_seconds = 10
+
+[limits]
+connections_per_address = 16
+connection_burst = 20
+connection_refill_ms = 500
+login_attempt_burst = 10
+login_attempt_refill_ms = 6000
+
+[characters]
+creation_cooldown_seconds = 1200
+forbidden_names = []

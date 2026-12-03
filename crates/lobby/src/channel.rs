@@ -1,0 +1,566 @@
+//! A channel connection before the world: the handshake, then the character screen, then the hand-over.
+//!
+//! `docs/spec/connection/sessions.md` describes the handshake and `docs/spec/characters/selection.md` the screen, each
+//! rule with its source. Refusals the reference server answers by closing the connection close it here too; the
+//! screen's refusals answer an `info` dialog or nothing, as there.
+
+use crate::lobby::Shared;
+use crate::rules;
+use crate::sessions::{LoginMethod, Session};
+use crate::world::{WorldEntry, WorldExit};
+use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, ItemVnum};
+use net::{ChannelConnection, Closed, RecvError};
+use packets::character_screen::{
+    CharacterListEnd, CharacterListEntry, CharacterListEquipment, CharacterListMates, CharacterListStart,
+    CharacterSelected, CreateCharacter, CreateMartialArtist, DeleteCharacter, GameStart, SelectCharacter,
+};
+use packets::handshake::LAUNCHER_PASSWORD;
+use packets::ui::Info;
+use persistence::{
+    Account, AccountStatus, Character, ClientPasswordDigest, CreateCharacterError, NewCharacter, Role, StartingValues,
+    Timestamp,
+};
+use proto::channel::SessionKey;
+use proto::{Nullable, Packet, Reader, Rest};
+use std::convert::Infallible;
+use std::sync::Arc;
+use tokio::time::Instant;
+
+/// Why a channel connection ended, for the log.
+#[derive(Debug)]
+enum Ended {
+    /// Reading ended (the peer left, a timeout, the shutdown, a broken packet).
+    Recv(RecvError),
+    /// The output queue is closed.
+    Output,
+    /// The handshake or the screen refused, as the reference server does, by closing.
+    Refused(&'static str),
+    /// Storage failed where the reference server has no answer but closing.
+    Storage,
+}
+
+impl std::fmt::Display for Ended {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Recv(error) => write!(f, "{error:?}"),
+            Self::Output => f.write_str("output closed"),
+            Self::Refused(why) => f.write_str(why),
+            Self::Storage => f.write_str("storage failed"),
+        }
+    }
+}
+
+impl From<RecvError> for Ended {
+    fn from(error: RecvError) -> Self {
+        Self::Recv(error)
+    }
+}
+
+impl From<Closed> for Ended {
+    fn from(_: Closed) -> Self {
+        Self::Output
+    }
+}
+
+/// Serves one channel connection, from the handshake to its end.
+pub(crate) async fn serve(shared: Arc<Shared>, channel: ChannelId, mut connection: ChannelConnection) {
+    let peer = connection.peer();
+    let session = match handshake(&shared, channel, &mut connection).await {
+        Ok(session) => session,
+        Err(ended) => {
+            tracing::debug!(%peer, %channel, %ended, "handshake ended");
+            connection.finish().await;
+            return;
+        }
+    };
+    let (account, key) = (session.account.id, session.key);
+    tracing::info!(%peer, %channel, %account, "on the character screen");
+    let mut screen = Screen {
+        shared: &shared,
+        channel,
+        session,
+        connection,
+        selected: None,
+        in_world: None,
+    };
+    let Err(ended) = screen.run().await;
+    tracing::debug!(%peer, %channel, %account, %ended, "channel connection ended");
+    let Screen {
+        connection, in_world, ..
+    } = screen;
+    if let Some(character) = in_world {
+        shared.world.leave(WorldExit {
+            account,
+            character,
+            channel,
+        });
+    }
+    shared.sessions.release(account, key);
+    connection.finish().await;
+}
+
+/// The account on the character screen, and its session key.
+struct Claimed {
+    account: Account,
+    key: SessionKey,
+    region: proto::Region,
+}
+
+/// The three handshake lines; claims the session on this channel.
+async fn handshake(shared: &Shared, channel: ChannelId, connection: &mut ChannelConnection) -> Result<Claimed, Ended> {
+    let deadline = Instant::now() + shared.config.timeouts.handshake;
+
+    let key = {
+        let packet = next(connection, deadline).await?;
+        session_key(&packet).ok_or(Ended::Refused("no session key"))?
+    };
+    connection.set_session_key(key);
+    let session = shared
+        .sessions
+        .pending(key, Instant::now())
+        .ok_or(Ended::Refused("unknown session key"))?;
+    connection.set_region(session.region);
+
+    {
+        let packet = next(connection, deadline).await?;
+        let name = first_word(&packet).ok_or(Ended::Refused("no account line"))?;
+        if name != session.login.as_str() {
+            return Err(Ended::Refused("account does not match the session"));
+        }
+    }
+
+    let account = find_account(shared, session.account).await?;
+    {
+        let packet = next(connection, deadline).await?;
+        let password = first_word(&packet).ok_or(Ended::Refused("no password line"))?;
+        check_password(shared, connection, &session, &account, password).await?;
+    }
+
+    if shared.in_maintenance() && account.role < Role::TrialGameMaster {
+        return Err(Ended::Refused("maintenance"));
+    }
+    if account.status != AccountStatus::Active {
+        return Err(Ended::Refused("account not active"));
+    }
+    let banned = shared
+        .repos
+        .accounts
+        .active_ban(account.id, Timestamp::now())
+        .await
+        .map_err(|error| storage("ban lookup", &error))?;
+    if banned.is_some() {
+        return Err(Ended::Refused("banned"));
+    }
+    let capacity = shared
+        .channels
+        .iter()
+        .find(|c| c.config.id == channel)
+        .map_or(0, |c| c.config.capacity);
+    let claimed = shared
+        .sessions
+        .claim(key, channel, capacity, account.role >= Role::Moderator, Instant::now())
+        .map_err(|error| match error {
+            crate::sessions::ClaimError::NoSession => Ended::Refused("session taken or expired"),
+            crate::sessions::ClaimError::ChannelFull => Ended::Refused("channel full"),
+        })?;
+    Ok(Claimed {
+        account,
+        key,
+        region: claimed.region,
+    })
+}
+
+/// The handshake's password line: the account's password, or the launcher's placeholder after a launcher login.
+async fn check_password(
+    shared: &Shared,
+    connection: &ChannelConnection,
+    session: &Session,
+    account: &Account,
+    password: &str,
+) -> Result<(), Ended> {
+    if session.method == LoginMethod::Launcher && password == LAUNCHER_PASSWORD {
+        return Ok(());
+    }
+    if !shared
+        .login_attempts
+        .allow(connection.peer().ip(), std::time::Instant::now())
+    {
+        return Err(Ended::Refused("too many password attempts"));
+    }
+    let digest = ClientPasswordDigest::from_password(password);
+    match shared.hasher.verify(&account.credential, &digest).await {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(Ended::Refused("wrong password")),
+        Err(error) => {
+            tracing::error!(%error, "handshake: credential check failed");
+            Err(Ended::Storage)
+        }
+    }
+}
+
+/// The text of the next packet that is not a keep-alive. Owned: three short lines per connection, and the borrow
+/// checker cannot yet return a borrowed packet from inside the loop.
+async fn next(connection: &mut ChannelConnection, deadline: Instant) -> Result<String, RecvError> {
+    loop {
+        let packet = connection.recv(deadline).await?;
+        if !packet.is_keepalive() {
+            return Ok(packet.text.to_owned());
+        }
+    }
+}
+
+/// The session key of the handshake's first line: its first word, up to a `\` (reference server, channel session).
+fn session_key(text: &str) -> Option<SessionKey> {
+    let word = first_word(text)?;
+    let number = word.split('\\').next()?;
+    SessionKey::new(number.parse().ok()?)
+}
+
+/// The first word of a header-less line.
+fn first_word(text: &str) -> Option<&str> {
+    Reader::channel_line(text).next_token()
+}
+
+async fn find_account(shared: &Shared, id: AccountId) -> Result<Account, Ended> {
+    shared
+        .repos
+        .accounts
+        .find_by_id(id)
+        .await
+        .map_err(|error| storage("account lookup", &error))?
+        .ok_or(Ended::Refused("account gone"))
+}
+
+fn storage(what: &'static str, error: &persistence::RepoError) -> Ended {
+    tracing::error!(%error, what, "channel: storage failed");
+    Ended::Storage
+}
+
+/// Reads a channel packet line as `P`; `None` when its header is not `P`'s or a field does not decode, which the
+/// reference server answers by ignoring the packet.
+fn decode<'a, P: Packet<'a>>(text: &'a str) -> Option<P> {
+    let mut reader = Reader::channel_line(text);
+    let header = reader.token().ok()?;
+    if header != P::HEADER {
+        return None;
+    }
+    P::decode_body(&mut reader).ok()
+}
+
+/// The character screen of one connection, and what follows the selection.
+struct Screen<'s> {
+    shared: &'s Shared,
+    channel: ChannelId,
+    session: Claimed,
+    connection: ChannelConnection,
+    /// The character selected with `OK`, waiting for `game_start`.
+    selected: Option<Character>,
+    /// The character handed over to the world.
+    in_world: Option<CharacterId>,
+}
+
+impl Screen<'_> {
+    /// Serves the screen until the connection ends; only ever returns why.
+    async fn run(&mut self) -> Result<Infallible, Ended> {
+        self.send_list().await?;
+        let idle = self.shared.config.timeouts.idle;
+        loop {
+            let packet = self.connection.recv(Instant::now() + idle).await?;
+            if packet.is_keepalive() {
+                continue;
+            }
+            if self.in_world.is_some() {
+                // Phase 2's world reads these; until then they are dropped.
+                continue;
+            }
+            // The packet borrows the connection; the handlers need it to answer, so they get an owned copy of the
+            // line. One short line per screen action, never on the world's path.
+            let text = packet.text.to_owned();
+            let header = Reader::channel_line(&text).next_token().unwrap_or("");
+            let choosing = self.selected.is_none();
+            if header == CreateCharacter::HEADER && choosing {
+                if let Some(packet) = decode::<CreateCharacter<'_>>(&text) {
+                    self.create(packet).await?;
+                }
+            } else if header == CreateMartialArtist::HEADER && choosing {
+                if let Some(packet) = decode::<CreateMartialArtist<'_>>(&text) {
+                    self.create_martial_artist(packet).await?;
+                }
+            } else if header == DeleteCharacter::HEADER && choosing {
+                if let Some(packet) = decode::<DeleteCharacter<'_>>(&text) {
+                    self.delete(packet).await?;
+                }
+            } else if header == SelectCharacter::HEADER {
+                if let Some(packet) = decode::<SelectCharacter>(&text) {
+                    self.select(packet).await?;
+                }
+            } else if header == GameStart::HEADER {
+                if decode::<GameStart>(&text).is_some() {
+                    self.start()?;
+                }
+            } else {
+                tracing::trace!(header, "ignored on the character screen");
+            }
+        }
+    }
+
+    /// `clist_start`, a `clist` per character, `clist_end`.
+    async fn send_list(&mut self) -> Result<(), Ended> {
+        let characters = self
+            .shared
+            .repos
+            .characters
+            .list_characters(self.session.account.id)
+            .await
+            .map_err(|error| storage("character list", &error))?;
+        self.connection.send(&CharacterListStart { unknown: 0 })?;
+        for character in &characters {
+            self.connection.send(&list_entry(character))?;
+        }
+        self.connection.send(&CharacterListEnd)?;
+        Ok(())
+    }
+
+    fn info(&mut self, message: &str) -> Result<(), Ended> {
+        self.connection.send(&Info { message: Rest(message) })?;
+        Ok(())
+    }
+
+    /// `Char_NEW`.
+    async fn create(&mut self, packet: CreateCharacter<'_>) -> Result<(), Ended> {
+        let characters = self.characters().await?;
+        if characters.iter().any(|c| c.slot == packet.slot) || !rules::slot_exists(packet.slot) {
+            return Ok(());
+        }
+        let request = Creation {
+            name: packet.name,
+            slot: packet.slot,
+            appearance: (packet.gender, packet.hair_style, packet.hair_color),
+        };
+        let role = self.session.account.role;
+        if !rules::name_length_allowed(request.name, role) {
+            return self.info(&self.shared.config.texts.invalid_name);
+        }
+        if !rules::appearance_allowed(packet.hair_style, packet.hair_color) {
+            return Ok(());
+        }
+        let Some(name) = rules::new_name(request.name) else {
+            return self.info(&self.shared.config.texts.invalid_name);
+        };
+        if let Some(text) = self.cooldown_text() {
+            return self.info(&text);
+        }
+        let start = self.shared.config.starting.adventurer.clone();
+        self.store(request, name, &start).await
+    }
+
+    /// `Char_NEW_JOB`.
+    async fn create_martial_artist(&mut self, packet: CreateMartialArtist<'_>) -> Result<(), Ended> {
+        let characters = self.characters().await?;
+        if characters.iter().any(|c| c.slot == packet.slot)
+            || !rules::martial_artist_allowed(&characters)
+            || !rules::slot_exists(packet.slot)
+        {
+            return Ok(());
+        }
+        if let Some(text) = self.cooldown_text() {
+            return self.info(&text);
+        }
+        let role = self.session.account.role;
+        if !rules::name_length_allowed(packet.name, role) {
+            return self.info(&self.shared.config.texts.invalid_name);
+        }
+        if !rules::appearance_allowed(packet.hair_style, packet.hair_color) {
+            return Ok(());
+        }
+        let Some(name) = rules::new_name(packet.name) else {
+            return self.info(&self.shared.config.texts.invalid_name);
+        };
+        let request = Creation {
+            name: packet.name,
+            slot: packet.slot,
+            appearance: (packet.gender, packet.hair_style, packet.hair_color),
+        };
+        let start = self.shared.config.starting.martial_artist.clone();
+        self.store(request, name, &start).await
+    }
+
+    /// The end of both creations: the forbidden words, then the store (which settles a taken name, also against a
+    /// creation at the same moment), then the new list.
+    async fn store(
+        &mut self,
+        request: Creation<'_>,
+        name: persistence::CharacterName,
+        start: &StartingValues,
+    ) -> Result<(), Ended> {
+        let account = &self.session.account;
+        if let Some(word) = rules::forbidden_word(request.name, account.role, &self.shared.config.forbidden_names) {
+            let text = self.shared.config.texts.forbidden(word);
+            return self.info(&text);
+        }
+        let new = NewCharacter::new(account.id, request.slot, name, request.appearance, start);
+        match self.shared.repos.characters.create_character(new).await {
+            Ok(character) => {
+                tracing::info!(account = %account.id, character = %character.id, "character created");
+                self.shared.start_creation_cooldown(account.id, Instant::now());
+                self.send_list().await
+            }
+            // Another creation took the slot first: nothing, as for a taken slot.
+            Err(CreateCharacterError::SlotTaken) => Ok(()),
+            Err(CreateCharacterError::NameTaken) => self.info(&self.shared.config.texts.name_taken),
+            Err(CreateCharacterError::Repo(error)) => {
+                // The reference server shows the taken-name dialog when storing fails.
+                tracing::error!(%error, "character creation failed");
+                self.info(&self.shared.config.texts.name_taken)
+            }
+        }
+    }
+
+    /// The cooldown dialog's text, while the account's cooldown runs.
+    fn cooldown_text(&self) -> Option<String> {
+        let left = self.shared.creation_cooldown(self.session.account.id, Instant::now())?;
+        let minutes = rules::cooldown_minutes(left)?;
+        Some(self.shared.config.texts.cooldown(minutes))
+    }
+
+    async fn characters(&self) -> Result<Vec<Character>, Ended> {
+        self.shared
+            .repos
+            .characters
+            .list_characters(self.session.account.id)
+            .await
+            .map_err(|error| storage("character list", &error))
+    }
+
+    /// `Char_DEL`.
+    async fn delete(&mut self, packet: DeleteCharacter<'_>) -> Result<(), Ended> {
+        if !self
+            .shared
+            .login_attempts
+            .allow(self.connection.peer().ip(), std::time::Instant::now())
+        {
+            return Err(Ended::Refused("too many password attempts"));
+        }
+        let account = find_account(self.shared, self.session.account.id).await?;
+        let digest = ClientPasswordDigest::from_password(packet.password);
+        match self.shared.hasher.verify(&account.credential, &digest).await {
+            Ok(true) => {}
+            Ok(false) => return self.info(&self.shared.config.texts.wrong_password),
+            Err(error) => {
+                tracing::error!(%error, "deletion: credential check failed");
+                return self.info(&self.shared.config.texts.deletion_failed);
+            }
+        }
+        if !rules::slot_exists(packet.slot) {
+            return self.info(&self.shared.config.texts.no_character);
+        }
+        match self
+            .shared
+            .repos
+            .characters
+            .delete_character(account.id, packet.slot, Timestamp::now())
+            .await
+        {
+            Ok(Some(character)) => {
+                tracing::info!(account = %account.id, %character, "character deleted");
+                self.send_list().await
+            }
+            Ok(None) => self.info(&self.shared.config.texts.no_character),
+            Err(error) => {
+                tracing::error!(%error, "character deletion failed");
+                self.info(&self.shared.config.texts.deletion_failed)
+            }
+        }
+    }
+
+    /// `select`: answers `OK`; the client then sends `game_start`.
+    async fn select(&mut self, packet: SelectCharacter) -> Result<(), Ended> {
+        if self.selected.is_some() {
+            return Err(Ended::Refused("second selection"));
+        }
+        if self.shared.in_maintenance() && self.session.account.role < Role::TrialGameMaster {
+            return Err(Ended::Refused("maintenance"));
+        }
+        let character = self
+            .shared
+            .repos
+            .characters
+            .character_in_slot(self.session.account.id, packet.slot)
+            .await
+            .map_err(|error| storage("character lookup", &error))?
+            .ok_or(Ended::Refused("no character in the selected slot"))?;
+        self.connection.send(&CharacterSelected)?;
+        self.selected = Some(character);
+        Ok(())
+    }
+
+    /// `game_start` after `OK`: the hand-over to the world.
+    fn start(&mut self) -> Result<(), Ended> {
+        let Some(character) = self.selected.take() else {
+            return Ok(());
+        };
+        let id = character.id;
+        let account = &self.session.account;
+        if !self.shared.sessions.enter_world(account.id, self.session.key, id) {
+            return Err(Ended::Refused("session no longer on the character screen"));
+        }
+        let entry = WorldEntry {
+            account: account.id,
+            role: account.role,
+            character,
+            channel: self.channel,
+            region: self.session.region,
+            outbox: self.connection.outbox(),
+        };
+        self.shared
+            .world
+            .enter(entry)
+            .map_err(|_| Ended::Refused("the world refused the character"))?;
+        // From here the connection's end tells the world.
+        self.in_world = Some(id);
+        tracing::info!(account = %account.id, character = %id, channel = %self.channel, "entered the world");
+        Ok(())
+    }
+}
+
+/// The player's choices of a creation.
+struct Creation<'a> {
+    name: &'a str,
+    slot: CharacterSlot,
+    appearance: (ids::Gender, ids::HairStyle, ids::HairColor),
+}
+
+/// The `clist` line of a character.
+fn list_entry(character: &Character) -> CharacterListEntry<'_> {
+    // Items are not stored before Phase 2: every slot is empty, except that a hidden hat shows as `0`, as the
+    // reference server writes it (packets spec, `clist`).
+    let hidden = Nullable(Some(ItemVnum::new(0)));
+    let (hat, costume_hat) = if character.stats.extra.options.hide_hat {
+        (hidden, hidden)
+    } else {
+        (Nullable(None), Nullable(None))
+    };
+    CharacterListEntry {
+        slot: character.slot,
+        name: character.name.as_str(),
+        unknown_2: 0,
+        gender: character.gender,
+        hair_style: character.hair_style,
+        hair_color: character.hair_color,
+        unknown_6: 0,
+        class: character.class,
+        level: character.stats.level,
+        hero_level: character.stats.hero_level,
+        equipment: CharacterListEquipment {
+            hat,
+            costume_hat,
+            ..CharacterListEquipment::default()
+        },
+        job_level: character.stats.job_level,
+        act_progress_1: 1,
+        act_progress_2: 1,
+        mates: CharacterListMates::default(),
+        hat_design: 0,
+        can_rename: false,
+    }
+}

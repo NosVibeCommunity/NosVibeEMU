@@ -2,30 +2,15 @@
 
 use crate::error::RepoError;
 use crate::starting::StartingValues;
-use ids::{AccountId, CharacterId, MapId};
+use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
-/// One of an account's character slots, `0..=3` (reference server: character creation refuses a slot above 3).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct CharacterSlot(u8);
-
-impl CharacterSlot {
-    /// Number of slots per account.
-    pub const COUNT: u8 = 4;
-
-    /// The slot with this index, if it is below [`Self::COUNT`].
-    #[must_use]
-    pub const fn new(index: u8) -> Option<Self> {
-        if index < Self::COUNT { Some(Self(index)) } else { None }
-    }
-
-    /// Its index.
-    #[must_use]
-    pub const fn index(self) -> u8 {
-        self.0
-    }
-}
+/// How many character slots an account has: slots `0..CHARACTER_SLOTS`. The schema refuses any other slot, so a
+/// character for a slot outside them is [`RepoError::Unstorable`].
+///
+/// Source: reference server, character creation (it refuses a slot above 3).
+pub const CHARACTER_SLOTS: u8 = 4;
 
 /// A character name as stored: 1 to [`CharacterName::MAX_LEN`] characters from `A`-`Z`, `a`-`z`, `0`-`9`, `_`, `-`
 /// and `*` (the reference server's name pattern).
@@ -104,86 +89,6 @@ impl fmt::Display for CharacterNameError {
 }
 
 impl std::error::Error for CharacterNameError {}
-
-/// A character's class; the code is the game's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Class {
-    /// Every new character except a martial artist starts as one.
-    Adventurer,
-    /// Swordsman.
-    Swordsman,
-    /// Archer.
-    Archer,
-    /// Mage.
-    Mage,
-    /// Martial artist, created at a high level from its own creation packet.
-    MartialArtist,
-}
-
-impl Class {
-    /// The game's code.
-    #[must_use]
-    pub const fn code(self) -> u8 {
-        match self {
-            Self::Adventurer => 0,
-            Self::Swordsman => 1,
-            Self::Archer => 2,
-            Self::Mage => 3,
-            Self::MartialArtist => 4,
-        }
-    }
-
-    /// The class of a game code.
-    #[must_use]
-    pub const fn from_code(code: u8) -> Option<Self> {
-        Some(match code {
-            0 => Self::Adventurer,
-            1 => Self::Swordsman,
-            2 => Self::Archer,
-            3 => Self::Mage,
-            4 => Self::MartialArtist,
-            _ => return None,
-        })
-    }
-}
-
-/// A character's gender; the code is the game's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Gender {
-    /// Male.
-    Male,
-    /// Female.
-    Female,
-}
-
-impl Gender {
-    /// The game's code.
-    #[must_use]
-    pub const fn code(self) -> u8 {
-        match self {
-            Self::Male => 0,
-            Self::Female => 1,
-        }
-    }
-
-    /// The gender of a game code.
-    #[must_use]
-    pub const fn from_code(code: u8) -> Option<Self> {
-        match code {
-            0 => Some(Self::Male),
-            1 => Some(Self::Female),
-            _ => None,
-        }
-    }
-}
-
-/// A hair style code of the game. New characters choose 0 or 1; others come from items later, so any code is stored.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct HairStyle(pub u8);
-
-/// A hair colour code of the game. New characters choose 0 to 9; others come from items later, so any code is stored.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct HairColor(pub u8);
 
 /// Where a character is: a map and a cell on its grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -341,12 +246,17 @@ impl NewCharacter {
         }
     }
 
-    /// Checks that every value fits its column: the unsigned 64-bit values are stored as `bigint`, so they must not
-    /// exceed `i64::MAX` (no game value comes near).
+    /// Checks that every value fits its column: the slot is below [`CHARACTER_SLOTS`], and the unsigned 64-bit
+    /// values are stored as `bigint`, so they must not exceed `i64::MAX` (no game value comes near).
     ///
     /// # Errors
     /// [`RepoError::Unstorable`] naming the first column that does not fit.
     pub(crate) fn check_storable(&self) -> Result<(), RepoError> {
+        if self.slot.get() >= CHARACTER_SLOTS {
+            return Err(RepoError::Unstorable {
+                column: "characters.slot",
+            });
+        }
         let s = &self.stats;
         let wide = [
             (s.level_xp, "characters.level_xp"),

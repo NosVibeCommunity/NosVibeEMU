@@ -6,10 +6,11 @@
 //! (login, the character screen, saves). The `async-trait` crate is not used (`AGENTS.md` §6).
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
-use crate::character::{Character, CharacterSlot, NewCharacter};
+use crate::character::{Character, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, RepoError};
+use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
 use crate::time::Timestamp;
-use ids::{AccountId, CharacterId};
+use ids::{AccountId, CharacterId, CharacterSlot};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -40,6 +41,20 @@ pub trait AccountRepository: Send + Sync {
     /// Lifts every ban of the account in force at `now` or starting later, recording `reason`. Returns how many it
     /// lifted.
     fn lift_bans<'a>(&'a self, account: AccountId, reason: &'a str, now: Timestamp) -> RepoFuture<'a, u64>;
+
+    /// Stores a launcher token, and removes the account's tokens that can no longer sign in at its issue time.
+    /// Fails with [`RepoError::UnknownAccount`] when the account does not exist.
+    fn issue_launcher_token(&self, token: NewLauncherToken) -> RepoFuture<'_, ()>;
+
+    /// Redeems the code of a launcher token at `now`, atomically: a token never used signs in before its expiry, and
+    /// is then accepted until `accept_until`; an accepted token signs in again before the end of its window, which
+    /// moves to `accept_until`. Returns the token's account, or `None` when the code does not sign in.
+    fn redeem_launcher_token<'a>(
+        &'a self,
+        code: &'a LauncherCodeDigest,
+        now: Timestamp,
+        accept_until: Timestamp,
+    ) -> RepoFuture<'a, Option<AccountId>>;
 }
 
 /// Characters of accounts.

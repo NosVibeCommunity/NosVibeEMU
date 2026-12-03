@@ -4,11 +4,9 @@
 //! Sources: reference server, character screen packets and handlers (entry point, create, create martial artist,
 //! delete, select).
 
-use ids::{CharacterSlot, ItemVnum, MonsterVnum};
+use ids::{CharacterSlot, Class, Gender, HairColor, HairStyle, ItemVnum, MonsterVnum};
 use proto::{DecodeError, Field, Nullable, Reader, Writer};
 use proto_derive::Packet;
-
-use crate::character::{Class, Gender, HairColor, HairStyle};
 
 /// `clist_start`, server to client: the character list follows.
 #[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,8 +28,10 @@ pub struct CharacterListEntry<'a> {
     /// Always `0`; meaning unknown.
     pub unknown_2: i32,
     /// The character's gender.
+    #[packet(as = u8)]
     pub gender: Gender,
     /// The character's hair style.
+    #[packet(as = u8)]
     pub hair_style: HairStyle,
     /// The character's hair colour.
     #[packet(as = u8)]
@@ -39,6 +39,7 @@ pub struct CharacterListEntry<'a> {
     /// Always `0`; meaning unknown.
     pub unknown_6: i32,
     /// The character's class.
+    #[packet(as = u8)]
     pub class: Class,
     /// The character's level.
     pub level: u8,
@@ -159,8 +160,10 @@ pub struct CreateCharacter<'a> {
     #[packet(as = u8)]
     pub slot: CharacterSlot,
     /// Its gender.
+    #[packet(as = u8)]
     pub gender: Gender,
     /// Its hair style.
+    #[packet(as = u8)]
     pub hair_style: HairStyle,
     /// Its hair colour.
     #[packet(as = u8)]
@@ -178,8 +181,10 @@ pub struct CreateMartialArtist<'a> {
     #[packet(as = u8)]
     pub slot: CharacterSlot,
     /// Its gender.
+    #[packet(as = u8)]
     pub gender: Gender,
     /// Its hair style.
+    #[packet(as = u8)]
     pub hair_style: HairStyle,
     /// Its hair colour.
     #[packet(as = u8)]

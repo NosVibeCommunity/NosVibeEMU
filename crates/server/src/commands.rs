@@ -1,0 +1,267 @@
+//! The command line: `run`, and the operator's commands that need no running server.
+
+use crate::config::Config;
+use crate::world::StubWorld;
+use lobby::{DEFAULT_CODE_LIFETIME, Lobby, issue_launcher_code};
+use persistence::{
+    AccountStatus, ClientPasswordDigest, CredentialHasher, Database, DatabaseConfig, HasherConfig, LoginName,
+    NewAccount, Role,
+};
+use std::fmt;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+/// The configuration file read when `--config` is not given.
+pub const DEFAULT_CONFIG: &str = "server.toml";
+
+/// What the command line asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Command {
+    /// Runs the server until Ctrl-C.
+    Run {
+        /// The configuration file.
+        config: PathBuf,
+    },
+    /// Creates an account; the password is read from standard input.
+    CreateAccount {
+        /// The configuration file (for the database).
+        config: PathBuf,
+        /// The login name.
+        name: String,
+        /// The role.
+        role: Role,
+    },
+    /// Issues a launcher code for an account and prints it.
+    IssueToken {
+        /// The configuration file (for the database).
+        config: PathBuf,
+        /// The account's login name.
+        name: String,
+    },
+    /// Prints the usage.
+    Help,
+}
+
+/// The usage text.
+pub const USAGE: &str = "\
+usage:
+  server [run] [--config <file>]                        run the server (default file: server.toml)
+  server account create <name> [--role <role>] [--config <file>]
+                                                        create an account; the password is read from stdin
+                                                        roles: player (default), moderator, trial-gm, gm, admin
+  server token issue <name> [--config <file>]           print a launcher code for the account (2 minutes)";
+
+/// The command line is not understood.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsageError(pub String);
+
+impl fmt::Display for UsageError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}\n{USAGE}", self.0)
+    }
+}
+
+impl std::error::Error for UsageError {}
+
+/// Reads the command line (without the program name).
+///
+/// # Errors
+/// [`UsageError`] for anything not in [`USAGE`].
+pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, UsageError> {
+    let mut config = PathBuf::from(DEFAULT_CONFIG);
+    let mut role = Role::Player;
+    let mut words = Vec::new();
+    let mut args = args.into_iter();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--config" => {
+                config = args
+                    .next()
+                    .ok_or_else(|| UsageError("--config needs a file".into()))?
+                    .into()
+            }
+            "--role" => {
+                let text = args.next().ok_or_else(|| UsageError("--role needs a role".into()))?;
+                role = parse_role(&text).ok_or_else(|| UsageError(format!("unknown role {text}")))?;
+            }
+            "-h" | "--help" | "help" => return Ok(Command::Help),
+            flag if flag.starts_with("--") => return Err(UsageError(format!("unknown option {flag}"))),
+            _ => words.push(arg),
+        }
+    }
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        [] | ["run"] => Ok(Command::Run { config }),
+        ["account", "create", name] => Ok(Command::CreateAccount {
+            config,
+            name: (*name).to_owned(),
+            role,
+        }),
+        ["token", "issue", name] => Ok(Command::IssueToken {
+            config,
+            name: (*name).to_owned(),
+        }),
+        other => Err(UsageError(format!("unknown command `{}`", other.join(" ")))),
+    }
+}
+
+fn parse_role(text: &str) -> Option<Role> {
+    Some(match text {
+        "player" => Role::Player,
+        "moderator" => Role::Moderator,
+        "trial-gm" => Role::TrialGameMaster,
+        "gm" => Role::GameMaster,
+        "admin" => Role::Administrator,
+        _ => return None,
+    })
+}
+
+/// Why a command failed; printed for the operator.
+#[derive(Debug)]
+pub struct Failed(pub String);
+
+impl fmt::Display for Failed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Failed {}
+
+fn failed(what: &str) -> impl Fn(&dyn fmt::Display) -> Failed + '_ {
+    move |error| Failed(format!("{what}: {error}"))
+}
+
+/// Reads and checks the configuration file.
+///
+/// # Errors
+/// [`Failed`] when it cannot be read or is invalid.
+pub fn load_config(path: &PathBuf) -> Result<Config, Failed> {
+    let text = std::fs::read_to_string(path).map_err(|e| failed("reading the configuration")(&e))?;
+    Config::parse(&text).map_err(|e| Failed(format!("{}: {e}", path.display())))
+}
+
+/// Connects to the database and applies the migrations not yet applied.
+async fn database(config: &Config) -> Result<Database, Failed> {
+    let mut options = DatabaseConfig::new(config.database_url());
+    options.max_connections = config.database.max_connections;
+    let database = Database::connect(&options)
+        .await
+        .map_err(|e| failed("connecting to the database")(&e))?;
+    database
+        .migrate()
+        .await
+        .map_err(|e| failed("applying the migrations")(&e))?;
+    Ok(database)
+}
+
+fn hasher() -> Result<CredentialHasher, Failed> {
+    CredentialHasher::new(HasherConfig::RECOMMENDED).map_err(|e| failed("password hasher")(&e))
+}
+
+/// Runs the server until Ctrl-C (or SIGTERM on Unix), then stops it gracefully.
+///
+/// # Errors
+/// [`Failed`] when the database or a port is not available.
+pub async fn run(config: &Config) -> Result<(), Failed> {
+    let database = database(config).await?;
+    tracing::info!(migration = Database::latest_migration(), "database ready");
+    let lobby = Lobby::start(config.lobby(), database.repositories(), hasher()?, Arc::new(StubWorld))
+        .await
+        .map_err(|e| failed("binding the ports")(&e))?;
+    stop_signal().await;
+    tracing::info!("stopping");
+    if !lobby.stop(config.shutdown_grace()).await {
+        tracing::warn!("some connections did not end in time");
+    }
+    database.close().await;
+    Ok(())
+}
+
+/// Waits for Ctrl-C, or SIGTERM on Unix.
+async fn stop_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        if let Ok(mut terminate) = signal(SignalKind::terminate()) {
+            let ctrl_c = std::pin::pin!(tokio::signal::ctrl_c());
+            let terminate = std::pin::pin!(terminate.recv());
+            // Whichever comes first.
+            let mut both = (ctrl_c, terminate);
+            std::future::poll_fn(|cx| {
+                if both.0.as_mut().poll(cx).is_ready() || both.1.as_mut().poll(cx).is_ready() {
+                    std::task::Poll::Ready(())
+                } else {
+                    std::task::Poll::Pending
+                }
+            })
+            .await;
+            return;
+        }
+    }
+    if tokio::signal::ctrl_c().await.is_err() {
+        // No signal handler: run until killed.
+        std::future::pending::<()>().await;
+    }
+}
+
+/// Creates an account with the password read from standard input (one line).
+///
+/// # Errors
+/// [`Failed`] when the name or password is not valid, or the account cannot be stored.
+pub async fn create_account(config: &Config, name: &str, role: Role) -> Result<(), Failed> {
+    let login = LoginName::new(name).map_err(|e| failed("login name")(&e))?;
+    let mut password = String::new();
+    std::io::stdin()
+        .read_line(&mut password)
+        .map_err(|e| failed("reading the password")(&e))?;
+    let password = password.trim_end_matches(['\r', '\n']);
+    if password.is_empty() {
+        return Err(Failed("the password is empty".into()));
+    }
+    let credential = hasher()?
+        .hash(&ClientPasswordDigest::from_password(password))
+        .await
+        .map_err(|e| failed("hashing the password")(&e))?;
+    let database = database(config).await?;
+    let account = database
+        .repositories()
+        .accounts
+        .create_account(NewAccount {
+            login,
+            credential,
+            role,
+            status: AccountStatus::Active,
+        })
+        .await
+        .map_err(|e| failed("creating the account")(&e));
+    database.close().await;
+    let account = account?;
+    println!("account {} created with id {}", account.login, account.id);
+    Ok(())
+}
+
+/// Issues a launcher code for an account and prints it.
+///
+/// # Errors
+/// [`Failed`] when the account does not exist or the code cannot be stored.
+pub async fn issue_token(config: &Config, name: &str) -> Result<(), Failed> {
+    let login = LoginName::new(name).map_err(|e| failed("login name")(&e))?;
+    let database = database(config).await?;
+    let repos = database.repositories();
+    let issued = async {
+        let account = repos
+            .accounts
+            .find_by_login(&login)
+            .await
+            .map_err(|e| failed("looking up the account")(&e))?
+            .ok_or_else(|| Failed(format!("no account {login}")))?;
+        issue_launcher_code(repos.accounts.as_ref(), account.id, DEFAULT_CODE_LIFETIME)
+            .await
+            .map_err(|e| failed("issuing the code")(&e))
+    }
+    .await;
+    database.close().await;
+    println!("{}", issued?);
+    Ok(())
+}

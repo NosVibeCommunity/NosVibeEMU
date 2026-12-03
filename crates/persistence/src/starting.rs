@@ -4,8 +4,8 @@
 //! rest of the game data. Until the content pipeline exists they are this typed struct, with the defaults below in
 //! code (`docs/spec/characters/data.md`, "Starting values", open question 1).
 
-use crate::character::{CharacterExtra, CharacterOptions, CharacterStats, Class, Position};
-use ids::MapId;
+use crate::character::{CharacterExtra, CharacterOptions, CharacterStats, Position};
+use ids::{Class, MapId};
 
 /// The class and the stats of a new character.
 #[derive(Debug, Clone, PartialEq)]

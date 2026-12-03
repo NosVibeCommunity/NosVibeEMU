@@ -2,7 +2,7 @@
 //! repository, and the reference server's packet classes).
 
 use ids::CharacterSlot;
-use packets::character::{Gender, HairColor, HairStyle};
+use ids::{Gender, HairColor, HairStyle};
 use packets::character_screen::{CreateCharacter, CreateMartialArtist, DeleteCharacter, GameStart, SelectCharacter};
 use packets::handshake::{AccountLine, LAUNCHER_PASSWORD, PasswordLine, SessionLine};
 use packets::login::{LauncherLogin, PasswordLogin};
@@ -71,7 +71,7 @@ fn creating_deleting_and_selecting() {
         slot: CharacterSlot::new(1),
         gender: Gender::Male,
         hair_style: HairStyle::B,
-        hair_color: HairColor(5),
+        hair_color: HairColor::new(5),
     };
     assert_eq!(channel_packet("Char_NEW Hero 1 0 1 5"), Ok(expected));
 
@@ -103,8 +103,8 @@ fn refused_values_name_their_field() {
         Err((DecodeErrorKind::InvalidValue, "CreateCharacter.gender"))
     );
     assert_eq!(
-        channel_packet::<CreateCharacter<'_>>("Char_NEW Hero 1 0 7 5"),
-        Err((DecodeErrorKind::InvalidValue, "CreateCharacter.hair_style"))
+        channel_packet::<CreateCharacter<'_>>("Char_NEW Hero 1 0 256 5"),
+        Err((DecodeErrorKind::InvalidNumber, "CreateCharacter.hair_style"))
     );
     assert_eq!(
         channel_packet::<CreateCharacter<'_>>("Char_NEW Hero 1 0 1"),
