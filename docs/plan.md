@@ -148,8 +148,9 @@ Dependency rules, enforced by `xtask deps-check`:
 - `systems/*` may depend on `game-api`, `rules`, `effects`, `content`, `packets`, `ids`. Never on another system, `net`,
   `persistence`, `tokio`, `sqlx`, the wall clock or global randomness (`clippy.toml` `disallowed-methods`).
 - Systems talk through events and a few traits in `game-api`.
-- Only `server` lists every system. Handlers, commands and reconcilers register from inside their own crate, so
-  parallel agents rarely edit the same file.
+- Only `game` lists every system; `server` and `testkit` reach them through it (D17 in `docs/plan/phase-2.md`).
+  Handlers, commands and reconcilers register from inside their own crate, so parallel agents rarely edit the same
+  file.
 - `unsafe` is forbidden outside `proto` and low-level telemetry.
 - **Contract changes are flagged:** new external dependencies, and changes to `ids`, `proto`, `game-api`, migrations
   and CI configuration, go in their own commits and are listed under "Contract changes" in the pull request

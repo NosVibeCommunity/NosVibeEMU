@@ -148,10 +148,10 @@ mod affected {
     }
 
     #[test]
-    fn a_system_change_rebuilds_the_system_and_server() {
+    fn a_system_change_rebuilds_the_system_game_and_server() {
         assert_eq!(
             scope(&["crates/systems/canary/src/lib.rs"]),
-            packages(&["server", "system-canary"])
+            packages(&["game", "server", "system-canary"])
         );
     }
 
@@ -177,7 +177,7 @@ mod affected {
         let Scope::Packages(names) = scope(&["crates/workspace-hack/Cargo.toml"]) else {
             panic!("not a package list")
         };
-        assert_eq!(names.len(), 14, "{names:?}");
+        assert_eq!(names.len(), 15, "{names:?}");
         let excluded = ["ids", "packets", "proto", "proto-derive", "xtask"];
         assert!(!names.iter().any(|n| excluded.contains(&n.as_str())), "{names:?}");
     }
@@ -298,28 +298,28 @@ mod deps_check {
     }
 
     #[test]
-    fn server_has_a_normal_dependency_on_every_system() {
-        // `server -> system-canary` is only a dev-dependency there, and `system-other` is missing.
-        let errors = errors("deps/server-missing-system.json");
+    fn game_has_a_normal_dependency_on_every_system() {
+        // `game -> system-canary` is only a dev-dependency there, and `system-other` is missing.
+        let errors = errors("deps/game-missing-system.json");
         assert_eq!(errors.len(), 2, "{errors:#?}");
         assert!(errors[0].contains("no normal, non-optional dependency on `system-canary`"));
         assert!(errors[1].contains("no normal, non-optional dependency on `system-other`"));
     }
 
     #[test]
-    fn server_depends_on_every_system_without_a_feature() {
-        // `server -> system-canary` is `optional = true`: the default build has no canary.
+    fn game_depends_on_every_system_without_a_feature() {
+        // `game -> system-canary` is `optional = true`: the default build has no canary.
         assert_one(
-            &errors("deps/server-optional-system.json"),
+            &errors("deps/game-optional-system.json"),
             &["no normal, non-optional dependency on `system-canary`"],
         );
     }
 
     #[test]
-    fn server_depends_on_every_system_on_every_target() {
-        // `server -> system-canary` only under `cfg(windows)`: the Linux build has no canary.
+    fn game_depends_on_every_system_on_every_target() {
+        // `game -> system-canary` only under `cfg(windows)`: the Linux build has no canary.
         assert_one(
-            &errors("deps/server-target-system.json"),
+            &errors("deps/game-target-system.json"),
             &["no normal, non-optional dependency on `system-canary` for every target"],
         );
     }
@@ -701,7 +701,7 @@ mod council {
 mod buildtime {
     use xtask::buildtime::{
         CacheCounts, Measurements, SCRATCH_PREFIX, Times, budget_for, cross_worktree_problem, over_budget,
-        remove_stale_scratch,
+        remove_stale_scratch, system_probe,
     };
     use xtask::verify::build_time_line;
 

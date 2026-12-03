@@ -7,7 +7,10 @@ The intended dependency graph of the workspace. `xtask deps-check` enforces it f
 **Source:** *plan* = stated in [the plan](../plan.md) §5, §6, §8.5; *proposal* = not settled by the plan, proposed in
 task 0.1 for the owner to confirm or change.
 
-**Deterministic game crates** (plan §5, `AGENTS.md` §1.6): `rules`, `effects`, `world`, `game-api`, `systems/*`.
+*D17* = decision D17 in [`docs/plan/phase-2.md`](../plan/phase-2.md) (the crates of the runtime).
+
+**Deterministic game crates** (plan §5, `AGENTS.md` §1.6): `rules`, `effects`, `world`, `game-api`, `systems/*`,
+`shard`, `game`.
 
 ## Allowed normal dependencies
 
@@ -20,15 +23,18 @@ task 0.1 for the owner to confirm or change.
 | `effects` | `ids` | proposal |
 | `content` | `ids`, `effects` | proposal (definitions carry decoded effects) |
 | `rules` | `ids`, `effects`, `content` | proposal |
-| `world` | `ids`, `content`, `effects`, `rules` | proposal |
-| `game-api` | `ids`, `content`, `effects`, `rules`, `world`, `packets` | proposal |
+| `world` | `ids`, `proto`, `content`, `effects`, `rules` | proposal; `proto` from task 2.4 (output buffers hold packets encoded once per codepage) |
+| `game-api` | `ids`, `proto`, `content`, `effects`, `rules`, `world`, `packets` | proposal; `proto`: D17 |
 | `systems/*` | `game-api`, `rules`, `effects`, `content`, `packets`, `ids` | plan |
+| `shard` | `ids`, `proto`, `packets`, `content`, `world`, `game-api` | D17 (the deterministic shard core) |
+| `game` | `game-api`, `systems/*` (**every** system) | D17 (lists every system and builds the registry) |
 | `net` | `ids`, `proto`, `packets` | proposal |
 | `persistence` | `ids`, `content` | proposal |
 | `lobby` | `ids`, `proto`, `packets`, `net`, `persistence`, `content` | decision 0004 (everything before the world: sessions, login, character screen) |
 | `control` | `ids`, `content`, `world`, `game-api` | proposal |
-| `server` | every library crate above and **every** system | plan |
-| `testkit` | every library crate above except `systems/*` | proposal (see open question 1) |
+| `runtime` | `ids`, `proto`, `packets`, `content`, `world`, `game-api`, `shard`, `lobby`, `net`, `persistence`, `control` | D17 (the host: shard threads, the clock, saves; `telemetry` joins when it exists) |
+| `server` | every library crate above (the systems through `game`) | D17 |
+| `testkit` | every library crate above (the systems through `game`) | D17 |
 | `tools/damage-lab` | `rules`, `effects`, `content`, `ids` | plan (§8.5: a CLI over `rules`) + proposal for the rest |
 | `tools/importer` | `content`, `effects`, `ids` | proposal |
 | `xtask` | nothing (the task runner reads the workspace through `cargo metadata`) | proposal |
@@ -49,7 +55,7 @@ build and must not compile the server's unified dependencies first (`deps-check`
 |---|---|
 | A system never depends on another system. | plan |
 | A system never depends on `net`, `persistence`, `tokio` or `sqlx`. | plan |
-| `server` has a normal, non-optional dependency on every system; no other crate lists systems. | plan |
+| `game` has a normal, non-optional dependency on every system; no other crate lists systems. `server` and `testkit` reach them through `game`. | D17 (replaces "only `server` lists every system", plan §5) |
 | Database queries (and `sqlx`, any dependency kind) only in `persistence`; `workspace-hack` may carry `sqlx` crates that `cargo hakari` unifies. | plan (§5.1) |
 | A deterministic game crate never depends on `net`, `persistence`, `control`, `server`, `testkit` or `tools/*`. | proposal (follows from the determinism rule) |
 | No crate depends on `testkit` except as a dev-dependency. | proposal |
@@ -63,8 +69,8 @@ Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the 
 
 | Level | Crates | `clippy.toml` |
 |---|---|---|
-| **Strict** | `rules`, `effects`, `world`, `game-api`, `systems/*`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
-| **Relaxed** | `net`, `lobby`, `persistence`, `control`, `server`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
+| **Strict** | `rules`, `effects`, `world`, `game-api`, `systems/*`, `shard`, `game`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
+| **Relaxed** | `net`, `lobby`, `persistence`, `control`, `runtime`, `server`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
 
 - The root file bans what breaks determinism (plan §5, `AGENTS.md` §1.6): the wall clock and `thread::sleep`, global
   randomness (`rand::random`, `rand::rng`, `rand::thread_rng`), file, network, environment and process access,
@@ -77,9 +83,9 @@ Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the 
 - A new crate is strict by default. Making it relaxed means adding a `clippy.toml` to it and to this table;
   `xtask deps-check` checks that no strict crate has one and that every relaxed crate does.
 
-## Open questions for the owner
+## Answered questions
 
-1. The simulator in `testkit` runs the real game code, so it needs the systems, but only `server` may list them. A
-   likely answer: `server` gains a library target that registers every system, and `testkit` depends on it.
-2. `control`'s command registry: systems register their commands from inside their own crate, so the registration
-   trait probably lives in `game-api`, with `control` providing the MCP, CLI and in-game front ends.
+1. *How does the simulator reach the systems?* Through `game`, which lists every system and builds the registry;
+   `server` and `testkit` both call it (D17).
+2. *Where does command registration live?* In `game-api` (`Registrar::command`); `control` provides the MCP, CLI and
+   in-game front ends (D17).
