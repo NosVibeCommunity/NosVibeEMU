@@ -109,6 +109,9 @@ impl Shard {
                 return;
             }
         }
+        if self.state.queue.is_empty() {
+            return; // The last of the budget settled the last of the work: no overrun.
+        }
         self.state.queue.clear();
         self.state.stats.faults += 1;
         self.state.outbound.push(Outbound::Fault(FaultReport {

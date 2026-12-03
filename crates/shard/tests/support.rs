@@ -79,6 +79,18 @@ pub fn probe(r: &mut Registrar<'_>) {
     r.packet("later", later);
     r.packet("echo", echo);
     r.packet("spin", spin);
+    r.packet("burst", |ctx, player, line| {
+        // `burst <n>`: `n` requests at once (each is one settle step).
+        let n: u32 = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        for _ in 0..n {
+            ctx.request(Request::Save { player });
+        }
+        Ok(())
+    });
     r.packet("hop", |ctx, player, line| {
         let channel = line
             .split(' ')

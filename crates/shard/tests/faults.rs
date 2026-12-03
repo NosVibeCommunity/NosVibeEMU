@@ -122,3 +122,19 @@ fn events_and_requests_that_feed_each_other_forever_are_cut_off() {
     h.send(1, &["echo still here"]);
     assert_eq!(h.take(1).last().map(String::as_str), Some("echo still here"));
 }
+
+#[test]
+fn exactly_the_settle_budget_is_not_an_overrun_and_one_more_is() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.take_outbound();
+    h.send(1, &["burst 4096"]);
+    assert!(
+        faults(&h.take_outbound()).is_empty(),
+        "4096 settle steps fit the budget"
+    );
+    h.send(1, &["burst 4097"]);
+    let reports = faults(&h.take_outbound());
+    assert_eq!(reports.len(), 1);
+    assert_eq!((reports[0].system, reports[0].during), ("engine", "settle"));
+}
