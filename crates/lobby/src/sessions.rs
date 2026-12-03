@@ -527,8 +527,9 @@ impl Sessions {
     }
 
     /// The world completed the exit of the session of `ticket`: the session ends, or waits on the channel it moves to
-    /// for the move's lifetime. A session no longer leaving (the wait lapsed, a new login took the account) is left
-    /// alone.
+    /// for the move's lifetime. A session whose wait lapsed is gone: it is forgotten (with the error in the log) and
+    /// never revived, also when no login came in between. A session no longer leaving (a new login took the account)
+    /// is left alone.
     pub(crate) fn finish_leaving(&self, account: AccountId, ticket: Ticket, now: Instant) {
         {
             let mut inner = self.inner();
@@ -541,6 +542,12 @@ impl Sessions {
             else {
                 return;
             };
+            if session.state.lapsed(now) {
+                inner.forget(account, now);
+                drop(inner);
+                self.left.notify_waiters();
+                return;
+            }
             match moving_to {
                 Some(to) => {
                     let expires = now

@@ -32,7 +32,7 @@ completes the exit after the character's final save.
 |---|---|
 | A session not in the world (handshake, character screen) ends with its connection | reference server: channel close disconnects the session |
 | A session in the world is `Leaving` from the end of its connection until the world completes its exit; a completion the world drops (a panic, a bug) completes it too, with an error in the log | reference server: the disconnect saves the character before it tells its session service (save on disconnect); D22 |
-| The wait for the world is bounded: **30 s** after the connection ended (`timeouts.leave`), the session counts as gone, with an error in the log; a later completion changes nothing (it carries the issuance, `Ticket`) | ours (D22: "or a bounded wait passes, logged as an error") |
+| The wait for the world is bounded: **30 s** after the connection ended (`timeouts.leave`), the session counts as gone, with an error in the log; a later completion changes nothing, whether a login came in between or not (it carries the issuance, `Ticket`, and finds the wait lapsed: the session is forgotten, never revived as `Moving`) | ours (D22: "or a bounded wait passes, logged as an error") |
 | A login of a `Leaving` account waits until the exit completes or the wait lapses, within the login's own deadline (no answer when that passes first), then goes on as usual | D22 |
 | A login of an account in the world, `Leaving` or `Moving` is refused with `failc 4` | reference server: session creation fails in every state but the server list and disconnected (cross-channel authentication included) |
 

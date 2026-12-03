@@ -557,3 +557,34 @@ fn a_session_not_in_the_world_ends_with_its_connection() {
         Err(ChannelMoveError::NotInWorld)
     );
 }
+
+/// A completion that comes after the leave bound lapsed, with no login in between, finds the session gone: it must
+/// not revive it (as `Moving` with a fresh ticket after a granted move, which would refuse logins for its lifetime and
+/// let a stale `DAC` in), and waiters hear of it.
+#[test]
+fn a_late_completion_with_no_login_in_between_changes_nothing() {
+    let bounds = SessionBounds {
+        leave: Duration::from_millis(5),
+        ..BOUNDS
+    };
+    for moving in [false, true] {
+        let sessions = Arc::new(Sessions::with_bounds(bounds));
+        let account = AccountId::new(1);
+        let (ticket, claimed) = in_world(&sessions, Instant::now());
+        if moving {
+            sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+        }
+        let world = Exits::default();
+        end_connection(&sessions, &claimed, &world);
+        let (_, done) = world.take();
+        std::thread::sleep(bounds.leave * 4);
+
+        done.complete();
+        let now = Instant::now();
+        assert!(sessions.get(account).is_none(), "moving: {moving}");
+        assert!(!sessions.is_online(account, now));
+        assert!(sessions.moving(key(7), now).is_none());
+        assert_eq!(sessions.claim_move(ticket, OTHER, now), Err(ClaimError::NoSession));
+        sessions.issue(signed_in(1, now), key(8), now).unwrap();
+    }
+}
