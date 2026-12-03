@@ -87,6 +87,33 @@ Ours (migration `0003_launcher_tokens`, `persistence::AccountRepository::{issue,
   **12 hours** (`launcher_code_acceptance`); an accepted token signs in again before the end of its window, which moves
   to now + 12 hours.
 
+### 3.2 How the code reaches the client
+
+The publisher's launcher does not put the code on the command line: the client asks the program that started it for
+the code over a local named pipe. The reference server's tooling starts the client the same way, and its sign-in
+works with the real client (reference server: the game launch of its desktop content tool and that code's tests; the
+reference repository's `launcher/` project is a user-interface preview that starts no client and serves no pipe):
+
+1. The starter serves the named pipe `\\.\pipe\GameforgeClientJSONRPC` on the client's machine, then starts the
+   client executable from the game folder with the arguments `gf <region>` (the region number of
+   [`protocol.md`](protocol.md) §4: `0` English, `1` German, … `8` Turkish) and two environment variables:
+   `_TNT_CLIENT_APPLICATION_ID`, the game's application id (a GUID; the reference tool sends
+   `d3b2a0c1-f0d0-4888-ae0b-1c5e1febdafb`), and `_TNT_SESSION_ID`, a GUID of the starter's choosing that the client
+   only hands back.
+2. The client opens the pipe once per request and writes one JSON-RPC 2.0 request; the starter writes one answer,
+   `{"id": <the request's id>, "jsonrpc": "2.0", "result": <value>}`, and closes. The client asks four things:
+
+   | Method | Result |
+   |---|---|
+   | `ClientLibrary.isClientRunning` | `true` |
+   | `ClientLibrary.initSession` | the `sessionId` of its parameters, unchanged |
+   | `ClientLibrary.queryAuthorizationCode` | the code, as text (here: what `server token issue` printed) |
+   | `ClientLibrary.queryGameAccountName` | the account's name; the last request of a sign-in |
+
+3. The client connects to the login address written in its executable and sends `NoS0577` with the code as hex of its
+   text (§3), then enters the channel with the placeholder `thisisgfmode` instead of a password
+   ([`sessions.md`](sessions.md) §3).
+
 ## 4. Client version
 
 The server pins one client build (`server.client_version`, e.g. `0.9.3.3207`); absent, every client is accepted (for
@@ -135,14 +162,41 @@ login would end without an answer). The reference server has no such check.
 | 7 | `Banned` | a ban is in force |
 | 8, 9 | `WrongCountry`, `WrongCaps` | never sent |
 
-## 7. Open questions
+## 7. Testing with the real client
+
+The server, for a Windows client on another machine or the WSL host: copy `crates/server/dev.toml`, set `login.bind`
+and every channel's `bind` to an address the client's machine reaches (`0.0.0.0:<port>`) and `public_address` to that
+machine's view of the server, then:
+
+```text
+cargo run -p server -- account create alice --config my.toml     # type the password (at most 128 characters)
+cargo run -p server -- run --config my.toml
+```
+
+The client connects to the login address and port written in its executable, so it must be a build whose address is
+this server's `login.bind` (the reference tool reads that address from the executable: the first IPv4 address stored
+as a constant string).
+
+- **Password login (`NoS0575`).** Type the name and the password into the client's login form. Nothing else is
+  needed.
+- **Launcher login (`NoS0577`).** `cargo run -p server -- token issue alice --config my.toml` prints a code that
+  signs in once within 2 minutes (then for 12 hours from the server list). **What is missing:** this repository has
+  no program that serves the sign-in pipe of §3.2, and the reference server's tool that does cannot be pointed at this
+  server: it asks its own web service for a code, which that service stores for its own login server, so a code from
+  `server token issue` never reaches it. A tester needs a small Windows program that serves the pipe with the four
+  answers of §3.2 (the code from `server token issue` and the account's name) and starts the client with `gf <region>`
+  and the two environment variables. Until it exists, the launcher login is checked with the headless client only
+  ([`sessions.md`](sessions.md) §9); open question 3.
+
+## 8. Open questions
 
 1. **Password login version.** The layout is settled (§4: the seventh field, `<version>`, and absent from the short
    layout), but the reference server does not check it, so neither do we. Should a pinned server check it when it is
    present (and refuse the short layout)? Decide with the owner; it needs a capture of the pinned build.
 2. **Pinned version string.** Which exact text does the pinned build send (`0.9.3.3207` or with a build suffix)?
-3. **Launcher code delivery.** How the real launcher passes the code to the client (command line, environment) and
-   whether a dev setup can start the client with a code issued by `server token issue`. Only the real client shows it.
+3. **A pipe server for development.** How the code reaches the client is known (§3.2), but nothing here serves the
+   pipe, so the real client cannot use a code from `server token issue` yet (§7). Decide with the owner whether a dev
+   tool should serve it, or whether the launcher login waits for a web front and the publisher's launcher.
 4. **Code shape.** Codes from the publisher's service are GUIDs; ours are too. Does the client accept any text, or
    does it check the shape?
 5. **Lockout per account.** Attempts are limited per address only. A slow distributed guess at one account is not

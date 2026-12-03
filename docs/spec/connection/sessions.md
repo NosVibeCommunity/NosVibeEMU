@@ -181,7 +181,8 @@ cargo run -p testkit --bin headless -- --login 127.0.0.1:4000 --account alice --
 
 What only the real client can check: that it accepts the `NsTeST` and `clist` lines as sent (field meanings marked
 unknown in [`packets.md`](packets.md)), the code page of non-ASCII names and texts, the version text of the pinned
-build ([`login.md`](login.md) open questions 1–2), the launcher's delivery of the code, the region check of the server
+build ([`login.md`](login.md) open questions 1–2), the launcher login end to end (it needs a program that serves the
+client's sign-in pipe, [`login.md`](login.md) §3.2 and §7), the region check of the server
 list, and what the client does while the stub world sends nothing after `game_start`.
 
 ## 10. Open questions
