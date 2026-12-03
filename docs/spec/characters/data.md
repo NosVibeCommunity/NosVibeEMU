@@ -126,7 +126,7 @@ The creation flow ([`selection.md`](selection.md) §2) checks, in this order (*r
 `create_character` reports `SlotTaken` before `NameTaken` when both apply, and is atomic: of two concurrent calls
 for one slot or one name, exactly one succeeds (partial unique indexes).
 
-Martial artist (`Char_NEW_JOB`, same fields as `Char_NEW`): right after the free slot, the account must have no
+Martial artist (`Char_NEW_JOB`, the fields of `Char_NEW` and a button index): right after the free slot, the account must have no
 martial artist yet and a character of level 80 or more (else nothing is answered); the cooldown (5) then comes right
 after the slot range, before the length (2). *ref: martial artist creation handler.*
 

@@ -75,10 +75,14 @@ fn creating_deleting_and_selecting() {
     };
     assert_eq!(channel_packet("Char_NEW Hero 1 0 1 5"), Ok(expected));
 
-    // The client adds a `0` the server ignores.
-    let brawler = channel_packet::<CreateMartialArtist<'_>>("Char_NEW_JOB Fist 3 1 0 9 0").unwrap();
+    // The client appends the index of the creation button pressed, 1 to 4 (council round 3; packets.md, Char_NEW_JOB).
+    let brawler = channel_packet::<CreateMartialArtist<'_>>("Char_NEW_JOB Fist 3 1 0 9 2").unwrap();
     assert_eq!(brawler.slot, CharacterSlot::new(3));
     assert_eq!(brawler.gender, Gender::Female);
+    assert_eq!(brawler.hair_color, HairColor::new(9));
+    assert_eq!(brawler.button, 2);
+    // The client always sends it.
+    assert!(channel_packet::<CreateMartialArtist<'_>>("Char_NEW_JOB Fist 3 1 0 9").is_err());
 
     assert_eq!(
         channel_packet("Char_DEL 2 my-password"),

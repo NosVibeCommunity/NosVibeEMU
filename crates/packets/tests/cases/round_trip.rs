@@ -284,6 +284,7 @@ fn character_screen_packets() {
                 gender: g.gender(),
                 hair_style: g.hair_style(),
                 hair_color: HairColor::new(g.u8()),
+                button: g.u8(),
             },
             CreateMartialArtist<'_>
         );

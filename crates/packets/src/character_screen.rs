@@ -170,8 +170,12 @@ pub struct CreateCharacter<'a> {
     pub hair_color: HairColor,
 }
 
-/// `Char_NEW_JOB`, client to server: create a martial artist. Same fields as [`CreateCharacter`]; the client adds a
-/// trailing `0`, which is ignored.
+/// `Char_NEW_JOB`, client to server: create a martial artist. The fields of [`CreateCharacter`], then the index of the
+/// creation button pressed.
+///
+/// The character creation window has five class buttons: button 0 sends `Char_NEW`, buttons 1 to 4 send this packet
+/// with their index (the client's creation handler, `docs/spec/connection/packets.md`). Which class each of the four
+/// buttons stands for is an open question; the server creates a martial artist for any of them.
 #[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
 #[packet(header = "Char_NEW_JOB")]
 pub struct CreateMartialArtist<'a> {
@@ -189,6 +193,8 @@ pub struct CreateMartialArtist<'a> {
     /// Its hair colour.
     #[packet(as = u8)]
     pub hair_color: HairColor,
+    /// The index of the creation button pressed: 1 to 4 from the client.
+    pub button: u8,
 }
 
 /// `Char_DEL`, client to server: delete a character, confirmed with the account's password.

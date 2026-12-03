@@ -380,7 +380,8 @@ impl Screen<'_> {
         self.store(request, name, &start).await
     }
 
-    /// `Char_NEW_JOB`.
+    /// `Char_NEW_JOB`: a martial artist, whichever class button the client says was pressed (which class each button
+    /// stands for is an open question, `docs/spec/connection/packets.md` §6).
     async fn create_martial_artist(&mut self, packet: CreateMartialArtist<'_>) -> Result<(), Ended> {
         let characters = self.characters().await?;
         if characters.iter().any(|c| c.slot == packet.slot)

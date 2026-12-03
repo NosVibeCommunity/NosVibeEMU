@@ -171,7 +171,19 @@ success, an `info` dialog for a refused name, and nothing for other refusals.
 
 ### `Char_NEW_JOB`: create a martial artist, C→S (`CreateMartialArtist`)
 
-Same fields as `Char_NEW`. The client adds a trailing `0`, which is ignored (extra fields, protocol §6).
+The fields of `Char_NEW`, then:
+
+| # | Field | Type | Meaning |
+|---|---|---|---|
+| 6 | `button` | `u8` | the index of the creation button pressed, 1 to 4 |
+
+The client's creation window has five class buttons and sends the packet for the one selected: button 0 sends
+`Char_NEW`, buttons 1 to 4 send `Char_NEW_JOB` with the five fields of `Char_NEW` and the button's index (game: the
+client's create handler loops over the five buttons; in the build disassembled for this spec, `Localhost.exe`, it
+appends `IntToStr` of the loop index at `0x77BA9D` and sends at `0x77BABE`; the client notes place the same push at
+`0x7755BD` in an older build). The client never sends `0` there. The field is decoded and required; which class each
+of the four buttons stands for is open (§6 question 9): the server creates a martial artist for any of them, as the
+reference server does (it reads only the first five fields).
 
 ### `Char_DEL`: delete a character, C→S (`DeleteCharacter`)
 
@@ -235,3 +247,6 @@ Packets of these flows that the reference server handles but Phase 1 does not ne
    a limit on the number of channels or the length of the line?
 8. **Launcher token.** *Settled:* `NoS0577`'s token stays hex text in the packet; the login decodes and checks it,
    and reads the optional fields leniently ([`login.md`](login.md) §3 and §3.1).
+9. **`Char_NEW_JOB` buttons.** The client sends the index (1 to 4) of the class button pressed. Which class does each
+   button stand for, and should a button other than the martial artist's create another class or be refused? No
+   source settles it; the server creates a martial artist whatever the index.

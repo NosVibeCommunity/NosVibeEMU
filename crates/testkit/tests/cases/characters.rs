@@ -129,11 +129,11 @@ async fn a_martial_artist_needs_a_level_80_character(repos: Repositories) {
     let id = server.account("alice", "secret").await;
     let (mut client, _) = server.enter("alice", "secret").await.unwrap();
     // No character at all, then one below level 80.
-    client.send("Char_NEW_JOB Fighter 1 0 0 0 0").await.unwrap();
+    client.send("Char_NEW_JOB Fighter 1 0 0 0 1").await.unwrap();
     assert_no_answer(&mut client).await;
     client.send("Char_NEW Hero 0 0 0 0").await.unwrap();
     client.character_list().await.unwrap();
-    client.send("Char_NEW_JOB Fighter 1 0 0 0 0").await.unwrap();
+    client.send("Char_NEW_JOB Fighter 1 0 0 0 1").await.unwrap();
     assert_no_answer(&mut client).await;
 
     let mut start = StartingValues::adventurer();
@@ -149,7 +149,7 @@ async fn a_martial_artist_needs_a_level_80_character(repos: Repositories) {
         ))
         .await
         .unwrap();
-    client.send("Char_NEW_JOB Fighter 1 1 1 3 0").await.unwrap();
+    client.send("Char_NEW_JOB Fighter 1 1 1 3 4").await.unwrap();
     let list = client.character_list().await.unwrap();
     assert_eq!(list.len(), 3);
     // Slot 1: class 4 (martial artist), level 81, job level 55.
@@ -157,7 +157,7 @@ async fn a_martial_artist_needs_a_level_80_character(repos: Repositories) {
     assert!(fighter.starts_with("clist 1 Fighter 0 1 1 3 0 4 81 0 "), "{fighter}");
     assert!(fighter.contains(" 55 1 1 "), "{fighter}");
     // One martial artist per account.
-    client.send("Char_NEW_JOB Second 3 0 0 0 0").await.unwrap();
+    client.send("Char_NEW_JOB Second 3 0 0 0 1").await.unwrap();
     assert_no_answer(&mut client).await;
 }
 

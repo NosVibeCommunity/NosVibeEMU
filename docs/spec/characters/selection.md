@@ -52,7 +52,7 @@ Then the character is stored with the adventurer's starting values ([`data.md`](
 account's cooldown starts, and the list is sent again. If storing fails for another reason the answer is the
 name-taken dialog (reference server: create handler), and if another creation took the slot in the meantime, nothing.
 
-## 3. Creating a martial artist: `Char_NEW_JOB <name> <slot> <gender> <hair style> <hair colour>`
+## 3. Creating a martial artist: `Char_NEW_JOB <name> <slot> <gender> <hair style> <hair colour> <button>`
 
 In this order (reference server: create-martial-artist handler):
 
@@ -71,7 +71,8 @@ In this order (reference server: create-martial-artist handler):
 | 11 | Name not taken | `info` name taken |
 
 Then it is stored with the martial artist's starting values (level 81, job level 55: [`data.md`](data.md)), the
-cooldown starts, and the list is sent again. The client adds a trailing `0`, ignored.
+cooldown starts, and the list is sent again. `<button>` is the index (1 to 4) of the class button the player pressed
+([`packets.md`](../connection/packets.md), `Char_NEW_JOB`); every index creates a martial artist (open question 10).
 
 ### 3.1 Cooldown, names and texts
 
@@ -139,3 +140,5 @@ message, plan §3). `game_start` before `OK` is ignored.
 9. **"Character online" check.** The reference server closes the connection when a character of the account is
    already in the world on another channel. One session per account makes that impossible here; revisit if sessions
    ever span processes.
+10. **Class buttons.** `Char_NEW_JOB` carries the index of one of four class buttons; which class each stands for is
+    unknown (packets open question 9). Every index creates a martial artist until a source settles it.
