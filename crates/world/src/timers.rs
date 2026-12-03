@@ -74,6 +74,12 @@ impl<T> Timers<T> {
         Some(payload)
     }
 
+    /// Whether a timer is still scheduled (it has neither fired nor been cancelled).
+    #[must_use]
+    pub fn contains(&self, key: TimerKey) -> bool {
+        self.payloads.contains(key.0)
+    }
+
     /// The deadline of the next timer, if any.
     pub fn next_deadline(&mut self) -> Option<GameTime> {
         self.skip_stale();

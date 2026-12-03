@@ -66,6 +66,21 @@ pub struct Joined {
 struct Entry {
     player: Player,
     output: Output,
+    /// The output stage in which its buffer was last recorded ([`OutputStage::epoch`]).
+    staged_in: u64,
+}
+
+/// Output written since [`World::stage_output`], so that a handler that fails takes its packets with it.
+#[derive(Debug, Default)]
+struct OutputStage {
+    /// Whether a stage is open.
+    open: bool,
+    /// Counts the stages: an entry recorded in an earlier one is recorded again.
+    epoch: u64,
+    /// The length of the pending list when the stage opened.
+    pending: usize,
+    /// Each buffer written in the stage, with its length and overflow flag before the first write.
+    touched: Vec<(PlayerKey, usize, bool)>,
 }
 
 /// The players, map instances and output of one shard.
@@ -90,6 +105,8 @@ pub struct World {
     encoded: Vec<u8>,
     /// Scratch: the packed packet.
     packed: Vec<u8>,
+    /// Output written by the handler running now, to undo if it fails.
+    stage: OutputStage,
     /// Scratch: a non-ASCII broadcast packed once per codepage ([`CODEPAGES`] order), so the recipients can be served
     /// in the audience's order.
     packed_by_codepage: [Vec<u8>; CODEPAGES.len()],
@@ -123,6 +140,7 @@ impl World {
                 ..player
             },
             output: Output::default(),
+            staged_in: 0,
         }));
         self.by_session.insert(session, key);
         self.by_character.insert(character, key);
@@ -317,9 +335,7 @@ impl World {
         entry.player.codepage.encode_into(text, &mut self.encoded);
         self.packed.clear();
         encode_server_packet(&self.encoded, &mut self.packed);
-        if entry.output.push(&self.packed) {
-            self.pending.push(key);
-        }
+        append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
     }
 
     /// Sends a packet, given as text, to an audience: the text is written and packed once per codepage present in the
@@ -351,10 +367,8 @@ impl World {
             self.packed.clear();
             encode_server_packet(text.as_bytes(), &mut self.packed);
             for &key in &self.recipients {
-                if let Some(entry) = self.players.get_mut(key.0)
-                    && entry.output.push(&self.packed)
-                {
-                    self.pending.push(key);
+                if let Some(entry) = self.players.get_mut(key.0) {
+                    append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
                 }
             }
             return;
@@ -385,10 +399,36 @@ impl World {
             let Some(packed) = self.packed_by_codepage.get(codepage_index(entry.player.codepage)) else {
                 continue;
             };
-            if entry.output.push(packed) {
-                self.pending.push(key);
+            append(entry, key, packed, &mut self.stage, &mut self.pending);
+        }
+    }
+
+    /// Opens an output stage: what is sent until [`World::commit_output`] or [`World::rollback_output`] can be
+    /// taken back. The engine opens one around each call of system code, so that a handler that panics sends
+    /// nothing (`docs/spec/world/runtime.md`, "Faults"). Warm, it allocates nothing.
+    pub fn stage_output(&mut self) {
+        self.stage.open = true;
+        self.stage.epoch += 1;
+        self.stage.pending = self.pending.len();
+        self.stage.touched.clear();
+    }
+
+    /// Keeps what was sent since [`World::stage_output`].
+    pub fn commit_output(&mut self) {
+        self.stage.open = false;
+        self.stage.touched.clear();
+    }
+
+    /// Takes back what was sent since [`World::stage_output`]: each buffer written goes back to its length before.
+    pub fn rollback_output(&mut self) {
+        for (key, len, overflowed) in self.stage.touched.drain(..) {
+            if let Some(entry) = self.players.get_mut(key.0) {
+                entry.output.bytes.truncate(len);
+                entry.output.overflowed = overflowed;
             }
         }
+        self.pending.truncate(self.stage.pending);
+        self.stage.open = false;
     }
 
     /// Hands every session's output of the step to `flush`, in the order the sessions first got output, and empties
@@ -431,6 +471,7 @@ impl World {
                 + self.by_character.len() * size_of::<(CharacterId, PlayerKey)>()
                 + self.base.len() * size_of::<((ChannelId, MapId), MapInstanceId)>());
         let scratch = (self.pending.capacity() + self.recipients.capacity()) * size_of::<PlayerKey>()
+            + self.stage.touched.capacity() * size_of::<(PlayerKey, usize, bool)>()
             + self.encoded.capacity()
             + self.packed.capacity()
             + self.packed_by_codepage.iter().map(Vec::capacity).sum::<usize>();
@@ -449,6 +490,20 @@ impl World {
     pub fn instance_bytes(&self, id: MapInstanceId) -> Option<usize> {
         self.instance(id)
             .map(|instance| size_of::<MapInstance>() + instance.heap_bytes())
+    }
+}
+
+/// Appends packed bytes to a session's buffer, recording the buffer first when a stage is open, and lists the
+/// session for the flush when its buffer was empty.
+fn append(entry: &mut Entry, key: PlayerKey, bytes: &[u8], stage: &mut OutputStage, pending: &mut Vec<PlayerKey>) {
+    if stage.open && entry.staged_in != stage.epoch {
+        entry.staged_in = stage.epoch;
+        stage
+            .touched
+            .push((key, entry.output.bytes.len(), entry.output.overflowed));
+    }
+    if entry.output.push(bytes) {
+        pending.push(key);
     }
 }
 

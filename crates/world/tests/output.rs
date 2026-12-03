@@ -139,3 +139,24 @@ fn a_non_ascii_broadcast_reaches_its_audience_in_arrival_order_whatever_the_code
     world.flush(&mut |f| order.push(f.session.get()));
     assert_eq!(order, [1, 2, 3], "the flush follows the audience, not the codepages");
 }
+
+#[test]
+fn output_taken_back_by_a_rollback_leaves_each_buffer_as_it_was() {
+    let (mut world, keys, town) = world();
+    world.send(keys[0], "kept");
+    world.stage_output();
+    world.send(keys[0], "dropped");
+    world.broadcast(Audience::Map(town), "dropped too");
+    world.rollback_output();
+    world.stage_output();
+    world.send(keys[2], "committed");
+    world.commit_output();
+    let got = flushed(&mut world);
+    assert_eq!(
+        got,
+        [
+            (1, vec!["kept".to_owned()], false),
+            (3, vec!["committed".to_owned()], false)
+        ]
+    );
+}
