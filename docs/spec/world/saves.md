@@ -1,0 +1,133 @@
+# The world's host: shard threads, saves and the stop
+
+How the deterministic core of [`runtime.md`](runtime.md) runs in the server, as built in task 2.5: the shard threads
+and their clock, the way packets come in and output goes out, write-behind saves, leaving the world, and the stop.
+Code: `crates/runtime` (the host), `crates/server` (configuration, composition), `crates/testkit` (`harness::WorldServer`,
+the headless client in the world). What the shard decides (when to save, what a snapshot holds, entering and leaving)
+is in [`runtime.md`](runtime.md) §6; the lobby's side of leaving is [`../connection/sessions.md`](../connection/sessions.md) §1.
+
+Sources are named per rule: **plan** (`docs/plan/phase-2.md`, decision number), **reference server** (the working
+server the owner provides; its code named in prose), **ours** (a choice made here, with its reason).
+
+## 1. Configuration and content
+
+The plan names the map idle time, the save interval and the safe place both in the `world` content kind (task 2.1) and
+in the server's `[world]` section (task 2.5). **Content wins; the configuration has no key for them.** *Plan, "Map data
+and content" and the principle of plan §7: tunable game values are content (reloadable, `ReadAtUse`), operational
+values are configuration.* The three are game values: how long a map stays warm and where a player lands after a fault
+are game behaviour, and the save interval trades durability against database load like any tuning value. The shards
+read them from `world.toml` at use (`content::WorldSettings`); a test that wants other values uses other content. This
+settles open questions 1 and 2 of [`../content/format.md`](../content/format.md).
+
+`[world]` (all optional; unknown keys are refused):
+
+| Key | Default | Meaning | Source |
+|---|---|---|---|
+| `content` | `content` | the content folder; a relative path is read from the configuration file's folder | plan 2.5 |
+| `shards` | one per channel, at most 2 | shard threads; 1 to the number of channels (a shard owns whole channels) | plan D18 |
+| `seed` | a new one per start (from the clock, logged at `info`) | the seed of every shard's generator | plan, "Determinism" |
+| `clock` | `real` | `real`: game time follows the machine's monotonic clock from the start; `manual`: it stands still until told to move (development, agents) | plan 2.5 |
+
+`crates/server/dev.toml` points `content` at the repository's `synthetic-content/` and sets `seed = 1`. The two lobby
+settings of task 2.2 got their keys too: `timeouts.leave_seconds` (30) and `limits.inbound_bytes` (32768),
+[`sessions.md`](../connection/sessions.md) §8.
+
+## 2. Shard threads
+
+| Rule | Source |
+|---|---|
+| One OS thread per shard (`shard-<n>`), channels dealt round-robin in configuration order; every map instance of a channel lives on its shard | plan D18 |
+| Each thread waits on its inbox (`std::sync::mpsc`) at most until the shard's next deadline (timer or tick), with no polling floor; with nothing due it sleeps until a message comes | plan, "The shard loop" |
+| A step: handle the first message and up to **1024** more already waiting (each followed by what it asked of the host), then due timers, ticks, the flush of the output, and what those asked | plan, "The shard loop"; ours for the budget: a flood of messages must not starve timers or hold output back |
+| One `now` per step, read from the clock after the wait | plan, "The shard loop" |
+| **Manual clock:** time moves only by `Runtime::advance_clock(ms)`, which wakes every shard; a wake runs what became due at once, before the messages queued after it (so a command after the advance sees its effect). Timers never fire on their own | ours: agents and tests decide when a periodic save or a wind-down happens (`time.advance` of task 2.10 calls it) |
+| The lobby's `WorldGate::enter` numbers the session (`SessionId`, also the `LinkId`), makes the link with a waker that sends `Packets { session }` to the shard, and queues `Enter`. A channel no shard owns, or a shard that failed (§6) or stopped, refuses the character (`WorldRefused`) | plan, "Into the world" |
+
+## 3. Packets in, output out
+
+| Rule | Source |
+|---|---|
+| Lines go into the lobby's per-session inbound queue; the shard is woken only when it goes from empty to non-empty, and takes the whole batch | plan D30, sessions.md §5 |
+| The host swaps the lobby's batch with its own warm buffer and copies the lines into the shard's warm `PacketBatch`: one copy of the text, no allocation once warm (the two batch types are in crates that may not depend on each other) | ours |
+| After each step, each session's bytes go to its connection's queue (`Outbox::push`) in one call. A closed or overflowing queue is a connection that is ending; its exit follows | plan, "Out of the world" |
+| `Disconnect` closes the session's output queue (what is queued is still sent) and its inbound queue; the lobby then reports the exit | runtime.md §6 |
+| `Refused` closes the output queue; the exit the lobby then reports completes at once (nothing to save) | runtime.md §6 |
+| `ChannelMove` is logged and not carried out yet (ticket, `mz`, `it`, closing the connection: task 2.8) | plan 2.8 |
+| `Fault` reports are logged at `error` with the system, what it was doing, the map instance and the players moved (answers runtime.md open question 1 for the host) | plan, "Faults" |
+
+## 4. Saves
+
+When the shard saves and what a snapshot holds is [`runtime.md`](runtime.md) §6 (on map change, periodically, on exit,
+before a channel move, at the stop; the position on a base map). The host writes them:
+
+| Rule | Source |
+|---|---|
+| A save writes the character as it entered (levels, experience, gold, `extra`, …) with what the world changed: in this phase its map and cell, through `CharacterRepository::save_character(snapshot, version)` | plan, "Persistence" |
+| The save worker runs on the network runtime (tokio). **One save in flight per character**; a snapshot arriving meanwhile waits, and a newer one replaces a waiting one (the older is answered *superseded*) | plan, "Persistence" (D28) |
+| A failure of the database is retried after 0.1, 0.2, 0.4, 0.8, 1.6, 2, 2 s (**8 attempts**, about 7 s of waits); a newer snapshot arriving during a wait is written instead. A value that does not fit its column or a corrupt row is not retried | ours: well inside the 30 s leave bound; reference server: its channel's save loop tries a character 4 times, then leaves it for the next loop |
+| Each snapshot is answered: *durable*, *superseded* (a newer snapshot, a newer stored version — the store's version rule — or a newer session, §5), or *failed* (every attempt failed, or the character is gone). The shard hears `SaveDone` Ok for the first two and an error for the last, which marks the player dirty again, so the next periodic save retries | plan, "Persistence"; runtime.md §6 |
+| The answer goes to the shard only while the same session holds the character there | ours: an answer about another session's save must not touch the player |
+
+The reference server saves differently but to the same effect: its channel hands every online character to its
+database server every 15 s, which writes them every 60 s; a logout leaves groups, activities and the map, then saves
+(reference server: character save system, character manager, character save on disconnect handler). Ours writes
+directly, every `saves.interval_seconds` (content, 300 in the synthetic set), spread per player (runtime.md §6).
+
+## 5. Leaving the world, and a character taken over
+
+| Rule | Source |
+|---|---|
+| When the connection of a session in the world ends, the lobby's `leave` reaches the shard (`Exit`); the shard saves, takes the player off its map and removes it (`Left { final_save }`). The lobby's `ExitCompletion` is completed once the final save is answered (durable, superseded or failed: a failure is logged at `error`, the last changes are lost), or at once when there was nothing to save | plan D22 |
+| The lobby bounds its wait (`timeouts.leave_seconds`, 30 s); a later completion changes nothing there | sessions.md §1 |
+| **Takeover** (sessions open question 7). The session that holds a character *claims* it with the save worker. When a new session enters with a character an older session still holds (its exit not done: the shard has not let go, or its final save still waits or retries, and the lobby's wait lapsed, so the account signed in again), the older session is superseded: if it still stands in the world it is removed at once (its output aborted, its inbound queue closed), its waiting and later snapshots are dropped, and the new session's save versions start above the highest version the worker took for the character. A write of the old session already in flight may still land; it carries a lower version, so whichever order the two land in, the store's version rule keeps the newer state (plan §9) | ours: answers sessions open question 7 |
+| The character enters with `max(stored version, highest version taken)`, so the shard's next save is above both | ours |
+| A character whose session let go and whose saves are all answered is forgotten by the worker: its memory is bounded by the characters online | ours |
+
+## 6. Faults outside system code
+
+The shard contains panics of system code itself (runtime.md §6). A panic that escapes the shard core (the engine's own
+code, the flush) **poisons that shard**: every connection of the shard ends at once (output aborted), every exit
+completes without a save (the characters' unsaved changes are lost, logged at `error`), its channels refuse new
+entries, and the thread waits only for the stop. The other shards and the lobby keep running. *Ours: answers runtime.md
+open question 4; after an engine panic the shard's state cannot be trusted, and saving it could write a broken
+state.*
+
+## 7. The stop
+
+Order (plan 2.5): stop accepting, end the connections (each in-world session's exit reaches its shard), then `Shutdown`
+to every shard (every character left is saved and removed), wait until every shard confirms it handed over its final
+saves, wait until the save worker has written everything, end the shard threads, then close the database. One deadline,
+taken when the stop starts, bounds every step; the shares are in [`sessions.md`](../connection/sessions.md) §7. Exits
+still waiting for a save when a thread ends are completed with a warning (the deadline passed). `Runtime::shutdown`
+reports shards late, whether the saves drained, and threads stuck; a thread that did not end is left (the process
+exits anyway).
+
+## 8. Tests
+
+- `crates/runtime/tests`: the save worker (one write at a time, the newest waiting snapshot wins, retries, the permanent
+  errors, a newer snapshot replacing one being retried, a newer stored version, the takeover in both landing orders, a
+  character forgotten once written); the clocks; the backoff.
+- `crates/testkit/tests/cases/world.rs`, over TCP on the memory backend and PostgreSQL, with a probe system for `at`
+  and `c_map`: entering a map, packet lines in order (unknown and malformed lines counted), a periodic save on the
+  manual clock, the final save before a new login of the account, a map winding down on the manual clock, a takeover
+  while the final save hangs past the leave bound (no duplicate, the newer state stored), the stop saving everyone and
+  a restart putting the character back.
+- `crates/server/tests/cases/live.rs` (live rung, [`sessions.md`](../connection/sessions.md) §9): the binary takes the
+  headless client onto a map (`at`, `c_map`), stops on SIGTERM after saving, and after a restart the character stands
+  where it stood. It needs a system that fills the `at` and `c_map` slots (task 2.6's `presence`).
+
+## 9. Open questions
+
+1. **Lost final saves.** When every attempt fails (the database is down for longer than about 7 s), the session's
+   exit completes and the last changes are lost. A longer retry would hold the account (the lobby's leave bound) or
+   need a durable local queue. Is losing up to one save interval of position acceptable until economic data
+   (Phase 5+) is saved transactionally?
+2. **Commands on the shard.** `Runtime::command` and `Runtime::inspect` exist for task 2.10's front ends and the tests;
+   their final shape (structured answers, realm-wide commands) is that task's.
+3. **Messages per step.** 1024 is not measured; task 2.12's step histogram should check it against the 2 ms step
+   budget.
+4. **Manual clock in production.** It is allowed anywhere and logged as a warning at start. Should a production
+   configuration refuse it?
+5. **Engine panics.** A poisoned shard ends every session of its channels. Restarting the shard from the saved state
+   (a new `Shard` on the same channels) would keep the channel open; worth it once the recorder (2.12) can show what
+   caused the panic.
