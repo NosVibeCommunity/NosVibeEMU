@@ -6,8 +6,9 @@ use crate::message::{CommandCaller, CommandId, Inbound, Outbound, PacketBatch, P
 use content::Content;
 use game_api::{Queue, Registry, SystemTimer};
 use ids::CharacterId;
+use std::collections::BTreeMap;
 use std::sync::Arc;
-use world::{Flushed, GameTime, MapInstanceId, PlayerKey, Rng, SessionId, Timers, World};
+use world::{Flushed, GameTime, MapInstanceId, PlayerKey, Rng, SessionId, TimerKey, Timers, World};
 
 /// The engine's own timers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,6 +52,8 @@ pub(crate) struct State {
     pub(crate) rng: Rng,
     pub(crate) timers: Timers<EngineTimer>,
     pub(crate) system_timers: Timers<SystemTimer>,
+    /// Each player's next periodic save, cancelled when it leaves the world.
+    pub(crate) save_timers: BTreeMap<PlayerKey, TimerKey>,
     pub(crate) queue: Queue,
     pub(crate) text: String,
     pub(crate) batch: PacketBatch,
@@ -107,6 +110,7 @@ impl Shard {
                 rng,
                 timers: Timers::new(),
                 system_timers: Timers::new(),
+                save_timers: BTreeMap::new(),
                 queue: Queue::new(),
                 text: String::new(),
                 batch: PacketBatch::new(),
@@ -195,9 +199,13 @@ impl Shard {
         self.settle();
     }
 
-    /// Fires every timer due at `now`, engine and systems in deadline order (the engine's first on a tie).
+    /// Fires every timer due at `now`, engine and systems in deadline order (the engine's first on a tie). A stopped
+    /// shard fires none.
     pub fn run_due_timers(&mut self, now: GameTime) {
         self.advance(now);
+        if self.state.stopped {
+            return;
+        }
         for _ in 0..TIMER_BUDGET {
             let engine = self.state.timers.next_deadline().filter(|&at| at <= now);
             let system = self.state.system_timers.next_deadline().filter(|&at| at <= now);
@@ -220,9 +228,12 @@ impl Shard {
     }
 
     /// Ticks every active map instance once if a tick is due (only when a system has a tick handler). A shard that
-    /// fell behind skips the ticks it missed rather than running them in a burst.
+    /// fell behind skips the ticks it missed rather than running them in a burst. A stopped shard does not tick.
     pub fn tick_active_maps(&mut self, now: GameTime) {
         self.advance(now);
+        if self.state.stopped {
+            return;
+        }
         let Some(due) = self.state.next_tick else {
             return;
         };
@@ -259,8 +270,11 @@ impl Shard {
         self.state.scratch_instances = active;
     }
 
-    /// When the shard next has something to do without a message: the earliest timer or tick.
+    /// When the shard next has something to do without a message: the earliest timer or tick; never, once stopped.
     pub fn next_deadline(&mut self) -> Option<GameTime> {
+        if self.state.stopped {
+            return None;
+        }
         [
             self.state.timers.next_deadline(),
             self.state.system_timers.next_deadline(),
@@ -301,6 +315,7 @@ impl Shard {
                 self.state.world.wind_down(instance, epoch);
             }
             EngineTimer::Save { player } => {
+                self.state.save_timers.remove(&player);
                 if self.state.world.player(player).is_some() {
                     self.save(player);
                     self.schedule_periodic_save(player, false);

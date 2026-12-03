@@ -184,9 +184,12 @@ impl Shard {
         }
     }
 
-    /// Leaving the world: a final save while it still stands on its map, off the map, `LeavingWorld`, then out of
-    /// the players table.
+    /// Leaving the world: its periodic save is cancelled, a final save while it still stands on its map, off the map,
+    /// `LeavingWorld`, then out of the players table.
     pub(crate) fn exit(&mut self, player: PlayerKey) {
+        if let Some(timer) = self.state.save_timers.remove(&player) {
+            self.state.timers.cancel(timer);
+        }
         let final_save = self.save(player);
         self.leave(player);
         let _ = self.raise(Event::LeavingWorld { player });
@@ -233,7 +236,10 @@ impl Shard {
             interval
         };
         let at = self.state.now.plus_millis(delay);
-        self.state.timers.schedule(at, EngineTimer::Save { player });
+        let key = self.state.timers.schedule(at, EngineTimer::Save { player });
+        if let Some(earlier) = self.state.save_timers.insert(player, key) {
+            self.state.timers.cancel(earlier);
+        }
     }
 
     /// Ends a player's connection.

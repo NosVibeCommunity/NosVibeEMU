@@ -61,3 +61,33 @@ fn ticks_run_on_active_maps_only_and_skip_what_a_late_shard_missed() {
         "only the field, where the player is now"
     );
 }
+
+#[test]
+fn a_player_who_left_takes_its_periodic_save_timer_with_it() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.exit(1);
+    // Past the first save interval and the town's wind-down: only the wind-down fires.
+    h.advance_to(10 * 300_000);
+    assert_eq!(h.shard.stats().timers, 1, "the wind-down only");
+    assert_eq!(h.shard.next_deadline(), None);
+}
+
+#[test]
+fn a_stopped_shard_runs_no_timer_or_tick_and_has_no_deadline() {
+    let mut builder = RegistryBuilder::new();
+    builder.add("probe", crate::support::probe);
+    builder.add("ticker", |r| {
+        r.tick(|ctx, instance| ctx.broadcast_text(world::Audience::Map(instance), "tick"));
+    });
+    let mut h = Harness::new(content(), Arc::new(builder.build().unwrap()), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["later 50"]);
+    h.handle(shard::Inbound::Shutdown);
+    assert!(h.shard.is_stopped());
+    assert_eq!(h.shard.next_deadline(), None, "nothing wakes a stopped shard");
+    let fired = h.shard.stats().timers;
+    h.advance_to(10 * 300_000);
+    assert_eq!(h.shard.stats().timers, fired, "the wind-down and the system timer never fire");
+    assert!(h.take(1).iter().all(|line| line != "tick" && !line.starts_with("ding")));
+}

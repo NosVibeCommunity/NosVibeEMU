@@ -137,7 +137,7 @@ systems must not stall the shard.*
 - **Leave.** Detach; a warm instance gets its wind-down timer; raise `LeftMap { from }`.
 - **Change map** (request). A missing map, a blocked cell or a player who stands nowhere is counted as stale and
   ignored. No cell means a random position. Leave, join, then save.
-- **Exit.** Save while still on the map, leave, raise `LeavingWorld`, remove, send `Left { final_save }`. *Reference
+- **Exit.** Cancel the player's periodic save timer, save while still on the map, leave, raise `LeavingWorld`, remove, send `Left { final_save }`. *Reference
   server: character save on disconnect handler (leave groups and activities, then save).*
 - **Move channel** (request). Save, then `ChannelMove { after_save }`; the host moves the session.
 
@@ -161,7 +161,8 @@ systems must not stall the shard.*
 - A fault with no map instance (world entry slot, placement, a command, a timer without one) is reported; the call's
   effect is lost and nothing else changes. A failed world entry slot is skipped.
 - `Shutdown` disconnects every player (`Shutdown`) and exits it (with its final save), then sends `Stopped`; later
-  messages are ignored except `SaveDone`.
+  messages are ignored except `SaveDone`. A stopped shard runs no timer and no tick and has no deadline, so nothing
+  wakes it (the wind-down timers of the maps its players left stay unfired).
 *Plan, "Faults": one bad map must not take the shard down.*
 
 ## 7. The simulator (`testkit::sim`)
