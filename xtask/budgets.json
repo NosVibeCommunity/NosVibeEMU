@@ -1,6 +1,6 @@
 {
   "clean_no_sccache_jobs6": 52,
   "clean_sccache_warm": 14,
-  "incremental_canary": 1,
-  "incremental_ids": 1
+  "incremental_canary": 4,
+  "incremental_ids": 2
 }

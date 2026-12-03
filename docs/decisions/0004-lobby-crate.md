@@ -50,3 +50,12 @@ while `ids` already had `CharacterSlot`.
   with account rules); one crate per flow (login, channel): they share the session registry and most of their rules.
 - Rejected for the codes: a new crate (one more node for four small types); `packets` or `persistence` owning them
   (each would have to depend on the other, or `persistence` on the protocol).
+
+## Build-time budgets
+
+The incremental budgets were re-tuned with this task's code (`cargo xtask buildtime`, two runs at `c95e71e`; worst
+× 1.5, rounded up, as decision 0002 sets): a one-line change in the canary system took 2.3 s and 2.4 s (budget 1 s →
+4 s), because it now relinks the `server` binary, which went from an empty `main` to the whole lobby with tokio,
+`sqlx`, argon2 and `toml`; a one-line change in `ids` took 1.1 s and 1.0 s (1 s → 2 s), because `lobby`, `testkit` and
+`server` now depend on it with real code. Clean builds stay within their budgets (31.7–32.6 s of 52 s without
+sccache, 9.1–9.3 s of 14 s with a warm one).
