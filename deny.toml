@@ -1,9 +1,8 @@
 # `cargo deny check`: licences, advisories, duplicate versions and sources of every dependency (plan §5.1,
 # AGENTS.md §1.7). Run from the workspace root.
 
-[graph]
-# The only platform we build for (development machine, CI runner, server); dependencies for other targets are ignored.
-targets = ["x86_64-unknown-linux-gnu"]
+# No `[graph] targets`: licences, sources, bans and advisories cover the dependencies of every platform, not only the
+# Linux target we build for, so a crate that only another platform pulls in still has to pass D4.
 
 [advisories]
 # Vulnerabilities in the RustSec database always fail. Unmaintained and unsound crates fail when a workspace member
