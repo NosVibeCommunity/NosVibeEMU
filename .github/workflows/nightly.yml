@@ -1,5 +1,6 @@
-# Nightly run on `dev` (task 0.7, plan §13.2): the full `xtask check` and the build-time budgets. Later phases add the
-# heavy suites (scenario corpus, soak, memory budget, fuzzing, benchmarks). Never triggered by pull requests.
+# Nightly run on `dev` (task 0.7, plan §13.2): the full `xtask check`, the build-time budgets, and bounded runs of the
+# fuzz targets with a licence check of their workspace. Later phases add the other heavy suites (scenario corpus, soak,
+# memory budget, benchmarks). Never triggered by pull requests.
 # A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
 #
 # GitHub runs scheduled workflows only from the default branch (`main`), and offers the manual trigger only for
@@ -41,3 +42,26 @@ jobs:
         run: cargo xtask check
       - name: cargo xtask buildtime --check
         run: cargo xtask buildtime --check
+      # The fuzz targets (fuzz/README.md): their own workspace, so `xtask check` never sees them. Its licences and
+      # sources against the same deny.toml (decision 0005).
+      - name: Fuzz workspace licences
+        run: cargo deny --manifest-path fuzz/Cargo.toml --locked check licenses bans sources
+      # The stable toolchain with the coverage instrumentation `cargo fuzz` uses: the runner has no nightly toolchain or
+      # cargo-fuzz, and needs none. `--target` keeps the instrumentation away from build scripts.
+      - name: Fuzz targets, build
+        working-directory: fuzz
+        env:
+          CARGO_BUILD_JOBS: "2"
+          RUSTFLAGS: >-
+            -Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=4
+            -Cllvm-args=-sanitizer-coverage-inline-8bit-counters -Cllvm-args=-sanitizer-coverage-pc-table
+            -Cllvm-args=-sanitizer-coverage-trace-compares -Cdebug-assertions -Coverflow-checks
+        run: cargo build --locked --release --target x86_64-unknown-linux-gnu
+      # Five minutes per target. A panic or a failed round trip stops the run and fails the job; libFuzzer leaves the
+      # input in fuzz/ as `crash-<sha1>` and prints it.
+      - name: Fuzz targets, run
+        working-directory: fuzz
+        run: |
+          for target in login_stream channel_stream packing packet_lines; do
+            ./target/x86_64-unknown-linux-gnu/release/"$target" -max_total_time=300 -max_len=4096
+          done
