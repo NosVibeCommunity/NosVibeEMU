@@ -187,9 +187,14 @@ fn hasher() -> Result<CredentialHasher, Failed> {
 pub async fn run(config: &Config) -> Result<std::time::Instant, Failed> {
     let database = database(config).await?;
     tracing::info!(migration = Database::latest_migration(), "database ready");
-    let lobby = Lobby::start(config.lobby(), database.repositories(), hasher()?, Arc::new(StubWorld))
-        .await
-        .map_err(|e| failed("binding the ports")(&e))?;
+    let lobby = Lobby::start(
+        config.lobby(),
+        database.repositories(),
+        hasher()?,
+        Arc::new(StubWorld::default()),
+    )
+    .await
+    .map_err(|e| failed("binding the ports")(&e))?;
     stop_signal().await;
     tracing::info!("stopping");
     // The whole stop fits the shutdown time: four fifths for the connections (cancelled when they overrun), the rest

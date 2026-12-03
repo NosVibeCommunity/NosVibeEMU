@@ -3,7 +3,7 @@
 use crate::channel;
 use crate::config::{ChannelConfig, LobbyConfig};
 use crate::login;
-use crate::sessions::Sessions;
+use crate::sessions::{SessionBounds, Sessions};
 use crate::world::WorldGate;
 use ids::{AccountId, ChannelId};
 use net::{Admission, Listener, ListenerContext, RateLimiter, Shutdown};
@@ -127,7 +127,10 @@ impl Lobby {
             repos,
             hasher,
             world,
-            sessions: Arc::new(Sessions::new()),
+            sessions: Arc::new(Sessions::with_bounds(SessionBounds {
+                leave: config.timeouts.leave,
+                move_ticket: config.session_key_lifetime,
+            })),
             creation_cooldowns: Mutex::new(HashMap::new()),
             config,
         });

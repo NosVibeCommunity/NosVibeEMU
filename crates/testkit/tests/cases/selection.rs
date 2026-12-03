@@ -30,7 +30,7 @@ async fn game_start_hands_the_character_to_the_world(repos: Repositories) {
     client.send("Char_NEW Other 2 0 0 0").await.unwrap();
     client.send("game_start").await.unwrap();
     let events = server.world.wait_for(1, CLOSE_WAIT).await;
-    let [WorldEvent::Entered(entry)] = events.as_slice() else {
+    let [WorldEvent::Entered(entry, link)] = events.as_slice() else {
         panic!("{events:?}");
     };
     assert_eq!(entry.account, id);
@@ -41,14 +41,21 @@ async fn game_start_hands_the_character_to_the_world(repos: Repositories) {
         session.state,
         SessionState::InWorld {
             channel: ChannelId::new(1),
-            character: entry.character.id
+            character: entry.character.id,
+            moving_to: None,
         }
     );
     // The world sends through the client's queue, in wire bytes.
     entry.outbox.push_channel_packet(b"info from the world").unwrap();
     assert_eq!(client.recv().await.unwrap(), "info from the world");
-    // Later packets go to the world (dropped until Phase 2), keep-alives too; nothing comes back.
+    // Later packets go to the world, keep-alives aside; nothing comes back.
     client.send("walk 10 10 1 11").await.unwrap();
+    client.send("0").await.unwrap();
+    client.send("say hello").await.unwrap();
+    assert_eq!(
+        server.world.wait_for_lines(*link, 2, CLOSE_WAIT).await,
+        ["walk 10 10 1 11", "say hello"]
+    );
     assert!(!client.closed_within(Duration::from_millis(100)).await);
 }
 
@@ -64,11 +71,12 @@ async fn the_end_of_the_connection_tells_the_world(repos: Repositories) {
     server.world.wait_for(1, CLOSE_WAIT).await;
     client.close().await;
     let events = server.world.wait_for(2, CLOSE_WAIT).await;
-    let [WorldEvent::Entered(entry), WorldEvent::Left(exit)] = events.as_slice() else {
+    let [WorldEvent::Entered(entry, link), WorldEvent::Left(exit)] = events.as_slice() else {
         panic!("{events:?}");
     };
     assert_eq!(exit.account, id);
     assert_eq!(exit.character, entry.character.id);
+    assert_eq!(exit.link, *link);
     // The session ended with the connection.
     let deadline = tokio::time::Instant::now() + CLOSE_WAIT;
     while server.lobby.sessions().get(id).is_some() {
@@ -147,6 +155,6 @@ async fn the_screen_is_closed_on_shutdown(repos: Repositories) {
     assert!(bob.closed_within(CLOSE_WAIT).await);
     assert!(matches!(
         world.events().as_slice(),
-        [WorldEvent::Entered(_), WorldEvent::Left(_)]
+        [WorldEvent::Entered(..), WorldEvent::Left(_)]
     ));
 }

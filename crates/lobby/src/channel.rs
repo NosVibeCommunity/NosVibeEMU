@@ -1,13 +1,15 @@
-//! A channel connection before the world: the handshake, then the character screen, then the hand-over.
+//! A channel connection: the handshake (or the cross-channel handshake of a channel move), the character screen, the
+//! hand-over, then the forwarding of every packet line to the world.
 //!
 //! `docs/spec/connection/sessions.md` describes the handshake and `docs/spec/characters/selection.md` the screen, each
 //! rule with its source. Refusals the reference server answers by closing the connection close it here too; the
 //! screen's refusals answer an `info` dialog or nothing, as there.
 
+use crate::inbound::InboundError;
 use crate::lobby::Shared;
 use crate::rules;
-use crate::sessions::{ClaimError, LoginMethod, Session, SessionGuard};
-use crate::world::WorldEntry;
+use crate::sessions::{ClaimError, LoginMethod, Session, SessionGuard, SessionState};
+use crate::world::{WorldEntry, WorldLink};
 use ids::{AccountId, ChannelId, CharacterSlot, ItemVnum};
 use net::{ChannelConnection, Closed, RecvError};
 use packets::character_screen::{
@@ -15,6 +17,7 @@ use packets::character_screen::{
     CharacterSelected, CreateCharacter, CreateMartialArtist, DeleteCharacter, GameStart, SelectCharacter,
 };
 use packets::handshake::LAUNCHER_PASSWORD;
+use packets::login::{LoginRefusal, LoginRefused};
 use packets::ui::Info;
 use persistence::{
     Account, AccountStatus, Character, ClientPasswordDigest, CreateCharacterError, NewCharacter, Role, StartingValues,
@@ -40,6 +43,10 @@ enum Ended {
     Storage,
     /// Storage or a password check did not answer within the screen's deadline (the idle timeout).
     StorageTimedOut(&'static str),
+    /// The client filled its inbound queue: it sends faster than the world reads.
+    Flooded,
+    /// The world closed the session's inbound queue.
+    WorldClosed,
 }
 
 impl std::fmt::Display for Ended {
@@ -50,6 +57,8 @@ impl std::fmt::Display for Ended {
             Self::Refused(why) => f.write_str(why),
             Self::Storage => f.write_str("storage failed"),
             Self::StorageTimedOut(what) => write!(f, "{what} did not answer in time"),
+            Self::Flooded => f.write_str("inbound queue full"),
+            Self::WorldClosed => f.write_str("the world closed the session"),
         }
     }
 }
@@ -66,6 +75,15 @@ impl From<Closed> for Ended {
     }
 }
 
+impl From<InboundError> for Ended {
+    fn from(error: InboundError) -> Self {
+        match error {
+            InboundError::Flooded => Self::Flooded,
+            InboundError::Closed => Self::WorldClosed,
+        }
+    }
+}
+
 /// Serves one channel connection, from the handshake to its end.
 pub(crate) async fn serve(shared: Arc<Shared>, channel: ChannelId, mut connection: ChannelConnection) {
     let peer = connection.peer();
@@ -75,8 +93,12 @@ pub(crate) async fn serve(shared: Arc<Shared>, channel: ChannelId, mut connectio
         .checked_add(shared.config.timeouts.handshake)
         .unwrap_or_else(far_future);
     let handshake = tokio::time::timeout_at(deadline, handshake(&shared, channel, &mut connection, deadline)).await;
-    let (claim, account) = match handshake {
-        Ok(Ok(claimed)) => claimed,
+    let Entered {
+        claim,
+        account,
+        selected,
+    } = match handshake {
+        Ok(Ok(entered)) => entered,
         Ok(Err(ended)) => return end_handshake(connection, channel, &ended).await,
         Err(_) => return end_handshake(connection, channel, &Ended::Recv(RecvError::TimedOut)).await,
     };
@@ -86,8 +108,8 @@ pub(crate) async fn serve(shared: Arc<Shared>, channel: ChannelId, mut connectio
         claim,
         account,
         connection,
-        selected: None,
-        in_world: false,
+        selected,
+        link: None,
     };
     let Err(ended) = screen.run().await;
     tracing::debug!(%peer, %channel, account = %screen.account.id, %ended, "channel connection ended");
@@ -113,26 +135,42 @@ struct Claim<'s> {
     region: proto::Region,
 }
 
-/// The three handshake lines; claims the session on this channel, unless `deadline` has passed.
+/// What a handshake ends with: the session claimed, its account, and, after a channel move, the character already
+/// selected (the client answers its `OK` with `game_start`).
+struct Entered<'s> {
+    claim: Claim<'s>,
+    account: Account,
+    selected: Option<Character>,
+}
+
+/// The handshake lines; claims the session on this channel, unless `deadline` has passed.
 async fn handshake<'s>(
     shared: &'s Shared,
     channel: ChannelId,
     connection: &mut ChannelConnection,
     deadline: Instant,
-) -> Result<(Claim<'s>, Account), Ended> {
+) -> Result<Entered<'s>, Ended> {
     let key = {
         let packet = next(connection, deadline).await?;
         session_key(&packet).ok_or(Ended::Refused("no session key"))?
     };
     connection.set_session_key(key);
+    let now = Instant::now();
     let session = shared
         .sessions
-        .pending(key, Instant::now())
+        .pending(key, now)
+        .or_else(|| shared.sessions.moving(key, now))
         .ok_or(Ended::Refused("unknown session key"))?;
     connection.set_region(session.region);
 
     {
         let packet = next_line(connection, deadline).await?;
+        if let Some(line) = CrossChannelLine::parse(&packet) {
+            return cross_channel(shared, channel, connection, deadline, &session, &line).await;
+        }
+        if !matches!(session.state, SessionState::Issued { .. }) {
+            return Err(Ended::Refused("a moving session without a cross-channel line"));
+        }
         let name = first_word(&packet).ok_or(Ended::Refused("no account line"))?;
         if name != session.login.as_str() {
             return Err(Ended::Refused("account does not match the session"));
@@ -175,7 +213,7 @@ async fn handshake<'s>(
         .sessions
         .claim(session.ticket, channel, capacity, account.role >= Role::Moderator, now)
         .map_err(|error| match error {
-            ClaimError::NoSession => Ended::Refused("session taken, replaced or expired"),
+            ClaimError::NoSession | ClaimError::WrongChannel => Ended::Refused("session taken, replaced or expired"),
             ClaimError::ChannelFull => Ended::Refused("channel full"),
         })?;
     // Claimed on `channel` just above, so it is on a channel.
@@ -187,7 +225,147 @@ async fn handshake<'s>(
         guard,
         region: claimed.region,
     };
-    Ok((claim, account))
+    Ok(Entered {
+        claim,
+        account,
+        selected: None,
+    })
+}
+
+/// The cross-channel line that replaces the account and password lines after a channel move: `DAC <account> <slot>`
+/// (reference server: channel session, which takes a second line of at least three words starting with `DAC`, `^`
+/// read as a space, as cross-server authentication).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct CrossChannelLine<'a> {
+    account: &'a str,
+    /// The slot of the character to select; `None` when the word is not a slot number.
+    slot: Option<CharacterSlot>,
+}
+
+impl<'a> CrossChannelLine<'a> {
+    /// The line in `text` (after its packet number), if it is one.
+    fn parse(text: &'a str) -> Option<Self> {
+        let mut words = text.split([' ', '^']);
+        if words.next()? != CROSS_CHANNEL_HEADER {
+            return None;
+        }
+        let account = words.next()?;
+        let slot = words.next()?;
+        Some(Self {
+            account,
+            slot: slot.parse().ok().map(CharacterSlot::new),
+        })
+    }
+}
+
+/// The first word of the cross-channel line.
+const CROSS_CHANNEL_HEADER: &str = "DAC";
+
+/// Queues `failc` with `reason`, as the reference server's cross-server authentication answers its refusals before
+/// closing, and ends the handshake.
+fn refuse(connection: &mut ChannelConnection, reason: LoginRefusal, why: &'static str) -> Ended {
+    // A closed output ends the connection all the same.
+    let _ = connection.send(&LoginRefused { reason });
+    Ended::Refused(why)
+}
+
+/// The handshake of a channel move (`docs/spec/connection/sessions.md` §3.1): the session's key (already read) and a
+/// [`CrossChannelLine`] take the session the world let move to `channel`, without a password, and select its
+/// character at once (`OK`). Checks in the reference server's order (cross-server authentication, then the character
+/// pre-load).
+async fn cross_channel<'s>(
+    shared: &'s Shared,
+    channel: ChannelId,
+    connection: &mut ChannelConnection,
+    deadline: Instant,
+    session: &Session,
+    line: &CrossChannelLine<'_>,
+) -> Result<Entered<'s>, Ended> {
+    let slot = line.slot.ok_or(Ended::Refused("cross-channel line without a slot"))?;
+    if !matches!(
+        session.state,
+        SessionState::Leaving { moving_to: Some(_), .. } | SessionState::Moving { .. }
+    ) {
+        return Err(refuse(
+            connection,
+            LoginRefusal::CantConnect,
+            "cross-channel line without a channel move",
+        ));
+    }
+    if line.account != session.login.as_str() {
+        return Err(refuse(
+            connection,
+            LoginRefusal::CantConnect,
+            "cross-channel account does not match",
+        ));
+    }
+    // The world may still be saving the character on the old channel: the move waits for it, within the handshake's
+    // time (decision D22).
+    if !shared.sessions.settled(session.account, deadline).await {
+        return Err(Ended::Recv(RecvError::TimedOut));
+    }
+    let account = match shared.repos.accounts.find_by_id(session.account).await {
+        Ok(Some(account)) => account,
+        Ok(None) => return Err(refuse(connection, LoginRefusal::UnhandledError, "account gone")),
+        Err(error) => {
+            storage("account lookup", &error);
+            return Err(refuse(
+                connection,
+                LoginRefusal::UnhandledError,
+                "account lookup failed",
+            ));
+        }
+    };
+    if shared.in_maintenance() && account.role < Role::TrialGameMaster {
+        return Err(refuse(connection, LoginRefusal::Maintenance, "maintenance"));
+    }
+    if account.status != AccountStatus::Active {
+        return Err(Ended::Refused("account not active"));
+    }
+    match shared.repos.accounts.active_ban(account.id, Timestamp::now()).await {
+        Ok(None) => {}
+        Ok(Some(_)) => return Err(refuse(connection, LoginRefusal::Banned, "banned")),
+        Err(error) => {
+            storage("ban lookup", &error);
+            return Err(refuse(connection, LoginRefusal::UnhandledError, "ban lookup failed"));
+        }
+    }
+    let now = Instant::now();
+    if now >= deadline {
+        return Err(Ended::Recv(RecvError::TimedOut));
+    }
+    let (claimed, moving) = shared
+        .sessions
+        .claim_move(session.ticket, channel, now)
+        .map_err(|error| match error {
+            ClaimError::WrongChannel => Ended::Refused("the session moves to another channel"),
+            ClaimError::NoSession | ClaimError::ChannelFull => Ended::Refused("no channel move waits"),
+        })?;
+    // From here the session ends with the connection, as after any claim.
+    let guard = shared
+        .sessions
+        .hold(&claimed, &*shared.world)
+        .ok_or(Ended::Refused("session not on the channel"))?;
+    let claim = Claim {
+        guard,
+        region: claimed.region,
+    };
+    let character = shared
+        .repos
+        .characters
+        .character_in_slot(account.id, slot)
+        .await
+        .map_err(|error| storage("character lookup", &error))?
+        .ok_or(Ended::Refused("no character in the cross-channel slot"))?;
+    if character.id != moving {
+        return Err(Ended::Refused("not the character that moved"));
+    }
+    connection.send(&CharacterSelected)?;
+    Ok(Entered {
+        claim,
+        account,
+        selected: Some(character),
+    })
 }
 
 /// The handshake's password line: the account's password, or the launcher's placeholder after a launcher login.
@@ -283,8 +461,8 @@ struct Screen<'s> {
     connection: ChannelConnection,
     /// The character selected with `OK`, waiting for `game_start`.
     selected: Option<Character>,
-    /// Whether the world took the character.
-    in_world: bool,
+    /// The world's link, once it took the character: every packet line goes through it.
+    link: Option<WorldLink>,
 }
 
 impl Screen<'_> {
@@ -317,8 +495,9 @@ impl Screen<'_> {
             if packet.is_keepalive() {
                 continue;
             }
-            if self.in_world {
-                // Phase 2's world reads these; until then they are dropped.
+            if let Some(link) = &self.link {
+                // Copied once, into the world's buffer; a warm session allocates nothing here.
+                link.forward(packet.text)?;
                 continue;
             }
             // The packet borrows the connection; the handlers need it to answer, so they get an owned copy of the
@@ -581,15 +760,18 @@ impl Screen<'_> {
             channel,
             region: claim.region,
             outbox: self.connection.outbox(),
+            session: self.shared.sessions.handle(account.id, claim.guard.ticket()),
+            inbound_limit: self.shared.config.limits.inbound,
         };
         // A refusal or a panic here records nothing: the world did not take the character, so it hears no exit.
-        self.shared
+        let link = self
+            .shared
             .world
             .enter(entry)
             .map_err(|_| Ended::Refused("the world refused the character"))?;
         // From here the connection's end tells the world.
-        claim.guard.entered_world(id);
-        self.in_world = true;
+        claim.guard.entered_world(id, link.id());
+        self.link = Some(link);
         tracing::info!(account = %account.id, character = %id, %channel, "entered the world");
         Ok(())
     }

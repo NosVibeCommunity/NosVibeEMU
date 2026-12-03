@@ -4,23 +4,27 @@
 //! and the channel handshake must present. It then moves through the states of plan §3:
 //!
 //! ```text
-//!   login ok           handshake ok                game_start                  connection ends
-//! ──────────► Issued ──────────────► ChoosingCharacter ──────────► InWorld ─────────────────────► (gone)
-//!               │ expires, or a new login replaces it
-//!               ▼
-//!             (gone)
+//!   login ok           handshake ok                game_start              connection ends         final save
+//! ──────────► Issued ──────────────► ChoosingCharacter ──────────► InWorld ─────────────────► Leaving ───────────► (gone)
+//!               │ expires, or a new                                   │ channel move granted          │ moving
+//!               ▼ login replaces it                                   ▼                               ▼
+//!             (gone)                                        InWorld (moving) ──► Leaving ──► Moving ──► ChoosingCharacter
+//!                                                                                              DAC on the target channel
 //! ```
 //!
-//! *Authenticating* is the login and the handshake themselves (no entry yet, or `Issued`); *leaving* is the removal.
-//! A new login of the account replaces an `Issued` session (the client went back to the server list) and is refused
-//! while the account is on a channel, as the reference server's session service does (`docs/spec/connection/
-//! sessions.md`). All transitions happen under one lock, so two logins of one account at once cannot both win.
+//! *Authenticating* is the login and the handshake themselves (no entry yet, or `Issued`). *Leaving* lasts from the
+//! end of the connection of a session in the world until the world's final save of its character (decision D22): a
+//! login of the account waits for it, bounded. A new login of the account replaces an `Issued` session (the client
+//! went back to the server list) and is refused while the account is on a channel, leaving or moving, as the
+//! reference server's session service does (`docs/spec/connection/sessions.md`). All transitions happen under one
+//! lock, so two logins of one account at once cannot both win.
 //!
 //! Each issuance is a [`Ticket`]: the key and a number no other issuance gets. A handshake claims, and a connection
 //! releases, by ticket, never by key alone: a key comes free again when its session expires or is replaced, and a
-//! handshake that authenticated against the old session must not take the new one.
+//! handshake that authenticated against the old session must not take the new one. A channel move keeps the ticket:
+//! the target channel takes the same key once.
 
-use crate::world::{WorldExit, WorldGate};
+use crate::world::{ExitCompletion, LinkId, SessionHandle, WorldExit, WorldGate};
 use ids::{AccountId, ChannelId, CharacterId};
 use persistence::LoginName;
 use proto::Region;
@@ -28,7 +32,9 @@ use proto::channel::SessionKey;
 use std::collections::{HashMap, VecDeque};
 use std::num::NonZeroU64;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+use tokio::sync::Notify;
 use tokio::time::Instant;
 
 /// How the account signed in, which decides what the channel handshake accepts as its password.
@@ -59,17 +65,54 @@ pub enum SessionState {
         channel: ChannelId,
         /// The character.
         character: CharacterId,
+        /// The channel the world granted a move to, if it did: when the connection ends, the session waits there.
+        moving_to: Option<ChannelId>,
+    },
+    /// The connection ended; the world is saving the character for the last time. Off every channel.
+    Leaving {
+        /// The character.
+        character: CharacterId,
+        /// When the wait for the world gives up (an error in the log) and the session counts as gone.
+        until: Instant,
+        /// The channel move granted before the connection ended, if one was.
+        moving_to: Option<ChannelId>,
+    },
+    /// Saved and off every channel, waiting for the client on the channel it moves to, until `expires`.
+    Moving {
+        /// The target channel, the only one that takes the session.
+        to: ChannelId,
+        /// The character, the only one the target channel selects.
+        character: CharacterId,
+        /// When the cross-channel ticket stops working.
+        expires: Instant,
     },
 }
 
 impl SessionState {
-    /// The channel the session is on, if it is on one.
+    /// The channel the session is on, if it is on one (its connection holds it there).
     #[must_use]
     pub const fn channel(self) -> Option<ChannelId> {
         match self {
-            Self::Issued { .. } => None,
+            Self::Issued { .. } | Self::Leaving { .. } | Self::Moving { .. } => None,
             Self::ChoosingCharacter { channel } | Self::InWorld { channel, .. } => Some(channel),
         }
+    }
+
+    /// When the state ends by itself, if it does: the key's expiry, the end of the wait for the world, the ticket's
+    /// expiry.
+    #[must_use]
+    pub const fn deadline(self) -> Option<Instant> {
+        match self {
+            Self::Issued { expires } | Self::Moving { expires, .. } => Some(expires),
+            Self::Leaving { until, .. } => Some(until),
+            Self::ChoosingCharacter { .. } | Self::InWorld { .. } => None,
+        }
+    }
+
+    /// Whether the state has ended by itself at `now`: the session then counts as gone.
+    #[must_use]
+    pub fn lapsed(self, now: Instant) -> bool {
+        self.deadline().is_some_and(|deadline| now >= deadline)
     }
 }
 
@@ -137,12 +180,59 @@ pub enum ClaimError {
     NoSession,
     /// The channel has as many sessions as its capacity.
     ChannelFull,
+    /// The session moves to another channel than this one.
+    WrongChannel,
+}
+
+/// Why the world cannot move a session to another channel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChannelMoveError {
+    /// The session of this issuance is not in the world (its connection ended, or it was replaced).
+    NotInWorld,
+    /// A move was granted already.
+    AlreadyMoving,
+    /// The session is on that channel.
+    SameChannel,
+}
+
+impl std::fmt::Display for ChannelMoveError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::NotInWorld => "the session is not in the world",
+            Self::AlreadyMoving => "the session already moves to a channel",
+            Self::SameChannel => "the session is on that channel",
+        })
+    }
+}
+
+impl std::error::Error for ChannelMoveError {}
+
+/// How long the states that end by themselves last after they start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SessionBounds {
+    /// How long a session waits for the world's final save after its connection ended (`timeouts.leave`).
+    pub leave: Duration,
+    /// How long the target channel of a channel move takes the session, from the world's final save on. The
+    /// reference server keeps a session for 4 minutes after its last sign of life, like a new session key.
+    pub move_ticket: Duration,
+}
+
+impl Default for SessionBounds {
+    fn default() -> Self {
+        Self {
+            leave: Duration::from_secs(30),
+            move_ticket: Duration::from_secs(240),
+        }
+    }
 }
 
 /// The registry. One per server; every login and channel task shares it.
 #[derive(Debug, Default)]
 pub struct Sessions {
     inner: Mutex<Inner>,
+    bounds: SessionBounds,
+    /// Wakes whoever waits for a session to stop leaving ([`Sessions::settled`]).
+    left: Notify,
 }
 
 #[derive(Debug, Default)]
@@ -152,19 +242,29 @@ struct Inner {
     on_channel: HashMap<ChannelId, usize>,
     /// The number of the last issuance.
     issued: u64,
-    /// Every issuance in the order it was made, with its expiry. Keys all live as long, so this is (nearly) the order
-    /// in which they expire, and the sweep pops only expired entries from the front: its cost follows the sessions
-    /// that expire, not everyone online. An entry whose account has moved on (claimed, replaced, released) is
-    /// skipped. Callers compute `expires` before taking the lock, so neighbours can be out of order by the time
-    /// between two logins; `pending` and `claim` still check `expires` themselves, so a late sweep is harmless.
+    /// Every state that ends by itself (an issued key, a leaving session, a moving one), in the order it started, with
+    /// its deadline. States of one kind all last as long, so the front is (nearly) the next to end, and the sweep
+    /// pops only ended entries from the front: its cost follows the sessions that end, not everyone online. An entry
+    /// whose session has moved on (claimed, replaced, released, or in a later state) is skipped. Kinds last
+    /// differently, so an entry can wait behind a longer one for at most the longest bound; every reader still checks
+    /// the deadline itself ([`SessionState::lapsed`]), so a late sweep is harmless.
     expiring: VecDeque<(Instant, AccountId, Ticket)>,
 }
 
 impl Sessions {
-    /// An empty registry.
+    /// An empty registry with the default bounds.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// An empty registry with these bounds.
+    #[must_use]
+    pub fn with_bounds(bounds: SessionBounds) -> Self {
+        Self {
+            bounds,
+            ..Self::default()
+        }
     }
 
     fn inner(&self) -> MutexGuard<'_, Inner> {
@@ -173,35 +273,33 @@ impl Sessions {
     }
 
     /// Starts a session with `key` for an account that just signed in, replacing a session of it that still waits for
-    /// its handshake. Returns the session's ticket.
+    /// its handshake (or whose leaving or move lapsed). Returns the session's ticket.
     ///
     /// # Errors
-    /// [`IssueError::AlreadyConnected`] when the account is on a channel; [`IssueError::KeyInUse`] when any session
-    /// has the key, including the one this login replaces (the caller draws another: a handshake that read the old
-    /// session must never find the new one under the same key).
+    /// [`IssueError::AlreadyConnected`] when the account is on a channel, leaving or moving; [`IssueError::KeyInUse`]
+    /// when any session has the key, including the one this login replaces (the caller draws another: a handshake
+    /// that read the old session must never find the new one under the same key).
     pub fn issue(&self, login: SignedIn, key: SessionKey, now: Instant) -> Result<Ticket, IssueError> {
         let mut inner = self.inner();
-        inner.forget_expired(now);
-        let old_key = match inner.by_account.get(&login.account) {
-            Some(old) if old.state.channel().is_some() => return Err(IssueError::AlreadyConnected),
-            Some(old) => Some(old.ticket.key),
-            None => None,
-        };
+        inner.forget_lapsed(now);
+        match inner.by_account.get(&login.account) {
+            Some(old) if holds_account(old.state, now) => return Err(IssueError::AlreadyConnected),
+            _ => {}
+        }
         if let Some(&holder) = inner.by_key.get(&key) {
-            // The sweep pops in issue order, so an expired session can wait behind a live one for a moment (see
+            // The sweep pops in start order, so a lapsed session can wait behind a live one for a while (see
             // `expiring`); its key is free all the same.
-            let expired = inner.by_account.get(&holder).is_some_and(|session| {
-                session.ticket.key == key && matches!(session.state, SessionState::Issued { expires } if now >= expires)
-            });
-            if !expired || holder == login.account {
+            let lapsed = inner
+                .by_account
+                .get(&holder)
+                .is_some_and(|session| session.ticket.key == key && session.state.lapsed(now));
+            if !lapsed || holder == login.account {
                 return Err(IssueError::KeyInUse);
             }
-            inner.by_account.remove(&holder);
-            inner.by_key.remove(&key);
+            inner.forget(holder, now);
         }
-        if let Some(old_key) = old_key {
-            inner.by_key.remove(&old_key);
-        }
+        // The session replaced, if any: waiting for a handshake, or its leaving or move lapsed.
+        inner.forget(login.account, now);
         // A `u64` counted up by one per login does not wrap in the life of a process.
         inner.issued = inner.issued.saturating_add(1);
         let issuance = NonZeroU64::new(inner.issued).unwrap_or(NonZeroU64::MAX);
@@ -222,13 +320,34 @@ impl Sessions {
         Ok(ticket)
     }
 
-    /// Whether the account is on a channel.
+    /// Whether the account is on a channel, leaving it or moving to another at `now`: a login of it is refused.
     #[must_use]
-    pub fn is_on_channel(&self, account: AccountId) -> bool {
+    pub fn is_online(&self, account: AccountId, now: Instant) -> bool {
         self.inner()
             .by_account
             .get(&account)
-            .is_some_and(|s| s.state.channel().is_some())
+            .is_some_and(|s| holds_account(s.state, now))
+    }
+
+    /// Waits until the account's session is no longer leaving (the world completed its exit, or the wait for it
+    /// lapsed), at most until `deadline`. Returns `false` when `deadline` came first.
+    pub async fn settled(&self, account: AccountId, deadline: Instant) -> bool {
+        loop {
+            // Registered before the check, so a completion between the check and the wait is not missed.
+            let notified = self.left.notified();
+            let mut notified = std::pin::pin!(notified);
+            notified.as_mut().enable();
+            let now = Instant::now();
+            let until = match self.inner().by_account.get(&account).map(|s| s.state) {
+                Some(SessionState::Leaving { until, .. }) if now < until => until,
+                _ => return true,
+            };
+            if now >= deadline {
+                return false;
+            }
+            // Woken by a completion, or at the end of the wait for the world (the state lapses then).
+            let _ = tokio::time::timeout_at(until.min(deadline), notified).await;
+        }
     }
 
     /// The session that waits for a handshake with `key`, if it has not expired.
@@ -239,6 +358,23 @@ impl Sessions {
         let session = inner.by_account.get(account)?;
         match session.state {
             SessionState::Issued { expires } if now < expires => Some(session.clone()),
+            _ => None,
+        }
+    }
+
+    /// The session with `key` that moves to another channel: leaving with a move granted, or waiting on the target
+    /// channel ([`SessionState::Moving`]), if that has not lapsed.
+    #[must_use]
+    pub fn moving(&self, key: SessionKey, now: Instant) -> Option<Session> {
+        let inner = self.inner();
+        let account = inner.by_key.get(&key)?;
+        let session = inner.by_account.get(account)?;
+        match session.state {
+            SessionState::Leaving { moving_to: Some(_), .. } | SessionState::Moving { .. }
+                if !session.state.lapsed(now) =>
+            {
+                Some(session.clone())
+            }
             _ => None,
         }
     }
@@ -277,6 +413,41 @@ impl Sessions {
         Ok(claimed)
     }
 
+    /// Moves the session of `ticket`, which waits for the client on `channel` after a channel move, onto it (the
+    /// target channel's `DAC` handshake). Once: the session is then on the character screen of `channel`. The
+    /// channel's capacity is not checked: the world granted the move (reference server: cross-channel
+    /// authentication). Returns the session and the character the move is for.
+    ///
+    /// # Errors
+    /// [`ClaimError::NoSession`] when no session of this issuance waits for a move (it was taken, it expired, or it is
+    /// still leaving); [`ClaimError::WrongChannel`] when it moves to another channel.
+    pub fn claim_move(
+        &self,
+        ticket: Ticket,
+        channel: ChannelId,
+        now: Instant,
+    ) -> Result<(Session, CharacterId), ClaimError> {
+        let mut inner = self.inner();
+        let account = *inner.by_key.get(&ticket.key).ok_or(ClaimError::NoSession)?;
+        let session = inner.by_account.get_mut(&account).ok_or(ClaimError::NoSession)?;
+        if session.ticket != ticket {
+            return Err(ClaimError::NoSession);
+        }
+        let character = match session.state {
+            SessionState::Moving { to, character, expires } if now < expires => {
+                if to != channel {
+                    return Err(ClaimError::WrongChannel);
+                }
+                character
+            }
+            _ => return Err(ClaimError::NoSession),
+        };
+        session.state = SessionState::ChoosingCharacter { channel };
+        let claimed = session.clone();
+        *inner.on_channel.entry(channel).or_insert(0) += 1;
+        Ok((claimed, character))
+    }
+
     /// Records that the session's character was handed over to the world. Returns `false` (and changes nothing)
     /// when the session of this ticket is not on the character screen.
     pub fn enter_world(&self, account: AccountId, ticket: Ticket, character: CharacterId) -> bool {
@@ -286,15 +457,109 @@ impl Sessions {
         };
         match session.state {
             SessionState::ChoosingCharacter { channel } if session.ticket == ticket => {
-                session.state = SessionState::InWorld { channel, character };
+                session.state = SessionState::InWorld {
+                    channel,
+                    character,
+                    moving_to: None,
+                };
                 true
             }
             _ => false,
         }
     }
 
-    /// Ends the session of `account` with this ticket (the connection that holds it has ended). A newer session of
-    /// the account stays.
+    /// Grants the session of `ticket`, in the world, a move to channel `to` ([`SessionHandle::grant_channel_move`]).
+    ///
+    /// # Errors
+    /// [`ChannelMoveError`] when the session is not in the world, already moving, or on `to`.
+    pub fn grant_channel_move(
+        &self,
+        account: AccountId,
+        ticket: Ticket,
+        to: ChannelId,
+    ) -> Result<(), ChannelMoveError> {
+        let mut inner = self.inner();
+        let session = inner
+            .by_account
+            .get_mut(&account)
+            .filter(|session| session.ticket == ticket)
+            .ok_or(ChannelMoveError::NotInWorld)?;
+        let SessionState::InWorld { channel, moving_to, .. } = &mut session.state else {
+            return Err(ChannelMoveError::NotInWorld);
+        };
+        if moving_to.is_some() {
+            return Err(ChannelMoveError::AlreadyMoving);
+        }
+        if *channel == to {
+            return Err(ChannelMoveError::SameChannel);
+        }
+        *moving_to = Some(to);
+        Ok(())
+    }
+
+    /// The connection of the session of `ticket`, in the world, ended: the session leaves its channel and waits for
+    /// the world's final save, at most the leave bound. Returns `false` (and changes nothing) when the session of this
+    /// ticket is not in the world.
+    fn start_leaving(&self, account: AccountId, ticket: Ticket, now: Instant) -> bool {
+        let mut inner = self.inner();
+        let Some(session) = inner.by_account.get_mut(&account).filter(|s| s.ticket == ticket) else {
+            return false;
+        };
+        let SessionState::InWorld {
+            channel,
+            character,
+            moving_to,
+        } = session.state
+        else {
+            return false;
+        };
+        let until = now
+            .checked_add(self.bounds.leave)
+            .unwrap_or_else(crate::channel::far_future);
+        session.state = SessionState::Leaving {
+            character,
+            until,
+            moving_to,
+        };
+        inner.leave_channel(channel);
+        inner.expiring.push_back((until, account, ticket));
+        true
+    }
+
+    /// The world completed the exit of the session of `ticket`: the session ends, or waits on the channel it moves to
+    /// for the move's lifetime. A session no longer leaving (the wait lapsed, a new login took the account) is left
+    /// alone.
+    pub(crate) fn finish_leaving(&self, account: AccountId, ticket: Ticket, now: Instant) {
+        {
+            let mut inner = self.inner();
+            let Some(session) = inner.by_account.get_mut(&account).filter(|s| s.ticket == ticket) else {
+                return;
+            };
+            let SessionState::Leaving {
+                character, moving_to, ..
+            } = session.state
+            else {
+                return;
+            };
+            match moving_to {
+                Some(to) => {
+                    let expires = now
+                        .checked_add(self.bounds.move_ticket)
+                        .unwrap_or_else(crate::channel::far_future);
+                    session.state = SessionState::Moving { to, character, expires };
+                    inner.expiring.push_back((expires, account, ticket));
+                }
+                None => {
+                    inner.by_account.remove(&account);
+                    inner.by_key.remove(&ticket.key);
+                }
+            }
+        }
+        self.left.notify_waiters();
+    }
+
+    /// Ends the session of `account` with this ticket (the connection that holds it has ended, outside the world). A
+    /// newer session of the account stays.
     pub fn release(&self, account: AccountId, ticket: Ticket) {
         let mut inner = self.inner();
         let Some(session) = inner.by_account.get(&account) else {
@@ -311,18 +576,24 @@ impl Sessions {
         }
     }
 
-    /// Holds `claimed`, a session [`Sessions::claim`] just moved onto a channel, until the guard is dropped; the
-    /// world hears of the end through `world`. `None` when the session is not on a channel.
+    /// Holds `claimed`, a session [`Sessions::claim`] or [`Sessions::claim_move`] just moved onto a channel, until the
+    /// guard is dropped; the world hears of the end through `world`. `None` when the session is not on a channel.
     #[must_use]
-    pub fn hold<'a>(&'a self, claimed: &Session, world: &'a dyn WorldGate) -> Option<SessionGuard<'a>> {
+    pub fn hold<'a>(self: &Arc<Self>, claimed: &Session, world: &'a dyn WorldGate) -> Option<SessionGuard<'a>> {
         Some(SessionGuard {
-            sessions: self,
+            sessions: Arc::clone(self),
             world,
             account: claimed.account,
             ticket: claimed.ticket,
             channel: claimed.state.channel()?,
             in_world: None,
         })
+    }
+
+    /// A handle on the session of `ticket`, for the world.
+    #[must_use]
+    pub fn handle(self: &Arc<Self>, account: AccountId, ticket: Ticket) -> SessionHandle {
+        SessionHandle::new(Arc::clone(self), account, ticket)
     }
 
     /// The session of an account, if any.
@@ -338,17 +609,24 @@ impl Sessions {
     }
 }
 
+/// Whether a session in `state` keeps its account from signing in again at `now`: it is on a channel, or leaving or
+/// moving and that has not lapsed.
+fn holds_account(state: SessionState, now: Instant) -> bool {
+    !matches!(state, SessionState::Issued { .. }) && !state.lapsed(now)
+}
+
 /// A session a channel connection claimed, held until the connection ends: dropping it ends the session, however the
-/// connection ends (its end, an error, a panic in the character screen or the world, the shutdown cancelling it), and
-/// first tells the world when it took the character. Made by [`Sessions::hold`].
+/// connection ends (its end, an error, a panic in the character screen or the world, the shutdown cancelling it), or,
+/// when the world took the character, tells the world and leaves the session *leaving* until the world completes the
+/// exit. Made by [`Sessions::hold`].
 pub struct SessionGuard<'a> {
-    sessions: &'a Sessions,
+    sessions: Arc<Sessions>,
     world: &'a dyn WorldGate,
     account: AccountId,
     ticket: Ticket,
     channel: ChannelId,
-    /// The character the world took, so its exit is sent exactly when it took one.
-    in_world: Option<CharacterId>,
+    /// The character the world took and its link, so its exit is sent exactly when it took one.
+    in_world: Option<(CharacterId, LinkId)>,
 }
 
 impl SessionGuard<'_> {
@@ -364,47 +642,67 @@ impl SessionGuard<'_> {
         self.channel
     }
 
-    /// Records that the world took `character` (its `enter` returned): the end of the connection tells it.
-    pub const fn entered_world(&mut self, character: CharacterId) {
-        self.in_world = Some(character);
+    /// Records that the world took `character` (its `enter` returned `link`): the end of the connection tells it.
+    pub const fn entered_world(&mut self, character: CharacterId, link: LinkId) {
+        self.in_world = Some((character, link));
     }
 }
 
 impl Drop for SessionGuard<'_> {
     fn drop(&mut self) {
-        if let Some(character) = self.in_world.take() {
+        if let Some((character, link)) = self.in_world.take()
+            && self.sessions.start_leaving(self.account, self.ticket, Instant::now())
+        {
             let exit = WorldExit {
                 account: self.account,
                 character,
                 channel: self.channel,
+                link,
             };
+            let done = ExitCompletion::new(Arc::clone(&self.sessions), self.account, self.ticket);
             let world = self.world;
             // Contained always, also while the connection's task unwinds from a panic of its own: a second panic
-            // escaping a destructor during unwinding aborts the process.
-            if catch_unwind(AssertUnwindSafe(|| world.leave(exit))).is_err() {
+            // escaping a destructor during unwinding aborts the process. A completion dropped by the panic completes,
+            // so the session does not stay leaving.
+            if catch_unwind(AssertUnwindSafe(|| world.leave(exit, done))).is_err() {
                 tracing::error!(account = %self.account, %character, "the world panicked on a character's exit");
             }
+            return;
         }
-        // Whatever the world did: the registry never keeps an account online that no connection holds.
+        // Not in the world: the registry never keeps an account online that no connection holds.
         self.sessions.release(self.account, self.ticket);
     }
 }
 
 impl Inner {
-    /// Drops sessions whose key expired before a handshake took them, oldest issuance first.
-    fn forget_expired(&mut self, now: Instant) {
-        while let Some(&(expires, account, ticket)) = self.expiring.front() {
-            if now < expires {
+    /// Drops sessions whose state ended by itself (a key expired before a handshake took it, a wait for the world
+    /// gave up, a move was not taken), oldest first.
+    fn forget_lapsed(&mut self, now: Instant) {
+        while let Some(&(deadline, account, ticket)) = self.expiring.front() {
+            if now < deadline {
                 break;
             }
             self.expiring.pop_front();
-            let still_waiting = self.by_account.get(&account).is_some_and(|session| {
-                session.ticket == ticket && matches!(session.state, SessionState::Issued { .. })
-            });
-            if still_waiting {
-                self.by_account.remove(&account);
-                self.by_key.remove(&ticket.key);
+            let lapsed = self
+                .by_account
+                .get(&account)
+                .is_some_and(|session| session.ticket == ticket && session.state.lapsed(now));
+            if lapsed {
+                self.forget(account, now);
             }
+        }
+    }
+
+    /// Removes the account's session, which is off every channel; logs a wait for the world that gave up.
+    fn forget(&mut self, account: AccountId, now: Instant) {
+        let Some(session) = self.by_account.remove(&account) else {
+            return;
+        };
+        self.by_key.remove(&session.ticket.key);
+        if let SessionState::Leaving { character, until, .. } = session.state
+            && now >= until
+        {
+            tracing::error!(%account, %character, "the world did not complete a character's exit in time");
         }
     }
 
