@@ -9,10 +9,15 @@ pub const CHANNEL: ChannelId = ChannelId::new(1);
 
 /// Player `n`: character `n`, session `n`, named `P<n>`, writing in `codepage`.
 pub fn player(n: u64, codepage: Codepage) -> Player {
+    player_in_session(n, n, codepage)
+}
+
+/// Player `n` in session `session`.
+pub fn player_in_session(n: u64, session: u64, codepage: Codepage) -> Player {
     Player::new(NewPlayer {
         character: CharacterId::new(n),
         account: AccountId::new(n),
-        session: SessionId::new(n),
+        session: SessionId::new(session),
         role: Role::Player,
         channel: CHANNEL,
         codepage,

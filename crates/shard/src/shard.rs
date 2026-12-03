@@ -387,7 +387,7 @@ impl Shard {
                     .player_by_session(session)
                     .ok_or(CommandError::Forbidden)?;
                 let found = self.state.world.player(player).ok_or(CommandError::Forbidden)?;
-                if found.role < spec.access.role {
+                if found.role() < spec.access.role {
                     return Err(CommandError::Forbidden);
                 }
                 Caller::Player(player)
@@ -406,10 +406,9 @@ impl Shard {
         let Some(player) = self.state.world.player_by_character(character) else {
             return; // It left; its final save is the host's to wait for.
         };
-        let Some(player) = self.state.world.player_mut(player) else {
+        let Some(save) = self.state.world.save_state_mut(player) else {
             return;
         };
-        let save = &mut player.save;
         save.answered = save.answered.max(version);
         match result {
             Ok(stored) => {
@@ -424,7 +423,7 @@ impl Shard {
     fn shutdown(&mut self) {
         let players: Vec<PlayerKey> = self.state.world.players().map(|(key, _)| key).collect();
         for player in players {
-            if let Some(session) = self.state.world.player(player).map(|p| p.session) {
+            if let Some(session) = self.state.world.player(player).map(world::Player::session) {
                 self.state.outbound.push(Outbound::Disconnect {
                     session,
                     reason: game_api::DisconnectReason::Shutdown,

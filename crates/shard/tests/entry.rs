@@ -43,7 +43,7 @@ fn a_missing_map_sends_the_character_to_the_safe_place() {
     h.enter(1, MapId::new(77), cell(1, 1));
     assert_eq!(h.location(1), Some((SAFE, cell(1, 1))));
     // It moved, so the next save writes the new place.
-    assert!(h.shard.world().players().next().unwrap().1.save.dirty);
+    assert!(h.shard.world().players().next().unwrap().1.save().dirty);
 }
 
 #[test]
@@ -179,7 +179,7 @@ fn a_character_never_saved_stays_dirty_even_where_it_was_created() {
     h.enter_as(1, Role::Player, new);
     assert_eq!(h.location(1), Some((TOWN, cell(0, 0))), "the creation row's cell");
     let player = h.shard.world().players().next().unwrap().1;
-    assert!(player.save.dirty, "nothing is stored by the world yet");
+    assert!(player.save().dirty, "nothing is stored by the world yet");
     h.take_outbound();
     h.exit(1);
     assert!(
@@ -202,7 +202,7 @@ fn a_takeover_numbers_saves_above_the_floor_and_keeps_the_player_dirty() {
     h.enter_above(1, Role::Player, record(1, TOWN, cell(0, 0)), 5);
     let player = h.shard.world().players().next().unwrap().1;
     assert_eq!(
-        (player.save.version, player.save.dirty),
+        (player.save().version, player.save().dirty),
         (5, true),
         "the stored row may be behind the database"
     );

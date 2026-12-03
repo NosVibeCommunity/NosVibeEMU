@@ -101,7 +101,7 @@ fn a_failed_save_is_sent_again_at_the_next_periodic_save() {
         result: Ok(5),
     });
     let player = h.shard.world().players().next().unwrap().1;
-    assert_eq!((player.save.confirmed, player.save.dirty), (5, false));
+    assert_eq!((player.save().confirmed, player.save().dirty), (5, false));
 }
 
 #[test]

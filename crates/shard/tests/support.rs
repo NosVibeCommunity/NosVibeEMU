@@ -150,7 +150,7 @@ pub fn probe(r: &mut Registrar<'_>) {
 }
 
 fn name(ctx: &Ctx<'_>, player: PlayerKey) -> u64 {
-    ctx.player(player).map_or(0, |p| p.character.get())
+    ctx.player(player).map_or(0, |p| p.character().get())
 }
 
 fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey) {

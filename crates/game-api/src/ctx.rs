@@ -135,8 +135,10 @@ impl<'s> Ctx<'s> {
         self.world.player(key)
     }
 
-    /// A player's row, to change its state (direction, flags, the last walk, ...). Its identity (character, session,
-    /// account, channel) is the engine's: the world indexes it, so a handler never changes it.
+    /// A player's row, to change the systems' state: its public fields (name, looks, levels, points, speed,
+    /// direction, flags, the last walk). Its identity (character, account, session, role, channel, codepage), its
+    /// save state and when it last entered a map are the engine's and only readable here: the world indexes the
+    /// identity and the engine's sequences keep the rest (`docs/spec/world/runtime.md` §4).
     pub fn player_mut(&mut self, key: PlayerKey) -> Option<&mut Player> {
         self.world.player_mut(key)
     }

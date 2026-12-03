@@ -199,7 +199,7 @@ fn probe(r: &mut Registrar<'_>) {
         },
     });
     r.map_join(MapJoinSlot::At, |ctx, player| {
-        let Some((character, at)) = ctx.player(player).and_then(|p| Some((p.character, p.location()?))) else {
+        let Some((character, at)) = ctx.player(player).and_then(|p| Some((p.character(), p.location()?))) else {
             return;
         };
         let arrival = MapArrival {

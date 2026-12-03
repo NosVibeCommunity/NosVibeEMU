@@ -1,6 +1,6 @@
 //! The slab, the players table and the map instance lifecycle.
 
-use crate::support::{CHANNEL, player};
+use crate::support::{CHANNEL, player, player_in_session};
 use content::CellPos;
 use ids::{CharacterId, MapId};
 use proto::Codepage;
@@ -34,14 +34,12 @@ fn a_slab_key_misses_once_its_value_is_removed_even_after_reuse() {
 fn a_character_or_session_enters_once() {
     let mut world = World::new();
     world.insert_player(player(1, Codepage::Windows1252)).unwrap();
-    let mut again = player(1, Codepage::Windows1252);
-    again.session = world::SessionId::new(99);
+    let again = player_in_session(1, 99, Codepage::Windows1252);
     assert_eq!(
         world.insert_player(again),
         Err(WorldError::DuplicateCharacter(CharacterId::new(1)))
     );
-    let mut same_session = player(2, Codepage::Windows1252);
-    same_session.session = world::SessionId::new(1);
+    let same_session = player_in_session(2, 1, Codepage::Windows1252);
     assert_eq!(
         world.insert_player(same_session),
         Err(WorldError::DuplicateSession(world::SessionId::new(1)))
@@ -118,7 +116,7 @@ fn removing_a_player_takes_it_off_its_map() {
     let (town, _) = world.open_base_instance(CHANNEL, TOWN, GameTime::ZERO);
     world.attach(p, town, CELL).unwrap();
     let (removed, left) = world.remove_player(p, GameTime::ZERO).unwrap();
-    assert_eq!(removed.character, CharacterId::new(1));
+    assert_eq!(removed.character(), CharacterId::new(1));
     assert!(left.unwrap().went_warm.is_some());
     assert!(world.instance(town).unwrap().players().is_empty());
     assert_eq!(world.player_by_session(world::SessionId::new(1)), None);

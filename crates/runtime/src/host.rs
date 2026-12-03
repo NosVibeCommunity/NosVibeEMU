@@ -608,13 +608,13 @@ impl ShardHost {
         let players = world
             .players()
             .map(|(_, player)| PlayerView {
-                session: player.session,
-                account: player.account,
-                character: player.character,
+                session: player.session(),
+                account: player.account(),
+                character: player.character(),
                 name: player.name.clone(),
-                channel: player.channel,
+                channel: player.channel(),
                 position: player.location().map(|at| (at.map, at.cell)),
-                save: player.save,
+                save: player.save(),
             })
             .collect();
         ShardView {

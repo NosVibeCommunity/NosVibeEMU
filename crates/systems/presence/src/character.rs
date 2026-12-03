@@ -48,8 +48,8 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey) {
             group: Default::default(),
             family: Default::default(),
             family_name: "-",
-            character: p.character,
-            authority: if p.role.is_game_master() { 3 } else { 0 },
+            character: p.character(),
+            authority: if p.role().is_game_master() { 3 } else { 0 },
             gender: p.appearance.gender,
             hair_style: p.appearance.hair_style,
             hair_color: p.appearance.hair_color,
@@ -70,7 +70,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey) {
 ///
 /// Source: reference server, `c_mode` generation.
 pub fn send_mode(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(character) = ctx.player(player).map(|p| p.character) else {
+    let Some(character) = ctx.player(player).map(|p| p.character()) else {
         return;
     };
     ctx.send(
@@ -152,7 +152,7 @@ pub fn send_arrival(ctx: &mut Ctx<'_>, player: PlayerKey) {
         return;
     };
     let packet = MapArrival {
-        character: p.character,
+        character: p.character(),
         map: map.client_map(),
         x: at.cell.x,
         y: at.cell.y,
@@ -173,7 +173,7 @@ pub fn send_condition(ctx: &mut Ctx<'_>, player: PlayerKey) {
         return;
     };
     let packet = Condition {
-        entity: EntityRef::player(p.character),
+        entity: EntityRef::player(p.character()),
         cannot_attack: false,
         cannot_move: false,
         speed: p.speed,
@@ -188,13 +188,13 @@ pub fn send_look(ctx: &mut Ctx<'_>, player: PlayerKey) {
     let Some(p) = ctx.player(player) else {
         return;
     };
-    let gm_mode = match (p.role.is_game_master(), p.flags.invisible) {
+    let gm_mode = match (p.role().is_game_master(), p.flags.invisible) {
         (false, _) => 0,
         (true, false) => 2,
         (true, true) => 6,
     };
     let packet = Appearance {
-        character: p.character,
+        character: p.character(),
         gm_mode,
         gender: p.appearance.gender,
         hair_style: p.appearance.hair_style,
@@ -258,7 +258,7 @@ pub const fn attack_types(class: Class) -> (u8, u8) {
 /// `2` for a game master, `0` otherwise, as `at` and `in` carry it (reference server: `at` and `in` generation).
 #[must_use]
 pub fn gm_flag(player: &Player) -> u8 {
-    if player.role.is_game_master() { 2 } else { 0 }
+    if player.role().is_game_master() { 2 } else { 0 }
 }
 
 /// The job experience the first job level needs: an adventurer's table below job level 20, the others' otherwise

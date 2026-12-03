@@ -71,7 +71,7 @@ pub fn announce_departure(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::LeftMap { player, from } = *event else {
         return;
     };
-    let Some((character, seen)) = ctx.player(player).map(|p| (p.character, is_seen(p))) else {
+    let Some((character, seen)) = ctx.player(player).map(|p| (p.character(), is_seen(p))) else {
         return;
     };
     if let Some(map) = ctx.content().map(from.map) {
@@ -107,7 +107,7 @@ pub fn player_in(player: &Player, at: Location, no_entry_effect: bool) -> Player
         kind: PlayerTag,
         name: &player.name,
         unknown_2: "-",
-        character: player.character,
+        character: player.character(),
         x: at.cell.x,
         y: at.cell.y,
         direction: player.direction,

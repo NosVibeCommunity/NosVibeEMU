@@ -104,9 +104,9 @@ impl Shard {
             && place.cell == character.cell;
         if joined
             && as_stored
-            && let Some(entered) = self.state.world.player_mut(player)
+            && let Some(save) = self.state.world.save_state_mut(player)
         {
-            entered.save.dirty = false;
+            save.dirty = false;
         }
         // A join that failed may still have landed it in safety (fault recovery): it is in the world all the same.
         if self.state.world.player(player).is_some_and(|p| p.location().is_some()) {
@@ -138,7 +138,7 @@ impl Shard {
     /// Puts a player that stands nowhere on the base instance of a map of its channel ([`Shard::join_instance`]).
     pub(crate) fn join(&mut self, player: PlayerKey, map: MapId, cell: CellPos) -> Result<(), Faulted> {
         let now = self.state.now;
-        let Some(channel) = self.state.world.player(player).map(|p| p.channel) else {
+        let Some(channel) = self.state.world.player(player).map(world::Player::channel) else {
             return Ok(());
         };
         let (instance, _) = self.state.world.open_base_instance(channel, map, now);
@@ -158,8 +158,8 @@ impl Shard {
             self.state.stats.stale_requests += 1;
             return Ok(());
         }
+        self.state.world.entered_map(player, now);
         if let Some(joined) = self.state.world.player_mut(player) {
-            joined.map_changed_at = now;
             joined.last_walk = None;
         }
         for index in 0..self.env.registry.map_join().len() {
@@ -219,8 +219,8 @@ impl Shard {
         let _ = self.raise(Event::LeavingWorld { player });
         if let Ok((left, _)) = self.state.world.remove_player(player, self.state.now) {
             self.state.outbound.push(Outbound::Left {
-                session: left.session,
-                character: left.character,
+                session: left.session(),
+                character: left.character(),
                 final_save,
             });
         }
@@ -230,18 +230,20 @@ impl Shard {
     /// sent. The dirty flag clears now and is set again if the save fails ([`crate::Inbound::SaveDone`]).
     pub(crate) fn save(&mut self, player: PlayerKey) -> Option<u64> {
         let content = &self.env.content;
-        let saving = self.state.world.player_mut(player)?;
+        let saving = self.state.world.player(player)?;
         let location = saving.location()?;
+        let character = saving.character();
         let on_base_map = content.map(location.map).is_some_and(|map| map.flags().is_base());
-        if !saving.save.dirty || !on_base_map {
+        if !saving.save().dirty || !on_base_map {
             return None;
         }
-        saving.save.version += 1;
-        saving.save.sent = saving.save.version;
-        saving.save.dirty = false;
-        let version = saving.save.version;
+        let save = self.state.world.save_state_mut(player)?;
+        save.version += 1;
+        save.sent = save.version;
+        save.dirty = false;
+        let version = save.version;
         self.state.outbound.push(Outbound::Save {
-            character: saving.character,
+            character,
             snapshot: SaveSnapshot {
                 map: location.map,
                 cell: location.cell,
@@ -254,7 +256,7 @@ impl Shard {
     /// The newest save of a player sent and not answered yet: a leave or a channel move with nothing new to save
     /// still waits for it (D22: an earlier save may be the one that holds the last change).
     fn outstanding(&self, player: PlayerKey) -> Option<u64> {
-        self.state.world.player(player).and_then(|p| p.save.outstanding())
+        self.state.world.player(player).and_then(|p| p.save().outstanding())
     }
 
     /// Schedules a player's next periodic save: one interval from now, or for the first, a random point within the
@@ -275,7 +277,7 @@ impl Shard {
 
     /// Ends a player's connection.
     pub(crate) fn disconnect(&mut self, player: PlayerKey, reason: DisconnectReason) {
-        if let Some(session) = self.state.world.player(player).map(|p| p.session) {
+        if let Some(session) = self.state.world.player(player).map(world::Player::session) {
             self.state.outbound.push(Outbound::Disconnect { session, reason });
         }
     }
@@ -289,7 +291,7 @@ impl Shard {
             }
             Request::Disconnect { player, reason } => self.disconnect(player, reason),
             Request::MoveChannel { player, channel } => {
-                let Some(session) = self.state.world.player(player).map(|p| p.session) else {
+                let Some(session) = self.state.world.player(player).map(world::Player::session) else {
                     self.state.stats.stale_requests += 1;
                     return;
                 };

@@ -79,9 +79,13 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   actions, and `schedule`/`cancel` of system timers (each timer carries the system that scheduled it). **Systems
   ask, the engine does:** no handler gets the world mutably, so putting players in or out of the world or a map,
   opening, evicting or winding down map instances, and the flush stay the engine's. *Plan D17; here: a system that
-  could attach or remove players directly would bypass the sequences of §6 (saves, events, fault scopes).* A
-  player's identity fields (character, session, account, channel) are indexed by the world; handlers must not change
-  them through `player_mut` (open question 10).
+  could attach or remove players directly would bypass the sequences of §6 (saves, events, fault scopes).* Through
+  `player_mut` a handler changes the systems' state of the row only (its public fields: name, looks, levels, points,
+  speed, direction, flags, last walk). The engine's part is private and read through getters: the identity
+  (character, account, session, role, channel, codepage), which the world indexes and the host routes by, the save
+  state, which the save and exit sequences keep, and the time it last entered a map; the engine changes them through
+  `World` (`save_state_mut`, `entered_map`), which no handler reaches. *Ours: a handler that changed the session
+  would break the session index and the exit; settles open question 10.*
 - **Events**: `EnteredWorld`, `JoinedMap`, `LeftMap { from }`, `LeavingWorld`. Subscribers run in registration order.
 - **Requests**: `ChangeMap { map, cell }`, `Save`, `Disconnect { reason }`, `MoveChannel { channel }`. Systems ask;
   the engine does, so map changes and saves follow one sequence.
@@ -229,7 +233,5 @@ systems must not stall the shard.*
    had no systems glob until the first system crate (`presence`, task 2.6) added it back.
 9. **The `runtime` row** of the crate graph was added here, ahead of the crate (task 2.5), with the edges of D17
    except `telemetry`, which joins when that crate exists.
-10. **Identity fields through `player_mut`.** `Player`'s identity fields are public, so a handler could change them
-    through `Ctx::player_mut` and desynchronise the world's indexes. Systems are reviewed code, so this is a rule
-    (§4), not a check; splitting the row into an identity the engine owns and a state systems change would make it
-    one. Worth it when the row grows (Phase 3).
+10. *Settled:* **Identity fields through `player_mut`.** The engine's fields of `Player` are private with getters
+    (§4), so a handler cannot change them.

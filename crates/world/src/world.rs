@@ -3,7 +3,7 @@
 
 use crate::instance::{MapInstance, MapInstanceId};
 use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
-use crate::player::{Location, Player, PlayerKey, SessionId};
+use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::slab::Slab;
 use crate::time::GameTime;
 use content::CellPos;
@@ -171,10 +171,24 @@ impl World {
         self.players.get(key.0).map(|entry| &entry.player)
     }
 
-    /// A player, to change.
+    /// A player, to change its systems' state (its public fields; see [`Player`]).
     #[must_use]
     pub fn player_mut(&mut self, key: PlayerKey) -> Option<&mut Player> {
         self.players.get_mut(key.0).map(|entry| &mut entry.player)
+    }
+
+    /// A player's save state, to change: the engine's (its save and exit sequences), never a system's.
+    #[must_use]
+    pub fn save_state_mut(&mut self, key: PlayerKey) -> Option<&mut SaveState> {
+        self.players.get_mut(key.0).map(|entry| &mut entry.player.save)
+    }
+
+    /// The player entered a map at `now` (the engine's map join); `false` when it is gone.
+    pub fn entered_map(&mut self, key: PlayerKey, now: GameTime) -> bool {
+        self.players
+            .get_mut(key.0)
+            .map(|entry| entry.player.map_changed_at = now)
+            .is_some()
     }
 
     /// The player of a session.

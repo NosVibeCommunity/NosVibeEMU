@@ -194,22 +194,21 @@ pub struct NewPlayer {
 
 /// A character in the world: a small row of IDs and numbers (plan §6); definitions are referred to by ID.
 ///
-/// Every field but the location is public; the location changes only through the [`crate::World`] functions that keep
-/// map instances and players in step (one place where the spatial index will hook in, D19).
+/// **Who changes what.** The public fields are the systems' state: what game rules change (its name, looks, levels,
+/// points, speed, direction, flags, last walk), through `game_api::Ctx::player_mut`. The rest is the engine's and is
+/// only read outside this crate: its identity (character, account, session, role, channel, codepage), which the
+/// world indexes and the host routes by, its save state, which the engine's save and exit sequences keep, and when it
+/// last entered a map; the engine changes them through [`crate::World`] ([`crate::World::save_state_mut`],
+/// [`crate::World::entered_map`]). The location changes only through the [`crate::World`] functions that keep map
+/// instances and players in step (one place where the spatial index will hook in, D19).
 #[derive(Debug)]
 pub struct Player {
-    /// The character: also its ID on the wire.
-    pub character: CharacterId,
-    /// The account playing it.
-    pub account: AccountId,
-    /// The session.
-    pub session: SessionId,
-    /// What the account may do.
-    pub role: Role,
-    /// The channel.
-    pub channel: ChannelId,
-    /// The codepage of the client's text.
-    pub codepage: Codepage,
+    pub(crate) character: CharacterId,
+    pub(crate) account: AccountId,
+    pub(crate) session: SessionId,
+    pub(crate) role: Role,
+    pub(crate) channel: ChannelId,
+    pub(crate) codepage: Codepage,
     /// Its name.
     pub name: Box<str>,
     /// How it looks.
@@ -228,10 +227,8 @@ pub struct Player {
     pub flags: PlayerFlags,
     /// The last walk the server accepted.
     pub last_walk: Option<Walk>,
-    /// When it last entered a map (the portal cooldown counts from it).
-    pub map_changed_at: GameTime,
-    /// Its save state.
-    pub save: SaveState,
+    pub(crate) map_changed_at: GameTime,
+    pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
 }
 
@@ -280,6 +277,54 @@ impl Player {
             },
             location: None,
         }
+    }
+
+    /// The character: also its ID on the wire.
+    #[must_use]
+    pub const fn character(&self) -> CharacterId {
+        self.character
+    }
+
+    /// The account playing it.
+    #[must_use]
+    pub const fn account(&self) -> AccountId {
+        self.account
+    }
+
+    /// The session.
+    #[must_use]
+    pub const fn session(&self) -> SessionId {
+        self.session
+    }
+
+    /// What the account may do.
+    #[must_use]
+    pub const fn role(&self) -> Role {
+        self.role
+    }
+
+    /// The channel.
+    #[must_use]
+    pub const fn channel(&self) -> ChannelId {
+        self.channel
+    }
+
+    /// The codepage of the client's text.
+    #[must_use]
+    pub const fn codepage(&self) -> Codepage {
+        self.codepage
+    }
+
+    /// When it last entered a map (the portal cooldown counts from it).
+    #[must_use]
+    pub const fn map_changed_at(&self) -> GameTime {
+        self.map_changed_at
+    }
+
+    /// The version of its last save sent, and whether it changed since.
+    #[must_use]
+    pub const fn save(&self) -> SaveState {
+        self.save
     }
 
     /// Where it stands; `None` between two maps (while entering the world or changing maps).

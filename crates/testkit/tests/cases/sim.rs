@@ -25,7 +25,7 @@ fn content() -> Arc<Content> {
 }
 
 fn id(ctx: &Ctx<'_>, player: PlayerKey) -> u64 {
-    ctx.player(player).map_or(0, |p| p.character.get())
+    ctx.player(player).map_or(0, |p| p.character().get())
 }
 
 /// Stand-ins for the systems of Phase 2, small enough to read at a glance.
