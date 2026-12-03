@@ -81,6 +81,10 @@ pub fn run(root: &Path, check: bool, compare_jobs: bool) -> crate::Result<()> {
         (INCREMENTAL_IDS, IDS_LIB, &["-p", "server"]),
     ];
     for (name, file, packages) in probed {
+        // Unmeasured: the packages as the inner loop builds them. A build of a package set after the `--workspace`
+        // build recompiles `proto-derive` and its dependents with no change at all (the proc-macro's unit differs
+        // between the two selections), which is not what a one-line change costs.
+        build(&first, packages, &[])?;
         let path = first.join(file);
         write(&path, &format!("{}{PROBE}\n", read(&path)?))?;
         times.insert(name.into(), build(&first, packages, &[])?);

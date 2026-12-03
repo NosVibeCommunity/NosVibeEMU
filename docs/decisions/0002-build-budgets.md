@@ -56,3 +56,13 @@ The budgets catch a slowdown (task 0.9, R2-8): on a scratch branch (since delete
   noise from the other slot.
 - Rejected: 3 jobs per slot (slower, and the two slots already bound the machine's load); budgets in TOML (needs a
   dependency for one small file).
+
+## Note, 2026-12-03: what the incremental probes measure
+
+In Phase 2 `incremental_system` measured 4.0–4.4 s against its budget of 4 s, while the same one-line change rebuilt in
+about 1 s in a working tree. The probe built `-p server -p testkit` right after the `--workspace` build: in a fresh
+target that first package-set build recompiles `proto-derive` and every crate above it (`packets`, `lobby`, `runtime`,
+`server`, `testkit`) with no change at all, because the proc-macro's unit differs between the two selections (its
+`-C metadata` hash changes; the flags do not). `xtask buildtime` now builds each probe's package set once, unmeasured,
+before the change, so the number is the inner loop's cost. The budgets stay as they are; they are re-tuned at the end of
+the phase.
