@@ -116,12 +116,7 @@ async fn password_login(shared: &Shared, ip: IpAddr, packet: &PasswordLogin<'_>)
     if !shared.login_attempts.allow(ip, std::time::Instant::now()) {
         return Err(LoginRefusal::CantConnect);
     }
-    let version = packet
-        .client_data
-        .and_then(|data| rules::password_login_version(data.0));
-    if !rules::version_accepted(shared.config.client_version.as_deref(), version) {
-        return Err(LoginRefusal::OldClient);
-    }
+    // No version check: the reference server never reads the password login's client data (login spec §4).
     let digest = ClientPasswordDigest::from_hex(packet.password_hash).map_err(|_| LoginRefusal::WrongCredentials)?;
     let account = match LoginName::new(packet.name) {
         Ok(login) => shared.repos.accounts.find_by_login(&login).await.map_err(database)?,

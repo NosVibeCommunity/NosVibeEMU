@@ -93,11 +93,11 @@ fn the_binary_serves_the_headless_client_to_game_start() {
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
         // An old client is refused, the pinned one gets in.
-        let old = client::password_login("alice", "secret", Some("0.9.3.3000"));
-        assert!(matches!(
+        let old = client::launcher_login(&code, proto::Region::English, "0.9.3.3000");
+        assert_eq!(
             client::login(login_addr, &old).await.unwrap(),
-            LoginAnswer::Refused(_)
-        ));
+            LoginAnswer::Refused(packets::login::LoginRefusal::OldClient)
+        );
         let line = client::launcher_login(&code, proto::Region::English, "0.9.3.3207");
         let granted = client::login(login_addr, &line).await.unwrap().granted().unwrap();
         let channel_addr = SocketAddr::from(([127, 0, 0, 1], granted.channels[0].port));

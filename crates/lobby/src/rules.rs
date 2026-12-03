@@ -1,4 +1,4 @@
-//! The rules of the lobby that need no I/O: client versions, launcher codes, and the character screen's checks.
+//! The rules of the lobby that need no I/O: the launcher login's client version, launcher codes, and the character screen's checks.
 //!
 //! Each names its source; `docs/spec/connection/login.md` and `docs/spec/characters/selection.md` list them.
 
@@ -6,20 +6,8 @@ use ids::{Class, HairColor, HairStyle};
 use persistence::{CHARACTER_SLOTS, Character, CharacterName, Role};
 use std::time::Duration;
 
-/// The client version a `NoS0575` carries: the text after the vertical tab (`0x0B`) of the first field of its client
-/// data that has one (`<region>\v<version>`, the layout of `NoS0577`'s version field). `None` when no field has one.
-///
-/// Source: the launcher login's version field (reference server, pipe login handler); the password login's client
-/// data is not read by the reference server (open question in the login spec).
-#[must_use]
-pub fn password_login_version(client_data: &str) -> Option<&str> {
-    client_data
-        .split(' ')
-        .find_map(|field| field.split_once('\u{b}'))
-        .map(|(_, version)| version)
-}
-
-/// Whether a client of `version` may sign in when the server pins `pinned` (`None` accepts every client).
+/// Whether a launcher login (`NoS0577`) of client `version` may sign in when the server pins `pinned` (`None` accepts
+/// every client). The password login is not checked (`docs/spec/connection/login.md` §4).
 #[must_use]
 pub fn version_accepted(pinned: Option<&str>, version: Option<&str>) -> bool {
     pinned.is_none_or(|pinned| version == Some(pinned))

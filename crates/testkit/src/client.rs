@@ -95,17 +95,21 @@ pub fn hex_of(text: &str) -> String {
 
 const HEX: &[u8; 16] = b"0123456789ABCDEF";
 
-/// A `NoS0575` line: the account's name and password, with `version` in its client data as the client writes it
-/// (`<checksum>\v<version>`), or no version at all.
+/// A `NoS0575` line in the client's layout (client notes, the send templates of the password login):
+/// `NoS0575 <number> <name> <password hash> NONE <random hex> <region> <version> 0 <client hash>` with `version`, or
+/// the client's short layout `NoS0575 <number> <name> <password hash> NONE <random hex>` without one.
 #[must_use]
 pub fn password_login(name: &str, password: &str, version: Option<&str>) -> String {
-    let data = version.map(|v| format!("0039E3DC\u{b}{v} 0 C7D2503BB"));
+    let data = match version {
+        Some(version) => format!("0039E3DC 0 {version} 0 C7D2503BB2D5A3EBD52A5C8D4A2BCE3F"),
+        None => "0039E3DC".to_owned(),
+    };
     let packet = PasswordLogin {
         session_number: 4_747_434,
         name,
         password_hash: &password_hash(password),
-        installation_id: "9e2b8a4b-9b8f-4c5c-a5b6-3a2f6f6f3a1c",
-        client_data: data.as_deref().map(Rest),
+        installation_id: "NONE",
+        client_data: Some(Rest(&data)),
     };
     let mut line = String::new();
     encode_into(&packet, &mut line);

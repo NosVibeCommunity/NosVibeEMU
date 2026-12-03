@@ -4,21 +4,10 @@
 use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle};
 use lobby::rules::{
     MAX_LAUNCHER_CODE, appearance_allowed, cooldown_minutes, decode_launcher_code, forbidden_word,
-    martial_artist_allowed, name_length_allowed, new_name, password_login_version, slot_exists, version_accepted,
+    martial_artist_allowed, name_length_allowed, new_name, slot_exists, version_accepted,
 };
 use persistence::{Character, CharacterName, Role, StartingValues};
 use std::time::Duration;
-
-#[test]
-fn the_password_login_version_is_the_text_after_the_vertical_tab() {
-    assert_eq!(
-        password_login_version("0039E3DC\u{b}0.9.3.3207 0 C7D2503BB"),
-        Some("0.9.3.3207")
-    );
-    assert_eq!(password_login_version("abc 0\u{b}0.9.3.3207"), Some("0.9.3.3207"));
-    assert_eq!(password_login_version("0039E3DC 0.9.3.3207"), None);
-    assert_eq!(password_login_version(""), None);
-}
 
 #[test]
 fn a_pinned_version_must_match_exactly_and_no_pin_accepts_all() {

@@ -21,7 +21,7 @@ Source: reference server, login packet definitions and typed-login handler.
 | 2 | `name` | `&str` | account name |
 | 3 | `password_hash` | `&str` | the password hashed by the client; the reference server compares it with the stored hash, ignoring case |
 | 4 | `installation_id` | `&str` | the client's installation ID, or `NONE` |
-| 5 | `client_data` | `Option<Rest>` | the rest (client version, file hash, …), kept unparsed; the reference server ignores it |
+| 5 | `client_data` | `Option<Rest>` | the rest, kept unparsed: `<random hex> <region> <version> 0 <client hash>`, or `<random hex>` alone (client notes, send templates); the reference server ignores it, and so does ours ([`login.md`](login.md) §4) |
 
 ### `NoS0577`: launcher login, C→S (`LauncherLogin`)
 

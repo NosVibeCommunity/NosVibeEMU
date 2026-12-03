@@ -16,7 +16,7 @@ both_backends!(
     a_banned_account_is_refused,
     an_account_not_active_cannot_connect,
     maintenance_lets_in_trial_game_masters_only,
-    a_pinned_client_version_must_match,
+    the_password_login_does_not_check_the_version,
     an_account_on_a_channel_is_already_connected,
     a_new_login_replaces_a_waiting_session,
     no_channel_reads_as_maintenance,
@@ -137,27 +137,28 @@ async fn maintenance_lets_in_trial_game_masters_only(repos: Repositories) {
     ));
 }
 
-async fn a_pinned_client_version_must_match(repos: Repositories) {
+async fn the_password_login_does_not_check_the_version(repos: Repositories) {
+    // The reference server's password login never reads the client data, so a pinned version does not apply to it
+    // (login spec §4). The lines are in the client's own layouts (client notes: `NoS0575 {int} {str} {str} NONE {str}
+    // {int} {str} 0 {str}` and the short `NoS0575 {int} {str} {str} NONE {str}`).
     let server = server_with(repos, |c| c.client_version = Some("0.9.3.3207".into())).await;
     server.account("alice", "secret").await;
-    let old = LoginAnswer::Refused(LoginRefusal::OldClient);
-    let login = |version: Option<&str>| client::password_login("alice", "secret", version);
-    assert_eq!(client::login(server.login_addr(), &login(None)).await.unwrap(), old);
+    for version in [Some("0.9.3.3206"), Some("0.9.3.3207"), None] {
+        let line = client::password_login("alice", "secret", version);
+        assert!(
+            matches!(
+                client::login(server.login_addr(), &line).await.unwrap(),
+                LoginAnswer::Granted(_)
+            ),
+            "{line}"
+        );
+    }
+    // The credentials still decide.
+    let wrong = client::password_login("alice", "wrong", Some("0.9.3.3207"));
     assert_eq!(
-        client::login(server.login_addr(), &login(Some("0.9.3.3206")))
-            .await
-            .unwrap(),
-        old
+        client::login(server.login_addr(), &wrong).await.unwrap(),
+        LoginAnswer::Refused(LoginRefusal::WrongCredentials)
     );
-    // Checked before the credentials.
-    let wrong = client::password_login("alice", "wrong", Some("0.9.3.3206"));
-    assert_eq!(client::login(server.login_addr(), &wrong).await.unwrap(), old);
-    assert!(matches!(
-        client::login(server.login_addr(), &login(Some("0.9.3.3207")))
-            .await
-            .unwrap(),
-        LoginAnswer::Granted(_)
-    ));
 }
 
 async fn an_account_on_a_channel_is_already_connected(repos: Repositories) {

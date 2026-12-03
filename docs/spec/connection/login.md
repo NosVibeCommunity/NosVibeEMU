@@ -28,18 +28,18 @@ Checks in this order; the first that fails answers its code.
 | # | Check | Answer | Source |
 |---|---|---|---|
 | 1 | The address may try one more login (`limits.login_attempt_*`, shared with handshake passwords and deletions) | `failc 6` | ours (rate limit; the reference server's spam protector only limits connections) |
-| 2 | The client version, when the server pins one (§4) | `failc 1` | ours (the reference server registers a version check it never calls) |
-| 3 | The password field is a SHA-512 digest in hexadecimal (128 digits, either case) | `failc 5` | reference server: login handler (any other text fails its comparison) |
-| 4 | An account has exactly this login name | `failc 5` | reference server: login handler; a full password check runs anyway so the answer takes as long as a wrong password (ours) |
-| 5 | The password matches (argon2id over the client's SHA-512 digest, on the blocking pool, two at a time) | `failc 5` | reference server: login handler (compares the stored SHA-512 without case); hashing: `docs/spec/characters/data.md` |
-| 6 | The account is not on a channel | `failc 4` | reference server: login handler, session creation (fails unless the session is disconnected or on the server list) |
-| 7 | The account has no ban in force | `failc 7` | reference server: login handler |
-| 8 | The account is active (not unconfirmed, not closed) | `failc 6` | reference server: login handler |
-| 9 | No maintenance, or the account is trial game master or above | `failc 3` | reference server: login handler |
-| 10 | At least one channel is configured | `failc 3` | reference server: login handler ("no world server" reads as maintenance) |
+| 2 | The password field is a SHA-512 digest in hexadecimal (128 digits, either case) | `failc 5` | reference server: login handler (any other text fails its comparison) |
+| 3 | An account has exactly this login name | `failc 5` | reference server: login handler; a full password check runs anyway so the answer takes as long as a wrong password (ours) |
+| 4 | The password matches (argon2id over the client's SHA-512 digest, on the blocking pool, two at a time) | `failc 5` | reference server: login handler (compares the stored SHA-512 without case); hashing: `docs/spec/characters/data.md` |
+| 5 | The account is not on a channel | `failc 4` | reference server: login handler, session creation (fails unless the session is disconnected or on the server list) |
+| 6 | The account has no ban in force | `failc 7` | reference server: login handler |
+| 7 | The account is active (not unconfirmed, not closed) | `failc 6` | reference server: login handler |
+| 8 | No maintenance, or the account is trial game master or above | `failc 3` | reference server: login handler |
+| 9 | At least one channel is configured | `failc 3` | reference server: login handler ("no world server" reads as maintenance) |
 
-Then the session starts ([`sessions.md`](sessions.md) §2) and the server sends the server list (§5) with region
-English (`0`) and the 59-zero counts (reference server: the password login sends the old layout).
+The client version is **not** checked (§4). Then the session starts ([`sessions.md`](sessions.md) §2) and the server
+sends the server list (§5) with region English (`0`) and the 59-zero counts (reference server: the password login sends
+the old layout).
 
 A storage or hashing failure answers `failc 2` (ours: the reference server answers some of them with `5` or `6`,
 which tells the player the wrong thing).
@@ -83,13 +83,17 @@ Ours (migration `0003_launcher_tokens`, `persistence::AccountRepository::{issue,
 ## 4. Client version
 
 The server pins one client build (`server.client_version`, e.g. `0.9.3.3207`); absent, every client is accepted (for
-development). The version must equal the pin exactly; a login without a version is refused when a pin is set.
+development). Only the **launcher login** checks it: the version must equal the pin exactly, and a login without a
+version is refused when a pin is set.
 
 - `NoS0577`: the text after the `\v` of field 4 (`<region>\v<version>`), else field 4 itself (reference server: pipe
-  login handler reads it this way, then ignores it).
-- `NoS0575`: the text after the `\v` of the first space-separated field of the client data that has one
-  (`rules::password_login_version`). The reference server does not read the password login's client data at all, so
-  this layout comes from the launcher login's field; open question 1.
+  login handler reads it this way, then ignores it). Ours: checked against the pin.
+- `NoS0575`: not checked, matching the reference server, whose password login reads the name and the password only
+  (its client data is never read, and the session it opens carries the version `BYPASS`). The client writes the
+  version as a field of its own: `NoS0575 <number> <name> <password hash> NONE <random hex> <region> <version> 0
+  <client hash>`, or the short `NoS0575 <number> <name> <password hash> NONE <random hex>` without any (client notes:
+  the password login's send templates). A server that must refuse old clients should only accept launcher logins;
+  open question 1.
 
 ## 5. Server list
 
@@ -108,7 +112,7 @@ development). The version must equal the pin exactly; a login without a version 
 
 | Code | `LoginRefusal` | When |
 |---|---|---|
-| 1 | `OldClient` | the client version is not the pinned one, or missing while one is pinned |
+| 1 | `OldClient` | the launcher login's client version is not the pinned one, or missing while one is pinned |
 | 2 | `UnhandledError` | storage, hashing or the random generator failed |
 | 3 | `Maintenance` | maintenance (players and moderators); no channel configured |
 | 4 | `AlreadyConnected` | the account is on a channel |
@@ -119,9 +123,9 @@ development). The version must equal the pin exactly; a login without a version 
 
 ## 7. Open questions
 
-1. **Password login version.** Where does the real client put its version in `NoS0575`? Assumed: a client-data field
-   `<checksum>\v<version>` as in `NoS0577`'s version field. Check with a capture of the pinned build before pinning a
-   version in production; until then leave `client_version` unset for password logins, or use the launcher login.
+1. **Password login version.** The layout is settled (§4: the seventh field, `<version>`, and absent from the short
+   layout), but the reference server does not check it, so neither do we. Should a pinned server check it when it is
+   present (and refuse the short layout)? Decide with the owner; it needs a capture of the pinned build.
 2. **Pinned version string.** Which exact text does the pinned build send (`0.9.3.3207` or with a build suffix)?
 3. **Launcher code delivery.** How the real launcher passes the code to the client (command line, environment) and
    whether a dev setup can start the client with a code issued by `server token issue`. Only the real client shows it.
