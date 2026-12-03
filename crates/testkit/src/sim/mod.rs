@@ -20,19 +20,24 @@ mod transcript;
 pub use store::{SaveRefused, SimStore};
 pub use transcript::{Direction, Divergence, Entry, Transcript};
 
+/// Types of the simulator's API from crates a test may not depend on (a system's tests depend on `testkit`, not on
+/// `shard` or `world`: `docs/architecture/crate-graph.md`).
+pub use proto::Region;
+pub use shard::{CharacterRecord, CommandCaller};
+pub use world::{Role, SessionId};
+
 use client::FakeSession;
 use content::Content;
 use game_api::{CommandError, Registry, RegistryErrors};
 use ids::{AccountId, ChannelId, CharacterId};
-use proto::{FrameError, Region};
+use proto::FrameError;
 use shard::{
-    CharacterRecord, CommandCaller, CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, Shard,
-    ShardConfig, assign_channels,
+    CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardConfig, assign_channels,
 };
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::sync::Arc;
-use world::{GameTime, Role, SessionId};
+use world::GameTime;
 
 /// How a simulator is laid out.
 #[derive(Clone, Debug, PartialEq, Eq)]
