@@ -6,9 +6,9 @@
 
 use crate::lobby::Shared;
 use crate::rules;
-use crate::sessions::{ClaimError, LoginMethod, Session, Ticket};
-use crate::world::{WorldEntry, WorldExit};
-use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, ItemVnum};
+use crate::sessions::{ClaimError, LoginMethod, Session, SessionGuard};
+use crate::world::WorldEntry;
+use ids::{AccountId, ChannelId, CharacterSlot, ItemVnum};
 use net::{ChannelConnection, Closed, RecvError};
 use packets::character_screen::{
     CharacterListEnd, CharacterListEntry, CharacterListEquipment, CharacterListMates, CharacterListStart,
@@ -23,7 +23,6 @@ use persistence::{
 use proto::channel::SessionKey;
 use proto::{Nullable, Packet, Reader, Rest};
 use std::convert::Infallible;
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::time::Instant;
@@ -85,6 +84,7 @@ pub(crate) async fn serve(shared: Arc<Shared>, channel: ChannelId, mut connectio
         account,
         connection,
         selected: None,
+        in_world: false,
     };
     let Err(ended) = screen.run().await;
     tracing::debug!(%peer, %channel, account = %screen.account.id, %ended, "channel connection ended");
@@ -104,40 +104,10 @@ pub(crate) fn far_future() -> Instant {
     Instant::now() + Duration::from_secs(86_400 * 365)
 }
 
-/// A session this connection claimed on its channel. Dropping it ends the session, however the connection ends (its
-/// end, an error, a panic in the screen or the world, the shutdown cancelling it), and tells the world first when it
-/// took the character.
+/// A session this connection claimed on its channel: the guard that ends it, and the client's region.
 struct Claim<'s> {
-    shared: &'s Shared,
-    ticket: Ticket,
-    account: AccountId,
-    channel: ChannelId,
+    guard: SessionGuard<'s>,
     region: proto::Region,
-    /// The character the world took, so its exit is sent exactly when it took one.
-    in_world: Option<CharacterId>,
-}
-
-impl Drop for Claim<'_> {
-    fn drop(&mut self) {
-        if let Some(character) = self.in_world.take() {
-            let exit = WorldExit {
-                account: self.account,
-                character,
-                channel: self.channel,
-            };
-            if std::thread::panicking() {
-                // Unwinding already: a second panic would abort, so the session goes first.
-                self.shared.sessions.release(self.account, self.ticket);
-                self.shared.world.leave(exit);
-                return;
-            }
-            let world = &*self.shared.world;
-            if catch_unwind(AssertUnwindSafe(|| world.leave(exit))).is_err() {
-                tracing::error!(account = %self.account, %character, "the world panicked on a character's exit");
-            }
-        }
-        self.shared.sessions.release(self.account, self.ticket);
-    }
 }
 
 /// The three handshake lines; claims the session on this channel, unless `deadline` has passed.
@@ -205,13 +175,14 @@ async fn handshake<'s>(
             ClaimError::NoSession => Ended::Refused("session taken, replaced or expired"),
             ClaimError::ChannelFull => Ended::Refused("channel full"),
         })?;
+    // Claimed on `channel` just above, so it is on a channel.
+    let guard = shared
+        .sessions
+        .hold(&claimed, &*shared.world)
+        .ok_or(Ended::Refused("session not on the channel"))?;
     let claim = Claim {
-        shared,
-        ticket: claimed.ticket,
-        account: account.id,
-        channel,
+        guard,
         region: claimed.region,
-        in_world: None,
     };
     Ok((claim, account))
 }
@@ -309,6 +280,8 @@ struct Screen<'s> {
     connection: ChannelConnection,
     /// The character selected with `OK`, waiting for `game_start`.
     selected: Option<Character>,
+    /// Whether the world took the character.
+    in_world: bool,
 }
 
 impl Screen<'_> {
@@ -322,7 +295,7 @@ impl Screen<'_> {
             if packet.is_keepalive() {
                 continue;
             }
-            if self.claim.in_world.is_some() {
+            if self.in_world {
                 // Phase 2's world reads these; until then they are dropped.
                 continue;
             }
@@ -555,26 +528,27 @@ impl Screen<'_> {
         let id = character.id;
         let account = &self.account;
         let claim = &mut self.claim;
-        if !self.shared.sessions.enter_world(account.id, claim.ticket, id) {
+        let channel = claim.guard.channel();
+        if !self.shared.sessions.enter_world(account.id, claim.guard.ticket(), id) {
             return Err(Ended::Refused("session no longer on the character screen"));
         }
         let entry = WorldEntry {
             account: account.id,
             role: account.role,
             character,
-            channel: claim.channel,
+            channel,
             region: claim.region,
             outbox: self.connection.outbox(),
         };
-        // A refusal or a panic here leaves `in_world` empty: the world did not take the character, so it hears no
-        // exit.
+        // A refusal or a panic here records nothing: the world did not take the character, so it hears no exit.
         self.shared
             .world
             .enter(entry)
             .map_err(|_| Ended::Refused("the world refused the character"))?;
         // From here the connection's end tells the world.
-        claim.in_world = Some(id);
-        tracing::info!(account = %account.id, character = %id, channel = %claim.channel, "entered the world");
+        claim.guard.entered_world(id);
+        self.in_world = true;
+        tracing::info!(account = %account.id, character = %id, %channel, "entered the world");
         Ok(())
     }
 }

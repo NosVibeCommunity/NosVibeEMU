@@ -20,12 +20,14 @@
 //! releases, by ticket, never by key alone: a key comes free again when its session expires or is replaced, and a
 //! handshake that authenticated against the old session must not take the new one.
 
+use crate::world::{WorldExit, WorldGate};
 use ids::{AccountId, ChannelId, CharacterId};
 use persistence::LoginName;
 use proto::Region;
 use proto::channel::SessionKey;
 use std::collections::HashMap;
 use std::num::NonZeroU64;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use tokio::time::Instant;
 
@@ -293,6 +295,20 @@ impl Sessions {
         }
     }
 
+    /// Holds `claimed`, a session [`Sessions::claim`] just moved onto a channel, until the guard is dropped; the
+    /// world hears of the end through `world`. `None` when the session is not on a channel.
+    #[must_use]
+    pub fn hold<'a>(&'a self, claimed: &Session, world: &'a dyn WorldGate) -> Option<SessionGuard<'a>> {
+        Some(SessionGuard {
+            sessions: self,
+            world,
+            account: claimed.account,
+            ticket: claimed.ticket,
+            channel: claimed.state.channel()?,
+            in_world: None,
+        })
+    }
+
     /// The session of an account, if any.
     #[must_use]
     pub fn get(&self, account: AccountId) -> Option<Session> {
@@ -303,6 +319,58 @@ impl Sessions {
     #[must_use]
     pub fn on_channel(&self, channel: ChannelId) -> usize {
         self.inner().on_channel.get(&channel).copied().unwrap_or(0)
+    }
+}
+
+/// A session a channel connection claimed, held until the connection ends: dropping it ends the session, however the
+/// connection ends (its end, an error, a panic in the character screen or the world, the shutdown cancelling it), and
+/// first tells the world when it took the character. Made by [`Sessions::hold`].
+pub struct SessionGuard<'a> {
+    sessions: &'a Sessions,
+    world: &'a dyn WorldGate,
+    account: AccountId,
+    ticket: Ticket,
+    channel: ChannelId,
+    /// The character the world took, so its exit is sent exactly when it took one.
+    in_world: Option<CharacterId>,
+}
+
+impl SessionGuard<'_> {
+    /// The issuance held.
+    #[must_use]
+    pub const fn ticket(&self) -> Ticket {
+        self.ticket
+    }
+
+    /// The channel the session is on.
+    #[must_use]
+    pub const fn channel(&self) -> ChannelId {
+        self.channel
+    }
+
+    /// Records that the world took `character` (its `enter` returned): the end of the connection tells it.
+    pub const fn entered_world(&mut self, character: CharacterId) {
+        self.in_world = Some(character);
+    }
+}
+
+impl Drop for SessionGuard<'_> {
+    fn drop(&mut self) {
+        if let Some(character) = self.in_world.take() {
+            let exit = WorldExit {
+                account: self.account,
+                character,
+                channel: self.channel,
+            };
+            let world = self.world;
+            // Contained always, also while the connection's task unwinds from a panic of its own: a second panic
+            // escaping a destructor during unwinding aborts the process.
+            if catch_unwind(AssertUnwindSafe(|| world.leave(exit))).is_err() {
+                tracing::error!(account = %self.account, %character, "the world panicked on a character's exit");
+            }
+        }
+        // Whatever the world did: the registry never keeps an account online that no connection holds.
+        self.sessions.release(self.account, self.ticket);
     }
 }
 

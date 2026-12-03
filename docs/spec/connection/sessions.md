@@ -62,8 +62,10 @@ connection). Then the character list is sent ([`selection.md`](../characters/sel
 
 From the claim on, the session ends with the connection however it ends: its close, an error, a panic in the character
 screen or in the world's entry or exit, or the shutdown cancelling it (§7). The world hears a `WorldExit` exactly when
-it took the character (its `enter` returned), even if its `leave` panics (ours: the registry must never keep an
-account online that no connection holds, or every later login of it gets `failc 4`).
+it took the character (its `enter` returned). A panic in its `leave` is contained, also while the connection unwinds
+from a panic of its own, and the session ends after it all the same (`lobby::SessionGuard`; ours: the registry must
+never keep an account online that no connection holds, or every later login of it gets `failc 4`, and a second panic
+during unwinding would abort the process).
 
 The reference server also accepts a `DAC` line (cross-server authentication) in place of lines 2 and 3; not
 implemented ([`packets.md`](packets.md) §5).

@@ -1,10 +1,15 @@
 //! The session registry: one session per account, keys that expire, and one winner per key.
 
 use ids::{AccountId, ChannelId, CharacterId};
-use lobby::{ClaimError, IssueError, LoginMethod, SessionState, Sessions, SignedIn};
+use lobby::{
+    ClaimError, IssueError, LoginMethod, SessionState, Sessions, SignedIn, WorldEntry, WorldExit, WorldGate,
+    WorldRefused,
+};
 use persistence::LoginName;
 use proto::Region;
 use proto::channel::SessionKey;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Mutex;
 use std::time::Duration;
 use tokio::time::Instant;
 
@@ -188,4 +193,54 @@ fn two_logins_of_one_account_at_once_leave_one_session() {
     assert_eq!(threads.iter().filter(|won| **won).count(), 1);
     // ...and the registry counts exactly the sessions on the channel.
     assert_eq!(sessions.on_channel(CHANNEL), threads.iter().filter(|won| **won).count());
+}
+
+/// A world whose exit panics, recording each exit first.
+#[derive(Default)]
+struct PanicsOnExit {
+    exits: Mutex<Vec<WorldExit>>,
+}
+
+impl WorldGate for PanicsOnExit {
+    fn enter(&self, _: WorldEntry) -> Result<(), WorldRefused> {
+        Ok(())
+    }
+
+    fn leave(&self, exit: WorldExit) {
+        self.exits.lock().unwrap().push(exit);
+        panic!("the test world panics on exit");
+    }
+}
+
+/// The connection's task unwinds from a panic of its own (in the character screen, say) while its character is in the
+/// world, and the world's exit panics too: the process must not abort, the world hears the exit once, and the session
+/// ends (`docs/spec/connection/sessions.md` §3).
+#[test]
+fn a_world_that_panics_on_exit_while_the_connection_unwinds_ends_the_session() {
+    let sessions = Sessions::new();
+    let now = Instant::now();
+    let account = AccountId::new(1);
+    let ticket = sessions.issue(signed_in(1, now), key(7), now).unwrap();
+    let claimed = sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
+    let world = PanicsOnExit::default();
+    let character = CharacterId::new(5);
+    let unwound = catch_unwind(AssertUnwindSafe(|| {
+        let mut guard = sessions.hold(&claimed, &world).unwrap();
+        assert!(sessions.enter_world(account, ticket, character));
+        guard.entered_world(character);
+        panic!("the character screen panics");
+    }));
+    assert!(unwound.is_err());
+    assert_eq!(
+        *world.exits.lock().unwrap(),
+        [WorldExit {
+            account,
+            character,
+            channel: CHANNEL,
+        }]
+    );
+    assert!(sessions.get(account).is_none());
+    assert_eq!(sessions.on_channel(CHANNEL), 0);
+    // The account signs in again.
+    assert!(sessions.issue(signed_in(1, now), key(8), now).is_ok());
 }
