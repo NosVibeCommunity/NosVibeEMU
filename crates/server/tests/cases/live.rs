@@ -63,12 +63,19 @@ fn start(config: &std::path::Path) -> (Killed, Receiver<String>) {
 }
 
 /// Stops the server as an operator does (SIGTERM) and checks it stopped in order: the world saved everyone.
-fn stop(mut server: Killed, log: &Receiver<String>) {
+fn stop(server: Killed, log: &Receiver<String>) {
+    stop_seeing(server, log, &[]);
+}
+
+/// Stops the server with SIGTERM; `seen` must be logged, in order, before the world reports it stopped.
+fn stop_seeing(mut server: Killed, log: &Receiver<String>, seen: &[&str]) -> Vec<String> {
     let pid = server.0.id().to_string();
     assert!(Command::new("kill").args(["-TERM", &pid]).status().unwrap().success());
+    let lines = seen.iter().map(|text| log_line(log, text)).collect();
     log_line(log, "world stopped");
     let status = server.0.wait().unwrap();
     assert!(status.success(), "{status}");
+    lines
 }
 
 /// Waits for a line of the server's log that contains `text`, at most 20 s.
@@ -187,13 +194,26 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
         assert_eq!(at.map, ids::MapId::new(1), "a new character starts in the town: {at:?}");
         // The connection stays open.
         assert!(!client.closed_within(Duration::from_millis(500)).await);
-        client.close().await;
-        at
+        (at, client)
     });
-    // A graceful stop (SIGTERM) saves the character before the database closes: the database holds the place the
+    let (first, mut client) = first;
+    // A graceful stop (SIGTERM) while the client is still in the world: the stop ends its connection, and the exit
+    // it brings saves the character before the database closes (`saves.md` §7). The database holds the place the
     // client was shown, under a save version (a restart alone would place a new character on the same cell again,
     // with the same seed, saved or not)...
-    stop(server, &log);
+    let left = stop_seeing(server, &log, &["character left the world"]);
+    assert!(
+        left[0].contains("final_save=Some("),
+        "the stop's exit saved: {}",
+        left[0]
+    );
+    runtime.block_on(async {
+        assert!(
+            client.closed_within(Duration::from_secs(5)).await,
+            "the stop ended the connection"
+        );
+        client.close().await;
+    });
     let stored = runtime.block_on(async {
         let repos = scratch.database().repositories();
         let login = persistence::LoginName::new("alice").unwrap();

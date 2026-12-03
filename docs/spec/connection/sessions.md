@@ -270,8 +270,9 @@ It creates a scratch database, an account (`server account create`) and a launch
 starts `server run` on the synthetic content, checks that an old client version is refused, signs in with the code,
 enters the channel with the launcher placeholder, creates a character, selects it, sends `game_start`, checks that the
 world logged the entry (`character entered the world`), that the character arrives on a map (`at` on map 1, then
-`c_map`) and that the connection stays open. It then stops the server with SIGTERM (the log must say `world stopped`
-and the process exit cleanly), starts it again, enters again and checks that `at` names the same map and cell (the
+`c_map`) and that the connection stays open. With the client still in the world it then stops the server with SIGTERM
+(the stop's exit must log a final save before `world stopped`, the connection must end, and the process exit
+cleanly), starts it again, enters again and checks that `at` names the same map and cell (the
 stop saved the position). The map join needs a system that fills the `at` and `c_map` slots (task 2.6).
 
 Against a server already running (for example with `dev.toml`):

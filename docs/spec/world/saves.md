@@ -154,9 +154,10 @@ exits anyway).
   only, a last notice before a disconnect, the notice still sent when a keep-alive comes before the flush, wakes in
   inbox order, a full inbox, an entry refused by a full inbox that leaves the older session's final save alone.
 - `crates/server/tests/cases/live.rs` (live rung, [`sessions.md`](../connection/sessions.md) §9): the binary takes the
-  headless client onto a map (`at`, `c_map`), stops on SIGTERM after saving (the database holds the place the client
-  was shown, under a save version above 0: with the same seed a restart alone would place a new character on the
-  same cell), and after a restart the character stands where it stood. It needs a system that fills the `at` and `c_map` slots (task 2.6's `presence`).
+  headless client onto a map (`at`, `c_map`), stops on SIGTERM while the client is still in the world, so the save
+  is the stop's (the log shows the stop's exit with a final save; the stop ends the connection; the database holds the
+  place the client was shown, under a save version above 0: with the same seed a restart alone would place a new
+  character on the same cell), and after a restart the character stands where it stood. It needs a system that fills the `at` and `c_map` slots (task 2.6's `presence`).
 
 ## 9. Open questions
 
