@@ -9,6 +9,7 @@ members = [
     "crates/effects",
     "crates/game-api",
     "crates/ids",
+    "crates/lobby",
     "crates/net",
     "crates/packets",
     "crates/persistence",
@@ -39,6 +40,7 @@ control = { path = "crates/control" }
 effects = { path = "crates/effects" }
 game-api = { path = "crates/game-api" }
 ids = { path = "crates/ids" }
+lobby = { path = "crates/lobby" }
 net = { path = "crates/net" }
 packets = { path = "crates/packets" }
 persistence = { path = "crates/persistence" }

@@ -49,11 +49,13 @@ source; damage bonuses were assigned to formula groups by scattered hand-written
   the owner holds all copyright (contributions are closed), separate commercial licences remain possible later.
 - **The owner is not bound by the AGPL** for their own code: they may run a server with private systems without
   releasing them, and may sell the code under other terms. This holds only while the owner owns everything in the
-  repository, so: no outside contributions, no copied code, and dependencies only under permissive licences
+  repository, so: no outside contributions, and dependencies only under permissive licences
   (MIT, Apache-2.0, BSD, ISC, Zlib and similar). `deny.toml` allowlists exactly those and rejects GPL, LGPL and AGPL
   dependencies.
 - **Contributions are closed**, also after going public (`CONTRIBUTING.md` says so).
-- **Clean start:** no code from other emulators, and no names of other emulators anywhere in the repository.
+- **Clean start:** other emulators are not a source, with one exception the owner decided: the owner's reference
+  server, read for behaviour, whose code may be taken only when reworked to this codebase's design (decision D12 in
+  [phase 1](plan/phase-1.md)). No names of other emulators anywhere in the repository.
 - **Before going public:** check that no game data, assets or secrets are in the history, and make the CI safe for a
   public repository (§13.2).
 
@@ -91,17 +93,19 @@ messages, and all in-memory world state is serializable.
 
 ---
 
-## 4. Knowledge pipeline: spec first
+## 4. Knowledge pipeline: spec alongside the code
 
-- **Research tasks** write specs in `docs/spec/<system>/`, in our own words, backed by evidence: packet captures,
-  analysis of the client binary, screenshots, videos, community calculators and the owner's measurements. A spec lists
-  packets, rules, edge cases, open questions and links to its evidence.
-- **The owner reviews a system's spec before implementation starts.** This is where the owner's game knowledge enters
-  cheaply.
-- **Implementation tasks** get the spec and the repository, nothing else. Their brief forbids external code as a
-  source.
-- **Evidence** lives in `evidence/` with its source and confidence: `game` (observed in the real game) outranks
-  `calculator`, `video`, `wiki` and other community sources. Raw game data never goes in the code repository.
+Owner decision, 2026-12-03 (D12, D13 in [phase 1](plan/phase-1.md)); replaces "spec first, reviewed before
+implementation".
+
+- **Sources:** the owner's reference server (a working server for the same client) for packets, flows and rules; the
+  game itself; evidence in `evidence/` (packet captures, analysis of the client binary, screenshots, videos, community
+  calculators, the owner's measurements), with source and confidence: `game` outranks `calculator`, `video`, `wiki`.
+- **Implementation tasks** read the sources directly and write a short spec in `docs/spec/<system>/` with the code:
+  packets, rules, edge cases, open questions, each rule with its source.
+- **The owner reviews spec and code together** in the system's `dev → main` review; implementation does not wait for
+  spec approval. The owner's game knowledge enters there and through the open questions.
+- Raw game data never goes in the code repository.
 
 ---
 
@@ -128,7 +132,8 @@ nosvibeemu/
     world/        maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework
     game-api/     what systems see: context, events, registration
     systems/      one crate per system (movement, combat, inventory, upgrades, shops, groups, ...)
-    net/          listeners, sessions, rate limits
+    net/          listeners, connections, output queues, rate limits
+    lobby/        sessions, login, channel handshake, character screen (decision 0004)
     persistence/  sqlx, migrations, write-behind
     control/      admin command registry, MCP, metrics
     server/       composition and the binary
@@ -382,7 +387,7 @@ Open questions already known, each with a test that tells the options apart:
 - A **conformance check** compares the packet registry with what the pinned client binary actually parses (a tool we
   write). This also covers the blind spot of headless testing: the headless client shares our packet definitions, so
   a wrong field order would otherwise pass on both sides.
-- Zero-copy reader, writer into pooled buffers, codepages through `encoding_rs`; fuzzing of decode and ciphers;
+- Zero-copy reader, writer into pooled buffers, codepages as hand-written tables (D15 in [phase 1](plan/phase-1.md)); fuzzing of decode and ciphers;
   encode/decode round-trip property tests.
 - One pinned client build to start.
 - Login with password and with the launcher's pipe login (NoS0577) from the first phase.

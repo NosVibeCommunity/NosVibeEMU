@@ -1,4 +1,30 @@
 //! Typed identifiers for everything the game refers to by number: items, monsters, maps, skills,
 //! characters and so on. Live state stores these IDs, never copies of definitions.
 //!
+//! It also holds the game's small code tables that both the wire and the database use ([`Class`], [`Gender`],
+//! [`HairStyle`], [`HairColor`]), so `packets` and `persistence` share one definition of each
+//! (`docs/decisions/0004-lobby-crate.md`).
+//!
 //! This crate is the root of the graph and has no dependencies.
+
+mod account;
+mod appearance;
+mod channel;
+mod character;
+mod character_slot;
+mod class;
+mod item;
+mod map;
+mod monster;
+mod server;
+
+pub use account::AccountId;
+pub use appearance::{Gender, HairColor, HairStyle, UnknownCode};
+pub use channel::ChannelId;
+pub use character::CharacterId;
+pub use character_slot::CharacterSlot;
+pub use class::Class;
+pub use item::ItemVnum;
+pub use map::MapId;
+pub use monster::MonsterVnum;
+pub use server::ServerId;

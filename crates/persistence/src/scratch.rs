@@ -1,0 +1,120 @@
+//! Throwaway databases for tests: each test gets its own, created, migrated and dropped again.
+//!
+//! The server never uses this module. It connects to an administration database with [`admin_url`]: by default
+//! the local PostgreSQL 18 of the agent machine and the self-hosted runner (port 5433, Unix socket, peer
+//! authentication as the current user, who needs `CREATEDB`), or whatever [`ADMIN_URL_VAR`] says (CI on Blacksmith
+//! points it at its PostgreSQL service). So `cargo xtask check` runs the PostgreSQL tests with no setup.
+
+use crate::error::DatabaseError;
+use crate::postgres::{Database, DatabaseConfig};
+use sqlx::postgres::PgConnection;
+use sqlx::{AssertSqlSafe, Connection};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// The environment variable that overrides [`DEFAULT_ADMIN_URL`].
+pub const ADMIN_URL_VAR: &str = "NOSVIBE_TEST_DATABASE_URL";
+
+/// The administration database used when [`ADMIN_URL_VAR`] is not set.
+pub const DEFAULT_ADMIN_URL: &str = "postgres:///postgres?host=/var/run/postgresql&port=5433";
+
+/// Prefix of every scratch database's name, so a leftover one (from a killed test run) is easy to recognise.
+pub const NAME_PREFIX: &str = "nosvibe_scratch_";
+
+/// The administration URL: [`ADMIN_URL_VAR`] if set and not empty, else [`DEFAULT_ADMIN_URL`].
+#[must_use]
+pub fn admin_url() -> String {
+    std::env::var(ADMIN_URL_VAR)
+        .ok()
+        .filter(|url| !url.is_empty())
+        .unwrap_or_else(|| DEFAULT_ADMIN_URL.to_owned())
+}
+
+/// A database of its own, migrated, dropped by [`ScratchDatabase::drop_database`].
+///
+/// Dropping the value without calling it leaves the database behind (its name starts with [`NAME_PREFIX`]); a test
+/// runner should call it even when the test panics.
+#[derive(Debug)]
+pub struct ScratchDatabase {
+    admin: DatabaseConfig,
+    name: String,
+    database: Database,
+}
+
+impl ScratchDatabase {
+    /// Creates a new empty database next to the administration database and applies the migrations.
+    ///
+    /// # Errors
+    /// [`DatabaseError`] when the administration database cannot be reached, the user may not create databases, or a
+    /// migration fails.
+    pub async fn create() -> Result<Self, DatabaseError> {
+        Self::create_with("").await
+    }
+
+    /// As [`ScratchDatabase::create`], with `options` appended to `CREATE DATABASE` (for example a template and a
+    /// locale, to check that the schema does not depend on the database's collation). `options` is SQL: pass only
+    /// text the test itself writes.
+    ///
+    /// # Errors
+    /// As [`ScratchDatabase::create`]; also when the server refuses the options (an unknown locale).
+    pub async fn create_with(options: &'static str) -> Result<Self, DatabaseError> {
+        static COUNTER: AtomicU32 = AtomicU32::new(0);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.subsec_nanos());
+        let name = format!(
+            "{NAME_PREFIX}{}_{nanos}_{}",
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::Relaxed)
+        );
+        let admin = DatabaseConfig::new(admin_url());
+        let mut connection = admin_connection(&admin).await?;
+        // The name is ours (a prefix, digits and underscores), so it needs no quoting beyond the double quotes.
+        sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE \"{name}\" {options}")))
+            .execute(&mut connection)
+            .await
+            .map_err(|e| DatabaseError::new("creating a scratch database", e))?;
+        let _ = connection.close().await;
+        let options = admin.connect_options()?.database(&name);
+        let database = Database::connect_with(&admin, options).await?;
+        let scratch = Self { admin, name, database };
+        scratch.database.migrate().await?;
+        Ok(scratch)
+    }
+
+    /// The database, migrated.
+    #[must_use]
+    pub fn database(&self) -> &Database {
+        &self.database
+    }
+
+    /// Its name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Closes the pool and drops the database, ending any connection still open to it.
+    ///
+    /// # Errors
+    /// [`DatabaseError`] when the administration database cannot be reached or the drop fails.
+    pub async fn drop_database(self) -> Result<(), DatabaseError> {
+        self.database.close().await;
+        let mut connection = admin_connection(&self.admin).await?;
+        sqlx::raw_sql(AssertSqlSafe(format!(
+            "DROP DATABASE IF EXISTS \"{}\" WITH (FORCE)",
+            self.name
+        )))
+        .execute(&mut connection)
+        .await
+        .map_err(|e| DatabaseError::new("dropping a scratch database", e))?;
+        let _ = connection.close().await;
+        Ok(())
+    }
+}
+
+async fn admin_connection(admin: &DatabaseConfig) -> Result<PgConnection, DatabaseError> {
+    PgConnection::connect_with(&admin.connect_options()?)
+        .await
+        .map_err(|e| DatabaseError::new("connecting to the administration database", e))
+}

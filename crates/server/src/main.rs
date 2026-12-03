@@ -1,3 +1,79 @@
-//! The server binary: composes every crate into one process. The only crate that lists every system.
+//! The server binary: `server run`, `server account create`, `server token issue` (see [`server::commands::USAGE`]).
 
-fn main() {}
+use server::commands::{self, Command};
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let command = match commands::parse_args(std::env::args().skip(1)) {
+        Ok(command) => command,
+        Err(error) => {
+            eprintln!("{error}");
+            return ExitCode::from(2);
+        }
+    };
+    let config_path = match &command {
+        Command::Help => {
+            println!("{}", commands::USAGE);
+            return ExitCode::SUCCESS;
+        }
+        Command::Run { config } | Command::CreateAccount { config, .. } | Command::IssueToken { config, .. } => {
+            config.clone()
+        }
+    };
+    let config = match commands::load_config(&config_path) {
+        Ok(config) => config,
+        Err(error) => {
+            eprintln!("{error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if tracing_subscriber::fmt()
+        .with_max_level(config.log_level())
+        .with_target(false)
+        // Standard output is for what a command prints (the launcher code); logs go to standard error.
+        .with_writer(std::io::stderr)
+        .try_init()
+        .is_err()
+    {
+        eprintln!("logging was already set up");
+    }
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(config.server.workers)
+        .thread_name("net")
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("starting the runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    // `Some` deadline after a stop of the server: the one the stop worked to.
+    let outcome = runtime.block_on(async {
+        match &command {
+            Command::Run { .. } => commands::run(&config).await.map(Some),
+            Command::CreateAccount { name, role, .. } => {
+                commands::create_account(&config, name, *role).await.map(|()| None)
+            }
+            Command::IssueToken { name, .. } => commands::issue_token(&config, name).await.map(|()| None),
+            Command::Help => Ok(None),
+        }
+    });
+    // Dropping the runtime would wait for whatever still runs on its blocking pool (a password hash of a connection
+    // the stop cancelled) without bound: the teardown gets what is left of the stop's deadline, or the shutdown time
+    // when the command did not stop a server.
+    let teardown = match &outcome {
+        Ok(Some(deadline)) => deadline.saturating_duration_since(std::time::Instant::now()),
+        _ => config.shutdown_grace(),
+    };
+    runtime.shutdown_timeout(teardown);
+    match outcome {
+        Ok(_) => ExitCode::SUCCESS,
+        Err(error) => {
+            tracing::error!(%error, "failed");
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}

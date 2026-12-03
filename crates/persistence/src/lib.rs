@@ -1,1 +1,41 @@
 //! Persistence: the database layer, migrations and write-behind. The only crate that contains queries.
+//!
+//! Phase 1 holds accounts, their bans and their characters (`docs/spec/characters/data.md`):
+//!
+//! - [`AccountRepository`] and [`CharacterRepository`] are the boundary. Callers hold them as `Arc<dyn ...>`
+//!   ([`Repositories`]), so nothing outside this crate is generic over a backend.
+//! - Two backends implement both: [`Database`] (PostgreSQL through `sqlx`) and [`MemoryStore`] (for the simulator and
+//!   fast tests). One test suite runs against both.
+//! - [`CredentialHasher`] turns what the client sends for a password into the stored argon2id hash and checks it,
+//!   on the blocking pool so the async runtime stays responsive.
+//! - [`Database::migrate`] applies the embedded migrations; the server binary calls it at start.
+//! - Launcher tokens ([`NewLauncherToken`]) sign a client in without a password (`NoS0577`); only their digest is
+//!   stored.
+//! - [`StartingValues`] are the values of a new character: content data, with defaults in code for now.
+
+mod account;
+mod character;
+mod credential;
+mod error;
+mod launcher;
+mod memory;
+mod postgres;
+mod repository;
+mod starting;
+mod time;
+
+pub mod scratch;
+
+pub use account::{Account, AccountStatus, Ban, LoginName, LoginNameError, NewAccount, NewBan, Role};
+pub use character::{
+    CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterStats,
+    NewCharacter, Position,
+};
+pub use credential::{ClientPasswordDigest, CredentialHasher, DigestError, HasherConfig, PasswordHash};
+pub use error::{CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, RepoError};
+pub use launcher::{LauncherCodeDigest, NewLauncherToken};
+pub use memory::MemoryStore;
+pub use postgres::{Database, DatabaseConfig};
+pub use repository::{AccountRepository, CharacterRepository, RepoFuture, Repositories};
+pub use starting::StartingValues;
+pub use time::Timestamp;

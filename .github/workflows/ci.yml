@@ -1,5 +1,6 @@
 # Pull request gate (task 0.6, plan §13.2): `cargo xtask check` on the crates a pull request touches and their
-# dependents; the whole workspace on every push to `dev`.
+# dependents; the whole workspace on every push to `dev`. Runs on Blacksmith (D14, task 1.2); the nightly workflow
+# stays on the self-hosted runner (docs/process/self-hosted-runner.md).
 # A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
 name: ci
 
@@ -20,40 +21,83 @@ concurrency:
 
 jobs:
   check:
-    # The self-hosted runner on the agent machine (D8; docs/process/self-hosted-runner.md). It has Rust 1.100.1 with
-    # rustfmt and clippy in ~/.cargo/bin, clang, mold, sccache, cargo-nextest, cargo-deny and cargo-hakari, and keeps
-    # its target directory between runs; xtask takes a build slot like any agent. Allowed only while the repository is
-    # private and closed to forks (plan §13.2).
-    #
-    # Moving to Blacksmith: set `runs-on` to a Blacksmith label and the repository variable `CI_RUNNER` to
-    # `blacksmith`; the setup steps below then run (they are skipped while the variable is unset, as on the self-hosted
-    # runner, which has everything installed). Add a cache for ~/.cargo and target/ in the same change.
-    runs-on: [self-hosted, nosvibe-heavy]
-    timeout-minutes: 60
+    # A fresh Blacksmith VM per run (4 vCPU, 16 GB; it costs 2 of the free 2-vCPU minutes per minute, and halves the
+    # build time of the 2-vCPU size). It has the GitHub Ubuntu image (rustup, clang, Docker); the steps below add the
+    # pinned toolchain, mold and the cargo tools, and restore the caches. Blacksmith serves `actions/cache` from its
+    # own colocated cache (25 GB per repository, entries unused for 7 days are evicted, scoped by branch like GitHub's).
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 45
+    services:
+      # The PostgreSQL tests (crates/persistence) create and drop a scratch database per test through this server.
+      postgres:
+        # Pinned by digest like every other input (PostgreSQL 18.7, the multi-platform index of `postgres:18` on
+        # 2026-12-04); a new version is a contract change.
+        image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     env:
       CARGO_TERM_COLOR: always
       NEXTEST_PROFILE: ci
+      # The VM runs one build at a time: all of its cores, not xtask's share of the agent machine's two build slots.
+      CARGO_BUILD_JOBS: "4"
+      # Incremental data only helps the next build on the same machine; without it, target/ is smaller to cache.
+      CARGO_INCREMENTAL: "0"
+      # persistence::scratch: the service above instead of the local socket on port 5433.
+      NOSVIBE_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The whole history, so `--affected` finds the merge base with the base branch.
           fetch-depth: 0
           persist-credentials: false
-          # Keep target/ (ignored files) warm between runs; the next step still removes stray untracked files.
-          clean: false
-      - name: Remove untracked files, keep target/
-        run: git clean -ffd
-      # Setup for a fresh runner (Blacksmith); skipped on the self-hosted runner.
       - name: Rust toolchain from rust-toolchain.toml
-        if: vars.CI_RUNNER == 'blacksmith'
         # rustup 1.28 and later install the toolchain the file pins, with its components.
-        run: rustup toolchain install
-      - name: clang and mold (.cargo/config.toml links with them)
-        if: vars.CI_RUNNER == 'blacksmith'
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends clang mold
-      - name: cargo-nextest, cargo-deny, cargo-hakari (the versions of task 0.0)
-        if: vars.CI_RUNNER == 'blacksmith'
-        run: cargo install --locked cargo-nextest@0.9.152 cargo-deny@0.22.3 cargo-hakari@0.9.39
+        run: rustup toolchain install && rustc --version
+      # .cargo/config.toml links with clang and mold. clang is in the runner image; mold is the release binary of the
+      # version on the agent machine, checked against its published SHA-256 (seconds, where apt took up to a minute).
+      - name: mold
+        env:
+          MOLD: mold-2.40.4-x86_64-linux
+          MOLD_SHA256: 4c999e19ffa31afa5aa429c679b665d5e2ca5a6b6832ad4b79668e8dcf3d8ec1
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/mold.tar.gz" \
+            "https://github.com/rui314/mold/releases/download/v2.40.4/$MOLD.tar.gz"
+          echo "$MOLD_SHA256  $RUNNER_TEMP/mold.tar.gz" | sha256sum --check --strict
+          sudo tar -xzf "$RUNNER_TEMP/mold.tar.gz" -C /usr/local --strip-components=1
+          clang --version && mold --version
+      # cargo-nextest, cargo-deny and cargo-hakari at the versions of task 0.0, built once and kept in the cache: a
+      # change of version changes the key and builds them again.
+      - name: Restore the cargo tools
+        id: tools
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cargo-tools
+          key: cargo-tools-${{ runner.os }}-nextest-0.9.152-deny-0.22.3-hakari-0.9.39
+      - name: Build the cargo tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: cargo install --locked --root ~/.cargo-tools cargo-nextest@0.9.152 cargo-deny@0.22.3 cargo-hakari@0.9.39
+      - name: Put the cargo tools on PATH
+        run: echo "$HOME/.cargo-tools/bin" >> "$GITHUB_PATH"
+      # Downloaded crates and the build of the dependencies. The key changes with the toolchain or Cargo.lock; a run
+      # whose key is new starts from the newest older entry and saves its own at the end, so only a dependency change
+      # stores a new entry (about the size of target/).
+      - name: Restore the cargo registry and target/
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: build-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: build-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}-
       # Pull request: the crates it changes and their dependents. Push to `dev`: the whole workspace, so a run cancelled
       # by the next push (concurrency above) leaves no change unchecked.
       - name: cargo xtask check --affected

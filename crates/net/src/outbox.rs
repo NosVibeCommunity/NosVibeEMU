@@ -1,0 +1,337 @@
+//! The output queue of a connection and the task that writes it to the socket.
+//!
+//! Encoded packets are appended to one byte buffer; a writer task swaps it with its own buffer and writes the whole
+//! batch at once. Both buffers keep their capacity while the connection is busy, so a warm connection allocates
+//! nothing to send; once it is idle, a buffer grown by a burst shrinks back to [`OUTPUT_KEEP`].
+//!
+//! The bound: the bytes queued plus the batch being written never exceed the limit, and neither buffer's capacity
+//! exceeds it. A push says how many bytes it writes at most and is refused before writing when they would not fit.
+//! A peer that does not read fills the queue to its limit and is disconnected (plan §6: slow readers are
+//! disconnected), at once, even while the writer waits on the socket; a write that takes longer than the write
+//! timeout disconnects it too.
+
+use crate::race::{Either, race};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+use tokio::io::AsyncWriteExt;
+use tokio::net::tcp::OwnedWriteHalf;
+use tokio::sync::Notify;
+
+/// A handle to a connection's output queue. Cheap to clone; every clone pushes to the same queue, so whoever holds one
+/// (the session, later the world) can send to the client.
+#[derive(Debug, Clone)]
+pub struct Outbox {
+    shared: Arc<Shared>,
+}
+
+/// The output queue is closed: the connection is closing or gone, and nothing more is sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Closed;
+
+impl std::fmt::Display for Closed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the connection's output is closed")
+    }
+}
+
+impl std::error::Error for Closed {}
+
+/// Why a connection's output ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OutputEnd {
+    /// The connection closed it after sending everything queued.
+    Finished,
+    /// More was queued than the limit allows: the peer does not read fast enough.
+    Overflow,
+    /// Writing to the socket failed (the peer is gone).
+    WriteFailed,
+    /// Writing one batch took longer than the write timeout.
+    WriteTimeout,
+    /// The connection dropped it without sending what was queued.
+    Dropped,
+}
+
+/// The capacity an idle queue keeps of each of its two buffers: enough for the packets of a quiet moment.
+pub const OUTPUT_KEEP: usize = 4 * 1024;
+
+#[derive(Debug)]
+struct Shared {
+    state: Mutex<State>,
+    /// Wakes the writer: bytes arrived or the queue is closing.
+    work: Notify,
+    /// Wakes a writer waiting on the socket: the queue was aborted (an overflow, the connection dropped).
+    aborted: Notify,
+    /// Wakes whoever waits for the writer to end.
+    ended: Notify,
+    limit: usize,
+}
+
+#[derive(Debug)]
+struct State {
+    pending: Vec<u8>,
+    /// The bytes of the batch the writer is writing.
+    in_flight: usize,
+    /// The capacity of the writer's buffer.
+    batch_capacity: usize,
+    status: Status,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Status {
+    Open,
+    /// Send what is queued, then end.
+    Closing,
+    /// Stop now; the writer ends without sending the rest.
+    Aborting(OutputEnd),
+    /// The writer has ended.
+    Ended(OutputEnd),
+}
+
+impl Outbox {
+    /// A queue holding at most `limit` bytes not yet written.
+    pub(crate) fn new(limit: usize) -> Self {
+        Self {
+            shared: Arc::new(Shared {
+                state: Mutex::new(State {
+                    pending: Vec::new(),
+                    in_flight: 0,
+                    batch_capacity: 0,
+                    status: Status::Open,
+                }),
+                work: Notify::new(),
+                aborted: Notify::new(),
+                ended: Notify::new(),
+                limit,
+            }),
+        }
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        // Nothing panics while holding the lock (appending bytes aside, which leaves the state valid).
+        self.shared.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Appends the bytes `write` produces (one or more encoded packets), at most `max_len` of them, to the queue.
+    /// `write` runs only when `max_len` more bytes fit: the queue never allocates past its limit.
+    ///
+    /// Private to the crate: `write` gets the raw buffer, so only the encoders whose output length is bounded by
+    /// `max_len` call it ([`Outbox::push`], [`Outbox::push_channel_packet`], the login cipher). A buffer grown past
+    /// the limit anyway is dropped and the queue overflows, so the bound holds even then.
+    ///
+    /// # Errors
+    /// [`Closed`] when the queue is closed, or when `max_len` more bytes would take the queue and the batch being
+    /// written past the limit (or `write` wrote or reserved more than it said and did): that closes the queue, the
+    /// writer ends at once and the connection is dropped.
+    pub(crate) fn push_with(&self, max_len: usize, write: impl FnOnce(&mut Vec<u8>)) -> Result<(), Closed> {
+        let mut state = self.state();
+        if state.status != Status::Open {
+            return Err(Closed);
+        }
+        let limit = self.shared.limit;
+        let queued = state.pending.len() + state.in_flight;
+        if queued.saturating_add(max_len) > limit {
+            drop(state);
+            self.abort_with(OutputEnd::Overflow);
+            return Err(Closed);
+        }
+        reserve(&mut state.pending, max_len, limit);
+        write(&mut state.pending);
+        if state.pending.len() + state.in_flight > limit || state.pending.capacity() > limit {
+            state.pending = Vec::new();
+            drop(state);
+            self.abort_with(OutputEnd::Overflow);
+            return Err(Closed);
+        }
+        drop(state);
+        self.shared.work.notify_one();
+        Ok(())
+    }
+
+    /// Appends already encoded bytes (a packet encoded once for many clients, for example).
+    ///
+    /// # Errors
+    /// [`Closed`] when the queue is closed, or when the bytes would take the queue and the batch being written past
+    /// the limit: that closes the queue, the writer ends at once and the connection is dropped.
+    pub fn push(&self, bytes: &[u8]) -> Result<(), Closed> {
+        self.push_with(bytes.len(), |pending| pending.extend_from_slice(bytes))
+    }
+
+    /// Appends one channel packet, its text in the client's codepage, packed as the server sends it
+    /// ([`proto::channel::encode_server_packet`]).
+    ///
+    /// # Errors
+    /// As [`Outbox::push`].
+    pub fn push_channel_packet(&self, text: &[u8]) -> Result<(), Closed> {
+        self.push_with(channel_packet_len(text.len()), |pending| {
+            proto::channel::encode_server_packet(text, pending);
+        })
+    }
+
+    /// The bytes queued and being written: what counts against the limit.
+    #[must_use]
+    pub fn queued(&self) -> usize {
+        let state = self.state();
+        state.pending.len() + state.in_flight
+    }
+
+    /// The bytes the queue's two buffers hold allocated, used or not.
+    #[must_use]
+    pub fn held(&self) -> usize {
+        let state = self.state();
+        state.pending.capacity() + state.batch_capacity
+    }
+
+    /// Closes the queue: what is queued is still sent, then the connection's sending side is shut down.
+    pub fn close(&self) {
+        let mut state = self.state();
+        if state.status == Status::Open {
+            state.status = Status::Closing;
+        }
+        drop(state);
+        self.shared.work.notify_one();
+    }
+
+    /// Closes the queue at once: what is queued is dropped.
+    pub fn abort(&self) {
+        self.abort_with(OutputEnd::Dropped);
+    }
+
+    fn abort_with(&self, reason: OutputEnd) {
+        let mut state = self.state();
+        if matches!(state.status, Status::Open | Status::Closing) {
+            state.status = Status::Aborting(reason);
+        }
+        drop(state);
+        self.shared.work.notify_one();
+        // A writer waiting on the socket registered before it read the status, so it hears this.
+        self.shared.aborted.notify_waiters();
+    }
+
+    /// Why the queue ended, once it was aborted (an overflow, the connection dropped) or its writer ended; `None` while
+    /// it is open or closing. The connection checks it before each packet it reads, so a connection whose output ended
+    /// stops at once, even with packets still buffered or ready on the socket.
+    pub(crate) fn end(&self) -> Option<OutputEnd> {
+        match self.state().status {
+            Status::Open | Status::Closing => None,
+            Status::Aborting(reason) | Status::Ended(reason) => Some(reason),
+        }
+    }
+
+    /// Whether the queue still takes packets.
+    #[must_use]
+    pub fn is_open(&self) -> bool {
+        self.state().status == Status::Open
+    }
+
+    /// Resolves once the writer has ended, with why.
+    pub async fn ended(&self) -> OutputEnd {
+        loop {
+            let notified = self.shared.ended.notified();
+            let mut notified = std::pin::pin!(notified);
+            notified.as_mut().enable();
+            if let Status::Ended(reason) = self.state().status {
+                return reason;
+            }
+            notified.await;
+        }
+    }
+
+    /// Writes the queue to `socket` until it is closed or the connection fails. Run as the connection's writer task.
+    pub(crate) async fn write_to(self, mut socket: OwnedWriteHalf, write_timeout: Duration) {
+        let mut batch = Vec::new();
+        let reason = loop {
+            // Registered before the status is read, so an abort from here on wakes the write below.
+            let aborted = self.shared.aborted.notified();
+            let mut aborted = std::pin::pin!(aborted);
+            aborted.as_mut().enable();
+            let status = {
+                let mut state = self.state();
+                std::mem::swap(&mut state.pending, &mut batch);
+                state.in_flight = batch.len();
+                state.batch_capacity = batch.capacity();
+                state.status
+            };
+            if let Status::Aborting(reason) = status {
+                break reason;
+            }
+            if !batch.is_empty() {
+                let write = tokio::time::timeout(write_timeout, socket.write_all(&batch));
+                match race(write, aborted).await {
+                    Either::Left(Ok(Ok(()))) => {
+                        batch.clear();
+                        self.state().in_flight = 0;
+                    }
+                    Either::Left(Ok(Err(_))) => break OutputEnd::WriteFailed,
+                    Either::Left(Err(_)) => break OutputEnd::WriteTimeout,
+                    // Only an abort wakes it; the half-written batch is dropped with the connection.
+                    Either::Right(()) => match self.state().status {
+                        Status::Aborting(reason) => break reason,
+                        _ => break OutputEnd::Dropped,
+                    },
+                }
+                continue;
+            }
+            match status {
+                Status::Open => {
+                    // Idle: give back what a burst grew.
+                    shrink(&mut batch);
+                    {
+                        let mut state = self.state();
+                        if state.pending.is_empty() {
+                            shrink(&mut state.pending);
+                        }
+                        state.batch_capacity = batch.capacity();
+                    }
+                    self.shared.work.notified().await;
+                }
+                _ => {
+                    // Closing with nothing left: tell the peer we are done.
+                    let _ = tokio::time::timeout(write_timeout, socket.shutdown()).await;
+                    break OutputEnd::Finished;
+                }
+            }
+        };
+        {
+            let mut state = self.state();
+            state.status = Status::Ended(reason);
+            state.pending = Vec::new();
+            state.in_flight = 0;
+            state.batch_capacity = 0;
+        }
+        self.shared.ended.notify_waiters();
+    }
+}
+
+/// Makes room in `pending` for `extra` more bytes, which fit the limit: growing by doubling, as `Vec` does, but never
+/// past the limit, so the buffer's capacity stays within it.
+fn reserve(pending: &mut Vec<u8>, extra: usize, limit: usize) {
+    let needed = pending.len() + extra;
+    if needed > pending.capacity() {
+        let target = pending.capacity().saturating_mul(2).clamp(needed, limit.max(needed));
+        pending.reserve_exact(target - pending.len());
+    }
+}
+
+/// Shrinks an empty buffer grown past [`OUTPUT_KEEP`].
+fn shrink(buffer: &mut Vec<u8>) {
+    if buffer.capacity() > OUTPUT_KEEP {
+        buffer.shrink_to(OUTPUT_KEEP);
+    }
+}
+
+/// The bytes a channel packet of `text_len` text bytes takes packed: one header per chunk of at most
+/// [`MAX_CHUNK`](proto::channel::pack::MAX_CHUNK) bytes, and the end byte (`proto::channel::pack::pack_server`).
+pub(crate) const fn channel_packet_len(text_len: usize) -> usize {
+    text_len + text_len.div_ceil(proto::channel::pack::MAX_CHUNK) + 1
+}
+
+/// The writer of a dropped connection ends without sending: a connection always ends its queue, so the writer task
+/// never outlives it.
+#[derive(Debug)]
+pub(crate) struct AbortOnDrop(pub(crate) Outbox);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort_with(OutputEnd::Dropped);
+    }
+}

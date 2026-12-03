@@ -12,6 +12,7 @@ control.workspace = true
 effects.workspace = true
 game-api.workspace = true
 ids.workspace = true
+lobby.workspace = true
 net.workspace = true
 packets.workspace = true
 persistence.workspace = true
@@ -23,6 +24,24 @@ world.workspace = true
 system-canary.workspace = true
 
 workspace-hack.workspace = true
+
+# The configuration file is TOML (docs/spec/connection/sessions.md, "Configuration"): comments and sections for a
+# file people edit, read into typed structs with serde. `parse` and `serde` only (no writer, no ordered maps).
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+# `server account create` reads the password without echo when standard input is a terminal (on Unix, termios through
+# `libc`; on Windows, the console mode). Apache-2.0; it has no features.
+rpassword = { version = "7", default-features = false }
+# The runtime of the sockets and the database: a few worker threads (plan §6); `signal` for a graceful stop on Ctrl-C.
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "signal", "sync", "time"] }
+# Logging: `tracing` events from every crate, printed by `tracing-subscriber`'s plain formatter (no colours, no
+# environment filter with its regex engine: the level comes from the configuration).
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+
+[dev-dependencies]
+# The live test drives the binary with the headless client.
+testkit.workspace = true
 
 [lints]
 workspace = true

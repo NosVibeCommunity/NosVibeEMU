@@ -173,12 +173,13 @@ mod affected {
     }
 
     #[test]
-    fn workspace_hack_reaches_every_member_but_proto_and_xtask() {
+    fn workspace_hack_reaches_every_member_but_the_excluded_ones() {
         let Scope::Packages(names) = scope(&["crates/workspace-hack/Cargo.toml"]) else {
             panic!("not a package list")
         };
-        assert_eq!(names.len(), 17, "{names:?}");
-        assert!(!names.iter().any(|n| n == "proto" || n == "xtask"), "{names:?}");
+        assert_eq!(names.len(), 14, "{names:?}");
+        let excluded = ["ids", "packets", "proto", "proto-derive", "xtask"];
+        assert!(!names.iter().any(|n| excluded.contains(&n.as_str())), "{names:?}");
     }
 
     #[test]
@@ -357,6 +358,53 @@ mod deps_check {
             errors.iter().any(|e| e.contains("the root clippy.toml is missing")),
             "{errors:#?}"
         );
+    }
+
+    #[test]
+    fn the_root_clippy_toml_keeps_the_essential_bans() {
+        use xtask::deps_check::check_root_clippy;
+        let check = |rel: &str| check_root_clippy(&super::read(&format!("deps/clippy/{rel}")));
+        assert_eq!(check("complete.toml"), Vec::<String>::new());
+        assert_eq!(
+            check_root_clippy(&super::read("deps/ws/clippy.toml")),
+            Vec::<String>::new()
+        );
+
+        // Commented out: the words are still in the file, which the old substring check accepted.
+        assert_one(&check("commented-out.toml"), &["has no `disallowed-methods` list"]);
+
+        let emptied = check("emptied.toml");
+        assert_eq!(emptied.len(), 2, "{emptied:#?}");
+        assert!(emptied[0].contains("`std::time::Instant::now`") && emptied[0].contains("`disallowed-methods`"));
+        assert!(emptied[1].contains("`std::hash::RandomState`") && emptied[1].contains("`disallowed-types`"));
+
+        // Only the lost entries are named; a commented-out entry or a path in a reason does not count.
+        let partial = check("partial.toml");
+        assert_eq!(partial.len(), 2, "{partial:#?}");
+        assert!(
+            partial[0].contains("no longer bans `std::thread::sleep` in `disallowed-methods`"),
+            "{}",
+            partial[0]
+        );
+        assert!(
+            partial[1].contains("no longer bans `std::collections::HashSet` in `disallowed-types`"),
+            "{}",
+            partial[1]
+        );
+
+        // In a multiline string or under a table header, clippy does not read the lists.
+        let misplaced = check("misplaced.toml");
+        assert_eq!(misplaced.len(), 2, "{misplaced:#?}");
+        assert!(
+            misplaced.iter().all(|e| e.contains("has no `disallowed-")),
+            "{misplaced:#?}"
+        );
+    }
+
+    #[test]
+    fn the_real_root_clippy_toml_keeps_the_essential_bans() {
+        let text = std::fs::read_to_string(xtask::root().join("clippy.toml")).unwrap();
+        assert_eq!(xtask::deps_check::check_root_clippy(&text), Vec::<String>::new());
     }
 
     #[test]

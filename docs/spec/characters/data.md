@@ -1,0 +1,185 @@
+# Characters and accounts: stored data
+
+What `persistence` stores for accounts and characters in Phase 1, the rules that belong to the data, and what the
+flows ([`selection.md`](selection.md), [`../connection/login.md`](../connection/login.md)) check on top. Code: `crates/persistence`; schema: `crates/persistence/migrations/`.
+
+**Sources.** *ref* = the reference server (`AGENTS.md` §1.1), named by the part of it in prose; *ours* = a choice of
+this design where the reference server's behaviour does not reach the wire; *game* = the game itself.
+
+## Account
+
+| Field | Type | Rule | Source |
+|---|---|---|---|
+| `id` | `AccountId` (`bigint` identity, ≥ 1) | assigned by the database | ours |
+| `login` | `LoginName` | 1 to 32 printable ASCII characters (`!`..`~`), no spaces, no `^` | ours (the login packet separates fields by spaces; the channel handshake also by `^`, [sessions](../connection/sessions.md) §3) |
+| `credential` | `PasswordHash` | argon2id PHC string, see "Credential" | ours |
+| `role` | `Role` | player, moderator, trial game master, game master, administrator; ordered | ours, mapped from ref below |
+| `status` | `AccountStatus` | active, unconfirmed, closed | ref: account authority |
+
+- **Login lookup is exact:** `Alice` does not log in as `alice`. *ref: account lookup by name (`Name == name`).*
+- **Login names are unique without case** (`Alice` cannot be created next to `alice`). *ours: the reference server
+  has no unique index; a case-only twin would be a confusable account.* Case folds **ASCII only**, the same on both
+  backends whatever the database's locale (the indexes fold `lower(... COLLATE "C")`; under a Turkish collation a
+  plain `lower('I')` is a dotless `ı`). The lookup reads the unique index and then compares the exact spelling.
+- **Roles.** The reference server has one signed authority number mixing rights, donations and states. Mapping:
+  `Closed (-3)` and `Unconfirmed (-1)` → `status`; `Banned (-2)` → a permanent ban; `User (0)` to `BetaGameTester (30)`
+  → `Player` (VIP and donator tiers have no rights in these flows) except `Moderator (25)` → `Moderator`;
+  `ControlledGameMaster (39)` → `TrialGameMaster`; `GameMaster (40)` and `SuperGameMaster (500)` → `GameMaster`;
+  `CommunityManager (900)` and above → `Administrator`. Stored codes 0, 10, 20, 30, 40 leave room between them.
+- **Status at login** (the login flow): `unconfirmed` and `closed` refuse with "can't connect". *ref: login handler.*
+
+### Credential
+
+What the client sends for a password, by packet (*ref: login handler, pipe login handler, channel entry handler,
+character deletion handler*):
+
+| Where | The client sends | The reference server compares it with the stored SHA-512 hex |
+|---|---|---|
+| Login, `NoS0575` field 2 | SHA-512 of the password, as 128 hex digits | without case |
+| Channel handshake (entry point) | the password in clear text | after SHA-512 → lower-case hex, exact; the text `thisisgfmode` skips the check (launcher login) |
+| Character deletion, `Char_DEL` field 1 | the password in clear text | after SHA-512 → lower-case hex, exact |
+| Pipe login, `NoS0577` | a one-time token from the launcher, no password | — |
+
+- Every form reduces to the **64-byte SHA-512 digest** of the password's UTF-8 bytes (`ClientPasswordDigest`:
+  `from_hex` accepts either case, `from_password` hashes clear text). *ref: string extension `ToSha512` (UTF-8,
+  lower-case hex).*
+- **Stored: argon2id over the digest**, PHC string with its own salt and parameters (19 MiB, 2 passes, 1 lane), never
+  the digest itself. *ours (decision 0003): the reference server stores the bare SHA-512 hex, which the login packet
+  accepts as is.*
+- Verification runs on tokio's blocking pool, at most 2 at a time; an unknown login name costs the same work
+  (`verify_unknown`). *ours.*
+
+### Ban
+
+| Field | Rule | Source |
+|---|---|---|
+| `reason`, `issued_by` | free text, as written by staff | ref: account ban (reason, judge name) |
+| `starts_at` | the ban is not in force before it | ours (see below) |
+| `ends_at` | exclusive; none = permanent | ref: `End == null \|\| End > now` |
+| `lifted_at`, `lift_reason` | lifting keeps the row as history | ref: unlock reason |
+
+- **In force at `now`:** not lifted, `starts_at ≤ now`, and no end or `now < ends_at`. *ref: ban lookup.* The
+  reference server ignores the start (its bans always start when issued); ours allows scheduling one.
+- **Reported ban:** of several in force, the one that ends last, permanent first. *ours: the login refusal is the same
+  ("banned") whichever it is.*
+- **Lifting** lifts every ban not yet ended (in force or scheduled). *ours.*
+- **Times** are whole microseconds since the Unix epoch (`persistence::Timestamp`), kept exactly by both backends over
+  the whole range, also past 2^53 µs (the year 2255) where a `double` loses microseconds: PostgreSQL gets
+  them as an interval of microseconds and gives them back as the `numeric` epoch of the interval since the epoch.
+  The range is one both backends accept: from `Timestamp::MIN`, −210,866,803,200,000,000 µs (4714-11-24 BC 00:00
+  UTC, PostgreSQL's earliest `timestamptz`, whatever the session's time zone), to `Timestamp::MAX`, `i64::MAX` µs;
+  every constructor saturates at those ends, so no backend is ever given a time the other refuses.
+  *ours; tests: `timestamps_beyond_double_precision_are_exact`, `the_earliest_timestamps_are_stored_by_both_backends`.*
+- At login, a ban in force refuses with "banned"; the channel entry closes the connection. *ref: login handler,
+  channel entry handler.*
+
+## Character
+
+Core columns, for what is queried or shown on the character list (plan §9):
+
+| Field | Type, column | Rule | Source |
+|---|---|---|---|
+| `id` | `CharacterId`, `bigint` identity | never reused | ours |
+| `account` | `AccountId` | must exist | ref |
+| `slot` | `CharacterSlot`, 0 to 3 | one live character per slot | ref: creation refuses a slot above 3 |
+| `name` | `CharacterName` | see "Name rules" | ref |
+| `class` | adventurer 0, swordsman 1, archer 2, mage 3, martial artist 4 | game codes | ref, game |
+| `gender` | male 0, female 1 | game codes | ref, game |
+| `hair_style`, `hair_color` | any 0 to 255 stored | the creation flow allows less | ref |
+| `level`, `job_level`, `hero_level` | 0 to 255 | | ref |
+| `level_xp`, `job_level_xp`, `hero_xp`, `gold` | 0 to `i64::MAX` | larger values are refused (`Unstorable`) | ours |
+| `hp`, `mp` | 0 to `u32::MAX` | | ref |
+| `reputation` | signed | | ref |
+| `position` | `MapId` and x, y, 0 to 65535 | | ref |
+| `save_version` | 0 for a new character | raised by every save; an older save is refused | plan §9 |
+
+**`extra`** (`jsonb`, `extra_version` = 1): dignity (a finite float: NaN and the infinities have no JSON form and are
+refused as `Unstorable` by both backends), specialist points and additional points, miniland
+points, most pets and partners, and the options quick get-up, "UI blocked", pet and partner auto-revive, hide hat.
+Every change of these fields raises the version; a row with a newer version than the server knows is refused
+(`Corrupt`), never read without its new fields. *ours.*
+
+### Name rules
+
+Storage (enforced by `CharacterName` and the schema), for every account:
+
+- 1 to 30 characters from `A`-`Z`, `a`-`z`, `0`-`9`, `_`, `-`, `*`. *ref: creation handler pattern
+  `^[a-zA-Z0-9_\-\*]*$`; its name column holds 30.*
+- **Unique among live characters, without case**, across all accounts; a deleted character's name is free again at
+  once. *ref: name lookup with `ILIKE` on characters not deleted.* The reference server does not escape `_` and `%`
+  in that lookup, so `a_b` there also collides with `axb`; ours compares the names themselves, folding ASCII case
+  only (as for login names).
+
+The creation flow ([`selection.md`](selection.md) §2) checks, in this order (*ref: character creation handler*):
+
+1. The slot is free, else nothing is answered. A slot above 3: nothing is answered.
+2. Length 3 to 14 unless the account is a trial game master or above, else "invalid name"
+   (`CHARACTER_CREATION_INFO_INVALID_CHARNAME`).
+3. Hair colour 0 to 9 and hair style 0 or 1 (A, B), else nothing is answered.
+4. The pattern above, else "invalid name".
+5. The account created a character less than 20 minutes ago: "wait N minutes" (`..._CREATE_COOLDOWN_MINUTE(S)`,
+   N rounded up).
+6. For accounts up to trial game master: the lower-cased name contains a forbidden word (content data), else
+   "banned name: <word>" (`..._BANNED_CHARNAME`).
+7. The name is taken: "already taken" (`..._ALREADY_TAKEN`); the same answer when the insert fails.
+
+`create_character` reports `SlotTaken` before `NameTaken` when both apply, and is atomic: of two concurrent calls
+for one slot or one name, exactly one succeeds (partial unique indexes).
+
+Martial artist (`Char_NEW_JOB`, the fields of `Char_NEW` and a button index): right after the free slot, the account must have no
+martial artist yet and a character of level 80 or more (else nothing is answered); the cooldown (5) then comes right
+after the slot range, before the length (2). *ref: martial artist creation handler.*
+
+### Starting values
+
+Content data (plan §7): `StartingValues` in code for now, with these defaults, loaded from the content repository
+later (open question 1).
+
+| Value | Adventurer | Martial artist | Source |
+|---|---|---|---|
+| class | adventurer | martial artist | ref |
+| level, job level, hero level | 1, 1, 0 | 81, 55, 0 | ref: base character; martial artist handler |
+| hp, mp | 221, 221 | 9801, 3306 | ref |
+| gold, reputation | 0, 0 | 0, 60,000 | ref (see open question 2) |
+| position | map 1, (78, 109) | same | ref: base character |
+| dignity, miniland points | 100, 2000 | same | ref: creation handler |
+| specialist points, additional | 10,000, 0 | same | ref: base character |
+| most pets, partners | 10, 3 | same | ref: base character |
+| options | quick get-up, "UI blocked", pet and partner auto-revive on; hide hat off | same | ref: creation handler |
+
+- The reference server moves a new character to its NosVille respawn point with a random offset within the
+  respawn's radius (the base position when that cell is blocked). Not done yet: it needs map data, so a new
+  character starts at the base position ([`selection.md`](selection.md), open question 4).
+- Starting skills (200, 201, 209 for an adventurer), quick-list entries and items (weapon 1, armour 12, secondary
+  weapon 8 equipped; 10 × item 2024 and item 2081 in the etc inventory) are not stored in Phase 1: they arrive with
+  the skill and inventory systems and their child tables. *ref: base skill, quick list and inventory content.*
+
+### Deletion
+
+- **Soft**, as the reference server does (its data layer turns a delete into `DeletedAt = now`): the row stays for
+  audits and the event log; every query skips it; slot and name are free at once. *ref: character data access,
+  save override.*
+- The flow ([`selection.md`](selection.md) §4) deletes only during character selection, after checking the account password sent with
+  `Char_DEL` (clear text, see "Credential"): a wrong password answers "bad ID" (`ACCOUNT_INFO_BAD_ID`); an empty slot
+  answers "unable to retrieve the character". Before deleting, the reference server removes the character's bazaar
+  items and family membership (later phases). *ref: character deletion handler.*
+
+## Open questions
+
+1. **Where starting values live.** Defaults are in code (`StartingValues`) until the content pipeline exists; they
+   should become a content kind, with the starting skills, quick list and items.
+2. **Official starting values.** The reference server's creation handler raises a new adventurer to level 55, job
+   level 20 and reputation 60,000 on top of its base character (level 1). Our default is the base character, taken
+   as the game's; the owner should confirm the game's values (and whether this server wants the boost).
+3. **Martial artist values.** Level 81, job level 55, 9801 HP, 3306 MP and reputation 60,000 come from the
+   reference server; are they the game's?
+4. **"UI blocked" option.** The reference server sets it on every new character and flips it from the option packet
+   inverted; what it does in the client is unknown.
+5. **Login name rules.** The reference server compares login names exactly and does not limit them; ours limits them
+   to 32 printable ASCII characters without `^` (what the channel handshake can carry) and makes them unique without
+   case. Does the launcher or registration allow other characters?
+6. **Hair style and colour of an existing character** are stored as any code 0 to 255; which codes the game knows is
+   for the appearance systems to settle.
+7. **Pipe login tokens** (`NoS0577`): *settled.* They are a table (`launcher_tokens`, migration 0003) holding
+   only the SHA-256 of each code; issuing and redeeming are described in
+   [`../connection/login.md`](../connection/login.md) §3.1.
