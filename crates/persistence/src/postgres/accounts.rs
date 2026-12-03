@@ -218,8 +218,12 @@ impl AccountRepository for Database {
                 .await;
             match result {
                 Ok(_) => Ok(()),
-                Err(e) if matches!(rows::violation(&e), Some(Violation::ForeignKey)) => Err(RepoError::UnknownAccount),
-                Err(e) => Err(database("issuing a launcher token")(e)),
+                Err(e) => Err(match rows::violation(&e) {
+                    Some(Violation::ForeignKey) => RepoError::UnknownAccount,
+                    // The whole statement fails, so the account's dead tokens stay, as in the memory backend.
+                    Some(Violation::Unique("launcher_tokens_pkey")) => RepoError::LauncherCodeTaken,
+                    _ => database("issuing a launcher token")(e),
+                }),
             }
         })
     }

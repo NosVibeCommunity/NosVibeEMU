@@ -50,6 +50,9 @@ pub enum RepoError {
     },
     /// The referenced account does not exist.
     UnknownAccount,
+    /// A launcher token with this code already exists (whatever its account or state): the code's digest is the
+    /// key of the tokens. Codes are drawn at random, so this means a bug or a code issued twice by hand.
+    LauncherCodeTaken,
 }
 
 impl fmt::Display for RepoError {
@@ -59,6 +62,7 @@ impl fmt::Display for RepoError {
             Self::Corrupt { column } => write!(f, "stored value of {column} is invalid"),
             Self::Unstorable { column } => write!(f, "value for {column} does not fit the column"),
             Self::UnknownAccount => f.write_str("no such account"),
+            Self::LauncherCodeTaken => f.write_str("a launcher token with this code exists"),
         }
     }
 }
@@ -67,7 +71,7 @@ impl std::error::Error for RepoError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Database(e) => Some(e),
-            Self::Corrupt { .. } | Self::Unstorable { .. } | Self::UnknownAccount => None,
+            Self::Corrupt { .. } | Self::Unstorable { .. } | Self::UnknownAccount | Self::LauncherCodeTaken => None,
         }
     }
 }

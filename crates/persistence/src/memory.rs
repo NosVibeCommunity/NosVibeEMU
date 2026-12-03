@@ -160,6 +160,11 @@ impl AccountRepository for MemoryStore {
         if state.account(token.account).is_none() {
             return ready(Err(RepoError::UnknownAccount));
         }
+        // As the primary key of `launcher_tokens`: any token with the code, dead ones included (the statement that
+        // would remove them fails as a whole there).
+        if state.launcher_tokens.iter().any(|t| t.token.code == token.code) {
+            return ready(Err(RepoError::LauncherCodeTaken));
+        }
         let (account, issued_at) = (token.account, token.issued_at);
         state
             .launcher_tokens

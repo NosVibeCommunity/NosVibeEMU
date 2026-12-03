@@ -73,7 +73,9 @@ login handler and the launcher service).
 Ours (migration `0003_launcher_tokens`, `persistence::AccountRepository::{issue,redeem}_launcher_token`):
 
 - A code is 16 random bytes written as a GUID (`lobby::random::launcher_code`). Only its **SHA-256** is stored, so a
-  copy of the table signs nobody in.
+  copy of the table signs nobody in. The digest is the table's key: issuing a code that any token already has (dead
+  ones included) fails with `RepoError::LauncherCodeTaken` on both backends, so a redemption never has two accounts
+  to choose from.
 - Issued for **2 minutes** (`lobby::DEFAULT_CODE_LIFETIME`) by the operator's command `server token issue <name>`,
   until a web front issues them. Issuing removes the account's dead tokens.
 - Redeeming is one atomic statement: a never-used token signs in before its expiry and is then accepted until now +

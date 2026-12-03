@@ -14,6 +14,7 @@ both_backends!(
     an_unknown_code_signs_nobody_in,
     a_token_needs_an_existing_account,
     issuing_removes_the_accounts_dead_tokens,
+    a_code_is_issued_once,
 );
 
 const MINUTE: Duration = Duration::from_secs(60);
@@ -144,4 +145,24 @@ async fn issuing_removes_the_accounts_dead_tokens(repos: Repositories) {
     // "expired" is gone: asked at minute 1, before its expiry, it would still have signed in.
     assert_eq!(redeem(&repos, "expired", 1, 100).await, None);
     assert_eq!(redeem(&repos, "others", 1, 100).await, Some(other));
+}
+
+async fn a_code_is_issued_once(repos: Repositories) {
+    // The digest is the table's primary key: a second token with the same code would make the redemption pick an
+    // account at random.
+    let owner = account(&repos, "owner").await;
+    let other = account(&repos, "other").await;
+    repos
+        .accounts
+        .issue_launcher_token(token(owner, "code", 0, 2))
+        .await
+        .unwrap();
+    for (account, issued) in [(other, 0), (owner, 0), (owner, 10)] {
+        let again = repos
+            .accounts
+            .issue_launcher_token(token(account, "code", issued, issued + 2))
+            .await;
+        assert!(matches!(again, Err(RepoError::LauncherCodeTaken)), "{again:?}");
+    }
+    assert_eq!(redeem(&repos, "code", 1, 60).await, Some(owner));
 }
