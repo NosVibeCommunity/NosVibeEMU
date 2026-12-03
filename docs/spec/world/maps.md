@@ -63,7 +63,9 @@ The client stores the grids in one archive, `NostaleData/NStcData.NOS`, an `NT D
   record outside the file (a negative offset included: offsets are signed, all arithmetic on them is checked), a zlib
   stream that is broken or that does not unpack to its recorded size.
 
-`importer maps <NStcData.NOS> <content-dir>` writes each entry that is a valid grid and whose ID is a map number
+`importer maps <NStcData.NOS> <content-dir>` refuses an archive larger than 256 MiB before reading it into memory
+(`cli::MAX_ARCHIVE`; the client's own is a few MiB; portal files and drawings are capped at 16 MiB, `cli::MAX_TEXT`), then
+writes each entry that is a valid grid and whose ID is a map number
 (`0..=65535`) to `<content-dir>/grids/<id>.bin`, unchanged, and lists the others (not a map number, unreadable record,
 not a grid). An entry whose ID is not a map number is listed without its record being read. Each grid is written as
 soon as it is unpacked, so at most one entry's bytes are held at a time; unpacking the entries may read and write at
