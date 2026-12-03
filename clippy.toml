@@ -37,6 +37,23 @@ disallowed-methods = [
     { path = "std::fs::remove_file", reason = "game crates do no I/O" },
     { path = "std::fs::remove_dir", reason = "game crates do no I/O" },
     { path = "std::fs::remove_dir_all", reason = "game crates do no I/O" },
+    { path = "std::fs::symlink_metadata", reason = "game crates do no I/O" },
+    { path = "std::fs::canonicalize", reason = "game crates do no I/O" },
+    { path = "std::fs::read_link", reason = "game crates do no I/O" },
+    { path = "std::fs::hard_link", reason = "game crates do no I/O" },
+    { path = "std::fs::set_permissions", reason = "game crates do no I/O" },
+    # `Path` methods that ask the file system (`PathBuf` reaches them through `Deref`, so they are covered too). A
+    # branch on whether a file exists gives a different result on another machine.
+    { path = "std::path::Path::exists", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::try_exists", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::is_file", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::is_dir", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::is_symlink", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::metadata", reason = "game crates do no I/O" },
+    { path = "std::path::Path::symlink_metadata", reason = "game crates do no I/O" },
+    { path = "std::path::Path::read_dir", reason = "game crates do no I/O: content arrives through the content store" },
+    { path = "std::path::Path::read_link", reason = "game crates do no I/O" },
+    { path = "std::path::Path::canonicalize", reason = "game crates do no I/O" },
 
     # Network: connecting, binding and name lookups. Sockets belong to `net`.
     { path = "std::net::TcpStream::connect", reason = "game crates do no I/O: the network is the `net` crate's job" },
