@@ -205,12 +205,12 @@ is added when the content tests need it, in Phase 3.
 
 ### 0.9 Build-time budgets
 
-- **Delivers:** `xtask buildtime`: measures (1) a clean build of the workspace with an empty sccache, (2) a clean build
-  with a warm sccache, (3) an incremental rebuild of `server` after a one-line change in `systems/canary`, (4) the same
-  after a change in `ids`. Results go to `target/buildtime.json`. Budgets live in `xtask/budgets.toml`: measured value
-  × 1.5, rounded up, re-tuned at the end of every phase. The nightly run fails when a budget is exceeded. Also measures
-  whether sccache hits across two worktrees (dependencies come from the same registry paths, so they should).
-- **Owns:** `xtask/src/buildtime.rs`, `xtask/budgets.toml`, `docs/decisions/0002-build-budgets.md` with the first
+- **Delivers:** `xtask buildtime`: measures (1) a clean build of the workspace with sccache disabled, (2) a clean
+  build with a warm sccache, (3) an incremental rebuild of `server` after a one-line change in `systems/canary`, (4) the
+  same after a change in `ids`. Results go to `target/buildtime.json`. Budgets live in `xtask/budgets.json` (JSON, so
+  `xtask` needs no TOML parser; D6): measured value × 1.5, rounded up, re-tuned at the end of every phase. The nightly
+  run fails when a budget is exceeded. Also measures whether sccache hits across two worktrees (dependencies come from the same registry paths, so they should).
+- **Owns:** `xtask/src/buildtime.rs`, `xtask/budgets.json`, `docs/decisions/0002-build-budgets.md` with the first
   numbers and the choice between 3 and 6 build jobs per slot.
 - **Depends on:** 0.2, 0.4 (and 0.0 for sccache).
 - **Model:** light.
