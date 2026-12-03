@@ -68,3 +68,36 @@ fn mistakes_are_refused() {
     let zero = format!("{SMALLEST}{}", channel.replace("id = 1", "id = 0"));
     assert!(matches!(Config::parse(&zero), Err(ConfigError::Invalid(_))));
 }
+
+#[test]
+fn a_server_name_with_a_control_character_is_refused() {
+    // A line end would split the `NsTeST` frame (`\n` ends a login packet).
+    for name in ["a\\nb", "a\\tb", "a\\u0000b", "a\\u007fb"] {
+        let text = SMALLEST.replace("\"Small\"", &format!("\"{name}\""));
+        assert!(matches!(Config::parse(&text), Err(ConfigError::Invalid(_))), "{name}");
+    }
+    let spaced = SMALLEST.replace("\"Small\"", "\"Small Server\"");
+    assert!(Config::parse(&spaced).is_ok());
+}
+
+#[test]
+fn timeouts_are_one_second_to_one_day() {
+    for key in [
+        "login_seconds",
+        "handshake_seconds",
+        "idle_seconds",
+        "session_key_seconds",
+        "shutdown_seconds",
+    ] {
+        for (value, ok) in [
+            (0, false),
+            (1, true),
+            (86_400, true),
+            (86_401, false),
+            (u64::MAX / 2, false),
+        ] {
+            let text = format!("{SMALLEST}\n[timeouts]\n{key} = {value}\n");
+            assert_eq!(Config::parse(&text).is_ok(), ok, "{key} = {value}");
+        }
+    }
+}

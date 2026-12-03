@@ -183,6 +183,10 @@ impl Default for CharactersSection {
     }
 }
 
+/// The range of every `timeouts.*_seconds`: a zero timeout would refuse everything, and a deadline far beyond a day
+/// is a mistake (and could overflow the clock).
+const TIMEOUT_SECONDS: std::ops::RangeInclusive<u64> = 1..=86_400;
+
 fn millis(duration: Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
@@ -220,8 +224,21 @@ impl Config {
 
     fn check(&self) -> Result<(), ConfigError> {
         let invalid = |message: String| Err(ConfigError::Invalid(message));
-        if self.server.name.is_empty() || self.server.name.contains([':', '^']) {
-            return invalid("server.name must be non-empty and hold no `:` or `^`".into());
+        let name = &self.server.name;
+        if name.is_empty() || name.contains([':', '^']) || name.chars().any(char::is_control) {
+            return invalid("server.name must be non-empty and hold no `:`, `^` or control character".into());
+        }
+        let t = &self.timeouts;
+        for (key, seconds) in [
+            ("login_seconds", t.login_seconds),
+            ("handshake_seconds", t.handshake_seconds),
+            ("idle_seconds", t.idle_seconds),
+            ("session_key_seconds", t.session_key_seconds),
+            ("shutdown_seconds", t.shutdown_seconds),
+        ] {
+            if !TIMEOUT_SECONDS.contains(&seconds) {
+                return invalid(format!("timeouts.{key} must be 1 to 86400 (one day)"));
+            }
         }
         if self.server.workers == 0 {
             return invalid("server.workers must be at least 1".into());

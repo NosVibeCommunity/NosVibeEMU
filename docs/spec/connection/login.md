@@ -108,7 +108,7 @@ version is refused when a pin is set.
 | load | sessions on the channel × 20 / capacity, rounded down, at most 20 | same |
 | server | `1`: one server per process | ours (one process, plan §1) |
 | channel | the channel's `id` | same |
-| server name | `server.name`, spaces written as `^` (`:` and `^` refused in the configuration) | same |
+| server name | `server.name`, spaces written as `^` (`:`, `^` and control characters refused in the configuration) | same |
 
 ## 6. Refusal codes
 
