@@ -114,7 +114,7 @@ line).
 
 | # | Step | On failure | Source |
 |---|---|---|---|
-| 1 | The key line finds a session that waits for a handshake (§3) or moves (`Moving`, or `InWorld` or `Leaving` with a move granted: the client reconnects as soon as it reads `mz`, which can be before its old connection's task has ended the session there); the codepage becomes its region's | close | reference server: channel session; ours: by key, as §3 |
+| 1 | The key line finds a session that waits for a handshake (§3) or moves (`Moving`, or `InWorld` or `Leaving` with a move granted: the client reconnects as soon as it reads `mz`, which can be before its old connection's task has ended the session there); the codepage becomes its region's. The handshake keeps the move it found (`lobby::ChannelMove`: the issuance and the entry into the world that was granted the move) and waits for and claims that move only (steps 5 and 10): the key survives every move, so a handshake stalled during one move must not take a later move of the same session | close | reference server: channel session; ours: by key, as §3; bound to the move as handles are bound to their entry |
 | 2 | The slot is a number | close | reference server: the line does not decode, nothing happens |
 | 3 | The session moves (a session fresh from the login cannot use `DAC`) | `failc 6`, close | reference server: cross-server authentication (state must be cross-channel authentication, else "can't connect") |
 | 4 | The account name equals the session's login name | `failc 6`, close | reference server: cross-server authentication finds the session by account name; ours: by key and name together |
@@ -123,7 +123,7 @@ line).
 | 7 | No maintenance, or the account is trial game master or above | `failc 3`, close | reference server: cross-server authentication |
 | 8 | The account is active | close | ours, as §3 step 6 |
 | 9 | No ban in force (a failed lookup answers `failc 2`) | `failc 7`, close | reference server: cross-server authentication |
-| 10 | The move is to this channel and its ticket has not expired; the session moves to `ChoosingCharacter` here, once. The channel's capacity is not checked | close | reference server: cross-channel connect (allowed channel), no account limit on that path |
+| 10 | The move found at step 1 still waits (not taken, not a later move), is to this channel and its ticket has not expired; the session moves to `ChoosingCharacter` here, once. The channel's capacity is not checked | close | reference server: cross-channel connect (allowed channel), no account limit on that path |
 | 11 | The slot holds the character that moved; the lookup reads the connection meanwhile (`ChannelConnection::wait_for`, within the handshake's 30 s), so a client that leaves ends it and the session at once | close | reference server: character pre-load (the character in the slot); ours: only the one that moved |
 | 12 | `OK` (the character is selected), and nothing else: no character list follows (its `clist_end` would send the client back to the character screen); the client answers with `game_start` and enters the world as after `select` | | reference server: character pre-load answers `OK` only and waits for `game_start` |
 

@@ -2,7 +2,7 @@
 
 use ids::{AccountId, ChannelId, CharacterId};
 use lobby::{
-    ChannelMoveError, ClaimError, ExitCompletion, IssueError, LinkId, LoginMethod, Session, SessionBounds,
+    ChannelMove, ChannelMoveError, ClaimError, ExitCompletion, IssueError, LinkId, LoginMethod, Session, SessionBounds,
     SessionState, Sessions, SignedIn, Ticket, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused,
 };
 use persistence::LoginName;
@@ -338,6 +338,11 @@ fn in_world(sessions: &Arc<Sessions>, now: Instant) -> (Ticket, Session) {
     (ticket, claimed)
 }
 
+/// The channel move account 1 is on.
+fn granted_move(sessions: &Sessions) -> ChannelMove {
+    sessions.get(AccountId::new(1)).unwrap().channel_move().unwrap()
+}
+
 /// Holds `claimed` in the world on `world`, then ends the connection.
 fn end_connection(sessions: &Arc<Sessions>, claimed: &Session, world: &Exits) {
     let mut guard = sessions.hold(claimed, world).unwrap();
@@ -424,6 +429,7 @@ fn an_exit_not_saved_cancels_the_channel_move() {
         let account = AccountId::new(1);
         let (ticket, claimed) = in_world(&sessions, Instant::now());
         sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+        let granted = granted_move(&sessions);
         let world = Exits::default();
         end_connection(&sessions, &claimed, &world);
         let (_, done) = world.take();
@@ -435,7 +441,7 @@ fn an_exit_not_saved_cancels_the_channel_move() {
         let now = Instant::now();
         assert!(sessions.get(account).is_none(), "dropped: {dropped}");
         assert!(sessions.moving(key(7), now).is_none());
-        assert_eq!(sessions.claim_move(ticket, OTHER, now), Err(ClaimError::NoSession));
+        assert_eq!(sessions.claim_move(granted, OTHER, now), Err(ClaimError::NoSession));
         assert!(!sessions.is_online(account, now));
         sessions.issue(signed_in(1, now), key(8), now).unwrap();
     }
@@ -451,10 +457,11 @@ fn a_handle_of_an_earlier_entry_grants_nothing() {
     let (ticket, claimed) = in_world(&sessions, Instant::now());
     let first = sessions.handle(account, ticket);
     first.grant_channel_move(OTHER).unwrap();
+    let granted = granted_move(&sessions);
     let world = Exits::default();
     end_connection(&sessions, &claimed, &world);
     world.take().1.complete();
-    let (moved, _) = sessions.claim_move(ticket, OTHER, Instant::now()).unwrap();
+    let (moved, _) = sessions.claim_move(granted, OTHER, Instant::now()).unwrap();
     assert!(sessions.enter_world(account, ticket, CHARACTER));
     assert_eq!(moved.ticket, ticket);
 
@@ -524,6 +531,8 @@ fn a_granted_move_waits_on_the_target_channel_for_one_handshake() {
     let handle = sessions.handle(account, ticket);
     assert_eq!(handle.grant_channel_move(CHANNEL), Err(ChannelMoveError::SameChannel));
     handle.grant_channel_move(OTHER).unwrap();
+    let granted = granted_move(&sessions);
+    assert_eq!(granted.ticket(), ticket);
     assert_eq!(handle.grant_channel_move(OTHER), Err(ChannelMoveError::AlreadyMoving));
     // Still on its channel until the connection ends.
     assert_eq!(sessions.on_channel(CHANNEL), 1);
@@ -535,7 +544,7 @@ fn a_granted_move_waits_on_the_target_channel_for_one_handshake() {
     // Found by its key while leaving, but not taken before the world's final save.
     assert_eq!(sessions.moving(key(7), now).map(|s| s.ticket), Some(ticket));
     assert!(sessions.pending(key(7), now).is_none());
-    assert_eq!(sessions.claim_move(ticket, OTHER, now), Err(ClaimError::NoSession));
+    assert_eq!(sessions.claim_move(granted, OTHER, now), Err(ClaimError::NoSession));
 
     done.complete();
     let moving = sessions.get(account).unwrap().state;
@@ -563,13 +572,16 @@ fn a_granted_move_waits_on_the_target_channel_for_one_handshake() {
     );
 
     // Only the target channel takes it, once, whatever its load.
-    assert_eq!(sessions.claim_move(ticket, CHANNEL, now), Err(ClaimError::WrongChannel));
-    let (session, character) = sessions.claim_move(ticket, OTHER, now).unwrap();
+    assert_eq!(
+        sessions.claim_move(granted, CHANNEL, now),
+        Err(ClaimError::WrongChannel)
+    );
+    let (session, character) = sessions.claim_move(granted, OTHER, now).unwrap();
     assert_eq!(character, CHARACTER);
     assert_eq!(session.state, SessionState::ChoosingCharacter { channel: OTHER });
     assert_eq!(session.ticket, ticket);
     assert_eq!(sessions.on_channel(OTHER), 1);
-    assert_eq!(sessions.claim_move(ticket, OTHER, now), Err(ClaimError::NoSession));
+    assert_eq!(sessions.claim_move(granted, OTHER, now), Err(ClaimError::NoSession));
     assert!(sessions.moving(key(7), now).is_none());
 }
 
@@ -580,13 +592,14 @@ fn a_move_not_taken_in_time_ends_the_session() {
     let account = AccountId::new(1);
     let (ticket, claimed) = in_world(&sessions, now);
     sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+    let granted = granted_move(&sessions);
     let world = Exits::default();
     end_connection(&sessions, &claimed, &world);
     world.take().1.complete();
 
     let expired = Instant::now() + BOUNDS.move_ticket;
     assert!(sessions.moving(key(7), expired).is_none());
-    assert_eq!(sessions.claim_move(ticket, OTHER, expired), Err(ClaimError::NoSession));
+    assert_eq!(sessions.claim_move(granted, OTHER, expired), Err(ClaimError::NoSession));
     assert!(!sessions.is_online(account, expired));
     // The next login takes the account, and the key is free again.
     sessions.issue(signed_in(2, expired), key(7), expired).unwrap();
@@ -624,9 +637,10 @@ fn a_late_completion_with_no_login_in_between_changes_nothing() {
         let sessions = Arc::new(Sessions::with_bounds(bounds));
         let account = AccountId::new(1);
         let (ticket, claimed) = in_world(&sessions, Instant::now());
-        if moving {
+        let granted = moving.then(|| {
             sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
-        }
+            granted_move(&sessions)
+        });
         let world = Exits::default();
         end_connection(&sessions, &claimed, &world);
         let (_, done) = world.take();
@@ -637,7 +651,9 @@ fn a_late_completion_with_no_login_in_between_changes_nothing() {
         assert!(sessions.get(account).is_none(), "moving: {moving}");
         assert!(!sessions.is_online(account, now));
         assert!(sessions.moving(key(7), now).is_none());
-        assert_eq!(sessions.claim_move(ticket, OTHER, now), Err(ClaimError::NoSession));
+        if let Some(granted) = granted {
+            assert_eq!(sessions.claim_move(granted, OTHER, now), Err(ClaimError::NoSession));
+        }
         sessions.issue(signed_in(1, now), key(8), now).unwrap();
     }
 }
@@ -656,11 +672,12 @@ fn a_target_channel_waits_for_a_move_whose_old_connection_has_not_ended() {
         let account = AccountId::new(1);
         let (ticket, claimed) = in_world(&sessions, Instant::now());
         sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
-        assert_eq!(sessions.moving(key(7), Instant::now()).map(|s| s.ticket), Some(ticket));
+        let granted = sessions.moving(key(7), Instant::now()).unwrap().channel_move().unwrap();
+        assert_eq!(granted.ticket(), ticket);
 
         // The old connection never ends: the wait gives up at its deadline.
         let soon = Instant::now() + Duration::from_millis(20);
-        assert!(!sessions.move_settled(ticket, soon).await);
+        assert!(!sessions.move_settled(granted, soon).await);
         assert!(Instant::now() >= soon);
 
         // It ends, and the world completes, while the target waits: claimable then.
@@ -675,25 +692,69 @@ fn a_target_channel_waits_for_a_move_whose_old_connection_has_not_ended() {
             })
         };
         let started = Instant::now();
-        assert!(sessions.move_settled(ticket, started + Duration::from_secs(5)).await);
+        assert!(sessions.move_settled(granted, started + Duration::from_secs(5)).await);
         assert!(started.elapsed() < Duration::from_secs(5));
         ender.join().unwrap();
-        let (_, character) = sessions.claim_move(ticket, OTHER, Instant::now()).unwrap();
+        let (_, character) = sessions.claim_move(granted, OTHER, Instant::now()).unwrap();
         assert_eq!(character, CHARACTER);
 
-        // A session in the world without a move is not found as moving, and nothing waits for it.
-        let (ticket, _claimed) = {
-            let now = Instant::now();
-            let ticket = sessions.issue(signed_in(3, now), key(9), now).unwrap();
-            let claimed = sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
-            assert!(sessions.enter_world(AccountId::new(3), ticket, CHARACTER));
-            (ticket, claimed)
-        };
-        assert!(sessions.moving(key(9), Instant::now()).is_none());
-        assert!(
-            sessions
-                .move_settled(ticket, Instant::now() + Duration::from_secs(5))
-                .await
+        // A session in the world without a move is not found as moving, and has no move to wait for.
+        let now = Instant::now();
+        let ticket = sessions.issue(signed_in(3, now), key(9), now).unwrap();
+        sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
+        assert!(sessions.enter_world(AccountId::new(3), ticket, CHARACTER));
+        assert!(sessions.moving(key(9), now).is_none());
+        assert_eq!(sessions.get(AccountId::new(3)).unwrap().channel_move(), None);
+    });
+}
+
+/// Council round 3 of Phase 2: the target channel's wait and claim were bound to the login's issuance, which survives
+/// every move. A reconnect stalled during move 1 (to `OTHER`) could, after a second connection completed that move and
+/// the session moved back and was granted a new move to `OTHER`, claim the later move. They are bound to the move.
+#[test]
+fn a_handshake_claims_only_the_move_it_started_waiting_for() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+        let account = AccountId::new(1);
+        let (ticket, claimed) = in_world(&sessions, Instant::now());
+        // Move 1, to `OTHER`: the stalled reconnect finds it and keeps what it found.
+        sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+        let stalled = sessions.moving(key(7), Instant::now()).unwrap().channel_move().unwrap();
+        let world = Exits::default();
+        end_connection(&sessions, &claimed, &world);
+        world.take().1.complete();
+
+        // A second connection takes move 1 and enters the world on `OTHER`; move 2 back to `CHANNEL`, taken too.
+        let (on_other, _) = sessions.claim_move(stalled, OTHER, Instant::now()).unwrap();
+        assert!(sessions.enter_world(account, ticket, CHARACTER));
+        sessions.handle(account, ticket).grant_channel_move(CHANNEL).unwrap();
+        let back = granted_move(&sessions);
+        assert_ne!(back, stalled);
+        end_connection(&sessions, &on_other, &world);
+        world.take().1.complete();
+        let (on_channel, _) = sessions.claim_move(back, CHANNEL, Instant::now()).unwrap();
+        assert!(sessions.enter_world(account, ticket, CHARACTER));
+        // Move 3, to `OTHER` again: in the world with it granted, then leaving, then waiting for the client.
+        sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+
+        // The stalled reconnect of move 1 does not wait for move 3, and does not take it.
+        let started = Instant::now();
+        assert!(sessions.move_settled(stalled, started + Duration::from_secs(5)).await);
+        assert!(started.elapsed() < Duration::from_secs(1));
+        end_connection(&sessions, &on_channel, &world);
+        world.take().1.complete();
+        assert_eq!(
+            sessions.claim_move(stalled, OTHER, Instant::now()),
+            Err(ClaimError::NoSession)
         );
+        // The handshake of move 3 takes it.
+        let current = sessions.moving(key(7), Instant::now()).unwrap().channel_move().unwrap();
+        assert_eq!(current.ticket(), stalled.ticket());
+        let (_, character) = sessions.claim_move(current, OTHER, Instant::now()).unwrap();
+        assert_eq!(character, CHARACTER);
     });
 }

@@ -22,7 +22,8 @@
 //! Each issuance is a [`Ticket`]: the key and a number no other issuance gets. A handshake claims, and a connection
 //! releases, by ticket, never by key alone: a key comes free again when its session expires or is replaced, and a
 //! handshake that authenticated against the old session must not take the new one. A channel move keeps the ticket:
-//! the target channel takes the same key once.
+//! the target channel takes the same key once. As the ticket survives every move, the target channel waits for and
+//! claims one move, a [`ChannelMove`]: the ticket and the entry into the world that was granted it.
 
 use crate::world::{ExitCompletion, LinkId, SessionHandle, WorldExit, WorldGate};
 use ids::{AccountId, ChannelId, CharacterId};
@@ -132,6 +133,29 @@ impl Ticket {
     }
 }
 
+/// One channel move of a session: its issuance and the number of the entry into the world that was granted the move.
+/// The ticket survives every move; the entry does not (the session enters again after each), so a target channel's
+/// handshake that found one move waits for and claims that move only, never a later one of the same session. Only
+/// [`Session::channel_move`] makes one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChannelMove {
+    ticket: Ticket,
+    entry: u64,
+}
+
+impl ChannelMove {
+    /// The issuance of the session that moves.
+    #[must_use]
+    pub const fn ticket(self) -> Ticket {
+        self.ticket
+    }
+
+    /// Whether `session` is still on this move (whatever its state).
+    fn is_of(self, session: &Session) -> bool {
+        session.ticket == self.ticket && session.entry == self.entry
+    }
+}
+
 /// A session as the registry keeps it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Session {
@@ -150,6 +174,23 @@ pub struct Session {
     /// The number of its latest entry into the world (0 before the first): a [`SessionHandle`] is bound to the entry
     /// it was made for, as the ticket survives a channel move.
     entry: u64,
+}
+
+impl Session {
+    /// The channel move it is on, if it is on one: in the world with a move granted, leaving with one, or waiting on
+    /// the target channel ([`SessionState::Moving`]).
+    #[must_use]
+    pub const fn channel_move(&self) -> Option<ChannelMove> {
+        match self.state {
+            SessionState::InWorld { moving_to: Some(_), .. }
+            | SessionState::Leaving { moving_to: Some(_), .. }
+            | SessionState::Moving { .. } => Some(ChannelMove {
+                ticket: self.ticket,
+                entry: self.entry,
+            }),
+            _ => None,
+        }
+    }
 }
 
 /// An account that just signed in on the login, for [`Sessions::issue`].
@@ -352,17 +393,17 @@ impl Sessions {
         .await
     }
 
-    /// Waits until the channel move of the session of `ticket` can be taken ([`Sessions::claim_move`]): while that
-    /// session is still in the world with the move granted (the old connection has not ended yet: the client may
-    /// reconnect as soon as it reads `mz`, before the old connection's task has told the registry) or leaving with it
-    /// (the world's final save), at most until `deadline`. Returns `false` when `deadline` came first; `true` once
-    /// neither holds, whatever the session became (the claim then decides).
-    pub async fn move_settled(&self, ticket: Ticket, deadline: Instant) -> bool {
-        let Some(account) = self.inner().by_key.get(&ticket.key).copied() else {
+    /// Waits until `granted`, a channel move, can be taken ([`Sessions::claim_move`]): while its session is still in
+    /// the world with that move granted (the old connection has not ended yet: the client may reconnect as soon as it
+    /// reads `mz`, before the old connection's task has told the registry) or leaving with it (the world's final
+    /// save), at most until `deadline`. Returns `false` when `deadline` came first; `true` once neither holds,
+    /// whatever the session became (the claim then decides). A later move of the same session is not waited for.
+    pub async fn move_settled(&self, granted: ChannelMove, deadline: Instant) -> bool {
+        let Some(account) = self.inner().by_key.get(&granted.ticket.key).copied() else {
             return true;
         };
         self.wait_while(account, deadline, |session, now| {
-            if session.ticket != ticket {
+            if !granted.is_of(session) {
                 return None;
             }
             match session.state {
@@ -476,24 +517,25 @@ impl Sessions {
         Ok(claimed)
     }
 
-    /// Moves the session of `ticket`, which waits for the client on `channel` after a channel move, onto it (the
-    /// target channel's `DAC` handshake). Once: the session is then on the character screen of `channel`. The
-    /// channel's capacity is not checked: the world granted the move (reference server: cross-channel
-    /// authentication). Returns the session and the character the move is for.
+    /// Moves the session on `granted`, a channel move that waits for the client on `channel`, onto it (the target
+    /// channel's `DAC` handshake). Once: the session is then on the character screen of `channel`. The channel's
+    /// capacity is not checked: the world granted the move (reference server: cross-channel authentication). Returns
+    /// the session and the character the move is for.
     ///
     /// # Errors
-    /// [`ClaimError::NoSession`] when no session of this issuance waits for a move (it was taken, it expired, or it is
-    /// still leaving); [`ClaimError::WrongChannel`] when it moves to another channel.
+    /// [`ClaimError::NoSession`] when that move does not wait for the client (it was taken, it expired, it is still
+    /// leaving, or the session has moved on to a later move); [`ClaimError::WrongChannel`] when it goes to another
+    /// channel.
     pub fn claim_move(
         &self,
-        ticket: Ticket,
+        granted: ChannelMove,
         channel: ChannelId,
         now: Instant,
     ) -> Result<(Session, CharacterId), ClaimError> {
         let mut inner = self.inner();
-        let account = *inner.by_key.get(&ticket.key).ok_or(ClaimError::NoSession)?;
+        let account = *inner.by_key.get(&granted.ticket.key).ok_or(ClaimError::NoSession)?;
         let session = inner.by_account.get_mut(&account).ok_or(ClaimError::NoSession)?;
-        if session.ticket != ticket {
+        if !granted.is_of(session) {
             return Err(ClaimError::NoSession);
         }
         let character = match session.state {

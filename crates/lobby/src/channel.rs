@@ -8,7 +8,7 @@
 use crate::inbound::InboundError;
 use crate::lobby::Shared;
 use crate::rules;
-use crate::sessions::{ClaimError, LoginMethod, Session, SessionGuard, SessionState};
+use crate::sessions::{ChannelMove, ClaimError, LoginMethod, Session, SessionGuard, SessionState};
 use crate::world::{WorldEntry, WorldLink};
 use ids::{AccountId, ChannelId, CharacterSlot, ItemVnum};
 use net::{ChannelConnection, Closed, RecvError};
@@ -290,18 +290,15 @@ async fn cross_channel<'s>(
     line: &CrossChannelLine<'_>,
 ) -> Result<Entered<'s>, Ended> {
     let slot = line.slot.ok_or(Ended::Refused("cross-channel line without a slot"))?;
-    if !matches!(
-        session.state,
-        SessionState::InWorld { moving_to: Some(_), .. }
-            | SessionState::Leaving { moving_to: Some(_), .. }
-            | SessionState::Moving { .. }
-    ) {
+    // The move found with the key: the handshake waits for and claims this one only, never a later move of the session
+    // (the ticket survives every move).
+    let Some(granted) = session.channel_move() else {
         return Err(refuse(
             connection,
             LoginRefusal::CantConnect,
             "cross-channel line without a channel move",
         ));
-    }
+    };
     if line.account != session.login.as_str() {
         return Err(refuse(
             connection,
@@ -314,7 +311,7 @@ async fn cross_channel<'s>(
     // the queries after it read the connection meanwhile, so a client that leaves (it may reconnect again) ends them at
     // once and claims nothing: the move stays for its next try.
     let checked = connection
-        .wait_for(deadline, move_checks(shared, session.ticket, session.account, deadline))
+        .wait_for(deadline, move_checks(shared, granted, session.account, deadline))
         .await?;
     let account = match checked {
         Ok(account) => account,
@@ -327,7 +324,7 @@ async fn cross_channel<'s>(
     }
     let (claimed, moving) = shared
         .sessions
-        .claim_move(session.ticket, channel, now)
+        .claim_move(granted, channel, now)
         .map_err(|error| match error {
             ClaimError::WrongChannel => Ended::Refused("the session moves to another channel"),
             ClaimError::NoSession | ClaimError::ChannelFull => Ended::Refused("no channel move waits"),
@@ -372,11 +369,11 @@ enum MoveRefused {
 /// registry, so the caller reads the connection meanwhile.
 async fn move_checks(
     shared: &Shared,
-    ticket: crate::sessions::Ticket,
+    granted: ChannelMove,
     account: AccountId,
     deadline: Instant,
 ) -> Result<Account, MoveRefused> {
-    if !shared.sessions.move_settled(ticket, deadline).await {
+    if !shared.sessions.move_settled(granted, deadline).await {
         return Err(MoveRefused::Ended(Ended::Recv(RecvError::TimedOut)));
     }
     let account = match shared.repos.accounts.find_by_id(account).await {
