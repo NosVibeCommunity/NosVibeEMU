@@ -30,7 +30,9 @@ jobs:
     services:
       # The PostgreSQL tests (crates/persistence) create and drop a scratch database per test through this server.
       postgres:
-        image: postgres:18
+        # Pinned by digest like every other input (PostgreSQL 18.7, the multi-platform index of `postgres:18` on
+        # 2026-12-04); a new version is a contract change.
+        image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
         env:
           POSTGRES_PASSWORD: postgres
         ports:
