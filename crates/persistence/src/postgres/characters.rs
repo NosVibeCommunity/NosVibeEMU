@@ -207,17 +207,21 @@ impl CharacterRepository for Database {
 
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
         Box::pin(async move {
-            // One statement. The update re-checks its condition on the newest row once a concurrent save of the same
-            // character commits, so the higher version wins in any order. The outer query reads the table as it was
-            // before the update (a data-modifying `WITH` is not visible to it), which tells a stale save from a
-            // missing character.
+            // One statement. `target` locks the row (`FOR UPDATE`) and reads whether it is live and older than this
+            // save from the row it locked: once a concurrent save or soft delete of the same character commits, the
+            // lock is taken on the newest row and the values are read from it, never from the statement's older
+            // snapshot. The update writes only when those values say so, and the answer is classified from the same
+            // values, so a save racing a delete reports the character gone, and the higher version wins in any order.
             const SQL: &str = concat!(
-                "WITH saved AS (UPDATE characters SET level = $2, level_xp = $3, job_level = $4, job_level_xp = $5, ",
+                "WITH target AS (SELECT id, deleted_at IS NULL AS live, save_version < $17 AS newer ",
+                "FROM characters WHERE id = $1 FOR UPDATE), ",
+                "saved AS (UPDATE characters SET level = $2, level_xp = $3, job_level = $4, job_level_xp = $5, ",
                 "hero_level = $6, hero_xp = $7, hp = $8, mp = $9, gold = $10, reputation = $11, map_id = $12, ",
                 "map_x = $13, map_y = $14, extra = $15::jsonb, extra_version = $16, save_version = $17 ",
-                "WHERE id = $1 AND deleted_at IS NULL AND save_version < $17 RETURNING id) ",
+                "FROM target WHERE characters.id = target.id AND target.live AND target.newer ",
+                "RETURNING characters.id) ",
                 "SELECT EXISTS (SELECT 1 FROM saved) AS saved, ",
-                "EXISTS (SELECT 1 FROM characters WHERE id = $1 AND deleted_at IS NULL) AS live"
+                "COALESCE((SELECT live FROM target), FALSE) AS live"
             );
             snapshot.stats.check_storable()?;
             let version = i64::try_from(version).map_err(|_| RepoError::Unstorable {
