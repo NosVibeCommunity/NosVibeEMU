@@ -151,13 +151,6 @@ pub fn check_metadata(metadata: &Metadata) -> Vec<String> {
     let mut errors = Vec::new();
     for package in &metadata.packages {
         let name = &package.name;
-        let Some(key) = key(name) else {
-            errors.push(format!(
-                "`{name}` has no policy: add it to the policy table in xtask/src/deps_check.rs and to \
-                 docs/architecture/crate-graph.md"
-            ));
-            continue;
-        };
         if package.publish.as_deref() != Some(&[]) {
             errors.push(format!("`{name}` can be published: every member has `publish = false`"));
         }
@@ -167,6 +160,13 @@ pub fn check_metadata(metadata: &Metadata) -> Vec<String> {
                 package.license
             ));
         }
+        let Some(key) = key(name) else {
+            errors.push(format!(
+                "`{name}` has no policy: add it to the policy table in xtask/src/deps_check.rs and to \
+                 docs/architecture/crate-graph.md"
+            ));
+            continue;
+        };
         for dep in &package.dependencies {
             errors.extend(check_edge(metadata, package, key, &dep.name, dep.kind.as_deref()));
         }
@@ -221,9 +221,7 @@ fn check_edge(metadata: &Metadata, package: &Package, key: &str, dep: &str, kind
 pub fn check_files(metadata: &Metadata) -> Vec<String> {
     let mut errors = Vec::new();
     for package in &metadata.packages {
-        let (name, Some(key)) = (&package.name, key(&package.name)) else {
-            continue;
-        };
+        let (name, key) = (&package.name, key(&package.name));
         let lints = match std::fs::read_to_string(&package.manifest_path) {
             Ok(text) => manifest_lints(&text),
             Err(e) => {
@@ -231,7 +229,7 @@ pub fn check_files(metadata: &Metadata) -> Vec<String> {
                 continue;
             }
         };
-        if key == OWN_LINTS {
+        if key == Some(OWN_LINTS) {
             if lints
                 != (Lints::Own {
                     unsafe_code: Some("deny".to_owned()),
@@ -247,12 +245,13 @@ pub fn check_files(metadata: &Metadata) -> Vec<String> {
                  `unsafe_code = \"forbid\"`"
             ));
         }
+        let Some(key) = key else { continue }; // Reported by `check_metadata`.
         let found = clippy_files(package.dir(), &metadata.workspace_root);
         if STRICT.contains(&key) {
             for file in &found {
                 errors.push(format!(
                     "`{name}` is strict but {} applies to it: strict crates use only the root clippy.toml",
-                    file.display()
+                    file.strip_prefix(&metadata.workspace_root).unwrap_or(file).display()
                 ));
             }
         } else if !found.iter().any(|f| f.parent() == Some(package.dir())) {

@@ -174,7 +174,7 @@ mod affected {
 }
 
 mod deps_check {
-    use super::{fixture, metadata};
+    use super::metadata;
     use xtask::deps_check::{self, Lints, check_files, check_metadata, manifest_lints};
 
     fn errors(rel: &str) -> Vec<String> {
@@ -269,7 +269,11 @@ mod deps_check {
         for (error, fragment) in errors.iter().zip(expected) {
             assert!(error.contains(fragment), "`{fragment}` missing in: {error}");
         }
-        assert!(errors[4].contains(&fixture("deps/ws/bad/systems/clippy.toml").display().to_string()));
+        assert!(
+            errors[4].contains("but bad/systems/clippy.toml applies"),
+            "{}",
+            errors[4]
+        );
     }
 
     #[test]
