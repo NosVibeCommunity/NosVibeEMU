@@ -11,7 +11,7 @@ use tokio::sync::mpsc;
 use tokio::time::Instant;
 
 fn soon() -> Instant {
-    Instant::now() + Duration::from_secs(5)
+    Instant::now() + Duration::from_secs(30)
 }
 
 /// Everything the server sends until it closes, decrypted.
@@ -149,7 +149,7 @@ fn the_shutdown_ends_reads_stops_accepting_and_drains() {
         }
         served.shutdown.start();
         assert_eq!(seen_rx.recv().await.unwrap(), Some(RecvError::Shutdown));
-        assert!(served.shutdown.drained(Duration::from_secs(5)).await);
+        assert!(served.shutdown.drained(Duration::from_secs(30)).await);
         assert_eq!(answers(&mut client).await, Vec::<String>::new());
         served.listener.await.unwrap();
         assert!(TcpStream::connect(served.addr).await.is_err());
@@ -183,7 +183,7 @@ fn cancelling_drops_a_connection_stuck_after_the_grace_period() {
         served.shutdown.start();
         assert!(!served.shutdown.drained(Duration::from_millis(50)).await);
         served.shutdown.cancel();
-        assert!(served.shutdown.drained(Duration::from_secs(5)).await);
+        assert!(served.shutdown.drained(Duration::from_secs(30)).await);
         assert_eq!(seen_rx.recv().await, Some("dropped"));
         assert_eq!(answers(&mut client).await, Vec::<String>::new());
     });

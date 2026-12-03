@@ -174,7 +174,8 @@ async fn the_shutdown_cancels_a_stalled_connection_and_ends_its_session_on(repos
         .unwrap();
     let sessions = Arc::clone(server.lobby.sessions());
     assert!(eventually(|| sessions.is_on_channel(id)).await);
-    let stopped = server.lobby.stop(Duration::from_secs(2)).await;
+    // Three seconds to end on its own (it cannot), one for the cancellation.
+    let stopped = server.lobby.stop(Duration::from_secs(4)).await;
     assert_eq!(stopped, Stopped::Cancelled(1));
     assert!(sessions.get(id).is_none());
     assert_eq!(sessions.on_channel(ids::ChannelId::new(1)), 0);

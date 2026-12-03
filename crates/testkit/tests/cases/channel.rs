@@ -169,14 +169,16 @@ async fn a_silent_handshake_is_closed(repos: Repositories) {
 }
 
 async fn keepalives_hold_an_idle_connection_open(repos: Repositories) {
-    let server = server_with(repos, |c| c.timeouts.idle = Duration::from_millis(300)).await;
+    // Keep-alives at a tenth of the idle timeout, for longer than it: only they hold the connection open.
+    let idle = Duration::from_secs(3);
+    let server = server_with(repos, |c| c.timeouts.idle = idle).await;
     server.account("alice", "secret").await;
     let (mut client, _) = server.enter("alice", "secret").await.unwrap();
-    for _ in 0..6 {
-        tokio::time::sleep(Duration::from_millis(100)).await;
+    for _ in 0..12 {
+        tokio::time::sleep(idle / 10).await;
         client.send("0").await.unwrap();
     }
-    assert!(!client.closed_within(Duration::from_millis(100)).await);
+    assert!(!client.closed_within(idle / 10).await);
     assert!(client.closed_within(CLOSE_WAIT).await);
 }
 

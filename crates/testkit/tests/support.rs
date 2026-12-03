@@ -8,8 +8,9 @@ use std::time::Duration;
 use testkit::client::ChannelClient;
 use testkit::harness::{TestServer, test_config};
 
-/// How long a test waits for the server to close a connection.
-pub const CLOSE_WAIT: Duration = Duration::from_secs(5);
+/// How long a test waits at most for the server to close a connection (or for a state it waits on). Only a failing
+/// test waits this long, so it is generous: a loaded CI machine must not turn a slow close into a failure.
+pub const CLOSE_WAIT: Duration = Duration::from_secs(30);
 
 fn runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_multi_thread()
