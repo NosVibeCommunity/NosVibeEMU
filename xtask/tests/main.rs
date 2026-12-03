@@ -749,11 +749,11 @@ mod buildtime {
     fn the_evidence_shows_build_times_of_the_verified_commit_only() {
         let measured = Measurements {
             commit: "aaa".into(),
-            times: times(&[("incremental_canary", 0.84)]),
+            times: times(&[("incremental_system", 0.84)]),
         };
         assert_eq!(
             build_time_line("aaa", Some(&measured), Some(1.0)),
-            "incremental 0.8s after a one-line change in systems/canary (budget 1s)"
+            "incremental 0.8s after a one-line change in a game system (budget 1s)"
         );
         assert_eq!(
             build_time_line("bbb", Some(&measured), Some(1.0)),
@@ -772,6 +772,20 @@ mod buildtime {
             times: Times::new(),
         };
         assert!(build_time_line("aaa", Some(&empty), None).starts_with("not measured: target/buildtime.json has no"));
+    }
+
+    #[test]
+    fn the_system_probe_is_the_first_system_or_game_while_there_is_none() {
+        let root = std::env::temp_dir().join(format!("nosvibe-xtask-probe-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("crates/systems/notes")).unwrap();
+        assert_eq!(system_probe(&root).unwrap(), "crates/game/src/lib.rs");
+        for name in ["portals", "movement"] {
+            std::fs::create_dir_all(root.join(format!("crates/systems/{name}/src"))).unwrap();
+            std::fs::write(root.join(format!("crates/systems/{name}/src/lib.rs")), "").unwrap();
+        }
+        assert_eq!(system_probe(&root).unwrap(), "crates/systems/movement/src/lib.rs");
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

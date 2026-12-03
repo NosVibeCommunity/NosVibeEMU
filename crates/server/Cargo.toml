@@ -20,9 +20,6 @@ proto.workspace = true
 rules.workspace = true
 world.workspace = true
 
-# Systems. This is the only crate that lists every system.
-system-canary.workspace = true
-
 workspace-hack.workspace = true
 
 # The configuration file is TOML (docs/spec/connection/sessions.md, "Configuration"): comments and sections for a

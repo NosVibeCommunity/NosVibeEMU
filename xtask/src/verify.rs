@@ -7,7 +7,7 @@ use std::path::Path;
 /// Marks the commit line of an evidence block from a tree with uncommitted changes; `council prepare` refuses it.
 pub const DIRTY: &str = "(plus uncommitted changes)";
 /// The build-time measurement the evidence block reports.
-const MEASURED: &str = "incremental_canary";
+const MEASURED: &str = crate::buildtime::INCREMENTAL_SYSTEM;
 
 pub fn run(root: &Path) -> crate::Result<()> {
     let git = |args: &[&str]| crate::proc::git(root, args);
@@ -71,7 +71,7 @@ pub fn build_time_line(head: &str, measured: Option<&Measurements>, budget: Opti
             m.commit
         ),
         Some(m) => match m.times.get(MEASURED) {
-            Some(s) => format!("incremental {s:.1}s after a one-line change in systems/canary ({budget})"),
+            Some(s) => format!("incremental {s:.1}s after a one-line change in a game system ({budget})"),
             None => format!("not measured: target/buildtime.json has no `{MEASURED}` ({budget})"),
         },
         None => format!("not measured here: run `cargo xtask buildtime` ({budget})"),
