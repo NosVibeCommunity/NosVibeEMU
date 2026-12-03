@@ -1,0 +1,10 @@
+{
+  "workspace_root": "$ROOT",
+  "packages": [
+    {"name": "rules", "manifest_path": "$ROOT/bad/no-lints/Cargo.toml", "license": "AGPL-3.0-only", "publish": [], "dependencies": []},
+    {"name": "proto", "manifest_path": "$ROOT/bad/proto-allow/Cargo.toml", "license": "AGPL-3.0-only", "publish": [], "dependencies": []},
+    {"name": "world", "manifest_path": "$ROOT/bad/strict-clippy/Cargo.toml", "license": "AGPL-3.0-only", "publish": [], "dependencies": []},
+    {"name": "control", "manifest_path": "$ROOT/bad/relaxed-no-clippy/Cargo.toml", "license": "AGPL-3.0-only", "publish": [], "dependencies": []},
+    {"name": "system-a", "manifest_path": "$ROOT/bad/systems/a/Cargo.toml", "license": "AGPL-3.0-only", "publish": [], "dependencies": []}
+  ]
+}

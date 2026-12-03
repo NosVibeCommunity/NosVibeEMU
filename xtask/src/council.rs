@@ -1,0 +1,97 @@
+//! `xtask council prepare [<branch>]`: the reviewer packet of `docs/process/council.md` for a branch against `dev`.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+pub const BASE: &str = "dev";
+/// Batch limit (D10): changed lines without generated files, fixtures and `Cargo.lock`.
+pub const LIMIT: usize = 3000;
+
+pub fn prepare(root: &Path, branch: Option<&str>) -> crate::Result<()> {
+    let git = |args: &[&str]| crate::proc::git(root, args);
+    let head = match branch {
+        Some(branch) => branch.to_owned(),
+        None => Some(git(&["branch", "--show-current"])?)
+            .filter(|b| !b.is_empty())
+            .unwrap_or_else(|| "HEAD".into()),
+    };
+    let range = format!("{BASE}...{head}");
+    let (base_sha, head_sha) = (git(&["rev-parse", BASE])?, git(&["rev-parse", &head])?);
+    let merge_base = git(&["merge-base", BASE, &head])?;
+    let numstat = git(&["diff", "--numstat", "--no-renames", &range])?;
+    let paths: Vec<&str> = numstat.lines().filter_map(|l| l.splitn(3, '\t').nth(2)).collect();
+    let mut attr_args = vec!["check-attr", "--source", &head_sha, "linguist-generated", "--"];
+    attr_args.extend(&paths);
+    let generated = if paths.is_empty() {
+        BTreeSet::new()
+    } else {
+        generated_paths(&git(&attr_args)?)
+    };
+    let lines = count_lines(&numstat, &generated);
+    let specs: Vec<&str> = paths.iter().copied().filter(|p| p.starts_with("docs/spec/")).collect();
+
+    println!("## Reviewer packet: {head}\n");
+    println!("- Base: {BASE} {base_sha}\n- Head: {head} {head_sha}\n- Merge base: {merge_base}");
+    println!(
+        "- Diff: git diff {range}\n\n```\n{}\n```\n",
+        git(&["diff", "--stat", &range])?
+    );
+    println!("- Changed lines without generated files, fixtures and Cargo.lock: {lines} (limit {LIMIT})");
+    match specs.as_slice() {
+        [] => println!("- Specs touched: none"),
+        specs => println!(
+            "- Specs touched:\n{}",
+            specs.iter().map(|s| format!("  - {s}\n")).collect::<String>()
+        ),
+    }
+    match std::fs::read_to_string(root.join("target/evidence.md")) {
+        Ok(evidence) => println!("\n{evidence}"),
+        Err(_) => println!("\nNo target/evidence.md: run `cargo xtask verify` on the branch first."),
+    }
+    if lines > LIMIT {
+        return Err(format!(
+            "{lines} changed lines exceed the batch limit of {LIMIT} (D10): split the branch"
+        ));
+    }
+    Ok(())
+}
+
+/// Paths that `git check-attr linguist-generated` reports as `set` or `true`.
+pub fn generated_paths(check_attr: &str) -> BTreeSet<String> {
+    check_attr
+        .lines()
+        .filter_map(|line| {
+            let mut parts = line.rsplitn(3, ": ");
+            let (value, _attr, path) = (parts.next()?, parts.next()?, parts.next()?);
+            matches!(value, "set" | "true").then(|| path.to_owned())
+        })
+        .collect()
+}
+
+/// Added plus deleted lines of `git diff --numstat`, skipping binary files and [`is_excluded`] paths.
+pub fn count_lines(numstat: &str, generated: &BTreeSet<String>) -> usize {
+    numstat
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.splitn(3, '\t');
+            let (added, deleted, path) = (fields.next()?, fields.next()?, fields.next()?);
+            if is_excluded(path, generated) {
+                return None;
+            }
+            Some(added.parse::<usize>().unwrap_or(0) + deleted.parse::<usize>().unwrap_or(0))
+        })
+        .sum()
+}
+
+/// Generated files, fixtures (a `fixtures/` path component) and lock files are not reviewed line by line.
+pub fn is_excluded(path: &str, generated: &BTreeSet<String>) -> bool {
+    path.rsplit('/').next() == Some("Cargo.lock")
+        || path.split('/').rev().skip(1).any(|c| c == "fixtures")
+        || generated.contains(path)
+}
+
+/// The specs a range touches, for `verify`'s evidence block.
+pub fn touched_specs(root: &Path, range: &str) -> crate::Result<Vec<String>> {
+    let names = crate::proc::git(root, &["diff", "--name-only", range, "--", "docs/spec/"])?;
+    Ok(names.lines().map(str::to_owned).collect())
+}

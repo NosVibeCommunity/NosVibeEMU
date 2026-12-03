@@ -1,0 +1,10 @@
+[package]
+name = "fixture"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+todo = "warn"
+
+[dependencies]

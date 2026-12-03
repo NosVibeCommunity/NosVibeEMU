@@ -1,0 +1,458 @@
+//! The one integration-test binary of `xtask` (`AGENTS.md` §5). Fixtures live in `tests/fixtures/`; metadata fixtures
+//! write `$ROOT` where `cargo metadata` has the absolute workspace root.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use xtask::metadata::Metadata;
+
+fn fixture(rel: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(rel)
+}
+
+fn read(rel: &str) -> String {
+    std::fs::read_to_string(fixture(rel)).unwrap()
+}
+
+/// A metadata fixture whose `$ROOT` is `root` (a fixture directory).
+fn metadata(rel: &str, root: &str) -> Metadata {
+    Metadata::parse(&read(rel).replace("$ROOT", &fixture(root).to_string_lossy())).unwrap()
+}
+
+fn set(items: &[&str]) -> BTreeSet<String> {
+    items.iter().map(|s| (*s).to_owned()).collect()
+}
+
+mod args {
+    use xtask::args::{Command, parse};
+
+    fn words(line: &str) -> Vec<String> {
+        line.split_whitespace().map(str::to_owned).collect()
+    }
+
+    #[test]
+    fn check_flags() {
+        assert_eq!(
+            parse(&words("check")),
+            Ok(Command::Check {
+                affected: false,
+                base: None
+            })
+        );
+        let base = Some("origin/main".to_owned());
+        assert_eq!(
+            parse(&words("check --affected --base origin/main")),
+            Ok(Command::Check { affected: true, base })
+        );
+        assert!(
+            parse(&words("check --base origin/main")).is_err(),
+            "--base without --affected"
+        );
+        assert!(
+            parse(&words("check --affected --base")).is_err(),
+            "--base without a value"
+        );
+        assert!(
+            parse(&words("check --affected --base --x")).is_err(),
+            "a flag is not a ref"
+        );
+        assert!(parse(&words("check --all")).is_err());
+    }
+
+    #[test]
+    fn other_commands() {
+        assert_eq!(
+            parse(&words("council prepare")),
+            Ok(Command::CouncilPrepare { branch: None })
+        );
+        let branch = Some("feature/x".to_owned());
+        assert_eq!(
+            parse(&words("council prepare feature/x")),
+            Ok(Command::CouncilPrepare { branch })
+        );
+        assert_eq!(
+            parse(&words("buildtime --check")),
+            Ok(Command::Buildtime { check: true })
+        );
+        assert_eq!(parse(&[]), Ok(Command::Help));
+        assert!(parse(&words("council prepare a b")).is_err());
+        assert!(parse(&words("verify --fast")).is_err());
+    }
+}
+
+mod slot {
+    use std::fs::File;
+    use xtask::slot::{take_blocking, try_take};
+
+    #[test]
+    fn takes_a_free_slot_and_reports_when_all_are_taken() {
+        let dir = std::env::temp_dir().join(format!("xtask-slots-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let open = |i: usize| File::create(dir.join(i.to_string())).unwrap();
+        let (zero, one) = (open(0), open(1));
+        // `flock` locks belong to an open file, so separate handles in one process conflict like two processes.
+        zero.lock().unwrap();
+        one.lock().unwrap();
+        assert!(try_take(&dir).unwrap().is_none(), "both slots are held");
+        drop(one);
+        let slot = try_take(&dir).unwrap().expect("slot 1 was released");
+        assert_eq!(slot.index, 1);
+        drop(zero);
+        assert_eq!(take_blocking(&dir, 0).unwrap().index, 0);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+mod affected {
+    use super::{metadata, set};
+    use xtask::affected::{Scope, scope_for};
+
+    fn scope(files: &[&str]) -> Scope {
+        scope_for(&set(files), &metadata("workspace.json", "."))
+    }
+
+    fn packages(names: &[&str]) -> Scope {
+        Scope::Packages(names.iter().map(|s| (*s).to_owned()).collect())
+    }
+
+    #[test]
+    fn a_system_change_rebuilds_the_system_and_server() {
+        assert_eq!(
+            scope(&["crates/systems/canary/src/lib.rs"]),
+            packages(&["server", "system-canary"])
+        );
+    }
+
+    #[test]
+    fn a_change_in_ids_reaches_its_dependents_transitively() {
+        assert_eq!(
+            scope(&["crates/ids/src/lib.rs"]),
+            packages(&["ids", "packets", "server"])
+        );
+    }
+
+    #[test]
+    fn the_longest_directory_wins_and_names_are_not_prefixes() {
+        assert_eq!(
+            scope(&["crates/proto-derive/src/lib.rs"]),
+            packages(&["packets", "proto-derive", "server"])
+        );
+        assert_eq!(scope(&["xtask/tests/fixtures/workspace.json"]), packages(&["xtask"]));
+    }
+
+    #[test]
+    fn workspace_hack_reaches_every_member() {
+        let Scope::Packages(names) = scope(&["crates/workspace-hack/Cargo.toml"]) else {
+            panic!("not a package list")
+        };
+        assert_eq!(names.len(), 19);
+    }
+
+    #[test]
+    fn files_outside_every_package_mean_the_whole_workspace() {
+        for file in [
+            "Cargo.toml",
+            "Cargo.lock",
+            ".cargo/config.toml",
+            ".config/hakari.toml",
+            "clippy.toml",
+            "deny.toml",
+        ] {
+            assert_eq!(scope(&["docs/plan.md", file]), Scope::Workspace, "{file}");
+        }
+        assert_eq!(scope(&["rust-toolchain.toml"]), Scope::Workspace);
+        assert_eq!(scope(&[".github/workflows/ci.yml"]), Scope::Workspace);
+    }
+
+    #[test]
+    fn documentation_alone_needs_nothing() {
+        assert_eq!(
+            scope(&["docs/plan.md", "AGENTS.md", "README.md", "LICENSE"]),
+            packages(&[])
+        );
+        assert_eq!(scope(&[]), packages(&[]));
+    }
+}
+
+mod deps_check {
+    use super::{fixture, metadata};
+    use xtask::deps_check::{self, Lints, check_files, check_metadata, manifest_lints};
+
+    fn errors(rel: &str) -> Vec<String> {
+        check_metadata(&metadata(rel, "deps/ws"))
+    }
+
+    /// Exactly one error, containing every fragment.
+    fn assert_one(errors: &[String], fragments: &[&str]) {
+        assert_eq!(errors.len(), 1, "{errors:#?}");
+        for fragment in fragments {
+            assert!(errors[0].contains(fragment), "`{fragment}` missing in: {}", errors[0]);
+        }
+    }
+
+    #[test]
+    fn the_real_workspace_graph_passes() {
+        assert_eq!(errors("workspace.json"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn an_edge_outside_the_table_is_refused() {
+        assert_one(
+            &errors("deps/edge-rules-net.json"),
+            &["`rules -> net`", "not an allowed edge", "\"content\""],
+        );
+    }
+
+    #[test]
+    fn testkit_only_as_a_dev_dependency() {
+        assert_one(
+            &errors("deps/edge-dev-testkit.json"),
+            &["`world -> testkit`", "only as a dev-dependency"],
+        );
+    }
+
+    #[test]
+    fn a_system_never_depends_on_another_system() {
+        assert_one(
+            &errors("deps/system-to-system.json"),
+            &["`system-canary -> system-other`", "another system"],
+        );
+    }
+
+    #[test]
+    fn a_system_never_depends_on_net_persistence_tokio_or_sqlx() {
+        let errors = errors("deps/system-forbidden.json");
+        assert_eq!(errors.len(), 2, "{errors:#?}");
+        assert!(errors[0].contains("`system-canary -> net`") && errors[0].contains("`tokio` or `sqlx`"));
+        assert!(errors[1].contains("`system-canary -> tokio` (dev)"));
+    }
+
+    #[test]
+    fn strict_crates_use_only_allowlisted_external_crates() {
+        // `net -> serde` in the same fixture is fine: `net` is relaxed.
+        assert_one(
+            &errors("deps/strict-external.json"),
+            &["`rules -> serde`", "strict crate", "EXTERNAL_ALLOWED"],
+        );
+    }
+
+    #[test]
+    fn every_member_is_unpublished_and_agpl() {
+        let errors = errors("deps/publish-licence.json");
+        assert_eq!(errors.len(), 2, "{errors:#?}");
+        assert!(errors[0].contains("`effects` has licence Some(\"MIT\")"));
+        assert!(errors[1].contains("`ids` can be published"));
+    }
+
+    #[test]
+    fn a_member_without_a_policy_is_refused() {
+        assert_one(
+            &errors("deps/unknown-member.json"),
+            &["`extra` has no policy", "crate-graph.md"],
+        );
+    }
+
+    #[test]
+    fn lint_tables_and_clippy_files_follow_the_policy() {
+        assert_eq!(
+            check_files(&metadata("deps/files-ok.json", "deps/ws")),
+            Vec::<String>::new()
+        );
+        let errors = check_files(&metadata("deps/files-bad.json", "deps/ws"));
+        let expected = [
+            "`rules` lacks `[lints] workspace = true` (found Missing)",
+            "`proto` must keep its own `[lints]` table with `unsafe_code = \"deny\"`",
+            "`world` is strict but",
+            "`control` is relaxed but has no clippy.toml",
+            "`system-a` is strict but",
+        ];
+        assert_eq!(errors.len(), expected.len(), "{errors:#?}");
+        for (error, fragment) in errors.iter().zip(expected) {
+            assert!(error.contains(fragment), "`{fragment}` missing in: {error}");
+        }
+        assert!(errors[4].contains(&fixture("deps/ws/bad/systems/clippy.toml").display().to_string()));
+    }
+
+    #[test]
+    fn manifest_lints_are_read_line_by_line() {
+        let own = |v: &str| Lints::Own {
+            unsafe_code: Some(v.to_owned()),
+        };
+        assert_eq!(
+            manifest_lints("[package]\nname = \"a\"\n\n[lints]\nworkspace = true\n"),
+            Lints::Workspace
+        );
+        assert_eq!(
+            manifest_lints("[lints]  # shared\nworkspace = true # yes\n"),
+            Lints::Workspace
+        );
+        assert_eq!(manifest_lints("lints = { workspace = true }\n"), Lints::Workspace);
+        assert_eq!(manifest_lints("lints.workspace = true\n"), Lints::Workspace);
+        assert_eq!(manifest_lints("[lints]\nworkspace = false\n"), Lints::Missing);
+        assert_eq!(
+            manifest_lints("[package]\n# [lints]\n# workspace = true\n"),
+            Lints::Missing
+        );
+        assert_eq!(
+            manifest_lints("[lints.rust]\nunsafe_code = \"deny\"\n[lints.clippy]\ntodo = \"warn\"\n"),
+            own("deny")
+        );
+        assert_eq!(
+            manifest_lints("[lints]\nworkspace = true\n[lints.rust]\nunsafe_code = \"allow\"\n"),
+            own("allow")
+        );
+        assert_eq!(
+            manifest_lints("[lints.clippy]\ntodo = \"warn\"\n"),
+            Lints::Own { unsafe_code: None }
+        );
+    }
+
+    #[test]
+    fn every_policy_key_is_strict_or_relaxed_exactly_once() {
+        for (key, _) in deps_check::EDGES
+            .iter()
+            .chain([&(deps_check::HACK, deps_check::Allowed::Only(&[]))])
+        {
+            let count = [deps_check::STRICT, deps_check::RELAXED]
+                .iter()
+                .filter(|l| l.contains(key))
+                .count();
+            assert_eq!(count, 1, "{key}");
+        }
+    }
+
+    /// The policy table and `docs/architecture/crate-graph.md` must say the same thing.
+    mod matches_the_document {
+        use std::collections::BTreeSet;
+        use xtask::deps_check::{EDGES, RELAXED, STRICT, SYSTEMS, allowed};
+
+        fn document() -> String {
+            std::fs::read_to_string(xtask::root().join("docs/architecture/crate-graph.md")).unwrap()
+        }
+
+        /// The backticked names of a table cell, ignoring parenthesised remarks.
+        fn names(cell: &str) -> BTreeSet<String> {
+            let mut text = String::new();
+            let mut depth = 0;
+            for c in cell.chars() {
+                match c {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    _ if depth == 0 => text.push(c),
+                    _ => {}
+                }
+            }
+            text.split('`').skip(1).step_by(2).map(str::to_owned).collect()
+        }
+
+        fn rows<'a>(doc: &'a str, heading: &str) -> Vec<Vec<&'a str>> {
+            let section = doc.split(heading).nth(1).unwrap().split("\n## ").next().unwrap();
+            section
+                .lines()
+                .filter(|l| l.starts_with("| ") && !l.starts_with("| Crate") && !l.starts_with("| Level"))
+                .map(|l| l.split('|').map(str::trim).collect())
+                .collect()
+        }
+
+        #[test]
+        fn allowed_edges() {
+            let doc = document();
+            let binary_line = doc.lines().find(|l| l.contains("are binaries")).unwrap();
+            let binaries = names(binary_line);
+            let is_binary = |key: &str| {
+                binaries
+                    .iter()
+                    .any(|b| b == key || b.strip_suffix('*').is_some_and(|p| key.starts_with(p)))
+            };
+            let mut above: Vec<String> = Vec::new();
+            let mut keys = Vec::new();
+            for row in rows(&doc, "## Allowed normal dependencies") {
+                let key = row[1].trim_matches('`').to_owned();
+                let cell = row[2];
+                let documented: BTreeSet<String> = if cell.contains("every library crate above") {
+                    let mut libs: BTreeSet<String> = above
+                        .iter()
+                        .filter(|k| *k != SYSTEMS && !is_binary(k))
+                        .cloned()
+                        .collect();
+                    if cell.contains("every** system") {
+                        libs.insert(SYSTEMS.to_owned());
+                    }
+                    libs
+                } else {
+                    names(cell)
+                };
+                let policy: BTreeSet<String> = allowed(&key).into_iter().map(str::to_owned).collect();
+                assert_eq!(policy, documented, "allowed edges of `{key}`");
+                above.push(key.clone());
+                keys.push(key);
+            }
+            let policy_keys: Vec<String> = EDGES.iter().map(|(k, _)| (*k).to_owned()).collect();
+            assert_eq!(policy_keys, keys, "the rows, in order");
+        }
+
+        #[test]
+        fn strict_and_relaxed_crates() {
+            let doc = document();
+            let rows = rows(&doc, "## Lint policy");
+            let level = |name: &str| names(rows.iter().find(|r| r[1] == name).unwrap()[2]);
+            let strict: BTreeSet<String> = STRICT.iter().map(|s| (*s).to_owned()).collect();
+            let relaxed: BTreeSet<String> = RELAXED.iter().map(|s| (*s).to_owned()).collect();
+            assert_eq!(strict, level("**Strict**"));
+            assert_eq!(relaxed, level("**Relaxed**"));
+        }
+    }
+}
+
+mod council {
+    use super::{read, set};
+    use xtask::council::{count_lines, generated_paths, is_excluded};
+
+    #[test]
+    fn generated_files_are_set_or_true() {
+        let generated = generated_paths(&read("council/check-attr.txt"));
+        assert_eq!(generated, set(&["crates/packets/src/generated.rs"]));
+    }
+
+    #[test]
+    fn counts_reviewed_lines_only() {
+        let generated = generated_paths(&read("council/check-attr.txt"));
+        // council.rs 123 + fixtures.rs 10 (a file name, not a fixtures/ folder) + the spec 8; the binary file has none.
+        assert_eq!(count_lines(&read("council/numstat.txt"), &generated), 141);
+    }
+
+    #[test]
+    fn exclusions() {
+        let none = set(&[]);
+        assert!(is_excluded("Cargo.lock", &none));
+        assert!(is_excluded("tools/x/Cargo.lock", &none));
+        assert!(is_excluded("crates/a/tests/fixtures/b/c.json", &none));
+        assert!(!is_excluded("crates/a/src/fixtures", &none), "a file named fixtures");
+        assert!(!is_excluded("crates/a/Cargo.lock.md", &none));
+    }
+}
+
+mod buildtime {
+    use xtask::buildtime::{Times, budget_for, over_budget};
+
+    fn times(entries: &[(&str, f64)]) -> Times {
+        entries.iter().map(|(k, v)| ((*k).to_owned(), *v)).collect()
+    }
+
+    #[test]
+    fn budgets_are_one_and_a_half_times_rounded_up() {
+        assert_eq!(budget_for(0.4), 1.0);
+        assert_eq!(budget_for(2.0), 3.0);
+        assert_eq!(budget_for(10.1), 16.0);
+    }
+
+    #[test]
+    fn exceeded_and_missing_budgets_are_reported() {
+        let budgets = times(&[("a", 2.0), ("b", 5.0), ("c", 1.0)]);
+        let measured = times(&[("a", 2.0), ("b", 5.1), ("extra", 99.0)]);
+        let over = over_budget(&measured, &budgets);
+        assert_eq!(
+            over,
+            ["b: 5.1s exceeds the budget of 5s", "c: not measured (budget 1s)"]
+        );
+    }
+}
