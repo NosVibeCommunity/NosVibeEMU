@@ -41,7 +41,7 @@ mod slot;
 mod timer;
 
 pub use command::{Access, Caller, CommandCall, CommandError, CommandHandler, CommandSpec};
-pub use ctx::{Ctx, CtxParts, Queue, QueueMark};
+pub use ctx::{Ctx, CtxParts, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
 pub use registry::{
     Arrival, ENGINE, ENGINE_READS, EventHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register,

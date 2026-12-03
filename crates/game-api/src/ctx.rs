@@ -116,6 +116,26 @@ impl<'s> Ctx<'s> {
         self.world.broadcast(audience, self.text);
     }
 
+    /// Sends a packet that borrows from the world (a player's name, ...) to one player: `build` reads the world and
+    /// writes at most one packet into the [`Outgoing`] it is given; nothing is sent when it writes none. No copy of
+    /// what the packet borrows is made.
+    pub fn send_with(&mut self, to: PlayerKey, build: impl FnOnce(&World, &mut Outgoing<'_>)) {
+        self.text.clear();
+        build(self.world, &mut Outgoing { text: self.text });
+        if !self.text.is_empty() {
+            self.world.send(to, self.text);
+        }
+    }
+
+    /// Sends a packet that borrows from the world to an audience ([`Ctx::send_with`], [`Ctx::broadcast`]).
+    pub fn broadcast_with(&mut self, audience: Audience, build: impl FnOnce(&World, &mut Outgoing<'_>)) {
+        self.text.clear();
+        build(self.world, &mut Outgoing { text: self.text });
+        if !self.text.is_empty() {
+            self.world.broadcast(audience, self.text);
+        }
+    }
+
     /// Sends a packet given as text to one player (for tests and replays; systems send typed packets).
     pub fn send_text(&mut self, to: PlayerKey, text: &str) {
         self.world.send(to, text);
@@ -145,6 +165,20 @@ impl<'s> Ctx<'s> {
     /// Cancels a timer that has not fired; whether it was still scheduled.
     pub fn cancel(&mut self, key: TimerKey) -> bool {
         self.timers.cancel(key).is_some()
+    }
+}
+
+/// Where [`Ctx::send_with`] and [`Ctx::broadcast_with`] take the packet to send: the engine's scratch text.
+#[derive(Debug)]
+pub struct Outgoing<'t> {
+    text: &'t mut String,
+}
+
+impl Outgoing<'_> {
+    /// Writes the packet to send, replacing one written before.
+    pub fn packet<'p, P: Packet<'p>>(&mut self, packet: &P) {
+        self.text.clear();
+        proto::encode_into(packet, self.text);
     }
 }
 
