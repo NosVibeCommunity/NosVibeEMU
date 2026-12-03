@@ -10,4 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+# Only to read `cargo metadata` and the build-time JSON files (owner decision D6). No `clap`, no TOML parser.
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
 workspace-hack.workspace = true
