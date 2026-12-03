@@ -5,11 +5,16 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
 
 ## 1. Hard rules
 
-1. **No other emulator is a source.** Do not read, copy or paraphrase code from any other emulator, and never write
-   another emulator's name anywhere in this repository.
-2. **Spec first.** Game behaviour comes from a spec in `docs/spec/<system>/`, backed by evidence in `evidence/` (source
-   and confidence; `game` outranks `calculator`, `video`, `wiki`). No spec, no implementation. Do not guess behaviour:
-   write it down as an open question.
+1. **The reference server shows behaviour, not design.** Briefs point to a working server for the same client that the
+   owner provides. Read it for packets, protocol flows, ciphers, game rules and edge cases, and check our behaviour
+   against it. Code may be taken from it only when reworked to this repository's architecture and quality bar
+   (ownership per shard, typed IDs, data-driven content, no allocations on hot paths, tests, docs): nothing lands
+   just because it works there. Never write its name, or any other emulator's name, in this repository. No other
+   emulator is a source (decision D12 in `docs/plan/phase-1.md`).
+2. **Short spec alongside the code.** Each system has a short spec in `docs/spec/<system>/`: packets, rules, edge
+   cases and open questions, each rule with its source (the reference server, the game, or evidence in `evidence/`).
+   The implementation agent writes it with the code; the owner reviews both in the `dev → main` review (D13). Do not
+   guess what no source settles: write it down as an open question.
 3. **No game data, assets or secrets here.** Game data lives in the separate content repository. Tests use the small
    hand-written synthetic content set.
 4. **Contracts are flagged.** New external dependencies and changes to `ids`, `proto`, `game-api`, migrations and CI

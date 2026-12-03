@@ -44,6 +44,7 @@ Read:
 - the diff: git diff {base}...{branch}
 - the spec: {spec_paths}
 - AGENTS.md (repository rules), and any other repository file you need.
+- the reference server (AGENTS.md §1.1), to check behaviour against: {reference_path}
 
 Evidence block from the implementer:
 {evidence_block}
@@ -62,7 +63,8 @@ What to check:
   boundary and rounding case, error and edge path, and the open questions (nothing guessed where the spec says
   "open"). Are tests present for real logic, with the evidence linked (AGENTS.md §5)? Does any test only restate the
   implementation?
-- Architecture and contract rules. Hard rules of AGENTS.md §1: no other emulator as a source, spec first, no game
+- Architecture and contract rules. Hard rules of AGENTS.md §1: the reference server used only as §1.1 allows (code
+  reworked, never named), a short spec with sources alongside the code, no game
   data or secrets, contract changes (ids, proto, game-api, migrations, CI, new dependencies) in their own commits and
   listed in the pull request description, no unsafe outside proto and telemetry, determinism in game crates (no wall
   clock, global randomness, I/O; fixed-order collections), permissive licences. Dependency rules and registration
