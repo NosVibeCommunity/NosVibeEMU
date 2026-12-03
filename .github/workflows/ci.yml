@@ -1,0 +1,66 @@
+# Pull request gate (task 0.6, plan §13.2): `cargo xtask check` on the crates a pull request touches and their
+# dependents; the whole workspace on every push to `dev`.
+# A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
+name: ci
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request or branch cancels the run it supersedes. Safe for pushes to `dev` too: they
+# check the whole workspace, so the newer run covers everything the cancelled one would have.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # The self-hosted runner on the agent machine (D8; docs/process/self-hosted-runner.md). It has Rust 1.100.1 with
+    # rustfmt and clippy in ~/.cargo/bin, clang, mold, sccache, cargo-nextest, cargo-deny and cargo-hakari, and keeps
+    # its target directory between runs; xtask takes a build slot like any agent. Allowed only while the repository is
+    # private and closed to forks (plan §13.2).
+    #
+    # Moving to Blacksmith: set `runs-on` to a Blacksmith label and the repository variable `CI_RUNNER` to
+    # `blacksmith`; the setup steps below then run (they are skipped while the variable is unset, as on the self-hosted
+    # runner, which has everything installed). Add a cache for ~/.cargo and target/ in the same change.
+    runs-on: [self-hosted, nosvibe-heavy]
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history, so `--affected` finds the merge base with the base branch.
+          fetch-depth: 0
+          persist-credentials: false
+          # Keep target/ (ignored files) warm between runs; the next step still removes stray untracked files.
+          clean: false
+      - name: Remove untracked files, keep target/
+        run: git clean -ffd
+      # Setup for a fresh runner (Blacksmith); skipped on the self-hosted runner.
+      - name: Rust toolchain from rust-toolchain.toml
+        if: vars.CI_RUNNER == 'blacksmith'
+        # rustup 1.28 and later install the toolchain the file pins, with its components.
+        run: rustup toolchain install
+      - name: clang and mold (.cargo/config.toml links with them)
+        if: vars.CI_RUNNER == 'blacksmith'
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends clang mold
+      - name: cargo-nextest, cargo-deny, cargo-hakari (the versions of task 0.0)
+        if: vars.CI_RUNNER == 'blacksmith'
+        run: cargo install --locked cargo-nextest@0.9.152 cargo-deny@0.22.3 cargo-hakari@0.9.39
+      # Pull request: the crates it changes and their dependents. Push to `dev`: the whole workspace, so a run cancelled
+      # by the next push (concurrency above) leaves no change unchecked.
+      - name: cargo xtask check --affected
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: cargo xtask check --affected --base "$BASE"
+      - name: cargo xtask check
+        if: github.event_name == 'push'
+        run: cargo xtask check

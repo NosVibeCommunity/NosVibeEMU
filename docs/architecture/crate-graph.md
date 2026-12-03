@@ -1,0 +1,82 @@
+# Crate graph: allowed internal edges
+
+The intended dependency graph of the workspace. `xtask deps-check` enforces it from a policy table in
+`xtask/src/deps_check.rs`; a test fails if that table and the tables below disagree. An edge listed here is
+**allowed**, not required: a crate adds it when code needs it.
+
+**Source:** *plan* = stated in [the plan](../plan.md) §5, §6, §8.5; *proposal* = not settled by the plan, proposed in
+task 0.1 for the owner to confirm or change.
+
+**Deterministic game crates** (plan §5, `AGENTS.md` §1.6): `rules`, `effects`, `world`, `game-api`, `systems/*`.
+
+## Allowed normal dependencies
+
+| Crate | May depend on (internal) | Source |
+|---|---|---|
+| `ids` | nothing | plan |
+| `proto` | nothing (`no_std` + `alloc`) | proposal |
+| `proto-derive` | nothing (proc-macro) | proposal |
+| `packets` | `proto`, `proto-derive`, `ids` | plan (packets are defined with the `Packet` derive) |
+| `effects` | `ids` | proposal |
+| `content` | `ids`, `effects` | proposal (definitions carry decoded effects) |
+| `rules` | `ids`, `effects`, `content` | proposal |
+| `world` | `ids`, `content`, `effects`, `rules` | proposal |
+| `game-api` | `ids`, `content`, `effects`, `rules`, `world`, `packets` | proposal |
+| `systems/*` | `game-api`, `rules`, `effects`, `content`, `packets`, `ids` | plan |
+| `net` | `ids`, `proto`, `packets` | proposal |
+| `persistence` | `ids`, `content` | proposal |
+| `control` | `ids`, `content`, `world`, `game-api` | proposal |
+| `server` | every library crate above and **every** system | plan |
+| `testkit` | every library crate above except `systems/*` | proposal (see open question 1) |
+| `tools/damage-lab` | `rules`, `effects`, `content`, `ids` | plan (§8.5: a CLI over `rules`) + proposal for the rest |
+| `tools/importer` | `content`, `effects`, `ids` | proposal |
+| `xtask` | nothing (the task runner reads the workspace through `cargo metadata`) | proposal |
+
+`server`, `tools/*` and `xtask` are binaries; nothing can depend on them.
+
+**Every member** except `proto` and `xtask` may also depend on `workspace-hack`, and does: it is the `cargo-hakari`
+crate that unifies the features of external dependencies (plan §5.1). `cargo hakari manage-deps` adds the edge; the
+crate itself has no internal dependencies and no code. Source: plan. `.config/hakari.toml` excludes `proto`, which is
+`no_std` + `alloc` and must not pull unified `std` features into a build for a target without `std`, and `xtask`, which
+runs before every build and must not compile the server's unified dependencies first (`deps-check` refuses both edges).
+
+## Rules across the graph
+
+| Rule | Source |
+|---|---|
+| A system never depends on another system. | plan |
+| A system never depends on `net`, `persistence`, `tokio` or `sqlx`. | plan |
+| `server` has a normal, non-optional dependency on every system; no other crate lists systems. | plan |
+| Database queries (and `sqlx`, any dependency kind) only in `persistence`; `workspace-hack` may carry `sqlx` crates that `cargo hakari` unifies. | plan (§5.1) |
+| A deterministic game crate never depends on `net`, `persistence`, `control`, `server`, `testkit` or `tools/*`. | proposal (follows from the determinism rule) |
+| No crate depends on `testkit` except as a dev-dependency. | proposal |
+| Dev-dependencies: any crate may use `testkit` and the crates it may already depend on. | proposal |
+| `unsafe_code` is `forbid` in `[workspace.lints]`, which every member inherits; only `proto` relaxes it to `deny`, in a table otherwise equal to `[workspace.lints]`. | plan (§5; the telemetry crate joins when it exists) |
+| No cycles (Cargo rejects them anyway). | — |
+
+## Lint policy: strict and relaxed crates
+
+Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the policy has two levels:
+
+| Level | Crates | `clippy.toml` |
+|---|---|---|
+| **Strict** | `rules`, `effects`, `world`, `game-api`, `systems/*`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
+| **Relaxed** | `net`, `persistence`, `control`, `server`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
+
+- The root file bans what breaks determinism (plan §5, `AGENTS.md` §1.6): the wall clock and `thread::sleep`, global
+  randomness (`rand::random`, `rand::rng`, `rand::thread_rng`), file, network, environment and process access,
+  starting threads, and `HashMap`, `HashSet` and `RandomState` (randomly seeded iteration order).
+- The game crates need it because replays and the simulator must give the same result every run. `ids`, `proto` and
+  `packets` are pure data and encoding, so they follow it too; `proto-derive` as well, so generated code does not
+  depend on a hash order.
+- The relaxed crates are where time, I/O, threads and hash maps belong (sockets, the database, files, the binary,
+  tools). Every strict entry exists only for determinism, so their files keep none of them.
+- A new crate is strict by default. Making it relaxed means adding a `clippy.toml` to it and to this table;
+  `xtask deps-check` checks that no strict crate has one and that every relaxed crate does.
+
+## Open questions for the owner
+
+1. The simulator in `testkit` runs the real game code, so it needs the systems, but only `server` may list them. A
+   likely answer: `server` gains a library target that registers every system, and `testkit` depends on it.
+2. `control`'s command registry: systems register their commands from inside their own crate, so the registration
+   trait probably lives in `game-api`, with `control` providing the MCP, CLI and in-game front ends.

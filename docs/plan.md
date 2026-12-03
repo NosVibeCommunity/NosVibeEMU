@@ -146,8 +146,9 @@ Dependency rules, enforced by `xtask deps-check`:
 - Only `server` lists every system. Handlers, commands and reconcilers register from inside their own crate, so
   parallel agents rarely edit the same file.
 - `unsafe` is forbidden outside `proto` and low-level telemetry.
-- **Contract changes need the owner's approval** in a small separate pull request: new external dependencies, and
-  changes to `ids`, `proto`, `game-api`, migrations and CI configuration.
+- **Contract changes are flagged:** new external dependencies, and changes to `ids`, `proto`, `game-api`, migrations
+  and CI configuration, go in their own commits and are listed under "Contract changes" in the pull request
+  description. The owner reviews them in the system's `dev → main` review (owner decision, 2026-12-03).
 
 ### 5.1 Compile-time rules, from day one
 
@@ -484,15 +485,18 @@ Before a pull request is opened:
 
 1. The implementation agent has passed `xtask verify` and attaches its evidence block. Council members **do not build,
    test or run anything**; they read the diff, the spec and the repository, and trust the evidence.
-2. **Three reviewers** (Claude Opus 5.5, GPT 6.2 Sol, Gemini 4 Neon), each with its own angle: correctness against the
-   spec; architecture and contract rules (`AGENTS.md`); performance, memory and live-reload compliance. Angles rotate
-   between models across rounds.
+2. **Three reviewers** (Claude Opus 5.5, GPT 6.2 Sol, Gemini 4 Neon) get the **same brief**, and each reviews
+   **everything** on the branch: correctness against the spec; architecture and contract rules (`AGENTS.md`);
+   performance, memory and live-reload compliance. No angles, no rotation (owner decision, 2026-12-03).
 3. **Structured output:** findings with severity (blocker / major / minor), file and line, a concrete failure scenario
    and a suggested fix, plus a score from 1 to 10 against a written rubric ("would merge into `dev` as is").
 4. **Gate:** open the pull request when the **average score is at least 8**, or after the third round.
 5. **Rounds:** the implementer fixes or answers each finding with evidence. Each new round uses **fresh** reviewers
    who get the previous findings and answers. At most 3 rounds.
-6. **Small diffs:** a cap per pull request (for example ~800 changed lines, excluding generated files and fixtures).
+6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each Greptile review
+   covers a lot (owner decision, 2026-12-03: reviews cost money). Split only when a reviewer could no longer follow
+   it, roughly above 15,000 changed lines excluding generated files and fixtures (owner decision, 2026-12-03: a batch is
+   normally a whole system or a large part of one, and the emulator is expected to exceed 500k lines).
 7. **Greptile** then reviews the pull request; its findings go through the same fix-or-answer step. The root agent
    merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
 
@@ -529,7 +533,7 @@ Every phase ends with a system the owner reviews as a whole.
    owner's full-client test per system.
 3. **Formula truth.** Community sources disagree. Evidence ranking, the damage lab, targeted in-game tests.
 4. **Agents bypassing the architecture.** Dependency checks, banned methods, borrow-based content access, contract
-   review by the owner, the council's architecture angle.
+   review by the owner, the council's architecture and contract checks.
 5. **Determinism leaks.** Fixed-order collections in game crates, banned wall clock, every scenario run twice.
 6. **Build times.** Budgets tracked from the first week; crate splits before they hurt.
 7. **One machine.** Builds queue on 6 cores; parallelism is planned around build slots.

@@ -1,0 +1,16 @@
+[package]
+name = "packets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ids.workspace = true
+proto.workspace = true
+proto-derive.workspace = true
+workspace-hack.workspace = true
+
+[lints]
+workspace = true

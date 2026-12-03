@@ -1,0 +1,54 @@
+# The self-hosted runner
+
+One GitHub Actions runner on the agent machine (WSL2, plan §12). It runs the nightly workflow and, until Blacksmith is
+configured (D8), the pull request gate. Workflows select it with `runs-on: [self-hosted, nosvibe-heavy]`.
+
+## Setup
+
+| Item | Value |
+|---|---|
+| Runner | `nosvibe-wsl`, labels `self-hosted, Linux, X64, nosvibe-heavy`, registered on `NosVibeCommunity/NosVibeEMU` only |
+| Linux user | `nosvibe-runner`, no sudo, no access to the owner's keys |
+| Directory | `/home/nosvibe-runner/actions-runner` |
+| Service | systemd `actions.runner.NosVibeCommunity-NosVibeEMU.nosvibe-wsl.service`, installed with `svc.sh` |
+| `PATH` | from `actions-runner/.path`, with `/home/nosvibe-runner/.cargo/bin` first |
+| Rust | the user's own rustup with Rust 1.100.1, rustfmt and clippy |
+| Shared tools | `/usr/local/bin`: `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari` (also `clang`, `mold` from apt) |
+| sccache | `build.rustc-wrapper` in `~/.cargo/config.toml`; 30 GiB cache set in `~/.config/sccache/config` |
+| PostgreSQL | 18 on port 5433; role `nosvibe-runner` (`LOGIN CREATEDB`), peer authentication over the Unix socket |
+| Build slots | `/var/lib/nosvibe/build-slots/{0,1}`, shared with the agents; `xtask` takes one before building |
+
+The service reads `PATH` only from `.path` when it starts: after changing that file, restart the service. Jobs keep
+the checkout and its `target/` between runs (the workflows check out with `clean: false`), so builds start warm.
+
+## Updating the tools
+
+As `nosvibe-runner`: `rustup update` or `rustup toolchain install <version> -c rustfmt -c clippy` when
+`rust-toolchain.toml` changes. The shared tools are rebuilt by the brain with `cargo install --locked` into
+`/usr/local/bin` (D3), for the agents and the runner at once.
+
+The runner application updates itself. To update or repair it by hand, or to register it again (for example after
+it was removed on GitHub):
+
+1. As the owner: `gh api -X POST repos/NosVibeCommunity/NosVibeEMU/actions/runners/registration-token --jq .token`
+   (valid for one hour).
+2. As root: `cd /home/nosvibe-runner/actions-runner && ./svc.sh stop`.
+3. As `nosvibe-runner`, in the same directory (a newer release can be unpacked over it first):
+   ```
+   ./config.sh --url https://github.com/NosVibeCommunity/NosVibeEMU --token <token> --name nosvibe-wsl \
+     --labels nosvibe-heavy --unattended --replace
+   ```
+   `self-hosted`, `Linux` and `X64` are added automatically.
+4. As root: `./svc.sh install nosvibe-runner` (only if the service was uninstalled), then `./svc.sh start` and
+   `./svc.sh status`.
+5. Check it shows as online: `gh api repos/NosVibeCommunity/NosVibeEMU/actions/runners --jq '.runners[].status'`.
+
+## Rules
+
+- **Going public (plan §13.2):** once the repository is public and forks are possible, no workflow that runs code
+  from pull requests may use this runner. `ci.yml` moves to Blacksmith first (its comment lists the steps); the runner
+  keeps only `schedule` and `workflow_dispatch` workflows on branches of this repository, and fork pull requests
+  need approval before any workflow runs.
+- No secrets on the runner beyond what a workflow needs; read-only access to `NosVibeEMU-content` (a deploy key)
+  arrives in Phase 3.
+- The runner competes with the agents for the two build slots, so a nightly run may wait for one.

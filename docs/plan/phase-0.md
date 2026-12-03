@@ -25,7 +25,7 @@ No game code is written in Phase 0. The crates are empty shells with a doc comme
 |---|---|
 | Rust | 1.100.1 stable with rustfmt and clippy, pinned in `rust-toolchain.toml` |
 | Linker | `mold` 2.40.4; gcc 15.2, clang 21.1 |
-| Dev tools | `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari`: being installed by the brain (task 0.0) |
+| Dev tools | `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari`: installed by the brain in `/usr/local/bin`, sccache on for both users (task 0.0, done) |
 | WSL | Ubuntu 26.04, systemd on, 12 threads, 24 GB (`.wslconfig`) |
 | PostgreSQL | **18.6 installed with apt, port 5433** (a Windows-side service holds `localhost:5432`). Roles `administrator` and `nosvibe-runner`, both `LOGIN CREATEDB`, not superuser, peer authentication over the Unix socket |
 | Build slots | `/var/lib/nosvibe/build-slots/{0,1}`: two root-owned files, readable by everyone, locked with `flock`; shared by agents and the runner |
@@ -34,9 +34,9 @@ No game code is written in Phase 0. The crates are empty shells with a doc comme
 
 ## Tasks
 
-Each task is one branch `feature/foundations-<topic>` and one pull request into `dev`, through the council (task 0.8
-defines it), unless marked otherwise. Tasks marked **contract** change a contract (plan §5): the owner approves that pull
-request before it merges.
+All Phase 0 tasks form **one batch**: one branch, one council, one pull request into `dev` (D10; see "Order and
+parallelism"). Tasks marked **contract** change a contract (plan §5): their commits are listed under
+"Contract changes" in the pull request, and the Phase 0 dossier lists them for the owner's `dev → main` review (D9).
 
 Models follow the table in the workspace `AGENTS.md`: *light* = Claude Opus 5.5 at medium effort, *serious* = Claude
 Opus 5.5 at high effort.
@@ -187,15 +187,16 @@ is added when the content tests need it, in Phase 3.
 ### 0.8 The council as a procedure
 
 - **Delivers:**
-  - `docs/process/council.md`: when it runs, the three angles and their rotation table across rounds, the exact brief
-    template for a reviewer (read-only, reads `git diff dev...<branch>`, the spec, `AGENTS.md`, trusts the evidence
-    block), the written rubric for the 1–10 score, the output format, the gate (average ≥ 8; the council stops when it
-    passes or after 3 rounds, then the pull request opens), the answer format for the implementer, and how results are
-    recorded (a summary in the pull request description, not files in the repository). After the pull request opens,
-    Greptile reviews it; the brain merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
+  - `docs/process/council.md`: when it runs, the three reviewers (one identical brief; each reviews all changes in
+    full, D11), the exact brief template for a reviewer (read-only, reads `git diff dev...<branch>`, the spec,
+    `AGENTS.md`, trusts the evidence block), the written rubric for the 1–10 score, the output format, the gate
+    (average ≥ 8; the council stops when it passes or after 3 rounds, then the pull request opens), the answer format
+    for the implementer, and how results are recorded (a summary in the pull request description, not files in the
+    repository). After the pull request opens, Greptile reviews it; the brain merges into `dev` when Greptile's
+    confidence score is 5/5 and CI is green.
   - `xtask council prepare <branch>`: prints the reviewer packet: base and head commits, the diff stat, changed lines
     with generated files (marked `linguist-generated` in `.gitattributes`) and fixtures excluded, a refusal when the
-    800-line cap is exceeded, the specs the change touches, and the evidence block.
+    15,000-line batch limit is exceeded, the specs the change touches, and the evidence block.
 - **Owns:** `docs/process/council.md`, `xtask/src/council.rs`.
 - **Depends on:** the document has no dependencies and is written **first**, so the council can review 0.1 onwards. The
   `xtask` part depends on 0.4.
@@ -205,12 +206,12 @@ is added when the content tests need it, in Phase 3.
 
 ### 0.9 Build-time budgets
 
-- **Delivers:** `xtask buildtime`: measures (1) a clean build of the workspace with an empty sccache, (2) a clean build
-  with a warm sccache, (3) an incremental rebuild of `server` after a one-line change in `systems/canary`, (4) the same
-  after a change in `ids`. Results go to `target/buildtime.json`. Budgets live in `xtask/budgets.toml`: measured value
-  × 1.5, rounded up, re-tuned at the end of every phase. The nightly run fails when a budget is exceeded. Also measures
-  whether sccache hits across two worktrees (dependencies come from the same registry paths, so they should).
-- **Owns:** `xtask/src/buildtime.rs`, `xtask/budgets.toml`, `docs/decisions/0002-build-budgets.md` with the first
+- **Delivers:** `xtask buildtime`: measures (1) a clean build of the workspace with sccache disabled, (2) a clean
+  build with a warm sccache, (3) an incremental rebuild of `server` after a one-line change in `systems/canary`, (4) the
+  same after a change in `ids`. Results go to `target/buildtime.json`. Budgets live in `xtask/budgets.json` (JSON, so
+  `xtask` needs no TOML parser; D6): measured value × 1.5, rounded up, re-tuned at the end of every phase. The nightly
+  run fails when a budget is exceeded. Also measures whether sccache hits across two worktrees (dependencies come from the same registry paths, so they should).
+- **Owns:** `xtask/src/buildtime.rs`, `xtask/budgets.json`, `docs/decisions/0002-build-budgets.md` with the first
   numbers and the choice between 3 and 6 build jobs per slot.
 - **Depends on:** 0.2, 0.4 (and 0.0 for sccache).
 - **Model:** light.
@@ -219,20 +220,16 @@ is added when the content tests need it, in Phase 3.
 
 ## Order and parallelism
 
-At most 2 agents compile at once; writing documents and reviews run freely alongside.
+At most 2 agents compile at once; writing documents and reviews run freely alongside. The tasks run one after
+another on the batch branch `feature/foundations-base`, in two steps; only the finished batch is reviewed.
 
-| Wave | Compiling (≤ 2) | Not compiling |
-|---|---|---|
-| 1 | 0.1 workspace | 0.0 tooling (brain); 0.8 council document |
-| 2 | 0.2 build configuration · 0.3 lint policy | |
-| 3 | 0.4 xtask base | |
-| 4 | 0.5a deps-check · 0.5b affected and verify | |
-| 5 | 0.6 CI · 0.9 build-time budgets | |
-| 6 | 0.7 nightly workflow · 0.8 `xtask council` | |
+| Step | Tasks |
+|---|---|
+| A: base | 0.1 workspace · 0.2 build configuration · 0.3 lint policy · 0.8 council document |
+| B: tooling and CI | 0.4 xtask base · 0.5a deps-check · 0.5b affected and verify · 0.9 build-time budgets · 0.8 `xtask council` · 0.6 CI · 0.7 nightly workflow |
 
-Every pull request goes through the council before it opens and merges on Greptile 5/5 and green CI (once CI exists).
-Contract pull requests (0.1, 0.4 for its dependencies, 0.6, 0.7) also wait for the owner's approval before merging. When all tasks are merged into `dev`, the brain prepares the
-Phase 0 dossier and asks the owner for the `dev → main` review.
+The batch goes through the council once before its pull request opens, and merges on Greptile 5/5 and green CI. Then
+the brain prepares the Phase 0 dossier and asks the owner for the `dev → main` review.
 
 ## Done when
 
@@ -255,6 +252,9 @@ Phase 0 dossier and asks the owner for the `dev → main` review.
 | D6 | `xtask` dependencies | `serde` + `serde_json` only. |
 | D7 | Council and merging | The council runs before every pull request and stops when the average reaches 8 or after 3 rounds. The pull request merges when Greptile gives 5/5 (and CI, once it exists, is green). |
 | D8 | CI runner | Blacksmith is not configured yet; the pull request gate runs on the self-hosted runner meanwhile (task 0.6). |
+| D9 | Contract changes | Not approved pull request by pull request: they go in their own commits, are listed under "Contract changes" in the pull request, and the owner reviews them in the `dev → main` review (owner, 2026-12-03). Replaces "the owner approves each contract pull request" (plan §5). |
+| D10 | Size of pull requests | Reviews cost money (Greptile about $1 each), so work is grouped into big batches: one pull request, one council, one Greptile review per batch; all fixes of a round pushed at once. Replaces the ~800-line cap; split only above roughly 15,000 changed lines, not counting generated files and fixtures: a batch is normally a whole system or a large part of one, since the emulator is expected to exceed 500k lines (owner, 2026-12-03; first set at 3000, raised the same day). |
+| D11 | Council reviewers | Council reviewers: identical brief, full review each; no angles or rotation (owner, 2026-12-03). Replaces plan §13.3 item 2. |
 
 ## Not in Phase 0
 

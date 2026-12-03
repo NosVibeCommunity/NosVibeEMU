@@ -12,8 +12,9 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
    write it down as an open question.
 3. **No game data, assets or secrets here.** Game data lives in the separate content repository. Tests use the small
    hand-written synthetic content set.
-4. **Contracts need the owner.** New external dependencies and changes to `ids`, `proto`, `game-api`, migrations and CI
-   go in their own small pull request that the owner approves. Never mix them into a feature.
+4. **Contracts are flagged.** New external dependencies and changes to `ids`, `proto`, `game-api`, migrations and CI
+   go in their own commits and are listed under "Contract changes" in the pull request description. The owner reviews
+   them in the `dev → main` review.
 5. **No `unsafe`** outside `proto` and low-level telemetry.
 6. **Game crates are deterministic** (`rules`, `effects`, `world`, `game-api`, `systems/*`): no wall clock, no global
    randomness, no I/O. Time and randomness come from the context. Use fixed-order collections.
@@ -51,13 +52,19 @@ Dependency rules (`xtask deps-check` enforces them):
 
 ## 3. Commands
 
-Filled in as `xtask` grows. Do not invent commands that are not listed here.
+Do not invent commands that are not listed here. Every command that builds takes one of the two machine-wide build
+slots first (it says so when it has to wait) and sets `CARGO_BUILD_JOBS` for its cargo processes. The first
+`cargo xtask` in a fresh worktree compiles xtask itself outside the slots, capped at 2 jobs by the alias (14 small
+crates: about 13 s from clean, 5.5 s with sccache).
 
 | Command | What it does |
 |---|---|
-| `cargo xtask check` | (planned) fmt, clippy, deps-check, deny, tests of the whole workspace |
-| `cargo xtask check --affected` | (planned) the same for changed crates and their dependents |
-| `cargo xtask verify` | (planned) the full ladder; prints the evidence block |
+| `cargo xtask check` | fmt, clippy (`-D warnings`), deps-check, deny, hakari, nextest on the whole workspace |
+| `cargo xtask check --affected [--base <ref>]` | the same, with clippy and tests only for the crates changed since the merge base with `<ref>` (default `origin/dev`) and their dependents |
+| `cargo xtask deps-check` | the crate graph and lint policy of `docs/architecture/crate-graph.md` |
+| `cargo xtask verify` | the full ladder; prints the evidence block and writes it to `target/evidence.md` |
+| `cargo xtask council prepare [<branch>]` | the reviewer packet for the council (`docs/process/council.md`) |
+| `cargo xtask buildtime [--check] [--compare-jobs]` | build times of the committed `HEAD`, measured in two temporary worktrees, into `target/buildtime.json`, plus sccache hits across the two; `--check` enforces `xtask/budgets.json` and the hits; `--compare-jobs` adds a clean build at 3 jobs |
 
 Inner loop: `cargo check -p <crate>` on the crate you touch.
 
@@ -96,5 +103,7 @@ writes the evidence block. Skip a rung only if it does not exist yet, and say so
 ## 7. Branches and pull requests
 
 - Branch `feature/<system>-<topic>` from `dev`; open the pull request into `dev`. Never commit to `main`.
-- About 800 changed lines at most per pull request, not counting generated files and fixtures. Split bigger work.
+- One pull request per **batch** of related work: reviews cost money, so never open one for a small change. A batch is
+  normally a whole system or a large part of one. Split only above roughly 15,000 changed lines, not counting generated
+  files and fixtures.
 - Every pull request carries the evidence block. Decisions go in `docs/decisions/` (see its README).

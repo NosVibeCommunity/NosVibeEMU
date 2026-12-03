@@ -1,0 +1,3 @@
+# Fixture: the strict policy at the workspace root.
+disallowed-methods = [{ path = "std::time::Instant::now", reason = "fixture" }]
+disallowed-types = [{ path = "std::collections::HashMap", reason = "fixture" }]
