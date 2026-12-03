@@ -1,0 +1,71 @@
+# Visibility: who sees whom
+
+Which players a player is told of, and when. Code: `crates/systems/presence` (`visibility`). What the joiner itself
+receives is [`entry.md`](entry.md); the `in`, `out` and `mapout` packets are in [`packets.md`](packets.md).
+
+Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
+**plan** (`docs/plan/phase-2.md`, decision number), **here** (a choice made in this task, with its reason).
+
+## 1. The audience is the map instance
+
+Everyone on the same map instance sees everyone else on it, wherever they stand; nobody on another map, channel or
+shard is seen (*plan D19; reference server: map join and leave events broadcast to every session of the map
+instance*). There is no range rule and no spatial index in this phase.
+
+## 2. Arriving
+
+When a player joins a map instance (entering the world, changing maps, moved to safety after a fault):
+
+| Who | Receives | Source |
+|---|---|---|
+| the joiner | one `in` per player already on the instance that it may see, in the order they arrived, after its map join packets; entry effect field `0` | reference server: map join, "broadcast and receive join information" |
+| each player already there | the joiner's `in`, entry effect field `1`, unless the joiner is an invisible game master | same |
+
+Each receiver gets these in the reference server's order: the joiner gets its own map join, then the others' `in`;
+each other player gets one `in`. The reference server interleaves the two directions per player present; per session
+the order is the same.
+
+`in` of a player in Phase 2: its name, character, cell, direction, `2` for a game master, gender, hair, class, nothing
+worn, HP and MP `100` % (`0` at none: stored values are both current and maximum, plan D29), sitting, no group,
+fairy, form, family or title, level and hero level, size `100` (*reference server: player `in` generation*).
+
+## 3. Leaving
+
+When a player leaves a map instance (changing maps, leaving the world):
+
+| Who | Receives | Source |
+|---|---|---|
+| the leaver | `c_map 0 <name> 0`, then `mapout` | reference server: map leave event |
+| each player left on the instance | `out 1 <character>`, unless the leaver is an invisible game master | same |
+
+A player whose map instance fails is moved with everyone of that instance; nobody is left there to tell.
+
+## 4. Invisible game masters
+
+A game master can be invisible (`PlayerFlags::invisible`; the command that sets it comes with the game master
+commands):
+
+- Others are never sent its `in` or `out`, so it is in nobody's view (*reference server: map join and leave events
+  test the game master's invisibility before each*).
+- It is still sent everybody else's `in`: it sees the map as anyone.
+- Its own `c_info` carries `invisible` = 1 and its `eq` the game master mode `6` ([`entry.md`](entry.md) §2).
+- `in`'s own `invisible` field is the invisibility of a skill, which no player has in Phase 2: always `0`
+  (*reference server: player `in` generation writes the character's skill invisibility, not the game master's*).
+
+**For every system:** a packet that shows what an invisible game master does (`mv`, `say`, `rest`, `dir`, ...) is not
+broadcast; the test is `!player.flags.invisible` (presence: `is_seen`). *Here: the reference server keeps its
+invisible game masters out of every audience its handlers build; one rule, written once.*
+
+## 5. Open questions
+
+1. **The entry effect field.** The reference server sends `0` in the `in`s the joiner receives and `1` in the
+   joiner's `in` the others receive; its packet definition comments the field as "0 when the in effect is shown".
+   What the client draws with each is for the live rung.
+2. **Linked maps** (plan D19, owner): the reference server shows the players of the town and its sea twin to each
+   other (`in` both ways on joining either map). Not modelled; if it is game behaviour, it becomes a map field.
+3. **Hiding and showing.** When a game master turns invisible the reference server sends `out` to the map, and `in`
+   when it turns visible again; that belongs to the command that toggles it (task 2.10 or later).
+4. **What the reference server also sends with `in`.** Per player present: its family (`gidx`), its title (`tit`),
+   its constant effects, its shop, its mates' `in`. Each comes with its system.
+5. **Anonymous players on faction maps.** On Act 4 maps the reference server sends players of the other faction
+   under a fixed name and without family; with the faction phase.

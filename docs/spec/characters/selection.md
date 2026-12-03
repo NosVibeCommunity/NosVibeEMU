@@ -139,8 +139,9 @@ message, plan §3). `game_start` before `OK` is ignored.
    fewer or more. Check against the pinned build's screen.
 3. **Starting level.** The reference server raises new adventurers to level 55 (job 20, reputation 60,000); ours
    starts at level 1 ([`data.md`](data.md) open question 2).
-4. **Starting position.** The reference server adds a random offset around the start point; it needs map data
-   (walkable cells), so new characters start on the exact point until Phase 2.
+4. *Settled:* **Starting position.** The reference server adds a random offset around the start point; it needs map
+   data (walkable cells). The world places a character it never saved around the start point of the content
+   ([`../world/entry.md`](../world/entry.md) §1); the position stored at creation is not used.
 5. **Starting equipment and skills.** The reference server gives items and skills on creation; items and skills are
    not stored before Phase 2, and which ones are content data.
 6. **Texts and forbidden words as content.** Both are content data (per language for texts); defaults are in code and

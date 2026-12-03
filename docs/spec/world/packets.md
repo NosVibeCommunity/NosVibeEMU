@@ -191,7 +191,7 @@ monster's `in` never reads as a player's).
 | # | Field | Type | # | Field | Type |
 |---|---|---|---|---|---|
 | 1 | `kind` | `PlayerTag` (`1`) | 21 | `fairy_morph` | `u32` |
-| 2 | `name` | `&str` | 22 | `no_entry_effect` | `bool`: `0` for a player who just arrived, `1` for one already there |
+| 2 | `name` | `&str` | 22 | `no_entry_effect` | `bool`: `0` in the `in`s a newcomer receives of those present, `1` in the newcomer's `in` those present receive ([`visibility.md`](visibility.md) §2) |
 | 3 | `unknown_2` | `&str`, always `-` | 23 | `morph` | `u32` |
 | 4 | `character` | `CharacterId` | 24 | `main_weapon` | `UpgradeRarity` (compact) |
 | 5, 6 | `x`, `y` | `u16` | 25 | `armor` | `UpgradeRarity` (compact) |

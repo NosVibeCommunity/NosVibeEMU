@@ -140,8 +140,9 @@ pub struct PlayerIn<'a> {
     pub fairy_boosted: bool,
     /// The form the fairy is drawn as, `0` without a fairy.
     pub fairy_morph: u32,
-    /// Whether the client skips the appearing effect: `0` (show it) for a player who just joined the map, `1` for one
-    /// already there.
+    /// Whether the client skips the appearing effect ("0 when the in effect is shown"): the reference server's map
+    /// join sends `0` in the `in`s a newcomer receives of the players present, and `1` in the newcomer's `in` the
+    /// players present receive.
     pub no_entry_effect: bool,
     /// The form it is drawn as, `0` for its own.
     pub morph: u32,
