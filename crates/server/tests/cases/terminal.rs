@@ -3,7 +3,7 @@
 //! back however the read ends, and Ctrl-C cannot leave the terminal without echo.
 
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
-use rustix::termios::{LocalModes, OptionalActions, SpecialCodeIndex, Termios, tcgetattr, tcsetattr};
+use rustix::termios::{InputModes, LocalModes, OptionalActions, SpecialCodeIndex, Termios, tcgetattr, tcsetattr};
 use server::commands::{PASSWORD_PROMPT, read_hidden_line};
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Read, Write};
@@ -176,6 +176,37 @@ fn ctrl_d_after_partial_input_refuses_the_line_without_reading_again() {
     let long = "p".repeat(600);
     let ((read, _), _master, slave, before) = prompt_and_type(format!("{long}\n").as_bytes());
     assert_eq!(read.unwrap(), format!("{long}\n"));
+    assert_restored(&slave, &before);
+}
+
+/// A terminal a program left raw (`cfmakeraw`: no line mode, no carriage-return translation): Enter sends `\r`, which
+/// still ends the line.
+#[test]
+fn a_raw_terminal_ends_the_line_on_a_carriage_return() {
+    let (mut master, slave) = pty();
+    let mut raw = tcgetattr(&slave).unwrap();
+    raw.make_raw();
+    raw.special_codes[SpecialCodeIndex::VMIN] = 1;
+    raw.special_codes[SpecialCodeIndex::VTIME] = 0;
+    tcsetattr(&slave, OptionalActions::Now, &raw).unwrap();
+    let before = tcgetattr(&slave).unwrap();
+    assert!(!before.input_modes.contains(InputModes::ICRNL));
+    let (prompted, prompt_out) = mpsc::channel();
+    let probe = Probe {
+        terminal: slave.try_clone().unwrap(),
+        echo_at_writes: Vec::new(),
+        written: Vec::new(),
+        prompted,
+    };
+    let terminal = slave.try_clone().unwrap();
+    let reader = thread::spawn(move || {
+        let mut probe = probe;
+        let mut input = &terminal;
+        read_hidden_line(&terminal, &mut input, &mut probe, PASSWORD_PROMPT).map_err(|e| e.kind())
+    });
+    prompt_out.recv().unwrap();
+    master.write_all(b"secret\r").unwrap();
+    assert_eq!(reader.join().unwrap().as_deref(), Ok("secret\n"));
     assert_restored(&slave, &before);
 }
 
