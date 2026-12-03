@@ -3,7 +3,7 @@
 use crate::clock::Clock;
 use crate::config::{ClockMode, RuntimeConfig};
 use crate::host::{Envelope, ShardHost, ShardView};
-use crate::hub::{Gate, Hub, ShardLink, ShardState};
+use crate::hub::{Admission, Gate, Hub, ShardLink, ShardState};
 use crate::saves::{AnswerSink, SaveWorker};
 use content::Content;
 use game_api::{CommandError, Registry};
@@ -35,6 +35,8 @@ pub enum RuntimeError {
     NoSuchChannel(ChannelId),
     /// The shard stopped or failed and answers nothing more.
     ShardGone,
+    /// The shard's inbox holds as many commands, inspections and entries as it admits: try again later.
+    Busy,
     /// The operating system did not start a shard thread.
     Spawn(std::io::Error),
 }
@@ -44,6 +46,7 @@ impl fmt::Display for RuntimeError {
         match self {
             Self::NoSuchChannel(channel) => write!(f, "no shard owns channel {channel}"),
             Self::ShardGone => f.write_str("the shard is gone"),
+            Self::Busy => f.write_str("the shard is busy"),
             Self::Spawn(error) => write!(f, "starting a shard thread: {error}"),
         }
     }
@@ -94,7 +97,10 @@ impl Runtime {
             }
         });
         let saves = SaveWorker::new(Arc::clone(&repos.characters), config.saves, tokio, sink);
-        let links = senders.into_iter().map(ShardLink::new).collect();
+        let links = senders
+            .into_iter()
+            .map(|sender| ShardLink::new(sender, config.inbox_limit.max(1)))
+            .collect();
         let hub = Arc::new(Hub::new(links, shard_of, saves));
         let clock = Arc::new(Clock::new(config.clock));
 
@@ -143,7 +149,7 @@ impl Runtime {
     pub fn advance_clock(&self, ms: u64) -> Option<GameTime> {
         let now = self.clock.advance(ms)?;
         for shard in 0..self.hub.shards.len() {
-            let _ = self.hub.send(shard, Envelope::Wake);
+            let _ = self.hub.send(shard, Envelope::Wake(now));
         }
         Some(now)
     }
@@ -157,20 +163,21 @@ impl Runtime {
     /// What the shard of `channel` holds.
     ///
     /// # Errors
-    /// [`RuntimeError::NoSuchChannel`], [`RuntimeError::ShardGone`].
+    /// [`RuntimeError::NoSuchChannel`], [`RuntimeError::ShardGone`], [`RuntimeError::Busy`].
     pub async fn inspect(&self, channel: ChannelId) -> Result<ShardView, RuntimeError> {
         let shard = self.hub.shard_of(channel).ok_or(RuntimeError::NoSuchChannel(channel))?;
         let (reply, answer) = oneshot::channel();
         self.hub
-            .send(shard, Envelope::Inspect(reply))
-            .map_err(|_| RuntimeError::ShardGone)?;
+            .send_admitted(shard, Envelope::Inspect(reply))
+            .map_err(admission_error)?;
         answer.await.map_err(|_| RuntimeError::ShardGone)
     }
 
     /// Runs a command on the shard of `channel` (the front ends of task 2.10 call this).
     ///
     /// # Errors
-    /// [`RuntimeError::NoSuchChannel`], [`RuntimeError::ShardGone`]; the command's own error inside.
+    /// [`RuntimeError::NoSuchChannel`], [`RuntimeError::ShardGone`], [`RuntimeError::Busy`]; the command's own error
+    /// inside.
     pub async fn command(
         &self,
         channel: ChannelId,
@@ -186,7 +193,7 @@ impl Runtime {
             caller,
             reply,
         };
-        self.hub.send(shard, envelope).map_err(|_| RuntimeError::ShardGone)?;
+        self.hub.send_admitted(shard, envelope).map_err(admission_error)?;
         answer.await.map_err(|_| RuntimeError::ShardGone)
     }
 
@@ -238,6 +245,14 @@ impl Runtime {
                 return self.hub.shards.iter().filter(|link| link.state() < state).count();
             }
         }
+    }
+}
+
+/// The error of a message from the outside that the shard did not take.
+fn admission_error(refused: Admission) -> RuntimeError {
+    match refused {
+        Admission::Full(_) => RuntimeError::Busy,
+        Admission::Gone(_) => RuntimeError::ShardGone,
     }
 }
 

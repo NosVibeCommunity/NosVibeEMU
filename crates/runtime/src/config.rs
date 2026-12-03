@@ -64,7 +64,14 @@ pub struct RuntimeConfig {
     pub clock: ClockMode,
     /// The save worker's retries.
     pub saves: SavePolicy,
+    /// The most messages that a shard's inbox admits from the outside at once (entries, commands, inspections):
+    /// beyond it they are refused until the shard catches up. Exits, save answers, packet wakes, clock wakes and the
+    /// stop are never refused (see `docs/spec/world/saves.md` §2).
+    pub inbox_limit: usize,
 }
+
+/// The default [`RuntimeConfig::inbox_limit`]: four steps' worth of messages ([`crate::host`]'s budget is 1024).
+pub const DEFAULT_INBOX_LIMIT: usize = 4096;
 
 impl RuntimeConfig {
     /// The defaults for `channels`: `min(channels, 2)` shards (at least 1), seed 0, the shard's default tick, the
@@ -78,6 +85,7 @@ impl RuntimeConfig {
             tick_ms: shard::DEFAULT_TICK_MS,
             clock: ClockMode::Real,
             saves: SavePolicy::default(),
+            inbox_limit: DEFAULT_INBOX_LIMIT,
         }
     }
 }

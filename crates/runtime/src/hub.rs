@@ -8,7 +8,7 @@ use ids::{ChannelId, CharacterId};
 use lobby::{ExitCompletion, LinkId, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
 use shard::Inbound;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Wake, Waker};
@@ -34,14 +34,36 @@ pub(crate) enum ShardState {
 pub(crate) struct ShardLink {
     pub(crate) inbox: Sender<Envelope>,
     state: AtomicU8,
+    /// Messages from the outside (entries, commands, inspections) in the inbox and not yet taken by the thread.
+    admitted: AtomicUsize,
+    /// The most of them the inbox holds at once.
+    limit: usize,
 }
 
 impl ShardLink {
-    pub(crate) const fn new(inbox: Sender<Envelope>) -> Self {
+    pub(crate) const fn new(inbox: Sender<Envelope>, limit: usize) -> Self {
         Self {
             inbox,
             state: AtomicU8::new(ShardState::Running as u8),
+            admitted: AtomicUsize::new(0),
+            limit,
         }
+    }
+
+    /// Takes a place in the inbox for a message from the outside; `false` when the inbox is full.
+    pub(crate) fn admit(&self) -> bool {
+        self.admitted
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+                (n < self.limit).then_some(n + 1)
+            })
+            .is_ok()
+    }
+
+    /// Gives a place back: the thread took the message (or it was never sent).
+    pub(crate) fn release_place(&self) {
+        let _ = self
+            .admitted
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
     }
 
     pub(crate) fn state(&self) -> ShardState {
@@ -97,10 +119,33 @@ impl Hub {
         }
     }
 
+    /// Sends a message the inbox always takes (exits, save answers, wakes, the stop): each is bounded by the sessions
+    /// and saves that exist, not by the outside.
     pub(crate) fn send(&self, shard: usize, envelope: Envelope) -> Result<(), Envelope> {
         match self.shards.get(shard) {
             Some(link) => link.inbox.send(envelope).map_err(|error| error.0),
             None => Err(envelope),
+        }
+    }
+
+    /// Sends a message from the outside (an entry, a command, an inspection) if the shard's inbox has room for it.
+    pub(crate) fn send_admitted(&self, shard: usize, envelope: Envelope) -> Result<(), Admission> {
+        let Some(link) = self.shards.get(shard) else {
+            return Err(Admission::Gone(envelope));
+        };
+        if !link.admit() {
+            return Err(Admission::Full(envelope));
+        }
+        link.inbox.send(envelope).map_err(|error| {
+            link.release_place();
+            Admission::Gone(error.0)
+        })
+    }
+
+    /// The shard's thread took an admitted message.
+    pub(crate) fn taken(&self, shard: usize) {
+        if let Some(link) = self.shards.get(shard) {
+            link.release_place();
         }
     }
 
@@ -118,6 +163,23 @@ impl Hub {
         }
         drop(presences);
         self.saves.release(character, session);
+    }
+}
+
+/// Why a message from the outside did not reach a shard's inbox; it carries the message back.
+#[derive(Debug)]
+pub(crate) enum Admission {
+    /// The inbox holds as many such messages as it admits.
+    Full(Envelope),
+    /// The shard's thread ended.
+    Gone(Envelope),
+}
+
+impl Admission {
+    pub(crate) fn into_envelope(self) -> Envelope {
+        match self {
+            Self::Full(envelope) | Self::Gone(envelope) => envelope,
+        }
     }
 }
 
@@ -192,7 +254,13 @@ impl WorldGate for Gate {
             outbox: entry.outbox.clone(),
             inbound,
         };
-        if hub.send(shard, Envelope::Enter(Box::new(entering))).is_err() {
+        if let Err(refused) = hub.send_admitted(shard, Envelope::Enter(Box::new(entering))) {
+            if matches!(refused, Admission::Full(_)) {
+                tracing::warn!(%character, shard, "the shard's inbox is full: the character is refused");
+            }
+            if let Envelope::Enter(entering) = refused.into_envelope() {
+                entering.inbound.close();
+            }
             hub.release(character, session);
             return Err(WorldRefused);
         }

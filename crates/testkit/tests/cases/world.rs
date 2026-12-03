@@ -7,7 +7,9 @@
 //! join with the real packets and echoes a test packet.
 
 use crate::support::{CLOSE_WAIT, both_backends};
-use game_api::{MapJoinSlot, PacketError, Registrar, RegistryBuilder};
+use game_api::{
+    Access, CommandSpec, DisconnectReason, MapJoinSlot, PacketError, Registrar, RegistryBuilder, Request, Role,
+};
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
 use lobby::LobbyConfig;
 use packets::world::map::{ClientMap, MapArrival};
@@ -15,9 +17,10 @@ use persistence::{
     Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, RepoFuture, Repositories,
     SaveCharacterError, Timestamp,
 };
-use runtime::{PlayerView, RuntimeConfig};
-use std::sync::Arc;
+use runtime::{PlayerView, RuntimeConfig, RuntimeError};
+use shard::CommandCaller;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use testkit::client;
 use testkit::harness::{WorldServer, test_config};
@@ -32,14 +35,102 @@ both_backends!(
     an_empty_map_winds_down_on_the_manual_clock,
     a_new_login_takes_over_a_character_still_saving,
     the_stop_saves_everyone_and_a_restart_puts_them_back,
+    leaving_waits_for_a_save_still_in_flight,
+    an_entry_overtaken_by_the_stop_is_refused_and_let_go,
+    a_poisoned_shard_ends_its_sessions_and_refuses_new_ones,
 );
+
+/// Cases that do not depend on the storage backend.
+mod host {
+    #[test]
+    fn a_last_notice_reaches_the_client_before_the_world_disconnects_it() {
+        crate::support::on_memory(super::a_last_notice_reaches_the_client_before_the_world_disconnects_it);
+    }
+
+    #[test]
+    fn wakes_run_in_inbox_order_each_at_its_own_time() {
+        crate::support::on_memory(super::wakes_run_in_inbox_order_each_at_its_own_time);
+    }
+
+    #[test]
+    fn a_full_inbox_refuses_commands_and_entries_but_takes_exits() {
+        crate::support::on_memory(super::a_full_inbox_refuses_commands_and_entries_but_takes_exits);
+    }
+}
 
 const ONE: ChannelId = ChannelId::new(1);
 /// The world settings' save interval and map idle time (synthetic content, `world.toml`).
 const FIVE_MINUTES: u64 = 300_000;
 
-/// Fills the `at` and `c_map` slots with the real packets, and answers `echo <text>` with `echo <text>`.
+/// Set by a test to stop a shard thread inside the `stall` command, so that messages pile up in its inbox in an
+/// order the test chooses ([`stall`]).
+static STALL: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
+
+/// While it lives, the `stall` command waits.
+struct Stalled;
+
+impl Drop for Stalled {
+    fn drop(&mut self) {
+        *STALL.0.lock().unwrap() = false;
+        STALL.1.notify_all();
+    }
+}
+
+/// A panic payload whose drop panics again: dropped by the shard core after the fault was contained, it escapes the
+/// core as an engine panic would (`docs/spec/world/saves.md` §6).
+struct Bomb;
+
+impl Drop for Bomb {
+    fn drop(&mut self) {
+        panic!("the engine broke");
+    }
+}
+
+/// The start cell of the synthetic content (`world.toml`).
+const START: (u16, u16) = (12, 6);
+
+/// Fills the `at` and `c_map` slots with the real packets, places a new character on the start cell, answers
+/// `echo <text>` with `echo <text>`, says `bye` and has itself disconnected on `bye`, breaks the engine on `poison`,
+/// and has a `stall` command that waits for [`STALL`].
 fn probe(r: &mut Registrar<'_>) {
+    r.placement(|ctx, _, arrival| {
+        if arrival.never_saved {
+            let start = ctx.content().world().start();
+            content::Place {
+                map: start.map,
+                cell: start.cell,
+            }
+        } else {
+            content::Place {
+                map: arrival.map,
+                cell: arrival.cell,
+            }
+        }
+    });
+    r.packet("bye", |ctx, player, _| {
+        ctx.send_text(player, "bye");
+        ctx.request(Request::Disconnect {
+            player,
+            reason: DisconnectReason::Kicked,
+        });
+        Ok(())
+    });
+    r.packet("poison", |_, _, _| std::panic::panic_any(Bomb));
+    r.command(CommandSpec {
+        name: "stall",
+        summary: "waits until the test lets the shard go on",
+        access: Access {
+            role: Role::Administrator,
+            changes_state: false,
+        },
+        handler: |_, _| {
+            let mut stalled = STALL.0.lock().unwrap();
+            while *stalled {
+                stalled = STALL.1.wait(stalled).unwrap();
+            }
+            Ok(String::new())
+        },
+    });
     r.map_join(MapJoinSlot::At, |ctx, player| {
         let Some((character, at)) = ctx.player(player).and_then(|p| Some((p.character, p.location()?))) else {
             return;
@@ -156,9 +247,8 @@ fn stored_position(character: &Character) -> (MapId, u16, u16) {
     (at.map, at.x, at.y)
 }
 
-/// A new character's stored cell (map 1, 78, 109) is outside the synthetic town, so the engine places it on a random
-/// walkable cell of the map (reference server, character load) and the player is dirty: its first save writes that
-/// cell.
+/// A new character starts on the start cell (the probe's placement), away from its stored cell (map 1, 78, 109), so
+/// the player is dirty: its first save writes that cell.
 async fn a_client_enters_its_map(repos: Repositories) {
     let server = start(repos).await;
     server.server.account("alice", "secret").await;
@@ -348,9 +438,11 @@ async fn a_new_login_takes_over_a_character_still_saving(repos: Repositories) {
     let player = players_until(&server, |p| p.len() == 1).await.remove(0);
     assert_ne!(player.session, old_session);
     assert_eq!(player.save.version, 1, "it starts above the old session's final save");
-    assert!(
-        player.save.dirty,
-        "its stored cell was never saved, so it was placed anew"
+    assert!(player.save.dirty, "never saved: placed anew");
+    assert_eq!(
+        position(&player),
+        (MapId::new(1), START.0, START.1),
+        "the old session's save is still in flight, so the character is still new: it starts on the start cell"
     );
 
     // The new session saves version 2; the old save lands, whatever the order, and the newest state stays.
@@ -386,4 +478,206 @@ async fn the_stop_saves_everyone_and_a_restart_puts_them_back(repos: Repositorie
     assert_eq!((at.map, at.x, at.y), position(&player));
     client.close().await;
     server.stop().await;
+}
+
+/// The shard thread of channel 1 waits in the `stall` command until the guard is dropped; returns the guard.
+async fn stall(server: &WorldServer) -> Stalled {
+    *STALL.0.lock().unwrap() = true;
+    let guard = Stalled;
+    // The command is queued and taken; its answer comes only once the guard is dropped.
+    let call = server.runtime.command(ONE, "stall", "", CommandCaller::Operator);
+    let _ = tokio::time::timeout(Duration::from_millis(100), call).await;
+    guard
+}
+
+/// D22, saves.md §5: a periodic save (it cleared the dirty flag) is still being written when the client leaves.
+/// The leave has nothing new to save, but it waits for that save: a new login of the account waits too, and then
+/// loads the place the world saved.
+async fn leaving_waits_for_a_save_still_in_flight(repos: Repositories) {
+    let held = Arc::new(HeldSaves {
+        inner: Arc::clone(&repos.characters),
+        holding: AtomicBool::new(false),
+        gate: Semaphore::new(0),
+    });
+    let repos = Repositories {
+        accounts: Arc::clone(&repos.accounts),
+        characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
+    };
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(20);
+    let server = start_with(repos.clone(), config).await;
+    let account = server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let player = players_until(&server, |p| p.len() == 1).await.remove(0);
+    assert!(player.save.dirty);
+
+    held.holding.store(true, Ordering::Release);
+    server.runtime.advance_clock(FIVE_MINUTES).unwrap();
+    players_until(&server, |p| p.first().is_some_and(|p| !p.save.dirty)).await;
+    assert!(!server.runtime.saves_idle(), "the periodic save hangs");
+    client.close().await;
+    players_until(&server, <[PlayerView]>::is_empty).await;
+
+    let early = tokio::time::timeout(Duration::from_millis(500), server.server.login("alice", "secret")).await;
+    assert!(early.is_err(), "the login waits for the save the leave waits for");
+    held.holding.store(false, Ordering::Release);
+    held.gate.add_permits(1);
+    server.server.login("alice", "secret").await.unwrap().granted().unwrap();
+    let saved = stored(&repos, account).await;
+    assert_eq!((saved.save_version, stored_position(&saved)), (1, position(&player)));
+    server.stop().await;
+}
+
+/// runtime.md §6 and saves.md §3: a system's last notice before it has the world end a connection is sent before the
+/// connection's output queue closes.
+async fn a_last_notice_reaches_the_client_before_the_world_disconnects_it(repos: Repositories) {
+    let server = start(repos).await;
+    server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    client.send("bye").await.unwrap();
+    assert_eq!(client.wait_for("bye", CLOSE_WAIT).await.unwrap(), "bye");
+    assert!(client.closed_within(CLOSE_WAIT).await);
+    server.stop().await;
+}
+
+/// saves.md §2: on the manual clock each wake runs at its own time, in inbox order. An inspection queued between two
+/// advances sees the first one's effects and not the second's, even when the thread reads them all at once.
+async fn wakes_run_in_inbox_order_each_at_its_own_time(repos: Repositories) {
+    let server = start(repos).await;
+    server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    client.close().await;
+    players_until(&server, <[PlayerView]>::is_empty).await;
+    // The town is warm; it winds down at five minutes.
+    let guard = stall(&server).await;
+    server.runtime.advance_clock(FIVE_MINUTES - 1).unwrap();
+    let mut between = Box::pin(server.runtime.inspect(ONE));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(50), &mut between)
+            .await
+            .is_err(),
+        "queued"
+    );
+    server.runtime.advance_clock(1).unwrap();
+    drop(guard);
+    assert_eq!(
+        between.await.unwrap().instances,
+        1,
+        "still warm at the first wake's time"
+    );
+    assert_eq!(
+        server.runtime.inspect(ONE).await.unwrap().instances,
+        0,
+        "dropped at the second's"
+    );
+    server.stop().await;
+}
+
+/// saves.md §2: a shard's inbox admits a bounded number of messages from the outside; beyond it commands are
+/// refused (`Busy`) and so are entries, while exits are always taken.
+async fn a_full_inbox_refuses_commands_and_entries_but_takes_exits(repos: Repositories) {
+    let config = lobby_config();
+    let mut world = WorldServer::world_config(&config);
+    world.inbox_limit = 2;
+    let server = start_world(repos, config, &world).await;
+    server.server.account("alice", "secret").await;
+    server.server.account("bob", "secret").await;
+    let mut alice = server.in_world("alice", "secret", 1).await.unwrap();
+    alice.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    players_until(&server, |p| p.len() == 1).await;
+
+    let guard = stall(&server).await;
+    let mut queued = Vec::new();
+    for _ in 0..2 {
+        let mut inspect = Box::pin(server.runtime.inspect(ONE));
+        assert!(
+            tokio::time::timeout(Duration::from_millis(20), &mut inspect)
+                .await
+                .is_err()
+        );
+        queued.push(inspect);
+    }
+    assert!(matches!(server.runtime.inspect(ONE).await, Err(RuntimeError::Busy)));
+    // An entry is refused too: the lobby ends bob's connection.
+    let mut bob = server.in_world("bob", "secret", 1).await.unwrap();
+    assert!(bob.closed_within(CLOSE_WAIT).await, "refused while the inbox is full");
+    // An exit is taken all the same.
+    alice.close().await;
+    drop(guard);
+    for inspect in queued {
+        inspect.await.unwrap();
+    }
+    players_until(&server, <[PlayerView]>::is_empty).await;
+    server.stop().await;
+}
+
+/// runtime.md §6: the stop reaches the shard ahead of an entry the gate already let through (it saw the shard
+/// running). The shard no longer takes characters: the entry is refused at once, its connection ends and its exit
+/// completes, instead of a session left open with nothing to ever save or remove it.
+async fn an_entry_overtaken_by_the_stop_is_refused_and_let_go(repos: Repositories) {
+    let server = start(repos).await;
+    server.server.account("alice", "secret").await;
+    let granted = server.server.login("alice", "secret").await.unwrap().granted().unwrap();
+    let (mut client, list) = server.server.enter_with(&granted, "alice", "secret", 1).await.unwrap();
+    if list.is_empty() {
+        client.send("Char_NEW aliceHero 0 0 0 0").await.unwrap();
+        client.character_list().await.unwrap();
+    }
+    let guard = stall(&server).await;
+    let WorldServer { server: lobby, runtime } = server;
+    let mut stopping = Box::pin(runtime.shutdown(Instant::now() + Duration::from_secs(10)));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(50), &mut stopping)
+            .await
+            .is_err(),
+        "the stop is queued"
+    );
+    client.enter_world(0).await.unwrap();
+    // The lobby hands the character over: the entry is queued behind the stop.
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    drop(guard);
+    assert!(
+        client.closed_within(Duration::from_secs(5)).await,
+        "refused at once, before the threads end"
+    );
+    let stopped = stopping.await;
+    assert_eq!((stopped.shards_late, stopped.threads_stuck), (0, 0), "{stopped:?}");
+    lobby.stop().await;
+}
+
+/// saves.md §6: an engine panic poisons its shard. Its sessions end at once, their exits complete (the account signs
+/// in again without waiting for the leave bound), the shard's channel refuses new entries, and the stop counts it
+/// as stopped.
+async fn a_poisoned_shard_ends_its_sessions_and_refuses_new_ones(repos: Repositories) {
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(20);
+    let server = start_with(repos, config).await;
+    server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    client.send("poison").await.unwrap();
+    assert!(client.closed_within(CLOSE_WAIT).await, "the session ends");
+
+    let started = Instant::now();
+    let granted = server.server.login("alice", "secret").await.unwrap().granted().unwrap();
+    assert!(
+        started.elapsed() < Duration::from_secs(10),
+        "the exit completed: no wait for the leave bound"
+    );
+    let (mut again, _) = server.server.enter_with(&granted, "alice", "secret", 1).await.unwrap();
+    again.enter_world(0).await.unwrap();
+    assert!(
+        again.closed_within(CLOSE_WAIT).await,
+        "the poisoned shard refuses the character"
+    );
+    assert!(matches!(
+        server.runtime.inspect(ONE).await,
+        Err(RuntimeError::ShardGone)
+    ));
+
+    let (_, world) = server.stop().await;
+    assert_eq!((world.shards_late, world.threads_stuck), (0, 0), "{world:?}");
 }

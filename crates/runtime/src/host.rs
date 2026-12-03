@@ -56,8 +56,9 @@ pub(crate) enum Envelope {
     },
     /// A view of the shard, answered on the sender.
     Inspect(oneshot::Sender<ShardView>),
-    /// The manual clock moved: run what became due.
-    Wake,
+    /// The manual clock moved to this time: run what became due by then. Wakes are handled in inbox order, each at
+    /// its own time, so a message queued between two advances sees the first and not the second.
+    Wake(GameTime),
     /// The runtime stops: end the thread.
     Halt,
 }
@@ -184,6 +185,11 @@ pub(crate) struct ShardHost {
     next_command: u64,
     /// What the shard asked of the host, taken out to be carried out (kept warm).
     outbound: Vec<Outbound>,
+    /// Sessions disconnected in this step: their inbound queues are closed, their output queues close after the
+    /// step's flush, so what the step wrote them (a last notice) is still sent.
+    closing: Vec<SessionId>,
+    /// On the manual clock, the time of the last wake handled: the time of everything that follows it in the inbox.
+    manual_now: GameTime,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -203,8 +209,19 @@ impl ShardHost {
             replies: HashMap::new(),
             next_command: 1,
             outbound: Vec::new(),
+            closing: Vec::new(),
+            manual_now: GameTime::ZERO,
             poisoned: false,
             halted: false,
+        }
+    }
+
+    /// The time of what the thread handles now: the clock's on the real clock (`step`, read once per step), the last
+    /// wake's on the manual clock.
+    fn time(&self, step: GameTime) -> GameTime {
+        match self.clock.mode() {
+            crate::config::ClockMode::Real => step,
+            crate::config::ClockMode::Manual => self.manual_now,
         }
     }
 
@@ -212,7 +229,7 @@ impl ShardHost {
     pub(crate) fn run(mut self) {
         tracing::debug!(shard = self.index, channels = ?self.shard.config().channels, "shard started");
         while !self.halted {
-            let now = self.clock.now();
+            let now = self.time(self.clock.now());
             let deadline = if self.poisoned {
                 None
             } else {
@@ -229,21 +246,21 @@ impl ShardHost {
                     Err(RecvTimeoutError::Disconnected) => break,
                 },
             };
-            let now = self.clock.now();
+            let step = self.clock.now();
             if let Some(envelope) = first {
-                self.envelope(envelope, now);
+                self.envelope(envelope, self.time(step));
             }
             for _ in 1..MESSAGE_BUDGET {
                 if self.halted {
                     break;
                 }
                 match self.inbox.try_recv() {
-                    Ok(envelope) => self.envelope(envelope, now),
+                    Ok(envelope) => self.envelope(envelope, self.time(step)),
                     Err(_) => break,
                 }
             }
             if !self.poisoned && !self.halted {
-                self.end_step(now);
+                self.end_step(self.time(step));
             }
         }
         self.finish();
@@ -267,6 +284,12 @@ impl ShardHost {
             return;
         }
         self.carry_out();
+        // The step's output is in the queues: the connections the step ended may close now.
+        for session in self.closing.drain(..) {
+            if let Some(held) = self.sessions.get(&session) {
+                held.outbox.close();
+            }
+        }
     }
 
     /// Runs `f` on the shard; a panic that escapes the shard core (the shard contains the panics of system code
@@ -290,6 +313,12 @@ impl ShardHost {
     }
 
     fn envelope(&mut self, envelope: Envelope, now: GameTime) {
+        if matches!(
+            envelope,
+            Envelope::Enter(_) | Envelope::Command { .. } | Envelope::Inspect(_)
+        ) {
+            self.hub.taken(self.index);
+        }
         if self.poisoned {
             self.envelope_when_poisoned(envelope);
             return;
@@ -314,8 +343,14 @@ impl ShardHost {
             Envelope::Inspect(reply) => {
                 let _ = reply.send(self.view());
             }
-            // What became due runs now, before the messages queued after the wake (an inspection sees it done).
-            Envelope::Wake => self.end_step(self.clock.now()),
+            // What became due by the wake's time runs now, before the messages queued after the wake (an inspection
+            // sees it done) and not before those queued ahead of a later wake.
+            Envelope::Wake(at) => {
+                self.manual_now = self.manual_now.max(at);
+                if !self.halted {
+                    self.end_step(self.manual_now);
+                }
+            }
             Envelope::Halt => self.halted = true,
         }
     }
@@ -335,6 +370,15 @@ impl ShardHost {
             inbound,
         } = entering;
         let character = record.id;
+        if self.shard.is_stopped() {
+            // The stop overtook the entry (the gate saw the shard running): nothing will ever save or remove the
+            // character here, so the session is let go at once. Its connection ends and its exit completes at once.
+            tracing::warn!(shard = self.index, %session, %character, "the shard stopped: the character is refused");
+            outbox.close();
+            inbound.close();
+            self.hub.release(character, session);
+            return;
+        }
         self.in_world.insert(character, session);
         self.queues.receivers.insert(session, inbound);
         self.sessions.insert(
@@ -478,10 +522,11 @@ impl ShardHost {
             }
             Outbound::Disconnect { session, reason } => {
                 tracing::info!(shard = self.index, %session, ?reason, "the world ends the connection");
-                if let Some(held) = self.sessions.get(&session) {
-                    held.outbox.close();
-                }
+                // Nothing more is read from it; its output queue closes after the step's flush.
                 self.queues.close(session);
+                if self.sessions.contains_key(&session) && !self.closing.contains(&session) {
+                    self.closing.push(session);
+                }
             }
             Outbound::Left {
                 session,
@@ -589,7 +634,7 @@ impl ShardHost {
             | Envelope::Saved(_)
             | Envelope::Command { .. }
             | Envelope::Inspect(_)
-            | Envelope::Wake => {}
+            | Envelope::Wake(_) => {}
         }
     }
 

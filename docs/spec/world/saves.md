@@ -40,8 +40,10 @@ settings of task 2.2 got their keys too: `timeouts.leave_seconds` (30) and `limi
 | Each thread waits on its inbox (`std::sync::mpsc`) at most until the shard's next deadline (timer or tick), with no polling floor; with nothing due it sleeps until a message comes | plan, "The shard loop" |
 | A step: handle the first message and up to **1024** more already waiting (each followed by what it asked of the host), then due timers, ticks, the flush of the output, and what those asked | plan, "The shard loop"; ours for the budget: a flood of messages must not starve timers or hold output back |
 | One `now` per step, read from the clock after the wait | plan, "The shard loop" |
-| **Manual clock:** time moves only by `Runtime::advance_clock(ms)`, which wakes every shard; a wake runs what became due at once, before the messages queued after it (so a command after the advance sees its effect). Timers never fire on their own | ours: agents and tests decide when a periodic save or a wind-down happens (`time.advance` of task 2.10 calls it) |
+| **Manual clock:** time moves only by `Runtime::advance_clock(ms)`, which wakes every shard with the new time; a wake runs what became due by its own time at once, before the messages queued after it (so a command after the advance sees its effect). Wakes are handled in inbox order and every message runs at the time of the last wake before it, so a message queued between two advances sees the first and not the second, however late the thread reads them. Timers never fire on their own | ours: agents and tests decide when a periodic save or a wind-down happens (`time.advance` of task 2.10 calls it) |
 | The lobby's `WorldGate::enter` numbers the session (`SessionId`, also the `LinkId`), makes the link with a waker that sends `Packets { session }` to the shard, and queues `Enter`. A channel no shard owns, or a shard that failed (§6) or stopped, refuses the character (`WorldRefused`) | plan, "Into the world" |
+| An `Enter` the shard thread reads after the stop (the gate saw the shard running, the stop overtook the entry) is refused there: its output and inbound queues close, its presence and claim end, nothing is kept, so its connection ends and its exit completes at once | ours: a stopped shard never saves or removes anyone again |
+| **Admission.** Each shard's inbox admits at most `inbox_limit` (4096) messages from the outside at once: entries, commands and inspections, counted until the thread takes them. Beyond it an entry is refused (`WorldRefused`) and a command or inspection fails with `Busy`. Exits, save answers, packet wakes (one per session at most, D30), clock wakes and the stop are never refused: each is bounded by the sessions and saves that exist, and refusing one would strand a session or a save | ours: a flood of logins or admin calls must not grow a shard's inbox without bound |
 
 ## 3. Packets in, output out
 
@@ -50,7 +52,7 @@ settings of task 2.2 got their keys too: `timeouts.leave_seconds` (30) and `limi
 | Lines go into the lobby's per-session inbound queue; the shard is woken only when it goes from empty to non-empty, and takes the whole batch | plan D30, sessions.md §5 |
 | The host swaps the lobby's batch with its own warm buffer and copies the lines into the shard's warm `PacketBatch`: one copy of the text, no allocation once warm (the two batch types are in crates that may not depend on each other) | ours |
 | After each step, each session's bytes go to its connection's queue (`Outbox::push`) in one call. A closed or overflowing queue is a connection that is ending; its exit follows | plan, "Out of the world" |
-| `Disconnect` closes the session's output queue (what is queued is still sent) and its inbound queue; the lobby then reports the exit | runtime.md §6 |
+| `Disconnect` closes the session's inbound queue at once and its output queue after the step's flush, so what the step wrote it (a last notice) is still sent; the lobby then reports the exit | runtime.md §6 |
 | `Refused` closes the output queue; the exit the lobby then reports completes at once (nothing to save) | runtime.md §6 |
 | `ChannelMove` is logged and not carried out yet (ticket, `mz`, `it`, closing the connection: task 2.8) | plan 2.8 |
 | `Fault` reports are logged at `error` with the system, what it was doing, the map instance and the players moved (answers runtime.md open question 1 for the host) | plan, "Faults" |
@@ -106,13 +108,16 @@ exits anyway).
 ## 8. Tests
 
 - `crates/runtime/tests`: the save worker (one write at a time, the newest waiting snapshot wins, retries, the permanent
-  errors, a newer snapshot replacing one being retried, a newer stored version, the takeover in both landing orders, a
-  character forgotten once written); the clocks; the backoff.
+  errors, a newer snapshot replacing one being retried, an owner's save refused as stale written over the older
+  session's, a stale save of a session that let go, the takeover in both landing orders and during a retry wait, retries
+  after an ordinary leave, a character forgotten once written); the clocks; the backoff.
 - `crates/testkit/tests/cases/world.rs`, over TCP on the memory backend and PostgreSQL, with a probe system for `at`
   and `c_map`: entering a map, packet lines in order (unknown and malformed lines counted), a periodic save on the
   manual clock, the final save before a new login of the account, a map winding down on the manual clock, a takeover
-  while the final save hangs past the leave bound (no duplicate, the newer state stored), the stop saving everyone and
-  a restart putting the character back.
+  while the final save hangs past the leave bound (no duplicate, the newer state stored, still placed as new), the stop
+  saving everyone and a restart putting the character back, a leave waiting for a periodic save still in flight, an
+  entry overtaken by the stop, a poisoned shard (sessions end, exits complete, entries refused, the stop not late); and
+  on the memory backend only, a last notice before a disconnect, wakes in inbox order, a full inbox.
 - `crates/server/tests/cases/live.rs` (live rung, [`sessions.md`](../connection/sessions.md) §9): the binary takes the
   headless client onto a map (`at`, `c_map`), stops on SIGTERM after saving, and after a restart the character stands
   where it stood. It needs a system that fills the `at` and `c_map` slots (task 2.6's `presence`).

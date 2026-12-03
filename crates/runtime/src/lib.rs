@@ -15,6 +15,6 @@ mod runtime;
 pub mod saves;
 
 pub use clock::Clock;
-pub use config::{ClockMode, RuntimeConfig, SavePolicy, default_shards};
+pub use config::{ClockMode, DEFAULT_INBOX_LIMIT, RuntimeConfig, SavePolicy, default_shards};
 pub use host::{PlayerView, ShardView};
 pub use runtime::{Runtime, RuntimeError, Stopped};
