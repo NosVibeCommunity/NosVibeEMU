@@ -1,10 +1,8 @@
 [workspace]
 resolver = "3"
 # The crates under `crates/` are listed by name: a `crates/*` glob would also match the `crates/systems` folder,
-# which is not a crate, and excluding that folder would exclude the systems too. Tools use a glob, and so do systems
-# once one exists: Cargo refuses a glob that matches nothing, so the first system crate adds `"crates/systems/*"`
-# back (the canary that held its place is gone, D17 in docs/plan/phase-2.md); after it, a new system needs no edit
-# here.
+# which is not a crate, and excluding that folder would exclude the systems too. Tools and systems use a glob, so a
+# new system needs no edit here (only a line in `game`).
 members = [
     "crates/content",
     "crates/control",
@@ -21,6 +19,7 @@ members = [
     "crates/rules",
     "crates/server",
     "crates/shard",
+    "crates/systems/*",
     "crates/testkit",
     "crates/workspace-hack",
     "crates/world",
@@ -52,6 +51,7 @@ proto = { path = "crates/proto" }
 proto-derive = { path = "crates/proto-derive" }
 rules = { path = "crates/rules" }
 shard = { path = "crates/shard" }
+system-presence = { path = "crates/systems/presence" }
 testkit = { path = "crates/testkit" }
 world = { path = "crates/world" }
 # Feature unification (`cargo hakari`); every member depends on it, added by `cargo hakari manage-deps`.

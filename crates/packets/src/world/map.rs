@@ -1,9 +1,9 @@
 //! The map and who is on it: where the player stands (`at`), the map's name (`c_map`), its portals (`gp`), the
-//! players who appear (`in`) and the entities that leave (`out`).
+//! players who appear (`in`), the entities that leave (`out`) and the player's own departure (`mapout`).
 //!
-//! Sources: reference server, the `at`, `c_map`, `gp`, `in` (player layout) and `out` packets and their generators,
-//! the map join event (everyone present is sent to the joiner and the joiner to everyone present) and the map leave
-//! event.
+//! Sources: reference server, the `at`, `c_map`, `gp`, `in` (player layout), `out` and `mapout` packets and their
+//! generators, the map join event (everyone present is sent to the joiner and the joiner to everyone present) and the
+//! map leave event.
 
 use ids::{CharacterId, Class, Gender, HairColor, HairStyle, ItemVnum, MapId, PortalId, PortalType};
 use proto::{DecodeError, Field, Nullable, Reader, Writer};
@@ -140,8 +140,9 @@ pub struct PlayerIn<'a> {
     pub fairy_boosted: bool,
     /// The form the fairy is drawn as, `0` without a fairy.
     pub fairy_morph: u32,
-    /// Whether the client skips the appearing effect: `0` (show it) for a player who just joined the map, `1` for one
-    /// already there.
+    /// Whether the client skips the appearing effect ("0 when the in effect is shown"): the reference server's map
+    /// join sends `0` in the `in`s a newcomer receives of the players present, and `1` in the newcomer's `in` the
+    /// players present receive.
     pub no_entry_effect: bool,
     /// The form it is drawn as, `0` for its own.
     pub morph: u32,
@@ -189,3 +190,12 @@ pub struct EntityOut {
     /// The entity.
     pub entity: EntityRef,
 }
+
+/// `mapout`, server to client: the player left its map; the client clears the map and hides its interface until the
+/// next `at`.
+///
+/// Source: reference server, map leave event (sent to the leaver after `c_map` with `entering` = 0); client notes,
+/// the `mapout` handler (resets the map state and hides the world interface).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "mapout")]
+pub struct MapLeft;

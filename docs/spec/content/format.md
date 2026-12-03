@@ -182,6 +182,6 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
    task 2.8 need them.
 4. **Integer forms in the reference server's YAML.** Its YAML library may take forms the importer refuses (hex,
    underscores, `yes`/`no` for booleans); none is expected in portal files. A refused file says where.
-5. **Start offset.** The reference server draws the start offset in `[-radius, radius - 1]` on each axis (its random
-   number generator's upper bound is exclusive) and falls back to the centre on a blocked cell. Task 2.6 decides
-   whether to copy the asymmetry.
+5. *Settled:* **Start offset.** The reference server draws the start offset in `[-radius, radius - 1]` on each axis
+   (its random number generator's upper bound is exclusive) and falls back to the centre on a blocked cell. Ours is
+   symmetric, `[-radius, radius]`, with the same fallback ([`../world/maps.md`](../world/maps.md) §5).

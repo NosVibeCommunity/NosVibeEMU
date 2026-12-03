@@ -7,9 +7,8 @@
 //! A system crate has one entry point, which the `game` crate calls:
 //!
 //! ```
-//! use game_api::{Ctx, PacketError, Registrar, WorldEntrySlot};
+//! use game_api::{Ctx, PacketError, PlayerKey, Registrar, WorldEntrySlot};
 //! use content::reload::ContentPart;
-//! use world::PlayerKey;
 //!
 //! pub fn register(r: &mut Registrar<'_>) {
 //!     r.reads(ContentPart::WorldSettings);
@@ -42,7 +41,7 @@ mod slot;
 mod timer;
 
 pub use command::{Access, Caller, CommandCall, CommandError, CommandHandler, CommandSpec};
-pub use ctx::{Ctx, CtxParts, Queue, QueueMark};
+pub use ctx::{Ctx, CtxParts, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
 pub use registry::{
     Arrival, ENGINE, ENGINE_READS, EventHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register,
@@ -51,6 +50,13 @@ pub use registry::{
 pub use request::{DisconnectReason, Request};
 pub use slot::{MapJoinSlot, WorldEntrySlot};
 pub use timer::{SystemTimer, TimerHandler, TimerTarget};
+
+/// The `world` types a system names. Systems depend on `game-api`, not on `world` (`docs/architecture/crate-graph.md`),
+/// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.
+pub use world::{
+    Appearance, Audience, GameTime, Levels, Location, MapInstance, MapInstanceId, Player, PlayerFlags, PlayerKey, Rng,
+    Role, TimerKey, Walk, World, random_walkable_cell,
+};
 
 use proto::{DecodeError, DecodeErrorKind, Packet, Reader};
 

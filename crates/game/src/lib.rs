@@ -9,8 +9,8 @@ use game_api::{Register, Registry, RegistryBuilder, RegistryErrors};
 
 /// Every system, by name, with its registration function, in the order they run.
 ///
-/// Empty until Phase 2's systems (`presence`, `movement`, `portals`, `chat`) join in tasks 2.6–2.9.
-pub const SYSTEMS: &[(&str, Register)] = &[];
+/// Phase 2's systems join in tasks 2.6–2.9 (`presence`, `movement`, `portals`, `chat`).
+pub const SYSTEMS: &[(&str, Register)] = &[(system_presence::NAME, system_presence::register)];
 
 /// The registry of every system, checked (the engine's own content declarations come first).
 ///

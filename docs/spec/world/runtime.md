@@ -15,7 +15,7 @@ server the owner provides; handler named in prose), **here** (a choice made in t
 | `world` | players table, map instances and their lifecycle, `Timers`, `GameTime`, `Rng`, output buffers and audiences, `heap_bytes` estimators | plan D17 |
 | `game-api` | `Ctx`, events, requests, timers of systems, entry slots, packet handlers by header, commands, content declarations | plan D17 |
 | `shard` | inbox messages, dispatch, the step, engine timers, ticks, map changes, saves, fault containment | plan D17 |
-| `game` | `SYSTEMS` (empty until the first system) and `registry()` | plan D17 |
+| `game` | `SYSTEMS` (every system: `presence` so far) and `registry()` | plan D17 |
 | `testkit::sim` | shards on one thread, virtual clock, fake sessions through the real codec, `SimStore`, transcripts, `run_twice` | plan 2.4 |
 
 All five but `testkit` are strict (`docs/architecture/crate-graph.md`): no clock, no threads, no I/O, no hash order.
@@ -92,7 +92,8 @@ system fills sends nothing.
   effects, zoom, party, act 6, map objects, portals, entities, players. *Reference server: join map event handler
   (what it sends the joiner).*
 
-Which slots the client needs filled, or filled with an empty form, is for task 2.6 on the live rung.
+Which slots are filled in Phase 2, and why the others are left out rather than sent empty, is in
+[`entry.md`](entry.md) §2–3.
 
 ## 6. The shard (`shard`)
 
@@ -186,9 +187,10 @@ systems must not stall the shard.*
    Should the engine drop them instead?
 6. **Linked maps and instance maps** (time-spaces, raids) are not modelled: only base instances exist. Saves already
    refuse non-base maps.
-7. **Slots that need an empty form** (the client may expect a packet even when there is nothing in it): settled on the
-   live rung in task 2.6.
-8. **`crates/systems/*` workspace glob.** Cargo refuses a glob that matches nothing, so the members list has no
-   systems glob until the first system crate adds it back.
+7. *Settled:* **Slots that need an empty form** (the client may expect a packet even when there is nothing in it):
+   none in Phase 2; slots without a system are left out ([`entry.md`](entry.md) §3), to be confirmed on the live rung
+   (`entry.md` open question 1).
+8. *Settled:* **`crates/systems/*` workspace glob.** Cargo refuses a glob that matches nothing, so the members list
+   had no systems glob until the first system crate (`presence`, task 2.6) added it back.
 9. **The `runtime` row** of the crate graph was added here, ahead of the crate (task 2.5), with the edges of D17
    except `telemetry`, which joins when that crate exists.

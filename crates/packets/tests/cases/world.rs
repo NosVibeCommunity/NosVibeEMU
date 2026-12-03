@@ -10,8 +10,8 @@ use ids::{CharacterId, Class, Gender, HairColor, HairStyle, ItemVnum, MapId, Por
 use packets::entity::EntityRef;
 use packets::world::{
     Appearance, CharacterInfo, CharacterMode, ClientMap, EntityOut, EquipmentList, EquippedItem, EquippedItems,
-    FamilyRef, Levels, MapArrival, PaddedUpgradeRarity, PlayerIn, PlayerTag, PortalOnMap, Statistics, UpgradeRarity,
-    Vitals, WornItems,
+    FamilyRef, Levels, MapArrival, MapLeft, PaddedUpgradeRarity, PlayerIn, PlayerTag, PortalOnMap, Statistics,
+    UpgradeRarity, Vitals, WornItems,
 };
 use proto::{DecodeErrorKind, Nullable, decode_line};
 
@@ -479,6 +479,11 @@ fn out_of_a_player() {
         "out 1 42",
         EntityOut
     );
+}
+
+#[test]
+fn mapout_has_no_fields() {
+    wire!(MapLeft, "mapout", MapLeft);
 }
 
 #[test]
