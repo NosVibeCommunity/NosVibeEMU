@@ -242,7 +242,10 @@ async fn a_reconnect_before_the_old_connection_ended_waits_for_the_move(repos: R
     // the old connection's task told the registry).
     entry.session.grant_channel_move(TWO).unwrap();
     let mut moved = cross_channel(&server, &granted, 2, "DAC alice 0").await;
-    assert!(!moved.closed_within(Duration::from_millis(100)).await, "refused as an unknown key");
+    assert!(
+        !moved.closed_within(Duration::from_millis(100)).await,
+        "refused as an unknown key"
+    );
     // The old connection ends and the world completes the exit: the target channel takes the move.
     entry.outbox.push_channel_packet(b"mz 127.0.0.1 4012 0").unwrap();
     entry.outbox.close();

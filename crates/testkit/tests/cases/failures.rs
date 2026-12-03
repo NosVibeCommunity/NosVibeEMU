@@ -50,6 +50,11 @@ fn a_stalled_screen_query_releases_the_session_at_its_deadline() {
 }
 
 #[test]
+fn a_stalled_cross_channel_slot_lookup_releases_the_session_when_the_client_leaves() {
+    on_memory(a_stalled_cross_channel_slot_lookup_releases_the_session_when_the_client_leaves_on);
+}
+
+#[test]
 fn a_creation_stored_without_a_reply_still_starts_the_cooldown() {
     on_memory(a_creation_stored_without_a_reply_still_starts_the_cooldown_on);
 }
@@ -414,6 +419,56 @@ async fn a_stalled_screen_query_releases_the_session_at_its_deadline_on(repos: R
         assert!(client.closed_within(CLOSE_WAIT).await, "{query:?}");
         released(&server, &stalling, id).await;
     }
+}
+
+/// Council round 1 of Phase 2: after the target channel claimed a move, the `DAC` slot lookup waited on storage without
+/// reading the connection, so a client that left kept the session on the channel until the handshake's deadline.
+async fn a_stalled_cross_channel_slot_lookup_releases_the_session_when_the_client_leaves_on(repos: Repositories) {
+    let stalling = Stalling::over(repos);
+    let mut config = test_config();
+    // Only the client's leaving can end the wait within the test.
+    config.timeouts.handshake = Duration::from_secs(600);
+    let server = TestServer::start(config, stalling.repositories()).await.unwrap();
+    let id = alice_with_a_character(&server).await;
+    let granted = server.login("alice", "secret").await.unwrap().granted().unwrap();
+    let (mut client, _) = server.enter_with(&granted, "alice", "secret", 1).await.unwrap();
+    client.send("select 0").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), "OK");
+    client.send("game_start").await.unwrap();
+    server.world.wait_for(1, CLOSE_WAIT).await;
+    let Some(testkit::harness::WorldEvent::Entered(entry, _)) = server.world.events().first().cloned() else {
+        panic!("not in the world");
+    };
+    entry.session.grant_channel_move(ids::ChannelId::new(2)).unwrap();
+    entry.outbox.close();
+    assert!(client.closed_within(CLOSE_WAIT).await);
+    let sessions = Arc::clone(server.lobby.sessions());
+    assert!(
+        eventually(|| matches!(
+            sessions.get(id).map(|s| s.state),
+            Some(lobby::SessionState::Moving { .. })
+        ))
+        .await
+    );
+
+    stalling.slots.store(true, Ordering::Relaxed);
+    let before = stalling.stalled();
+    let key = granted.key;
+    let moved = ChannelClient::connect_with_lines(
+        server.channel_addr(2),
+        &key.get().to_string(),
+        key,
+        &["DAC alice 0"],
+        granted.region,
+    )
+    .await
+    .unwrap();
+    assert!(eventually(|| stalling.stalled() > before).await);
+    assert_eq!(sessions.on_channel(ids::ChannelId::new(2)), 1);
+    moved.close().await;
+    assert!(eventually(|| sessions.get(id).is_none()).await);
+    assert_eq!(sessions.on_channel(ids::ChannelId::new(2)), 0);
+    stalling.slots.store(false, Ordering::Relaxed);
 }
 
 /// Greptile on pull request #3: the cooldown started only once the insert had answered, so a client that left while

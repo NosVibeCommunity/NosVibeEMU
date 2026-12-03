@@ -352,11 +352,11 @@ async fn cross_channel<'s>(
         guard,
         region: claimed.region,
     };
-    let character = shared
-        .repos
-        .characters
-        .character_in_slot(account.id, slot)
-        .await
+    // The session is claimed: the lookup must not outlast the client, so the connection is read meanwhile (a client
+    // that leaves ends the wait, and the session with it), within what is left of the handshake's time.
+    let character = connection
+        .wait_for(deadline, shared.repos.characters.character_in_slot(account.id, slot))
+        .await?
         .map_err(|error| storage("character lookup", &error))?
         .ok_or(Ended::Refused("no character in the cross-channel slot"))?;
     if character.id != moving {

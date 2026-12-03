@@ -637,6 +637,10 @@ fn a_target_channel_waits_for_a_move_whose_old_connection_has_not_ended() {
             (ticket, claimed)
         };
         assert!(sessions.moving(key(9), Instant::now()).is_none());
-        assert!(sessions.move_settled(ticket, Instant::now() + Duration::from_secs(5)).await);
+        assert!(
+            sessions
+                .move_settled(ticket, Instant::now() + Duration::from_secs(5))
+                .await
+        );
     });
 }
