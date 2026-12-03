@@ -3,7 +3,7 @@
 //! back however the read ends, and Ctrl-C cannot leave the terminal without echo.
 
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
-use rustix::termios::{LocalModes, SpecialCodeIndex, Termios, tcgetattr};
+use rustix::termios::{LocalModes, OptionalActions, SpecialCodeIndex, Termios, tcgetattr, tcsetattr};
 use server::commands::{PASSWORD_PROMPT, read_hidden_line};
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Read, Write};
@@ -177,4 +177,39 @@ fn ctrl_d_after_partial_input_refuses_the_line_without_reading_again() {
     let ((read, _), _master, slave, before) = prompt_and_type(format!("{long}\n").as_bytes());
     assert_eq!(read.unwrap(), format!("{long}\n"));
     assert_restored(&slave, &before);
+}
+
+/// Council round 2 of Phase 2: the prompt assumed the terminal was in line mode; on one in character mode (`ICANON`
+/// off, as a program left it), a read returned the first keys typed, which looked like a Ctrl-D, and a valid password
+/// was refused. Line mode is on for the read, and the terminal's own mode comes back after it.
+#[test]
+fn a_terminal_in_character_mode_still_reads_a_whole_line() {
+    let (mut master, slave) = pty();
+    let mut raw = tcgetattr(&slave).unwrap();
+    raw.local_modes.remove(LocalModes::ICANON);
+    raw.special_codes[SpecialCodeIndex::VMIN] = 1;
+    raw.special_codes[SpecialCodeIndex::VTIME] = 0;
+    tcsetattr(&slave, OptionalActions::Now, &raw).unwrap();
+    let before = tcgetattr(&slave).unwrap();
+    let (prompted, prompt_out) = mpsc::channel();
+    let probe = Probe {
+        terminal: slave.try_clone().unwrap(),
+        echo_at_writes: Vec::new(),
+        written: Vec::new(),
+        prompted,
+    };
+    let terminal = slave.try_clone().unwrap();
+    let reader = thread::spawn(move || {
+        let mut probe = probe;
+        let mut input = &terminal;
+        read_hidden_line(&terminal, &mut input, &mut probe, PASSWORD_PROMPT).map_err(|e| e.kind())
+    });
+    prompt_out.recv().unwrap();
+    // Typed in two goes: a read in character mode returns the first one alone.
+    master.write_all(b"s3c").unwrap();
+    thread::sleep(std::time::Duration::from_millis(100));
+    master.write_all(b"ret\n").unwrap();
+    assert_eq!(reader.join().unwrap().as_deref(), Ok("s3cret\n"));
+    assert_restored(&slave, &before);
+    assert!(!tcgetattr(&slave).unwrap().local_modes.contains(LocalModes::ICANON));
 }

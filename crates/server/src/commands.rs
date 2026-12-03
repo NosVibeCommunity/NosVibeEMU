@@ -268,6 +268,10 @@ fn read_from_terminal(_: &std::io::Stdin) -> std::io::Result<String> {
 /// What `server account create` prints before reading the password from a terminal.
 pub const PASSWORD_PROMPT: &str = "password: ";
 
+/// The end-of-file key of a terminal in line mode.
+#[cfg(unix)]
+const CTRL_D: u8 = 0x04;
+
 /// The longest line [`read_hidden_line`] reads: far above any password the handshake carries.
 pub const MAX_HIDDEN_LINE: usize = 1024;
 
@@ -275,7 +279,8 @@ pub const MAX_HIDDEN_LINE: usize = 1024;
 /// first, then `prompt` is written to `out`, then the line is read; the terminal's settings are restored however this
 /// ends, and a line end is written to `out` for the Enter that was not echoed. Returns the line with its line end.
 ///
-/// The terminal keeps its line editing (backspace works). Its signal keys are turned off for the read, so Ctrl-C
+/// The terminal is in line mode for the read, also when it was left in character mode, so the line comes whole and
+/// keeps its line editing (backspace works). Its signal keys are turned off for the read, so Ctrl-C
 /// cannot end the process with echo still off; Ctrl-C ends the line instead (it becomes an extra end-of-line
 /// character) and the read fails with [`std::io::ErrorKind::Interrupted`].
 ///
@@ -315,6 +320,13 @@ pub fn read_hidden_line<T: std::os::fd::AsFd>(
     hidden
         .local_modes
         .remove(LocalModes::ECHO | LocalModes::ECHONL | LocalModes::ISIG);
+    // Line mode, whatever mode a program left the terminal in: in character mode a read returns the first keys typed,
+    // which would look like a line ended by Ctrl-D.
+    hidden.local_modes.insert(LocalModes::ICANON);
+    if !saved.local_modes.contains(LocalModes::ICANON) {
+        // Some systems keep the character mode's minimum count in the end-of-file slot: give Ctrl-D back its meaning.
+        hidden.special_codes[SpecialCodeIndex::VEOF] = CTRL_D;
+    }
     hidden.special_codes[SpecialCodeIndex::VEOL] = interrupt;
     tcsetattr(&terminal, OptionalActions::Now, &hidden)?;
     let restore = Restore { terminal, saved };
