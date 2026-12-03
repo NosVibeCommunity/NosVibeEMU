@@ -1,7 +1,8 @@
 # Crate graph: allowed internal edges
 
-The intended dependency graph of the workspace. `xtask deps-check` (Phase 0, task 0.5a) enforces it; until then it is
-the reference for reviews. An edge listed here is **allowed**, not required: a crate adds it when code needs it.
+The intended dependency graph of the workspace. `xtask deps-check` enforces it from a policy table in
+`xtask/src/deps_check.rs`; a test fails if that table and the tables below disagree. An edge listed here is
+**allowed**, not required: a crate adds it when code needs it.
 
 **Source:** *plan* = stated in [the plan](../plan.md) §5, §6, §8.5; *proposal* = not settled by the plan, proposed in
 task 0.1 for the owner to confirm or change.
@@ -29,8 +30,9 @@ task 0.1 for the owner to confirm or change.
 | `testkit` | every library crate above except `systems/*` | proposal (see open question 1) |
 | `tools/damage-lab` | `rules`, `effects`, `content`, `ids` | plan (§8.5: a CLI over `rules`) + proposal for the rest |
 | `tools/importer` | `content`, `effects`, `ids` | proposal |
+| `xtask` | nothing (the task runner reads the workspace through `cargo metadata`) | proposal |
 
-`server` and `tools/*` are binaries; nothing can depend on them.
+`server`, `tools/*` and `xtask` are binaries; nothing can depend on them.
 
 **Every member** may also depend on `workspace-hack`, and does: it is the `cargo-hakari` crate that unifies the features
 of external dependencies (plan §5.1). `cargo hakari manage-deps` adds the edge; the crate itself has no internal
@@ -57,7 +59,7 @@ Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the 
 | Level | Crates | `clippy.toml` |
 |---|---|---|
 | **Strict** | `rules`, `effects`, `world`, `game-api`, `systems/*`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
-| **Relaxed** | `net`, `persistence`, `control`, `server`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack` (and `xtask` when it exists) | their own, with no bans |
+| **Relaxed** | `net`, `persistence`, `control`, `server`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
 
 - The root file bans what breaks determinism (plan §5, `AGENTS.md` §1.6): the wall clock and `thread::sleep`, global
   randomness (`rand::random`, `rand::rng`, `rand::thread_rng`), file, network, environment and process access,
@@ -68,7 +70,7 @@ Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the 
 - The relaxed crates are where time, I/O, threads and hash maps belong (sockets, the database, files, the binary,
   tools). Every strict entry exists only for determinism, so their files keep none of them.
 - A new crate is strict by default. Making it relaxed means adding a `clippy.toml` to it and to this table;
-  `xtask deps-check` (task 0.5a) will check that no strict crate has one.
+  `xtask deps-check` checks that no strict crate has one and that every relaxed crate does.
 
 ## Open questions for the owner
 
