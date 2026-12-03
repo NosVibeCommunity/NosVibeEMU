@@ -35,11 +35,13 @@ task 0.1 for the owner to confirm or change.
 
 `server`, `tools/*` and `xtask` are binaries; nothing can depend on them.
 
-**Every member** except `proto` and `xtask` may also depend on `workspace-hack`, and does: it is the `cargo-hakari`
-crate that unifies the features of external dependencies (plan §5.1). `cargo hakari manage-deps` adds the edge; the
-crate itself has no internal dependencies and no code. Source: plan. `.config/hakari.toml` excludes `proto`, which is
-`no_std` + `alloc` and must not pull unified `std` features into a build for a target without `std`, and `xtask`, which
-runs before every build and must not compile the server's unified dependencies first (`deps-check` refuses both edges).
+**Every member** except `ids`, `proto`, `proto-derive`, `packets` and `xtask` may also depend on `workspace-hack`, and
+does: it is the `cargo-hakari` crate that unifies the features of external dependencies (plan §5.1). `cargo hakari
+manage-deps` adds the edge; the crate itself has no internal dependencies and no code. Source: plan.
+`.config/hakari.toml` excludes `proto`, which is `no_std` + `alloc` and must not pull unified `std` features into a
+build for a target without `std`; `ids`, `proto-derive` and `packets`, which have no external dependency to unify and
+are built by the fuzz workspace without the server's dependencies (decision 0005); and `xtask`, which runs before every
+build and must not compile the server's unified dependencies first (`deps-check` refuses these edges).
 
 ## Rules across the graph
 
