@@ -200,7 +200,10 @@ fn the_longest_packet_decodes_to_almost_three_times_its_frame() {
     let mut line = String::new();
     proto::Codepage::Windows1252.decode_into(&codepage_text, &mut line);
     let cost = line.len() + lobby::LINE_COST;
-    assert!(cost > proto::channel::DEFAULT_LIMIT + lobby::LINE_COST, "the frame-sized budget would refuse it");
+    assert!(
+        cost > proto::channel::DEFAULT_LIMIT + lobby::LINE_COST,
+        "the frame-sized budget would refuse it"
+    );
     assert!(cost <= 3 * proto::channel::DEFAULT_LIMIT + lobby::LINE_COST);
 }
 
