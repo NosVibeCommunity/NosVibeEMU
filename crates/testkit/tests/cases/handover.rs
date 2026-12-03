@@ -16,6 +16,7 @@ both_backends!(
     the_world_takes_the_packet_lines_in_order,
     a_client_that_floods_its_queue_is_disconnected,
     a_world_that_closes_the_queue_ends_the_connection,
+    the_last_lines_before_a_disconnect_reach_the_world,
     a_login_waits_for_the_final_save,
     the_wait_for_the_final_save_is_bounded,
     a_channel_move_takes_the_session_to_the_target_channel_once,
@@ -114,6 +115,22 @@ async fn a_world_that_closes_the_queue_ends_the_connection(repos: Repositories) 
         matches!(events.as_slice(), [WorldEvent::Entered(..), WorldEvent::Left(_)]),
         "{events:?}"
     );
+}
+
+/// Council round 1 of Phase 2: the connection's end dropped the lines already queued, so a final `walk` before a
+/// disconnect was lost (and the exit could save the cell before it). The queue is sealed before the world hears the
+/// exit, and its last lines are still read.
+async fn the_last_lines_before_a_disconnect_reach_the_world(repos: Repositories) {
+    let server = server(repos).await;
+    server.account("alice", "secret").await;
+    let (mut client, _, _, link) = in_world(&server, "alice").await;
+    client.send("walk 10 12 1 11").await.unwrap();
+    client.send("walk 11 12 1 11").await.unwrap();
+    client.close().await;
+    let events = server.world.wait_for(2, CLOSE_WAIT).await;
+    assert!(matches!(events.last(), Some(WorldEvent::Left(_))), "{events:?}");
+    assert_eq!(server.world.sealed_at_exit(link), Some(true));
+    assert_eq!(server.world.lines(link), ["walk 10 12 1 11", "walk 11 12 1 11"]);
 }
 
 async fn a_login_waits_for_the_final_save(repos: Repositories) {

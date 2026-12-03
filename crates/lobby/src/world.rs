@@ -82,7 +82,8 @@ impl WorldEntry {
 }
 
 /// The lobby's end of a character in the world: the connection forwards every packet line it reads through it. Made
-/// by [`WorldEntry::link`].
+/// by [`WorldEntry::link`]. Dropping it seals the inbound queue: the lines it forwarded are still drained
+/// ([`InboundReceiver::is_sealed`]); the connection drops it before the world hears the exit.
 #[derive(Debug)]
 pub struct WorldLink {
     id: LinkId,
@@ -220,7 +221,9 @@ pub trait WorldGate: Send + Sync {
     /// [`WorldRefused`] when the world does not take it.
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused>;
 
-    /// Tells the world a character's connection ended. The world completes `done` once the character's final save
-    /// is durable.
+    /// Tells the world a character's connection ended. By then the link's inbound queue is sealed
+    /// ([`InboundReceiver::is_sealed`]): the world drains the lines still queued (they were accepted before the end:
+    /// a last `walk` counts) before it handles the exit, and saves after them. The world completes `done` once the
+    /// character's final save is durable.
     fn leave(&self, exit: WorldExit, done: ExitCompletion);
 }

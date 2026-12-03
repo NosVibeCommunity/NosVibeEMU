@@ -131,16 +131,15 @@ fn buffers_stay_within_the_limit_and_are_reused_when_warm() {
     let limit = 8 * 1024;
     let (sender, receiver) = inbound_queue(limit, waker);
     let mut batch = InboundBatch::new();
-    // Many short lines up to the limit, then one long line: neither buffer ever grows past the limit (text bytes and
-    // line ends each at most the limit).
+    // Many short lines up to the limit, then one long line: the buffers together never hold more than the limit.
     for _ in 0..limit / (1 + LINE_COST) {
         sender.push("x").unwrap();
-        assert!(receiver.held() <= 2 * limit, "{}", receiver.held());
+        assert!(receiver.held() <= limit, "{}", receiver.held());
     }
     receiver.drain(&mut batch);
     let long = "y".repeat(limit - LINE_COST);
     sender.push(&long).unwrap();
-    assert!(receiver.held() <= 2 * limit, "{}", receiver.held());
+    assert!(receiver.held() <= limit, "{}", receiver.held());
 
     // Warm: the same traffic again and again keeps both buffers as they are (nothing is allocated).
     receiver.drain(&mut batch);
@@ -180,8 +179,93 @@ fn a_burst_grows_the_buffers_and_quiet_shrinks_them_back() {
         sender.push("0").unwrap();
         receiver.drain(&mut batch);
     }
-    assert!(receiver.held() <= 2 * INBOUND_KEEP, "{}", receiver.held());
-    assert!(batch.held() <= 2 * INBOUND_KEEP, "{}", batch.held());
+    assert!(receiver.held() <= INBOUND_KEEP, "{}", receiver.held());
+    assert!(batch.held() <= INBOUND_KEEP, "{}", batch.held());
+}
+
+/// Council round 1 of Phase 2: text and line ends grew against separate budgets, so a buffer reused across bursts of
+/// different shapes (many empty lines, then long ones) held its line ends of one burst and the text of the next: up to
+/// twice the limit. Every batch holds at most the limit, text and line ends together.
+#[test]
+fn a_batch_never_holds_more_than_the_limit_whatever_the_bursts() {
+    for limit in [64, 1024, 8 * 1024] {
+        let (_, waker) = counting();
+        let (sender, receiver) = inbound_queue(limit, waker);
+        let mut batch = InboundBatch::new();
+        let long = "y".repeat(limit / 2);
+        let mid = "m".repeat(limit / 16);
+        let shapes = ["", long.as_str(), "x", mid.as_str()];
+        // Bursts of every shape, each filling the queue as far as it goes, in orders that hand each buffer a shape it
+        // did not have before.
+        for round in 0..8 {
+            for shape in shapes.iter().cycle().skip(round).take(shapes.len()) {
+                let mut cost = 0;
+                while cost + shape.len() + LINE_COST <= limit {
+                    sender.push(shape).unwrap();
+                    cost += shape.len() + LINE_COST;
+                    assert!(receiver.held() <= limit, "limit {limit}: {}", receiver.held());
+                }
+                receiver.drain(&mut batch);
+                assert_eq!(batch.cost(), cost);
+                assert!(batch.held() <= limit, "limit {limit}: {}", batch.held());
+                assert!(receiver.held() <= limit, "limit {limit}: {}", receiver.held());
+            }
+        }
+    }
+}
+
+/// Council round 1 of Phase 2: the drain decided a burst was over by its text alone, so a burst of empty or very short
+/// lines (little text, many line ends) shrank the line ends handed back at every drain, and they grew again at the
+/// next burst. The decision follows the batch's cost.
+#[test]
+fn a_burst_of_short_lines_keeps_its_buffers_while_it_lasts() {
+    let (_, waker) = counting();
+    let (sender, receiver) = inbound_queue(64 * 1024, waker);
+    let mut batch = InboundBatch::new();
+    let lines = 500;
+    for step in 0..10 {
+        for _ in 0..lines {
+            sender.push("").unwrap();
+        }
+        receiver.drain(&mut batch);
+        assert_eq!(batch.cost(), lines * LINE_COST);
+        if step >= 2 {
+            assert!(receiver.held() >= lines * LINE_COST, "step {step}: {}", receiver.held());
+        }
+    }
+}
+
+/// Council round 1 of Phase 2: dropping the connection's end discarded the lines it had accepted, so a final `walk`
+/// before a disconnect was lost. The connection's end seals the queue: what it accepted is still drained, and the
+/// world learns that no line follows.
+#[test]
+fn the_connections_end_seals_the_queue_and_its_lines_are_still_read() {
+    let (wakes, waker) = counting();
+    let (sender, receiver) = inbound_queue(1024, waker);
+    sender.push("walk 1 2 3 11").unwrap();
+    sender.push("say bye").unwrap();
+    assert!(!receiver.is_sealed());
+    drop(sender);
+    assert!(receiver.is_sealed());
+    assert!(!receiver.is_closed());
+    let mut batch = InboundBatch::new();
+    receiver.drain(&mut batch);
+    assert_eq!(lines(&batch), ["walk 1 2 3 11", "say bye"]);
+    receiver.drain(&mut batch);
+    assert!(batch.is_empty());
+    assert!(receiver.is_sealed());
+    assert_eq!(wakes.count(), 1);
+
+    // A flood or the world's close drops what was queued: the connection ends because of it.
+    let (_, waker) = counting();
+    let (sender, receiver) = inbound_queue(2 * (1 + LINE_COST), waker);
+    sender.push("a").unwrap();
+    sender.push("b").unwrap();
+    assert_eq!(sender.push("c"), Err(InboundError::Flooded));
+    drop(sender);
+    assert!(receiver.is_closed());
+    receiver.drain(&mut batch);
+    assert!(batch.is_empty());
 }
 
 #[test]
@@ -197,9 +281,11 @@ fn either_end_closes_the_queue() {
     drop(receiver);
     assert_eq!(sender.push("a"), Err(InboundError::Closed));
 
+    // The connection's end seals it rather than closing it: no line follows, but none is lost.
     let (_, waker) = counting();
     let (sender, receiver) = inbound_queue(1024, waker);
     assert!(!receiver.is_closed());
     drop(sender);
-    assert!(receiver.is_closed());
+    assert!(!receiver.is_closed());
+    assert!(receiver.is_sealed());
 }

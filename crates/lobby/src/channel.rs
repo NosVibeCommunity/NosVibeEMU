@@ -113,8 +113,15 @@ pub(crate) async fn serve(shared: Arc<Shared>, channel: ChannelId, mut connectio
     };
     let Err(ended) = screen.run().await;
     tracing::debug!(%peer, %channel, account = %screen.account.id, %ended, "channel connection ended");
-    let Screen { connection, claim, .. } = screen;
-    // The world hears of the end and the session goes before the last output is flushed.
+    let Screen {
+        connection,
+        claim,
+        link,
+        ..
+    } = screen;
+    // The inbound queue is sealed before the world hears of the end, so it drains the last lines first; then the world
+    // hears of the end and the session goes, before the last output is flushed.
+    drop(link);
     drop(claim);
     connection.finish().await;
 }
@@ -456,6 +463,9 @@ fn decode<'a, P: Packet<'a>>(text: &'a str) -> Option<P> {
 /// The character screen of one connection, and what follows the selection.
 struct Screen<'s> {
     shared: &'s Shared,
+    /// The world's link, once it took the character: every packet line goes through it. Declared before `claim` so
+    /// that, dropped while a panic unwinds too, it seals the inbound queue before the claim tells the world of the end.
+    link: Option<WorldLink>,
     /// The session, held until the connection ends.
     claim: Claim<'s>,
     /// The account, as read by the handshake.
@@ -463,8 +473,6 @@ struct Screen<'s> {
     connection: ChannelConnection,
     /// The character selected with `OK`, waiting for `game_start`.
     selected: Option<Character>,
-    /// The world's link, once it took the character: every packet line goes through it.
-    link: Option<WorldLink>,
 }
 
 impl Screen<'_> {

@@ -158,11 +158,20 @@ and reads the batch without the lock. Rules (ours, tests: `lobby` `cases::inboun
 
 - The world is woken only when the queue goes from empty to non-empty: one wake per burst.
 - A line costs its bytes plus 4 (its end offset); a line that would take the queue past `limits.inbound` closes the
-  queue and the connection (the client sends faster than the world reads). Neither buffer's capacity passes the limit.
-- A warm session allocates nothing per line: both buffers keep their capacity; after a burst (a batch of at most half of
-  1 KiB), the buffer handed back shrinks to 1 KiB (`lobby::INBOUND_KEEP`).
-- The world may close the queue (it dropped the session): the connection ends at its next packet. The world ends a
-  connection after sending what it has with `Outbox::close` (the channel move does).
+  queue and the connection (the client sends faster than the world reads), and the lines queued are dropped.
+- Each batch holds at most `limits.inbound` bytes of buffers, text and line ends together (`InboundBatch::held`): each
+  grows by doubling within what the other leaves, and a buffer reused from a burst of another shape (many empty lines,
+  then long ones) gives back its spare capacity first. A session in the world holds at most two batches: twice the
+  limit.
+- A warm session allocates nothing per line: both buffers keep their capacity; once a burst is over (a batch costing at
+  most half of 1 KiB, text and line ends counted as for the limit), the buffer handed back shrinks to 1 KiB in all
+  (`lobby::INBOUND_KEEP`: 768 bytes of text, 64 line ends).
+- The world may close the queue (it dropped the session): the connection ends at its next packet, and the lines queued
+  are dropped. The world ends a connection after sending what it has with `Outbox::close` (the channel move does).
+- When the connection ends (its close, an error, the shutdown), its end of the queue *seals* it before the world hears
+  the `WorldExit`: no line follows, but the lines already accepted are still drained (`InboundReceiver::is_sealed`).
+  The world drains a sealed queue before it handles the exit and saves after it, so a last `walk` before a disconnect
+  counts (ours: the client's last packets were accepted by the server; dropping them would save the cell before).
 
 ## 6. Rate limits
 

@@ -4,13 +4,18 @@
 //! The mirror of `net::Outbox`. The connection's task appends each line to one buffer ([`InboundSender::push`]); the
 //! world swaps it for its own, already processed buffer ([`InboundReceiver::drain`]) and reads the batch without the
 //! lock. Both buffers keep their capacity while the session is busy, so a warm session allocates nothing per packet;
-//! once a burst is over, a buffer grown by it shrinks back to [`INBOUND_KEEP`].
+//! once a burst is over (a batch costing at most half of [`INBOUND_KEEP`]), a buffer grown by it shrinks back to
+//! [`INBOUND_KEEP`].
 //!
 //! - **Wake once per burst.** The world is woken ([`Waker::wake_by_ref`]) only when the queue goes from empty to
 //!   non-empty; lines that arrive before it drains join the same batch.
 //! - **Bounded.** The lines queued cost their bytes plus [`LINE_COST`] each, and never more than the limit; a push
-//!   that would pass it is refused ([`InboundError::Flooded`]) and the connection is closed (a flood). Neither
-//!   buffer's capacity passes the limit.
+//!   that would pass it is refused ([`InboundError::Flooded`]) and the connection is closed (a flood). Each batch's
+//!   buffers together (text and line ends, [`InboundBatch::held`]) never hold more than the limit either.
+//! - **Sealed or closed.** The connection's end seals the queue when it is dropped (the connection ended): no line
+//!   follows, but the lines it accepted are still drained, so a last `walk` before a disconnect is not lost; the
+//!   world drains a sealed queue before it handles the exit ([`InboundReceiver::is_sealed`]). A flood, or the world,
+//!   closes it instead: what is queued is dropped.
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::Waker;
@@ -101,20 +106,63 @@ impl InboundBatch {
         self.ends.clear();
     }
 
-    /// Gives back what a burst grew, keeping [`INBOUND_KEEP`] bytes of text and as many line ends as the smallest
-    /// lines would take.
+    /// Gives back what a burst grew, keeping at most [`INBOUND_KEEP`] bytes in all: three quarters for text, one for
+    /// line ends (lines of 12 bytes on average fill both at once).
     fn shrink(&mut self) {
-        self.text.shrink_to(INBOUND_KEEP);
-        self.ends.shrink_to(INBOUND_KEEP / LINE_COST);
+        self.text.shrink_to(KEEP_TEXT);
+        self.ends.shrink_to(KEEP_ENDS);
+    }
+
+    /// Makes room for one more line of `extra` bytes, whose cost fits `limit` with the lines already held, without
+    /// letting the two buffers together hold more than `limit` ([`InboundBatch::held`]). Each grows by doubling, as a
+    /// `String` or `Vec` does, within the room the other leaves; when spare capacity in the other is in the way (a
+    /// buffer reused from a burst of another shape), that buffer gives it back first. Only a buffer that grows, or
+    /// gives back, allocates: a warm session does neither.
+    fn reserve(&mut self, extra: usize, limit: usize) {
+        let need_text = self.text.len() + extra;
+        let need_ends = self.ends.len() + 1;
+        if need_text > self.text.capacity() {
+            if need_text + self.ends.capacity() * LINE_COST > limit {
+                self.ends.shrink_to(need_ends);
+            }
+            let room = limit.saturating_sub(self.ends.capacity().max(need_ends) * LINE_COST);
+            let target = self
+                .text
+                .capacity()
+                .saturating_mul(2)
+                .clamp(need_text, room.max(need_text));
+            self.text.reserve_exact(target - self.text.len());
+        }
+        if need_ends > self.ends.capacity() {
+            if self.text.capacity() + need_ends * LINE_COST > limit {
+                self.text.shrink_to(need_text);
+            }
+            let room = limit.saturating_sub(self.text.capacity()) / LINE_COST;
+            let target = self
+                .ends
+                .capacity()
+                .saturating_mul(2)
+                .max(8)
+                .clamp(need_ends, room.max(need_ends));
+            self.ends.reserve_exact(target - self.ends.len());
+        }
     }
 }
+
+/// The text bytes a buffer keeps once a burst is over.
+const KEEP_TEXT: usize = INBOUND_KEEP / 4 * 3;
+
+/// The line ends a buffer keeps once a burst is over.
+const KEEP_ENDS: usize = INBOUND_KEEP / 4 / LINE_COST;
 
 #[derive(Debug)]
 struct State {
     /// The lines queued since the world last drained.
     pending: InboundBatch,
-    /// Closed by the world, by a flood, or because either end was dropped.
+    /// Closed by the world, by a flood, or because the world's end was dropped: what is queued is dropped.
     closed: bool,
+    /// Sealed because the connection's end was dropped: no line follows, what is queued is still drained.
+    sealed: bool,
 }
 
 #[derive(Debug)]
@@ -158,6 +206,7 @@ pub fn inbound_queue(limit: usize, wake: Waker) -> (InboundSender, InboundReceiv
         state: Mutex::new(State {
             pending: InboundBatch::new(),
             closed: false,
+            sealed: false,
         }),
         limit,
         wake,
@@ -196,8 +245,7 @@ impl InboundSender {
             return Err(InboundError::Flooded);
         };
         let was_empty = pending.is_empty();
-        reserve_text(&mut pending.text, line.len(), limit);
-        reserve_ends(&mut pending.ends, limit / LINE_COST);
+        pending.reserve(line.len(), limit);
         pending.text.push_str(line);
         pending.ends.push(end);
         drop(state);
@@ -209,20 +257,22 @@ impl InboundSender {
 }
 
 impl Drop for InboundSender {
+    /// Seals the queue: the connection ended, no line follows, and the lines it accepted are still drained.
     fn drop(&mut self) {
-        self.shared.close();
+        self.shared.state().sealed = true;
     }
 }
 
 impl InboundReceiver {
-    /// Swaps the lines queued so far into `batch`, whose old lines are dropped (its buffers are reused). The next
-    /// line pushed wakes the world again. Once a burst is over (the batch taken is small), the buffer given back to the
-    /// queue shrinks to [`INBOUND_KEEP`].
+    /// Swaps the lines queued so far into `batch`, whose old lines are dropped (its buffers are reused; they should
+    /// come from this queue, or be new, so they stay within its limit). The next line pushed wakes the world again.
+    /// Once a burst is over (the batch taken costs at most half of [`INBOUND_KEEP`]), the buffer given back to the
+    /// queue shrinks to [`INBOUND_KEEP`]. A sealed queue still gives its last lines.
     pub fn drain(&self, batch: &mut InboundBatch) {
         batch.clear();
         let mut state = self.shared.state();
         std::mem::swap(&mut state.pending, batch);
-        if batch.text.len() <= INBOUND_KEEP / 2 {
+        if batch.cost() <= INBOUND_KEEP / 2 {
             state.pending.shrink();
         }
     }
@@ -233,10 +283,18 @@ impl InboundReceiver {
         self.shared.close();
     }
 
-    /// Whether the queue is closed: by the world, by a flood, or because the connection's end was dropped.
+    /// Whether the queue is closed, by the world or by a flood: what was queued is dropped.
     #[must_use]
     pub fn is_closed(&self) -> bool {
         self.shared.state().closed
+    }
+
+    /// Whether the connection's end sealed the queue (the connection ended): no line follows the ones still queued.
+    /// The world drains a sealed queue before it handles the session's exit, so the last lines the client sent (a
+    /// final `walk`) count.
+    #[must_use]
+    pub fn is_sealed(&self) -> bool {
+        self.shared.state().sealed
     }
 
     /// The bytes the queue's buffer holds allocated, used or not (the batch the world drains into is its own).
@@ -249,29 +307,5 @@ impl InboundReceiver {
 impl Drop for InboundReceiver {
     fn drop(&mut self) {
         self.shared.close();
-    }
-}
-
-/// Makes room in `text` for `extra` more bytes, which fit the limit: growing by doubling, as `String` does, but never
-/// past `limit`, so the buffer's capacity stays within it.
-fn reserve_text(text: &mut String, extra: usize, limit: usize) {
-    let needed = text.len() + extra;
-    if needed > text.capacity() {
-        let target = text.capacity().saturating_mul(2).clamp(needed, limit.max(needed));
-        text.reserve_exact(target - text.len());
-    }
-}
-
-/// Makes room in `ends` for one more line end, never past `most` entries (the most lines the limit lets in).
-fn reserve_ends(ends: &mut Vec<u32>, most: usize) {
-    let needed = ends.len() + 1;
-    if needed > ends.capacity() {
-        let target = ends
-            .capacity()
-            .saturating_mul(2)
-            .max(needed)
-            .max(8)
-            .min(most.max(needed));
-        ends.reserve_exact(target - ends.len());
     }
 }
