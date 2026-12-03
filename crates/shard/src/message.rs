@@ -1,0 +1,271 @@
+//! The messages of a shard: [`Inbound`] (its inbox) and [`Outbound`] (what the host does after a step).
+
+use content::CellPos;
+use game_api::{CommandError, DisconnectReason};
+use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use proto::Region;
+use world::{Role, SessionId};
+
+/// A character as stored, as the shard receives it on entry. The shard's own type: the host converts from the
+/// database's, so game crates never see `persistence`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CharacterRecord {
+    /// Its ID.
+    pub id: CharacterId,
+    /// Its name.
+    pub name: Box<str>,
+    /// Its class.
+    pub class: Class,
+    /// Its gender.
+    pub gender: Gender,
+    /// Its hair style.
+    pub hair_style: HairStyle,
+    /// Its hair colour.
+    pub hair_color: HairColor,
+    /// Level.
+    pub level: u8,
+    /// Job level.
+    pub job_level: u8,
+    /// Hero level.
+    pub hero_level: u8,
+    /// Hit points.
+    pub hp: u32,
+    /// Mana points.
+    pub mp: u32,
+    /// The map it was saved on.
+    pub map: MapId,
+    /// The cell it was saved on.
+    pub cell: CellPos,
+    /// The stored save version (0: never saved by the world).
+    pub save_version: u64,
+}
+
+/// A command call waiting for its answer: the host's number for it, given back in [`Outbound::Reply`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CommandId(pub u64);
+
+/// The caller of a command, as the host names it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CommandCaller {
+    /// A player in game, by session (its `$` line).
+    Session(SessionId),
+    /// The operator or an agent (MCP, the CLI).
+    Operator,
+}
+
+/// Why a save did not reach the database (the host's save worker gave up).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SaveFailed;
+
+/// A message to a shard.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Inbound {
+    /// A character enters the world (the lobby's hand-over).
+    Enter {
+        /// The session the host numbered.
+        session: SessionId,
+        /// The account.
+        account: AccountId,
+        /// What the account may do.
+        role: Role,
+        /// The character as stored.
+        character: CharacterRecord,
+        /// The channel, one of the shard's.
+        channel: ChannelId,
+        /// The client's region (its codepage).
+        region: Region,
+    },
+    /// The session's inbound queue went from empty to non-empty: take its lines ([`PacketQueues::take`]).
+    Packets {
+        /// The session.
+        session: SessionId,
+    },
+    /// The session's connection ended.
+    Exit {
+        /// The session.
+        session: SessionId,
+    },
+    /// A command to run.
+    Command {
+        /// The host's number for the answer.
+        id: CommandId,
+        /// Its name.
+        name: Box<str>,
+        /// Its arguments.
+        args: Box<str>,
+        /// Who runs it.
+        caller: CommandCaller,
+    },
+    /// The answer of the host's save worker to [`Outbound::Save`].
+    SaveDone {
+        /// The character.
+        character: CharacterId,
+        /// The version saved.
+        version: u64,
+        /// Whether it is durable.
+        result: Result<(), SaveFailed>,
+    },
+    /// The server stops: everyone still in the world leaves with a final save.
+    Shutdown,
+}
+
+/// The part of a character the world saves in this phase: its position on a base map (`docs/spec/world/runtime.md`,
+/// "Saves"). Later phases add their fields.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SaveSnapshot {
+    /// The map.
+    pub map: MapId,
+    /// The cell.
+    pub cell: CellPos,
+}
+
+/// A fault contained by the shard: a handler (or the engine) panicked (`docs/spec/world/runtime.md`, "Faults").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FaultReport {
+    /// The system whose code was running (`engine` for the shard's own).
+    pub system: &'static str,
+    /// What it was running.
+    pub during: &'static str,
+    /// The panic's message.
+    pub message: String,
+    /// The map instance that was dropped, by map and channel, if the fault had one.
+    pub instance: Option<(MapId, ChannelId)>,
+    /// How many players stood on it and were moved to the safe place (or disconnected, on a second fault).
+    pub players: usize,
+}
+
+/// What the host does after a step, in order. Output bytes are not here: the host takes them with
+/// [`crate::Shard::flush_output`] first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outbound {
+    /// Save a snapshot of a character; answer with [`Inbound::SaveDone`]. A newer version replaces a queued older one.
+    Save {
+        /// The character.
+        character: CharacterId,
+        /// What to save.
+        snapshot: SaveSnapshot,
+        /// Its version: above every earlier one of the character.
+        version: u64,
+    },
+    /// The entry was refused: the character never stood in the world. Close the connection.
+    Refused {
+        /// The session.
+        session: SessionId,
+        /// Why.
+        reason: DisconnectReason,
+    },
+    /// End a connection; its exit comes back as [`Inbound::Exit`].
+    Disconnect {
+        /// The session.
+        session: SessionId,
+        /// Why.
+        reason: DisconnectReason,
+    },
+    /// A character left the world. The session's leave completes once `final_save` (if any) is durable (D22).
+    Left {
+        /// The session.
+        session: SessionId,
+        /// The character.
+        character: CharacterId,
+        /// The version of its final save, if one was sent.
+        final_save: Option<u64>,
+    },
+    /// Move a session to another channel once `after_save` (if any) is durable (D22).
+    ChannelMove {
+        /// The session.
+        session: SessionId,
+        /// The channel.
+        channel: ChannelId,
+        /// The save to wait for.
+        after_save: Option<u64>,
+    },
+    /// A command's answer.
+    Reply {
+        /// The host's number for the call.
+        id: CommandId,
+        /// The answer.
+        result: Result<String, CommandError>,
+    },
+    /// A fault was contained; the host logs it.
+    Fault(FaultReport),
+    /// After [`Inbound::Shutdown`]: the shard has nothing left and stops.
+    Stopped,
+}
+
+/// The lines a session sent since the shard last took them: a reusable buffer the host's inbound queue swaps with the
+/// shard's, so a warm session allocates nothing per packet (D30).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PacketBatch {
+    text: String,
+    ends: Vec<u32>,
+}
+
+impl PacketBatch {
+    /// An empty batch.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            text: String::new(),
+            ends: Vec::new(),
+        }
+    }
+
+    /// Appends a line (a whole packet, header first, without the client's packet number).
+    ///
+    /// # Panics
+    /// When the batch would hold 4 GiB of text (the host's queue limit is far below).
+    pub fn push(&mut self, line: &str) {
+        self.text.push_str(line);
+        self.ends
+            .push(u32::try_from(self.text.len()).expect("a packet batch holds less than 4 GiB"));
+    }
+
+    /// The lines, in the order sent.
+    pub fn lines(&self) -> impl Iterator<Item = &str> {
+        let mut start = 0;
+        self.ends.iter().map(move |&end| {
+            let end = end as usize;
+            let line = self.text.get(start..end).unwrap_or_default();
+            start = end;
+            line
+        })
+    }
+
+    /// How many lines.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.ends.len()
+    }
+
+    /// Whether it holds no line.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.ends.is_empty()
+    }
+
+    /// The bytes of text it holds (what a queue limit counts).
+    #[must_use]
+    pub fn text_len(&self) -> usize {
+        self.text.len()
+    }
+
+    /// Empties it, keeping its capacity.
+    pub fn clear(&mut self) {
+        self.text.clear();
+        self.ends.clear();
+    }
+}
+
+/// The sessions' inbound queues, as the shard reaches them: the host's (`runtime`) or the simulator's.
+pub trait PacketQueues {
+    /// Moves the lines `session` queued into `batch` (empty when given), typically by swapping buffers.
+    fn take(&mut self, session: SessionId, batch: &mut PacketBatch);
+}
+
+/// No queues: every session has sent nothing. For hosts and tests that send no packets.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoPackets;
+
+impl PacketQueues for NoPackets {
+    fn take(&mut self, _: SessionId, _: &mut PacketBatch) {}
+}
