@@ -367,7 +367,7 @@ async fn deletion_is_soft_and_frees_slot_and_name(repos: Repositories) {
     let owner = account(&repos, "owner").await;
     let first = repos
         .characters
-        .create_character(new_character(owner.id, 2, "Phoenix"))
+        .create_character(new_character(owner.id, 2, "Griffin"))
         .await
         .unwrap();
 
@@ -402,7 +402,7 @@ async fn deletion_is_soft_and_frees_slot_and_name(repos: Repositories) {
     // Slot and name are free again; the new character gets a new ID (the old row still exists).
     let second = repos
         .characters
-        .create_character(new_character(owner.id, 2, "PHOENIX"))
+        .create_character(new_character(owner.id, 2, "GRIFFIN"))
         .await
         .unwrap();
     assert_ne!(second.id, first.id);

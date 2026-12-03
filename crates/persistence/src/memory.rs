@@ -30,7 +30,8 @@ struct State {
 #[derive(Debug)]
 struct StoredBan {
     ban: Ban,
-    lifted: bool,
+    /// When and why it was lifted, as the `lifted_at` and `lift_reason` columns.
+    lifted: Option<(Timestamp, String)>,
 }
 
 #[derive(Debug)]
@@ -122,7 +123,7 @@ impl AccountRepository for MemoryStore {
         if state.account(ban.account).is_none() {
             return ready(Err(RepoError::UnknownAccount));
         }
-        state.bans.push(StoredBan { ban, lifted: false });
+        state.bans.push(StoredBan { ban, lifted: None });
         ready(Ok(()))
     }
 
@@ -131,7 +132,7 @@ impl AccountRepository for MemoryStore {
         let found = state
             .bans
             .iter()
-            .filter(|b| !b.lifted && b.ban.account == account && b.ban.in_force_at(now))
+            .filter(|b| b.lifted.is_none() && b.ban.account == account && b.ban.in_force_at(now))
             .map(|b| &b.ban)
             // A permanent ban (`None`) ends last; `Option`'s order puts `None` first, so compare it reversed.
             .max_by_key(|b| (b.ends_at.is_none(), b.ends_at))
@@ -139,13 +140,13 @@ impl AccountRepository for MemoryStore {
         ready(Ok(found))
     }
 
-    fn lift_bans<'a>(&'a self, account: AccountId, _reason: &'a str, now: Timestamp) -> RepoFuture<'a, u64> {
+    fn lift_bans<'a>(&'a self, account: AccountId, reason: &'a str, now: Timestamp) -> RepoFuture<'a, u64> {
         let mut state = self.state();
         let mut lifted = 0;
         for stored in &mut state.bans {
             let current_or_future = stored.ban.ends_at.is_none_or(|end| now < end);
-            if !stored.lifted && stored.ban.account == account && current_or_future {
-                stored.lifted = true;
+            if stored.lifted.is_none() && stored.ban.account == account && current_or_future {
+                stored.lifted = Some((now, reason.to_owned()));
                 lifted += 1;
             }
         }
