@@ -115,6 +115,13 @@ version is refused when a pin is set.
 | channel | the channel's `id` | same |
 | server name | `server.name`, spaces written as `^` (`:`, `^` and control characters refused in the configuration) | same |
 
+The client reads the whole answer from its 8 KiB receive buffer (client notes: the network core's receive buffer of
+`0x2000` bytes, which the login reader decrypts and splits in one go), and the login connection's output limit
+([`sessions.md`](sessions.md) §5) is larger. The server name is repeated for every channel, so the server refuses to
+start when the longest server list its configuration can produce (the longest account name and session key, full
+loads, five-digit ports, the launcher login's block) is over 8 KiB (`lobby::check_server_list`; ours: otherwise every
+login would end without an answer). The reference server has no such check.
+
 ## 6. Refusal codes
 
 | Code | `LoginRefusal` | When |

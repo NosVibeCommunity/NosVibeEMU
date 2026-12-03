@@ -101,3 +101,55 @@ fn timeouts_are_one_second_to_one_day() {
         }
     }
 }
+
+/// `SMALLEST` with `channels` channels and the server name `name`.
+fn with_channels(name: &str, channels: u8) -> String {
+    let mut text = SMALLEST.replace("\"Small\"", &format!("\"{name}\""));
+    for id in 1..=channels {
+        text.push_str(&format!(
+            "\n[[channels]]\nid = {id}\nbind = \"0.0.0.0:{}\"\npublic_address = \"255.255.255.255\"\n",
+            4000 + u16::from(id)
+        ));
+    }
+    text
+}
+
+#[test]
+fn a_server_list_the_client_cannot_take_is_refused() {
+    // The name is repeated for every channel: 40 channels of a 250-character name are about 11 KiB, more than the
+    // client's 8 KiB receive buffer; every login would end without an answer.
+    let long = "N".repeat(250);
+    let refused = Config::parse(&with_channels(&long, 40));
+    assert!(
+        matches!(&refused, Err(ConfigError::Invalid(m)) if m.contains("server list")),
+        "{refused:?}"
+    );
+    assert!(Config::parse(&with_channels(&long, 4)).is_ok());
+    assert!(Config::parse(&with_channels("Short", 40)).is_ok());
+}
+
+#[test]
+fn the_server_list_bound_is_exact() {
+    // With one channel, the longest name that fits takes the list to the client's 8 KiB exactly.
+    let config = Config::parse(&with_channels("N", 1)).unwrap();
+    let one = lobby::largest_server_list(&config.lobby());
+    let fits = "N".repeat(1 + lobby::CLIENT_RECEIVE_BUFFER - one);
+    let config = Config::parse(&with_channels(&fits, 1)).unwrap();
+    assert_eq!(
+        lobby::largest_server_list(&config.lobby()),
+        lobby::CLIENT_RECEIVE_BUFFER
+    );
+    assert!(Config::parse(&with_channels(&format!("{fits}N"), 1)).is_err());
+}
+
+#[test]
+fn a_database_pool_needs_a_connection() {
+    let zero = SMALLEST.replace("postgres:///nosvibe\"", "postgres:///nosvibe\"\nmax_connections = 0");
+    let refused = Config::parse(&zero);
+    assert!(
+        matches!(&refused, Err(ConfigError::Invalid(m)) if m.contains("max_connections")),
+        "{refused:?}"
+    );
+    let one = SMALLEST.replace("postgres:///nosvibe\"", "postgres:///nosvibe\"\nmax_connections = 1");
+    assert_eq!(Config::parse(&one).unwrap().database.max_connections, 1);
+}

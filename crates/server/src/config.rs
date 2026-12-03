@@ -257,6 +257,16 @@ impl Config {
                 return invalid(format!("channel {} has no capacity", channel.id));
             }
         }
+        if self.database.max_connections == 0 {
+            return invalid("database.max_connections must be at least 1".into());
+        }
+        // The name is repeated for every channel: a list the client cannot take would end every login unanswered.
+        if let Err(error) = lobby::check_server_list(&self.lobby()) {
+            return invalid(format!(
+                "server.name and the channels make the server list too long: {error}; shorten the name or list fewer \
+                 channels"
+            ));
+        }
         Ok(())
     }
 

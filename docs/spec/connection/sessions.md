@@ -129,14 +129,14 @@ Source: ours.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `server.name` | (required) | the name in the server list; no `:`, `^` or control character (a line end would split the server list's frame) |
+| `server.name` | (required) | the name in the server list; no `:`, `^` or control character (a line end would split the server list's frame); with the channels it must keep the server list within 8 KiB ([`login.md`](login.md) §5) |
 | `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error |
 | `server.maintenance` | `false` | start in maintenance |
 | `server.client_version` | absent (any) | the pinned client build ([`login.md`](login.md) §4) |
 | `server.workers` | `4` | worker threads of the network runtime |
 | `login.bind` | (required) | the login's address and port |
 | `channels[].id`, `bind`, `public_address`, `capacity` | capacity `500` | each channel |
-| `database.url`, `max_connections` | pool `8` | PostgreSQL; the environment variable `NOSVIBE_DATABASE_URL` overrides the URL |
+| `database.url`, `max_connections` | pool `8` | PostgreSQL; the environment variable `NOSVIBE_DATABASE_URL` overrides the URL; the pool needs at least 1 connection |
 | `timeouts.*_seconds` | 30, 30, 60, 240, 10 | login, handshake, idle, session key, shutdown; each 1 to 86400 (one day) |
 | `limits.*` | §6 | connection and attempt limits |
 | `characters.creation_cooldown_seconds`, `forbidden_names` | 1200, none | [`selection.md`](../characters/selection.md) §2 |

@@ -3,6 +3,7 @@
 //! The checks run in the reference server's order, each refusal with its code; `docs/spec/connection/login.md` lists
 //! them with their sources.
 
+use crate::config::LobbyConfig;
 use crate::lobby::Shared;
 use crate::random;
 use crate::rules;
@@ -26,6 +27,15 @@ const SERVER: ServerId = ServerId::new(1);
 
 /// The highest load the server list shows (a full channel).
 const FULL_LOAD: usize = 20;
+
+/// [`FULL_LOAD`] as the server list writes it.
+const FULL_LOAD_WIRE: u8 = 20;
+
+/// The session key with the most digits.
+const LARGEST_KEY: SessionKey = match SessionKey::new(SessionKey::MAX) {
+    Some(key) => key,
+    None => panic!("the largest session key is valid"),
+};
 
 /// A login that succeeded: what the server list needs.
 struct Granted {
@@ -117,6 +127,89 @@ async fn answer(
             Ok(())
         }
     }
+}
+
+/// The client's receive buffer, in bytes: the login's answer must fit it whole (client notes: the network core's
+/// receive buffer of `0x2000` bytes, which the login reader decrypts and splits in one go).
+pub const CLIENT_RECEIVE_BUFFER: usize = 0x2000;
+
+/// The server list of a configuration would not reach the client: every login would end without an answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ServerListTooLong {
+    /// The bytes the longest server list takes on the wire.
+    pub bytes: usize,
+    /// The most bytes that reach the client.
+    pub limit: usize,
+}
+
+impl std::fmt::Display for ServerListTooLong {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "the server list takes up to {} bytes, more than the {} that reach the client",
+            self.bytes, self.limit
+        )
+    }
+}
+
+impl std::error::Error for ServerListTooLong {}
+
+/// The most bytes the server list (`NsTeST`) of `config` takes on the wire: every channel with its public address,
+/// its server name and the widest values a login can bring (the longest account name and session key, a full load,
+/// a five-digit port, the launcher login's longer block), in the client's single-byte codepage, with its line end.
+#[must_use]
+pub fn largest_server_list(config: &LobbyConfig) -> usize {
+    let server_name = config.server_name.replace(' ', "^");
+    let account = "N".repeat(LoginName::MAX_LEN);
+    let addresses: Vec<String> = config
+        .channels
+        .iter()
+        .map(|channel| channel.public_address.to_string())
+        .collect();
+    let entries = config
+        .channels
+        .iter()
+        .zip(&addresses)
+        .map(|(channel, address)| ChannelEntry {
+            address,
+            port: u16::MAX,
+            load: FULL_LOAD_WIRE,
+            location: ChannelLocation {
+                server: SERVER,
+                channel: channel.id,
+                server_name: Rest(&server_name),
+            },
+        })
+        .collect();
+    let list = ServerList {
+        blank: Blank,
+        region: Region::English,
+        account: &account,
+        unknown: SERVER_LIST_UNKNOWN,
+        character_counts: CharacterCounts::LauncherLogin,
+        session_key: LARGEST_KEY,
+        channels: ChannelList(Cow::Owned(entries)),
+    };
+    let mut text = String::new();
+    proto::encode_into(&list, &mut text);
+    let mut bytes = Vec::new();
+    Region::English.codepage().encode_into(&text, &mut bytes);
+    // The line end; the login cipher maps every byte to one.
+    bytes.len() + 1
+}
+
+/// Whether the server list of `config` reaches the client: it must fit the client's receive buffer and the login
+/// connection's output limit. Checked when the server starts.
+///
+/// # Errors
+/// [`ServerListTooLong`] when it does not.
+pub fn check_server_list(config: &LobbyConfig) -> Result<(), ServerListTooLong> {
+    let limit = CLIENT_RECEIVE_BUFFER.min(config.limits.connection.output_limit);
+    let bytes = largest_server_list(config);
+    if bytes > limit {
+        return Err(ServerListTooLong { bytes, limit });
+    }
+    Ok(())
 }
 
 /// The channels as the server list shows them.
