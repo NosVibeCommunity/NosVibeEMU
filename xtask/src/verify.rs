@@ -1,10 +1,13 @@
 //! `xtask verify`: every rung of the verification ladder that exists (`AGENTS.md` §4), then the evidence block,
 //! printed and written to `target/evidence.md`.
 
+use crate::buildtime::Measurements;
 use std::path::Path;
 
 /// Marks the commit line of an evidence block from a tree with uncommitted changes; `council prepare` refuses it.
 pub const DIRTY: &str = "(plus uncommitted changes)";
+/// The build-time measurement the evidence block reports.
+const MEASURED: &str = "incremental_canary";
 
 pub fn run(root: &Path) -> crate::Result<()> {
     let git = |args: &[&str]| crate::proc::git(root, args);
@@ -37,13 +40,9 @@ pub fn run(root: &Path) -> crate::Result<()> {
         Ok(specs) => specs.join(", "),
         Err(_) => format!("unknown: no `{}` branch to compare with", crate::council::BASE),
     };
-    let budget = crate::buildtime::load_budgets(root)?.get("incremental_canary").copied();
-    let measured = crate::buildtime::load_measurements(root).and_then(|m| m.get("incremental_canary").copied());
-    let build_time = match (measured, budget) {
-        (Some(s), Some(b)) => format!("incremental {s:.1}s after a one-line change in systems/canary (budget {b}s)"),
-        (None, b) => format!("not measured here: run `cargo xtask buildtime` (budget {b:?}s)"),
-        (Some(s), None) => format!("incremental {s:.1}s after a one-line change in systems/canary (no budget)"),
-    };
+    let budget = crate::buildtime::load_budgets(root)?.get(MEASURED).copied();
+    let measured = crate::buildtime::load_measurements(root);
+    let build_time = build_time_line(&before.0, measured.as_ref(), budget);
     let block = format!(
         "### Evidence\n\
          - Commit: {sha}{dirty}   Branch: {branch}\n\
@@ -61,4 +60,20 @@ pub fn run(root: &Path) -> crate::Result<()> {
     std::fs::write(&path, &block).map_err(|e| format!("writing {}: {e}", path.display()))?;
     println!("verify: evidence block written to target/evidence.md");
     report.into_result()
+}
+
+/// The "Build time" line of the evidence block: the measurement only if it was taken at `head`.
+pub fn build_time_line(head: &str, measured: Option<&Measurements>, budget: Option<f64>) -> String {
+    let budget = budget.map_or("no budget".to_owned(), |b| format!("budget {b}s"));
+    match measured {
+        Some(m) if m.commit != head => format!(
+            "not measured for this commit (target/buildtime.json is from {}): run `cargo xtask buildtime` ({budget})",
+            m.commit
+        ),
+        Some(m) => match m.times.get(MEASURED) {
+            Some(s) => format!("incremental {s:.1}s after a one-line change in systems/canary ({budget})"),
+            None => format!("not measured: target/buildtime.json has no `{MEASURED}` ({budget})"),
+        },
+        None => format!("not measured here: run `cargo xtask buildtime` ({budget})"),
+    }
 }

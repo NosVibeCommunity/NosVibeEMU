@@ -13,6 +13,14 @@ use std::time::Instant;
 /// Seconds per measurement, by name. Budgets use the same names.
 pub type Times = BTreeMap<String, f64>;
 
+/// `target/buildtime.json`: the measurements and the commit they were taken at, so evidence for another commit does
+/// not reuse them.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Measurements {
+    pub commit: String,
+    pub times: Times,
+}
+
 /// The one-line change for the incremental measurements, made in the temporary worktree only.
 const PROBE: &str = "pub fn buildtime_probe() {} // xtask-buildtime-probe";
 const PROBED: [(&str, &str); 2] = [
@@ -20,7 +28,7 @@ const PROBED: [(&str, &str); 2] = [
     ("incremental_ids", "crates/ids/src/lib.rs"),
 ];
 /// The temporary directory of a run is `<temp>/<SCRATCH_PREFIX><pid>`.
-const SCRATCH_PREFIX: &str = "nosvibe-buildtime-";
+pub const SCRATCH_PREFIX: &str = "nosvibe-buildtime-";
 /// Cache hits of a clean workspace build in a second worktree, after the same commit was built in the first one.
 pub const CROSS_HITS: &str = "cross_worktree_sccache_hits";
 pub const CROSS_MISSES: &str = "cross_worktree_sccache_misses";
@@ -81,9 +89,14 @@ pub fn run(root: &Path, check: bool, compare_jobs: bool) -> crate::Result<()> {
         times.insert(CROSS_HITS.into(), cross.hits as f64);
         times.insert(CROSS_MISSES.into(), cross.misses as f64);
     }
-    let json = serde_json::to_string_pretty(&times).map_err(|e| e.to_string())?;
+    let measurements = Measurements {
+        commit: head.clone(),
+        times,
+    };
+    let json = serde_json::to_string_pretty(&measurements).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(root.join("target")).map_err(|e| e.to_string())?;
     write(&root.join("target/buildtime.json"), &(json + "\n"))?;
+    let Measurements { times, .. } = measurements;
     let budgets = load_budgets(root)?;
     for (name, seconds) in times.iter().filter(|(name, _)| !name.starts_with("cross_worktree")) {
         let budget = budgets.get(name).map_or("no budget".into(), |b| format!("budget {b}s"));
@@ -149,7 +162,7 @@ pub fn load_budgets(root: &Path) -> crate::Result<Times> {
 }
 
 /// The last measurements, if `xtask buildtime` ran in this target directory.
-pub fn load_measurements(root: &Path) -> Option<Times> {
+pub fn load_measurements(root: &Path) -> Option<Measurements> {
     serde_json::from_str(&std::fs::read_to_string(root.join("target/buildtime.json")).ok()?).ok()
 }
 
@@ -249,18 +262,27 @@ impl Drop for Scratch {
     }
 }
 
-/// Removes the worktrees and directories of earlier runs whose process no longer exists.
-fn remove_stale_scratch(root: &Path) -> crate::Result<()> {
+/// Removes the worktrees and directories of earlier runs whose process no longer exists: every stale worktree first,
+/// then their directories (a run leaves two worktrees in one directory), then git's records of them.
+pub fn remove_stale_scratch(root: &Path) -> crate::Result<()> {
     let git = |args: &[&str]| crate::proc::git(root, args);
     git(&["worktree", "prune"])?;
     let list = git(&["worktree", "list", "--porcelain"])?;
-    for path in list.lines().filter_map(|l| l.strip_prefix("worktree ")).map(Path::new) {
-        if let Some(scratch) = path.parent().filter(|dir| is_stale(dir)) {
-            git(&["worktree", "remove", "--force", &path.to_string_lossy()])?;
-            remove_dir(scratch)?;
-            println!("buildtime: removed {} left by an interrupted run", path.display());
-        }
+    let stale: Vec<&Path> = list
+        .lines()
+        .filter_map(|l| l.strip_prefix("worktree "))
+        .map(Path::new)
+        .filter(|path| path.parent().is_some_and(is_stale))
+        .collect();
+    for path in &stale {
+        git(&["worktree", "remove", "--force", &path.to_string_lossy()])?;
+        println!("buildtime: removed {} left by an interrupted run", path.display());
     }
+    let dirs: std::collections::BTreeSet<&Path> = stale.iter().filter_map(|path| path.parent()).collect();
+    for dir in dirs {
+        remove_dir(dir)?;
+    }
+    git(&["worktree", "prune"])?;
     Ok(())
 }
 

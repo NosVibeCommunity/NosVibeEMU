@@ -602,7 +602,11 @@ mod council {
 }
 
 mod buildtime {
-    use xtask::buildtime::{CacheCounts, Times, budget_for, cross_worktree_problem, over_budget};
+    use xtask::buildtime::{
+        CacheCounts, Measurements, SCRATCH_PREFIX, Times, budget_for, cross_worktree_problem, over_budget,
+        remove_stale_scratch,
+    };
+    use xtask::verify::build_time_line;
 
     fn times(entries: &[(&str, f64)]) -> Times {
         entries.iter().map(|(k, v)| ((*k).to_owned(), *v)).collect()
@@ -642,5 +646,83 @@ mod buildtime {
             over,
             ["b: 5.1s exceeds the budget of 5s", "c: not measured (budget 1s)"]
         );
+    }
+
+    #[test]
+    fn the_evidence_shows_build_times_of_the_verified_commit_only() {
+        let measured = Measurements {
+            commit: "aaa".into(),
+            times: times(&[("incremental_canary", 0.84)]),
+        };
+        assert_eq!(
+            build_time_line("aaa", Some(&measured), Some(1.0)),
+            "incremental 0.8s after a one-line change in systems/canary (budget 1s)"
+        );
+        assert_eq!(
+            build_time_line("bbb", Some(&measured), Some(1.0)),
+            "not measured for this commit (target/buildtime.json is from aaa): run `cargo xtask buildtime` (budget 1s)"
+        );
+        assert_eq!(
+            build_time_line("aaa", None, Some(1.5)),
+            "not measured here: run `cargo xtask buildtime` (budget 1.5s)"
+        );
+        assert_eq!(
+            build_time_line("aaa", None, None),
+            "not measured here: run `cargo xtask buildtime` (no budget)"
+        );
+        let empty = Measurements {
+            commit: "aaa".into(),
+            times: Times::new(),
+        };
+        assert!(build_time_line("aaa", Some(&empty), None).starts_with("not measured: target/buildtime.json has no"));
+    }
+
+    #[test]
+    fn both_stale_worktrees_of_an_interrupted_run_are_removed() {
+        let temp = std::env::temp_dir();
+        let repo = temp.join(format!("nosvibe-xtask-test-{}", std::process::id()));
+        // Above any Linux pid (pid_max is at most 2^22), so never a live process, and unique per test process.
+        let scratch = temp.join(format!("{SCRATCH_PREFIX}{}", u32::MAX - std::process::id()));
+        let _ = std::fs::remove_dir_all(&repo);
+        let _ = std::fs::remove_dir_all(&scratch);
+        std::fs::create_dir_all(&repo).unwrap();
+        let git = |args: &[&str]| xtask::proc::git(&repo, args).unwrap();
+        git(&["init", "--quiet"]);
+        git(&[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=init",
+        ]);
+        for name in ["a", "b"] {
+            let path = scratch.join(name);
+            git(&[
+                "worktree",
+                "add",
+                "--detach",
+                "--quiet",
+                &path.to_string_lossy(),
+                "HEAD",
+            ]);
+        }
+
+        let result = remove_stale_scratch(&repo);
+        let worktrees = git(&["worktree", "list", "--porcelain"]);
+        let scratch_left = scratch.exists();
+        let _ = std::fs::remove_dir_all(&repo);
+        let _ = std::fs::remove_dir_all(&scratch);
+        result.unwrap();
+        assert_eq!(
+            worktrees.lines().filter(|l| l.starts_with("worktree ")).count(),
+            1,
+            "{worktrees}"
+        );
+        assert!(!scratch_left, "{} is left", scratch.display());
     }
 }
