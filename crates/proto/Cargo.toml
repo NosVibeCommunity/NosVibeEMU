@@ -22,4 +22,3 @@ undocumented_unsafe_blocks = "warn"
 unused_dependencies = "allow"
 
 [dependencies]
-workspace-hack.workspace = true

@@ -26,3 +26,13 @@ platforms = [
 
 # Write out exact versions rather than a semver range. (Defaults to false.)
 # exact-versions = true
+
+# `proto` is `no_std` + `alloc`: it must not pull the unified (std) features of the workspace-hack into a build for a
+# target without std. Its dependencies are still unified for the rest of the workspace.
+[final-excludes]
+workspace-members = ["proto"]
+
+# `xtask` runs before every build: its dependencies (`serde`, `serde_json`) stay out of the unified set, and it does not
+# compile the server's unified dependencies on each fresh `cargo xtask`.
+[traversal-excludes]
+workspace-members = ["xtask"]

@@ -99,9 +99,6 @@ dependencies = [
 [[package]]
 name = "proto"
 version = "0.0.0"
-dependencies = [
- "workspace-hack",
-]
 
 [[package]]
 name = "proto-derive"
@@ -237,7 +234,6 @@ version = "0.0.0"
 dependencies = [
  "serde",
  "serde_json",
- "workspace-hack",
 ]
 
 [[package]]
