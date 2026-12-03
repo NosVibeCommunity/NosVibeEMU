@@ -195,7 +195,7 @@ is added when the content tests need it, in Phase 3.
     Greptile reviews it; the brain merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
   - `xtask council prepare <branch>`: prints the reviewer packet: base and head commits, the diff stat, changed lines
     with generated files (marked `linguist-generated` in `.gitattributes`) and fixtures excluded, a refusal when the
-    3000-line batch limit is exceeded, the specs the change touches, and the evidence block.
+    15,000-line batch limit is exceeded, the specs the change touches, and the evidence block.
 - **Owns:** `docs/process/council.md`, `xtask/src/council.rs`.
 - **Depends on:** the document has no dependencies and is written **first**, so the council can review 0.1 onwards. The
   `xtask` part depends on 0.4.
@@ -252,7 +252,7 @@ the brain prepares the Phase 0 dossier and asks the owner for the `dev → main`
 | D7 | Council and merging | The council runs before every pull request and stops when the average reaches 8 or after 3 rounds. The pull request merges when Greptile gives 5/5 (and CI, once it exists, is green). |
 | D8 | CI runner | Blacksmith is not configured yet; the pull request gate runs on the self-hosted runner meanwhile (task 0.6). |
 | D9 | Contract changes | Not approved pull request by pull request: they go in their own commits, are listed under "Contract changes" in the pull request, and the owner reviews them in the `dev → main` review (owner, 2026-12-03). Replaces "the owner approves each contract pull request" (plan §5). |
-| D10 | Size of pull requests | Reviews cost money (Greptile about $1 each), so work is grouped into big batches: one pull request, one council, one Greptile review per batch; all fixes of a round pushed at once. Replaces the ~800-line cap; split only above roughly 3000 changed lines (owner, 2026-12-03). |
+| D10 | Size of pull requests | Reviews cost money (Greptile about $1 each), so work is grouped into big batches: one pull request, one council, one Greptile review per batch; all fixes of a round pushed at once. Replaces the ~800-line cap; split only above roughly 15,000 changed lines, not counting generated files and fixtures: a batch is normally a whole system or a large part of one, since the emulator is expected to exceed 500k lines (owner, 2026-12-03; first set at 3000, raised the same day). |
 
 ## Not in Phase 0
 

@@ -495,7 +495,8 @@ Before a pull request is opened:
    who get the previous findings and answers. At most 3 rounds.
 6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each Greptile review
    covers a lot (owner decision, 2026-12-03: reviews cost money). Split only when a reviewer could no longer follow
-   it, roughly above 3000 changed lines excluding generated files and fixtures.
+   it, roughly above 15,000 changed lines excluding generated files and fixtures (owner decision, 2026-12-03: a batch is
+   normally a whole system or a large part of one, and the emulator is expected to exceed 500k lines).
 7. **Greptile** then reviews the pull request; its findings go through the same fix-or-answer step. The root agent
    merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
 

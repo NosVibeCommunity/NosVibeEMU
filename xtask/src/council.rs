@@ -4,8 +4,9 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 pub const BASE: &str = "dev";
-/// Batch limit (D10): changed lines without generated files, fixtures and `Cargo.lock`.
-pub const LIMIT: usize = 3000;
+/// Batch limit (D10): changed lines without generated files, fixtures and `Cargo.lock`. A batch is normally a whole
+/// system or a large part of one.
+pub const LIMIT: usize = 15_000;
 
 pub fn prepare(root: &Path, branch: Option<&str>) -> crate::Result<()> {
     let git = |args: &[&str]| crate::proc::git(root, args);

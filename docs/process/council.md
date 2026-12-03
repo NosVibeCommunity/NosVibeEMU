@@ -12,8 +12,8 @@ The council runs after implementation and **before** the pull request is opened.
   rung is fixed first: the council reviews code that passes. `xtask council prepare` refuses an evidence block written
   at another commit, from a tree with uncommitted changes, or with a failing check;
 - the branch is a whole **batch** of related work, not a small change: one council and one Greptile review per batch.
-  Split only above roughly **3000 changed lines** (`git diff --stat dev...<branch>`), not counting generated files and
-  fixtures;
+  A batch is normally a whole system or a large part of one. Split only above roughly **15,000 changed lines**
+  (`git diff --stat dev...<branch>`), not counting generated files and fixtures;
 - the spec exists. For a game system it is `docs/spec/<system>/`. For a Phase 0 foundation task it is the task's
   section in `docs/plan/phase-0.md`.
 
@@ -25,6 +25,8 @@ Each round uses three **fresh** reviewers (new sessions, no memory of earlier ro
 - **(a) Correctness against the spec.**
 - **(b) Architecture and contract rules** (`AGENTS.md`, `docs/architecture/` once it exists).
 - **(c) Performance, memory and live-reload compliance** (plan §6, §7, §11).
+
+For a very large batch the brain may give each reviewer a list of the crates to focus on under their angle.
 
 | Round | GPT 6.2 Sol | Claude Opus 5.5 | Gemini 4 Neon |
 |---|---|---|---|

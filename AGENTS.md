@@ -101,6 +101,7 @@ writes the evidence block. Skip a rung only if it does not exist yet, and say so
 ## 7. Branches and pull requests
 
 - Branch `feature/<system>-<topic>` from `dev`; open the pull request into `dev`. Never commit to `main`.
-- One pull request per **batch** of related work: reviews cost money, so never open one for a small change. Split only
-  above roughly 3000 changed lines, not counting generated files and fixtures.
+- One pull request per **batch** of related work: reviews cost money, so never open one for a small change. A batch is
+  normally a whole system or a large part of one. Split only above roughly 15,000 changed lines, not counting generated
+  files and fixtures.
 - Every pull request carries the evidence block. Decisions go in `docs/decisions/` (see its README).
