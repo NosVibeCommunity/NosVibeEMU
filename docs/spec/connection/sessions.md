@@ -181,8 +181,12 @@ Against a server already running (for example with `dev.toml`):
 ```text
 cargo run -p server -- account create alice --config crates/server/dev.toml      # type the password
 cargo run -p server -- run --config crates/server/dev.toml
-cargo run -p testkit --bin headless -- --login 127.0.0.1:4000 --account alice --password <password>
+HEADLESS_SECRET=<password> cargo run -p testkit --bin headless -- --login 127.0.0.1:4000 --account alice --password
 ```
+
+The headless client takes `--password` or `--code` (a launcher code from `server token issue`) without a value: the
+secret is read from the `HEADLESS_SECRET` environment variable, or, when it is unset, from the first line of standard
+input, never from the command line, where every user of the machine can read it in the process list.
 
 What only the real client can check: that it accepts the `NsTeST` and `clist` lines as sent (field meanings marked
 unknown in [`packets.md`](packets.md)), the code page of non-ASCII names and texts, the version text of the pinned

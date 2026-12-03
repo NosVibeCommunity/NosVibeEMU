@@ -98,6 +98,12 @@ A packet longer than the decoder's limit (8 KiB by default) is `FrameError::TooL
 Session key: a non-zero `u32` (`SessionKey`); the reference server uses `0` for "no key yet" and hands out keys from a
 counter (start 2, step 2). Only its low byte matters to the cipher.
 
+**Known limitation of the client protocol: the password is not protected on the wire.** On a password login the
+client sends the account's password in the channel handshake (and again in `Char_DEL`) under this cipher, which is
+keyed by the session key the login server sent in clear (`NsTeST`): anyone who reads the traffic can decrypt it. This is
+the client's own protocol and cannot be changed on the server. The launcher login (`NoS0577`) sends the placeholder
+`thisisgfmode` instead of the password ([`sessions.md`](sessions.md) §3), so it does not expose the password this way.
+
 ### 3.3 Packet numbers and keep-alive
 
 Source: client notes (packet counter and the keep-alive timer); reference server, channel session (reads the number

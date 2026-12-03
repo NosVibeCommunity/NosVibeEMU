@@ -1,19 +1,35 @@
 //! The live rung: runs the headless client through the whole lobby of a running server.
 //!
 //! ```text
-//! cargo run -p testkit --bin headless -- --login 127.0.0.1:4000 --account alice --password secret
-//! cargo run -p testkit --bin headless -- --login 127.0.0.1:4000 --account alice --code <launcher code>
+//! HEADLESS_SECRET=<password> cargo run -p testkit --bin headless -- --login 127.0.0.1:4000 --account alice --password
+//! cargo run -p server -- token issue alice --config my.toml \
+//!     | cargo run -p testkit --bin headless -- --login 127.0.0.1:4000 --account alice --code
 //! ```
+//!
+//! `--password` and `--code` say which secret it is; the secret itself never goes on the command line (any user of
+//! the machine can read a process's arguments). It comes from the [`SECRET_VARIABLE`] environment variable, or, when
+//! that is unset, from the first line of standard input.
 //!
 //! It signs in, enters a channel, creates a character when the account has none, selects the first one, sends
 //! `game_start` and checks the connection stays open. Each step is printed; the exit code is 0 when all passed.
 //! `docs/spec/connection/sessions.md`, "Live check", lists what only the real client can check.
 
 use packets::handshake::LAUNCHER_PASSWORD;
+use std::io::BufRead;
 use std::net::SocketAddr;
 use std::process::ExitCode;
 use std::time::Duration;
 use testkit::client::{self, ChannelClient, ClientError, LoginAnswer};
+
+/// The environment variable that holds the password or the launcher code.
+const SECRET_VARIABLE: &str = "HEADLESS_SECRET";
+
+/// Which secret signs in.
+#[derive(Clone, Copy)]
+enum Secret {
+    Password,
+    Code,
+}
 
 struct Args {
     login: SocketAddr,
@@ -25,12 +41,13 @@ struct Args {
     create: String,
 }
 
-const USAGE: &str = "usage: headless --login <addr:port> --account <name> (--password <password> | --code <launcher code>) \
-                     [--channel <n>] [--version <client version>] [--create <new character name>]";
+const USAGE: &str = "usage: headless --login <addr:port> --account <name> (--password | --code) \
+                     [--channel <n>] [--version <client version>] [--create <new character name>]\n\
+                     the password or launcher code is read from HEADLESS_SECRET, or else from the first line of stdin";
 
 fn parse() -> Result<Args, String> {
     let mut args = std::env::args().skip(1);
-    let (mut login, mut account, mut password, mut code, mut version) = (None, None, None, None, None);
+    let (mut login, mut account, mut secret, mut version) = (None, None, None, None);
     let mut channel = 1;
     let mut create = "Headless".to_owned();
     while let Some(flag) = args.next() {
@@ -38,8 +55,8 @@ fn parse() -> Result<Args, String> {
         match flag.as_str() {
             "--login" => login = Some(value()?.parse().map_err(|e| format!("--login: {e}"))?),
             "--account" => account = Some(value()?),
-            "--password" => password = Some(value()?),
-            "--code" => code = Some(value()?),
+            "--password" => secret = Some(choose(secret, Secret::Password)?),
+            "--code" => secret = Some(choose(secret, Secret::Code)?),
             "--channel" => channel = value()?.parse().map_err(|e| format!("--channel: {e}"))?,
             "--version" => version = Some(value()?),
             "--create" => create = value()?,
@@ -48,9 +65,12 @@ fn parse() -> Result<Args, String> {
     }
     let login = login.ok_or("--login is required")?;
     let account = account.ok_or("--account is required")?;
-    if password.is_none() == code.is_none() {
-        return Err("give one of --password and --code".into());
-    }
+    let kind = secret.ok_or("give one of --password and --code")?;
+    let value = read_secret()?;
+    let (password, code) = match kind {
+        Secret::Password => (Some(value), None),
+        Secret::Code => (None, Some(value)),
+    };
     Ok(Args {
         login,
         account,
@@ -60,6 +80,33 @@ fn parse() -> Result<Args, String> {
         version,
         create,
     })
+}
+
+/// The one secret flag, refusing a second.
+fn choose(current: Option<Secret>, wanted: Secret) -> Result<Secret, String> {
+    match current {
+        None => Ok(wanted),
+        Some(_) => Err("give only one of --password and --code".into()),
+    }
+}
+
+/// The password or launcher code: [`SECRET_VARIABLE`], else the first line of standard input.
+fn read_secret() -> Result<String, String> {
+    if let Some(value) = std::env::var_os(SECRET_VARIABLE) {
+        return value
+            .into_string()
+            .map_err(|_| format!("{SECRET_VARIABLE} is not valid UTF-8"));
+    }
+    let mut line = String::new();
+    std::io::stdin()
+        .lock()
+        .read_line(&mut line)
+        .map_err(|e| format!("reading the secret from standard input: {e}"))?;
+    let secret = line.trim_end_matches(['\r', '\n']);
+    if secret.is_empty() {
+        return Err(format!("no secret: set {SECRET_VARIABLE} or write it on standard input"));
+    }
+    Ok(secret.to_owned())
 }
 
 fn step(what: &str) {
