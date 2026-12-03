@@ -15,7 +15,9 @@ pub struct RateLimit {
 }
 
 /// The most addresses a limiter tracks. When it is full and no tracked address has a full bucket again (so none can
-/// be forgotten), a new address is refused: a flood of addresses must not grow memory without bound.
+/// be forgotten), a new address is refused: a flood of addresses must not grow memory without bound. A sweep that
+/// frees nothing is not repeated for a refill period: until then new addresses are refused at once, without walking
+/// the table under its lock.
 pub const MAX_TRACKED: usize = 65_536;
 
 /// A [`RateLimit`] per IP address.
@@ -26,7 +28,14 @@ pub const MAX_TRACKED: usize = 65_536;
 pub struct RateLimiter {
     limit: RateLimit,
     capacity: usize,
-    buckets: Mutex<HashMap<IpAddr, Bucket>>,
+    table: Mutex<Table>,
+}
+
+#[derive(Debug, Default)]
+struct Table {
+    buckets: HashMap<IpAddr, Bucket>,
+    /// When the last sweep of a full table freed nothing.
+    failed_sweep: Option<Instant>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -49,7 +58,7 @@ impl RateLimiter {
         Self {
             limit,
             capacity,
-            buckets: Mutex::new(HashMap::new()),
+            table: Mutex::new(Table::default()),
         }
     }
 
@@ -60,13 +69,19 @@ impl RateLimiter {
         }
         let key = bucket_key(ip);
         // No code panics while holding the lock, and the map stays valid at every step.
-        let mut buckets = self.buckets.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut table = self.table.lock().unwrap_or_else(PoisonError::into_inner);
+        let Table { buckets, failed_sweep } = &mut *table;
         if !buckets.contains_key(&key) && buckets.len() >= self.capacity {
             let limit = self.limit;
-            buckets.retain(|_, bucket| refilled(*bucket, limit, now).tokens < limit.burst);
-            if buckets.len() >= self.capacity {
+            if failed_sweep.is_some_and(|at| now.saturating_duration_since(at) < limit.refill) {
                 return false;
             }
+            buckets.retain(|_, bucket| refilled(*bucket, limit, now).tokens < limit.burst);
+            if buckets.len() >= self.capacity {
+                *failed_sweep = Some(now);
+                return false;
+            }
+            *failed_sweep = None;
         }
         let bucket = buckets.entry(key).or_insert(Bucket {
             tokens: self.limit.burst,

@@ -102,3 +102,25 @@ fn a_full_table_forgets_full_buckets_and_otherwise_refuses_new_addresses() {
     // A period later both are full again, so they are forgotten and the new address gets a place.
     assert!(limiter.allow(v4(3), t0 + SECOND));
 }
+
+#[test]
+fn a_full_table_sweeps_at_most_once_per_refill_after_a_failed_sweep() {
+    // At the table's capacity with every bucket in use, each new address would sweep the whole table under the lock;
+    // after a sweep that frees nothing, new addresses are refused at once until a refill period has passed.
+    let limiter = RateLimiter::with_capacity(
+        RateLimit {
+            burst: 1,
+            refill: SECOND,
+        },
+        1,
+    );
+    let t0 = Instant::now();
+    let half = SECOND / 2;
+    assert!(limiter.allow(v4(1), t0));
+    // Address 1's bucket is full again at t0 + 1 s; the sweep at t0 + 0.6 s frees nothing.
+    assert!(!limiter.allow(v4(2), t0 + half + half / 5));
+    // At t0 + 1.1 s it could be forgotten, but the last failed sweep is less than a period ago: refused unswept.
+    assert!(!limiter.allow(v4(2), t0 + SECOND + half / 5));
+    // A period after the failed sweep, the next one runs and frees the place.
+    assert!(limiter.allow(v4(2), t0 + SECOND + half + half / 5));
+}

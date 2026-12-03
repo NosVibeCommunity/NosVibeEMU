@@ -101,7 +101,10 @@ burst; once idle, each shrinks back to 4 KiB (`net::OUTPUT_KEEP`).
 | Password and launcher-code attempts per address | 10 in a row, then 1 per 6 s | `limits.login_attempt_burst`, `login_attempt_refill_ms` | ours |
 
 Addresses are counted per IPv4 address and per IPv6 `/64`; at most 65,536 addresses are tracked at once
-(`net::MAX_TRACKED`), new ones are refused while the table is full of active ones.
+(`net::MAX_TRACKED`), new ones are refused while the table is full of active ones. A full table is swept for
+addresses whose bucket is full again when a new address comes; after a sweep that frees nothing, new addresses are
+refused without a sweep for one refill period (a flood of new addresses must not walk 65,536 entries under the lock each
+time).
 
 ## 7. Shutdown
 
