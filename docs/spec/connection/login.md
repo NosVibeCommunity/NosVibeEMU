@@ -14,8 +14,13 @@ with the reason.
 
 - The login text is read in the English code page: the client's region is not known yet (reference server: login
   server encoding; protocol spec, open question 1).
-- The packet must arrive within **30 s** of the accept (`timeouts.login_seconds`), or the connection is closed without
-  an answer (ours: the reference server keeps a silent connection open).
+- The whole sign-in must finish within **30 s** of the accept (`timeouts.login_seconds`): the packet, the account
+  lookup, the password check (including the wait for one of the two hashing slots), the ban query and the answer. A
+  sign-in still running at the deadline is dropped where it waits, no session is issued after it, and the connection
+  is closed without an answer; the log records it as a refused login (ours: the reference server keeps a silent
+  connection open and has no bound on the rest). Stale sign-ins thus neither hold a connection's place
+  ([`sessions.md`](sessions.md) §6) nor delay the players queued behind them for a hashing slot. Writing the answer
+  after that is bounded by the write timeout ([`sessions.md`](sessions.md) §5).
 - A line whose header is neither `NoS0575` nor `NoS0577`, or that does not decode, is closed without an answer (ours,
   matching the reference server, which answers no unknown packet).
 - After the answer the connection is closed (reference server: both login handlers disconnect after sending).

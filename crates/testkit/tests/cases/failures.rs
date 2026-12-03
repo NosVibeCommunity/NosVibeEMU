@@ -18,6 +18,11 @@ use testkit::client::{ChannelClient, LoginAnswer};
 use testkit::harness::{TestServer, test_config};
 
 #[test]
+fn a_slow_account_lookup_cannot_outlast_the_login() {
+    on_memory(a_slow_account_lookup_cannot_outlast_the_login_on);
+}
+
+#[test]
 fn a_slow_ban_lookup_cannot_outlast_the_handshake() {
     on_memory(a_slow_ban_lookup_cannot_outlast_the_handshake_on);
 }
@@ -40,6 +45,7 @@ fn a_world_that_panics_on_exit_does_not_keep_the_session() {
 /// Storage that answers as `inner` does, except that the calls switched on never answer.
 struct Stalling {
     inner: Repositories,
+    logins: AtomicBool,
     bans: AtomicBool,
     lists: AtomicBool,
 }
@@ -52,6 +58,7 @@ impl Stalling {
     fn over(inner: Repositories) -> Arc<Self> {
         Arc::new(Self {
             inner,
+            logins: AtomicBool::new(false),
             bans: AtomicBool::new(false),
             lists: AtomicBool::new(false),
         })
@@ -71,6 +78,9 @@ impl AccountRepository for Stalling {
     }
 
     fn find_by_login<'a>(&'a self, login: &'a LoginName) -> RepoFuture<'a, Option<Account>> {
+        if self.logins.load(Ordering::Relaxed) {
+            return never();
+        }
         self.inner.accounts.find_by_login(login)
     }
 
@@ -143,6 +153,29 @@ async fn eventually(mut done: impl FnMut() -> bool) -> bool {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
     true
+}
+
+async fn a_slow_account_lookup_cannot_outlast_the_login_on(repos: Repositories) {
+    let stalling = Stalling::over(repos);
+    let mut config = test_config();
+    config.timeouts.login = Duration::from_secs(1);
+    // One connection per address: a login stuck in storage would keep the next one out.
+    config.limits.connections_per_address = 1;
+    let server = TestServer::start(config, stalling.repositories()).await.unwrap();
+    let id = server.account("alice", "secret").await;
+    stalling.logins.store(true, Ordering::Relaxed);
+    // Closed at the deadline without an answer, although the lookup never answers; no session was issued.
+    let started = tokio::time::Instant::now();
+    assert!(matches!(
+        server.login("alice", "secret").await.unwrap(),
+        LoginAnswer::Nothing
+    ));
+    assert!(started.elapsed() < CLOSE_WAIT);
+    assert!(server.lobby.sessions().get(id).is_none());
+    // The connection's place is free again.
+    stalling.logins.store(false, Ordering::Relaxed);
+    let again = server.login("alice", "secret").await.unwrap();
+    assert!(matches!(again, LoginAnswer::Granted(_)), "{again:?}");
 }
 
 async fn a_slow_ban_lookup_cannot_outlast_the_handshake_on(repos: Repositories) {
