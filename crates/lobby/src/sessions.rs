@@ -231,7 +231,8 @@ impl Default for SessionBounds {
 pub struct Sessions {
     inner: Mutex<Inner>,
     bounds: SessionBounds,
-    /// Wakes whoever waits for a session to stop leaving ([`Sessions::settled`]).
+    /// Wakes whoever waits for a session to go on out of the world: to stop leaving ([`Sessions::settled`]), or to
+    /// become a claimable move ([`Sessions::move_settled`]).
     left: Notify,
 }
 
@@ -332,20 +333,67 @@ impl Sessions {
     /// Waits until the account's session is no longer leaving (the world completed its exit, or the wait for it
     /// lapsed), at most until `deadline`. Returns `false` when `deadline` came first.
     pub async fn settled(&self, account: AccountId, deadline: Instant) -> bool {
+        self.wait_while(account, deadline, |session, now| match session.state {
+            SessionState::Leaving { until, .. } if now < until => Some(until),
+            _ => None,
+        })
+        .await
+    }
+
+    /// Waits until the channel move of the session of `ticket` can be taken ([`Sessions::claim_move`]): while that
+    /// session is still in the world with the move granted (the old connection has not ended yet: the client may
+    /// reconnect as soon as it reads `mz`, before the old connection's task has told the registry) or leaving with it
+    /// (the world's final save), at most until `deadline`. Returns `false` when `deadline` came first; `true` once
+    /// neither holds, whatever the session became (the claim then decides).
+    pub async fn move_settled(&self, ticket: Ticket, deadline: Instant) -> bool {
+        let Some(account) = self.inner().by_key.get(&ticket.key).copied() else {
+            return true;
+        };
+        self.wait_while(account, deadline, |session, now| {
+            if session.ticket != ticket {
+                return None;
+            }
+            match session.state {
+                // No deadline of its own: the old connection's end (a notification) moves it on.
+                SessionState::InWorld { moving_to: Some(_), .. } => Some(deadline),
+                SessionState::Leaving {
+                    until,
+                    moving_to: Some(_),
+                    ..
+                } if now < until => Some(until),
+                _ => None,
+            }
+        })
+        .await
+    }
+
+    /// Waits while `waiting` gives the account's session (at `now`) a time to look again by, at most until
+    /// `deadline`; woken early by every transition out of the world ([`Sessions::left`]). Returns `false` when
+    /// `deadline` came first.
+    async fn wait_while(
+        &self,
+        account: AccountId,
+        deadline: Instant,
+        waiting: impl Fn(&Session, Instant) -> Option<Instant>,
+    ) -> bool {
         loop {
-            // Registered before the check, so a completion between the check and the wait is not missed.
+            // Registered before the check, so a transition between the check and the wait is not missed.
             let notified = self.left.notified();
             let mut notified = std::pin::pin!(notified);
             notified.as_mut().enable();
             let now = Instant::now();
-            let until = match self.inner().by_account.get(&account).map(|s| s.state) {
-                Some(SessionState::Leaving { until, .. }) if now < until => until,
-                _ => return true,
+            let Some(until) = self
+                .inner()
+                .by_account
+                .get(&account)
+                .and_then(|session| waiting(session, now))
+            else {
+                return true;
             };
             if now >= deadline {
                 return false;
             }
-            // Woken by a completion, or at the end of the wait for the world (the state lapses then).
+            // Woken by a transition, or at the end of the state's own wait (it lapses then).
             let _ = tokio::time::timeout_at(until.min(deadline), notified).await;
         }
     }
@@ -362,15 +410,18 @@ impl Sessions {
         }
     }
 
-    /// The session with `key` that moves to another channel: leaving with a move granted, or waiting on the target
-    /// channel ([`SessionState::Moving`]), if that has not lapsed.
+    /// The session with `key` that moves to another channel: in the world with a move granted (its old connection
+    /// may not have ended yet when the client reconnects), leaving with one, or waiting on the target channel
+    /// ([`SessionState::Moving`]), if that has not lapsed.
     #[must_use]
     pub fn moving(&self, key: SessionKey, now: Instant) -> Option<Session> {
         let inner = self.inner();
         let account = inner.by_key.get(&key)?;
         let session = inner.by_account.get(account)?;
         match session.state {
-            SessionState::Leaving { moving_to: Some(_), .. } | SessionState::Moving { .. }
+            SessionState::InWorld { moving_to: Some(_), .. }
+            | SessionState::Leaving { moving_to: Some(_), .. }
+            | SessionState::Moving { .. }
                 if !session.state.lapsed(now) =>
             {
                 Some(session.clone())
@@ -501,6 +552,15 @@ impl Sessions {
     /// the world's final save, at most the leave bound. Returns `false` (and changes nothing) when the session of this
     /// ticket is not in the world.
     fn start_leaving(&self, account: AccountId, ticket: Ticket, now: Instant) -> bool {
+        let started = self.start_leaving_locked(account, ticket, now);
+        if started {
+            // A target channel may wait for the move to go on ([`Sessions::move_settled`]).
+            self.left.notify_waiters();
+        }
+        started
+    }
+
+    fn start_leaving_locked(&self, account: AccountId, ticket: Ticket, now: Instant) -> bool {
         let mut inner = self.inner();
         let Some(session) = inner.by_account.get_mut(&account).filter(|s| s.ticket == ticket) else {
             return false;

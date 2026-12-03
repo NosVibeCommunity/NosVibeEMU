@@ -19,6 +19,7 @@ both_backends!(
     a_login_waits_for_the_final_save,
     the_wait_for_the_final_save_is_bounded,
     a_channel_move_takes_the_session_to_the_target_channel_once,
+    a_reconnect_before_the_old_connection_ended_waits_for_the_move,
     a_cross_channel_line_needs_a_granted_move,
     a_cross_channel_line_selects_only_the_character_that_moved,
 );
@@ -224,6 +225,31 @@ async fn a_channel_move_takes_the_session_to_the_target_channel_once(repos: Repo
     let late = server.enter_with(&granted, "alice", "secret", 2).await;
     assert!(late.is_err(), "the key opened a second session");
     assert_eq!(sessions.on_channel(TWO), 1);
+}
+
+async fn a_reconnect_before_the_old_connection_ended_waits_for_the_move(repos: Repositories) {
+    let server = server(repos).await;
+    let id = server.account("alice", "secret").await;
+    server.world.set_holding_exits(true);
+    let (mut client, granted, entry, _) = in_world(&server, "alice").await;
+    // The move is granted, but the old connection is still open: the client reconnects at once (it read `mz` before
+    // the old connection's task told the registry).
+    entry.session.grant_channel_move(TWO).unwrap();
+    let mut moved = cross_channel(&server, &granted, 2, "DAC alice 0").await;
+    assert!(!moved.closed_within(Duration::from_millis(100)).await, "refused as an unknown key");
+    // The old connection ends and the world completes the exit: the target channel takes the move.
+    entry.outbox.push_channel_packet(b"mz 127.0.0.1 4012 0").unwrap();
+    entry.outbox.close();
+    assert_eq!(client.recv().await.unwrap(), "mz 127.0.0.1 4012 0");
+    assert!(client.closed_within(CLOSE_WAIT).await);
+    server.world.wait_for(2, CLOSE_WAIT).await;
+    assert_eq!(server.world.complete_exits(), 1);
+    assert_eq!(moved.recv().await.unwrap(), "OK");
+    let sessions = std::sync::Arc::clone(server.lobby.sessions());
+    assert!(matches!(
+        sessions.get(id).map(|s| s.state),
+        Some(SessionState::ChoosingCharacter { channel: TWO })
+    ));
 }
 
 async fn a_cross_channel_line_needs_a_granted_move(repos: Repositories) {

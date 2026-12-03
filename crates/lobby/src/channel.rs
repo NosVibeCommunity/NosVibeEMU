@@ -284,7 +284,9 @@ async fn cross_channel<'s>(
     let slot = line.slot.ok_or(Ended::Refused("cross-channel line without a slot"))?;
     if !matches!(
         session.state,
-        SessionState::Leaving { moving_to: Some(_), .. } | SessionState::Moving { .. }
+        SessionState::InWorld { moving_to: Some(_), .. }
+            | SessionState::Leaving { moving_to: Some(_), .. }
+            | SessionState::Moving { .. }
     ) {
         return Err(refuse(
             connection,
@@ -299,9 +301,9 @@ async fn cross_channel<'s>(
             "cross-channel account does not match",
         ));
     }
-    // The world may still be saving the character on the old channel: the move waits for it, within the handshake's
-    // time (decision D22).
-    if !shared.sessions.settled(session.account, deadline).await {
+    // The old connection may not have ended yet (the client reconnects as soon as it reads `mz`), and the world may
+    // still be saving the character: the move waits for both, within the handshake's time (decision D22).
+    if !shared.sessions.move_settled(session.ticket, deadline).await {
         return Err(Ended::Recv(RecvError::TimedOut));
     }
     let account = match shared.repos.accounts.find_by_id(session.account).await {

@@ -106,11 +106,11 @@ line).
 
 | # | Step | On failure | Source |
 |---|---|---|---|
-| 1 | The key line finds a session that waits for a handshake (§3) or moves (`Moving`, or `Leaving` with a move granted); the codepage becomes its region's | close | reference server: channel session; ours: by key, as §3 |
+| 1 | The key line finds a session that waits for a handshake (§3) or moves (`Moving`, or `InWorld` or `Leaving` with a move granted: the client reconnects as soon as it reads `mz`, which can be before its old connection's task has ended the session there); the codepage becomes its region's | close | reference server: channel session; ours: by key, as §3 |
 | 2 | The slot is a number | close | reference server: the line does not decode, nothing happens |
 | 3 | The session moves (a session fresh from the login cannot use `DAC`) | `failc 6`, close | reference server: cross-server authentication (state must be cross-channel authentication, else "can't connect") |
 | 4 | The account name equals the session's login name | `failc 6`, close | reference server: cross-server authentication finds the session by account name; ours: by key and name together |
-| 5 | A session still `Leaving` is waited for (the world's final save), within the handshake's 30 s | close | D22 |
+| 5 | A session still `InWorld` with the move (its old connection has not ended yet) or `Leaving` with it (the world's final save) is waited for, within the handshake's 30 s (`Sessions::move_settled`, woken when the old connection ends and when the world completes) | close | D22; ours: the old connection's end and the client's reconnect race |
 | 6 | The account is found | `failc 2`, close | reference server: cross-server authentication (account load fails: unhandled error) |
 | 7 | No maintenance, or the account is trial game master or above | `failc 3`, close | reference server: cross-server authentication |
 | 8 | The account is active | close | ours, as §3 step 6 |

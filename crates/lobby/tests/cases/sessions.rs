@@ -588,3 +588,55 @@ fn a_late_completion_with_no_login_in_between_changes_nothing() {
         sessions.issue(signed_in(1, now), key(8), now).unwrap();
     }
 }
+
+/// The client reconnects to the target channel as soon as it reads `mz`, possibly before the old connection's task has
+/// ended (the session is still in the world with the move granted): the target finds the move by its key and waits
+/// for it to become claimable, within its own deadline.
+#[test]
+fn a_target_channel_waits_for_a_move_whose_old_connection_has_not_ended() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+        let account = AccountId::new(1);
+        let (ticket, claimed) = in_world(&sessions, Instant::now());
+        sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+        assert_eq!(sessions.moving(key(7), Instant::now()).map(|s| s.ticket), Some(ticket));
+
+        // The old connection never ends: the wait gives up at its deadline.
+        let soon = Instant::now() + Duration::from_millis(20);
+        assert!(!sessions.move_settled(ticket, soon).await);
+        assert!(Instant::now() >= soon);
+
+        // It ends, and the world completes, while the target waits: claimable then.
+        let world = Arc::new(Exits::default());
+        let ender = {
+            let (sessions, world) = (Arc::clone(&sessions), Arc::clone(&world));
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(30));
+                end_connection(&sessions, &claimed, &world);
+                std::thread::sleep(Duration::from_millis(30));
+                world.take().1.complete();
+            })
+        };
+        let started = Instant::now();
+        assert!(sessions.move_settled(ticket, started + Duration::from_secs(5)).await);
+        assert!(started.elapsed() < Duration::from_secs(5));
+        ender.join().unwrap();
+        let (_, character) = sessions.claim_move(ticket, OTHER, Instant::now()).unwrap();
+        assert_eq!(character, CHARACTER);
+
+        // A session in the world without a move is not found as moving, and nothing waits for it.
+        let (ticket, _claimed) = {
+            let now = Instant::now();
+            let ticket = sessions.issue(signed_in(3, now), key(9), now).unwrap();
+            let claimed = sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
+            assert!(sessions.enter_world(AccountId::new(3), ticket, CHARACTER));
+            (ticket, claimed)
+        };
+        assert!(sessions.moving(key(9), Instant::now()).is_none());
+        assert!(sessions.move_settled(ticket, Instant::now() + Duration::from_secs(5)).await);
+    });
+}
