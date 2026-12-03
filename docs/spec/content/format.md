@@ -161,8 +161,9 @@ is in either repository until then.
   its source file and line. Convert again rather than edit by hand.
 - The YAML is read by a small reader in the importer (`portals/yaml.rs`), not a library (D20: the serde YAML crates
   are unmaintained or young forks): one top-level key `portals`, a list of flat mappings of scalars in block or flow
-  style, comments, `---`, quoted scalars without escapes, `null`/`~`/empty. Anything else (anchors, nested values,
-  multi-line scalars, several documents, tabs in indentation) is refused at its line.
+  style, comments, `---`, quoted scalars without escapes, `null`/`~`/empty. Only an empty value opens the list:
+  `portals: null` (or `~`) is a file without portals, like `portals: []`, and an item after it is refused. Anything else
+  (anchors, nested values, multi-line scalars, several documents, tabs in indentation) is refused at its line.
 - Every problem of every file is listed and nothing is written when there is one.
 
 ### Grid drawings

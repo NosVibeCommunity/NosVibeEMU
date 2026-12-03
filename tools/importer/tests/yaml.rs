@@ -95,9 +95,23 @@ fn an_empty_list_has_no_items() {
         "portals: []\n",
         "portals:\n",
         "portals: ~\n",
+        "portals: null\n",
+        "portals: NULL # none\n",
         "\u{feff}portals:\n# nothing yet\n",
     ] {
         assert_eq!(read(empty).unwrap(), [], "{empty:?}");
+    }
+}
+
+/// Council round 1 of Phase 2: an explicit null opened the list, so items after `portals: null` were read although
+/// the YAML is invalid (a key cannot have a null value and items at once). Only an empty value opens the list; a null
+/// is an empty file, like `[]`.
+#[test]
+fn items_after_an_explicit_null_or_empty_list_are_refused() {
+    for null in ["~", "null", "Null", "NULL", "[]"] {
+        let text = format!("portals: {null}\n- type: 1\n");
+        let YamlError { line, kind } = error(&text);
+        assert_eq!((line, kind), (2, YamlErrorKind::Unsupported), "{text:?}");
     }
 }
 

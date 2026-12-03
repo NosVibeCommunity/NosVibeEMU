@@ -176,8 +176,10 @@ pub fn read(text: &str) -> Result<Vec<Item>, YamlError> {
             return Err(fail(YamlErrorKind::DuplicateKey(key.to_owned())));
         }
         state = match value {
-            "" | "~" | "null" | "Null" | "NULL" => State::List,
-            "[]" => State::Done,
+            // Only an empty value opens a block list; a null, like `[]`, is an empty file, and an item after it is
+            // invalid YAML (a key with a null value and items at once).
+            "" => State::List,
+            "~" | "null" | "Null" | "NULL" | "[]" => State::Done,
             _ => return Err(fail(YamlErrorKind::Unsupported)),
         };
     }
