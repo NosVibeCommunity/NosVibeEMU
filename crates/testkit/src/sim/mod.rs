@@ -563,7 +563,7 @@ impl Simulator {
                 version,
                 applied,
             });
-            let result = if applied { Ok(()) } else { Err(shard::SaveFailed) };
+            let result = if applied { Ok(version) } else { Err(shard::SaveFailed) };
             self.push(
                 index,
                 Inbound::SaveDone {

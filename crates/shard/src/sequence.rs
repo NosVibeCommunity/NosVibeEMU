@@ -214,7 +214,7 @@ impl Shard {
         if let Some(timer) = self.state.save_timers.remove(&player) {
             self.state.timers.cancel(timer);
         }
-        let final_save = self.save(player);
+        let final_save = self.save(player).or_else(|| self.outstanding(player));
         self.leave(player);
         let _ = self.raise(Event::LeavingWorld { player });
         if let Ok((left, _)) = self.state.world.remove_player(player, self.state.now) {
@@ -237,6 +237,7 @@ impl Shard {
             return None;
         }
         saving.save.version += 1;
+        saving.save.sent = saving.save.version;
         saving.save.dirty = false;
         let version = saving.save.version;
         self.state.outbound.push(Outbound::Save {
@@ -248,6 +249,12 @@ impl Shard {
             version,
         });
         Some(version)
+    }
+
+    /// The newest save of a player sent and not answered yet: a leave or a channel move with nothing new to save
+    /// still waits for it (D22: an earlier save may be the one that holds the last change).
+    fn outstanding(&self, player: PlayerKey) -> Option<u64> {
+        self.state.world.player(player).and_then(|p| p.save.outstanding())
     }
 
     /// Schedules a player's next periodic save: one interval from now, or for the first, a random point within the
@@ -286,7 +293,7 @@ impl Shard {
                     self.state.stats.stale_requests += 1;
                     return;
                 };
-                let after_save = self.save(player);
+                let after_save = self.save(player).or_else(|| self.outstanding(player));
                 self.state.outbound.push(Outbound::ChannelMove {
                     session,
                     channel,

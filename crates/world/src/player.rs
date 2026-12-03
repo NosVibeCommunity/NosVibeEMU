@@ -110,12 +110,31 @@ pub struct PlayerFlags {
 /// What the world has saved of a player, and whether it changed since.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SaveState {
-    /// The version of the last snapshot sent to be saved (the stored version when none was sent yet).
+    /// The version the player's saves are numbered from: the next snapshot takes the one above. The stored version
+    /// (or the takeover's floor) at entry, then each version sent, raised when the host stored a snapshot under a
+    /// higher one.
     pub version: u64,
+    /// The highest version sent to be saved (the starting version when none was sent yet).
+    pub sent: u64,
+    /// The highest version sent that the host answered (stored, replaced or failed).
+    pub answered: u64,
     /// The version the database confirmed last.
     pub confirmed: u64,
     /// Whether something saved changed since the last snapshot.
     pub dirty: bool,
+}
+
+impl SaveState {
+    /// The newest snapshot sent and not answered yet, if any: what a leave or a channel move waits for when it has
+    /// nothing new to save.
+    #[must_use]
+    pub const fn outstanding(&self) -> Option<u64> {
+        if self.sent > self.answered {
+            Some(self.sent)
+        } else {
+            None
+        }
+    }
 }
 
 /// The appearance and progress the client needs to draw a character.
@@ -254,6 +273,8 @@ impl Player {
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
+                sent: save_version,
+                answered: save_version,
                 confirmed: save_version,
                 dirty: false,
             },

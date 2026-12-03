@@ -386,7 +386,7 @@ impl ShardHost {
     fn saved(&mut self, answer: SaveAnswer, now: GameTime) {
         if self.in_world.get(&answer.character) == Some(&answer.session) {
             let result = match answer.outcome {
-                SaveOutcome::Durable | SaveOutcome::Superseded => Ok(()),
+                SaveOutcome::Durable | SaveOutcome::Superseded => Ok(answer.version),
                 SaveOutcome::Failed => Err(shard::SaveFailed),
             };
             self.handle(

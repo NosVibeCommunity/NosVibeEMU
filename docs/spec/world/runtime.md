@@ -152,9 +152,13 @@ systems must not stall the shard.*
 - **Leave.** Detach; a warm instance gets its wind-down timer; raise `LeftMap { from }`.
 - **Change map** (request). A missing map, a blocked cell or a player who stands nowhere is counted as stale and
   ignored. No cell means a random position. Leave, join, then save.
-- **Exit.** Cancel the player's periodic save timer, save while still on the map, leave, raise `LeavingWorld`, remove, send `Left { final_save }`. *Reference
+- **Exit.** Cancel the player's periodic save timer, save while still on the map, leave, raise `LeavingWorld`,
+  remove, send `Left { final_save }`: the version of that save, or, when there was nothing new to save, the newest
+  save still unanswered (a map change's or a periodic save in flight holds the last change, so the leave waits for
+  it; D22, saves.md §5). *Reference
   server: character save on disconnect handler (leave groups and activities, then save).*
-- **Move channel** (request). Save, then `ChannelMove { after_save }`; the host moves the session.
+- **Move channel** (request). Save, then `ChannelMove { after_save }` (that save, or the newest one unanswered); the
+  host moves the session.
 
 ### Saves (plan D28)
 
@@ -162,6 +166,10 @@ systems must not stall the shard.*
   version goes up by one per save, and the store refuses a version that is not newer. *Here: a save from an instance
   map would put the character back into a map that is gone.*
 - The dirty flag clears when the save is sent; `SaveDone` with an error sets it again, so the next save retries.
+  The shard tracks the highest version sent and the highest answered (durable, replaced or failed alike), so a
+  failed save never leaves a leave waiting. `SaveDone` Ok carries the version the state is stored under: above the
+  one sent when the host's worker had to write it over an older session's later save (saves.md §5); the next save
+  is numbered above it.
 - Periodic saves: every `save_interval_seconds` (content); the first at a random point within the first interval so
   that players who entered together do not save together. *Reference server: its character manager saves every 60 s
   by default; the spread is a choice here.*

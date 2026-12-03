@@ -98,7 +98,7 @@ fn a_failed_save_is_sent_again_at_the_next_periodic_save() {
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
         version: 5,
-        result: Ok(()),
+        result: Ok(5),
     });
     let player = h.shard.world().players().next().unwrap().1;
     assert_eq!((player.save.confirmed, player.save.dirty), (5, false));
@@ -129,7 +129,12 @@ fn a_channel_move_saves_first_and_names_the_save_to_wait_for() {
             },
         ]
     );
-    // Nothing changed since: the next move has no save to wait for.
+    // Nothing changed since and the save is answered: the next move has no save to wait for.
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(1),
+        version: 4,
+        result: Ok(4),
+    });
     h.send(1, &["hop 3"]);
     assert_eq!(
         h.take_outbound(),
@@ -139,4 +144,100 @@ fn a_channel_move_saves_first_and_names_the_save_to_wait_for() {
             after_save: None
         }]
     );
+}
+
+#[test]
+fn leaving_while_an_earlier_save_is_unanswered_waits_for_that_save() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["go 2 1 1"]);
+    assert_eq!(saves(&h.take_outbound()), [(1, 2, (1, 1), 4)]);
+    // Nothing changed since the map change's save, which is still being written: the exit waits for it.
+    h.exit(1);
+    assert_eq!(
+        h.take_outbound(),
+        [Outbound::Left {
+            session: SessionId::new(1),
+            character: CharacterId::new(1),
+            final_save: Some(4)
+        }]
+    );
+}
+
+#[test]
+fn an_answered_save_leaves_nothing_to_wait_for_and_a_failed_one_is_sent_again() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, TOWN, cell(1, 0));
+    h.send(1, &["go 2 1 1"]);
+    h.send(2, &["go 2 2 1"]);
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(1),
+        version: 4,
+        result: Ok(4),
+    });
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(2),
+        version: 4,
+        result: Err(SaveFailed),
+    });
+    h.take_outbound();
+    h.exit(1);
+    assert_eq!(
+        h.take_outbound(),
+        [Outbound::Left {
+            session: SessionId::new(1),
+            character: CharacterId::new(1),
+            final_save: None
+        }],
+        "durable: nothing to wait for"
+    );
+    // The failure does not stall the exit: it makes the player dirty, so the exit saves again.
+    h.exit(2);
+    let outbound = h.take_outbound();
+    assert_eq!(saves(&outbound), [(2, 2, (2, 1), 5)]);
+    assert!(outbound.contains(&Outbound::Left {
+        session: SessionId::new(2),
+        character: CharacterId::new(2),
+        final_save: Some(5)
+    }));
+}
+
+#[test]
+fn a_channel_move_waits_for_an_unanswered_save_too() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["go 2 1 1"]);
+    h.take_outbound();
+    h.send(1, &["hop 2"]);
+    assert_eq!(
+        h.take_outbound(),
+        [Outbound::ChannelMove {
+            session: SessionId::new(1),
+            channel: ids::ChannelId::new(2),
+            after_save: Some(4)
+        }]
+    );
+}
+
+#[test]
+fn a_save_stored_under_a_higher_version_moves_the_numbering_past_it() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["go 2 1 1"]);
+    h.take_outbound();
+    // The worker found an older session's save stored at 6 and wrote version 4's state as 7.
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(1),
+        version: 4,
+        result: Ok(7),
+    });
+    h.send(1, &["go 1 0 0"]);
+    assert_eq!(saves(&h.take_outbound()), [(1, 1, (0, 0), 8)]);
+    h.exit(1);
+    assert!(h.take_outbound().contains(&Outbound::Left {
+        session: SessionId::new(1),
+        character: CharacterId::new(1),
+        final_save: Some(8)
+    }));
 }

@@ -402,17 +402,22 @@ impl Shard {
             .unwrap_or(Err(CommandError::Refused("the command failed; the fault is logged")))
     }
 
-    fn save_done(&mut self, character: CharacterId, version: u64, result: Result<(), SaveFailed>) {
+    fn save_done(&mut self, character: CharacterId, version: u64, result: Result<u64, SaveFailed>) {
         let Some(player) = self.state.world.player_by_character(character) else {
             return; // It left; its final save is the host's to wait for.
         };
         let Some(player) = self.state.world.player_mut(player) else {
             return;
         };
+        let save = &mut player.save;
+        save.answered = save.answered.max(version);
         match result {
-            Ok(()) => player.save.confirmed = player.save.confirmed.max(version),
-            // Saved again at the next periodic save (the host's worker already retried).
-            Err(SaveFailed) => player.save.dirty = true,
+            Ok(stored) => {
+                save.confirmed = save.confirmed.max(version);
+                save.version = save.version.max(stored);
+            }
+            // Saved again at the next save (the host's worker already retried).
+            Err(SaveFailed) => save.dirty = true,
         }
     }
 

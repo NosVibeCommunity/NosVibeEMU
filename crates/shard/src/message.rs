@@ -106,8 +106,10 @@ pub enum Inbound {
         character: CharacterId,
         /// The version saved.
         version: u64,
-        /// Whether it is durable.
-        result: Result<(), SaveFailed>,
+        /// `Ok` with the version the state is stored under when it is durable (or replaced by a newer snapshot of
+        /// the same session): `version`, or above it when the worker found an older session's later save stored and
+        /// wrote this one over it; the shard numbers its next saves above it.
+        result: Result<u64, SaveFailed>,
     },
     /// The server stops: everyone still in the world leaves with a final save.
     Shutdown,
@@ -165,7 +167,8 @@ pub enum Outbound {
         /// Why.
         reason: DisconnectReason,
     },
-    /// A character left the world. The session's leave completes once `final_save` (if any) is durable (D22).
+    /// A character left the world. The session's leave completes once `final_save` (if any) is answered (D22): the
+    /// final save sent now, or else the newest save still unanswered.
     Left {
         /// The session.
         session: SessionId,
@@ -174,7 +177,8 @@ pub enum Outbound {
         /// The version of its final save, if one was sent.
         final_save: Option<u64>,
     },
-    /// Move a session to another channel once `after_save` (if any) is durable (D22).
+    /// Move a session to another channel once `after_save` (if any) is durable (D22): the save sent now, or else the
+    /// newest save still unanswered.
     ChannelMove {
         /// The session.
         session: SessionId,
