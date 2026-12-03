@@ -325,6 +325,10 @@ impl Simulator {
 
     /// A client sends packet lines; the simulator steps once they are all queued.
     ///
+    /// A line the server's codec refuses ends the connection, as on the wire: the lines accepted before it still
+    /// reach the world, then the client is closed and its exit queued, and the simulator steps before the error is
+    /// returned.
+    ///
     /// # Errors
     /// [`SimError::NoSuchClient`], [`SimError::Closed`], [`SimError::Codec`].
     pub fn send(&mut self, session: SessionId, lines: &[&str]) -> Result<(), SimError> {
@@ -337,12 +341,26 @@ impl Simulator {
         let batch = self.queues.0.entry(session).or_default();
         let was_empty = batch.is_empty();
         let transcript = &mut self.transcript;
+        let mut refused = None;
         for line in lines {
             transcript.push(now, session, Direction::Sent, line);
-            fake.client_to_server(line, &mut |text| batch.push(text))?;
+            if let Err(error) = fake.client_to_server(line, &mut |text| batch.push(text)) {
+                refused = Some(error);
+                break;
+            }
+        }
+        if refused.is_some() {
+            fake.closed = true;
         }
         if was_empty && !batch.is_empty() {
             self.push(index, Inbound::Packets { session });
+        }
+        if let Some(error) = refused {
+            self.transcript
+                .push(now, session, Direction::Closed, "the codec refused a line");
+            self.push(index, Inbound::Exit { session });
+            self.step()?;
+            return Err(SimError::Codec(error));
         }
         self.step()
     }

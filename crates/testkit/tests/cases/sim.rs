@@ -275,6 +275,25 @@ fn a_world_disconnect_closes_the_client_and_comes_back_as_an_exit() {
     assert_eq!(closed, 1);
 }
 
+/// Council E10: a line the server's codec refuses (no packet end within its limit) ends the connection, as on the wire;
+/// the lines of the batch accepted before it still reach the world, and the connection's end comes back as an exit.
+#[test]
+fn a_codec_error_dispatches_the_accepted_lines_then_closes_the_client() {
+    let mut sim = simulator(SimConfig::default());
+    let a = sim.enter(login(1, CH1, Region::English)).unwrap();
+    let b = sim.enter(login(2, CH1, Region::English)).unwrap();
+    sim.received(b).unwrap();
+    let endless = "say ".to_owned() + &"x".repeat(proto::channel::DEFAULT_LIMIT * 2);
+    let sent = sim.send(a, &["say before", &endless]);
+    assert!(matches!(sent, Err(testkit::sim::SimError::Codec(_))), "{sent:?}");
+    assert_eq!(sim.received(b).unwrap(), owned(&["say 1 before", "out 1"]));
+    assert!(sim.is_closed(a));
+    assert_eq!(sim.shard(0).unwrap().world().player_count(), 1);
+    // The next client's lines are not held back by a stranded batch.
+    sim.send(b, &["say after"]).unwrap();
+    assert!(sim.send(a, &["say again"]).is_err());
+}
+
 /// A scenario with random cells (portal to a random cell), saves and time.
 fn scenario(sim: &mut Simulator) -> Result<(), testkit::sim::SimError> {
     let a = sim.enter(login(1, CH1, Region::English))?;

@@ -204,7 +204,9 @@ systems must not stall the shard.*
   host does. Time is virtual: `advance(ms)` runs every timer and tick due on the way, in deadline order.
 - Each client is a `FakeSession`: lines go through the real client encoder (packet numbers, session cipher) and the
   server's channel decoder; output goes through the client's decoder in the client's codepage (from its region).
-  Text a codepage cannot hold arrives as `?`, as on a real client.
+  Text a codepage cannot hold arrives as `?`, as on a real client. A line the server's decoder refuses ends the
+  connection, as on the wire: the lines of the batch accepted before it reach the world, then the client closes and
+  its exit follows, and `send` returns the codec error.
 - Saves go to `SimStore`, an in-memory store with the version rule; `SaveDone` comes back the next step. A test can
   carry the store into a new simulator to check a restart.
 - `Transcript` records every line in and out with the virtual time and session; `render` gives
