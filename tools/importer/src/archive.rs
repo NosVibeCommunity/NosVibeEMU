@@ -92,8 +92,8 @@ impl std::error::Error for EntryError {}
 #[derive(Debug)]
 pub struct Archive<'a> {
     bytes: &'a [u8],
-    /// The entries, in table order, each ID once (the first row with it).
-    rows: Vec<(i32, u32)>,
+    /// The entries, in table order, each ID once (the first row with it): the ID and the record's offset.
+    rows: Vec<(i32, i32)>,
 }
 
 impl<'a> Archive<'a> {
@@ -112,16 +112,17 @@ impl<'a> Archive<'a> {
             .ok()
             .filter(|&entries| entries <= MAX_ENTRIES)
             .ok_or(ArchiveError::BadCount(count))?;
+        // At most `MAX_ENTRIES` rows: the table's end does not overflow.
         let table = bytes
             .get(HEADER_LEN..HEADER_LEN + entries * ROW_LEN)
             .ok_or(ArchiveError::TableCut)?;
-        let mut rows: Vec<(i32, u32)> = Vec::with_capacity(entries);
+        let mut rows: Vec<(i32, i32)> = Vec::with_capacity(entries);
         let mut seen = std::collections::BTreeSet::new();
         for row in table.as_chunks::<ROW_LEN>().0 {
             let [i0, i1, i2, i3, o0, o1, o2, o3] = *row;
             let (id, offset) = (
                 i32::from_le_bytes([i0, i1, i2, i3]),
-                u32::from_le_bytes([o0, o1, o2, o3]),
+                i32::from_le_bytes([o0, o1, o2, o3]),
             );
             if seen.insert(id) {
                 rows.push((id, offset));
@@ -147,12 +148,11 @@ impl<'a> Archive<'a> {
         self.rows.iter().map(|&(id, offset)| (id, self.record(offset)))
     }
 
-    fn record(&self, offset: u32) -> Result<Vec<u8>, EntryError> {
+    /// The record at `offset`, an `i32` as the format gives it: a negative one is outside the file.
+    fn record(&self, offset: i32) -> Result<Vec<u8>, EntryError> {
         let start = usize::try_from(offset).map_err(|_| EntryError::Cut)?;
-        let header = self
-            .bytes
-            .get(start..start + RECORD_HEADER_LEN)
-            .ok_or(EntryError::Cut)?;
+        let body_start = start.checked_add(RECORD_HEADER_LEN).ok_or(EntryError::Cut)?;
+        let header = self.bytes.get(start..body_start).ok_or(EntryError::Cut)?;
         let size = |at| {
             i32_at(header, at)
                 .and_then(|size| usize::try_from(size).ok())
@@ -161,8 +161,8 @@ impl<'a> Archive<'a> {
         };
         let (unpacked, stored) = (size(4)?, size(8)?);
         let packed = header.get(12).is_some_and(|&flag| flag != 0);
-        let body_start = start + RECORD_HEADER_LEN;
-        let data = self.bytes.get(body_start..body_start + stored).ok_or(EntryError::Cut)?;
+        let body_end = body_start.checked_add(stored).ok_or(EntryError::Cut)?;
+        let data = self.bytes.get(body_start..body_end).ok_or(EntryError::Cut)?;
         if !packed {
             return Ok(data.to_vec());
         }

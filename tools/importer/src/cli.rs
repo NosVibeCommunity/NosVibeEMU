@@ -60,21 +60,25 @@ pub fn run(args: &[OsString]) -> ExitCode {
 
 fn import_maps(archive: &Path, content: &Path) -> Result<(), String> {
     let bytes = fs::read(archive).map_err(|error| format!("{}: {error}", archive.display()))?;
-    let found = maps::grids(&bytes).map_err(|error| format!("{}: {error}", archive.display()))?;
     let folder = grid_path(content, 0);
     if let Some(folder) = folder.parent() {
         fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
     }
-    for (map, grid) in &found.grids {
-        let path = grid_path(content, *map);
-        fs::write(&path, grid).map_err(|error| format!("{}: {error}", path.display()))?;
-    }
+    // Each grid is written as it is unpacked: the archive's grids are never all in memory at once.
+    let found = maps::import(&bytes, |map, grid| {
+        let path = grid_path(content, map);
+        fs::write(&path, grid).map_err(|error| format!("{}: {error}", path.display()))
+    })
+    .map_err(|error| match error {
+        maps::ImportError::Write(message) => message,
+        other => format!("{}: {other}", archive.display()),
+    })?;
     for (id, skip) in &found.skipped {
         eprintln!("skipped entry {id}: {skip}");
     }
     println!(
         "{} grids written to {}, {} entries skipped",
-        found.grids.len(),
+        found.written,
         content.display(),
         found.skipped.len()
     );

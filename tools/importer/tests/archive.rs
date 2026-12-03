@@ -5,6 +5,7 @@ use crate::support::{Entry, archive, first_record, grid};
 use content::GridError;
 use importer::archive::{Archive, ArchiveError, EntryError, MAX_ENTRIES};
 use importer::maps::{self, Skip};
+use std::convert::Infallible;
 
 fn entries(bytes: &[u8]) -> Vec<(i32, Result<Vec<u8>, EntryError>)> {
     Archive::parse(bytes).unwrap().entries().collect()
@@ -195,8 +196,14 @@ fn the_grids_of_an_archive_are_its_valid_map_entries() {
             packed: false,
         },
     ]);
-    let found = maps::grids(&bytes).unwrap();
-    assert_eq!(found.grids, [(1, room), (65_535, field)]);
+    let mut grids = Vec::new();
+    let found = maps::import(&bytes, |map, grid| {
+        grids.push((map, grid.to_vec()));
+        Ok::<_, Infallible>(())
+    })
+    .unwrap();
+    assert_eq!(grids, [(1, room), (65_535, field)]);
+    assert_eq!(found.written, 2);
     assert_eq!(
         found.skipped,
         [
@@ -212,5 +219,77 @@ fn the_grids_of_an_archive_are_its_valid_map_entries() {
             (65_536, Skip::NotAMapNumber),
         ]
     );
-    assert_eq!(maps::grids(b"not an archive").unwrap_err(), ArchiveError::NotAnArchive);
+    assert_eq!(
+        maps::import(b"not an archive", |_, _| Ok::<_, Infallible>(())).unwrap_err(),
+        maps::ImportError::Archive(ArchiveError::NotAnArchive)
+    );
+}
+
+/// The format gives record offsets as `i32 LE`: a negative one is outside the file.
+#[test]
+fn a_negative_record_offset_is_cut() {
+    for offset in [-1i32, i32::MIN, -0x15] {
+        let mut bytes = archive(&[Entry {
+            id: 1,
+            payload: b"x",
+            packed: false,
+        }]);
+        bytes[0x19..0x1D].copy_from_slice(&offset.to_le_bytes());
+        assert_eq!(entries(&bytes), [(1, Err(EntryError::Cut))], "{offset}");
+    }
+}
+
+/// An archive of `rows` table rows that all point at one record holding `payload`, packed.
+fn shared_record(rows: u16, payload: &[u8]) -> Vec<u8> {
+    let mut bytes = b"NT Data 10\0\0\0\0\0\0".to_vec();
+    bytes.extend_from_slice(&i32::from(rows).to_le_bytes());
+    bytes.push(0);
+    let record = i32::try_from(first_record(usize::from(rows))).unwrap();
+    for id in 0..rows {
+        bytes.extend_from_slice(&i32::from(id).to_le_bytes());
+        bytes.extend_from_slice(&record.to_le_bytes());
+    }
+    let stored = miniz_oxide::deflate::compress_to_vec_zlib(payload, 9);
+    bytes.extend_from_slice(&0i32.to_le_bytes());
+    bytes.extend_from_slice(&i32::try_from(payload.len()).unwrap().to_le_bytes());
+    bytes.extend_from_slice(&i32::try_from(stored.len()).unwrap().to_le_bytes());
+    bytes.push(1);
+    bytes.extend_from_slice(&stored);
+    bytes
+}
+
+/// Council round 1 of Phase 2: every grid was unpacked and kept before anything was written, so many rows sharing
+/// one highly compressible record made a few-KiB archive allocate without bound. Each grid is handed to the writer as
+/// it is unpacked, and the archive's unpacked bytes are bounded in all.
+#[test]
+fn grids_are_written_as_they_are_unpacked_within_a_total() {
+    let room = grid(&format!("{}\n", ".".repeat(1000)).repeat(4));
+    let bytes = shared_record(100, &room);
+    assert!(bytes.len() < 2_000, "{}", bytes.len());
+
+    // Within the total: each written once, in table order, as it is unpacked.
+    let mut written = Vec::new();
+    let report = maps::import_within(&bytes, 100 * room.len(), |map, grid| {
+        assert_eq!(grid, room.as_slice());
+        written.push(map);
+        Ok::<_, Infallible>(())
+    })
+    .unwrap();
+    assert_eq!(written, (0..100).collect::<Vec<u16>>());
+    assert_eq!(report.written, 100);
+    assert!(report.skipped.is_empty());
+
+    // Past the total: the import stops there, after writing what came before.
+    let mut written = 0;
+    let stopped = maps::import_within(&bytes, 10 * room.len() + 1, |_, _| {
+        written += 1;
+        Ok::<_, Infallible>(())
+    });
+    assert_eq!(
+        stopped.unwrap_err(),
+        maps::ImportError::TooLarge {
+            most: 10 * room.len() + 1
+        }
+    );
+    assert_eq!(written, 10);
 }
