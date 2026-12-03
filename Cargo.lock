@@ -5,34 +5,58 @@ version = 4
 [[package]]
 name = "content"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "control"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "damage-lab"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "effects"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "game-api"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "ids"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "importer"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "net"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "packets"
@@ -41,23 +65,36 @@ dependencies = [
  "ids",
  "proto",
  "proto-derive",
+ "workspace-hack",
 ]
 
 [[package]]
 name = "persistence"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "proto"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "proto-derive"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "rules"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
 
 [[package]]
 name = "server"
@@ -74,6 +111,7 @@ dependencies = [
  "proto",
  "rules",
  "system-canary",
+ "workspace-hack",
  "world",
 ]
 
@@ -82,12 +120,23 @@ name = "system-canary"
 version = "0.0.0"
 dependencies = [
  "game-api",
+ "workspace-hack",
 ]
 
 [[package]]
 name = "testkit"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
+
+[[package]]
+name = "workspace-hack"
+version = "0.0.0"
 
 [[package]]
 name = "world"
 version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]

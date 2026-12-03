@@ -10,6 +10,7 @@ publish.workspace = true
 ids.workspace = true
 proto.workspace = true
 proto-derive.workspace = true
+workspace-hack.workspace = true
 
 [lints]
 workspace = true

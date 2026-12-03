@@ -32,6 +32,10 @@ task 0.1 for the owner to confirm or change.
 
 `server` and `tools/*` are binaries; nothing can depend on them.
 
+**Every member** may also depend on `workspace-hack`, and does: it is the `cargo-hakari` crate that unifies the features
+of external dependencies (plan §5.1). `cargo hakari manage-deps` adds the edge; the crate itself has no internal
+dependencies and no code. Source: plan.
+
 ## Rules across the graph
 
 | Rule | Source |

@@ -20,3 +20,6 @@ undocumented_unsafe_blocks = "warn"
 
 [lints.cargo]
 unused_dependencies = "allow"
+
+[dependencies]
+workspace-hack.workspace = true

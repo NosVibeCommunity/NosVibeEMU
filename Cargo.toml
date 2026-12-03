@@ -17,6 +17,7 @@ members = [
     "crates/rules",
     "crates/server",
     "crates/testkit",
+    "crates/workspace-hack",
     "crates/world",
     "crates/systems/*",
     "tools/*",
@@ -46,6 +47,8 @@ rules = { path = "crates/rules" }
 testkit = { path = "crates/testkit" }
 world = { path = "crates/world" }
 system-canary = { path = "crates/systems/canary" }
+# Feature unification (`cargo hakari`); every member depends on it, added by `cargo hakari manage-deps`.
+workspace-hack = { path = "crates/workspace-hack" }
 
 # Every member uses `[lints] workspace = true`, except `proto`, which repeats this table with `unsafe_code = "deny"`.
 [workspace.lints.rust]
@@ -66,3 +69,23 @@ undocumented_unsafe_blocks = "warn"
 # Back to the default (`warn`) once the crates hold code, so stale edges show up again.
 unused_dependencies = "allow"
 unused_workspace_dependencies = "allow"
+
+# Build profiles (plan §5.1). Compile time first in dev, speed in release.
+[profile.dev]
+# Line tables are enough for backtraces and stepping; full debug info costs compile and link time.
+debug = "line-tables-only"
+# Debug info stays in the object files instead of being copied into the binary, so linking is faster.
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+# Dependencies are rebuilt rarely, so optimise them a little to keep debug builds usable at runtime.
+opt-level = 1
+
+[profile.release]
+# Thin LTO: most of the speed of full LTO at a fraction of its link time.
+lto = "thin"
+
+[profile.profiling]
+# For benchmarks and profilers: release code with full debug info so samples map back to source lines.
+inherits = "release"
+debug = true
