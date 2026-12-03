@@ -21,7 +21,10 @@ tokio = { version = "1", features = ["fs", "io-util", "net", "rt-multi-thread", 
 tracing = { version = "0.1", features = ["log"] }
 
 [build-dependencies]
+proc-macro2 = { version = "1" }
+quote = { version = "1" }
 serde_core = { version = "1", default-features = false, features = ["alloc", "result", "std"] }
+syn = { version = "3", features = ["extra-traits", "fold", "visit"] }
 tokio = { version = "1", features = ["fs", "io-util", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tracing = { version = "0.1", features = ["log"] }
 

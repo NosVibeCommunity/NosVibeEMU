@@ -1,0 +1,147 @@
+//! The `map` kind: a map of the game world and its grid.
+
+use crate::grid::Grid;
+use crate::table::Definition;
+use ids::MapId;
+use serde::Deserialize;
+use std::sync::Arc;
+
+/// A map document as written (`maps/*.toml`, one `[[map]]` per map; `docs/spec/content/format.md`).
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct MapDoc {
+    /// The map's number.
+    pub id: u16,
+    /// The client's map this one is drawn as, whose grid it walks on (`grids/<client_map>.bin`); the map's own number
+    /// when absent. Several maps may share one client map.
+    #[serde(default)]
+    pub client_map: Option<u16>,
+    /// The name the client shows, by its text ID (`c_map`).
+    pub name_id: u32,
+    /// The music the client plays (`at`).
+    pub music: u32,
+    /// Its flags.
+    #[serde(default)]
+    pub flags: Vec<MapFlag>,
+}
+
+impl MapDoc {
+    /// A map that is its own client map, with no flags.
+    #[must_use]
+    pub fn new(id: u16, name_id: u32, music: u32) -> Self {
+        Self {
+            id,
+            client_map: None,
+            name_id,
+            music,
+            flags: Vec::new(),
+        }
+    }
+}
+
+/// A flag of a map, as written in its document.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum MapFlag {
+    /// `base`: one of the world's permanent maps (as opposed to an instance). A character's position is saved only
+    /// on a base map. Source: reference server, map flags (`IS_BASE_MAP`) and its walk handler.
+    Base,
+}
+
+/// The flags of a map.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MapFlags {
+    base: bool,
+}
+
+impl MapFlags {
+    /// Whether the map is a base map ([`MapFlag::Base`]).
+    #[must_use]
+    pub const fn is_base(self) -> bool {
+        self.base
+    }
+
+    pub(crate) fn from_list(flags: &[MapFlag]) -> Self {
+        let mut set = Self::default();
+        for flag in flags {
+            match flag {
+                MapFlag::Base => set.base = true,
+            }
+        }
+        set
+    }
+}
+
+/// A map definition. Not `Clone`: live state holds its [`MapId`].
+#[derive(Debug)]
+pub struct MapDef {
+    id: MapId,
+    client_map: MapId,
+    grid: Arc<Grid>,
+    name_id: u32,
+    music: u32,
+    flags: MapFlags,
+}
+
+impl MapDef {
+    pub(crate) fn new(doc: &MapDoc, grid: Arc<Grid>) -> Self {
+        Self {
+            id: MapId::new(doc.id),
+            client_map: MapId::new(doc.client_map.unwrap_or(doc.id)),
+            grid,
+            name_id: doc.name_id,
+            music: doc.music,
+            flags: MapFlags::from_list(&doc.flags),
+        }
+    }
+
+    /// Its ID.
+    #[must_use]
+    pub const fn id(&self) -> MapId {
+        self.id
+    }
+
+    /// The client's map it is drawn as: the number `at` sends.
+    #[must_use]
+    pub const fn client_map(&self) -> MapId {
+        self.client_map
+    }
+
+    /// Its grid, shared with every map of the same client map.
+    #[must_use]
+    pub fn grid(&self) -> &Grid {
+        &self.grid
+    }
+
+    /// The text ID of its name (`c_map`).
+    #[must_use]
+    pub const fn name_id(&self) -> u32 {
+        self.name_id
+    }
+
+    /// Its music (`at`).
+    #[must_use]
+    pub const fn music(&self) -> u32 {
+        self.music
+    }
+
+    /// Its flags.
+    #[must_use]
+    pub const fn flags(&self) -> MapFlags {
+        self.flags
+    }
+
+    /// Whether two maps walk on the same grid value (not only equal bytes).
+    #[must_use]
+    pub fn shares_grid_with(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.grid, &other.grid)
+    }
+}
+
+impl Definition for MapDef {
+    type Id = MapId;
+
+    fn id(&self) -> MapId {
+        self.id
+    }
+}

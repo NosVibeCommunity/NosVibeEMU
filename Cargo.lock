@@ -122,6 +122,9 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 name = "content"
 version = "0.0.0"
 dependencies = [
+ "ids",
+ "serde",
+ "toml",
  "workspace-hack",
 ]
 
@@ -1671,7 +1674,10 @@ checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 name = "workspace-hack"
 version = "0.0.0"
 dependencies = [
+ "proc-macro2",
+ "quote",
  "serde_core",
+ "syn 3.0.10",
  "tokio",
  "tracing",
 ]
