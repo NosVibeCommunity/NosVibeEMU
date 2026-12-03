@@ -19,6 +19,7 @@ members = [
     "crates/proto",
     "crates/proto-derive",
     "crates/rules",
+    "crates/runtime",
     "crates/server",
     "crates/shard",
     "crates/testkit",
@@ -51,6 +52,7 @@ persistence = { path = "crates/persistence" }
 proto = { path = "crates/proto" }
 proto-derive = { path = "crates/proto-derive" }
 rules = { path = "crates/rules" }
+runtime = { path = "crates/runtime" }
 shard = { path = "crates/shard" }
 testkit = { path = "crates/testkit" }
 world = { path = "crates/world" }

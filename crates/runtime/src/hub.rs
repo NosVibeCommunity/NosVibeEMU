@@ -1,0 +1,210 @@
+//! [`Hub`]: what the lobby's threads, the shard threads and the save worker share: the shards' inboxes and states,
+//! which shard owns each channel, and which session holds each character. It is the lobby's [`WorldGate`].
+
+use crate::convert;
+use crate::host::{Entering, Envelope};
+use crate::saves::SaveWorker;
+use ids::{ChannelId, CharacterId};
+use lobby::{ExitCompletion, LinkId, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
+use shard::Inbound;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::task::{Wake, Waker};
+use tokio::sync::Notify;
+use world::SessionId;
+
+/// Where a shard thread is in its life.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[repr(u8)]
+pub(crate) enum ShardState {
+    /// It takes characters.
+    Running = 0,
+    /// It handled the stop: every character left and their final saves went to the worker.
+    Stopped = 1,
+    /// Its core panicked; it refuses characters.
+    Poisoned = 2,
+    /// The thread ended.
+    Ended = 3,
+}
+
+/// A shard thread, as the others reach it.
+#[derive(Debug)]
+pub(crate) struct ShardLink {
+    pub(crate) inbox: Sender<Envelope>,
+    state: AtomicU8,
+}
+
+impl ShardLink {
+    pub(crate) const fn new(inbox: Sender<Envelope>) -> Self {
+        Self {
+            inbox,
+            state: AtomicU8::new(ShardState::Running as u8),
+        }
+    }
+
+    pub(crate) fn state(&self) -> ShardState {
+        match self.state.load(Ordering::Acquire) {
+            0 => ShardState::Running,
+            1 => ShardState::Stopped,
+            2 => ShardState::Poisoned,
+            _ => ShardState::Ended,
+        }
+    }
+}
+
+/// The session that holds a character in the world, and its shard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Presence {
+    session: SessionId,
+    shard: usize,
+}
+
+/// See the module documentation.
+#[derive(Debug)]
+pub(crate) struct Hub {
+    pub(crate) shards: Vec<ShardLink>,
+    shard_of: HashMap<ChannelId, usize>,
+    presences: Mutex<HashMap<CharacterId, Presence>>,
+    pub(crate) saves: SaveWorker,
+    next_session: AtomicU64,
+    /// Woken when a shard's state changes.
+    pub(crate) changed: Notify,
+}
+
+impl Hub {
+    pub(crate) fn new(shards: Vec<ShardLink>, shard_of: HashMap<ChannelId, usize>, saves: SaveWorker) -> Self {
+        Self {
+            shards,
+            shard_of,
+            presences: Mutex::new(HashMap::new()),
+            saves,
+            next_session: AtomicU64::new(1),
+            changed: Notify::new(),
+        }
+    }
+
+    pub(crate) fn shard_of(&self, channel: ChannelId) -> Option<usize> {
+        self.shard_of.get(&channel).copied()
+    }
+
+    pub(crate) fn set_state(&self, shard: usize, state: ShardState) {
+        if let Some(link) = self.shards.get(shard) {
+            // States only move forward.
+            link.state.fetch_max(state as u8, Ordering::AcqRel);
+            self.changed.notify_waiters();
+        }
+    }
+
+    pub(crate) fn send(&self, shard: usize, envelope: Envelope) -> Result<(), Envelope> {
+        match self.shards.get(shard) {
+            Some(link) => link.inbox.send(envelope).map_err(|error| error.0),
+            None => Err(envelope),
+        }
+    }
+
+    fn presences(&self) -> MutexGuard<'_, HashMap<CharacterId, Presence>> {
+        // Nothing panics while holding the lock.
+        self.presences.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// `session` let go of `character`: the presence ends if it is still the session's, and so does its claim on the
+    /// character's saves.
+    pub(crate) fn release(&self, character: CharacterId, session: SessionId) {
+        let mut presences = self.presences();
+        if presences.get(&character).is_some_and(|p| p.session == session) {
+            presences.remove(&character);
+        }
+        drop(presences);
+        self.saves.release(character, session);
+    }
+}
+
+/// Tells a shard thread that a session's inbound queue went from empty to non-empty: one message per burst (D30).
+struct PacketWake {
+    inbox: Sender<Envelope>,
+    session: SessionId,
+}
+
+impl Wake for PacketWake {
+    fn wake(self: Arc<Self>) {
+        self.wake_by_ref();
+    }
+
+    fn wake_by_ref(self: &Arc<Self>) {
+        // A shard that ended has nothing to read the lines with; its sessions end anyway.
+        let _ = self
+            .inbox
+            .send(Envelope::Message(Inbound::Packets { session: self.session }));
+    }
+}
+
+/// The lobby's way into the world.
+#[derive(Debug, Clone)]
+pub(crate) struct Gate(pub(crate) Arc<Hub>);
+
+impl WorldGate for Gate {
+    fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
+        let hub = &self.0;
+        let character = entry.character.id;
+        let Some(shard) = hub.shard_of(entry.channel) else {
+            tracing::error!(channel = %entry.channel, "no shard owns the channel");
+            return Err(WorldRefused);
+        };
+        let Some(link) = hub.shards.get(shard).filter(|link| link.state() == ShardState::Running) else {
+            return Err(WorldRefused);
+        };
+        let session = SessionId::new(hub.next_session.fetch_add(1, Ordering::Relaxed));
+        let wake = Waker::from(Arc::new(PacketWake {
+            inbox: link.inbox.clone(),
+            session,
+        }));
+        let (world_link, inbound) = entry.link(LinkId::new(session.get()), wake);
+
+        // A session that still holds the character (its connection ended, its final save still retries, and the
+        // lobby's bound on leaving lapsed) leaves first; its later saves are dropped, and this session's versions
+        // start above every version it took (sessions open question 7, `docs/spec/world/saves.md` §4).
+        let previous = hub.presences().insert(character, Presence { session, shard });
+        if let Some(previous) = previous {
+            tracing::warn!(%character, old = %previous.session, new = %session,
+                "the character is still held by an older session; it is replaced");
+            let _ = hub.send(
+                previous.shard,
+                Envelope::Supersede {
+                    session: previous.session,
+                },
+            );
+        }
+        let highest = hub.saves.claim(character, session);
+        let record = convert::record(&entry.character, entry.character.save_version.max(highest));
+        let entering = Entering {
+            session,
+            account: entry.account,
+            role: convert::role(entry.role),
+            record,
+            channel: entry.channel,
+            region: entry.region,
+            entered: entry.character.stats.clone(),
+            outbox: entry.outbox.clone(),
+            inbound,
+        };
+        if hub.send(shard, Envelope::Enter(Box::new(entering))).is_err() {
+            hub.release(character, session);
+            return Err(WorldRefused);
+        }
+        Ok(world_link)
+    }
+
+    fn leave(&self, exit: WorldExit, done: ExitCompletion) {
+        let session = SessionId::new(exit.link.get());
+        let Some(shard) = self.0.shard_of(exit.channel) else {
+            done.complete();
+            return;
+        };
+        if let Err(Envelope::Exit { done, .. }) = self.0.send(shard, Envelope::Exit { session, done }) {
+            tracing::warn!(%session, character = %exit.character, "the shard is gone; the exit completes without a save");
+            done.complete();
+        }
+    }
+}

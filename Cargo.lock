@@ -946,6 +946,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "runtime"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "lobby",
+ "net",
+ "persistence",
+ "proto",
+ "shard",
+ "tokio",
+ "tracing",
+ "workspace-hack",
+ "world",
+]
+
+[[package]]
 name = "rustix"
 version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1029,6 +1047,7 @@ dependencies = [
  "content",
  "control",
  "effects",
+ "game",
  "game-api",
  "ids",
  "lobby",
@@ -1037,8 +1056,10 @@ dependencies = [
  "persistence",
  "proto",
  "rules",
+ "runtime",
  "rustix",
  "serde",
+ "shard",
  "testkit",
  "tokio",
  "toml",
@@ -1364,6 +1385,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "runtime",
  "shard",
  "tokio",
  "workspace-hack",

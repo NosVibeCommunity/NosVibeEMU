@@ -1,0 +1,20 @@
+//! The world's host (`docs/spec/world/saves.md`): one OS thread per shard running the deterministic core (`shard`) on
+//! the real or a manual clock, the lobby's [`lobby::WorldGate`] into it, per-session inbound queues, the flush of each
+//! step's output to the connections' queues (`net::Outbox`), the write-behind save worker, and the stop in order.
+//!
+//! [`Runtime::start`] starts it; [`Runtime::gate`] is what the lobby hands characters to; [`Runtime::shutdown`] stops
+//! it after the lobby and before the database. Game code never runs here: the shards run the systems of the
+//! registry they are given (`game::registry` in the server).
+
+mod clock;
+mod config;
+mod convert;
+mod host;
+mod hub;
+mod runtime;
+pub mod saves;
+
+pub use clock::Clock;
+pub use config::{ClockMode, RuntimeConfig, SavePolicy, default_shards};
+pub use host::{PlayerView, ShardView};
+pub use runtime::{Runtime, RuntimeError, Stopped};
