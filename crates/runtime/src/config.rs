@@ -26,16 +26,25 @@ pub struct SavePolicy {
     pub first_backoff: Duration,
     /// The longest wait between two attempts.
     pub max_backoff: Duration,
+    /// How long the worker remembers a character after its last session let go and its saves were answered: the
+    /// version and state it last wrote, so a session that read the character before that write landed enters with
+    /// the written state (`docs/spec/world/saves.md` §4). `ZERO` forgets it at once.
+    pub remember: Duration,
 }
+
+/// The default [`SavePolicy::remember`]: ten minutes, far longer than a client takes from `select` to `game_start`.
+pub const DEFAULT_REMEMBER: Duration = Duration::from_secs(600);
 
 impl Default for SavePolicy {
     /// Eight attempts, waiting 0.1, 0.2, 0.4, 0.8, 1.6, 2, 2 s in between: about 7 s of waits, well inside the
-    /// lobby's 30 s bound on a leaving session (`timeouts.leave_seconds`).
+    /// lobby's 30 s bound on a leaving session (`timeouts.leave_seconds`). A character is remembered for 10 minutes
+    /// after its last save.
     fn default() -> Self {
         Self {
             attempts: 8,
             first_backoff: Duration::from_millis(100),
             max_backoff: Duration::from_secs(2),
+            remember: DEFAULT_REMEMBER,
         }
     }
 }

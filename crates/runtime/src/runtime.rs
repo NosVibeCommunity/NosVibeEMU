@@ -13,7 +13,7 @@ use persistence::Repositories;
 use shard::{CommandCaller, Inbound, Shard, ShardConfig, assign_channels};
 use std::collections::HashMap;
 use std::fmt;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::sync::mpsc;
 use std::thread::JoinHandle;
 use tokio::sync::oneshot;
@@ -25,6 +25,9 @@ use world::GameTime;
 pub struct Runtime {
     hub: Arc<Hub>,
     clock: Arc<Clock>,
+    /// Held while the manual clock moves and its wakes are queued: two advances at once queue their wakes in the
+    /// same order on every shard.
+    advancing: Mutex<()>,
     threads: Vec<JoinHandle<()>>,
 }
 
@@ -129,7 +132,12 @@ impl Runtime {
             }
         }
         tracing::info!(shards = threads.len(), seed = config.seed, clock = ?config.clock, "world started");
-        Ok(Self { hub, clock, threads })
+        Ok(Self {
+            hub,
+            clock,
+            advancing: Mutex::new(()),
+            threads,
+        })
     }
 
     /// The lobby's way into the world.
@@ -145,8 +153,11 @@ impl Runtime {
     }
 
     /// Moves a manual clock `ms` forward and wakes every shard, which runs what became due; returns the new time.
-    /// A real clock does not move (`None`).
+    /// A real clock does not move (`None`). Advances from several threads are serialized with their wakes, so every
+    /// shard sees the wakes in the order of their times.
     pub fn advance_clock(&self, ms: u64) -> Option<GameTime> {
+        // Nothing panics while holding the lock.
+        let _advancing = self.advancing.lock().unwrap_or_else(PoisonError::into_inner);
         let now = self.clock.advance(ms)?;
         for shard in 0..self.hub.shards.len() {
             let _ = self.hub.send(shard, Envelope::Wake(now));
@@ -251,8 +262,8 @@ impl Runtime {
 /// The error of a message from the outside that the shard did not take.
 fn admission_error(refused: Admission) -> RuntimeError {
     match refused {
-        Admission::Full(_) => RuntimeError::Busy,
-        Admission::Gone(_) => RuntimeError::ShardGone,
+        Admission::Full => RuntimeError::Busy,
+        Admission::Gone => RuntimeError::ShardGone,
     }
 }
 

@@ -146,12 +146,21 @@ struct Held {
 #[derive(Debug, Default)]
 struct HostQueues {
     receivers: HashMap<SessionId, InboundReceiver>,
+    /// Sessions disconnected in this step: nothing more is read from their inbound queues, which close with their
+    /// output queues after the step's flush (`docs/spec/world/saves.md` §3). Closing the inbound queue earlier would
+    /// let the lobby see the world's end (`WorldLink::is_closed`) and close the connection before the step's last
+    /// notice is in its output queue.
+    closing: Vec<SessionId>,
     /// The batch the queues swap with: warm, so a busy session allocates nothing per packet (D30).
     scratch: InboundBatch,
 }
 
 impl PacketQueues for HostQueues {
     fn take(&mut self, session: SessionId, batch: &mut PacketBatch) {
+        if self.closing.contains(&session) {
+            // Lines after the disconnect are dropped with the queue.
+            return;
+        }
         let Some(receiver) = self.receivers.get(&session) else {
             return;
         };
@@ -187,9 +196,6 @@ pub(crate) struct ShardHost {
     next_command: u64,
     /// What the shard asked of the host, taken out to be carried out (kept warm).
     outbound: Vec<Outbound>,
-    /// Sessions disconnected in this step: their inbound queues are closed, their output queues close after the
-    /// step's flush, so what the step wrote them (a last notice) is still sent.
-    closing: Vec<SessionId>,
     /// On the manual clock, the time of the last wake handled: the time of everything that follows it in the inbox.
     manual_now: GameTime,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
@@ -211,7 +217,6 @@ impl ShardHost {
             replies: HashMap::new(),
             next_command: 1,
             outbound: Vec::new(),
-            closing: Vec::new(),
             manual_now: GameTime::ZERO,
             poisoned: false,
             halted: false,
@@ -268,10 +273,13 @@ impl ShardHost {
         self.finish();
     }
 
-    /// Timers, ticks, the flush, and what they asked.
+    /// Timers, ticks, the flush, and what they asked. Nothing more runs once one of them poisoned the shard.
     fn end_step(&mut self, now: GameTime) {
-        self.guarded("timers", |shard, _| shard.run_due_timers(now));
-        self.guarded("ticks", |shard, _| shard.tick_active_maps(now));
+        if !self.guarded("timers", |shard, _| shard.run_due_timers(now))
+            || !self.guarded("ticks", |shard, _| shard.tick_active_maps(now))
+        {
+            return;
+        }
         let sessions = &self.sessions;
         let flushed = catch_unwind(AssertUnwindSafe(|| {
             self.shard.flush_output(&mut |flushed| {
@@ -286,12 +294,15 @@ impl ShardHost {
             return;
         }
         self.carry_out();
-        // The step's output is in the queues: the connections the step ended may close now.
-        for session in self.closing.drain(..) {
+        // The step's output is in the queues: the connections the step ended may close now, both ways.
+        let mut closing = std::mem::take(&mut self.queues.closing);
+        for session in closing.drain(..) {
             if let Some(held) = self.sessions.get(&session) {
                 held.outbox.close();
             }
+            self.queues.close(session);
         }
+        self.queues.closing = closing;
     }
 
     /// Runs `f` on the shard; a panic that escapes the shard core (the shard contains the panics of system code
@@ -446,7 +457,8 @@ impl ShardHost {
         if self.in_world.get(&answer.character) == Some(&answer.session) {
             let result = match answer.outcome {
                 SaveOutcome::Durable | SaveOutcome::Superseded => Ok(answer.stored),
-                SaveOutcome::Failed => Err(shard::SaveFailed),
+                // Not written: the player is dirty again (its next save is dropped too, and its exit follows).
+                SaveOutcome::TakenOver | SaveOutcome::Failed => Err(shard::SaveFailed),
             };
             self.handle(
                 Inbound::SaveDone {
@@ -465,10 +477,19 @@ impl ShardHost {
         } = held.phase
             && answer.version >= version
         {
-            if answer.outcome == SaveOutcome::Failed {
-                tracing::error!(session = %answer.session, character = %answer.character, version,
-                    "the final save failed: the character's last changes are lost");
-                held.unsaved = true;
+            // A final save that was not written never completes the exit as saved (`docs/spec/world/saves.md` §4).
+            match answer.outcome {
+                SaveOutcome::Durable | SaveOutcome::Superseded => {}
+                SaveOutcome::TakenOver => {
+                    tracing::warn!(session = %answer.session, character = %answer.character, version,
+                        "a newer session took the character before the final save was written: it was dropped");
+                    held.unsaved = true;
+                }
+                SaveOutcome::Failed => {
+                    tracing::error!(session = %answer.session, character = %answer.character, version,
+                        "the final save failed: the character's last changes are lost");
+                    held.unsaved = true;
+                }
             }
             held.phase = Phase::Left { final_save: None };
             self.try_finish(answer.session);
@@ -535,10 +556,9 @@ impl ShardHost {
             }
             Outbound::Disconnect { session, reason } => {
                 tracing::info!(shard = self.index, %session, ?reason, "the world ends the connection");
-                // Nothing more is read from it; its output queue closes after the step's flush.
-                self.queues.close(session);
-                if self.sessions.contains_key(&session) && !self.closing.contains(&session) {
-                    self.closing.push(session);
+                // Nothing more is read from it; both its queues close after the step's flush.
+                if self.sessions.contains_key(&session) && !self.queues.closing.contains(&session) {
+                    self.queues.closing.push(session);
                 }
             }
             Outbound::Left {
@@ -629,6 +649,7 @@ impl ShardHost {
         for (_, receiver) in self.queues.receivers.drain() {
             receiver.close();
         }
+        self.queues.closing.clear();
         self.in_world.clear();
         self.replies.clear();
     }

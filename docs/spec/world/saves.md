@@ -40,10 +40,10 @@ settings of task 2.2 got their keys too: `timeouts.leave_seconds` (30) and `limi
 | Each thread waits on its inbox (`std::sync::mpsc`) at most until the shard's next deadline (timer or tick), with no polling floor; with nothing due it sleeps until a message comes | plan, "The shard loop" |
 | A step: handle the first message and up to **1024** more already waiting (each followed by what it asked of the host), then due timers, ticks, the flush of the output, and what those asked | plan, "The shard loop"; ours for the budget: a flood of messages must not starve timers or hold output back |
 | One `now` per step, read from the clock after the wait | plan, "The shard loop" |
-| **Manual clock:** time moves only by `Runtime::advance_clock(ms)`, which wakes every shard with the new time; a wake runs what became due by its own time at once, before the messages queued after it (so a command after the advance sees its effect). Wakes are handled in inbox order and every message runs at the time of the last wake before it, so a message queued between two advances sees the first and not the second, however late the thread reads them. Timers never fire on their own | ours: agents and tests decide when a periodic save or a wind-down happens (`time.advance` of task 2.10 calls it) |
+| **Manual clock:** time moves only by `Runtime::advance_clock(ms)`, which wakes every shard with the new time (advances from several threads are serialized with the queueing of their wakes, so every shard gets them in the order of their times); a wake runs what became due by its own time at once, before the messages queued after it (so a command after the advance sees its effect). Wakes are handled in inbox order and every message runs at the time of the last wake before it, so a message queued between two advances sees the first and not the second, however late the thread reads them. Timers never fire on their own | ours: agents and tests decide when a periodic save or a wind-down happens (`time.advance` of task 2.10 calls it) |
 | The lobby's `WorldGate::enter` numbers the session (`SessionId`, also the `LinkId`), makes the link with a waker that sends `Packets { session }` to the shard, and queues `Enter`. A channel no shard owns, or a shard that failed (§6) or stopped, refuses the character (`WorldRefused`) | plan, "Into the world" |
 | An `Enter` the shard thread reads after the stop (the gate saw the shard running, the stop overtook the entry) is refused there: its output and inbound queues close, its presence and claim end, nothing is kept, so its connection ends and its exit completes at once | ours: a stopped shard never saves or removes anyone again |
-| **Admission.** Each shard's inbox admits at most `inbox_limit` (4096) messages from the outside at once: entries, commands and inspections, counted until the thread takes them. Beyond it an entry is refused (`WorldRefused`) and a command or inspection fails with `Busy`. Exits, save answers, packet wakes (one per session at most, D30), clock wakes and the stop are never refused: each is bounded by the sessions and saves that exist, and refusing one would strand a session or a save | ours: a flood of logins or admin calls must not grow a shard's inbox without bound |
+| **Admission.** Each shard's inbox admits at most `inbox_limit` (4096) messages from the outside at once: entries, commands and inspections, counted until the thread takes them. Beyond it an entry is refused (`WorldRefused`) and a command or inspection fails with `Busy`. An entry takes its place before anything else: a refused entry has not superseded an older session of the character nor claimed it (§5), so that session's final save is still written. Exits, save answers, packet wakes (one per session at most, D30), clock wakes and the stop are never refused: each is bounded by the sessions and saves that exist, and refusing one would strand a session or a save | ours: a flood of logins or admin calls must not grow a shard's inbox without bound |
 
 ## 3. Packets in, output out
 
@@ -52,7 +52,7 @@ settings of task 2.2 got their keys too: `timeouts.leave_seconds` (30) and `limi
 | Lines go into the lobby's per-session inbound queue; the shard is woken only when it goes from empty to non-empty, and takes the whole batch | plan D30, sessions.md §5 |
 | The host swaps the lobby's batch with its own warm buffer and copies the lines into the shard's warm `PacketBatch`: one copy of the text, no allocation once warm (the two batch types are in crates that may not depend on each other) | ours |
 | After each step, each session's bytes go to its connection's queue (`Outbox::push`) in one call. A closed or overflowing queue is a connection that is ending; its exit follows | plan, "Out of the world" |
-| `Disconnect` closes the session's inbound queue at once and its output queue after the step's flush, so what the step wrote it (a last notice) is still sent; the lobby then reports the exit | runtime.md §6 |
+| `Disconnect` stops the reading of the session's inbound queue at once (lines arriving after it are dropped with the queue) and closes both its queues after the step's flush, so what the step wrote (a last notice) is in the output queue before the lobby can see the world's end (a keep-alive meets a closed inbound queue and ends the connection, sessions.md §5); the lobby then reports the exit | runtime.md §6; ours for the order |
 | `Refused` closes the output queue; the exit the lobby then reports completes at once (nothing to save) | runtime.md §6 |
 | `ChannelMove` is logged and not carried out yet (ticket, `mz`, `it`, closing the connection: task 2.8) | plan 2.8 |
 | `Fault` reports are logged at `error` with the system, what it was doing, the map instance and the players moved (answers runtime.md open question 1 for the host) | plan, "Faults" |
@@ -66,10 +66,41 @@ before a channel move, at the stop; the position on a base map). The host writes
 |---|---|
 | A save writes the character as it entered (levels, experience, gold, `extra`, …) with what the world changed: in this phase its map and cell, through `CharacterRepository::save_character(snapshot, version)` | plan, "Persistence" |
 | The save worker runs on the network runtime (tokio). **One save in flight per character**; a snapshot arriving meanwhile waits, and a newer one replaces a waiting one (the older is answered *superseded*) | plan, "Persistence" (D28) |
-| A failure of the database is retried after 0.1, 0.2, 0.4, 0.8, 1.6, 2, 2 s (**8 attempts**, about 7 s of waits); a newer snapshot arriving during a wait is written instead, and a snapshot whose session was taken over during the wait (§5) is dropped (after an ordinary leave it is still retried). A value that does not fit its column or a corrupt row is not retried | ours: well inside the 30 s leave bound; reference server: its channel's save loop tries a character 4 times, then leaves it for the next loop |
-| Each snapshot is answered: *durable*, *superseded* (a newer snapshot of the session, a newer session (§5), or a newer stored version when the session no longer holds the character or a newer snapshot of it waits), or *failed* (every attempt failed, or the character is gone). The shard hears `SaveDone` Ok for the first two, with the version the state is stored under, and an error for the last, which marks the player dirty again, so the next save retries | plan, "Persistence"; runtime.md §6 |
-| **A refused save is never taken as stored.** When the store refuses the snapshot of the session that holds the character, with nothing newer of it waiting, as stale, an older session wrote a later version after this session's row was read (the worker had forgotten it by the claim). The snapshot is the newest state, so the worker reads the stored version again under the claim (`character_in_slot`) and writes it above that version; the answer names the version it is stored under and the shard numbers its next saves above it | ours: a takeover race (a select read before an older session's last save landed) |
+| A failure of the database is retried after 0.1, 0.2, 0.4, 0.8, 1.6, 2, 2 s (**8 attempts**, about 7 s of waits); after each wait the snapshot is judged again by the rule below. A value that does not fit its column or a corrupt row is not retried | ours: well inside the 30 s leave bound; reference server: its channel's save loop tries a character 4 times, then leaves it for the next loop |
+| Each snapshot is answered: *durable* (with the version it is stored under), *superseded* (a newer snapshot of the same session waits and is written instead), *taken over* (not written: a later session claimed the character) or *failed* (every attempt failed, or the character is gone). The shard hears `SaveDone` Ok for the first two, and an error for the last two, which marks the player dirty again | plan, "Persistence"; runtime.md §6 |
+| **A save that is not written never completes an exit as saved.** A final save answered *taken over* or *failed* completes the exit as unsaved (a granted channel move is cancelled, §5) | ours |
 | The answer goes to the shard only while the same session holds the character there | ours: an answer about another session's save must not touch the player |
+
+**Which snapshot is written: the latest claim decides.** Every session that takes a character in the world *claims*
+it with the worker (§5). The worker keeps the **latest claim** on the character after that session lets go (it left,
+or its entry was refused), and remembers the last state it wrote (version and snapshot). Whether a snapshot is still
+the newest state is decided from these, never from who holds the character at that moment: a claim ends (`release`) in
+the same step that submits the final save, so "who holds it now" is no one exactly when the final save is decided.
+The rule, applied when a snapshot is submitted, after each retry wait, when the store refuses it as stale, and again
+after the stored version is read:
+
+| Case | Verdict | Answer |
+|---|---|---|
+| A later session claimed the character since the snapshot's session did (whether it still holds it or let go again) | not written: it is older than the later session's state | *taken over*; no read of the row |
+| The snapshot's session is the latest claim and a newer snapshot of it waits | not written: the newer one is written next | *superseded* |
+| The snapshot's session is the latest claim (holding the character or let go: an ordinary leave) and nothing newer of it waits | the newest state there is: written | *durable* |
+| …and the store refuses it as stale | a session that claimed the character before wrote a later version after this session's row was read: the worker reads the stored version again (`character_in_slot`), judges again, and writes the snapshot above it | *durable*, stored under the version above; the shard numbers its next saves above it |
+| A submit of a session that is not the latest claim, or let go | not taken | *taken over* |
+
+*Ours.* The races it settles: a session's final save refused as stale after its claim ended (it is written above,
+not answered as stored); a takeover whose new session let go again before the old session's retry wait ended (the
+old snapshot is still dropped); a takeover during the refresh read (dropped).
+
+**Entering with what was written.** The lobby reads the character's row at `select`; an older session's save can land
+between that read and `game_start`. The claim returns, besides the highest version the worker took (the new
+session's save floor, §5), the last state the worker wrote when its version is above the row the session read; the
+character then enters with that state and version instead of the row (its placement, the stored progress a save
+writes back, and its clean flag follow from it). The worker remembers a character for **10 minutes**
+(`SavePolicy::remember`) after its last session let go and its saves were answered, then forgets it: its memory is
+bounded by the characters online and those that left within that time. *Ours.* A selection that waits longer than
+that before `game_start` enters with the row it read; the store still holds the newer state, and the session's first
+save is refused as stale and written above it (the rule above), so nothing newer is overwritten by an older version,
+though the session plays from the older position.
 
 The reference server saves differently but to the same effect: its channel hands every online character to its
 database server every 15 s, which writes them every 60 s; a logout leaves groups, activities and the map, then saves
@@ -80,11 +111,11 @@ directly, every `saves.interval_seconds` (content, 300 in the synthetic set), sp
 
 | Rule | Source |
 |---|---|
-| When the connection of a session in the world ends, the lobby's `leave` reaches the shard (`Exit`); the shard saves, takes the player off its map and removes it (`Left { final_save }`). The lobby's `ExitCompletion` is completed once the final save is answered (durable or superseded: `complete`; failed: `complete_unsaved`, logged at `error`, the last changes are lost), or at once when there was nothing to save. The lines the connection sent before it ended are handled before the exit (the shard drains the sealed inbound queue first), so the final save holds them. An exit completed as unsaved (a failed final save, a poisoned or gone shard, the stop's deadline) cancels a granted channel move: the target channel would load what was not stored (sessions.md §3.1) | plan D22 |
+| When the connection of a session in the world ends, the lobby's `leave` reaches the shard (`Exit`); the shard saves, takes the player off its map and removes it (`Left { final_save }`). The lobby's `ExitCompletion` is completed once the final save is answered (durable or superseded: `complete`; taken over or failed: `complete_unsaved`, logged, the last changes are lost, §4), or at once when there was nothing to save. The lines the connection sent before it ended are handled before the exit (the shard drains the sealed inbound queue first), so the final save holds them. An exit completed as unsaved (a failed final save, a poisoned or gone shard, the stop's deadline) cancels a granted channel move: the target channel would load what was not stored (sessions.md §3.1) | plan D22 |
 | The lobby bounds its wait (`timeouts.leave_seconds`, 30 s); a later completion changes nothing there | sessions.md §1 |
-| **Takeover** (sessions open question 7). The session that holds a character *claims* it with the save worker. When a new session enters with a character an older session still holds (its exit not done: the shard has not let go, or its final save still waits or retries, and the lobby's wait lapsed, so the account signed in again), the older session is superseded: if it still stands in the world it is removed at once (its output aborted, its inbound queue closed), its waiting and later snapshots are dropped, and the new session's save versions start above the highest version the worker took for the character. A write of the old session already in flight may still land; it carries a lower version, so whichever order the two land in, the store's version rule keeps the newer state (plan §9) | ours: answers sessions open question 7 |
+| **Takeover** (sessions open question 7). The session that holds a character *claims* it with the save worker. When a new session enters with a character an older session still holds (its exit not done: the shard has not let go, or its final save still waits or retries, and the lobby's wait lapsed, so the account signed in again), the older session is superseded: if it still stands in the world it is removed at once (its output aborted, its inbound queue closed), its waiting and later snapshots are dropped (*taken over*, §4: its exit completes as unsaved), and the new session's save versions start above the highest version the worker took for the character. A write of the old session already in flight may still land; it carries a lower version, so whichever order the two land in, the store's version rule keeps the newer state (plan §9). The takeover happens only once the entry has its place in the shard's inbox (§2) | ours: answers sessions open question 7 |
 | The character enters with its stored version (0 still means never saved, so a new character whose first save is still in flight is placed as new) and, separately, the highest version the worker took as its save floor; the shard numbers its saves above both | ours |
-| A character whose session let go and whose saves are all answered is forgotten by the worker: its memory is bounded by the characters online | ours |
+| A character whose session let go and whose saves are all answered is forgotten by the worker after `SavePolicy::remember` (10 minutes, §4) | ours |
 
 ## 6. Faults outside system code
 
@@ -109,15 +140,19 @@ exits anyway).
 
 - `crates/runtime/tests`: the save worker (one write at a time, the newest waiting snapshot wins, retries, the permanent
   errors, a newer snapshot replacing one being retried, an owner's save refused as stale written over the older
-  session's, a stale save of a session that let go, the takeover in both landing orders and during a retry wait, retries
-  after an ordinary leave, a character forgotten once written); the clocks; the backoff.
+  session's, a final save refused as stale after its session let go written above, a stale save after a later claim
+  taken over without a read, a takeover during the refresh, the takeover in both landing orders and during a retry
+  wait (also when the new session let go again), retries after an ordinary leave, a claim handed the state written
+  after the row was read, a character forgotten once written); the clocks; the backoff.
 - `crates/testkit/tests/cases/world.rs`, over TCP on the memory backend and PostgreSQL, with a probe system for `at`
   and `c_map`: entering a map, packet lines in order (unknown and malformed lines counted), a periodic save on the
   manual clock, the final save before a new login of the account, a map winding down on the manual clock, a takeover
   while the final save hangs past the leave bound (no duplicate, the newer state stored, still placed as new), the stop
   saving everyone and a restart putting the character back, a leave waiting for a periodic save still in flight, an
-  entry overtaken by the stop, a poisoned shard (sessions end, exits complete, entries refused, the stop not late); and
-  on the memory backend only, a last notice before a disconnect, wakes in inbox order, a full inbox.
+  entry overtaken by the stop, a poisoned shard (sessions end, exits complete, entries refused, the stop not late), a
+  save landing between `select` and `game_start` (the character enters where it put it); and on the memory backend
+  only, a last notice before a disconnect, the notice still sent when a keep-alive comes before the flush, wakes in
+  inbox order, a full inbox, an entry refused by a full inbox that leaves the older session's final save alone.
 - `crates/server/tests/cases/live.rs` (live rung, [`sessions.md`](../connection/sessions.md) §9): the binary takes the
   headless client onto a map (`at`, `c_map`), stops on SIGTERM after saving (the database holds the place the client
   was shown, under a save version above 0: with the same seed a restart alone would place a new character on the

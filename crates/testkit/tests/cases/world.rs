@@ -34,6 +34,7 @@ both_backends!(
     the_session_ends_after_the_final_save,
     an_empty_map_winds_down_on_the_manual_clock,
     a_new_login_takes_over_a_character_still_saving,
+    a_save_landing_between_select_and_game_start_is_where_the_character_enters,
     the_stop_saves_everyone_and_a_restart_puts_them_back,
     leaving_waits_for_a_save_still_in_flight,
     a_last_packet_before_the_disconnect_is_in_the_final_save,
@@ -57,6 +58,16 @@ mod host {
     fn a_full_inbox_refuses_commands_and_entries_but_takes_exits() {
         crate::support::on_memory(super::a_full_inbox_refuses_commands_and_entries_but_takes_exits);
     }
+
+    #[test]
+    fn an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session() {
+        crate::support::on_memory(super::an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session);
+    }
+
+    #[test]
+    fn a_keep_alive_before_the_flush_does_not_lose_the_last_notice() {
+        crate::support::on_memory(super::a_keep_alive_before_the_flush_does_not_lose_the_last_notice);
+    }
 }
 
 const ONE: ChannelId = ChannelId::new(1);
@@ -74,6 +85,26 @@ impl Drop for Stalled {
     fn drop(&mut self) {
         *STALL.0.lock().unwrap() = false;
         STALL.1.notify_all();
+    }
+}
+
+/// A second gate like [`STALL`], for the `hold` command: a test holds the thread at a second point of the same step.
+static HOLD: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
+
+/// While it lives, the `hold` command waits.
+struct Held;
+
+impl Held {
+    fn new() -> Self {
+        *HOLD.0.lock().unwrap() = true;
+        Self
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        *HOLD.0.lock().unwrap() = false;
+        HOLD.1.notify_all();
     }
 }
 
@@ -148,6 +179,21 @@ fn probe(r: &mut Registrar<'_>) {
             let mut stalled = STALL.0.lock().unwrap();
             while *stalled {
                 stalled = STALL.1.wait(stalled).unwrap();
+            }
+            Ok(String::new())
+        },
+    });
+    r.command(CommandSpec {
+        name: "hold",
+        summary: "waits until the test lets the shard go on (a second gate)",
+        access: Access {
+            role: Role::Administrator,
+            changes_state: false,
+        },
+        handler: |_, _| {
+            let mut held = HOLD.0.lock().unwrap();
+            while *held {
+                held = HOLD.1.wait(held).unwrap();
             }
             Ok(String::new())
         },
@@ -501,6 +547,58 @@ async fn a_new_login_takes_over_a_character_still_saving(repos: Repositories) {
     server.stop().await;
 }
 
+/// Council E2, saves.md §4: the lobby reads the row at `select` (version 1) while the old session's final save
+/// (version 2, one cell further) still hangs; the save lands before `game_start`. The character enters where that save
+/// put it, under its version and clean, not on the cell of the row read, which nothing would ever correct.
+async fn a_save_landing_between_select_and_game_start_is_where_the_character_enters(repos: Repositories) {
+    let held = Arc::new(HeldSaves {
+        inner: Arc::clone(&repos.characters),
+        holding: AtomicBool::new(false),
+        gate: Semaphore::new(0),
+    });
+    let repos = Repositories {
+        accounts: Arc::clone(&repos.accounts),
+        characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
+    };
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(1);
+    let server = start_with(repos.clone(), config).await;
+    let account = server.server.account("alice", "secret").await;
+    let mut old = server.in_world("alice", "secret", 1).await.unwrap();
+    old.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    server.runtime.advance_clock(FIVE_MINUTES).unwrap();
+    let first = stored_until(&repos, account, 1).await;
+    old.send("nudge").await.unwrap();
+    let nudged = players_until(&server, |p| {
+        p.first().is_some_and(|p| position(p) != stored_position(&first))
+    })
+    .await
+    .remove(0);
+
+    // The database hangs; the final save (version 2) waits past the leave bound.
+    held.holding.store(true, Ordering::Release);
+    old.close().await;
+    players_until(&server, <[PlayerView]>::is_empty).await;
+    let granted = server.server.login("alice", "secret").await.unwrap().granted().unwrap();
+    let (mut new, _) = server.server.enter_with(&granted, "alice", "secret", 1).await.unwrap();
+    new.send("select 0").await.unwrap();
+    assert_eq!(new.recv().await.unwrap(), "OK", "the row is read at version 1");
+
+    held.holding.store(false, Ordering::Release);
+    held.gate.add_permits(1);
+    assert_eq!(stored_position(&stored_until(&repos, account, 2).await), position(&nudged));
+    // The worker has answered and settled the old session by now.
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    new.send("game_start").await.unwrap();
+    let at: MapArrival = client::decode(&new.wait_for("at", CLOSE_WAIT).await.unwrap()).unwrap();
+    assert_eq!((at.map, at.x, at.y), position(&nudged), "where the final save put it");
+    let player = players_until(&server, |p| p.len() == 1).await.remove(0);
+    assert_eq!(player.save.version, 2);
+    assert!(!player.save.dirty, "it stands as stored");
+    new.close().await;
+    server.stop().await;
+}
+
 /// Plan D28 and sessions.md §7: the stop saves everyone before the database closes; after a restart the character is
 /// back where it stood.
 async fn the_stop_saves_everyone_and_a_restart_puts_them_back(repos: Repositories) {
@@ -656,6 +754,81 @@ async fn a_full_inbox_refuses_commands_and_entries_but_takes_exits(repos: Reposi
         inspect.await.unwrap();
     }
     players_until(&server, <[PlayerView]>::is_empty).await;
+    server.stop().await;
+}
+
+/// Council E3: the old session's exit is still in the shard's inbox (the thread is busy) when the lobby's wait for
+/// it lapses and the account enters again, while the inbox is full. The entry is refused before it takes anything:
+/// the old session is not superseded and its final save is written (version 1), not dropped for an entry that never
+/// happened.
+async fn an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session(repos: Repositories) {
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(1);
+    let mut world = WorldServer::world_config(&config);
+    world.inbox_limit = 2;
+    let server = start_world(repos.clone(), config, &world).await;
+    let account = server.server.account("alice", "secret").await;
+    let mut old = server.in_world("alice", "secret", 1).await.unwrap();
+    old.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let player = players_until(&server, |p| p.len() == 1).await.remove(0);
+    assert!(player.save.dirty, "a new character: its final save writes version 1");
+
+    let guard = stall(&server).await;
+    let mut queued = Vec::new();
+    for _ in 0..2 {
+        let mut inspect = Box::pin(server.runtime.inspect(ONE));
+        assert!(
+            tokio::time::timeout(Duration::from_millis(20), &mut inspect)
+                .await
+                .is_err()
+        );
+        queued.push(inspect);
+    }
+    old.close().await;
+    // The login waits out the leave bound, then the entry meets the full inbox.
+    let mut new = server.in_world("alice", "secret", 1).await.unwrap();
+    assert!(new.closed_within(CLOSE_WAIT).await, "refused while the inbox is full");
+    drop(guard);
+    for inspect in queued {
+        inspect.await.unwrap();
+    }
+    let saved = stored_until(&repos, account, 1).await;
+    assert_eq!(
+        (saved.save_version, stored_position(&saved)),
+        (1, position(&player)),
+        "the old session's final save is written"
+    );
+    server.stop().await;
+}
+
+/// Council E5: the world disconnects a session after a last notice; before the step's flush puts the notice in the
+/// output queue, the client's keep-alive reaches the lobby. The lobby must not see the world's end yet (it would end
+/// the connection and lose the notice): both queues close after the flush.
+async fn a_keep_alive_before_the_flush_does_not_lose_the_last_notice(repos: Repositories) {
+    let server = start(repos).await;
+    server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let held = Held::new();
+    let stalled = stall(&server).await;
+    // Behind the stall: `bye` (the notice and the disconnect), then `hold`, which keeps the step from its flush.
+    client.send("bye").await.unwrap();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let mut hold = Box::pin(server.runtime.command(ONE, "hold", "", CommandCaller::Operator));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(20), &mut hold)
+            .await
+            .is_err()
+    );
+    drop(stalled);
+    // The thread handled `bye` and waits in `hold`, before the flush. A keep-alive comes in meanwhile.
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    client.send("0").await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    drop(held);
+    hold.await.unwrap().unwrap();
+    assert_eq!(client.wait_for("bye", CLOSE_WAIT).await.unwrap(), "bye");
+    assert!(client.closed_within(CLOSE_WAIT).await);
     server.stop().await;
 }
 

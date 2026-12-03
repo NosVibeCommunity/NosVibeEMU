@@ -131,14 +131,14 @@ impl Hub {
     /// Sends a message from the outside (an entry, a command, an inspection) if the shard's inbox has room for it.
     pub(crate) fn send_admitted(&self, shard: usize, envelope: Envelope) -> Result<(), Admission> {
         let Some(link) = self.shards.get(shard) else {
-            return Err(Admission::Gone(envelope));
+            return Err(Admission::Gone);
         };
         if !link.admit() {
-            return Err(Admission::Full(envelope));
+            return Err(Admission::Full);
         }
-        link.inbox.send(envelope).map_err(|error| {
+        link.inbox.send(envelope).map_err(|_| {
             link.release_place();
-            Admission::Gone(error.0)
+            Admission::Gone
         })
     }
 
@@ -166,21 +166,13 @@ impl Hub {
     }
 }
 
-/// Why a message from the outside did not reach a shard's inbox; it carries the message back.
+/// Why a message from the outside did not reach a shard's inbox.
 #[derive(Debug)]
 pub(crate) enum Admission {
     /// The inbox holds as many such messages as it admits.
-    Full(Envelope),
+    Full,
     /// The shard's thread ended.
-    Gone(Envelope),
-}
-
-impl Admission {
-    pub(crate) fn into_envelope(self) -> Envelope {
-        match self {
-            Self::Full(envelope) | Self::Gone(envelope) => envelope,
-        }
-    }
+    Gone,
 }
 
 /// Tells a shard thread that a session's inbound queue went from empty to non-empty: one message per burst (D30).
@@ -207,7 +199,7 @@ impl Wake for PacketWake {
 pub(crate) struct Gate(pub(crate) Arc<Hub>);
 
 impl WorldGate for Gate {
-    fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
+    fn enter(&self, mut entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         let hub = &self.0;
         let character = entry.character.id;
         let Some(shard) = hub.shard_of(entry.channel) else {
@@ -217,6 +209,11 @@ impl WorldGate for Gate {
         let Some(link) = hub.shards.get(shard).filter(|link| link.state() == ShardState::Running) else {
             return Err(WorldRefused);
         };
+        // The place in the inbox first: a refused entry must not have taken the character from an older session.
+        if !link.admit() {
+            tracing::warn!(%character, shard, "the shard's inbox is full: the character is refused");
+            return Err(WorldRefused);
+        }
         let session = SessionId::new(hub.next_session.fetch_add(1, Ordering::Relaxed));
         let wake = Waker::from(Arc::new(PacketWake {
             inbox: link.inbox.clone(),
@@ -226,7 +223,7 @@ impl WorldGate for Gate {
 
         // A session that still holds the character (its connection ended, its final save still retries, and the
         // lobby's bound on leaving lapsed) leaves first; its later saves are dropped, and this session's versions
-        // start above every version it took (sessions open question 7, `docs/spec/world/saves.md` §4).
+        // start above every version it took (sessions open question 7, `docs/spec/world/saves.md` §5).
         let previous = hub.presences().insert(character, Presence { session, shard });
         if let Some(previous) = previous {
             tracing::warn!(%character, old = %previous.session, new = %session,
@@ -238,27 +235,34 @@ impl WorldGate for Gate {
                 },
             );
         }
+        let claimed = hub.saves.claim(character, session, entry.character.save_version);
+        // An older session's save landed after the lobby read the row: the character enters as that save stored it,
+        // not as the row was read (`docs/spec/world/saves.md` §4).
+        if let Some(newer) = claimed.newer {
+            tracing::info!(%character, %session, read = entry.character.save_version, stored = newer.version,
+                "the character was saved after it was read: it enters as saved");
+            entry.character.stats = newer.snapshot.stats;
+            entry.character.save_version = newer.version;
+        }
         // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
         // session's saves still in flight took); the floor numbers this session's saves above all of them.
-        let save_floor = hub.saves.claim(character, session);
         let entering = Entering {
             session,
             account: entry.account,
             role: convert::role(entry.role),
             record: convert::record(&entry.character),
-            save_floor,
+            save_floor: claimed.floor,
             channel: entry.channel,
             slot: entry.character.slot,
             region: entry.region,
-            entered: entry.character.stats.clone(),
-            outbox: entry.outbox.clone(),
+            entered: entry.character.stats,
+            outbox: entry.outbox,
             inbound,
         };
-        if let Err(refused) = hub.send_admitted(shard, Envelope::Enter(Box::new(entering))) {
-            if matches!(refused, Admission::Full(_)) {
-                tracing::warn!(%character, shard, "the shard's inbox is full: the character is refused");
-            }
-            if let Envelope::Enter(entering) = refused.into_envelope() {
+        if let Err(error) = link.inbox.send(Envelope::Enter(Box::new(entering))) {
+            // The thread ended between the state check and here (the stop): its place is given back.
+            link.release_place();
+            if let Envelope::Enter(entering) = error.0 {
                 entering.inbound.close();
             }
             hub.release(character, session);
