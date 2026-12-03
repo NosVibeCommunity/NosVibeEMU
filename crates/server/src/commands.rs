@@ -8,6 +8,7 @@ use persistence::{
     NewAccount, Role,
 };
 use std::fmt;
+use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -22,7 +23,7 @@ pub enum Command {
         /// The configuration file.
         config: PathBuf,
     },
-    /// Creates an account; the password is read from standard input.
+    /// Creates an account; the password is read from standard input (without echo on a terminal).
     CreateAccount {
         /// The configuration file (for the database).
         config: PathBuf,
@@ -48,6 +49,7 @@ usage:
   server [run] [--config <file>]                        run the server (default file: server.toml)
   server account create <name> [--role <role>] [--config <file>]
                                                         create an account; the password is read from stdin
+                                                        (typed without echo on a terminal, or piped as one line)
                                                         roles: player (default), moderator, trial-gm, gm, admin
   server token issue <name> [--config <file>]           print a launcher code for the account (2 minutes)
   server help | -h | --help                             print this text
@@ -232,16 +234,25 @@ async fn stop_signal() {
     }
 }
 
-/// Creates an account with the password read from standard input (one line).
+/// One line of standard input: on a terminal with a prompt and without echo, so the password does not stay on the
+/// screen or in its scrollback; piped, as it comes.
+fn read_password() -> std::io::Result<String> {
+    if std::io::stdin().is_terminal() {
+        return rpassword::prompt_password("password: ");
+    }
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line)?;
+    Ok(line)
+}
+
+/// Creates an account with the password read from standard input (one line): typed without echo when standard input
+/// is a terminal, read as it comes when it is piped.
 ///
 /// # Errors
 /// [`Failed`] when the name or password is not valid, or the account cannot be stored.
 pub async fn create_account(config: &Config, name: &str, role: Role) -> Result<(), Failed> {
     let login = LoginName::new(name).map_err(|e| failed("login name")(&e))?;
-    let mut password = String::new();
-    std::io::stdin()
-        .read_line(&mut password)
-        .map_err(|e| failed("reading the password")(&e))?;
+    let password = read_password().map_err(|e| failed("reading the password")(&e))?;
     let password = password.trim_end_matches(['\r', '\n']);
     if !lobby::rules::password_allowed(password) {
         return Err(Failed(format!(

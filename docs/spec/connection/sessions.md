@@ -147,7 +147,8 @@ Source: ours.
 | `characters.creation_cooldown_seconds`, `forbidden_names` | 1200, none | [`selection.md`](../characters/selection.md) §2 |
 
 At start the server applies the migrations not applied yet. Operator commands: `server account create <name>
-[--role player|moderator|trial-gm|gm|admin]` (password from standard input), `server token issue <name>` (prints a
+[--role player|moderator|trial-gm|gm|admin]` (password from standard input: typed without echo on a terminal, or
+piped as one line), `server token issue <name>` (prints a
 launcher code). `help` is a command only as the first word (`server account create help` creates the account `help`);
 options may come anywhere before `--`, and every argument after `--` is a word, so a name starting with `-` is given as
 `server account create -- -name`.

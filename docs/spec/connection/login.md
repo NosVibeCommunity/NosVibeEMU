@@ -174,6 +174,9 @@ cargo run -p server -- account create alice --config my.toml     # type the pass
 cargo run -p server -- run --config my.toml
 ```
 
+On a terminal `account create` prompts for the password and reads it without echo; piped input (`echo secret |
+server account create …`, as the live test does) is read as one line, as before.
+
 The client connects to the login address and port written in its executable, so it must be a build whose address is
 this server's `login.bind` (the reference tool reads that address from the executable: the first IPv4 address stored
 as a constant string).

@@ -104,7 +104,9 @@ fn read_secret() -> Result<String, String> {
         .map_err(|e| format!("reading the secret from standard input: {e}"))?;
     let secret = line.trim_end_matches(['\r', '\n']);
     if secret.is_empty() {
-        return Err(format!("no secret: set {SECRET_VARIABLE} or write it on standard input"));
+        return Err(format!(
+            "no secret: set {SECRET_VARIABLE} or write it on standard input"
+        ));
     }
     Ok(secret.to_owned())
 }
