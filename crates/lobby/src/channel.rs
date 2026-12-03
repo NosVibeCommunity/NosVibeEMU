@@ -489,7 +489,12 @@ impl Screen<'_> {
 
     /// Serves the screen until the connection ends; only ever returns why.
     async fn run(&mut self) -> Result<Infallible, Ended> {
-        self.send_list().await?;
+        // After a channel move the handshake selected the character and answered `OK`: the client waits for nothing
+        // but sends `game_start` (reference server: the character pre-load answers `OK` only); a list would send it
+        // back to the character screen at its `clist_end`.
+        if self.selected.is_none() {
+            self.send_list().await?;
+        }
         let idle = self.shared.config.timeouts.idle;
         loop {
             let deadline = Instant::now().checked_add(idle).unwrap_or_else(far_future);

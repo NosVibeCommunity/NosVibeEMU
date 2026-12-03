@@ -210,6 +210,12 @@ async fn a_channel_move_takes_the_session_to_the_target_channel_once(repos: Repo
     // Channel 2 takes the key with `DAC`, selects the character at once, and `game_start` enters the world there.
     let mut moved = cross_channel(&server, &granted, 2, "DAC alice 0").await;
     assert_eq!(moved.recv().await.unwrap(), "OK");
+    // `OK` only, as the reference server's character pre-load: a character list here would send the client back to
+    // the character screen (`clist_end`).
+    assert!(matches!(
+        moved.recv_within(Duration::from_millis(200)).await,
+        Err(ClientError::TimedOut)
+    ));
     moved.send("game_start").await.unwrap();
     let events = server.world.wait_for(3, CLOSE_WAIT).await;
     let Some(WorldEvent::Entered(again, _)) = events.get(2) else {

@@ -117,7 +117,7 @@ line).
 | 9 | No ban in force (a failed lookup answers `failc 2`) | `failc 7`, close | reference server: cross-server authentication |
 | 10 | The move is to this channel and its ticket has not expired; the session moves to `ChoosingCharacter` here, once. The channel's capacity is not checked | close | reference server: cross-channel connect (allowed channel), no account limit on that path |
 | 11 | The slot holds the character that moved | close | reference server: character pre-load (the character in the slot); ours: only the one that moved |
-| 12 | `OK` (the character is selected); the client answers with `game_start` and enters the world as after `select` | | reference server: character pre-load answers `OK` |
+| 12 | `OK` (the character is selected), and nothing else: no character list follows (its `clist_end` would send the client back to the character screen); the client answers with `game_start` and enters the world as after `select` | | reference server: character pre-load answers `OK` only and waits for `game_start` |
 
 The ticket lasts **240 s** from the world's completion (`session_key_lifetime`, as a new session key), then the session
 is gone and the account may sign in again (reference server: a session lives 4 minutes unless refreshed). A failure from
