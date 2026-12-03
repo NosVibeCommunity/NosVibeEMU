@@ -1,7 +1,7 @@
 # Phase 0: foundations
 
-Detailed plan for item 0 of the roadmap ([plan](../plan.md) §14). Status: **draft for the owner's approval**,
-2026-12-03. No Phase 0 work starts before approval.
+Detailed plan for item 0 of the roadmap ([plan](../plan.md) §14). Status: **approved by the owner, 2026-12-03**,
+with the decisions at the end of this document.
 
 ## Goal
 
@@ -12,8 +12,8 @@ rules. Concretely:
 - `xtask check`, `xtask check --affected`, `xtask deps-check` and `xtask verify` work, and builds queue behind two
   machine-wide build slots;
 - licences, banned methods and formatting are checked locally and in CI;
-- a lean Blacksmith CI gate runs on every pull request; a self-hosted runner on this machine is ready for the nightly
-  heavy suites;
+- a lean CI gate runs on every pull request (on the self-hosted runner until Blacksmith is configured), and a nightly
+  workflow runs on the same runner;
 - the review council is a written, repeatable procedure with a helper that prepares its input;
 - build times are measured and have budgets.
 
@@ -25,10 +25,12 @@ No game code is written in Phase 0. The crates are empty shells with a doc comme
 |---|---|
 | Rust | 1.100.1 stable with rustfmt and clippy, pinned in `rust-toolchain.toml` |
 | Linker | `mold` 2.40.4; gcc 15.2, clang 21.1 |
-| Dev tools | `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari`: **not installed** |
-| WSL | Ubuntu 26.04, systemd on, 12 threads, 23 GB visible to WSL |
-| PostgreSQL | not installed; Docker Desktop exists on Windows but its WSL integration is off |
-| GitHub | `Velosand/NosVibeEMU` and `Velosand/NosVibeEMU-content`, private, `main` and `dev`. **Branch protection is refused** on a free plan for private repositories (decision D2). |
+| Dev tools | `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari`: being installed by the brain (task 0.0) |
+| WSL | Ubuntu 26.04, systemd on, 12 threads, 24 GB (`.wslconfig`) |
+| PostgreSQL | **18.6 installed with apt, port 5433** (a Windows-side service holds `localhost:5432`). Roles `administrator` and `nosvibe-runner`, both `LOGIN CREATEDB`, not superuser, peer authentication over the Unix socket |
+| Build slots | `/var/lib/nosvibe/build-slots/{0,1}`: two root-owned files, readable by everyone, locked with `flock`; shared by agents and the runner |
+| Self-hosted runner | **installed and online**: `nosvibe-wsl`, labels `self-hosted, Linux, X64, nosvibe-heavy`, registered on `NosVibeEMU` only, systemd service, user `nosvibe-runner` (no sudo, no access to the owner's keys), its own Rust 1.100.1 with rustfmt and clippy. A smoke test passed (toolchain, mold, clang, PostgreSQL, build slot, no sudo) |
+| GitHub | `NosVibeCommunity/NosVibeEMU` and `NosVibeCommunity/NosVibeEMU-content`, private, `main` and `dev`. Apps installed on the organization: Greptile, Blacksmith (not configured yet), Devin. No branch protection (D2) |
 
 ## Tasks
 
@@ -41,13 +43,14 @@ Opus 5.5 at high effort.
 
 ### 0.0 Machine tooling (brain, no pull request)
 
-- **Delivers:** `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari` in `~/.cargo/bin` (no sudo), installed the way
-  the owner chooses (D3). A user-level `~/.cargo/config.toml` (outside the repository) that sets
-  `build.rustc-wrapper = "sccache"`, and an `sccache` cache size of about 30 GB on the WSL disk.
-  sccache stays out of the repository's config so CI and other machines do not need it.
+- **Delivers:** `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari` built from source with `cargo install --locked`
+  (D3) and installed in `/usr/local/bin`, so agents and the runner use the same binaries. A user-level
+  `~/.cargo/config.toml` (outside the repository) for `administrator` and for `nosvibe-runner` that sets
+  `build.rustc-wrapper = "sccache"`, with an `sccache` cache of about 30 GB each. sccache stays out of the repository's
+  config so other machines do not need it.
 - **Owns:** nothing in the repository.
-- **Depends on:** D3.
-- **Verified:** `--version` of each tool; `sccache --show-stats` shows hits after building the same dependency from two
+- **Depends on:** nothing.
+- **Verified:** `--version` of each tool for both users; `sccache --show-stats` shows hits after building the same dependency from two
   worktrees (task 0.9 measures this properly).
 
 ### 0.1 Workspace and crate skeletons (contract)
@@ -104,14 +107,13 @@ Opus 5.5 at high effort.
 - **Delivers:** the `xtask` crate: hand-written argument parsing (no `clap`, to keep it fast to build); `serde` and
   `serde_json` as its only dependencies (to read `cargo metadata`), approved by the owner (D6). One module per command.
   - **Build slots:** before any cargo invocation, `xtask` takes one of 2 machine-wide slots (`std::fs::File::lock` on
-    `~/.cache/nosvibe/slots/{0,1}`), prints that it is waiting if both are taken, and sets `CARGO_BUILD_JOBS` = logical
-    threads ÷ slots (6 on this machine). The slot is released when the process exits, also on a crash.
+    `/var/lib/nosvibe/build-slots/{0,1}`, opened read-only; falls back to `~/.cache/nosvibe/build-slots/` on machines
+    without them), prints that it is waiting if both are taken, and sets `CARGO_BUILD_JOBS` = logical threads ÷ slots
+    (6 on this machine). The slot is released when the process exits, also on a crash.
   - `xtask check`: `cargo fmt --check`, `cargo clippy --workspace --all-targets -D warnings`, `xtask deps-check` (once
     it exists), `cargo deny check`, `cargo nextest run --workspace`. Stops at the first failure with a one-line summary
     per step and its duration.
   - `.config/nextest.toml` with a CI profile.
-  - A `pre-push` hook installed by `xtask setup` that refuses pushes to `main` (the local stand-in for branch
-    protection, D2).
 - **Owns:** `xtask/**`, `.config/nextest.toml`.
 - **Depends on:** 0.1, 0.3.
 - **Model:** light.
@@ -147,48 +149,50 @@ Opus 5.5 at high effort.
 - **Verified:** tests on fixture metadata (leaf change → leaf + `server`; `ids` change → nearly everything; root file
   → all); `verify` output on `dev` pasted in the pull request.
 
-### 0.6 CI on Blacksmith (contract: CI)
+### 0.6 Pull request CI (contract: CI)
 
-- **Delivers:** `.github/workflows/ci.yml`: on pull requests into `dev` and `main` and on pushes to `dev`; one job on a
-  Blacksmith runner: toolchain from `rust-toolchain.toml`, a warm Rust cache, `cargo-nextest` and `cargo-deny`
-  installed as prebuilt binaries, then `cargo xtask check --affected --base origin/<base>`. Actions pinned by commit
-  SHA, `permissions: contents: read`, `concurrency` cancels superseded runs, a time limit per job. The task checks how
-  Blacksmith counts minutes per runner size and picks the size with the lowest minutes per pull request.
+Blacksmith is not configured yet (owner, 2026-12-03), so the lean gate runs on the self-hosted runner for now. This is
+safe only while the repository is private and contributions are closed; before it goes public, or as soon as Blacksmith
+is configured, the gate moves to Blacksmith as plan §13.2 describes.
+
+- **Delivers:** `.github/workflows/ci.yml`: on pull requests into `dev` and `main` and on pushes to `dev`; one job on
+  `[self-hosted, nosvibe-heavy]` that runs `cargo xtask check --affected --base origin/<base>` (the runner's own
+  toolchain, tools from `/usr/local/bin`, its warm target directory and sccache; it takes a build slot like any agent).
+  No third-party actions except `actions/checkout`, pinned by commit SHA; `permissions: contents: read`; `concurrency`
+  cancels superseded runs; a time limit per job. Written so that switching `runs-on` to Blacksmith later is a small
+  change (toolchain and tool installation steps present but skipped on the self-hosted runner).
 - **Owns:** `.github/workflows/ci.yml`.
-- **Depends on:** 0.5b. Owner steps first: install the Blacksmith GitHub app on `NosVibeEMU` (and Greptile, for the
-  normal flow).
+- **Depends on:** 0.5b.
 - **Model:** light.
-- **Verified:** a green run on the task's own pull request; a second push shows the cache working (time and minutes
-  recorded in the pull request). Without branch protection (D2) the check cannot be made *required*; merging only on
-  green is then a rule the brain follows.
+- **Verified:** a green run on the task's own pull request; a second push shows the warm cache (times recorded in the
+  pull request). There is no branch protection (D2): merging only on green CI and Greptile 5/5 is a rule the brain
+  follows.
 
-### 0.7 Self-hosted runner and the nightly workflow (owner steps + contract: CI)
+### 0.7 The nightly workflow and the runner's documentation (contract: CI)
 
-- **Owner steps** (need sudo and the GitHub web interface), written as a checklist in `docs/process/self-hosted-runner.md`
-  by the task:
-  1. Create a Linux user `nosvibe-runner` without sudo; install the GitHub Actions runner in its home.
-  2. Register it on `NosVibeEMU` only, with the labels `self-hosted`, `linux`, `nosvibe-heavy`; install it as a
-     systemd service.
-  3. Give it read-only access to `NosVibeEMU-content` (a deploy key on that repository).
-  4. On Windows, `.wslconfig`: about 24 GB memory, 12 processors, swap, `vmIdleTimeout=-1` (plan §12). WSL now sees
-     23 GB in total.
-- **Delivers:** `.github/workflows/nightly.yml`: scheduled and manual (`workflow_dispatch`) only, runs only on `dev`,
-  never on `pull_request`, so code from forks can never reach this machine. In Phase 0 it runs the full `xtask check`
-  and the build-time measurement of 0.9; later phases add the heavy suites. The runner takes a build slot like everyone
-  else.
+The runner itself is already set up (see the starting point). Read-only access to `NosVibeEMU-content` (a deploy key)
+is added when the content tests need it, in Phase 3.
+
+- **Delivers:**
+  - `.github/workflows/nightly.yml`: scheduled and manual (`workflow_dispatch`) only, on `dev`. In Phase 0 it runs the
+    full `xtask check` and the build-time measurement of 0.9; later phases add the heavy suites.
+  - `docs/process/self-hosted-runner.md`: how the runner is set up (user, service, paths, PATH, PostgreSQL role, build
+    slots), how to update or re-register it, and the rule for going public: no workflow that runs code from pull
+    requests may use this runner once forks are possible.
 - **Owns:** `.github/workflows/nightly.yml`, `docs/process/self-hosted-runner.md`.
 - **Depends on:** 0.6, 0.9.
 - **Model:** light.
-- **Verified:** a manual run succeeds on the runner; the workflow file has no `pull_request` trigger.
+- **Verified:** a manual run succeeds on the runner.
 
 ### 0.8 The council as a procedure
 
 - **Delivers:**
   - `docs/process/council.md`: when it runs, the three angles and their rotation table across rounds, the exact brief
     template for a reviewer (read-only, reads `git diff dev...<branch>`, the spec, `AGENTS.md`, trusts the evidence
-    block), the written rubric for the 1–10 score, the output format, the gate (average ≥ 8, none below 6, no open
-    blocker), the answer format for the implementer, at most 3 rounds, and how results are recorded (a summary in the
-    pull request description, not files in the repository).
+    block), the written rubric for the 1–10 score, the output format, the gate (average ≥ 8; the council stops when it
+    passes or after 3 rounds, then the pull request opens), the answer format for the implementer, and how results are
+    recorded (a summary in the pull request description, not files in the repository). After the pull request opens,
+    Greptile reviews it; the brain merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
   - `xtask council prepare <branch>`: prints the reviewer packet: base and head commits, the diff stat, changed lines
     with generated files (marked `linguist-generated` in `.gitattributes`) and fixtures excluded, a refusal when the
     800-line cap is exceeded, the specs the change touches, and the evidence block.
@@ -220,14 +224,14 @@ At most 2 agents compile at once; writing documents and reviews run freely along
 | Wave | Compiling (≤ 2) | Not compiling |
 |---|---|---|
 | 1 | 0.1 workspace | 0.0 tooling (brain); 0.8 council document |
-| 2 | 0.2 build configuration · 0.3 lint policy | owner: D2–D6 |
-| 3 | 0.4 xtask base | owner: Blacksmith and Greptile apps |
+| 2 | 0.2 build configuration · 0.3 lint policy | |
+| 3 | 0.4 xtask base | |
 | 4 | 0.5a deps-check · 0.5b affected and verify | |
-| 5 | 0.6 CI · 0.9 build-time budgets | owner: runner steps of 0.7 |
+| 5 | 0.6 CI · 0.9 build-time budgets | |
 | 6 | 0.7 nightly workflow · 0.8 `xtask council` | |
 
-Every pull request goes through the council before it opens. Contract pull requests (0.1, 0.4 for its dependencies,
-0.6, 0.7) wait for the owner's approval before merging. When all tasks are merged into `dev`, the brain prepares the
+Every pull request goes through the council before it opens and merges on Greptile 5/5 and green CI (once CI exists).
+Contract pull requests (0.1, 0.4 for its dependencies, 0.6, 0.7) also wait for the owner's approval before merging. When all tasks are merged into `dev`, the brain prepares the
 Phase 0 dossier and asks the owner for the `dev → main` review.
 
 ## Done when
@@ -235,21 +239,22 @@ Phase 0 dossier and asks the owner for the `dev → main` review.
 - `cargo xtask verify` on a fresh clone of `dev` passes and prints an evidence block.
 - Each rule (dependency edges, `unsafe`, banned methods, licences, formatting) has been seen to fail on a deliberate
   violation.
-- CI runs on every pull request in budget; the nightly workflow has run once on the self-hosted runner.
+- CI runs on every pull request; the nightly workflow has run once on the self-hosted runner.
 - Build-time numbers and budgets are recorded.
 - The council has run on real pull requests following `docs/process/council.md`.
 
-## Decisions for the owner
+## Decisions (answered by the owner, 2026-12-03)
 
-| # | Question | Options | Recommendation |
-|---|---|---|---|
-| D1 | How is PostgreSQL installed for Phase 1? | (a) apt in WSL (one sudo install, a systemd service) · (b) Docker (Docker Desktop's WSL integration must be switched on; the container runs only while Docker Desktop runs) | **(a) apt.** Fewer moving parts, fast template databases for the per-task databases of plan §12, no dependency on the Windows side. Not needed before Phase 1. |
-| D2 | `main` cannot be protected on a free plan with private repositories. | (a) GitHub Pro for the account (rules and required checks work) · (b) a local `pre-push` hook plus the brain's rule never to push to `main` · (c) both | **(b) now**, (a) if you want CI checks to be enforced by GitHub instead of by discipline. |
-| D3 | How are the dev tools installed? | (a) `cargo install --locked` (built from source, ~15 min once) · (b) prebuilt binaries through `cargo-binstall` | **(a)**: no third-party binaries on the machine. |
-| D4 | Exact licence allowlist | MIT, MIT-0, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, BSL-1.0, CC0-1.0, Unicode-3.0 (needed by nearly every Rust project through `unicode-ident`). MPL-2.0 excluded (file-level copyleft). | Approve this list. |
-| D5 | An empty `systems/canary` crate as the test subject for dependency rules and build budgets until a real system crate exists | keep it · use the first real system later and measure only from then | **Keep it**; delete it when real systems exist. |
-| D6 | `xtask` dependencies | `serde` + `serde_json` only (to read `cargo metadata`) | Approve. |
-| D7 | Council cost on small configuration pull requests (three high-effort reviewers each, about 10 pull requests in Phase 0) | full council always · full council, but small configuration changes bundled (as 0.3 already does) | **Full council, bundled**, as `AGENTS.md` requires; say if you prefer fewer reviewers for pure configuration. |
+| # | Question | Answer |
+|---|---|---|
+| D1 | How is PostgreSQL installed for Phase 1? | apt in WSL. Done: PostgreSQL 18.6, port 5433. |
+| D2 | `main` cannot be protected on a free plan with private repositories. | No protection and no hook: the rules in `AGENTS.md` are enough. |
+| D3 | How are the dev tools installed? | `cargo install --locked`, by the brain. |
+| D4 | Licence allowlist | MIT, MIT-0, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, BSL-1.0, CC0-1.0, Unicode-3.0. MPL-2.0 excluded. |
+| D5 | An empty `systems/canary` crate for the dependency rules and build budgets | Kept until real system crates exist. |
+| D6 | `xtask` dependencies | `serde` + `serde_json` only. |
+| D7 | Council and merging | The council runs before every pull request and stops when the average reaches 8 or after 3 rounds. The pull request merges when Greptile gives 5/5 (and CI, once it exists, is green). |
+| D8 | CI runner | Blacksmith is not configured yet; the pull request gate runs on the self-hosted runner meanwhile (task 0.6). |
 
 ## Not in Phase 0
 
