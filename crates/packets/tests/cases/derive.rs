@@ -89,3 +89,38 @@ fn a_sub_packet_must_be_read_to_its_end() {
     assert_eq!(error.kind(), DecodeErrorKind::TrailingElements);
     assert_eq!(error.field(), "Pair.right");
 }
+
+/// Fields named like the generated code's own bindings (the reader, the writer, the error, the optional value).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "names")]
+struct Shadowing<'a> {
+    r: u8,
+    w: u8,
+    e: &'a str,
+    value: u16,
+    nested: Shadowed,
+    optional: Option<u8>,
+}
+
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(sep = '.')]
+struct Shadowed {
+    r: u8,
+    nested: u8,
+}
+
+#[test]
+fn fields_may_be_named_like_the_generated_bindings() {
+    let packet = Shadowing {
+        r: 1,
+        w: 2,
+        e: "three",
+        value: 4,
+        nested: Shadowed { r: 5, nested: 6 },
+        optional: Some(7),
+    };
+    let mut line = String::new();
+    encode_into(&packet, &mut line);
+    assert_eq!(line, "names 1 2 three 4 5.6 7");
+    assert_eq!(decode_line::<Shadowing<'_>>(&line), Ok(packet));
+}

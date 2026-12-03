@@ -7,6 +7,13 @@ use crate::model::{Body, Field, Input, Shape, Variant};
 /// The lifetime the impls use when the type has none.
 const FRESH_LIFETIME: &str = "__packet";
 
+/// The generated code's own bindings: prefixed, so that no field name (a field is bound by a local of its own name
+/// plus [`FIELD`]) can shadow them.
+const READER: &str = "__packet_reader";
+const WRITER: &str = "__packet_writer";
+const VALUE: &str = "__packet_value";
+const FIELD: &str = "__packet_field_";
+
 /// The source of every impl `input` gets.
 pub fn expand<S>(input: &Input<S>) -> String {
     let lifetime = input.lifetime.as_deref().unwrap_or(FRESH_LIFETIME);
@@ -44,48 +51,49 @@ fn fields_impl<S>(head: &str, name: &str, lifetime: &str, fields: &[Field<S>], u
         let separate = if index == 0 {
             String::new()
         } else {
-            format!("w.separator(b{separator:?});")
+            format!("{WRITER}.separator(b{separator:?});")
         };
         let f = &field.name;
         match (field.shape(), &field.via) {
             (Shape::Optional | Shape::OptionalRest, via) => {
                 let write = match via {
-                    Some(r) => format!("::proto::field::via::encode::<{r}, _>(value, w);"),
-                    None => "::proto::Field::encode(value, w);".to_owned(),
+                    Some(r) => format!("::proto::field::via::encode::<{r}, _>({VALUE}, {WRITER});"),
+                    None => format!("::proto::Field::encode({VALUE}, {WRITER});"),
                 };
                 let _ = write!(
                     optional,
-                    "let ::core::option::Option::Some(value) = &self.{f} else {{ break 'optional; }}; {separate} {write}"
+                    "let ::core::option::Option::Some({VALUE}) = &self.{f} else {{ break 'optional; }}; {separate} \
+                     {write}"
                 );
             }
             (Shape::Nullable, Some(r)) => {
                 let _ = write!(
                     encode,
-                    "{separate} ::proto::field::via::encode_nullable::<{r}, _>(&self.{f}, w);"
+                    "{separate} ::proto::field::via::encode_nullable::<{r}, _>(&self.{f}, {WRITER});"
                 );
             }
             (_, Some(r)) => {
                 let _ = write!(
                     encode,
-                    "{separate} ::proto::field::via::encode::<{r}, _>(&self.{f}, w);"
+                    "{separate} ::proto::field::via::encode::<{r}, _>(&self.{f}, {WRITER});"
                 );
             }
             (_, None) => {
-                let _ = write!(encode, "{separate} ::proto::Field::encode(&self.{f}, w);");
+                let _ = write!(encode, "{separate} ::proto::Field::encode(&self.{f}, {WRITER});");
             }
         }
         let read = match (field.shape(), &field.via) {
             (Shape::Optional | Shape::OptionalRest, Some(r)) => format!(
-                "if r.is_at_end() {{ ::core::result::Result::Ok(::core::option::Option::None) }} \
-                 else {{ ::proto::field::via::decode::<{r}, _>(r).map(::core::option::Option::Some) }}"
+                "if {READER}.is_at_end() {{ ::core::result::Result::Ok(::core::option::Option::None) }} \
+                 else {{ ::proto::field::via::decode::<{r}, _>({READER}).map(::core::option::Option::Some) }}"
             ),
-            (Shape::Nullable, Some(r)) => format!("::proto::field::via::decode_nullable::<{r}, _>(r)"),
-            (_, Some(r)) => format!("::proto::field::via::decode::<{r}, _>(r)"),
-            (_, None) => format!("<{} as ::proto::Field<'{lifetime}>>::decode(r)", field.ty),
+            (Shape::Nullable, Some(r)) => format!("::proto::field::via::decode_nullable::<{r}, _>({READER})"),
+            (_, Some(r)) => format!("::proto::field::via::decode::<{r}, _>({READER})"),
+            (_, None) => format!("<{} as ::proto::Field<'{lifetime}>>::decode({READER})", field.ty),
         };
         let _ = write!(
             decode,
-            "let {f}: {} = {read}.map_err(|e| e.in_field({:?}))?;",
+            "let {FIELD}{f}: {} = {read}.map_err(|e| e.in_field({:?}))?;",
             field.ty,
             format!("{name}.{f}")
         );
@@ -93,14 +101,14 @@ fn fields_impl<S>(head: &str, name: &str, lifetime: &str, fields: &[Field<S>], u
     if !optional.is_empty() {
         let _ = write!(encode, "'optional: {{ {optional} }}");
     }
-    let names: Vec<&str> = fields.iter().map(|f| f.name.as_str()).collect();
     let construct = if unit {
         "Self".to_owned()
     } else {
-        format!("Self {{ {} }}", names.join(", "))
+        let bound: Vec<String> = fields.iter().map(|f| format!("{0}: {FIELD}{0}", f.name)).collect();
+        format!("Self {{ {} }}", bound.join(", "))
     };
-    let w = if fields.is_empty() { "_w" } else { "w" };
-    let r = if fields.is_empty() { "_r" } else { "r" };
+    let w = if fields.is_empty() { "_" } else { WRITER };
+    let r = if fields.is_empty() { "_" } else { READER };
     format!(
         "{head} {{ \
             fn encode_fields(&self, {w}: &mut ::proto::Writer<'_>) {{ {encode} }} \
@@ -115,12 +123,15 @@ fn fields_impl<S>(head: &str, name: &str, lifetime: &str, fields: &[Field<S>], u
 fn sub_packet_impl(head: &str, lifetime: &str, separator: char) -> String {
     format!(
         "{head} {{ \
-            fn encode(&self, w: &mut ::proto::Writer<'_>) {{ ::proto::Fields::encode_fields(self, w); }} \
-            fn decode(r: &mut ::proto::Reader<'{lifetime}>) -> ::core::result::Result<Self, ::proto::DecodeError> {{ \
-                let mut nested = ::proto::Reader::nested(r.token()?, b{separator:?}); \
-                let value = <Self as ::proto::Fields<'{lifetime}>>::decode_fields(&mut nested)?; \
-                nested.finish()?; \
-                ::core::result::Result::Ok(value) \
+            fn encode(&self, {WRITER}: &mut ::proto::Writer<'_>) {{ \
+                ::proto::Fields::encode_fields(self, {WRITER}); \
+            }} \
+            fn decode({READER}: &mut ::proto::Reader<'{lifetime}>) \
+                -> ::core::result::Result<Self, ::proto::DecodeError> {{ \
+                let mut __packet_nested = ::proto::Reader::nested({READER}.token()?, b{separator:?}); \
+                let {VALUE} = <Self as ::proto::Fields<'{lifetime}>>::decode_fields(&mut __packet_nested)?; \
+                __packet_nested.finish()?; \
+                ::core::result::Result::Ok({VALUE}) \
             }} \
         }}"
     )
