@@ -3,12 +3,13 @@
 //! source that change sets apply to.
 
 use crate::grid::Grid;
+use crate::kinds::format::FormatDoc;
 use crate::kinds::map::MapDoc;
 use crate::kinds::portal::PortalDoc;
 use crate::kinds::world::WorldDoc;
 use crate::prepare::prepare_as;
 use crate::problem::{Location, Problem, Reason, Refused};
-use crate::source::{ChangeSet, MAPS_FOLDER, PORTALS_FOLDER, WORLD_FILE, grid_path};
+use crate::source::{ChangeSet, FORMAT_FILE, MAPS_FOLDER, PORTALS_FOLDER, WORLD_FILE, grid_path};
 use crate::version::{Content, ContentVersion};
 use ids::MapId;
 use serde::Serialize;
@@ -22,7 +23,7 @@ pub const BUILDER_PORTALS: &str = "portals/builder.toml";
 
 /// Builds a [`Content`] from documents and grids given in code.
 ///
-/// The documents are written as the files of a content folder: `world.toml`, every map in
+/// The documents are written as the files of a content folder: `content.toml`, `world.toml`, every map in
 /// [`BUILDER_MAPS`] and every portal in [`BUILDER_PORTALS`] (in the order given, one entry each), each grid in
 /// `grids/<n>.bin`. Problems name those files and the line of each entry.
 ///
@@ -107,6 +108,7 @@ impl ContentBuilder {
     /// [`Refused`] when a document cannot be written as TOML (no document of this crate does that).
     pub fn files(&self) -> Result<ChangeSet, Refused> {
         let mut files = ChangeSet::new();
+        files.write(FORMAT_FILE, toml_bytes(FORMAT_FILE, &FormatDoc::current())?);
         files.write(WORLD_FILE, toml_bytes(WORLD_FILE, &self.world)?);
         if !self.maps.is_empty() {
             files.write(BUILDER_MAPS, toml_bytes(MAPS_FOLDER, &MapFile { map: &self.maps })?);

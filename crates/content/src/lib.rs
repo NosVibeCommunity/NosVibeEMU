@@ -39,6 +39,7 @@ pub use diff::{Changes, Diff, Touched};
 pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
 pub use index::PortalsOn;
+pub use kinds::format::{FORMAT, FormatDoc};
 pub use kinds::map::{MapDef, MapDoc, MapFlag, MapFlags};
 pub use kinds::portal::{Destination, PortalDef, PortalDoc};
 pub use kinds::world::{
@@ -49,7 +50,9 @@ pub use load::{load, load_version, read_folder};
 pub use parts::{Declared, ReadsNow, ReadsPinned};
 pub use prepare::{Prepared, Timings, prepare};
 pub use problem::{Location, Problem, Reason, Refused};
-pub use source::{ChangeSet, GRID_EXTENSION, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, Source, WORLD_FILE, grid_path};
+pub use source::{
+    ChangeSet, FORMAT_FILE, GRID_EXTENSION, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, Source, WORLD_FILE, grid_path,
+};
 pub use table::{Definition, Table};
 pub use version::{Content, ContentVersion};
 pub use versions::{Committed, Origin, PlanId, RollbackError, StageError, VersionInfo, Versions};

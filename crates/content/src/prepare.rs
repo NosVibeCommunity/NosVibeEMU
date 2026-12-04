@@ -12,7 +12,7 @@ use crate::digest::{self, TableDigests};
 use crate::index::{IndexDecl, PortalsByMap};
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::reload::ContentKind;
-use crate::source::{ChangeSet, FileKind, Parsed, Source, SourceFile, grid_path, rank, same_bytes};
+use crate::source::{ChangeSet, FORMAT_FILE, FileKind, Parsed, Source, SourceFile, grid_path, rank, same_bytes};
 use crate::version::{Content, ContentVersion, Parts};
 use ids::MapId;
 use std::collections::{BTreeMap, BTreeSet};
@@ -140,6 +140,7 @@ pub(crate) fn prepare_as(
         effective.write(path, bytes);
     }
     failed.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+    check_format(&files, &failed)?;
     let refused_world = failed.iter().any(|(_, path, _)| FileKind::of(path) == FileKind::World);
     let mut sources = Sources {
         problems: failed.into_iter().flat_map(|(_, _, problems)| problems).collect(),
@@ -150,7 +151,7 @@ pub(crate) fn prepare_as(
             Parsed::World(world) if !refused_world => sources.world = WorldSlot::Ready(world),
             Parsed::Maps(maps) => sources.maps.extend(maps.iter()),
             Parsed::Portals(portals) => sources.portals.extend(portals.iter()),
-            Parsed::World(_) | Parsed::Grid(_) => {}
+            Parsed::World(_) | Parsed::Format | Parsed::Grid(_) => {}
         }
     }
     if refused_world {
@@ -177,6 +178,25 @@ pub(crate) fn prepare_as(
             diff: done.duration_since(validated),
         },
     })
+}
+
+/// Refuses a candidate whose `content.toml` is missing or names another format, with that problem alone: the other
+/// files may follow another format, so their problems would say nothing (`format.md` §1).
+fn check_format(
+    files: &BTreeMap<Arc<str>, Arc<SourceFile>>,
+    failed: &[(u8, Arc<str>, Vec<Problem>)],
+) -> Result<(), Refused> {
+    if let Some((_, _, problems)) = failed.iter().find(|(_, path, _)| &**path == FORMAT_FILE) {
+        return Err(Refused::new(problems.clone()));
+    }
+    if !files.contains_key(FORMAT_FILE) {
+        let problem = Problem::new(
+            Location::file(FORMAT_FILE).field("format"),
+            Reason::Format { found: None },
+        );
+        return Err(Refused::new(vec![problem]));
+    }
+    Ok(())
 }
 
 /// The grid of every client map a map uses, read now if no earlier version needed it. A missing grid is left out

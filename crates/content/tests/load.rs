@@ -55,10 +55,11 @@ fn room() -> Vec<u8> {
     Grid::from_text(ROOM).unwrap().to_bytes()
 }
 
-/// A directory with the world, one map and its grid.
+/// A directory with the format, the world, one map and its grid.
 fn base(name: &str) -> Scratch {
     let scratch = Scratch::new(name);
     scratch
+        .write("content.toml", "format = 1\n")
         .write("world.toml", WORLD)
         .write("maps/one.toml", ONE_MAP)
         .write("grids/1.bin", room());
@@ -193,7 +194,10 @@ fn files_are_read_in_name_order_and_ids_are_unique_across_files() {
 #[test]
 fn content_without_world_settings_is_refused() {
     let scratch = Scratch::new("no-world");
-    scratch.write("maps/one.toml", ONE_MAP).write("grids/1.bin", room());
+    scratch
+        .write("content.toml", "format = 1")
+        .write("maps/one.toml", ONE_MAP)
+        .write("grids/1.bin", room());
     let refused = content::load(scratch.root()).unwrap_err();
     assert_eq!(
         problems(&refused),
@@ -280,6 +284,7 @@ fn a_missing_root_is_one_read_problem() {
 fn a_world_file_that_does_not_parse_is_not_also_missing() {
     let scratch = Scratch::new("broken-world");
     scratch
+        .write("content.toml", "format = 1")
         .write("maps/one.toml", ONE_MAP)
         .write("grids/1.bin", room())
         .write("world.toml", "[start\nmap = 1\n");
@@ -288,4 +293,46 @@ fn a_world_file_that_does_not_parse_is_not_also_missing() {
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].0, "world.toml");
     assert_ne!(found[0].3, Reason::MissingWorld);
+}
+
+/// `docs/spec/content/format.md` §1: a folder of another format, or without one, is one problem, whatever else its
+/// files hold.
+#[test]
+fn content_of_another_format_is_one_problem() {
+    let scratch = base("format");
+    scratch.write("maps/broken.toml", "not toml");
+    let format = |refused: &content::Refused| problems(refused);
+    scratch.write("content.toml", "format = 2\nnew_key = true\n");
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert_eq!(
+        format(&refused),
+        [(
+            "content.toml".to_owned(),
+            None,
+            Some("format"),
+            Reason::Format { found: Some(2) }
+        )]
+    );
+    assert_eq!(
+        refused.to_string(),
+        "the content is refused (1 problem):\n  content.toml (format): this server reads content format 1; the content \
+         says format 2"
+    );
+    scratch.write("content.toml", "version = 1\n");
+    assert_eq!(
+        reasons(&content::load(scratch.root()).unwrap_err()),
+        [Reason::Format { found: None }]
+    );
+    std::fs::remove_file(scratch.root().join("content.toml")).unwrap();
+    assert_eq!(
+        reasons(&content::load(scratch.root()).unwrap_err()),
+        [Reason::Format { found: None }]
+    );
+    // Format 1 with a key it does not have: a syntax problem of the file, alone.
+    scratch.write("content.toml", "format = 1\nname = \"x\"\n");
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert!(
+        matches!(&reasons(&refused)[..], [Reason::Syntax(message)] if message.contains("name")),
+        "{refused}"
+    );
 }

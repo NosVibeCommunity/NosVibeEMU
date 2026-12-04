@@ -1,6 +1,7 @@
 //! Reading a content folder (`docs/spec/content/format.md` §1).
 //!
 //! ```text
+//! <root>/content.toml      the format: `format = 1`
 //! <root>/world.toml        the world settings
 //! <root>/maps/*.toml       map documents, any number of [[map]] per file
 //! <root>/portals/*.toml    portal documents, any number of [[portal]] per file
@@ -12,7 +13,7 @@
 
 use crate::prepare::prepare_as;
 use crate::problem::{Location, Problem, Reason, Refused};
-use crate::source::{ChangeSet, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, WORLD_FILE};
+use crate::source::{ChangeSet, FORMAT_FILE, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, WORLD_FILE};
 use crate::version::{Content, ContentVersion};
 use std::fs;
 use std::io;
@@ -38,8 +39,8 @@ pub fn load_version(root: &Path, version: ContentVersion) -> Result<Content, Ref
     Ok(prepare_as(None, files, version)?.into_content())
 }
 
-/// Every file of a content folder, as a change set of writes (the folder's whole content): `world.toml`, and every
-/// file of `maps/`, `portals/` and `grids/` (also those of another kind: [`crate::prepare`]
+/// Every file of a content folder, as a change set of writes (the folder's whole content): `content.toml`,
+/// `world.toml`, and every file of `maps/`, `portals/` and `grids/` (also those of another kind: [`crate::prepare`]
 /// refuses them). Its paths are relative to `root`, with `/`.
 ///
 /// # Errors
@@ -54,12 +55,14 @@ pub fn read_folder(root: &Path) -> Result<ChangeSet, Refused> {
         let problem = Problem::new(Location::file(root), Reason::Read(error.kind()));
         return Err(Refused::new(vec![problem]));
     }
-    match fs::read(root.join(WORLD_FILE)) {
-        Ok(bytes) => {
-            files.write(WORLD_FILE, bytes);
+    for file in [FORMAT_FILE, WORLD_FILE] {
+        match fs::read(root.join(file)) {
+            Ok(bytes) => {
+                files.write(file, bytes);
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => problems.push(Problem::new(Location::file(file), Reason::Read(error.kind()))),
         }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-        Err(error) => problems.push(Problem::new(Location::file(WORLD_FILE), Reason::Read(error.kind()))),
     }
     for folder in [MAPS_FOLDER, PORTALS_FOLDER, GRIDS_FOLDER] {
         read_files(root, folder, &mut files, &mut problems);

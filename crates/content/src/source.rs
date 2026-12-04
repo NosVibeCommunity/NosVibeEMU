@@ -6,6 +6,7 @@
 
 use crate::assemble::Located;
 use crate::grid::{Grid, GridError};
+use crate::kinds::format::{FORMAT, FormatDoc};
 use crate::kinds::map::MapDoc;
 use crate::kinds::portal::PortalDoc;
 use crate::kinds::world::WorldDoc;
@@ -19,6 +20,8 @@ use std::io;
 use std::sync::{Arc, OnceLock};
 use toml::Spanned;
 
+/// The file that names the content format.
+pub const FORMAT_FILE: &str = "content.toml";
 /// The world settings file.
 pub const WORLD_FILE: &str = "world.toml";
 /// The folder of map documents.
@@ -35,6 +38,8 @@ const DOCUMENT_EXTENSION: &str = ".toml";
 /// What a path of a content folder holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FileKind {
+    /// `content.toml`.
+    Format,
     /// `world.toml`.
     World,
     /// `maps/<name>.toml`.
@@ -62,8 +67,10 @@ impl FileKind {
         if !valid {
             return Self::Bad;
         }
-        if path == WORLD_FILE {
-            return Self::World;
+        match path {
+            FORMAT_FILE => return Self::Format,
+            WORLD_FILE => return Self::World,
+            _ => {}
         }
         let Some((folder, name)) = path.split_once('/') else {
             return Self::Other;
@@ -82,11 +89,12 @@ impl FileKind {
     }
 }
 
-/// The order of problems across files: the world, then the files of maps, portals and grids (of any
+/// The order of problems across files: the format, the world, then the files of maps, portals and grids (of any
 /// kind: a wrong file of `maps/` comes with the maps), then anything else.
 pub(crate) fn rank(path: &str) -> u8 {
     let folder = path.split_once('/').map_or(path, |(folder, _)| folder);
     match folder {
+        FORMAT_FILE => 0,
         WORLD_FILE => 1,
         MAPS_FOLDER => 2,
         PORTALS_FOLDER => 3,
@@ -136,6 +144,8 @@ pub(crate) struct SourceFile {
 /// What a file was read as.
 #[derive(Debug)]
 pub(crate) enum Parsed {
+    /// `content.toml`, of the format this server reads.
+    Format,
     /// `world.toml`.
     World(Located<WorldDoc>),
     /// A file of map documents, in file order.
@@ -151,6 +161,10 @@ impl SourceFile {
     pub fn read(path: &str, kind: FileKind, bytes: Arc<[u8]>) -> Result<Self, Vec<Problem>> {
         let parsed = match kind {
             FileKind::Grid(_) => Parsed::Grid(OnceLock::new()),
+            FileKind::Format => {
+                read_format(path, &bytes)?;
+                Parsed::Format
+            }
             FileKind::World => {
                 let (_, doc) = document::<WorldDoc>(path, &bytes)?;
                 Parsed::World(Located {
@@ -191,6 +205,7 @@ impl SourceFile {
     pub fn parsed_bytes(&self) -> usize {
         let per = |count: usize, size: usize| count * size;
         match &self.parsed {
+            Parsed::Format => 0,
             Parsed::World(_) => size_of::<Located<WorldDoc>>(),
             Parsed::Maps(maps) => {
                 per(maps.len(), size_of::<Located<MapDoc>>())
@@ -217,6 +232,20 @@ impl SourceFile {
             _ => None,
         }
     }
+}
+
+/// Checks `content.toml`: it parses, and names the format this server reads. Another number is one problem, not a
+/// list of field problems (`format.md` §1).
+fn read_format(path: &str, bytes: &[u8]) -> Result<(), Vec<Problem>> {
+    let text = utf8(path, bytes)?;
+    let table: toml::Table = toml::from_str(text).map_err(|error| vec![syntax(path, text, &error)])?;
+    let found = table.get("format").and_then(toml::Value::as_integer);
+    if found != Some(i64::from(FORMAT)) {
+        let reason = Reason::Format { found };
+        return Err(vec![Problem::new(Location::file(path).field("format"), reason)]);
+    }
+    toml::from_str::<FormatDoc>(text).map_err(|error| vec![syntax(path, text, &error)])?;
+    Ok(())
 }
 
 /// The text of a document.
