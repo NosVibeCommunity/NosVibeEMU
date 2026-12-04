@@ -8,6 +8,32 @@ x = 12
 y = 6
 radius = 2
 
+# What new characters get (decision D77), as the reference server's starting set: an adventurer wears a weapon, an
+# armour and a secondary weapon and carries ten of a material; a martial artist carries a potion.
+[[start.items]]
+class = "adventurer"
+item = 1
+worn = true
+
+[[start.items]]
+class = "adventurer"
+item = 12
+worn = true
+
+[[start.items]]
+class = "adventurer"
+item = 8
+worn = true
+
+[[start.items]]
+class = "adventurer"
+item = 1002
+amount = 10
+
+[[start.items]]
+class = "martial_artist"
+item = 1001
+
 # The safe room.
 [safe]
 map = 4

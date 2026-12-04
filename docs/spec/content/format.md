@@ -82,6 +82,7 @@ synthetic content uses.
 |---|---|---|---|---|
 | `start.map`, `start.x`, `start.y` | u16 | content | where new characters appear (the centre) | reference server: character creation, NosVille respawn point |
 | `start.radius` | u8 | content | cells around the centre on each axis | same (respawn radius) |
+| `[[start.items]]` | list | none | what new characters get, per class: `{ class, item, amount = 1, worn = false }`; a worn one is put in its slot, the others in their pocket | reference server: its starting inventory (adventurer: items 1, 12, 8 worn, 10 × 2024 and 2081; martial artist: 5826, 5832), D77 |
 | `safe.map`, `safe.x`, `safe.y` | u16 | content | where players go when their map is lost | plan (phase 2, faults and reload) |
 | `base_speed.adventurer` | u8 | 14 | speed before items and buffs | reference server: battle entity algorithms, speed by class |
 | `base_speed.swordsman` | u8 | 14 | | same |
@@ -96,6 +97,12 @@ synthetic content uses.
 | `portals.reach` | u8 | 1 | cells on each axis between a player and a portal they take | same |
 | `maps.idle_seconds` | u32 | 300 | how long an empty map instance stays | plan (phase 2, lifecycle) |
 | `saves.interval_seconds` | u32 | 300 | periodic save of a player in the world | plan (phase 2, persistence) |
+
+`[[start.items]]` is the one optional key (a content without it starts characters empty). Each item must exist
+(`Unknown`), its amount be 1 to the item's stack (`Zero`, `Stack`), and a worn one have a slot that no other starting
+item of its class is worn in (`NotWorn`). Which pocket slot each item takes, and how they become item rows, is task
+4.4's (D77). *Source:* reference server, its starting inventory files (the slots it names are its own: ours follow
+the inventory's rules).
 
 The walk keys describe the reference server's check (its numbers in integer form); task 2.7 owns the check itself.
 
@@ -433,6 +440,7 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: the reference server's optional lines (D69) |
 | a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
+| a starting item exists, 1 to its stack of it; a worn one has a slot no other starting item of its class is worn in | `Unknown`, `Zero`, `Stack`, `NotWorn` | plan (D77); ours: a character cannot wear two items in one slot |
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
 | every shell and cellon option text exists in `uk` (names, descriptions and template texts: §3, "Gaps") | `MissingText` | plan (D59) |
 

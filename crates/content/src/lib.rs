@@ -80,8 +80,8 @@ pub use kinds::upgrade::{
     ShellOptionDef, ShellOptionDoc, Shells, ShellsDoc, TattooDef, TattooDoc, Tattoos, TattoosDoc,
 };
 pub use kinds::world::{
-    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartPoint, WalkDoc, WalkRules,
-    WorldDoc, WorldSettings, WorldSettingsRef,
+    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint,
+    WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use load::{load, load_version, read_folder, read_folder_under, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};

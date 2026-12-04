@@ -4,7 +4,7 @@ use crate::grid::{CellPos, GridError};
 use crate::kinds::format::FORMAT;
 use crate::reload::ContentKind;
 use core::fmt;
-use ids::{Class, EquipSlot, ItemKind, MapId};
+use ids::{Class, EquipSlot, ItemKind, ItemVnum, MapId};
 use std::io;
 use std::path::PathBuf;
 
@@ -131,6 +131,13 @@ pub enum Reason {
     LinkedNotBase(MapId),
     /// A value that must be written is not.
     Missing,
+    /// A starting item marked worn that is not worn (no slot), or a second worn one for the same class and slot.
+    NotWorn(ItemVnum),
+    /// More than one slot of the item holds.
+    Stack {
+        /// The item's stack.
+        most: u16,
+    },
     /// A definition of a large kind in a file of another thousands.
     WrongFile {
         /// Its ID's number.
@@ -256,6 +263,12 @@ impl fmt::Display for Reason {
                 "map {map} is not a base map (flag `base`): only base maps are linked"
             ),
             Self::Missing => f.write_str("is required"),
+            Self::NotWorn(item) => write!(
+                f,
+                "item {} cannot start worn: it has no slot, or the class already starts with an item worn in its slot",
+                item.get()
+            ),
+            Self::Stack { most } => write!(f, "is more than the item's stack of {most}"),
             Self::WrongFile { id, file } => write!(f, "ID {id} belongs in {file}"),
             Self::Unknown { kind, id } => write!(f, "there is no {} {id}", kind.name()),
             Self::BCard(text) => write!(

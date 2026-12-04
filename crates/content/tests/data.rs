@@ -222,7 +222,9 @@ fn each_new_part_has_its_diff() {
 #[test]
 fn ids_are_once_and_in_their_thousands_file() {
     let content = synthetic();
-    let twice = refused(&content, "items/01.toml", "id = 1002", "id = 1001");
+    let mut twice = refused(&content, "items/01.toml", "id = 1002", "id = 1001");
+    // What named item 1002 (a starting item) is refused too; the file's own problem is the duplicate.
+    twice.retain(|problem| problem.0 == "items/01.toml");
     assert_eq!(twice.len(), 1);
     assert_eq!((twice[0].0.as_str(), twice[0].2), ("items/01.toml", Some("id")));
     assert_eq!(
@@ -640,4 +642,52 @@ fn the_views_and_indexes_of_the_game_data() {
         (swordsman.growth.melee, swordsman.hit_rate.melee, swordsman.hp),
         (8, 15, 8)
     );
+}
+
+/// `format.md` §2, `[[start.items]]` (D77): each an item of the content, 1 to its stack of it; a worn one has a slot and
+/// is the only one of its class worn there.
+#[test]
+fn starting_items_are_items_a_class_can_start_with() {
+    let content = synthetic();
+    let world = content.world();
+    let adventurer: Vec<(u32, u16, bool)> = world
+        .start_items(Class::Adventurer)
+        .map(|item| (item.item.get(), item.amount, item.worn))
+        .collect();
+    assert_eq!(
+        adventurer,
+        [(1, 1, true), (12, 1, true), (8, 1, true), (1002, 10, false)]
+    );
+    assert_eq!(world.start_items(Class::Mage).count(), 0);
+
+    let first = "class = \"adventurer\"\nitem = 1\n";
+    let reasons = |to: &str| -> Vec<Reason> {
+        refused(&content, "world.toml", first, to)
+            .into_iter()
+            .map(|problem| problem.3)
+            .collect()
+    };
+    let unknown = Reason::Unknown {
+        kind: ContentKind::Item,
+        id: 7,
+    };
+    assert_eq!(reasons("class = \"adventurer\"\nitem = 7\n"), [unknown]);
+    assert_eq!(
+        reasons("class = \"adventurer\"\nitem = 1\namount = 0\n"),
+        [Reason::Zero]
+    );
+    assert_eq!(
+        reasons("class = \"adventurer\"\nitem = 1\namount = 2\n"),
+        [Reason::Stack { most: 1 }]
+    );
+    // A potion has no slot; a second sword in the main weapon slot.
+    assert_eq!(
+        reasons("class = \"adventurer\"\nitem = 1001\n"),
+        [Reason::NotWorn(ItemVnum::new(1001))]
+    );
+    let twice = "class = \"adventurer\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
+    assert_eq!(reasons(twice), [Reason::NotWorn(ItemVnum::new(1))]);
+    // Another class may wear the same item in the same slot.
+    let other = "class = \"swordsman\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
+    assert!(edited(&content, "world.toml", first, other).is_ok());
 }
