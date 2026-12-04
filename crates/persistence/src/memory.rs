@@ -6,9 +6,11 @@
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
-use crate::error::{CreateAccountError, CreateCharacterError, RepoError, SaveCharacterError};
+use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
-use crate::repository::{AccountRepository, CharacterRepository, RepoFuture, Repositories};
+use crate::repository::{
+    AccountRepository, CharacterRepository, ReplaceAccount, Replaced, RepoFuture, Repositories, check_replacements,
+};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -277,5 +279,73 @@ impl CharacterRepository for MemoryStore {
         stored.stats = snapshot.stats;
         stored.save_version = version;
         ready(Ok(()))
+    }
+
+    fn replace_characters(
+        &self,
+        account: ReplaceAccount,
+        characters: Vec<NewCharacter>,
+        save_version: u64,
+        now: Timestamp,
+    ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
+        if let Err(e) = check_replacements(&characters, save_version) {
+            return ready(Err(e));
+        }
+        // Every check before the first change, under the one lock: the step is atomic.
+        let mut state = self.state();
+        let id = match &account {
+            ReplaceAccount::Existing(id) => {
+                if state.account(*id).is_none() {
+                    return ready(Err(RepoError::UnknownAccount.into()));
+                }
+                *id
+            }
+            ReplaceAccount::New(new) => {
+                let taken = state
+                    .accounts
+                    .iter()
+                    .any(|a| a.login.as_str().eq_ignore_ascii_case(new.login.as_str()));
+                if taken {
+                    return ready(Err(ReplaceCharactersError::LoginTaken));
+                }
+                AccountId::new(next_id(state.accounts.len()))
+            }
+        };
+        let replaced = |c: &Character| c.account == id && characters.iter().any(|r| r.slot == c.slot);
+        let name_kept = characters
+            .iter()
+            .any(|r| state.live_characters().any(|c| c.name.same_as(&r.name) && !replaced(c)));
+        if name_kept {
+            return ready(Err(ReplaceCharactersError::NameTaken));
+        }
+        if let ReplaceAccount::New(new) = account {
+            state.accounts.push(Account {
+                id,
+                login: new.login,
+                credential: new.credential,
+                role: new.role,
+                status: new.status,
+            });
+        }
+        for stored in &mut state.characters {
+            if stored.deleted_at.is_none() && replaced(&stored.character) {
+                stored.deleted_at = Some(now);
+            }
+        }
+        let mut stored = Vec::with_capacity(characters.len());
+        for mut character in characters {
+            character.account = id;
+            let mut created = character.into_character(CharacterId::new(next_id(state.characters.len())));
+            created.save_version = save_version;
+            state.characters.push(StoredCharacter {
+                character: created.clone(),
+                deleted_at: None,
+            });
+            stored.push(created);
+        }
+        ready(Ok(Replaced {
+            account: id,
+            characters: stored,
+        }))
     }
 }

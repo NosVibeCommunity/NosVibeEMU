@@ -52,6 +52,11 @@ fn notifications_and_client_answers_get_no_answer() {
     assert_eq!(handle(&mcp, &notification), None);
     let answer = json!({ "jsonrpc": "2.0", "id": 1, "result": {} });
     assert_eq!(handle(&mcp, &answer), None);
+    let failed = json!({ "jsonrpc": "2.0", "id": 1, "error": { "code": 1, "message": "no" } });
+    assert_eq!(handle(&mcp, &failed), None);
+    // An error about a request whose id could not be read has a null id.
+    let unread = json!({ "jsonrpc": "2.0", "id": null, "error": { "code": -32700, "message": "no" } });
+    assert_eq!(handle(&mcp, &unread), None);
 }
 
 #[test]
@@ -70,6 +75,22 @@ fn malformed_messages_get_their_json_rpc_errors() {
         -32600
     );
     assert_eq!(code(handle(&mcp, &request("resources/list", json!({})))), -32601);
+    // Council G21: an object with neither a method nor a result or an error is not a response.
+    assert_eq!(code(handle(&mcp, &json!({ "jsonrpc": "2.0", "id": 1 }))), -32600);
+    // Council J10: a response has an id and exactly one of a result and an error.
+    for message in [
+        json!({ "jsonrpc": "2.0", "result": {} }),
+        json!({ "jsonrpc": "2.0", "error": { "code": 1, "message": "no" } }),
+        json!({ "jsonrpc": "2.0", "result": {}, "error": { "code": 1, "message": "no" } }),
+        json!({ "jsonrpc": "2.0", "id": 1, "result": {}, "error": { "code": 1, "message": "no" } }),
+        json!({ "jsonrpc": "2.0", "id": [1], "result": {} }),
+    ] {
+        assert_eq!(code(handle(&mcp, &message)), -32600, "{message}");
+    }
+    assert_eq!(
+        code(handle(&mcp, &json!({ "jsonrpc": "2.0", "id": 1, "method": 7 }))),
+        -32600
+    );
     assert_eq!(
         code(handle(&mcp, &request("tools/call", json!({ "name": "nothing" })))),
         -32602
@@ -122,7 +143,7 @@ fn tools_are_listed_with_underscores_and_production_lists_all_but_the_developmen
 }
 
 #[test]
-fn a_call_answers_its_text_and_a_refusal_is_a_tool_error() {
+fn a_call_answers_its_text_and_arguments_that_do_not_fit_are_invalid_params() {
     let mcp = mcp(Mode::Development);
     let call = |name: &str, arguments: Value| {
         let answer = handle(
@@ -140,11 +161,18 @@ fn a_call_answers_its_text_and_a_refusal_is_a_tool_error() {
         call("player_teleport", json!({ "map": 1, "player": "A" })),
         ("{\"moved\":true}".into(), false)
     );
+    // Council G13 (commands.md §5): arguments that do not fit are JSON-RPC's invalid params, with the reason.
+    let answer = handle(
+        &mcp,
+        &request(
+            "tools/call",
+            json!({ "name": "player_teleport", "arguments": { "map": "x" } }),
+        ),
+    )
+    .unwrap();
+    assert_eq!(answer["error"]["code"], -32602);
     assert_eq!(
-        call("player_teleport", json!({ "map": "x" })),
-        (
-            "`map` takes a whole number; usage: player.teleport <map> [x] [y] [player]".into(),
-            true
-        )
+        answer["error"]["message"],
+        "`map` takes a whole number; usage: player.teleport <map> [x] [y] [player]"
     );
 }

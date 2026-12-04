@@ -47,7 +47,9 @@ its state, like the others. *Plan 2.10.*
   changes state. **Availability** (host commands): always, or development only (§4).
 - **Reach** (shard commands): `Every` (every shard answers a JSON list; the lists are joined in shard order; any
   shard's error is the answer) or `Find` (the first shard that answers `Ok` wins; else the first error that is not
-  `NotFound`; else `NotFound`). *Here: a player is on one shard; a list is the sum of the shards'.*
+  `NotFound`; else `NotFound`). A `Find` command answers `NotFound` only for its target's absence (the player), checked
+  first; anything else it cannot find (a map) is another error, so the target's shard's answer is not taken for the
+  other shards' "player not found". *Here: a player is on one shard; a list is the sum of the shards'; council G19.*
 
 Arguments reach a handler in one keyed form, whatever the front end: `name=value` words separated by one space, then,
 for a `Text` or `Json` parameter, a line break and `name=value` with the rest (`game_api::Args`). Every answer is one
@@ -63,8 +65,15 @@ own shard runs the command as the player (`CommandCaller::Session`), the others 
 checked the role. *Plan 2.10: "to the shard that owns the target, or realm-wide"; here: `Find` sends to every shard
 because only the shards know where a player is, and a shard answers `NotFound` in microseconds.*
 
+A shard sends its answer after the flush of the step the command ran in, so the answer (in the chat or over MCP)
+never overtakes the command's effect on that shard's players. The step's chat answers to `$` lines (a "too many
+commands" refusal) join the connections' queues with that flush, before any answer of the step is released. *Here
+(council G8, L7): a `tp` of a player on another shard than the caller's; an injected `$` line refused at once.*
+
 Host commands run on the network runtime and reach shard threads with tasks (`Hub::ask`) that run between two inbox
-messages, with the host (`runtime`'s sessions, queues and captures). *Here.*
+messages, with the host (`runtime`'s sessions, queues and captures). A task with an effect on the world
+(`packets.inject`) answers after the flush of its step, like a shard command; an injected `$` line, once that command
+was answered in the chat (§7). *Here; council J12, L4.*
 
 ## 4. Modes, and MCP in production
 
@@ -90,20 +99,32 @@ JSON-RPC 2.0 over the Streamable HTTP transport, JSON answers only (no event str
 - `Authorization: Bearer <token>`, compared in constant time; missing or wrong: 401 with `WWW-Authenticate: Bearer`.
   The token is 32 to 256 printable ASCII characters, from `control.token` or `NOSVIBE_CONTROL_TOKEN`. *Plan 2.10; here:
   a local guess costs nothing, so the token must be long; the head is bounded.*
-- An `Origin` that is not this machine (`localhost`, `127.0.0.1`, `[::1]`, any port): 403. *MCP, transports: servers
-  must validate `Origin` against DNS rebinding.*
+- An `Origin` that is not this machine: 403. The whole value is read as a serialized origin, `http` or `https`, `://`,
+  `localhost`, `127.0.0.1` or `[::1]`, then at most `:` and a port, nothing else (`http://localhost:80@evil.example`
+  and `http://[::1].evil.example` are refused); two `Origin` headers: 403. *MCP, transports: servers must validate
+  `Origin` against DNS rebinding; here (council G12): a prefix check let other hosts through.*
 - `MCP-Protocol-Version`, when sent, must be one this server speaks (`2025-11-25`, `2025-06-18`, `2025-03-26`): else
   400. `initialize` answers the version the client asked for when known, else the newest. *MCP, lifecycle and
   transports.*
 - The body: `Content-Type: application/json` (else 415), a `Content-Length` (else 411; `Transfer-Encoding`: 501) of at
   most 256 KiB (else 413). The head: at most 8 KiB and 32 headers (else 431). `Expect: 100-continue` is answered.
-  Connections are kept alive. *Here: the requests are small; refusing chunked bodies keeps the reader simple.*
+  Connections are kept alive. A refused request's body is not read, so the connection closes after the refusal when
+  the request may have a body (a `Content-Length` above 0, a `Transfer-Encoding`, a bad length) or asked to close
+  (`Connection: close`, HTTP/1.0). The options of every `Connection` field are read together and `close` wins over
+  `keep-alive` in any order; HTTP/1.0 keeps the connection only when asked to. *Here: the requests are small; refusing
+  chunked bodies keeps the reader simple; council G11: an unread body must never be read as the next request; RFC 9110
+  §7.6.1 and council J9 for the fields.*
 - At most `control.max_connections` connections (default 8, 1 to 64); one more is closed at once. A request must
-  arrive within 10 s; an idle connection closes after 60 s. *Here: a few operators and agents on the machine.*
-- Methods: `initialize`, `ping`, `tools/list`, `tools/call`. A notification or a client's response: 202, no body.
-  A batch (an array): -32600 (batches left the protocol in 2025-06-18). Not JSON: -32700. Unknown method: -32601. An
-  unknown tool or arguments that do not fit: -32602. A command's error: a result with `isError: true` and the message
-  as text. *MCP, base protocol and tools.*
+  arrive within 10 s; an idle connection closes after 60 s; a client must take each answer within 10 s, else the
+  connection closes. *Here: a few operators and agents on the machine; council G10: a client that stops reading must
+  not hold a place for ever.*
+- Methods: `initialize`, `ping`, `tools/list`, `tools/call`. A notification (a `method`, no `id`) or a client's
+  response (no `method`, an `id` that is a string, a number or null, and exactly one of `result` and `error`): 202,
+  no body. Any other object (no `method` and not such a response; a `method` that is not a string): -32600. A batch
+  (an array): -32600 (batches left the protocol in 2025-06-18). Not JSON: -32700. Unknown method: -32601. An unknown
+  tool or arguments that do not fit: -32602, the message saying why with the command's usage. A command's error: a
+  result with `isError: true` and the message as text. *MCP, base protocol and tools; JSON-RPC 2.0 §5 for a
+  response; council G13, G21, J10.*
 - `tools/list`: per command its tool name, its dotted name as `title`, its summary as `description`, an `inputSchema`
   (JSON Schema, an object with the parameters, `additionalProperties: false`) and `annotations.readOnlyHint`. One
   page; no `listChanged`. *MCP, tools.*
@@ -111,24 +132,40 @@ JSON-RPC 2.0 over the Streamable HTTP transport, JSON answers only (no event str
 `server control [<command> [<json>]] [--config <file>]` is an MCP client of the running server: it reads the endpoint
 and the token from the configuration (the token variable overrides), calls the command with the JSON object as its
 arguments and prints the answer; a command error goes to standard error and the exit status is 1. Without a command it
-lists the commands. It waits up to 75 s (the longest `wait.*` wait and some). *Plan 2.10.*
+lists the commands. It waits up to 75 s (the longest `wait.*` wait and some). *Plan 2.10.* Its usage errors name
+arguments by position and count, never by value (an extra word after a fixture's JSON must not print the fixture's
+password); so does a `$` line's "too many arguments" (the word's position). Its other errors start with a fixed
+"running the command", never the word in the command position: run without the command's name, that word is the
+JSON (a fixture with its password). *Here (council J5, L2).*
 
 ## 6. The `$` line
 
 - A line from the client whose first word starts with `$` (and is longer than it) is a command, never a packet:
-  `runtime` takes it out of the session's inbound queue before the shard reads the batch and hands it to `control`.
-  *Reference server: the channel session routes such lines to its command handler.*
+  `runtime` takes it out of the session's inbound queue before the shard reads the batch and hands it to `control`,
+  from its first word on. The first word is the header the handlers and the wire log read (separators, ` ` and `^`,
+  before it skipped): the line is read once, and that one reading decides where it goes, what the wire log shows and
+  what a capture keeps (§8). *Reference server: the channel session routes such lines to its command handler; here
+  (council J4): a reading for the routing and another for the log let ` $fixture.apply ...` past both.*
 - Words are placed on the parameters by position: each word goes to the next parameter whose kind takes it, skipping
   optional parameters that do not (`$tp 1 3 1` is map 1, x 3, y 1); `name=value` names one. A `Player` parameter left
   out is the caller (`$tp 1 3 1` moves the caller). `^` stands for a space in `Text`. *Reference server: its teleport
-  module's `$tp <map> [<x> <y>]` moves the caller; here: positional placement for the same lines.*
+  module's `$tp <map>`, `$tp <x> <y>` and `$tp <map> <x> <y>` move the caller; here: positional placement for the same
+  lines (`$tp 3 1` places 3 on `map` and 1 on `x`, which the teleport reads as `<x> <y>`, §7).*
 - A player below the command's role gets **nothing**; an unknown command gets a red line. *Reference server: the
   command handler's failed role check sends nothing, so a player does not learn which commands exist.*
 - The answer comes back as `say 1 <character> <colour> <text>` lines to the caller only: colour 12 (green) for an
   answer, 11 (red) for an error, `<command>: ` before the error. Long answers are cut into lines of 120 characters, at
   most 20 lines, the last saying how much was left out. *Reference server: the command handler answers in the chat,
   green for success, red for failure; here: the line width and count.*
-- At most 64 `$` lines wait for the front end and 16 run at once; beyond, "try again". *Here.*
+- At most 64 `$` lines wait for the front end and 16 run at once; beyond, "try again". One session has at most 2
+  lines with the front end (waiting or running) until their answers come back; its further lines are not run, and are
+  answered "too many commands at once" at once, once per session and shard step (the rest of a burst is dropped
+  without a refusal of its own, so one burst stages one refusal, not thousands), so one player's burst cannot take the
+  shared queue's places from a game master. A line the front end drops unanswered gives its place back all the same.
+  *Here (council J2, L6).*
+- The runtime's stop lets the queue go, so the front end's task ends, and so does a runtime dropped without its stop
+  (an embedder whose tokio runtime stays up); a server whose start fails after the task began (MCP or the lobby
+  cannot start) ends it too. *Here (council G22, J8): the task holds the commands, which hold the runtime.*
 - `%` (the reference server's second prefix) is not taken yet: open question 2.
 
 ## 7. The commands
@@ -137,15 +174,15 @@ Role: least role. **W**: changes state. **Dev**: development only.
 
 | Command (aliases) | Parameters | Role | W | Dev | Answer |
 |---|---|---|---|---|---|
-| `sessions.list` (`sessions`) | | gm | | | the sessions the world holds, by shard: session, shard, account, character, name, channel, role, `in_world` or `leaving` (with the final save it waits for), the save state, bytes queued for the client, whether captured |
+| `sessions.list` (`sessions`) | | gm | | | the sessions the world holds, by shard: session, shard, account, character, name, channel, role, `in_world` or `leaving` (with the final save it waits for), the save state, bytes queued for the client, whether captured. A leaving session's player is out of the world: its name and save state (the highest version sent and confirmed; nothing dirty) are the host's record of the session, kept until the final save is answered (*here, council G14*) |
 | `players.list` (`players`) | | gm | | | every player: character, name, account, session, channel, map, x, y, level, class, role |
 | `player.inspect` (`inspect`) | `player` | gm | | | one player: the above, points, speed, direction, flags, the last walk, when it changed map, the save state |
-| `player.teleport` (`teleport`, `tp`) | `map` [`x` `y`] [`player`] | gm | W | | where it went. On its map: it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*). Another map: the engine's map change (`entry.md`), which picks a random walkable cell when none is given. The cell must be walkable; `x` without `y` is a usage error |
+| `player.teleport` (`teleport`, `tp`) | [`map`] [`x` `y`] [`player`] | gm | W | | where it ends up: map, x, y, whether it changed map. Three forms, after the reference server's teleport module: `<map>`: the map change (`entry.md`) to a random open cell of the map; `<map> <x> <y>`: the map change to that cell, **even on its own map** (*reference server: `tp` with a map and a cell changes map*); `<x> <y>`: on its own map, it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*), or only the player when it is an invisible game master (`visibility.md` §4, council G20). `map` and `x` without `y` are the `<x> <y>` form (the `$` line places `$tp 3 1` so). The destination is settled before the map change is asked for (a random cell drawn by the command, council G7), and the answer is written once the change ran in that step (`Ctx::answer_when_settled`, `runtime.md` §4): where the player stands then. A player that is not where it was sent (a fault while it joins the map moved it to the safe place, `runtime.md` §6; the change did not happen) makes the answer an error (*here, council J7*): map, cell **and instance**, the map's base instance on the player's channel, since recovery puts it on a staging instance of the safe map at the safe cell, which is where a teleport to the safe place asks to go (*council L3*). The cell must be walkable (else refused); a map that does not exist is refused (`no such map`); any other mix of arguments is a usage error |
 | `player.invisible` (`invisible`) | [`state`: `on`, `off`] [`player`] | gm | W | | the game master and whether it is invisible now (`visibility.md` §4); without `state`, the other; a player who is not a game master is refused. Registered by `presence` |
 | `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when) |
 | `map.inspect` | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances |
 | `packets.capture` (`capture`) | `player` [`action`: `start`, `read`, `stop`] [`after`] | admin | | | §8 |
-| `packets.inject` (`inject`) | `player` `direction` (`in`, `out`) `line` | admin | W | Dev | `in`: handled as if the client sent it, after its queued lines (a `$` line included); `out`: sent to the client as is |
+| `packets.inject` (`inject`) | `player` `direction` (`in`, `out`) `line` | admin | W | Dev | `in`: handled as if the client sent it, after its queued lines (a `$` line included); `out`: sent to the client as is. Answered after the flush of the step it ran in, so its effect is in the client's queue and in a capture before the answer (*here, council J12*). An `in` `$` line (read as the session's queue reads it, §6) runs later on the command front end: the answer then waits until that command was answered, after the flush of the step that wrote its answer (or its refusal) in the chat, so its effect and its chat answer are in the client's queue and in a capture before it; `answered` says so, `false` when it never was (the player left, the line was dropped, or more than 65 s went by) (*here, council L4*) |
 | `wait.packet` | `player` `header` [`timeout_ms`] [`after`] | admin | | | §8 |
 | `time.freeze` | [`state`: `on`, `off`] | admin | W | Dev | §9 |
 | `time.advance` | `ms` | admin | W | Dev | §9 |
@@ -158,18 +195,27 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
 
+**Content.** The world's commands declare what they read like any system (`player.teleport`: `MapGrid`, under its
+own policy). The host's and the server's commands that read content (`map.inspect`: grids, map attributes, portals;
+`content.status`: the version and its counts) keep nothing: each call reads the content the world runs at that moment
+(`Runtime::content`), so their reload policy is `ReadAtUse` (plan §7.1) and the live reload (Phase 3) replaces what
+they read at its commit. *Here (council G18).*
+
 Names are found without regard to case (*`persistence`: names are unique without case*). *Roles: here; reading the
 world is a game master's work, packets, the log and fixtures an administrator's.*
 
 ## 8. Packet captures
 
 - `packets.capture start` keeps a capture of the player's session on its shard thread: every line it sends (as read,
-  before the `$` diversion) and is sent, as text, each with a number from 1 and its direction. *Here.*
+  before the `$` diversion) and is sent, as text, each with a number from 1 and its direction. A line the wire log
+  hides (`packets::carries_secret`: a command line, `Char_DEL`) is kept as its header only (`$fixture.apply`): its
+  arguments may carry a secret. *Here; council G3, J4.*
 - A capture keeps the last 1024 lines and at most 256 KiB of text; older lines are dropped. `read` answers the lines
   above `after` (default 0) and the last number, so a reader misses nothing between two reads unless more than the
   buffer came. `stop` drops it. It ends with the session. *Here: bounded buffers (`AGENTS.md`).*
-- Output is read back from the bytes flushed to the connection, so it is exactly what the client gets, in order; a
-  session without a capture costs nothing. *Here.*
+- Output is read back from the bytes the connection's queue took, so it is exactly what the client gets, in order;
+  output the queue refused (it overflowed or closed: the connection is ending) is neither captured nor answers a
+  `wait.packet`. A session without a capture costs nothing. *Here; council G9, J1.*
 - `wait.packet` answers the first line **sent to** the player with this header above `after`; without `after`, above
   the last line captured when the wait starts (only packets from now on). It starts a capture when none runs. Timeout
   default 5000 ms, at most 60000; at most 16 waits per capture. *Here: a test step waits for a known answer without
@@ -179,10 +225,18 @@ world is a game master's work, packets, the log and fixtures an administrator's.
 
 The world's clock is `real` or `manual` (`world.clock`, `saves.md` §1). `time.freeze` stops a running clock at the
 time it shows (it becomes manual); `time.freeze off` lets it run on from there. `time.advance <ms>` moves a frozen
-clock (0 to 86 400 000 ms) and answers once every shard has run what became due (timers, saves, map wind-downs): every
-shard is woken and the answer waits for an empty task on each. A running clock is refused ("freeze it first"). The
-clock never goes back. *Plan 2.10 ("time.freeze, time.advance (dev clock)"); here: the barrier makes the next command
-see the advanced world.*
+clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The clock never goes back, on any shard.
+*Plan 2.10 ("time.freeze, time.advance (dev clock)").*
+
+- Each change reaches every shard as a message in its inbox and takes effect there in inbox order: what was queued
+  before it runs at the time before, what was queued after it at the time after (`saves.md` §2). *Here (council G5):
+  a shard must not run queued packets or commands at a time the clock no longer shows, nor before an advance queued
+  ahead of them.*
+- Both commands answer once every shard took the change, ran what became due (timers, saves, map wind-downs) and
+  flushed its output; a shard gone or poisoned before it ran the change makes the answer an error (the clock changed
+  all the same), and so does a shard that did not settle: work still due after 256 batches of the change (a timer
+  that keeps scheduling itself at no delay) ends the batches, and the change is answered at once ("did not settle")
+  rather than never (`saves.md` §2). *Here (council G4, L5): the next command sees the changed world.*
 
 ## 10. Fixtures
 
@@ -201,10 +255,21 @@ see the advanced world.*
   (default) or `martial_artist` with their starting values (`persistence::StartingValues`), then the given level and
   job level (at least 1), on the given walkable cell, or the content's start without one. It is saved once (version 1)
   so the world puts it where the fixture says, not on the start of a new character. *Here.*
-- Refused while a character of the account is in the world, before anything is written; checked: the account name,
-  slots (distinct, below the slot count), names, class, gender, map and cell. Unknown keys are refused. At most 16 KiB.
+- The whole fixture is checked before anything is written: the account name, role and password, slots (distinct,
+  below the slot count), names (valid, distinct without case), classes, genders, levels, maps and cells. Unknown keys
+  are refused. At most 16 KiB.
+- Refused while the account has a session in the lobby (signed in, on the character screen, in the world, leaving,
+  moving) or the world holds one of its sessions on any shard (`Runtime::sessions`, the host's records): in the world,
+  or leaving with its final save not answered yet after the lobby let it go, which `players.list` does not show;
+  while it applies, the account is **held**: a login of it is refused (`sessions.md` §2). *Here (council G2): a client
+  that read the character list must not enter the world with a row the fixture replaces; council J3: a late final
+  save must not land on a row the fixture soft-deleted.*
+- Then the account (when new), the soft deletion of every listed slot and the new characters are written in one step
+  (`CharacterRepository::replace_characters`, `data.md`): a name another character keeps, or an account created in
+  the meantime, refuses the whole fixture and nothing changes. *Here (council G1).*
 - The fixture is never logged (it carries a password): the front ends log the command's name and caller, never its
-  arguments. *Here.*
+  arguments; a `$` line's arguments are in neither the wire log (`sessions.md` §8, `server.log = "trace"`) nor a
+  packet capture (§8). *Here; council G3.*
 
 ## 11. The log
 
@@ -221,6 +286,11 @@ target, the message, then the fields as `name=value`. `wait.log <text>` answers 
 | `control.mcp_bind` | absent: MCP off | MCP's address; loopback only |
 | `control.token` | absent | MCP's token; `NOSVIBE_CONTROL_TOKEN` overrides it; required when MCP is on |
 | `control.max_connections` | 8 | 1 to 64 |
+
+A file that does not parse is reported by its line and column and the parser's reason cut at its first quote, never by
+its text: the parser's own rendering quotes the line, and its reason may quote the value (an unquoted or mistyped
+token); `server run` and `server control` print the error to standard error. The configuration's `Debug` form hides
+`control.token` and `database.url`. *Here (council L1).*
 
 ## 13. Open questions
 

@@ -57,9 +57,19 @@ impl Mcp {
                 "not JSON-RPC 2.0",
             ));
         }
-        let Some(method) = message.get("method").and_then(Value::as_str) else {
-            // A response or an error from the client: this server asks nothing, so there is nothing to match.
-            return None;
+        let method = match message.get("method") {
+            Some(Value::String(method)) => method.as_str(),
+            // A response from the client (an `id` and exactly one of `result` and `error`, no `method`): this server
+            // asks nothing, so there is nothing to match.
+            None if is_response(&message) => return None,
+            // Neither a request, a notification nor a response.
+            _ => {
+                return Some(error(
+                    id.unwrap_or(Value::Null),
+                    code::INVALID_REQUEST,
+                    "not a request, a notification or a response",
+                ));
+            }
         };
         let id = match id {
             // A notification (`notifications/initialized`, `notifications/cancelled`, ...): nothing to answer.
@@ -79,11 +89,11 @@ impl Mcp {
             "ping" => Ok(json!({})),
             "tools/list" => Ok(self.tools_list()),
             "tools/call" => self.tools_call(params).await,
-            _ => Err((code::METHOD_NOT_FOUND, "no such method")),
+            _ => Err((code::METHOD_NOT_FOUND, "no such method".into())),
         };
         Some(match result {
             Ok(result) => json!({ "jsonrpc": "2.0", "id": id, "result": result }),
-            Err((code, message)) => error(id, code, message),
+            Err((code, message)) => error(id, code, &message),
         })
     }
 
@@ -119,24 +129,27 @@ impl Mcp {
         json!({ "tools": tools })
     }
 
-    async fn tools_call(&self, params: Option<&Value>) -> Result<Value, (i64, &'static str)> {
+    async fn tools_call(&self, params: Option<&Value>) -> Result<Value, (i64, String)> {
+        let invalid = |message: &str| (code::INVALID_PARAMS, message.to_owned());
         let params = params
             .and_then(Value::as_object)
-            .ok_or((code::INVALID_PARAMS, "params is an object"))?;
+            .ok_or_else(|| invalid("params is an object"))?;
         let tool = params
             .get("name")
             .and_then(Value::as_str)
-            .ok_or((code::INVALID_PARAMS, "params.name is the tool's name"))?;
+            .ok_or_else(|| invalid("params.name is the tool's name"))?;
         let empty = Map::new();
         let arguments = match params.get("arguments") {
             None | Some(Value::Null) => &empty,
             Some(Value::Object(arguments)) => arguments,
-            Some(_) => return Err((code::INVALID_PARAMS, "params.arguments is an object")),
+            Some(_) => return Err(invalid("params.arguments is an object")),
         };
-        // An unknown tool is the protocol's error; anything the command refuses is a tool result with `isError`, so
-        // the agent reads why.
+        // An unknown tool and arguments that do not fit its schema are the protocol's errors (`-32602`, with the
+        // reason and the usage); anything the command itself refuses is a tool result with `isError`, so the agent
+        // reads why.
         match self.control.call_json(tool, arguments).await {
-            Err(CallError::Unknown) => Err((code::INVALID_PARAMS, "no such tool")),
+            Err(CallError::Unknown) => Err(invalid("no such tool")),
+            Err(error @ CallError::Args(..)) => Err((code::INVALID_PARAMS, error.to_string())),
             Ok(answer) => Ok(tool_result(answer, false)),
             Err(error) => Ok(tool_result(error.to_string(), true)),
         }
@@ -149,4 +162,14 @@ fn tool_result(text: String, is_error: bool) -> Value {
 
 fn error(id: Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
+}
+
+/// Whether a message without a `method` is a JSON-RPC response: an `id` (a string, a number, or null for an error
+/// about a request whose id could not be read) and exactly one of `result` and `error` (JSON-RPC 2.0, §5).
+fn is_response(message: &Map<String, Value>) -> bool {
+    let id = matches!(
+        message.get("id"),
+        Some(Value::String(_) | Value::Number(_) | Value::Null)
+    );
+    id && message.contains_key("result") != message.contains_key("error")
 }

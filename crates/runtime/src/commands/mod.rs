@@ -8,6 +8,7 @@ mod metrics;
 mod record;
 mod world;
 
+pub use host::UNSETTLED;
 pub(crate) use host::register_host;
 pub(crate) use metrics::register_metrics;
 pub(crate) use record::register_record;

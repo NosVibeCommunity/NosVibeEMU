@@ -6,9 +6,9 @@ use content::CellPos;
 use content::reload::ContentPart;
 use game_api::{
     Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Player, PlayerKey, Reach,
-    Registrar, Request, Role, random_walkable_cell,
+    Registrar, Request, Role, random_open_cell,
 };
-use ids::MapId;
+use ids::{CharacterId, MapId};
 use packets::entity::EntityRef;
 use packets::movement::Teleported;
 use serde_json::{Value, json};
@@ -19,7 +19,7 @@ pub const WORLD_COMMANDS: &str = "world-commands";
 
 const PLAYER: Param = Param::required("player", ParamKind::Player, "the character's name");
 
-const TELEPORT_USAGE: &str = "player.teleport <map> [<x> <y>] [<player>]";
+const TELEPORT_USAGE: &str = "player.teleport <map> | <x> <y> | <map> <x> <y> [<player>]";
 
 /// Registers `players.list`, `player.inspect`, `player.teleport` and `maps.list` (a `game_api` registration function:
 /// the server adds it to the systems', [`WORLD_COMMANDS`]).
@@ -54,11 +54,16 @@ pub fn register_world_commands(r: &mut Registrar<'_>) {
     r.command(CommandSpec {
         name: "player.teleport",
         aliases: &["teleport", "tp"],
-        summary: "Moves a player to a cell of a map of its channel (a random walkable cell when none is given): on its \
-                  own map with `tp`, to another map with the map change.",
+        summary: "Moves a player: `<map>` to a random cell of the map, `<map> <x> <y>` to that cell (both with the map \
+                  change, even to its own map), `<x> <y>` to a cell of its own map (with `tp`). `map` and `x` without \
+                  `y` are read as `<x> <y>`.",
         params: const {
             &[
-                Param::required("map", ParamKind::Integer, "the map"),
+                Param::optional(
+                    "map",
+                    ParamKind::Integer,
+                    "the map (a map change); without it, the player's own map",
+                ),
                 Param::optional("x", ParamKind::Integer, "the cell's column (with y)"),
                 Param::optional("y", ParamKind::Integer, "the cell's row (with x)"),
                 Param::optional("player", ParamKind::Player, "the character's name (in game: yourself)"),
@@ -164,67 +169,133 @@ fn player_inspect(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Co
     Ok(answer.to_string())
 }
 
+/// Where a teleport goes.
+#[derive(Clone, Copy, Debug)]
+enum Destination {
+    /// The map change to a map (to the given cell, or a random one), even the player's own.
+    Map(MapId, Option<CellPos>),
+    /// A cell of the player's own map, at once, with `tp`.
+    Here(CellPos),
+}
+
+/// The destination of the teleport's arguments, after the reference server's three forms of its `tp`: `<map>` (a
+/// random place of the map), `<x> <y>` (on the current map) and `<map> <x> <y>` (a map change, even to the same map).
+/// A `$` line places `$tp 3 1` on `map` and `x`: `map` and `x` without `y` are the `<x> <y>` form.
+fn destination(args: &game_api::Args<'_>) -> Result<Destination, CommandError> {
+    let usage = |_| CommandError::Usage(TELEPORT_USAGE);
+    let map = args.number::<u16>("map").map_err(usage)?;
+    let x = args.number::<u16>("x").map_err(usage)?;
+    let y = args.number::<u16>("y").map_err(usage)?;
+    match (map, x, y) {
+        (Some(map), Some(x), Some(y)) => Ok(Destination::Map(MapId::new(map), Some(CellPos::new(x, y)))),
+        (Some(map), None, None) => Ok(Destination::Map(MapId::new(map), None)),
+        (None, Some(x), Some(y)) | (Some(x), Some(y), None) => Ok(Destination::Here(CellPos::new(x, y))),
+        _ => Err(CommandError::Usage(TELEPORT_USAGE)),
+    }
+}
+
 fn player_teleport(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
     let args = call.args();
-    let usage = |_| CommandError::Usage(TELEPORT_USAGE);
-    // The player first: every shard but its own answers `NotFound` before anything else (`Reach::Find`).
-    let name = args.required("player").map_err(usage)?;
+    // The player first: every shard but its own answers `NotFound` before anything else (`Reach::Find`), and only the
+    // player's absence is `NotFound`: every other error is the player's shard's answer.
+    let name = args
+        .required("player")
+        .map_err(|_| CommandError::Usage(TELEPORT_USAGE))?;
     let key = find_player(ctx, name).ok_or(CommandError::NotFound("player"))?;
-    let map = MapId::new(args.required_number::<u16>("map").map_err(usage)?);
-    let cell = match (
-        args.number::<u16>("x").map_err(usage)?,
-        args.number::<u16>("y").map_err(usage)?,
-    ) {
-        (Some(x), Some(y)) => Some(CellPos::new(x, y)),
-        (None, None) => None,
-        _ => return Err(CommandError::Usage(TELEPORT_USAGE)),
-    };
-    let grid_walkable =
-        |ctx: &Ctx<'_>, cell: CellPos| ctx.content().map(map).is_some_and(|m| m.grid().is_walkable(cell));
-    if ctx.content().map(map).is_none() {
-        return Err(CommandError::NotFound("map"));
-    }
-    if cell.is_some_and(|cell| !grid_walkable(ctx, cell)) {
-        return Err(CommandError::Refused("the cell is not walkable"));
-    }
+    let destination = destination(&args)?;
     let player = ctx.player(key).ok_or(CommandError::NotFound("player"))?;
-    let character = player.character();
+    let (character, invisible) = (player.character(), player.flags.invisible);
     let at = player
         .location()
         .ok_or(CommandError::Refused("the player stands on no map"))?;
-    if at.map != map {
-        // Another map: the engine's map change (leave, the map join sequence, a save); it picks the random cell.
-        ctx.request(Request::ChangeMap { player: key, map, cell });
-        return Ok(json!({
-            "player": name, "map": map.get(), "x": cell.map(|c| c.x), "y": cell.map(|c| c.y), "changed_map": true,
-        })
-        .to_string());
-    }
-    // Its own map: it stands on the cell at once, and the map sees it there (reference server: teleport on a map,
-    // which broadcasts `tp`).
-    let cell = match cell {
-        Some(cell) => cell,
-        None => {
+    match destination {
+        Destination::Map(map, cell) => {
+            // The destination is settled here, so the map change cannot drop the request and the answer says where
+            // the player ends up (a fault while it joins the map moves it to the safe place: `runtime.md`).
             let content = ctx.content();
-            let grid = content.map(map).map(content::MapDef::grid);
-            grid.and_then(|grid| random_walkable_cell(grid, ctx.rng()))
-                .ok_or(CommandError::Refused("the map has no walkable cell"))?
+            let grid = content.map(map).ok_or(CommandError::Refused("no such map"))?.grid();
+            let cell = match cell {
+                Some(cell) if grid.is_walkable(cell) => cell,
+                Some(_) => return Err(CommandError::Refused("the cell is not walkable")),
+                // The engine's own choice for a map change without a cell (`entry.md`).
+                None => {
+                    random_open_cell(grid, ctx.rng()).ok_or(CommandError::Refused("the map has no walkable cell"))?
+                }
+            };
+            ctx.request(Request::ChangeMap {
+                player: key,
+                map,
+                cell: Some(cell),
+            });
+            // The answer is written once the map change ran (council J7): where the player stands then.
+            ctx.answer_when_settled(teleported);
+            Ok(json!({
+                "player": name, "character": character.get(), "map": map.get(), "x": cell.x, "y": cell.y,
+            })
+            .to_string())
         }
-    };
-    ctx.move_player(key, cell)
-        .map_err(|_| CommandError::Refused("the player cannot stand there"))?;
-    if let Some(player) = ctx.player_mut(key) {
-        // A walk accepted before the teleport no longer says where the client is.
-        player.last_walk = None;
+        Destination::Here(cell) => {
+            ctx.move_player(key, cell)
+                .map_err(|_| CommandError::Refused("the cell is not walkable"))?;
+            if let Some(player) = ctx.player_mut(key) {
+                // A walk accepted before the teleport no longer says where the client is.
+                player.last_walk = None;
+            }
+            let teleported = Teleported {
+                entity: EntityRef::player(character),
+                x: cell.x,
+                y: cell.y,
+                unknown_4: 0,
+            };
+            // The map sees it there (reference server: a teleport on a map broadcasts `tp`), unless it is an invisible
+            // game master, which only its own client sees (`visibility.md` §4).
+            if invisible {
+                ctx.send(key, &teleported);
+            } else {
+                ctx.broadcast(Audience::Map(at.instance), &teleported);
+            }
+            Ok(
+                json!({ "player": name, "map": at.map.get(), "x": cell.x, "y": cell.y, "changed_map": false })
+                    .to_string(),
+            )
+        }
     }
-    let teleported = Teleported {
-        entity: EntityRef::player(character),
-        x: cell.x,
-        y: cell.y,
-        unknown_4: 0,
-    };
-    ctx.broadcast(Audience::Map(at.instance), &teleported);
-    Ok(json!({ "player": name, "map": map.get(), "x": cell.x, "y": cell.y, "changed_map": false }).to_string())
+}
+
+/// The answer of a teleport with a map change, once the change ran: where the player stands, when it is where it was
+/// sent. `asked` is the handler's answer: the player's name and character, and the destination.
+fn teleported(ctx: &Ctx<'_>, asked: &str) -> Result<String, CommandError> {
+    const FAILED: CommandError = CommandError::Refused(
+        "the map change failed: the player is not where it was sent (a fault while joining the map moves it to the \
+         safe place; see the log)",
+    );
+    let asked: Value = serde_json::from_str(asked).map_err(|_| FAILED)?;
+    let character = asked["character"].as_u64().map(CharacterId::new).ok_or(FAILED)?;
+    let player = ctx
+        .world()
+        .player_by_character(character)
+        .and_then(|key| ctx.player(key))
+        .ok_or(CommandError::Refused("the player left the world during the map change"))?;
+    let at = player.location().ok_or(FAILED)?;
+    let sent = (asked["map"].as_u64(), asked["x"].as_u64(), asked["y"].as_u64());
+    // The instance too (council L3): the map change joins the map's base instance on the player's channel, and fault
+    // recovery puts the player on a staging instance of the safe map, at the safe cell. A teleport to the safe place
+    // whose join failed ends on the same map and cell as asked, on another instance.
+    let on_base = ctx.world().base_instance(player.channel(), at.map) == Some(at.instance);
+    if !on_base
+        || sent
+            != (
+                Some(at.map.get().into()),
+                Some(at.cell.x.into()),
+                Some(at.cell.y.into()),
+            )
+    {
+        return Err(FAILED);
+    }
+    Ok(json!({
+        "player": asked["player"], "map": at.map.get(), "x": at.cell.x, "y": at.cell.y, "changed_map": true,
+    })
+    .to_string())
 }
 
 fn maps_list(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {

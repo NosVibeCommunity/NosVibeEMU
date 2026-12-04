@@ -99,16 +99,20 @@ pub struct HttpLimits {
     pub request: Duration,
     /// How long an open connection may wait for its next request.
     pub idle: Duration,
+    /// How long the client may take to read an answer: a client that stops reading is closed then, and gives its
+    /// place back.
+    pub write: Duration,
 }
 
 impl Default for HttpLimits {
-    /// 8 connections, 256 KiB bodies, 10 s per request, 60 s idle.
+    /// 8 connections, 256 KiB bodies, 10 s per request, 60 s idle, 10 s to take an answer.
     fn default() -> Self {
         Self {
             max_connections: 8,
             max_body: 256 * 1024,
             request: Duration::from_secs(10),
             idle: Duration::from_secs(60),
+            write: Duration::from_secs(10),
         }
     }
 }
@@ -143,6 +147,8 @@ pub struct Head {
     pub authorization: Option<Vec<u8>>,
     /// `Origin`, as given.
     pub origin: Option<String>,
+    /// `Origin` was given more than once (refused: which one a browser meant cannot be told).
+    pub origin_twice: bool,
     /// `Content-Type`, as given.
     pub content_type: Option<String>,
     /// `Expect: 100-continue`.
@@ -183,9 +189,11 @@ pub fn parse_head(buf: &[u8]) -> Result<Option<(Head, usize)>, HeadError> {
         method: request.method.ok_or(HeadError::Malformed)?.to_owned(),
         path: path.split_once('?').map_or(path, |(path, _)| path).to_owned(),
         minor,
-        close: minor == 0,
         ..Head::default()
     };
+    // The options of every `Connection` field together (RFC 9110 §7.6.1: a list split over fields is one list);
+    // `close` wins over `keep-alive`, in any order.
+    let (mut asked_close, mut asked_keep_alive) = (false, false);
     for header in request.headers.iter() {
         let value = header.value;
         let text = || String::from_utf8_lossy(value).trim().to_owned();
@@ -202,15 +210,15 @@ pub fn parse_head(buf: &[u8]) -> Result<Option<(Head, usize)>, HeadError> {
         } else if name.eq_ignore_ascii_case("transfer-encoding") {
             head.transfer_encoding = true;
         } else if name.eq_ignore_ascii_case("connection") {
-            let value = text().to_ascii_lowercase();
-            if value.split(',').any(|v| v.trim() == "close") {
-                head.close = true;
-            } else if value.split(',').any(|v| v.trim() == "keep-alive") && minor == 0 {
-                head.close = false;
+            for option in text().split(',') {
+                let option = option.trim();
+                asked_close |= option.eq_ignore_ascii_case("close");
+                asked_keep_alive |= option.eq_ignore_ascii_case("keep-alive");
             }
         } else if name.eq_ignore_ascii_case("authorization") {
             head.authorization = Some(value.to_vec());
         } else if name.eq_ignore_ascii_case("origin") {
+            head.origin_twice |= head.origin.is_some();
             head.origin = Some(text());
         } else if name.eq_ignore_ascii_case("content-type") {
             head.content_type = Some(text());
@@ -220,6 +228,8 @@ pub fn parse_head(buf: &[u8]) -> Result<Option<(Head, usize)>, HeadError> {
             head.protocol_version = Some(text());
         }
     }
+    // HTTP/1.0 closes unless asked to keep the connection; 1.1 keeps it unless asked to close.
+    head.close = asked_close || (minor == 0 && !asked_keep_alive);
     Ok(Some((head, length)))
 }
 
@@ -300,7 +310,9 @@ const fn reason(status: u16) -> &'static str {
 }
 
 /// Whether an `Origin` header names this machine (a page elsewhere must not reach the server through the user's
-/// browser: DNS rebinding; the MCP transport asks servers to check it).
+/// browser: DNS rebinding; the MCP transport asks servers to check it). The whole value must be a serialized origin,
+/// `http` or `https` `://` a host of this machine (`localhost`, `127.0.0.1`, `[::1]`), then at most `:` and a port,
+/// and nothing else: `http://localhost:80@evil.example` and `http://[::1].evil.example` are not this machine.
 #[must_use]
 pub fn local_origin(origin: &str) -> bool {
     let Some((scheme, rest)) = origin.split_once("://") else {
@@ -309,12 +321,19 @@ pub fn local_origin(origin: &str) -> bool {
     if !scheme.eq_ignore_ascii_case("http") && !scheme.eq_ignore_ascii_case("https") {
         return false;
     }
-    let host = if let Some(bracketed) = rest.strip_prefix('[') {
-        bracketed.split_once(']').map_or("", |(host, _)| host)
+    let (host, after) = if rest.starts_with('[') {
+        match rest.split_once(']') {
+            Some((_, after)) => (rest.get(..rest.len() - after.len()).unwrap_or_default(), after),
+            None => return false,
+        }
     } else {
-        rest.split([':', '/']).next().unwrap_or_default()
+        rest.find(':').map_or((rest, ""), |colon| rest.split_at(colon))
     };
-    host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1"
+    let port_ok = after.is_empty()
+        || after.strip_prefix(':').is_some_and(|port| {
+            (1..=5).contains(&port.len()) && port.bytes().all(|b| b.is_ascii_digit()) && port.parse::<u16>().is_ok()
+        });
+    port_ok && (host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "[::1]")
 }
 
 /// The checks of a request's head, before its body is read: the endpoint, the method, the token, the origin, the
@@ -338,7 +357,7 @@ pub fn check_head(head: &Head, token: &Token, max_body: usize) -> Result<usize, 
     if !presented.is_some_and(|presented| token.matches(presented.trim_ascii())) {
         return Err(Response::status(401));
     }
-    if head.origin.as_deref().is_some_and(|origin| !local_origin(origin)) {
+    if head.origin_twice || head.origin.as_deref().is_some_and(|origin| !local_origin(origin)) {
         return Err(Response::status(403));
     }
     if head
@@ -496,7 +515,12 @@ async fn serve(mut stream: TcpStream, endpoint: &Endpoint) {
                 }
                 Err(error) => {
                     let status = if error == HeadError::TooLarge { 431 } else { 400 };
-                    let _ = stream.write_all(&Response::status(status).closing().to_bytes()).await;
+                    write(
+                        &mut stream,
+                        &Response::status(status).closing().to_bytes(),
+                        limits.write,
+                    )
+                    .await;
                     return;
                 }
             }
@@ -505,14 +529,16 @@ async fn serve(mut stream: TcpStream, endpoint: &Endpoint) {
         let length = match check_head(&head, &endpoint.config.token, limits.max_body) {
             Ok(length) => length,
             Err(refusal) => {
-                // The body of a refused request is not read: the connection ends unless it has none.
-                let refusal = if head.content_length.unwrap_or(0) > 0 {
+                // The body of a refused request is not read, so the connection ends unless the request surely has
+                // none: a body left (or one framed in a way not read: chunked, a bad length) would be read as the
+                // next request. A request that asked to close is closed too.
+                let unread = head.transfer_encoding || head.bad_length || head.content_length.is_some_and(|n| n > 0);
+                let refusal = if unread || head.close {
                     refusal.closing()
                 } else {
                     refusal
                 };
-                let close = refusal.close;
-                if stream.write_all(&refusal.to_bytes()).await.is_err() || close {
+                if !write(&mut stream, &refusal.to_bytes(), limits.write).await || refusal.close {
                     return;
                 }
                 continue;
@@ -520,7 +546,7 @@ async fn serve(mut stream: TcpStream, endpoint: &Endpoint) {
         };
         if head.expect_continue
             && buf.len() < length
-            && stream.write_all(b"HTTP/1.1 100 Continue\r\n\r\n").await.is_err()
+            && !write(&mut stream, b"HTTP/1.1 100 Continue\r\n\r\n", limits.write).await
         {
             return;
         }
@@ -542,10 +568,16 @@ async fn serve(mut stream: TcpStream, endpoint: &Endpoint) {
                 close: head.close,
             },
         };
-        if stream.write_all(&response.to_bytes()).await.is_err() || response.close {
+        if !write(&mut stream, &response.to_bytes(), limits.write).await || response.close {
             return;
         }
     }
+}
+
+/// Writes `bytes` whole within `limit`; `false` when the connection failed or the client did not take them in time
+/// (it stopped reading: the connection is then dropped, and its place freed).
+async fn write(stream: &mut TcpStream, bytes: &[u8], limit: Duration) -> bool {
+    matches!(tokio::time::timeout(limit, stream.write_all(bytes)).await, Ok(Ok(())))
 }
 
 /// Reads more bytes into `buf` before `deadline`; `false` when the connection ended, failed or the time passed.

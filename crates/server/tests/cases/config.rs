@@ -298,3 +298,84 @@ fn the_control_token_and_connections_are_checked() {
     let mode = SMALLEST.replace("name = \"Small\"", "name = \"Small\"\nmode = \"testing\"");
     assert!(matches!(Config::parse(&mode), Err(ConfigError::Syntax(_))));
 }
+
+/// Council L1: a configuration that does not parse is reported by its line, column and the parser's reason, never by
+/// its text: a line may hold the MCP token or the database's password, and `server run` prints the error.
+#[test]
+fn a_parse_error_never_shows_the_file_text() {
+    let secret = "SECRET0123456789abcdef0123456789abcdef";
+    let control = |tail: &str| format!("{SMALLEST}\n[control]\n{tail}\n");
+    let cases = [
+        // The token twice: the parser's rendering quotes the line.
+        (
+            control(&format!("token = \"{secret}\"\ntoken = \"{secret}\"")),
+            "line 13, column 1: duplicate key",
+        ),
+        // Unquoted, not closed, or of the wrong type: the parser's reason may quote the value.
+        (control(&format!("token = {secret}")), "line 12, column 9: "),
+        (control(&format!("token = \"{secret}")), "line 12, column "),
+        (
+            control("token = 123456789012345678"),
+            "line 12, column 9: invalid type: integer",
+        ),
+        (
+            control("max_connections = \"123456789012345678\""),
+            "line 12, column 19: invalid type",
+        ),
+        (
+            SMALLEST.replace("name = \"Small\"", &format!("name = \"Small\"\nmode = \"{secret}\"")),
+            "line 4, column 8: unknown variant",
+        ),
+    ];
+    for (text, expected) in cases {
+        let error = Config::parse(&text).unwrap_err();
+        let shown = error.to_string();
+        assert!(matches!(error, ConfigError::Syntax(_)), "{shown}");
+        assert!(shown.starts_with(&format!("configuration: {expected}")), "{shown}");
+        assert!(
+            !shown.contains(secret) && !shown.contains("123456789012345678"),
+            "{shown}"
+        );
+    }
+    // The reason is cut at its first quote, and says so; a value the parser rewrote is not shown either.
+    let unknown = Config::parse(&control("max_connections = 1.5")).unwrap_err();
+    assert_eq!(
+        unknown.to_string(),
+        "configuration: line 12, column 19: invalid type: floating point (quoted text not shown)"
+    );
+}
+
+/// Council L1, on the binary: `server run` with a duplicate token line prints the line and column, not the token.
+#[test]
+fn the_binary_never_prints_the_token_of_a_bad_file() {
+    let secret = "SECRET0123456789abcdef0123456789abcdef";
+    let dir = std::env::temp_dir().join(format!("nosvibe-config-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("server.toml");
+    std::fs::write(
+        &path,
+        format!("{SMALLEST}\n[control]\ntoken = \"{secret}\"\ntoken = \"{secret}\"\n"),
+    )
+    .unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_server"))
+        .args(["run", "--config"])
+        .arg(&path)
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success());
+    assert!(stderr.contains("line 13, column 1: duplicate key"), "{stderr}");
+    assert!(!stderr.contains(secret), "{stderr}");
+}
+
+#[test]
+fn the_debug_form_hides_the_token_and_the_database_url() {
+    let text = SMALLEST.replace("postgres:///nosvibe", "postgres://u:dbsecret@h/n");
+    let config = Config::parse(&format!("{text}\n[control]\ntoken = \"{}\"\n", "t".repeat(40))).unwrap();
+    let shown = format!("{config:?}");
+    assert!(
+        !shown.contains("dbsecret") && !shown.contains(&"t".repeat(40)),
+        "{shown}"
+    );
+}

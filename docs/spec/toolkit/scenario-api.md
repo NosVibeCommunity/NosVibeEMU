@@ -15,7 +15,7 @@ What a scenario script calls, in both modes. How scenarios run, their transcript
 
 - `world.players(): { Json }`: Every player in the world (`players.list`).
 - `world.player(name: string): Json`: One player in detail (`player.inspect`).
-- `world.teleport(name: string, map: number, x: number?, y: number?): Json`: Moves a player to a cell of a map (`player.teleport`; a random walkable cell without `x` and `y`).
+- `world.teleport(name: string, map: number?, x: number?, y: number?): Json`: Moves a player (`player.teleport`'s three forms): `map` alone, to a random walkable cell of the map; `map, x, y`, to that cell by a map change, even on its own map; `nil, x, y`, on its own map at once (`tp`).
 - `world.maps(map: number?): { Json }`: The open map instances, of one map or all (`maps.list`).
 - `world.invisible(name: string, on: boolean?): Json`: Makes a game master invisible (`true`), visible (`false`), or the other of the two (`player.invisible`).
 - `world.command(name: string, args: { [string]: any }?): Json`: Any command by name with JSON arguments. In the simulator, the commands that run on the shards only (those of the systems and the world); live, every command the server offers.

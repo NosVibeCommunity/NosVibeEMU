@@ -83,6 +83,16 @@ fn probe(r: &mut Registrar<'_>) {
         });
         Ok(())
     });
+    // `spin <n>`: a timer that schedules itself at no delay `n` times more (`max`: for ever), work a step's timer
+    // budget leaves due.
+    r.packet("spin", |ctx, _, line| {
+        let times = match line.split(' ').nth(1) {
+            Some("max") => u64::MAX,
+            word => word.and_then(|w| w.parse().ok()).ok_or(PacketError::NotNow)?,
+        };
+        ctx.schedule(0, spin_timer(times));
+        Ok(())
+    });
     r.packet("kick", |ctx, player, _| {
         ctx.request(Request::Disconnect {
             player,
@@ -90,6 +100,18 @@ fn probe(r: &mut Registrar<'_>) {
         });
         Ok(())
     });
+}
+
+fn spin_timer(times: u64) -> game_api::SystemTimer {
+    game_api::SystemTimer {
+        handler: |ctx, _, left| {
+            if left > 0 {
+                ctx.schedule(0, spin_timer(left - 1));
+            }
+        },
+        target: game_api::TimerTarget::Shard,
+        data: times,
+    }
 }
 
 fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
@@ -240,6 +262,29 @@ fn a_jump_runs_what_became_due_once_at_the_new_time() {
     assert_eq!(timers(&jumped), after);
     jumped.jump(1).unwrap();
     assert_eq!(timers(&jumped), after + 1);
+}
+
+/// A jump drains what became due before it returns, as a live shard drains a clock change before it answers it:
+/// work beyond one step's timer budget runs too; work that never ends is `Unsettled` after the drain's batches, and
+/// the clock moved all the same (`docs/spec/world/saves.md` §2, council L5).
+#[test]
+fn a_jump_settles_or_says_it_did_not() {
+    let timers = |sim: &Simulator| sim.shard(0).unwrap().stats().timers;
+    let mut sim = simulator(SimConfig::default());
+    let a = sim.enter(login(1, CH1, Region::English)).unwrap();
+    // Three budgets' worth: more than one step runs.
+    let start = timers(&sim);
+    sim.send(a, &["spin 12000"]).unwrap();
+    sim.jump(1).unwrap();
+    assert!(timers(&sim) - start > 12_000, "{}", timers(&sim) - start);
+    let before = timers(&sim);
+    sim.jump(0).unwrap();
+    assert_eq!(timers(&sim), before, "nothing was left due");
+
+    sim.send(a, &["spin max"]).unwrap();
+    let at = sim.now();
+    assert_eq!(sim.jump(10), Err(testkit::sim::SimError::Unsettled));
+    assert_eq!(sim.now(), at.plus_millis(10));
 }
 
 #[test]

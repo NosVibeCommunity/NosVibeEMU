@@ -35,11 +35,12 @@ pub use character::{
 };
 pub use credential::{ClientPasswordDigest, CredentialHasher, DigestError, HasherConfig, PasswordHash};
 pub use error::{
-    CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, RepoError, SaveCharacterError,
+    CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, ReplaceCharactersError, RepoError,
+    SaveCharacterError,
 };
 pub use launcher::{LauncherCodeDigest, NewLauncherToken};
 pub use memory::MemoryStore;
 pub use postgres::{Database, DatabaseConfig};
-pub use repository::{AccountRepository, CharacterRepository, RepoFuture, Repositories};
+pub use repository::{AccountRepository, CharacterRepository, ReplaceAccount, Replaced, RepoFuture, Repositories};
 pub use starting::StartingValues;
 pub use time::Timestamp;

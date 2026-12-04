@@ -8,8 +8,8 @@ maintenance = false
 # The client build this server accepts (docs/spec/connection/login.md, "Client version"). Absent: any client.
 # client_version = "0.9.3.3207"
 workers = 2
-# `development` registers the development commands (fixtures, injected packets, the clock) and lets MCP run the
-# commands that change the world; `production` (the default) does neither (docs/spec/toolkit/commands.md).
+# `development` registers the development commands (fixtures, injected packets, the clock); `production` (the
+# default) leaves them out, and MCP runs every other command (decision D32, docs/spec/toolkit/commands.md §4).
 mode = "development"
 
 [login]

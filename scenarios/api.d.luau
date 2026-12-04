@@ -72,7 +72,7 @@ declare function assert_eq(actual: any, expected: any, what: string?)
 declare world: {
     players: () -> { Json },
     player: (name: string) -> Json,
-    teleport: (name: string, map: number, x: number?, y: number?) -> Json,
+    teleport: (name: string, map: number?, x: number?, y: number?) -> Json,
     maps: (map: number?) -> { Json },
     invisible: (name: string, on: boolean?) -> Json,
     command: (name: string, args: { [string]: any }?) -> Json,

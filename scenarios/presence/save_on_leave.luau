@@ -3,7 +3,7 @@ local ada = quick_login("ada")
 ada:expect("at")
 
 -- A teleport on its map moves it at once (tp) and marks its position for the next save.
-local moved = world.teleport("Ada", 1, 5, 2)
+local moved = world.teleport("Ada", nil, 5, 2)
 assert_eq({ moved.map, moved.x, moved.y, moved.changed_map }, { 1, 5, 2, false })
 local tp = ada:expect("tp")
 assert_eq({ tp.id, tp.x, tp.y }, { ada.id, 5, 2 }, "tp")

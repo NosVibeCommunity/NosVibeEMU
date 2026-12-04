@@ -11,7 +11,7 @@ use ids::{ChannelId, CharacterId};
 use lobby::{ExitCompletion, LinkId, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
 use shard::Inbound;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU8, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Wake, Waker};
@@ -98,6 +98,9 @@ pub(crate) struct Hub {
     pub(crate) changed: Notify,
     /// Where `$` lines go: the in-game command front end, once one is there ([`crate::Runtime::game_commands`]).
     game_commands: Mutex<Option<mpsc::Sender<GameCommand>>>,
+    /// The runtime stops (or is dropped): a shard running a clock change's due work goes back to its inbox, where the
+    /// stop waits.
+    stopping: AtomicBool,
 }
 
 impl Hub {
@@ -110,7 +113,21 @@ impl Hub {
             next_session: AtomicU64::new(1),
             changed: Notify::new(),
             game_commands: Mutex::new(None),
+            stopping: AtomicBool::new(false),
         }
+    }
+
+    /// The runtime stops: from now on no shard holds its inbox back for due work ([`Hub::stopping`]), and no `$` line
+    /// goes to the front end any more (its queue, and the front end's task waiting on it, which holds the runtime
+    /// through its commands, are let go).
+    pub(crate) fn begin_stop(&self) {
+        self.stopping.store(true, Ordering::Release);
+        self.clear_game_commands();
+    }
+
+    /// Whether the runtime stops.
+    pub(crate) fn stopping(&self) -> bool {
+        self.stopping.load(Ordering::Acquire)
     }
 
     /// Sends the `$` lines from now on to `sender` (the in-game front end).
@@ -118,24 +135,32 @@ impl Hub {
         *self.game_commands.lock().unwrap_or_else(PoisonError::into_inner) = Some(sender);
     }
 
+    /// Stops sending `$` lines to the front end: its queue (and the front end's task waiting on it, which holds the
+    /// runtime through its commands) is let go.
+    fn clear_game_commands(&self) {
+        *self.game_commands.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
     /// Hands a `$` line to the in-game front end.
     ///
     /// # Errors
-    /// The answer for the player when there is no front end or it holds as many lines as it takes.
-    pub(crate) fn hand_over_command(&self, command: GameCommand) -> Result<(), GameAnswer> {
+    /// The answer for the player, and the line back, when there is no front end or it holds as many lines as it takes.
+    pub(crate) fn hand_over_command(&self, command: GameCommand) -> Result<(), (GameAnswer, GameCommand)> {
+        let unavailable = || GameAnswer::Failed("commands are not available on this server".into());
         let sender = self
             .game_commands
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
         let Some(sender) = sender else {
-            return Err(GameAnswer::Failed("commands are not available on this server".into()));
+            return Err((unavailable(), command));
         };
         sender.try_send(command).map_err(|error| match error {
-            mpsc::error::TrySendError::Full(_) => GameAnswer::Failed("too many commands at once; try again".into()),
-            mpsc::error::TrySendError::Closed(_) => {
-                GameAnswer::Failed("commands are not available on this server".into())
-            }
+            mpsc::error::TrySendError::Full(command) => (
+                GameAnswer::Failed("too many commands at once; try again".into()),
+                command,
+            ),
+            mpsc::error::TrySendError::Closed(command) => (unavailable(), command),
         })
     }
 
@@ -149,9 +174,32 @@ impl Hub {
         shard: usize,
         task: impl FnOnce(&mut ShardHost) -> T + Send + 'static,
     ) -> Result<T, RuntimeError> {
+        self.ask_when(shard, Answer::AtOnce, task).await
+    }
+
+    /// Runs `task` on the thread of `shard` as [`Hub::ask`] does, and answers `when` says: at once, or after the flush
+    /// of the step it ran in, for a task whose effect (an injected line handled) must be in the connections' queues
+    /// before the answer leaves (`docs/spec/toolkit/commands.md` §3).
+    ///
+    /// # Errors
+    /// [`RuntimeError::Busy`] or [`RuntimeError::ShardGone`] (also when the shard was poisoned before the flush).
+    pub(crate) async fn ask_when<T: Send + 'static>(
+        &self,
+        shard: usize,
+        when: Answer,
+        task: impl FnOnce(&mut ShardHost) -> T + Send + 'static,
+    ) -> Result<T, RuntimeError> {
         let (reply, answer) = oneshot::channel();
         let task = Box::new(move |host: &mut ShardHost| {
-            let _ = reply.send(task(host));
+            let value = task(host);
+            match when {
+                Answer::AtOnce => {
+                    let _ = reply.send(value);
+                }
+                Answer::AfterFlush => host.after_flush(Box::new(move || {
+                    let _ = reply.send(value);
+                })),
+            }
         });
         self.send_admitted(shard, Envelope::Task(task))
             .map_err(|refused| match refused {
@@ -218,6 +266,15 @@ impl Hub {
         drop(presences);
         self.saves.release(character, session);
     }
+}
+
+/// When a task on a shard thread answers ([`Hub::ask_when`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Answer {
+    /// As soon as it ran.
+    AtOnce,
+    /// After the flush of the step it ran in.
+    AfterFlush,
 }
 
 /// Why a message from the outside did not reach a shard's inbox.

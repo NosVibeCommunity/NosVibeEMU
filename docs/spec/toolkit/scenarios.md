@@ -52,12 +52,16 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   due by then runs once, at the new time, as `time.advance` does on a live server (commands §9): a recurring timer
   (the periodic save) runs once however many of its intervals passed and is scheduled again from the new time; ticks
   missed are skipped; maps whose idle time passed idle out. When it returns, what that caused is done: the simulator
-  steps until the world is idle (saves stored and answered); live, `time.advance` answers once every shard ran what
-  became due, then the runner waits (up to 15 s) until every save of the script's characters in the world is
+  steps until the world is idle and nothing is due at the new time any more (saves stored and answered); live,
+  `time.advance` answers once every shard ran what became due and flushed it (each shard takes the change from its
+  inbox and drains the due work, `runtime.md`), then the runner waits (up to 15 s) until every save of the script's characters in the world is
   answered (`player.inspect`: `answered` reaches `sent`). A character no shard holds ("player not found") has left
   and has nothing to wait for; a shard too busy to answer ("a shard is busy") is asked again within the wait; any
-  other failure (a shard gone) fails the call. *Council K10: a busy shard is not a character that left.* A script that needs a timer to fire at its own time advances
-  to it. *Plan §10.2.4 ("a 10-minute buff expires in milliseconds"); commands §9; here: a live server cannot step to
+  other failure (a shard gone) fails the call. *Council K10: a busy shard is not a character that left.* Work that
+  is still due after the drain's batches (a timer that keeps scheduling itself at no delay, a bug) fails the call in
+  both modes with the live command's error ("the clock changed, but a shard did not settle…", `runtime::UNSETTLED`):
+  the clock moved all the same. *Council L5; here: the simulator's jump drains in the same 256 batches
+  (`testkit::sim::DRAIN_BATCHES`).* A script that needs a timer to fire at its own time advances to it. *Plan §10.2.4 ("a 10-minute buff expires in milliseconds"); commands §9; here: a live server cannot step to
   deadlines it does not show, so both modes jump.*
 - **Waiting.** In the simulator nothing is waited for: every call steps the simulator until the world has nothing
   left to do at this time, so what the world sends without time passing has arrived when the call returns, and an
@@ -75,12 +79,16 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   `time.*`, `wait.*`, `sessions.list`, ...) run live only, and their effect is the API's (`quick_login`, `time.*`,
   `expect`). *Commands §1, §3.*
 - **`$` lines.** `client:send("$…")` is a command line in both modes, never a packet: the simulator takes it out of
-  the session's lines as the host does (`runtime::is_command_line`) and runs it through the same front end
+  the session's lines as the host does (`runtime::command_line`: by the line's header, from its first word on) and runs it through the same front end
   (`control::Control::game_line`: the words placed on the parameters, the caller's role checked, the player's own
   shard running it as the player), and the answer comes back to the caller as the host writes it
   (`runtime::answer_packets`: `say` lines, green or red, nothing for a role too low). Only the shards' commands exist
-  in the simulator, so a `$` line naming a host command answers "no such command" there. *Commands §6; here: one
-  script, the same behaviour in both modes (`scenarios/presence/invisible_by_command.luau`).*
+  in the simulator, so a `$` line naming a host command answers "no such command" there. In the simulator a `$`
+  line is answered (after the step that ran it flushed, as live) before `send` returns, so a session never has more
+  than one line waiting and is never refused "too many commands at once" (commands §6: two lines waiting per session,
+  one refusal per step); live, a script that sends a third `$` line before the first two are answered may be. Wait
+  for a line's answer (`expect("say")`) before the next. *Commands §6; here: one script, the same behaviour in both
+  modes (`scenarios/presence/invisible_by_command.luau`).*
 - **`setup({ channels, seed })`** comes before anything else: the simulator's channels (1 to 8, round-robin over at
   most two shards as `world.shards`' default) and seed. A live server keeps its own seed; its channels must include
   the script's. *Here.*

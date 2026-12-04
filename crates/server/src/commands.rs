@@ -94,8 +94,12 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, Usa
     let mut role = Role::Player;
     let mut words = Vec::new();
     let mut options_ended = false;
+    // Errors name arguments by position and count only, never by value: an argument may be a secret (a fixture's
+    // password in `server control fixture.apply <json>`), and the error goes to standard error (council J5).
+    let mut position = 0;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
+        position += 1;
         if options_ended {
             words.push(arg);
             continue;
@@ -103,19 +107,25 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, Usa
         match arg.as_str() {
             "--" => options_ended = true,
             "--config" => {
+                position += 1;
                 config = args
                     .next()
                     .ok_or_else(|| UsageError("--config needs a file".into()))?
-                    .into()
+                    .into();
             }
             "--role" => {
+                position += 1;
                 let text = args.next().ok_or_else(|| UsageError("--role needs a role".into()))?;
-                role = parse_role(&text).ok_or_else(|| UsageError(format!("unknown role {text}")))?;
+                role = parse_role(&text).ok_or_else(|| {
+                    UsageError(format!(
+                        "argument {position}: --role takes player, moderator, trial-gm, gm or admin"
+                    ))
+                })?;
             }
             "-h" | "--help" => return Ok(Command::Help),
             flag if flag.starts_with('-') => {
                 return Err(UsageError(format!(
-                    "unknown option {flag} (put `--` before a name that starts with `-`)"
+                    "argument {position} is not an option (put `--` before a name that starts with `-`)"
                 )));
             }
             _ => words.push(arg),
@@ -149,7 +159,18 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, Usa
             command: Some((*command).to_owned()),
             arguments: Some((*arguments).to_owned()),
         }),
-        other => Err(UsageError(format!("unknown command `{}`", other.join(" ")))),
+        other => Err(UsageError(wrong_words(other))),
+    }
+}
+
+/// What is wrong with words no command takes, by count: the words themselves are never repeated (council J5).
+fn wrong_words(words: &[&str]) -> String {
+    let given = words.len();
+    match words {
+        ["account", "create", ..] => format!("`account create` takes one name ({given} words given)"),
+        ["token", "issue", ..] => format!("`token issue` takes one name ({given} words given)"),
+        ["control", ..] => format!("`control` takes a command and at most one JSON object ({given} words given)"),
+        _ => format!("no such command ({given} words given)"),
     }
 }
 
@@ -254,13 +275,18 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
     if mode == control::Mode::Development {
         tracing::warn!("development mode: the development commands are on (fixtures, injected packets, the clock)");
     }
+    let lobby_config = config.lobby();
+    // Made before the lobby starts: a fixture holds its account out of the lobby from the first command on.
+    let sessions = Arc::new(Lobby::sessions(&lobby_config));
     let state = ServerState {
-        content,
+        content: world.content(),
         content_path,
         repos: repos.clone(),
         hasher: hasher()?,
         logs,
         dispatch: world.dispatch(),
+        world_sessions: world.sessions(),
+        sessions: Arc::clone(&sessions),
     };
     let control = match admin::build_control(mode, &registry, &world, state) {
         Ok(control) => control,
@@ -271,33 +297,33 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
             return Err(Failed(format!("registering the commands: {error}")));
         }
     };
-    let game_lines = tokio::spawn(control::game::serve_game_lines(
+    // Aborted on every way out (a start that fails included): it holds the commands, which hold the runtime.
+    let game_lines = AbortOnDrop(tokio::spawn(control::game::serve_game_lines(
         Arc::clone(&control),
         world.game_commands(),
-    ));
+    )));
     let mcp = match (config.control.mcp_bind, token) {
-        (Some(bind), Some(token)) => {
-            match admin::start_mcp(control, bind, token, config.control.max_connections).await {
-                Ok(mcp) => {
-                    tracing::info!(address = %mcp.local_addr(), "MCP listening");
-                    Some(mcp)
-                }
-                Err(error) => {
-                    world
-                        .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
-                        .await;
-                    return Err(failed("starting MCP")(&error));
-                }
+        // `control::http::start` logs the address it listens on.
+        (Some(bind), Some(token)) => match admin::start_mcp(control, bind, token, config.control.max_connections).await
+        {
+            Ok(mcp) => Some(mcp),
+            Err(error) => {
+                drop(game_lines);
+                world
+                    .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
+                    .await;
+                return Err(failed("starting MCP")(&error));
             }
-        }
+        },
         _ => None,
     };
-    let lobby = match Lobby::start(config.lobby(), repos, hasher()?, world.gate()).await {
+    let lobby = match Lobby::start_with_sessions(lobby_config, repos, hasher()?, world.gate(), sessions).await {
         Ok(lobby) => lobby,
         Err(error) => {
             if let Some(mcp) = mcp {
                 mcp.stop().await;
             }
+            drop(game_lines);
             world
                 .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
                 .await;
@@ -311,11 +337,20 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
         mcp.stop().await;
     }
     let deadline = stop(config, lobby, world).await;
-    game_lines.abort();
+    drop(game_lines);
     if tokio::time::timeout_at(deadline, database.close()).await.is_err() {
         tracing::error!("the database pool did not close in time");
     }
     Ok(deadline.into_std())
+}
+
+/// A task aborted when it is dropped.
+struct AbortOnDrop(tokio::task::JoinHandle<()>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
 }
 
 /// Stops the lobby, then the world, within the shutdown time (`docs/spec/connection/sessions.md` §7): three fifths
@@ -638,7 +673,12 @@ pub fn control_command(config: &Config, command: Option<&str>, arguments: Option
             }
         },
     };
-    let answer = client.call(command, arguments).map_err(|e| failed(command)(&e))?;
+    // A fixed prefix, never the word typed: run without the command's name, the command position holds the
+    // arguments (a fixture with its password), and the error goes to standard error (council L2). The server's own
+    // refusal of an unknown name does not repeat it either.
+    let answer = client
+        .call(command, arguments)
+        .map_err(|e| failed("running the command")(&e))?;
     if answer.is_error {
         return Err(Failed(answer.text));
     }

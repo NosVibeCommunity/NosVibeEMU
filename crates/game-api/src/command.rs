@@ -19,7 +19,8 @@ use world::{PlayerKey, Role};
 pub struct Access {
     /// The lowest role of a player who may run it in game.
     pub role: Role,
-    /// Whether it changes the world (refused where only reading is allowed, such as MCP in production).
+    /// Whether it changes the world: shown to MCP clients (`readOnlyHint`). It restricts no front end: production
+    /// leaves out the development-only commands instead (decision D32, `docs/spec/toolkit/commands.md` §4).
     pub changes_state: bool,
 }
 
@@ -81,6 +82,11 @@ impl std::error::Error for CommandError {}
 
 /// What a command runs: its answer is one JSON value, as text.
 pub type CommandHandler = for<'s> fn(&mut Ctx<'s>, CommandCall<'_>) -> Result<String, CommandError>;
+
+/// What finishes a command's answer once the engine ran what its handler asked ([`Ctx::answer_when_settled`]): it gets
+/// the handler's answer (what it needs to know, as text) and reads the world as the requests left it; its answer is
+/// the command's.
+pub type SettledAnswer = for<'s> fn(&Ctx<'s>, &str) -> Result<String, CommandError>;
 
 /// Where a command runs. Every shard holds part of the world (its channels), so a command for the world runs on
 /// each, and the front end joins the answers.

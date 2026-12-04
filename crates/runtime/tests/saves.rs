@@ -3,8 +3,8 @@
 
 use ids::{AccountId, CharacterId, CharacterSlot, MapId};
 use persistence::{
-    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, Position, RepoError,
-    RepoFuture, SaveCharacterError, StartingValues,
+    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, Position, ReplaceAccount,
+    ReplaceCharactersError, Replaced, RepoError, RepoFuture, SaveCharacterError, StartingValues, Timestamp,
 };
 use runtime::SavePolicy;
 use runtime::saves::{Claimed, SaveAnswer, SaveJob, SaveOutcome, SaveWorker, Written};
@@ -144,6 +144,16 @@ impl CharacterRepository for FakeStore {
             *row = (version, x);
             Ok(())
         })
+    }
+
+    fn replace_characters(
+        &self,
+        _: ReplaceAccount,
+        _: Vec<NewCharacter>,
+        _: u64,
+        _: Timestamp,
+    ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
+        Box::pin(async { Err(RepoError::UnknownAccount.into()) })
     }
 }
 

@@ -62,6 +62,14 @@ fn a_head_is_read_once_complete() {
     assert!(self::head("POST /mcp HTTP/1.0\r\n\r\n").close);
     assert!(!self::head("POST /mcp HTTP/1.0\r\nConnection: keep-alive\r\n\r\n").close);
     assert!(self::head("POST /mcp HTTP/1.1\r\nConnection: Close\r\n\r\n").close);
+    // Council J9: the options of every `Connection` field count, and `close` wins whatever comes after it.
+    for version in ["1.0", "1.1"] {
+        let text = format!("POST /mcp HTTP/{version}\r\nConnection: close\r\nConnection: keep-alive\r\n\r\n");
+        assert!(self::head(&text).close, "{version}");
+        let text = format!("POST /mcp HTTP/{version}\r\nConnection: keep-alive, Close\r\n\r\n");
+        assert!(self::head(&text).close, "{version}");
+    }
+    assert!(!self::head("POST /mcp HTTP/1.0\r\nConnection: Upgrade\r\nConnection: Keep-Alive\r\n\r\n").close);
     // Two lengths that differ.
     assert!(self::head("POST /mcp HTTP/1.1\r\nContent-Length: 1\r\nContent-Length: 2\r\n\r\n").bad_length);
     assert!(self::head("POST /mcp HTTP/1.1\r\nContent-Length: x\r\n\r\n").bad_length);
@@ -96,6 +104,16 @@ fn only_local_origins_pass() {
         "null",
         "file://localhost",
         "http://127.0.0.2",
+        // Council G12: the whole origin is read, not its first characters.
+        "http://localhost:80@evil.example",
+        "http://[::1].evil.example",
+        "http://[::1]evil.example",
+        "http://localhost/",
+        "http://localhost:",
+        "http://localhost:99999",
+        "http://localhost:80:80",
+        "http://[::1",
+        "http://::1",
     ] {
         assert!(!local_origin(origin), "{origin}");
     }
@@ -136,6 +154,13 @@ fn every_check_of_a_head_has_its_status() {
     assert_eq!(
         status(&format!(
             "{good}Content-Length: 5\r\nOrigin: http://evil.example\r\n\r\n"
+        )),
+        Err(403)
+    );
+    // Council G12: two origins, even both local, are refused.
+    assert_eq!(
+        status(&format!(
+            "{good}Content-Length: 5\r\nOrigin: http://localhost\r\nOrigin: http://localhost\r\n\r\n"
         )),
         Err(403)
     );
@@ -335,4 +360,72 @@ fn a_head_too_large_is_answered_431_and_mcp_listens_on_loopback_only() {
         config,
     ));
     assert!(matches!(started, Err(StartError::NotLoopback(_))));
+}
+
+/// Council G11: a refused request whose body is not read, framed in a way the server does not read, or that asked to
+/// close, ends the connection: its body is never read as the next request, and it holds no place for the idle time.
+#[test]
+fn a_refusal_with_a_body_left_or_asked_to_close_ends_the_connection() {
+    let rt = tokio();
+    let server = server(&rt, HttpLimits::default());
+    let refusals = [
+        // A wrong token with a chunked body (refused before its framing is looked at).
+        "POST /mcp HTTP/1.1\r\nAuthorization: Bearer nope\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
+            .to_owned(),
+        // A wrong token with two lengths.
+        "POST /mcp HTTP/1.1\r\nContent-Length: 2\r\nContent-Length: 3\r\n\r\nabc".to_owned(),
+        // No body, but asked to close; and HTTP/1.0, which closes by default.
+        "GET /mcp HTTP/1.1\r\nConnection: close\r\n\r\n".to_owned(),
+        "GET /mcp HTTP/1.0\r\n\r\n".to_owned(),
+    ];
+    for request in refusals {
+        let mut stream = TcpStream::connect(server.local_addr()).unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        stream.write_all(request.as_bytes()).unwrap();
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer).unwrap();
+        let answer = String::from_utf8_lossy(&answer);
+        assert!(answer.starts_with("HTTP/1.1 4"), "{request:?}: {answer}");
+        assert!(answer.contains("Connection: close\r\n"), "{request:?}: {answer}");
+        assert_eq!(answer.matches("HTTP/1.1").count(), 1, "one answer: {answer}");
+    }
+    rt.block_on(server.stop());
+}
+
+/// Council G10: a client that sends requests and stops reading the answers is closed once an answer waits longer than
+/// the write limit, and its place goes to the next connection.
+#[test]
+fn a_client_that_stops_reading_is_closed_at_the_write_limit() {
+    let rt = tokio();
+    let limits = HttpLimits {
+        max_connections: 1,
+        write: Duration::from_millis(200),
+        ..HttpLimits::default()
+    };
+    let server = server(&rt, limits);
+    let stalled = TcpStream::connect(server.local_addr()).unwrap();
+    let list = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}";
+    let request = format!(
+        "POST /mcp HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\nContent-Type: application/json\r\nContent-Length: \
+         {}\r\n\r\n{list}",
+        list.len()
+    );
+    // Requests until the server closes the connection; the answers are never read, so they fill the buffers.
+    let mut writer = stalled.try_clone().unwrap();
+    writer.set_write_timeout(Some(Duration::from_secs(30))).unwrap();
+    let sent = std::thread::spawn(move || {
+        let mut sent = 0_usize;
+        while sent < 1 << 30 && writer.write_all(request.as_bytes()).is_ok() {
+            sent += request.len();
+        }
+        sent
+    });
+    let sent = sent.join().unwrap();
+    assert!(sent < 1 << 30, "the server closed the connection");
+    // The place is free again.
+    let mut next = TcpStream::connect(server.local_addr()).unwrap();
+    next.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    assert!(exchange(&mut next, &ping(true)).starts_with("HTTP/1.1 200"));
+    drop(stalled);
+    rt.block_on(server.stop());
 }

@@ -136,6 +136,7 @@ async fn metrics_reset(shared: Arc<Shared>, _: String) -> Result<Value, CommandE
 async fn memory(shared: Arc<Shared>, _: String) -> Result<Value, CommandError> {
     let shards = on_every_shard(&shared, |host| host.memory_json()).await?;
     let allocations = telemetry::snapshot();
+    let content = shared.content();
     let roles: Vec<Value> = allocations
         .roles
         .iter()
@@ -159,9 +160,9 @@ async fn memory(shared: Arc<Shared>, _: String) -> Result<Value, CommandError> {
             "roles": roles,
         },
         "content": {
-            "version": shared.content.version().get(),
-            "maps": shared.content.maps().len(),
-            "grid_bytes": shared.content.grid_bytes(),
+            "version": content.version().get(),
+            "maps": content.maps().len(),
+            "grid_bytes": content.grid_bytes(),
         },
         "shards": shards,
     }))

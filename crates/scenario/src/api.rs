@@ -186,12 +186,14 @@ pub const FUNCTIONS: &[Function] = &[
         name: "world.teleport",
         params: &[
             param("name", "string"),
-            param("map", "number"),
+            param("map", "number?"),
             param("x", "number?"),
             param("y", "number?"),
         ],
         returns: Some("Json"),
-        summary: "Moves a player to a cell of a map (`player.teleport`; a random walkable cell without `x` and `y`).",
+        summary: "Moves a player (`player.teleport`'s three forms): `map` alone, to a random walkable cell of the map; \
+                  `map, x, y`, to that cell by a map change, even on its own map; `nil, x, y`, on its own map at once \
+                  (`tp`).",
         call: world_teleport,
     },
     Function {
@@ -692,13 +694,19 @@ fn world_player(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
 }
 
 fn world_teleport(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
-    let (name, map, x, y): (String, f64, Option<f64>, Option<f64>) = args(lua, values)?;
-    let mut arguments = json!({ "player": name, "map": whole(map, "map")? });
-    if let (Some(x), Some(y)) = (x, y) {
-        arguments["x"] = json!(whole(x, "x")?);
-        arguments["y"] = json!(whole(y, "y")?);
-    } else if x.is_some() || y.is_some() {
-        return Err(mlua::Error::runtime("world.teleport: x and y go together"));
+    let (name, map, x, y): (String, Option<f64>, Option<f64>, Option<f64>) = args(lua, values)?;
+    let mut arguments = json!({ "player": name });
+    if let Some(map) = map {
+        arguments["map"] = json!(whole(map, "map")?);
+    }
+    match (x, y) {
+        (Some(x), Some(y)) => {
+            arguments["x"] = json!(whole(x, "x")?);
+            arguments["y"] = json!(whole(y, "y")?);
+        }
+        (None, None) if map.is_some() => {}
+        (None, None) => return Err(mlua::Error::runtime("world.teleport: a map, a cell, or both")),
+        _ => return Err(mlua::Error::runtime("world.teleport: x and y go together")),
     }
     command(lua, "player.teleport", arguments)
 }

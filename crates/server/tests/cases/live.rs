@@ -82,6 +82,23 @@ fn log_line(log: &Receiver<String>, text: &str) -> String {
     }
 }
 
+/// Waits for a line of the server's log that contains `text`, at most 20 s; no line up to it may contain `secret`.
+fn log_line_without(log: &Receiver<String>, text: &str, secret: &str) -> String {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let wait = deadline.saturating_duration_since(Instant::now());
+        match log.recv_timeout(wait) {
+            Ok(line) => {
+                assert!(!line.contains(secret), "the log shows a secret: {line}");
+                if line.contains(text) {
+                    return line;
+                }
+            }
+            Err(_) => panic!("no `{text}` in the server's log"),
+        }
+    }
+}
+
 pub(super) async fn wait_for_port(addr: SocketAddr) {
     let deadline = Instant::now() + Duration::from_secs(20);
     while tokio::net::TcpStream::connect(addr).await.is_err() {
@@ -272,7 +289,7 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
     std::fs::write(
         &config,
         format!(
-            "[server]\nname = \"Live\"\nlog = \"debug\"\nmode = \"development\"\n\
+            "[server]\nname = \"Live\"\nlog = \"trace\"\nmode = \"development\"\n\
              [login]\nbind = \"127.0.0.1:{login}\"\n\
              [[channels]]\nid = 1\nbind = \"127.0.0.1:{channel}\"\npublic_address = \"127.0.0.1\"\n\
              [database]\nurl = \"{url}\"\n\
@@ -320,6 +337,12 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
     assert!(ok && players == "[]", "{players}");
     let (ok, listed) = control(&url, &config, "", None);
     assert!(!ok, "{listed}");
+    // Council L2: the fixture without the command's name is refused without repeating it (its password).
+    let (ok, refused) = control(&url, &config, fixture, None);
+    assert!(
+        !ok && refused.contains("no such tool") && !refused.contains("secret"),
+        "{refused}"
+    );
 
     runtime.block_on(async {
         let line = client::password_login("gm", "secret", None);
@@ -337,8 +360,8 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
         let (ok, entered) = control(&url, &config, "wait.log", Some(r#"{"text": "entered", "after": 0}"#));
         assert!(ok && entered.contains("entered the world"), "{entered}");
 
-        // A `$` line: answered in the chat, green.
-        client.send("$tp 2 5 10").await.unwrap();
+        // A `$` line (`$tp <x> <y>`, on its map): answered in the chat, green.
+        client.send("$tp 5 10").await.unwrap();
         assert!(
             client
                 .wait_for("tp", Duration::from_secs(20))
@@ -351,6 +374,25 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
             say.starts_with("say 1 ") && say.split(' ').nth(3) == Some("12"),
             "{say}"
         );
+
+        // Council G3: a `$` line's arguments (here a fixture's password) are in neither the wire log (on at `trace`)
+        // nor a capture: the command's name only.
+        let (ok, _) = control(
+            &url,
+            &config,
+            "packets.capture",
+            Some(r#"{"player": "keeper", "action": "start"}"#),
+        );
+        assert!(ok);
+        client
+            .send(r#"$fixture.apply {"account":"other","password":"hunter22"}"#)
+            .await
+            .unwrap();
+        let wire = log_line_without(&log, "$fixture.apply", "hunter22");
+        assert!(wire.contains("secret not shown"), "{wire}");
+        let (ok, captured) = control(&url, &config, "packets.capture", Some(r#"{"player": "keeper"}"#));
+        assert!(ok && captured.contains(r#""$fixture.apply""#), "{captured}");
+        assert!(!captured.contains("hunter22"), "{captured}");
 
         let (ok, inspected) = control(&url, &config, "player.inspect", Some(r#"{"player": "keeper"}"#));
         assert!(ok && inspected.contains(r#""x":5"#), "{inspected}");

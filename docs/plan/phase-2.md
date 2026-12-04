@@ -210,7 +210,7 @@ loop:
   clients per script. Type definitions (`scenarios/api.d.luau`) and the API doc are generated from the runner's
   registration table.
 - **MCP** (2.10): inside the server, on `127.0.0.1` with a token from the configuration; dev mode all commands,
-  production read-only by default. Front ends from one registry: MCP tools, `server control <command> [json]`, and
+  production every command but the development-only ones (D32). Front ends from one registry: MCP tools, `server control <command> [json]`, and
   `$command` in game for game masters. First commands: `sessions.list`, `players.list`, `player.inspect`,
   `player.teleport`, `maps.list`, `map.inspect`, `channel.move`, `fixture.apply` (dev),
   `packets.capture`, `packets.inject`, `wait.packet`, `wait.log`, `time.freeze`, `time.advance` (dev clock),
@@ -226,7 +226,7 @@ buildtime`, budgets re-tuned by decision 0002's rule if needed):
 | Crate | Licence | Where | Why | Compile cost and alternatives |
 |---|---|---|---|---|
 | `mlua` (`luau`; no `vendored`, see D24; no `macros`, no `serialize`) | MIT (Luau: MIT) | `scenario` | the Luau VM of plan §10.2 | builds the Luau VM and compiler from C++ (`luau0-src`): the largest item of the phase, cached by sccache, isolated in `scenario`. Rejected: Lua 5.4 (no types), pure-Rust Lua VMs (not Luau, immature) |
-| `serde_json` | MIT/Apache-2.0 | `control`, `scenario` | MCP JSON-RPC, fixtures in live mode | small; `serde` is already in the tree |
+| `serde_json` | MIT/Apache-2.0 | `control`, `runtime`, `server`, `testkit` (dev), `scenario` | MCP JSON-RPC, command answers (the runtime's and the server's commands answer JSON; the server reads fixtures; testkit's cases read answers), fixtures in live mode | small; `serde` is already in the tree |
 | `httparse` | MIT/Apache-2.0 | `control` | MCP over HTTP (POST, JSON answers only), hand-written on tokio | tiny, no dependencies. Rejected: the official SDK `rmcp` (`#[tool]` proc-macros, `schemars`, an HTTP framework: against `AGENTS.md` §6); `hyper` (acceptable fallback, more than one endpoint needs) |
 | `smallvec` | MIT/Apache-2.0 | `world` | small lists in entities (plan §6) | no dependencies |
 | `miniz_oxide` | MIT/Zlib/Apache-2.0 | `tools/importer` | the client's zlib archives | pure Rust, small |
@@ -375,7 +375,7 @@ The owner took chat out of this phase (D31); it returns with the social systems 
 #### 2.10 Commands and MCP (`control`; new dependencies `serde_json`, `httparse`)
 
 - **Delivers:** the command front ends over `game-api`'s registry: MCP (initialize, tools list and call, JSON answers
-  over HTTP on `127.0.0.1`, token, read-only mode), `server control`, the in-game `$` line with role checks; the
+  over HTTP on `127.0.0.1`, token; in production without the development-only commands, D32), `server control`, the in-game `$` line with role checks; the
   dispatch trait `runtime` implements (to a shard, or realm-wide); the commands listed above, each in the crate that
   owns its state. Spec: `docs/spec/toolkit/commands.md`.
 - **Owns:** `crates/control`, command registrations in `runtime` and `server`, that spec.

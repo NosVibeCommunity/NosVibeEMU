@@ -11,10 +11,32 @@ use world::GameTime;
 /// A running clock can be frozen ([`Clock::freeze`]: it becomes manual at the time it shows) and a frozen one
 /// resumed ([`Clock::resume`]: it runs on from the time it shows), for development (`time.freeze`,
 /// `docs/spec/toolkit/commands.md`). Its time never goes back.
+///
+/// The shards do not read its mode live: each keeps its own [`Reading`], switched by the clock change that reaches it
+/// through its inbox, so a change takes effect on a shard in its inbox order (`crate::host`).
 #[derive(Debug)]
 pub struct Clock {
     start: Instant,
     state: Mutex<State>,
+}
+
+/// How a clock shows time, as a shard keeps it: running with an offset, or standing at a time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Reading {
+    /// Running: the milliseconds since the clock's start plus the offset.
+    Running { offset: i128 },
+    /// Standing (manual) at this time.
+    Frozen { at: GameTime },
+}
+
+impl Reading {
+    /// Its mode: [`ClockMode::Manual`] while frozen.
+    pub(crate) const fn mode(self) -> ClockMode {
+        match self {
+            Self::Running { .. } => ClockMode::Real,
+            Self::Frozen { .. } => ClockMode::Manual,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -66,12 +88,33 @@ impl Clock {
     /// The time now.
     #[must_use]
     pub fn now(&self) -> GameTime {
-        let state = *self.state();
+        // Sampled under the lock: a reader cannot return a running time above the time a freeze just set.
+        let state = self.state();
         GameTime::from_millis(if state.frozen {
             state.at
         } else {
             self.running(state.offset)
         })
+    }
+
+    /// How it shows time now, for a shard to keep.
+    pub(crate) fn reading(&self) -> Reading {
+        let state = self.state();
+        if state.frozen {
+            Reading::Frozen {
+                at: GameTime::from_millis(state.at),
+            }
+        } else {
+            Reading::Running { offset: state.offset }
+        }
+    }
+
+    /// The time a shard that keeps `reading` shows now.
+    pub(crate) fn time_of(&self, reading: Reading) -> GameTime {
+        match reading {
+            Reading::Running { offset } => GameTime::from_millis(self.running(offset)),
+            Reading::Frozen { at } => at,
+        }
     }
 
     /// Moves a frozen (manual) clock `ms` forward and returns the new time; a running clock does not move (`None`).
@@ -106,15 +149,16 @@ impl Clock {
         GameTime::from_millis(self.running(state.offset))
     }
 
-    /// How long a shard may sleep, at `now`, before `deadline` is due: `None` when it may sleep until a message comes
-    /// (no deadline, or a frozen clock that will not reach it on its own), zero when it is due.
+    /// How long a shard whose clock is in `mode` may sleep, at `now`, before `deadline` is due: `None` when it may
+    /// sleep until a message comes (no deadline, or a frozen clock that will not reach it on its own), zero when it is
+    /// due.
     #[must_use]
-    pub fn wait_until(&self, now: GameTime, deadline: Option<GameTime>) -> Option<Duration> {
+    pub fn wait_until(mode: ClockMode, now: GameTime, deadline: Option<GameTime>) -> Option<Duration> {
         let deadline = deadline?;
         if deadline <= now {
             return Some(Duration::ZERO);
         }
-        match self.mode() {
+        match mode {
             ClockMode::Real => Some(Duration::from_millis(deadline.millis_since(now))),
             ClockMode::Manual => None,
         }

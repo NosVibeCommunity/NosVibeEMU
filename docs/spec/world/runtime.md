@@ -96,7 +96,11 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   `Reach` (every shard, or the one that holds the target) and a handler that returns the answer as JSON text or a
   `CommandError`; the handler reads keyed arguments (`Args`). A player below the role gets `Forbidden`; the operator
   (console, MCP) passes every check. The front ends and the rules are in
-  [`../toolkit/commands.md`](../toolkit/commands.md).
+  [`../toolkit/commands.md`](../toolkit/commands.md). A handler whose requests decide its answer (a map change, which
+  a fault while joining turns into a move to the safe place) leaves a function with `Ctx::answer_when_settled`: the
+  engine runs the handler's requests and the events they raise, then that function, which gets the handler's answer
+  and reads the world as the requests left it; its answer is the command's. *Here (council J7): systems ask, the
+  engine does, so only the engine knows when the request ran.*
 
 ## 5. Entry slots (plan D27)
 

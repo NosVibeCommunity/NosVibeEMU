@@ -96,7 +96,7 @@ fn a_game_line_places_words_by_kind_and_leaves_the_caller_as_the_player() {
     assert_eq!(line("player=Alice map=2 y=7").as_deref(), Ok("map=2 y=7 player=Alice"));
     // A required word that does not fit, or one too many.
     assert_eq!(line("Alice"), Err(ArgError::Invalid("map", "a whole number")));
-    assert_eq!(line("1 4 3 Alice Bob"), Err(ArgError::Extra("Bob".into())));
+    assert_eq!(line("1 4 3 Alice Bob"), Err(ArgError::Extra(5)));
     assert_eq!(line(""), Err(ArgError::Missing("map")));
     assert_eq!(line("map=x"), Err(ArgError::Invalid("map", "a whole number")));
     // Without a caller (no game), a player left out stays out.

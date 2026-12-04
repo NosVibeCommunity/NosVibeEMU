@@ -230,10 +230,7 @@ async fn a_recording_of_the_runtime_replays_from_its_file_case(repos: Repositori
     alice.wait_for("in", CLOSE_WAIT).await.unwrap();
     // A command through the shard: a teleport on the map, then to another map.
     world
-        .ok(
-            "player.teleport",
-            json!({ "player": "aliceHero", "map": 1, "x": 3, "y": 1 }),
-        )
+        .ok("player.teleport", json!({ "player": "aliceHero", "x": 3, "y": 1 }))
         .await;
     bob.wait_for("tp", CLOSE_WAIT).await.unwrap();
     world
@@ -244,7 +241,28 @@ async fn a_recording_of_the_runtime_replays_from_its_file_case(repos: Repositori
     let mut carol = world.server.in_world("carol", "secret", 1).await.unwrap();
     carol.wait_for("c_map", CLOSE_WAIT).await.unwrap();
     bob.close().await;
-    world.server.runtime.advance_clock(400_000).unwrap();
+    // The host's inputs since the clock's rework: injected lines (a packet, and a `$` line, which the host takes out
+    // before the shard reads the batch: the recording holds the packet only), clock changes as inbox messages
+    // (running, then frozen again: each runs what became due at the shard's time), and an advance drained before it
+    // is answered (the periodic saves it made due).
+    let injected = world
+        .ok(
+            "packets.inject",
+            json!({ "player": "aliceHero", "direction": "in", "line": "nothing_handles_this 2" }),
+        )
+        .await;
+    assert_eq!(injected["sent"], json!(true), "{injected}");
+    let injected = world
+        .ok(
+            "packets.inject",
+            json!({ "player": "aliceHero", "direction": "in", "line": "$players" }),
+        )
+        .await;
+    assert_eq!(injected["answered"], json!(true), "{injected}");
+    world.ok("time.freeze", json!({ "state": "off" })).await;
+    world.ok("time.freeze", json!({ "state": "on" })).await;
+    let advanced = world.ok("time.advance", json!({ "ms": 400_000 })).await;
+    assert!(advanced["now_ms"].as_u64().unwrap() >= 400_000, "{advanced}");
     // Every step above is in the shard: a command waits behind them.
     let _ = world.ok("players.list", Value::Object(Map::new())).await;
 
@@ -271,8 +289,12 @@ async fn a_recording_of_the_runtime_replays_from_its_file_case(repos: Repositori
         }
     )));
 
-    // Edited, it fails at the first difference.
     let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("| nothing_handles_this 2"), "{text}");
+    assert!(!text.contains("$players"), "{text}");
+    assert!(text.lines().any(|line| line.ends_with(" timers")), "{text}");
+    assert!(text.contains("< Save {"), "{text}");
+    // Edited, it fails at the first difference.
     let edited = dir.join("edited.nvrec");
     let command = text
         .lines()

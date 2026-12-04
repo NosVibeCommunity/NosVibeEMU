@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Waker};
 use std::time::Instant;
-use testkit::sim::{CommandCaller, Login, Region, Role, SessionId, SimConfig, Simulator};
+use testkit::sim::{CommandCaller, Login, Region, Role, SessionId, SimConfig, SimError, Simulator};
 
 /// An account the simulator holds.
 #[derive(Debug)]
@@ -419,11 +419,18 @@ impl Backend for SimBackend {
         serde_json::from_str(&text).map_err(|_| Error::NotJson(dotted.to_owned()))
     }
 
-    /// One jump, as a live server's `time.advance` moves its clock (not the simulator's stepping to each deadline).
+    /// One jump, as a live server's `time.advance` moves its clock (not the simulator's stepping to each deadline),
+    /// answered once nothing is due any more; work still due after the drain's batches is the live command's error.
     fn advance(&mut self, ms: u64) -> Result<u64, Error> {
         let sim = self.sim();
-        sim.jump(ms)?;
-        Ok(sim.now().as_millis())
+        match sim.jump(ms) {
+            Ok(()) => Ok(sim.now().as_millis()),
+            Err(SimError::Unsettled) => Err(Error::Command {
+                name: "time.advance".to_owned(),
+                message: control::CallError::Command(game_api::CommandError::Refused(runtime::UNSETTLED)).to_string(),
+            }),
+            Err(error) => Err(error.into()),
+        }
     }
 
     fn now(&mut self) -> Result<u64, Error> {

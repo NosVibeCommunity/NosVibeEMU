@@ -24,23 +24,24 @@ fn a_real_clock_is_not_moved_by_hand() {
 
 #[test]
 fn how_long_a_shard_sleeps() {
-    let real = Clock::new(ClockMode::Real);
-    let manual = Clock::new(ClockMode::Manual);
     let now = GameTime::from_millis(1000);
-    for clock in [&real, &manual] {
+    for mode in [ClockMode::Real, ClockMode::Manual] {
         // No deadline: until a message comes.
-        assert_eq!(clock.wait_until(now, None), None);
+        assert_eq!(Clock::wait_until(mode, now, None), None);
         // Due or overdue: not at all.
-        assert_eq!(clock.wait_until(now, Some(now)), Some(Duration::ZERO));
+        assert_eq!(Clock::wait_until(mode, now, Some(now)), Some(Duration::ZERO));
         assert_eq!(
-            clock.wait_until(now, Some(GameTime::from_millis(10))),
+            Clock::wait_until(mode, now, Some(GameTime::from_millis(10))),
             Some(Duration::ZERO)
         );
     }
     // A later deadline: the real clock sleeps until it; the manual clock never reaches it on its own.
     let later = Some(GameTime::from_millis(1250));
-    assert_eq!(real.wait_until(now, later), Some(Duration::from_millis(250)));
-    assert_eq!(manual.wait_until(now, later), None);
+    assert_eq!(
+        Clock::wait_until(ClockMode::Real, now, later),
+        Some(Duration::from_millis(250))
+    );
+    assert_eq!(Clock::wait_until(ClockMode::Manual, now, later), None);
 }
 
 #[test]

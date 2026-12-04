@@ -5,11 +5,13 @@
 use super::world::role_name;
 use crate::capture::{Capture, Captured};
 use crate::host::{Phase, ShardHost};
+use crate::hub::Answer;
 use crate::runtime::{RuntimeError, Shared};
 use content::Destination;
 use control::{Availability, CommandsBuilder, HostCall, HostFuture, HostSpec};
 use game_api::{Access, Args, CommandError, Param, ParamKind, Role};
 use ids::MapId;
+use packets::chat::CommandLine;
 use serde_json::{Value, json};
 use shard::Inbound;
 use std::future::Future;
@@ -235,13 +237,26 @@ async fn on_player<T: Send + 'static, F>(shared: &Shared, name: &str, task: F) -
 where
     F: FnOnce(&mut ShardHost, SessionId) -> T + Send + 'static,
 {
+    on_player_when(shared, name, Answer::AtOnce, task).await
+}
+
+/// [`on_player`], answered `when` says (after the flush of the step the task ran in, for a task with an effect).
+async fn on_player_when<T: Send + 'static, F>(
+    shared: &Shared,
+    name: &str,
+    when: Answer,
+    task: F,
+) -> Result<T, CommandError>
+where
+    F: FnOnce(&mut ShardHost, SessionId) -> T + Send + 'static,
+{
     let name: Arc<str> = name.into();
     let mut task = task;
     for shard in 0..shared.hub.shards.len() {
         let name = Arc::clone(&name);
         let found = shared
             .hub
-            .ask(shard, move |host| match host.session_named(&name) {
+            .ask_when(shard, when, move |host| match host.session_named(&name) {
                 Some(session) => Ok(task(host, session)),
                 None => Err(task),
             })
@@ -282,20 +297,26 @@ impl ShardHost {
                     Phase::InWorld => ("in_world", None),
                     Phase::Left { final_save } => ("leaving", final_save),
                 };
+                // A leaving session's player is out of the world's table: the host's record says what it knew last
+                // (the final save took everything that changed, so nothing is dirty).
+                let save = player.map_or_else(
+                    || json!({ "version": held.saves.sent, "confirmed": held.saves.confirmed, "dirty": false }),
+                    |p| {
+                        let save = p.save();
+                        json!({ "version": save.version, "confirmed": save.confirmed, "dirty": save.dirty })
+                    },
+                );
                 json!({
                     "session": session.get(),
                     "shard": self.index,
                     "account": held.account.get(),
                     "character": held.character.get(),
-                    "name": player.map(|p| &*p.name),
+                    "name": &*held.name,
                     "channel": held.channel.get(),
                     "role": role_name(held.role),
                     "state": state,
                     "final_save": final_save,
-                    "save": player.map(|p| {
-                        let save = p.save();
-                        json!({ "version": save.version, "confirmed": save.confirmed, "dirty": save.dirty })
-                    }),
+                    "save": save,
                     "queued_bytes": held.outbox.queued(),
                     "captured": self.queues.captures.contains_key(&session),
                 })
@@ -351,7 +372,9 @@ async fn map_inspect(shared: Arc<Shared>, args: String) -> Result<Value, Command
             .map_err(usage("map.inspect <map>"))?,
     );
     let definition = {
-        let content = &shared.content;
+        // Read at use (`ReadAtUse`): the version the world runs now, not one kept since the start.
+        let content = shared.content();
+        let content = &*content;
         let map = content.map(id).ok_or(CommandError::NotFound("map"))?;
         let grid = map.grid();
         let walkable = grid
@@ -443,10 +466,20 @@ async fn packets_inject(shared: Arc<Shared>, args: String) -> Result<Value, Comm
     if line.is_empty() || line.contains(['\n', '\r']) {
         return Err(CommandError::Usage(INJECT_USAGE));
     }
-    let sent = on_player(&shared, &name, move |host, session| {
+    // A `$` line, read as the session's queue reads it, runs later on the command front end: the answer waits for
+    // its answer in the chat, written after the flush of the step that took it back (council L4).
+    let (done, answered) = if inbound && CommandLine::is_command(game_api::header_of(&line)) {
+        let (done, answered) = tokio::sync::oneshot::channel();
+        (Some(done), Some(answered))
+    } else {
+        (None, None)
+    };
+    // Answered after the flush of the step that handled the line: its effect (an answer to the client, a capture's
+    // lines) is in the connection's queue before the answer leaves (council J12, as G8 for commands).
+    let sent = on_player_when(&shared, &name, Answer::AfterFlush, move |host, session| {
         if inbound {
             // Read after whatever the session's queue holds, by the same path as the client's lines.
-            host.queues.injected.push((session, line));
+            host.queues.injected.push((session, line, done));
             let now = host.task_time();
             host.handle(Inbound::Packets { session }, now);
             true
@@ -455,7 +488,16 @@ async fn packets_inject(shared: Arc<Shared>, args: String) -> Result<Value, Comm
         }
     })
     .await?;
-    Ok(json!({ "player": name, "direction": if inbound { "in" } else { "out" }, "sent": sent }))
+    let mut answer = json!({ "player": name, "direction": if inbound { "in" } else { "out" }, "sent": sent });
+    if let Some(answered) = answered {
+        // Bounded by the longest command (a `wait.*` of 60 s) and some; never answered: the player left, the line was
+        // dropped, or the shard failed.
+        let answered = tokio::time::timeout(Duration::from_millis(MAX_WAIT_MS + 5_000), answered)
+            .await
+            .is_ok_and(|done| done.is_ok());
+        answer["answered"] = Value::Bool(answered);
+    }
+    Ok(answer)
 }
 
 const WAIT_USAGE: &str = "wait.packet <player> <header> [<timeout_ms>] [<after>]";
@@ -501,10 +543,24 @@ fn clock_error(error: RuntimeError) -> CommandError {
     }
 }
 
+/// What a clock command answers when a shard did not settle after the change (the simulator's scenarios answer it
+/// too, `docs/spec/toolkit/scenarios.md` §2).
+pub const UNSETTLED: &str = "the clock changed, but a shard did not settle: work is still due after the change (a timer \
+                             that keeps scheduling itself at no delay?); see the log";
+
+/// What a clock command answers when the clock changed but a shard did not run the change, or did not settle.
+fn not_settled(error: RuntimeError) -> CommandError {
+    match error {
+        RuntimeError::Unsettled => CommandError::Refused(UNSETTLED),
+        _ => CommandError::Refused("the clock changed, but a shard is gone or poisoned and did not run the change"),
+    }
+}
+
 async fn time_freeze(shared: Arc<Shared>, args: String) -> Result<Value, CommandError> {
     let frozen = Args::new(&args).get("state").unwrap_or("on") != "off";
-    let now = shared.set_frozen(frozen).map_err(clock_error)?;
-    shared.barrier().await;
+    let changed = shared.set_frozen(frozen).map_err(clock_error)?;
+    // Every shard took the change (and ran what was due by then) before the answer.
+    let now = changed.settled().await.map_err(not_settled)?;
     Ok(json!({ "frozen": frozen, "now_ms": now.as_millis() }))
 }
 
@@ -515,8 +571,8 @@ async fn time_advance(shared: Arc<Shared>, args: String) -> Result<Value, Comman
     if ms > MAX_ADVANCE_MS {
         return Err(CommandError::Usage("time.advance <ms> (at most 86400000)"));
     }
-    let now = shared.advance_clock(ms).map_err(clock_error)?;
-    // Everything that became due has run on every shard before the answer.
-    shared.barrier().await;
+    let changed = shared.advance_clock(ms).map_err(clock_error)?;
+    // Everything that became due has run on every shard, and its output is flushed, before the answer.
+    let now = changed.settled().await.map_err(not_settled)?;
     Ok(json!({ "now_ms": now.as_millis() }))
 }

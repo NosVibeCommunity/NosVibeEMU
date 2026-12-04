@@ -79,6 +79,10 @@ pub enum SimError {
     Codec(FrameError),
     /// The shard did not answer a command.
     NoReply,
+    /// A [`Simulator::jump`] left work due at the new time after [`DRAIN_BATCHES`] batches (a timer that keeps
+    /// scheduling itself at no delay): the clock moved, but the world did not settle, as a live `time.advance` answers
+    /// then (`docs/spec/world/saves.md` §2).
+    Unsettled,
 }
 
 impl fmt::Display for SimError {
@@ -90,6 +94,7 @@ impl fmt::Display for SimError {
             Self::NoSuchCharacter(id) => write!(f, "the store has no character {id}"),
             Self::Codec(error) => write!(f, "the codec refused bytes: {error:?}"),
             Self::NoReply => f.write_str("the shard did not answer the command"),
+            Self::Unsettled => f.write_str("a shard did not settle after the clock moved: work is still due"),
         }
     }
 }
@@ -154,7 +159,7 @@ pub enum HostEvent {
 struct Queues {
     /// Each session's lines, until its shard takes them.
     batches: BTreeMap<SessionId, PacketBatch>,
-    /// The `$` lines taken out as the shard took the batches, as the host does (`runtime::is_command_line`), for
+    /// The `$` lines taken out as the shard took the batches, as the host does (`runtime::command_line`: by its header, from its first word on), for
     /// [`Simulator::take_command_lines`].
     commands: Vec<(SessionId, Box<str>)>,
 }
@@ -164,13 +169,13 @@ impl PacketQueues for Queues {
         let Some(queued) = self.batches.get_mut(&session) else {
             return;
         };
-        if !queued.lines().any(runtime::is_command_line) {
+        if !queued.lines().any(|line| runtime::command_line(line).is_some()) {
             core::mem::swap(queued, batch);
             return;
         }
         for line in queued.lines() {
-            if runtime::is_command_line(line) {
-                self.commands.push((session, line.into()));
+            if let Some(command) = runtime::command_line(line) {
+                self.commands.push((session, command.into()));
             } else {
                 batch.push(line);
             }
@@ -188,6 +193,10 @@ struct SimShard {
 /// How many rounds one step may take before it stops: rounds go on while shards produce messages for each other
 /// (exits after disconnects, save answers), which ends unless a system loops.
 const ROUNDS: u32 = 64;
+
+/// The most steps a [`Simulator::jump`] runs while work is still due at its time, as a live shard's drain of a clock
+/// change stops after its batches (`runtime`'s host): beyond, the jump is [`SimError::Unsettled`].
+pub const DRAIN_BATCHES: usize = 256;
 
 /// Every shard of the configured channels on one thread, on a virtual clock (see the module documentation).
 #[derive(Debug)]
@@ -549,13 +558,27 @@ impl Simulator {
     /// Moves the virtual clock forward by `ms` in one jump, as a live server's `time.advance` moves its frozen clock:
     /// everything due by then runs once, at the new time (a recurring timer runs once however many of its intervals
     /// passed, and is scheduled again from the new time; ticks missed are skipped), then the simulator steps until
-    /// the world is idle. [`Simulator::advance`] instead stops at every deadline on the way.
+    /// the world is idle and nothing is due any more at that time (a step's timer budget can leave work due), as a
+    /// live shard drains a clock change before it answers. [`Simulator::advance`] instead stops at every deadline on
+    /// the way.
     ///
     /// # Errors
-    /// [`SimError::Codec`].
+    /// [`SimError::Codec`]; [`SimError::Unsettled`] when work is still due after [`DRAIN_BATCHES`] steps (the clock
+    /// moved all the same, and the work goes on at the next call).
     pub fn jump(&mut self, ms: u64) -> Result<(), SimError> {
         self.now = self.now.plus_millis(ms);
-        self.step()
+        for _ in 0..DRAIN_BATCHES {
+            self.step()?;
+            let now = self.now;
+            if !self
+                .shards
+                .iter_mut()
+                .any(|s| s.shard.next_deadline().is_some_and(|due| due <= now))
+            {
+                return Ok(());
+            }
+        }
+        Err(SimError::Unsettled)
     }
 
     /// Stops every shard (each saves and lets go of its players), then applies the last saves.

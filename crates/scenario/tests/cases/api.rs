@@ -159,6 +159,7 @@ fn commands_answer_json_and_host_commands_are_not_in_the_simulator() {
     fails_with(r#"world.command("no.such")"#, "no command `no.such` in the simulator");
     fails_with(r#"world.player("Nobody")"#, "player.inspect: player not found");
     fails_with(r#"world.teleport("Nobody", 1, 3)"#, "x and y go together");
+    fails_with(r#"world.teleport("Nobody")"#, "a map, a cell, or both");
 }
 
 #[test]
