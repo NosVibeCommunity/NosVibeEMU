@@ -8,8 +8,8 @@
 //!   the flush, the host's part), without the simulator's transcript and codec, so the counting allocator and the
 //!   clock see only the shard's own work.
 //! - [`bench_system`]: a test system that handles `bench_mv <x> <y>` like a walk (reads a `walk`-shaped line, moves
-//!   the player, broadcasts `mv` to the rest of the map), so the engine's parse, dispatch and broadcast path is
-//!   measured before the movement system exists. With batch B, `walk` itself is measured on the same harness.
+//!   the player, broadcasts `mv` to the rest of the map): the engine's parse, dispatch and broadcast path alone,
+//!   without movement's checks. Movement's own `walk` ([`WALK_EAST`], [`WALK_BACK`]) is measured on the same harness.
 
 use content::{CellPos, Content};
 use game_api::{Audience, Ctx, PacketError, Registrar, Registry, RegistryBuilder, RegistryErrors};
@@ -107,6 +107,14 @@ pub fn check(name: &str, value: f64) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// A `walk` of a [`StepBench`] player from (12, 6) one cell east, at a swordsman's speed (14), with the client's check
+/// value: movement accepts it and shows it to the rest of the map.
+pub const WALK_EAST: &str = "walk 13 6 1 14";
+/// The way back of [`WALK_EAST`].
+pub const WALK_BACK: &str = "walk 12 6 0 14";
+/// A `walk` 11 cells west of (12, 6), beyond a swordsman's 10.6: refused, with `cond` and `tp` to the map.
+pub const WALK_TOO_FAR: &str = "walk 1 6 1 14";
 
 /// The header of [`bench_system`]'s walk-shaped packet.
 pub const BENCH_MV: &str = "bench_mv";

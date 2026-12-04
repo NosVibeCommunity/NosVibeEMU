@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use std::sync::Arc;
 use std::time::Duration;
 use testkit::harness::{WorldServer, test_config};
-use testkit::swarm::{Swarm, SwarmConfig, Walker};
+use testkit::swarm::{Patrol, Swarm, SwarmConfig};
 
 #[test]
 fn bots_enter_one_map_and_walk() {
@@ -53,27 +53,40 @@ async fn bots_enter_one_map_and_walk_case(repos: Repositories) {
     assert_eq!(maps.as_array().unwrap().len(), 1, "{maps}");
     assert_eq!(maps[0]["players"], Value::from(12));
 
-    let walker = Walker {
-        a: (12, 6),
-        b: (13, 6),
-        speed: 11,
-    };
+    // New characters are adventurers (speed 14 in the synthetic content).
+    let patrol = Patrol::town(14);
+    let before = swarm.report().received;
     swarm
-        .act(Arc::new(walker), Duration::from_millis(100), Duration::from_millis(600))
+        .act(
+            Arc::new(patrol.clone()),
+            Duration::from_millis(100),
+            Duration::from_millis(600),
+        )
         .await;
+    // The walks are accepted: every bot stands on a cell of the ring.
+    let players = control.call_json("players.list", &Map::new()).await.unwrap();
+    let players: Value = serde_json::from_str(&players).unwrap();
+    for player in players.as_array().unwrap() {
+        let cell = (
+            u16::try_from(player["x"].as_u64().unwrap()).unwrap(),
+            u16::try_from(player["y"].as_u64().unwrap()).unwrap(),
+        );
+        assert!(patrol.ring.contains(&cell), "{player}");
+    }
+    let metrics = control.call_json("metrics", &Map::new()).await.unwrap();
+    let metrics: Value = serde_json::from_str(&metrics).unwrap();
+    assert_eq!(metrics["shards"][0]["refused_packets"], Value::from(0), "{metrics}");
+    // Each walk is the walker's `cond` and an `mv` to each of the eleven others: the bots read them all (waiting for
+    // the last ones, at most 5 s).
+    let shown = |report: &testkit::swarm::SwarmReport| report.received - before >= report.actions * 12;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while !shown(&swarm.report()) && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     let report = swarm.leave().await;
     assert_eq!(report.lost, 0);
     assert!(report.actions >= 12, "{report:?}");
-    assert!(
-        report.received >= 12 * 11,
-        "each bot read the arrival of those after it, and more: {report:?}"
-    );
-    // Without the movement system a walk is a packet no system handles: it reached the shard all the same.
-    let metrics = control.call_json("metrics", &Map::new()).await.unwrap();
-    let metrics: Value = serde_json::from_str(&metrics).unwrap();
-    let unknown =
-        metrics["shards"][0]["unknown_packets"].as_u64().unwrap() + metrics["shards"][0]["packets"].as_u64().unwrap();
-    assert!(unknown >= report.actions, "{metrics} {report:?}");
+    assert!(shown(&report), "each walk shown to the map: {report:?}");
     server.stop().await;
 }
 

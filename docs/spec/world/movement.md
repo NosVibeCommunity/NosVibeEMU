@@ -164,7 +164,8 @@ No allocation per `walk`, `rest`, `dir`, `mv` broadcast or answer once the shard
 on"), by construction: the lines decode into `Copy` values borrowed from the line; the check is integer arithmetic on
 the stack; the player's row changes in place; every answer goes through `Ctx::send` and `Ctx::broadcast`, which write
 into the shard's scratch text and the world's output buffers, all of which keep their capacity between steps
-(`runtime.md` §3). The counting allocator that measures it arrives with task 2.12.
+(`runtime.md` §3). Measured on every pull request: `walk_allocations` is 0 per accepted or refused walk, and
+the walk's time and instruction count are nightly gates ([`../toolkit/budgets.md`](../toolkit/budgets.md) §3-4).
 
 ## 7. Content
 

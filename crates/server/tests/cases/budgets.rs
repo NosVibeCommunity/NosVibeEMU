@@ -18,7 +18,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use testkit::budgets::{check, report};
-use testkit::swarm::{Swarm, SwarmConfig, Walker};
+use testkit::swarm::{Patrol, Swarm, SwarmConfig};
 
 const TOKEN: &str = "budget-test-token-0123456789abcdef01234";
 
@@ -243,12 +243,14 @@ fn memory() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// Shard step p99 with 100 bots on one map, each acting twice a second (plan §11). Without the movement system the
-/// walks are inbound packets no system handles; with batch B they are checked walks broadcast as `mv`.
+/// Shard step p99 with 100 bots on one map, each walking twice a second (plan §11): every walk checked by the movement
+/// system, answered with `cond` and shown to the 99 others as `mv` (`Patrol`: a ring of cells, each bot from its own
+/// place on it).
 ///
 /// The number counts only under the planned load: every bot is in the world when it is sampled, the swarm sent at
-/// least 90 % of the planned actions, and the shard handled all of them before the sample (a swarm that fell behind
-/// would measure p99 under a lighter load).
+/// least 90 % of the planned actions, the shard handled all of them before the sample (a swarm that fell behind
+/// would measure p99 under a lighter load), and the walks were accepted: every bot stands on the ring, and the bots
+/// read at least 90 % of the `mv`s the walks make (refused walks would be a `tp` each, a lighter load).
 #[test]
 #[ignore = "starts the server binary; run optimised with `xtask bench`"]
 fn step() {
@@ -268,18 +270,15 @@ fn step() {
         .unwrap()
         .world()
         .base_speed(ids::Class::Adventurer);
-    let walker = Walker {
-        a: (12, 6),
-        b: (13, 6),
-        speed,
-    };
+    let patrol = Patrol::town(speed);
     let handled = |metrics: &Value| {
         let shard = &metrics["shards"][0];
         number(&shard["packets"]) + number(&shard["unknown_packets"])
     };
     // The shard's packet counters run since its start: what the bots' entries sent is the baseline.
     let baseline = handled(&live.call("metrics", Value::Object(Map::new())));
-    runtime.block_on(swarm.act(Arc::new(walker), PERIOD, ACTING));
+    let read_before = swarm.report().received;
+    runtime.block_on(swarm.act(Arc::new(patrol.clone()), PERIOD, ACTING));
     let sent = swarm.report();
     let planned = BOTS as f64 * ACTING.as_secs_f64() / PERIOD.as_secs_f64();
     report("swarm_actions", sent.actions as f64);
@@ -313,8 +312,26 @@ fn step() {
         BOTS as f64,
         "every bot in the world: {metrics}"
     );
+    let players = live.call("players.list", Value::Object(Map::new()));
+    for player in players.as_array().unwrap() {
+        let cell = (number(&player["x"]) as u16, number(&player["y"]) as u16);
+        assert!(patrol.ring.contains(&cell), "a walk was refused: {player}");
+    }
+    // Each accepted walk is an `mv` to the 99 others (and a `cond` to the walker): the bots read them, the last ones
+    // within a few seconds.
+    let shown = (sent.actions * (BOTS as u64 - 1)) as f64 * 0.9;
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while ((swarm.report().received - read_before) as f64) < shown && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
     let left = runtime.block_on(swarm.leave());
     assert_eq!(left.lost, 0, "{left:?}");
+    let read = (left.received - read_before) as f64;
+    report("swarm_received", read);
+    assert!(
+        read >= shown,
+        "the bots read {read} packets of the walks, below {shown}"
+    );
     let steps = &shard["steps"];
     report("step_count", number(&steps["count"]));
     report("step_p50_ns", number(&steps["p50_ns"]));
