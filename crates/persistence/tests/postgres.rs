@@ -140,6 +140,36 @@ fn with_dbname(admin: &str) -> String {
 }
 
 #[test]
+fn a_shown_url_carries_no_credentials() {
+    use persistence::scratch::{DEFAULT_ADMIN_URL, without_credentials};
+    let cases = [
+        // The default (a socket, no credentials) is shown as it is.
+        (DEFAULT_ADMIN_URL, DEFAULT_ADMIN_URL),
+        (
+            "postgres://someone:s3cret@db.example:6543/postgres?sslmode=disable",
+            "postgres://db.example:6543/postgres?sslmode=disable",
+        ),
+        // A password with an `@` in it: the user info ends at the last one.
+        ("postgres://u:p@ss@db/x", "postgres://db/x"),
+        ("postgresql://only-user@db", "postgresql://db"),
+        (
+            "postgres:///postgres?host=/run&password=s3cret&port=5433&PASSWORD=again#frag",
+            "postgres:///postgres?host=/run&port=5433#frag",
+        ),
+        ("postgres://db/x?password=s3cret", "postgres://db/x"),
+        ("host=db password=s3cret", "the URL in NOSVIBE_TEST_DATABASE_URL"),
+    ];
+    for (url, shown) in cases {
+        assert_eq!(without_credentials(url), shown, "{url}");
+    }
+    // The database error of a URL that does not parse does not show it either.
+    let error = DatabaseConfig::new("postgres://u:s3cret@db:notaport/x");
+    let error = runtime().block_on(Database::connect(&error)).expect_err("a bad port");
+    let shown = format!("{error} {:?}", std::error::Error::source(&error));
+    assert!(!shown.contains("s3cret"), "{shown}");
+}
+
+#[test]
 fn a_scratch_url_names_the_scratch_database_whatever_the_admin_url_says() {
     // Without a server: the parsed URL names the scratch database and keeps the rest.
     let admin = "postgres://someone:pw@db.example:6543/postgres?dbname=template1&sslmode=disable&application_name=x";

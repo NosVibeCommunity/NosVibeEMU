@@ -10,7 +10,7 @@
 //! [`ScratchServer::stop`] (a panic), it still kills the process and drops the database.
 
 use control::http::Token;
-use persistence::scratch::{ScratchDatabase, admin_url};
+use persistence::scratch::{ScratchDatabase, shown_admin_url};
 use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader};
@@ -78,7 +78,7 @@ impl ScratchServer {
             .map_err(|e| format!("a runtime for the database: {e}"))?;
         let database = runtime
             .block_on(ScratchDatabase::create())
-            .map_err(|e| format!("the scratch database ({}): {e}", admin_url()))?;
+            .map_err(|e| format!("the scratch database ({}): {e}", shown_admin_url()))?;
         let dir = std::env::temp_dir().join(format!("nosvibe-scenario-{}", std::process::id()));
         let started = Self::spawn(binary, content, &dir, database.url());
         let (child, login, mcp, token, log) = match started {

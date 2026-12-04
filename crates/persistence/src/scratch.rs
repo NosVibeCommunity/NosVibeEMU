@@ -30,6 +30,49 @@ pub fn admin_url() -> String {
         .unwrap_or_else(|| DEFAULT_ADMIN_URL.to_owned())
 }
 
+/// The administration URL as it may be shown (a message, a log, a panic): [`admin_url`] without credentials
+/// ([`without_credentials`]).
+#[must_use]
+pub fn shown_admin_url() -> String {
+    without_credentials(&admin_url())
+}
+
+/// `url` without what may be a secret: its user info (`user:password@`) and every `password` parameter. Text that
+/// is not a URL (no `://`) is not shown at all: `"the URL in NOSVIBE_TEST_DATABASE_URL"` stands for it.
+#[must_use]
+pub fn without_credentials(url: &str) -> String {
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return format!("the URL in {ADMIN_URL_VAR}");
+    };
+    // The authority ends at the first `/`, `?` or `#`; its user info at its last `@`.
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, tail) = rest.split_at(authority_end);
+    let host = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
+    let (path, query_and_fragment) = tail.split_at(tail.find('?').unwrap_or(tail.len()));
+    let mut shown = format!("{scheme}://{host}{path}");
+    if let Some(query_and_fragment) = query_and_fragment.strip_prefix('?') {
+        let (query, fragment) = query_and_fragment
+            .split_once('#')
+            .map_or((query_and_fragment, None), |(query, fragment)| (query, Some(fragment)));
+        let kept: Vec<&str> = query
+            .split('&')
+            .filter(|pair| {
+                let key = pair.split_once('=').map_or(*pair, |(key, _)| key);
+                !key.eq_ignore_ascii_case("password")
+            })
+            .collect();
+        if !kept.is_empty() {
+            shown.push('?');
+            shown.push_str(&kept.join("&"));
+        }
+        if let Some(fragment) = fragment {
+            shown.push('#');
+            shown.push_str(fragment);
+        }
+    }
+    shown
+}
+
 /// The URL of the database `name` on the server the administration URL `admin` reaches, for another process (a
 /// scratch server) to connect with: built from `admin`'s options as parsed, with the database replaced. Nothing of
 /// `admin` can name another database: a `dbname` parameter (which PostgreSQL's URL reader applies after the path) is
