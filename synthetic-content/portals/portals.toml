@@ -1,0 +1,76 @@
+# The portals of the synthetic maps. Each arrival cell on another map is next to a portal back, not on it.
+
+# Town, east edge, to the field.
+[[portal]]
+id = 1
+map = 1
+x = 22
+y = 6
+to_map = 2
+to_x = 3
+to_y = 10
+type = -1
+
+# Town, west edge, to the corridor.
+[[portal]]
+id = 2
+map = 1
+x = 1
+y = 6
+to_map = 3
+to_x = 3
+to_y = 2
+type = -1
+
+# Field, west edge, back to town.
+[[portal]]
+id = 3
+map = 2
+x = 1
+y = 10
+to_map = 1
+to_x = 20
+to_y = 6
+type = -1
+
+# Field, south-east corner, to a random walkable cell of the safe room.
+[[portal]]
+id = 4
+map = 2
+x = 30
+y = 18
+to_map = 4
+type = -1
+
+# Corridor, west end, back to town.
+[[portal]]
+id = 5
+map = 3
+x = 1
+y = 2
+to_map = 1
+to_x = 3
+to_y = 6
+type = -1
+
+# Corridor, east end, to its own west part: a portal on the same map.
+[[portal]]
+id = 7
+map = 3
+x = 38
+y = 2
+to_map = 3
+to_x = 5
+to_y = 2
+type = -1
+
+# Safe room, back to town.
+[[portal]]
+id = 6
+map = 4
+x = 6
+y = 6
+to_map = 1
+to_x = 12
+to_y = 6
+type = -1

@@ -1,0 +1,170 @@
+//! Simulators on the synthetic content's corridor (map 3: cells 1 to 38 on rows 1 to 3, a pillar on (20, 2)), its
+//! characters and logins.
+
+use content::{CellPos, Content};
+use game_api::{Ctx, PacketError, PlayerKey, Registrar, RegistryBuilder, Request, Role};
+use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use std::path::Path;
+use std::sync::{Arc, OnceLock};
+use testkit::sim::{CharacterRecord, HostEvent, Login, Region, SessionId, SimConfig, Simulator};
+
+pub const CORRIDOR: MapId = MapId::new(3);
+pub const SAFE_ROOM: MapId = MapId::new(4);
+pub const CH1: ChannelId = ChannelId::new(1);
+
+/// A mage (speed 13) on (1, 1).
+pub const MAGE: u64 = 1;
+/// A swordsman (speed 14) on (1, 2).
+pub const SWORDSMAN: u64 = 2;
+/// An archer (speed 15) on (1, 3).
+pub const ARCHER: u64 = 3;
+/// A swordsman on (38, 2), who watches the others.
+pub const WATCHER: u64 = 4;
+
+/// The synthetic content, loaded once.
+pub fn content() -> Arc<Content> {
+    static CONTENT: OnceLock<Arc<Content>> = OnceLock::new();
+    let content = CONTENT.get_or_init(|| {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../synthetic-content");
+        Arc::new(content::load(&root).expect("the synthetic content loads"))
+    });
+    Arc::clone(content)
+}
+
+/// Character `n` of the corridor (see the constants), saved (version 1) at the start of its row.
+fn character(n: u64) -> CharacterRecord {
+    let (class, cell) = match n {
+        MAGE => (Class::Mage, CellPos::new(1, 1)),
+        SWORDSMAN => (Class::Swordsman, CellPos::new(1, 2)),
+        ARCHER => (Class::Archer, CellPos::new(1, 3)),
+        _ => (Class::Swordsman, CellPos::new(38, 2)),
+    };
+    CharacterRecord {
+        id: CharacterId::new(n),
+        name: format!("Hero{n}").into(),
+        class,
+        gender: Gender::Male,
+        hair_style: HairStyle::new(0),
+        hair_color: HairColor::new(0),
+        level: 1,
+        job_level: 1,
+        hero_level: 0,
+        hp: 221,
+        mp: 60,
+        map: CORRIDOR,
+        cell,
+        save_version: 1,
+    }
+}
+
+/// Account `n` plays character `n` on channel 1.
+pub fn login(n: u64) -> Login {
+    Login {
+        account: AccountId::new(n),
+        role: Role::Player,
+        character: CharacterId::new(n),
+        channel: CH1,
+        region: Region::English,
+    }
+}
+
+/// The game's systems (presence and movement among them), `seed`, the corridor's characters.
+pub fn game(seed: u64) -> Simulator {
+    let config = SimConfig {
+        seed,
+        ..SimConfig::default()
+    };
+    let mut sim = Simulator::with_game(content(), config).expect("the game's registry builds");
+    store_heroes(&mut sim);
+    sim
+}
+
+/// Movement alone and a probe that stands for the systems of later tasks: `go <map> <x> <y>` changes maps
+/// (portals), `hide` makes the player an invisible game master (a command). No map join packets: presence is not
+/// in it.
+pub fn with_probe() -> Simulator {
+    let mut builder = RegistryBuilder::new();
+    builder.add(system_movement::NAME, system_movement::register);
+    builder.add("probe", probe);
+    let registry = Arc::new(builder.build().expect("movement and the probe register"));
+    let mut sim = Simulator::new(content(), registry, &SimConfig::default());
+    store_heroes(&mut sim);
+    sim
+}
+
+fn store_heroes(sim: &mut Simulator) {
+    for n in [MAGE, SWORDSMAN, ARCHER, WATCHER] {
+        sim.store_mut().insert(character(n));
+    }
+}
+
+fn probe(r: &mut Registrar<'_>) {
+    r.packet("go", go);
+    r.packet("hide", hide);
+}
+
+fn go(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let mut words = line.split(' ').skip(1).map(str::parse::<u16>);
+    let (Some(Ok(map)), Some(Ok(x)), Some(Ok(y))) = (words.next(), words.next(), words.next()) else {
+        return Err(PacketError::NotNow);
+    };
+    ctx.request(Request::ChangeMap {
+        player,
+        map: MapId::new(map),
+        cell: Some(CellPos::new(x, y)),
+    });
+    Ok(())
+}
+
+fn hide(ctx: &mut Ctx<'_>, player: PlayerKey, _: &str) -> Result<(), PacketError> {
+    let hidden = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
+    hidden.flags.invisible = true;
+    Ok(())
+}
+
+/// Enters characters `ns` in order and drops what they received on the way in.
+pub fn enter(sim: &mut Simulator, ns: &[u64]) -> Vec<SessionId> {
+    let sessions: Vec<_> = ns.iter().map(|&n| sim.enter(login(n)).unwrap()).collect();
+    for &session in &sessions {
+        sim.received(session).unwrap();
+    }
+    sessions
+}
+
+/// The player of a session.
+pub fn player(sim: &Simulator, session: SessionId) -> &game_api::Player {
+    let world = sim.shard(0).expect("one shard").world();
+    let key = world.player_by_session(session).expect("in the world");
+    world.player(key).expect("in the world")
+}
+
+/// Where a session's player stands.
+pub fn position(sim: &Simulator, session: SessionId) -> (MapId, CellPos) {
+    let at = player(sim, session).location().expect("on a map");
+    (at.map, at.cell)
+}
+
+/// How many client packets a handler refused (`PacketError`) so far.
+pub fn refused(sim: &Simulator) -> u64 {
+    sim.shard(0).expect("one shard").stats().refused_packets
+}
+
+/// The saves the store took, by character, in order.
+pub fn saves(sim: &Simulator) -> Vec<(CharacterId, u64)> {
+    sim.events()
+        .iter()
+        .filter_map(|event| match *event {
+            HostEvent::Saved {
+                character,
+                version,
+                applied: true,
+            } => Some((character, version)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Sends one line from a session.
+pub fn send(sim: &mut Simulator, session: SessionId, line: &str) {
+    sim.send(session, &[line]).unwrap();
+}

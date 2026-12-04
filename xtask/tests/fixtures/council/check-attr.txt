@@ -1,0 +1,7 @@
+xtask/src/council.rs: linguist-generated: unspecified
+Cargo.lock: linguist-generated: unspecified
+xtask/tests/fixtures/deps/workspace.json: linguist-generated: unspecified
+crates/fixtures.rs: linguist-generated: unset
+docs/diagram.png: linguist-generated: unspecified
+crates/packets/src/generated.rs: linguist-generated: set
+docs/spec/combat/damage.md: linguist-generated: false

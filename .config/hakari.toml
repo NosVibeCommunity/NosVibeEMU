@@ -1,0 +1,41 @@
+# This file contains settings for `cargo hakari`.
+# See https://docs.rs/cargo-hakari/latest/cargo_hakari/config for a full list of options.
+
+hakari-package = "workspace-hack"
+
+# Format version for hakari's output. Version 4 requires cargo-hakari 0.9.22 or above.
+dep-format-version = "4"
+
+# Setting workspace.resolver = "2" or higher in the root Cargo.toml is HIGHLY recommended.
+# Hakari works much better with the v2 resolver. (The v2 and v3 resolvers are identical from
+# hakari's perspective, so you're welcome to set either.)
+#
+# For more about the new feature resolver, see:
+# https://blog.rust-lang.org/2021/03/25/Rust-1.51.0.html#cargos-new-feature-resolver
+resolver = "2"
+
+# Members write `workspace-hack.workspace = true`, like every other internal dependency.
+workspace-hack-line-style = "workspace-dotted"
+
+# Add triples corresponding to platforms commonly used by developers here.
+# https://doc.rust-lang.org/rustc/platform-support.html
+# Development, CI and the server all run on x86_64 Linux (WSL and the self-hosted runner).
+platforms = [
+    "x86_64-unknown-linux-gnu",
+]
+
+# Write out exact versions rather than a semver range. (Defaults to false.)
+# exact-versions = true
+
+# `proto` is `no_std` + `alloc`: it must not pull the unified (std) features of the workspace-hack into a build for a
+# target without std. Its dependencies are still unified for the rest of the workspace.
+# `ids`, `proto-derive` and `packets` have no external dependency, so the unification has nothing to give them; kept
+# out, the fuzz workspace (fuzz/, which builds `packets` and `proto`) does not compile tokio and the rest of the
+# unified set.
+[final-excludes]
+workspace-members = ["ids", "packets", "proto", "proto-derive"]
+
+# `xtask` runs before every build: its dependencies (`serde`, `serde_json`) stay out of the unified set, and it does not
+# compile the server's unified dependencies on each fresh `cargo xtask`.
+[traversal-excludes]
+workspace-members = ["xtask"]

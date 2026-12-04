@@ -1,0 +1,93 @@
+# Nightly run on `dev` (task 0.7, plan §13.2): the full `xtask check`, the build-time budgets, and bounded runs of the
+# fuzz targets with a licence check of their workspace. Later phases add the other heavy suites (scenario corpus, soak,
+# memory budget, benchmarks). Never triggered by pull requests.
+# A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
+#
+# GitHub runs scheduled workflows only from the default branch (`main`), and offers the manual trigger only for
+# workflows that exist there, so this starts working once Phase 0 reaches `main`.
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # 02:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    # The self-hosted runner on the agent machine (docs/process/self-hosted-runner.md): no Blacksmith minutes, warm
+    # target directory, PostgreSQL 18 on port 5433 for the persistence tests. The pull request gate runs on
+    # Blacksmith (ci.yml, D14).
+    runs-on: [self-hosted, nosvibe-heavy]
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: always
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+          # Keep target/ (ignored files) warm between runs; the next step still removes stray untracked files.
+          clean: false
+      - name: Remove untracked files, keep target/
+        run: git clean -ffd
+      - name: cargo xtask check
+        run: cargo xtask check
+      - name: cargo xtask buildtime --check
+        run: cargo xtask buildtime --check
+      # The fuzz targets (fuzz/README.md): their own workspace, so `xtask check` never sees them. Its licences and
+      # sources against the same deny.toml (decision 0005).
+      - name: Fuzz workspace licences
+        run: cargo deny --manifest-path fuzz/Cargo.toml --locked check licenses bans sources
+      # The stable toolchain with the coverage instrumentation `cargo fuzz` uses: the runner has no nightly toolchain or
+      # cargo-fuzz, and needs none. `--target` keeps the instrumentation away from build scripts.
+      # The build holds one of the machine-wide build slots (AGENTS.md §3) as xtask takes them: an exclusive `flock` on
+      # `/var/lib/nosvibe/build-slots/{0,1}` (xtask's fallback under ~/.cache when they are missing), trying both
+      # every second so a waiter never sits behind a long build while the other slot is free. The kernel drops the lock
+      # when cargo exits.
+      - name: Fuzz targets, build
+        working-directory: fuzz
+        env:
+          CARGO_BUILD_JOBS: "2"
+          RUSTFLAGS: >-
+            -Cpasses=sancov-module -Cllvm-args=-sanitizer-coverage-level=4
+            -Cllvm-args=-sanitizer-coverage-inline-8bit-counters -Cllvm-args=-sanitizer-coverage-pc-table
+            -Cllvm-args=-sanitizer-coverage-trace-compares -Cdebug-assertions -Coverflow-checks
+        run: |
+          slots=/var/lib/nosvibe/build-slots
+          if [ ! -f "$slots/0" ] || [ ! -f "$slots/1" ]; then
+            slots="$HOME/.cache/nosvibe/build-slots"
+            mkdir -p "$slots"
+            touch "$slots/0" "$slots/1"
+          fi
+          waiting=
+          while :; do
+            for slot in 0 1; do
+              status=0
+              flock --nonblock --conflict-exit-code 75 "$slots/$slot" \
+                cargo build --locked --release --target x86_64-unknown-linux-gnu || status=$?
+              if [ "$status" -ne 75 ]; then
+                exit "$status"
+              fi
+            done
+            if [ -z "$waiting" ]; then
+              echo "both build slots in $slots are taken; waiting for the first one to free up"
+              waiting=1
+            fi
+            sleep 1
+          done
+      # Five minutes per target. A panic or a failed round trip stops the run and fails the job; libFuzzer leaves the
+      # input in fuzz/ as `crash-<sha1>` and prints it.
+      - name: Fuzz targets, run
+        working-directory: fuzz
+        run: |
+          for target in login_stream channel_stream packing packet_lines; do
+            ./target/x86_64-unknown-linux-gnu/release/"$target" -max_total_time=300 -max_len=4096
+          done

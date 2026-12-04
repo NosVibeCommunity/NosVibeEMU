@@ -1,0 +1,89 @@
+# Strict lint policy for the deterministic crates (plan §5, AGENTS.md §1.6): `rules`, `effects`, `world`, `game-api`,
+# `systems/*`, plus `ids`, `proto`, `proto-derive` and `packets`. Clippy uses the nearest `clippy.toml` upwards from a
+# crate's directory, so every crate without its own file gets this one. The crates allowed I/O carry a relaxed
+# `clippy.toml` of their own; the scheme is described in docs/architecture/crate-graph.md.
+#
+# Game code gets time and randomness from its context and touches no files, sockets, environment or threads, so a
+# replay or a simulator run produces the same result every time.
+
+disallowed-methods = [
+    # Wall clock.
+    { path = "std::time::Instant::now", reason = "game crates are deterministic: read the time from the context" },
+    { path = "std::time::SystemTime::now", reason = "game crates are deterministic: read the time from the context" },
+    # `elapsed` reads the clock itself: an `Instant` or `SystemTime` handed in from outside still gives a wall-clock age.
+    { path = "std::time::Instant::elapsed", reason = "game crates are deterministic: measure durations against the context's time" },
+    { path = "std::time::SystemTime::elapsed", reason = "game crates are deterministic: measure durations against the context's time" },
+    { path = "std::thread::sleep", reason = "game crates never block on the wall clock: schedule a timer instead" },
+
+    # Global randomness. `rand` is not a dependency yet; clippy only checks a path whose crate is in the build, so these
+    # entries cost nothing until then.
+    { path = "rand::random", reason = "game crates are deterministic: use the seeded generator from the context" },
+    { path = "rand::rng", reason = "game crates are deterministic: use the seeded generator from the context" },
+    # Deprecated in rand 0.9 in favour of `rand::rng`; `allow-invalid` keeps a later version without it from warning.
+    { path = "rand::thread_rng", reason = "game crates are deterministic: use the seeded generator from the context", allow-invalid = true },
+
+    # File system: anything that opens, reads, writes or inspects a path.
+    { path = "std::fs::File::open", reason = "game crates do no I/O: content arrives through the content store" },
+    { path = "std::fs::File::create", reason = "game crates do no I/O: persistence is the `persistence` crate's job" },
+    { path = "std::fs::File::create_new", reason = "game crates do no I/O: persistence is the `persistence` crate's job" },
+    { path = "std::fs::OpenOptions::open", reason = "game crates do no I/O" },
+    { path = "std::fs::read", reason = "game crates do no I/O: content arrives through the content store" },
+    { path = "std::fs::read_to_string", reason = "game crates do no I/O: content arrives through the content store" },
+    { path = "std::fs::read_dir", reason = "game crates do no I/O: content arrives through the content store" },
+    { path = "std::fs::metadata", reason = "game crates do no I/O" },
+    { path = "std::fs::exists", reason = "game crates do no I/O" },
+    { path = "std::fs::write", reason = "game crates do no I/O: persistence is the `persistence` crate's job" },
+    { path = "std::fs::copy", reason = "game crates do no I/O" },
+    { path = "std::fs::rename", reason = "game crates do no I/O" },
+    { path = "std::fs::create_dir", reason = "game crates do no I/O" },
+    { path = "std::fs::create_dir_all", reason = "game crates do no I/O" },
+    { path = "std::fs::remove_file", reason = "game crates do no I/O" },
+    { path = "std::fs::remove_dir", reason = "game crates do no I/O" },
+    { path = "std::fs::remove_dir_all", reason = "game crates do no I/O" },
+    { path = "std::fs::symlink_metadata", reason = "game crates do no I/O" },
+    { path = "std::fs::canonicalize", reason = "game crates do no I/O" },
+    { path = "std::fs::read_link", reason = "game crates do no I/O" },
+    { path = "std::fs::hard_link", reason = "game crates do no I/O" },
+    { path = "std::fs::set_permissions", reason = "game crates do no I/O" },
+    # `Path` methods that ask the file system (`PathBuf` reaches them through `Deref`, so they are covered too). A
+    # branch on whether a file exists gives a different result on another machine.
+    { path = "std::path::Path::exists", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::try_exists", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::is_file", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::is_dir", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::is_symlink", reason = "game crates do no I/O: the answer differs between machines" },
+    { path = "std::path::Path::metadata", reason = "game crates do no I/O" },
+    { path = "std::path::Path::symlink_metadata", reason = "game crates do no I/O" },
+    { path = "std::path::Path::read_dir", reason = "game crates do no I/O: content arrives through the content store" },
+    { path = "std::path::Path::read_link", reason = "game crates do no I/O" },
+    { path = "std::path::Path::canonicalize", reason = "game crates do no I/O" },
+
+    # Network: connecting, binding and name lookups. Sockets belong to `net`.
+    { path = "std::net::TcpStream::connect", reason = "game crates do no I/O: the network is the `net` crate's job" },
+    { path = "std::net::TcpStream::connect_timeout", reason = "game crates do no I/O: the network is the `net` crate's job" },
+    { path = "std::net::TcpListener::bind", reason = "game crates do no I/O: the network is the `net` crate's job" },
+    { path = "std::net::UdpSocket::bind", reason = "game crates do no I/O: the network is the `net` crate's job" },
+    { path = "std::net::UdpSocket::connect", reason = "game crates do no I/O: the network is the `net` crate's job" },
+    # A trait method: resolving a host name is a DNS query.
+    { path = "std::net::ToSocketAddrs::to_socket_addrs", reason = "game crates do no I/O: the network is the `net` crate's job" },
+
+    # Environment and processes.
+    { path = "std::env::var", reason = "game crates read no environment: configuration arrives through the context" },
+    { path = "std::env::var_os", reason = "game crates read no environment: configuration arrives through the context" },
+    { path = "std::env::vars", reason = "game crates read no environment: configuration arrives through the context" },
+    { path = "std::env::vars_os", reason = "game crates read no environment: configuration arrives through the context" },
+    { path = "std::process::Command::new", reason = "game crates start no processes" },
+
+    # Threads: every piece of state is owned by one thread; game code never starts its own.
+    { path = "std::thread::spawn", reason = "game code runs on its owner thread: threads are started by `server`" },
+    { path = "std::thread::Builder::spawn", reason = "game code runs on its owner thread: threads are started by `server`" },
+    { path = "std::thread::scope", reason = "game code runs on its owner thread: threads are started by `server`" },
+]
+
+disallowed-types = [
+    # The default hasher is seeded randomly per process, so iteration order changes from run to run.
+    { path = "std::collections::HashMap", reason = "iteration order is random: use `BTreeMap`, or a map with a fixed order or a fixed hasher" },
+    { path = "std::collections::HashSet", reason = "iteration order is random: use `BTreeSet`, or a set with a fixed order or a fixed hasher" },
+    # Catches the random hasher in other hash containers too.
+    { path = "std::hash::RandomState", reason = "randomly seeded hasher: use a fixed hasher" },
+]

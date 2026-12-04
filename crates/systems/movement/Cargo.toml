@@ -1,0 +1,30 @@
+[package]
+name = "system-movement"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Moving on a map: the walk check (mv, cond, tp), sitting down and standing up (rest), turning (dir)."
+# One integration-test binary (AGENTS.md §5).
+autotests = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+content.workspace = true
+game-api.workspace = true
+ids.workspace = true
+packets.workspace = true
+# The walk check's arithmetic, shared with portals (`rules::position`).
+rules.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+# The simulator runs the game's registry, this system included (docs/spec/world/runtime.md, "Simulator").
+testkit.workspace = true

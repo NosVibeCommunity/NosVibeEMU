@@ -1,0 +1,168 @@
+//! Arguments from JSON and from `$` lines into the keyed form; the schema and usage.
+
+use crate::support::{FIXTURE_PARAMS, INJECT_PARAMS, TELEPORT_PARAMS};
+use control::args::{ArgError, check_params, from_json, from_line, input_schema, usage};
+use game_api::{Args, Param, ParamKind};
+use serde_json::{Value, json};
+
+fn object(value: Value) -> serde_json::Map<String, Value> {
+    match value {
+        Value::Object(object) => object,
+        _ => panic!("not an object"),
+    }
+}
+
+#[test]
+fn a_json_object_becomes_keyed_words_in_parameter_order() {
+    let keyed = from_json(
+        TELEPORT_PARAMS,
+        &object(json!({ "player": "Alice", "map": 1, "y": "3", "x": 4 })),
+    );
+    assert_eq!(keyed.as_deref(), Ok("map=1 x=4 y=3 player=Alice"));
+    // Left out, or null: not given.
+    let keyed = from_json(
+        TELEPORT_PARAMS,
+        &object(json!({ "map": 2, "x": null, "player": "Alice" })),
+    );
+    assert_eq!(keyed.as_deref(), Ok("map=2 player=Alice"));
+    // A player left out means the caller in game; off the game there is none: it must be named (PR #6 review).
+    let keyed = from_json(TELEPORT_PARAMS, &object(json!({ "map": 2 })));
+    assert_eq!(keyed, Err(ArgError::Missing("player")));
+}
+
+#[test]
+fn a_json_object_that_does_not_fit_is_refused_by_name() {
+    let refused = |value: Value| from_json(TELEPORT_PARAMS, &object(value)).unwrap_err();
+    assert_eq!(refused(json!({ "x": 1 })), ArgError::Missing("map"));
+    assert_eq!(refused(json!({ "map": 1, "z": 1 })), ArgError::Unknown("z".into()));
+    assert_eq!(
+        refused(json!({ "map": "one" })),
+        ArgError::Invalid("map", "a whole number")
+    );
+    assert_eq!(
+        refused(json!({ "map": 1.5 })),
+        ArgError::Invalid("map", "a whole number")
+    );
+    assert_eq!(
+        refused(json!({ "map": true })),
+        ArgError::Invalid("map", "a whole number")
+    );
+    // A one-word value cannot hold what separates the keyed form's words.
+    for name in ["Al ice", "Al=ice", "Al^ice", "Al\nice", ""] {
+        assert_eq!(
+            refused(json!({ "map": 1, "player": name })),
+            ArgError::Invalid("player", "a character's name"),
+            "{name:?}"
+        );
+    }
+    let choice = from_json(
+        INJECT_PARAMS,
+        &object(json!({ "player": "A", "direction": "up", "line": "x" })),
+    );
+    assert_eq!(choice, Err(ArgError::Invalid("direction", "one of its choices")));
+}
+
+#[test]
+fn free_text_and_json_go_last_after_a_line_break_whole() {
+    let keyed = from_json(
+        INJECT_PARAMS,
+        &object(json!({ "line": "say a=b  c\nd", "direction": "in", "player": "Alice" })),
+    )
+    .unwrap();
+    assert_eq!(keyed, "player=Alice direction=in\nline=say a=b  c\nd");
+    let args = Args::new(&keyed);
+    assert_eq!(args.get("line"), Some("say a=b  c\nd"));
+    assert_eq!(args.get("direction"), Some("in"));
+    // Any JSON value, written compactly.
+    let keyed = from_json(
+        FIXTURE_PARAMS,
+        &object(json!({ "name": "bob", "fixture": { "level": 9, "map": [1, 2] } })),
+    );
+    assert_eq!(keyed.as_deref(), Ok("name=bob\nfixture={\"level\":9,\"map\":[1,2]}"));
+    // Free text must be a string.
+    let refused = from_json(
+        INJECT_PARAMS,
+        &object(json!({ "player": "A", "direction": "in", "line": 4 })),
+    );
+    assert_eq!(refused, Err(ArgError::Invalid("line", "text")));
+}
+
+#[test]
+fn a_game_line_places_words_by_kind_and_leaves_the_caller_as_the_player() {
+    let line = |text: &str| from_line(TELEPORT_PARAMS, text, Some("Gm"));
+    // The reference server's `$tp` forms: a map, or a map and a cell; the caller is moved.
+    assert_eq!(line("1").as_deref(), Ok("map=1 player=Gm"));
+    assert_eq!(line("1 4 3").as_deref(), Ok("map=1 x=4 y=3 player=Gm"));
+    // A name passes over the optional cell.
+    assert_eq!(line("1 Alice").as_deref(), Ok("map=1 player=Alice"));
+    assert_eq!(line("1 4 3 Alice").as_deref(), Ok("map=1 x=4 y=3 player=Alice"));
+    // `^` is a space, as the client writes it; spaces repeat.
+    assert_eq!(line("1^4  3").as_deref(), Ok("map=1 x=4 y=3 player=Gm"));
+    // Named words, in any order.
+    assert_eq!(line("player=Alice map=2 y=7").as_deref(), Ok("map=2 y=7 player=Alice"));
+    // A required word that does not fit, or one too many.
+    assert_eq!(line("Alice"), Err(ArgError::Invalid("map", "a whole number")));
+    assert_eq!(line("1 4 3 Alice Bob"), Err(ArgError::Extra(5)));
+    assert_eq!(line(""), Err(ArgError::Missing("map")));
+    assert_eq!(line("map=x"), Err(ArgError::Invalid("map", "a whole number")));
+    // Without a caller (no game), a player left out stays out.
+    assert_eq!(from_line(TELEPORT_PARAMS, "1", None).as_deref(), Ok("map=1"));
+}
+
+#[test]
+fn a_game_line_gives_free_text_the_rest_of_the_line_as_typed() {
+    let keyed = from_line(INJECT_PARAMS, "Alice in say  hi x=1", Some("Gm")).unwrap();
+    assert_eq!(keyed, "player=Alice direction=in\nline=say  hi x=1");
+    let keyed = from_line(INJECT_PARAMS, "direction=out line=say a b", Some("Gm")).unwrap();
+    assert_eq!(keyed, "player=Gm direction=out\nline=say a b");
+    // A choice that is not one.
+    assert_eq!(
+        from_line(INJECT_PARAMS, "Alice sideways x", None),
+        Err(ArgError::Invalid("direction", "one of its choices"))
+    );
+}
+
+#[test]
+fn parameters_are_checked_like_the_registry_checks_them() {
+    assert_eq!(check_params(TELEPORT_PARAMS), None);
+    assert_eq!(check_params(INJECT_PARAMS), None);
+    let text_first = [
+        Param::required("line", ParamKind::Text, ""),
+        Param::required("player", ParamKind::Player, ""),
+    ];
+    assert_eq!(check_params(&text_first), Some("line"));
+    let required_late = [
+        Param::optional("a", ParamKind::Word, ""),
+        Param::required("b", ParamKind::Word, ""),
+    ];
+    assert_eq!(check_params(&required_late), Some("b"));
+    assert_eq!(
+        check_params(&[Param::required("Bad", ParamKind::Word, "")]),
+        Some("Bad")
+    );
+}
+
+#[test]
+fn the_schema_and_the_usage_follow_the_parameters() {
+    assert_eq!(
+        input_schema(INJECT_PARAMS),
+        json!({
+            "type": "object",
+            "properties": {
+                "player": { "type": "string", "description": "who" },
+                "direction": { "type": "string", "enum": ["in", "out"], "description": "which way" },
+                "line": { "type": "string", "description": "the packet" },
+            },
+            "required": ["player", "direction", "line"],
+            "additionalProperties": false,
+        })
+    );
+    assert_eq!(
+        input_schema(FIXTURE_PARAMS)["properties"]["fixture"],
+        json!({ "description": "what to make" })
+    );
+    assert_eq!(
+        usage("player.teleport", TELEPORT_PARAMS),
+        "player.teleport <map> [x] [y] [player]"
+    );
+}

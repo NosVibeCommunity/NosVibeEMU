@@ -1,0 +1,5 @@
+# Fixture: the method bans are commented out; the words remain in the file, so a search for the key would pass.
+# disallowed-methods = [
+#     "std::time::Instant::now",
+# ]
+disallowed-types = ["std::collections::HashMap", "std::collections::HashSet", "std::hash::RandomState"]

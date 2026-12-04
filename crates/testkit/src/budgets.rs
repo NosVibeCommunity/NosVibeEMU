@@ -1,0 +1,287 @@
+//! The performance and memory budgets of plan §11 (`docs/spec/toolkit/budgets.md`): where their numbers are, how a
+//! measurement is reported, and the harness that measures a shard's step.
+//!
+//! - [`runtime_budgets`] reads the `runtime` section of `xtask/budgets.json`; [`check`] compares a measurement with
+//!   its budget and reports it to `xtask mem` and `xtask bench` (a file per measurement in the folder
+//!   `NOSVIBE_MEASUREMENTS` names, when set).
+//! - [`StepBench`] drives one shard with the game's systems the way the host does (a message, the timers and ticks,
+//!   the flush, the host's part), without the simulator's transcript and codec, so the counting allocator and the
+//!   clock see only the shard's own work.
+//! - [`bench_system`]: a test system that handles `bench_mv <x> <y>` like a walk (reads a `walk`-shaped line, moves
+//!   the player, broadcasts `mv` to the rest of the map): the engine's parse, dispatch and broadcast path alone,
+//!   without movement's checks. Movement's own `walk` ([`WALK_EAST`], [`WALK_BACK`]) is measured on the same harness.
+
+use content::{CellPos, Content};
+use game_api::{Audience, Ctx, PacketError, Registrar, Registry, RegistryBuilder, RegistryErrors};
+use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use packets::entity::EntityRef;
+use packets::movement::Moved;
+use proto::Region;
+use shard::{CharacterRecord, Inbound, PacketBatch, PacketQueues, Shard, ShardConfig};
+use std::collections::BTreeMap;
+use std::fmt;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use world::{GameTime, PlayerKey, Role, SessionId};
+
+/// The environment variable naming the folder measurements are written to (`xtask mem`, `xtask bench`).
+pub const MEASUREMENTS_ENV: &str = "NOSVIBE_MEASUREMENTS";
+
+/// `xtask/budgets.json`, from this crate's folder.
+#[must_use]
+pub fn budgets_file() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../xtask/budgets.json")
+}
+
+/// Why the budgets do not read.
+#[derive(Debug)]
+pub enum BudgetsError {
+    /// The file could not be read.
+    Io(std::io::Error),
+    /// It is not the JSON it should be.
+    Json(serde_json::Error),
+    /// It has no `runtime` section of numbers.
+    NoRuntimeSection,
+}
+
+impl fmt::Display for BudgetsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io(error) => write!(f, "xtask/budgets.json: {error}"),
+            Self::Json(error) => write!(f, "xtask/budgets.json: {error}"),
+            Self::NoRuntimeSection => f.write_str("xtask/budgets.json has no `runtime` section of numbers"),
+        }
+    }
+}
+
+impl std::error::Error for BudgetsError {}
+
+/// The `runtime` section of `xtask/budgets.json`: each budget's name and number (units are in the name).
+///
+/// # Errors
+/// [`BudgetsError`].
+pub fn runtime_budgets() -> Result<BTreeMap<String, f64>, BudgetsError> {
+    let text = std::fs::read_to_string(budgets_file()).map_err(BudgetsError::Io)?;
+    let value: serde_json::Value = serde_json::from_str(&text).map_err(BudgetsError::Json)?;
+    let section = value
+        .get("runtime")
+        .and_then(serde_json::Value::as_object)
+        .ok_or(BudgetsError::NoRuntimeSection)?;
+    section
+        .iter()
+        .map(|(name, number)| {
+            number
+                .as_f64()
+                .map(|number| (name.clone(), number))
+                .ok_or(BudgetsError::NoRuntimeSection)
+        })
+        .collect()
+}
+
+/// Writes a measurement for `xtask mem` and `xtask bench`, when `NOSVIBE_MEASUREMENTS` names a folder: one file per
+/// measurement, named after it, holding the number.
+///
+/// # Panics
+/// When the folder is named but the file cannot be written.
+pub fn report(name: &str, value: f64) {
+    if let Some(dir) = std::env::var_os(MEASUREMENTS_ENV) {
+        let dir = PathBuf::from(dir);
+        std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+        let path = dir.join(name);
+        std::fs::write(&path, format!("{value}\n")).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    }
+}
+
+/// Reports a measurement and checks it against its budget.
+///
+/// # Errors
+/// A message when it exceeds its budget, or when it has none or the budgets do not read.
+pub fn check(name: &str, value: f64) -> Result<(), String> {
+    report(name, value);
+    let budgets = runtime_budgets().map_err(|e| e.to_string())?;
+    let budget = budgets
+        .get(name)
+        .ok_or_else(|| format!("`{name}` has no budget in xtask/budgets.json"))?;
+    if value > *budget {
+        return Err(format!("`{name}`: {value} exceeds its budget of {budget}"));
+    }
+    Ok(())
+}
+
+/// A `walk` of a [`StepBench`] player from (12, 6) one cell east, at a swordsman's speed (14), with the client's check
+/// value: movement accepts it and shows it to the rest of the map.
+pub const WALK_EAST: &str = "walk 13 6 1 14";
+/// The way back of [`WALK_EAST`].
+pub const WALK_BACK: &str = "walk 12 6 0 14";
+/// A `walk` 11 cells west of (12, 6), beyond a swordsman's 10.6: refused, with `cond` and `tp` to the map.
+pub const WALK_TOO_FAR: &str = "walk 1 6 1 14";
+
+/// The header of [`bench_system`]'s walk-shaped packet.
+pub const BENCH_MV: &str = "bench_mv";
+
+/// The name [`bench_system`] registers under.
+pub const BENCH_SYSTEM: &str = "bench";
+
+/// A test system: `bench_mv <x> <y> <check> <speed>` moves the player and tells the rest of its map `mv`, the way
+/// the movement system answers a `walk` (see the module documentation).
+pub fn bench_system(r: &mut Registrar<'_>) {
+    r.packet(BENCH_MV, bench_mv);
+}
+
+fn bench_mv(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let mut words = line.split(' ').skip(1).map(str::parse::<u16>);
+    let (Some(Ok(x)), Some(Ok(y))) = (words.next(), words.next()) else {
+        return Err(PacketError::NotNow);
+    };
+    let speed = words.nth(1).and_then(Result::ok).unwrap_or(0);
+    let (instance, character) = ctx
+        .player(player)
+        .and_then(|p| Some((p.instance()?, p.character())))
+        .ok_or(PacketError::NotNow)?;
+    ctx.move_player(player, CellPos::new(x, y))
+        .map_err(|_| PacketError::NotNow)?;
+    ctx.broadcast(
+        Audience::MapExcept(instance, player),
+        &Moved {
+            entity: EntityRef::player(character),
+            x,
+            y,
+            speed: u8::try_from(speed).unwrap_or(u8::MAX),
+        },
+    );
+    Ok(())
+}
+
+/// The game's systems plus [`bench_system`].
+///
+/// # Errors
+/// [`RegistryErrors`] when the systems' registrations conflict.
+pub fn bench_registry() -> Result<Registry, RegistryErrors> {
+    let mut builder: RegistryBuilder = game::builder();
+    builder.add(BENCH_SYSTEM, bench_system);
+    builder.build()
+}
+
+/// The lines the next `Packets` message takes: refilled by [`StepBench::send`] into a warm batch.
+#[derive(Debug, Default)]
+struct BenchQueue {
+    batch: PacketBatch,
+}
+
+impl PacketQueues for BenchQueue {
+    fn take(&mut self, _: SessionId, batch: &mut PacketBatch) {
+        core::mem::swap(&mut self.batch, batch);
+    }
+}
+
+/// The channel of a [`StepBench`].
+pub const BENCH_CHANNEL: ChannelId = ChannelId::new(1);
+
+/// One shard with the game's systems and [`bench_system`], driven step by step as the host drives it (see the module
+/// documentation). Its time moves 10 ms per step.
+#[derive(Debug)]
+pub struct StepBench {
+    shard: Shard,
+    queue: BenchQueue,
+    now: GameTime,
+    players: usize,
+}
+
+impl StepBench {
+    /// A shard with `players` players standing on `cell` of `map`, entered and flushed, one save interval later.
+    ///
+    /// # Errors
+    /// [`RegistryErrors`] when the systems' registrations conflict.
+    pub fn new(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
+        let config = ShardConfig {
+            index: 0,
+            channels: vec![BENCH_CHANNEL],
+            seed: 1,
+            tick_ms: shard::DEFAULT_TICK_MS,
+        };
+        let mut bench = Self {
+            shard: Shard::new(config, content, Arc::new(bench_registry()?)),
+            queue: BenchQueue::default(),
+            now: GameTime::ZERO,
+            players,
+        };
+        for n in 1..=players as u64 {
+            let enter = Inbound::Enter {
+                session: SessionId::new(n),
+                account: AccountId::new(n),
+                role: Role::Player,
+                character: bench_character(n, map, cell),
+                save_floor: 0,
+                channel: BENCH_CHANNEL,
+                region: Region::English,
+            };
+            bench.shard.handle(enter, bench.now, &mut bench.queue);
+            bench.finish_step();
+        }
+        // Past one save interval: every player's first periodic save fired and was scheduled again, so the timers'
+        // tables reached their steady size (the first freed timer slot grows the free list once).
+        let interval = u64::from(bench.shard.content().world().save_interval_seconds()) * 1000;
+        bench.now = bench.now.plus_millis(interval + 1);
+        bench.finish_step();
+        Ok(bench)
+    }
+
+    /// The shard.
+    #[must_use]
+    pub const fn shard(&self) -> &Shard {
+        &self.shard
+    }
+
+    /// The shard, to change (a test starts a recording on it).
+    pub const fn shard_mut(&mut self) -> &mut Shard {
+        &mut self.shard
+    }
+
+    /// How many players it holds.
+    #[must_use]
+    pub const fn players(&self) -> usize {
+        self.players
+    }
+
+    /// One step: session `session` sent `lines`; the shard takes them, runs what is due, flushes and hands over its
+    /// messages. Warm, the bench itself allocates nothing.
+    pub fn send(&mut self, session: u64, lines: &[&str]) {
+        self.queue.batch.clear();
+        for line in lines {
+            self.queue.batch.push(line);
+        }
+        self.now = self.now.plus_millis(10);
+        let session = SessionId::new(session);
+        self.shard
+            .handle(Inbound::Packets { session }, self.now, &mut self.queue);
+        self.finish_step();
+    }
+
+    fn finish_step(&mut self) {
+        self.shard.run_due_timers(self.now);
+        self.shard.tick_active_maps(self.now);
+        self.shard.flush_output(&mut |_| {});
+        self.shard.drain_outbound().for_each(drop);
+    }
+}
+
+/// A stored character of the benches: level 1, a swordsman, saved once (so the world places it where it says).
+#[must_use]
+pub fn bench_character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
+    CharacterRecord {
+        id: CharacterId::new(n),
+        name: format!("Bench{n}").into(),
+        class: Class::Swordsman,
+        gender: Gender::Male,
+        hair_style: HairStyle::new(0),
+        hair_color: HairColor::new(0),
+        level: 1,
+        job_level: 1,
+        hero_level: 0,
+        hp: 221,
+        mp: 60,
+        map,
+        cell,
+        save_version: 1,
+    }
+}

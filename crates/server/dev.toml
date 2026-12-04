@@ -1,0 +1,78 @@
+# Development configuration: `cargo run -p server -- run --config crates/server/dev.toml`.
+# Every key is described in docs/spec/connection/sessions.md, "Configuration".
+
+[server]
+name = "NosVibe Dev"
+log = "info"
+maintenance = false
+# The client build this server accepts (docs/spec/connection/login.md, "Client version"). Absent: any client.
+# client_version = "0.9.3.3207"
+workers = 2
+# `development` registers the development commands (fixtures, injected packets, the clock); `production` (the
+# default) leaves them out, and MCP runs every other command (decision D32, docs/spec/toolkit/commands.md §4).
+mode = "development"
+
+[login]
+bind = "127.0.0.1:4000"
+
+[[channels]]
+id = 1
+bind = "127.0.0.1:4001"
+public_address = "127.0.0.1"
+capacity = 100
+
+[[channels]]
+id = 2
+bind = "127.0.0.1:4002"
+public_address = "127.0.0.1"
+capacity = 100
+
+[database]
+# The local development database over its Unix socket; NOSVIBE_DATABASE_URL overrides it.
+url = "postgres:///nosvibe?host=/var/run/postgresql&port=5433"
+max_connections = 8
+
+[timeouts]
+login_seconds = 30
+handshake_seconds = 30
+idle_seconds = 60
+session_key_seconds = 240
+shutdown_seconds = 10
+# How long a session whose connection ended waits for the world's final save of its character.
+leave_seconds = 30
+
+[limits]
+connections_per_address = 16
+connection_burst = 20
+connection_refill_ms = 500
+login_attempt_burst = 10
+login_attempt_refill_ms = 6000
+# Packet lines a session in the world may have waiting for its shard (each line: its bytes plus 4); more is a flood.
+inbound_bytes = 32768
+
+[characters]
+creation_cooldown_seconds = 1200
+forbidden_names = []
+
+# The world (docs/spec/world/saves.md). Its game values (map idle time, save interval, safe place) are content
+# (world.toml in the content folder), not configuration.
+[world]
+# The content folder, read from this file's folder when relative: the synthetic set of this repository. Point it at
+# a NosVibeEMU-content checkout for the real maps.
+content = "../../synthetic-content"
+# Shard threads (default: one per channel, at most two).
+shards = 2
+# The seed of the shards' generators (default: a new one at each start, logged).
+seed = 1
+# `real`, or `manual`: time moves only when told to (agents and tests; refused unless `mode = "development"`).
+clock = "real"
+# Where `record.stop` writes recordings, read from this file's folder when relative (docs/spec/toolkit/recorder.md).
+recordings = "../../target/recordings"
+
+# The operator's front ends (docs/spec/toolkit/commands.md). MCP is off unless `mcp_bind` is set; it listens on a
+# loopback address only. The token (32 to 256 printable characters) is better set in NOSVIBE_CONTROL_TOKEN.
+# `server control <command> [<json>] --config <this file>` runs a command through it.
+# [control]
+# mcp_bind = "127.0.0.1:4010"
+# token = "<at least 32 characters>"
+# max_connections = 8

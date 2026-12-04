@@ -1,0 +1,29 @@
+[package]
+name = "net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+# One integration-test binary (`AGENTS.md` §5).
+autotests = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+ids.workspace = true
+proto.workspace = true
+workspace-hack.workspace = true
+# Sockets, the per-connection tasks, timeouts and the output queue's wake-up. No `macros` (a proc macro): the one
+# race the crate needs is a small function of its own.
+tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "sync", "time"] }
+# Structured logs of connections; the server installs the subscriber.
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+packets.workspace = true

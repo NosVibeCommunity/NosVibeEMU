@@ -1,0 +1,638 @@
+//! [`World`]: the state one shard owns — its players, its map instances and their output — and the operations that
+//! keep them in step. Data and operations only: what happens when is the shard's (`shard`), what it means the systems'.
+
+use crate::instance::{MapInstance, MapInstanceId};
+use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
+use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
+use crate::slab::{Slab, SlabKey, SlabLayoutError};
+use crate::time::GameTime;
+use content::{CellPos, Content};
+use core::fmt;
+use ids::{ChannelId, CharacterId, MapId};
+use proto::channel::encode_server_packet;
+use std::collections::BTreeMap;
+
+/// Why a world operation was refused. Each is a bug in the caller (the shard checks before), reported instead of
+/// panicking so that a fault stays in its map (`docs/spec/world/runtime.md`, "Faults").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorldError {
+    /// Another player already has this session.
+    DuplicateSession(SessionId),
+    /// This character is already in the world.
+    DuplicateCharacter(CharacterId),
+    /// No such player (it left, or the key is stale).
+    NoPlayer(PlayerKey),
+    /// No such map instance (it was dropped, or the key is stale).
+    NoInstance(MapInstanceId),
+    /// The player already stands on a map.
+    AlreadyPlaced(PlayerKey),
+    /// The player stands on no map.
+    NotPlaced(PlayerKey),
+}
+
+impl fmt::Display for WorldError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::DuplicateSession(session) => write!(f, "{session} already has a player"),
+            Self::DuplicateCharacter(character) => write!(f, "character {character} is already in the world"),
+            Self::NoPlayer(player) => write!(f, "no {player}"),
+            Self::NoInstance(instance) => write!(f, "no {instance}"),
+            Self::AlreadyPlaced(player) => write!(f, "{player} already stands on a map"),
+            Self::NotPlaced(player) => write!(f, "{player} stands on no map"),
+        }
+    }
+}
+
+impl std::error::Error for WorldError {}
+
+/// A player left a map instance ([`World::detach`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Left {
+    /// Where it stood.
+    pub location: Location,
+    /// When the instance went warm because it was the last player: the instance's warm epoch, for its wind-down
+    /// timer ([`World::wind_down`]).
+    pub went_warm: Option<u32>,
+}
+
+/// A player arrived on a map instance ([`World::attach`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Joined {
+    /// Whether the instance was warm (it had no player): its wind-down is cancelled.
+    pub woke: bool,
+}
+
+#[derive(Debug)]
+struct Entry {
+    player: Player,
+    output: Output,
+    /// The output stage in which its buffer was last recorded ([`OutputStage::epoch`]).
+    staged_in: u64,
+}
+
+/// Output written since [`World::stage_output`], so that a handler that fails takes its packets with it.
+#[derive(Debug, Default)]
+struct OutputStage {
+    /// Whether a stage is open.
+    open: bool,
+    /// Counts the stages: an entry recorded in an earlier one is recorded again.
+    epoch: u64,
+    /// The length of the pending list when the stage opened.
+    pending: usize,
+    /// Each buffer written in the stage, with its length and overflow flag before the first write.
+    touched: Vec<(PlayerKey, usize, bool)>,
+}
+
+/// The players, map instances and output of one shard.
+///
+/// Every collection has a fixed order (slabs in slot order, `BTreeMap`s, instance player lists in arrival order), so
+/// the same operations give the same state and the same bytes on every run. Warm, the operations of a step allocate
+/// nothing: buffers and scratch space keep their capacity.
+#[derive(Debug, Default)]
+pub struct World {
+    players: Slab<Entry>,
+    by_session: BTreeMap<SessionId, PlayerKey>,
+    by_character: BTreeMap<CharacterId, PlayerKey>,
+    instances: Slab<MapInstance>,
+    /// The base instance of each map of each channel: the one players walk into (instances of other kinds come with
+    /// their phases).
+    base: BTreeMap<(ChannelId, MapId), MapInstanceId>,
+    /// The active instances (players on them), in key order: what ticks, without a scan of the warm ones.
+    active: Vec<MapInstanceId>,
+    /// Sessions whose output became non-empty since the last flush, in that order.
+    pending: Vec<PlayerKey>,
+    /// Sessions whose buffer a burst grew beyond [`OUTPUT_KEEP`]: it shrinks back at the first flush that finds it
+    /// empty, so a session that goes quiet after a burst does not keep the capacity ([`Output::listed`]).
+    oversized: Vec<PlayerKey>,
+    /// Scratch: recipients of a broadcast.
+    recipients: Vec<PlayerKey>,
+    /// Scratch: a packet's text in a codepage.
+    encoded: Vec<u8>,
+    /// Scratch: the packed packet.
+    packed: Vec<u8>,
+    /// Output written by the handler running now, to undo if it fails.
+    stage: OutputStage,
+    /// Scratch: a non-ASCII broadcast packed once per codepage ([`CODEPAGES`] order), so the recipients can be served
+    /// in the audience's order.
+    packed_by_codepage: [Vec<u8>; CODEPAGES.len()],
+}
+
+impl World {
+    /// An empty world.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    // Players.
+
+    /// Adds a player, on no map yet.
+    ///
+    /// # Errors
+    /// [`WorldError::DuplicateSession`] or [`WorldError::DuplicateCharacter`]; [`WorldError::AlreadyPlaced`] never
+    /// (a new [`Player`] stands nowhere).
+    pub fn insert_player(&mut self, player: Player) -> Result<PlayerKey, WorldError> {
+        if self.by_session.contains_key(&player.session) {
+            return Err(WorldError::DuplicateSession(player.session));
+        }
+        if self.by_character.contains_key(&player.character) {
+            return Err(WorldError::DuplicateCharacter(player.character));
+        }
+        let (session, character) = (player.session, player.character);
+        let key = PlayerKey(self.players.insert(Entry {
+            player: Player {
+                location: None,
+                ..player
+            },
+            output: Output::default(),
+            staged_in: 0,
+        }));
+        self.by_session.insert(session, key);
+        self.by_character.insert(character, key);
+        Ok(key)
+    }
+
+    /// Removes a player, taking it off its map first; its unsent output is dropped (the session is gone).
+    ///
+    /// # Errors
+    /// [`WorldError::NoPlayer`].
+    pub fn remove_player(&mut self, key: PlayerKey, now: GameTime) -> Result<(Player, Option<Left>), WorldError> {
+        let left = match self.detach(key, now) {
+            Ok(left) => Some(left),
+            Err(WorldError::NotPlaced(_)) => None,
+            Err(error) => return Err(error),
+        };
+        let entry = self.players.remove(key.0).ok_or(WorldError::NoPlayer(key))?;
+        self.by_session.remove(&entry.player.session);
+        self.by_character.remove(&entry.player.character);
+        Ok((entry.player, left))
+    }
+
+    /// A player.
+    #[must_use]
+    pub fn player(&self, key: PlayerKey) -> Option<&Player> {
+        self.players.get(key.0).map(|entry| &entry.player)
+    }
+
+    /// A player, to change its systems' state (its public fields; see [`Player`]).
+    #[must_use]
+    pub fn player_mut(&mut self, key: PlayerKey) -> Option<&mut Player> {
+        self.players.get_mut(key.0).map(|entry| &mut entry.player)
+    }
+
+    /// A player's save state, to change: the engine's (its save and exit sequences), never a system's.
+    #[must_use]
+    pub fn save_state_mut(&mut self, key: PlayerKey) -> Option<&mut SaveState> {
+        self.players.get_mut(key.0).map(|entry| &mut entry.player.save)
+    }
+
+    /// The player entered a map at `now` (the engine's map join); `false` when it is gone.
+    pub fn entered_map(&mut self, key: PlayerKey, now: GameTime) -> bool {
+        self.players
+            .get_mut(key.0)
+            .map(|entry| entry.player.map_changed_at = now)
+            .is_some()
+    }
+
+    /// The player of a session.
+    #[must_use]
+    pub fn player_by_session(&self, session: SessionId) -> Option<PlayerKey> {
+        self.by_session.get(&session).copied()
+    }
+
+    /// The player of a character.
+    #[must_use]
+    pub fn player_by_character(&self, character: CharacterId) -> Option<PlayerKey> {
+        self.by_character.get(&character).copied()
+    }
+
+    /// Every player, in table order.
+    pub fn players(&self) -> impl Iterator<Item = (PlayerKey, &Player)> {
+        self.players.iter().map(|(key, entry)| (PlayerKey(key), &entry.player))
+    }
+
+    /// How many players.
+    #[must_use]
+    pub const fn player_count(&self) -> usize {
+        self.players.len()
+    }
+
+    // Table layout (a recording's snapshot and its restore).
+
+    /// The players table's free slots, in free-list order ([`Slab::free_slots`]).
+    #[must_use]
+    pub fn free_player_slots(&self) -> Vec<SlabKey> {
+        self.players.free_slots()
+    }
+
+    /// The instances table's free slots, in free-list order ([`Slab::free_slots`]).
+    #[must_use]
+    pub fn free_instance_slots(&self) -> Vec<SlabKey> {
+        self.instances.free_slots()
+    }
+
+    /// Lays out an empty world's tables as another world's were ([`Slab::prepare_layout`]): the next players
+    /// inserted take the keys `players` in order, the next instances opened the keys `instances`, and the slots
+    /// freed in between are reused in the order they were. A restored shard then gives the keys, the replies that
+    /// name them and the table order of the shard it was recorded from.
+    ///
+    /// # Errors
+    /// [`SlabLayoutError`] when the world is not empty or a layout contradicts itself.
+    pub fn prepare_layout(
+        &mut self,
+        players: &[SlabKey],
+        free_players: &[SlabKey],
+        instances: &[SlabKey],
+        free_instances: &[SlabKey],
+    ) -> Result<(), SlabLayoutError> {
+        self.players.prepare_layout(players, free_players)?;
+        self.instances.prepare_layout(instances, free_instances)
+    }
+
+    // Map instances.
+
+    /// A map instance.
+    #[must_use]
+    pub fn instance(&self, id: MapInstanceId) -> Option<&MapInstance> {
+        self.instances.get(id.0)
+    }
+
+    /// Every map instance, in table order.
+    pub fn instances(&self) -> impl Iterator<Item = (MapInstanceId, &MapInstance)> {
+        self.instances
+            .iter()
+            .map(|(key, instance)| (MapInstanceId(key), instance))
+    }
+
+    /// How many map instances (active and warm).
+    #[must_use]
+    pub const fn instance_count(&self) -> usize {
+        self.instances.len()
+    }
+
+    /// The base instance of a map on a channel, if it runs.
+    #[must_use]
+    pub fn base_instance(&self, channel: ChannelId, map: MapId) -> Option<MapInstanceId> {
+        self.base.get(&(channel, map)).copied()
+    }
+
+    /// The instance whose players hear `instance`'s, and the other way round: when `instance` is the base instance of
+    /// a map that `content` links to another (`MapDef::linked`), that map's base instance on the same channel, if it is
+    /// open. Other instances (a staging instance, later raids and time-spaces) have none. The link is read from the
+    /// content at each call, nothing of it is kept (`MapAttributes` is `ReadAtUse`): one look-up in the maps table.
+    ///
+    /// Source: owner, 2026-12-04 (the game's behaviour; `docs/spec/world/visibility.md` §1).
+    #[must_use]
+    pub fn linked_instance(&self, content: &Content, instance: MapInstanceId) -> Option<MapInstanceId> {
+        let found = self.instances.get(instance.0)?;
+        let (channel, map) = (found.channel(), found.map());
+        let linked = content.map(map)?.linked()?;
+        if self.base.get(&(channel, map)) != Some(&instance) {
+            return None;
+        }
+        self.base.get(&(channel, linked)).copied()
+    }
+
+    /// The active map instances (players on them), in a fixed order (by key).
+    #[must_use]
+    pub fn active_instances(&self) -> &[MapInstanceId] {
+        &self.active
+    }
+
+    /// A new map instance of a map on a channel that is not its base instance (warm, without players): players are
+    /// put on it by the engine only, like the staging instance of fault recovery. It winds down like any other.
+    pub fn open_instance(&mut self, channel: ChannelId, map: MapId, now: GameTime) -> MapInstanceId {
+        MapInstanceId(self.instances.insert(MapInstance::new(map, channel, now)))
+    }
+
+    /// The base instance of a map on a channel, created (warm, without players) if the map was cold. The second value
+    /// says whether it was created. The caller checks that the map exists in the content.
+    pub fn open_base_instance(&mut self, channel: ChannelId, map: MapId, now: GameTime) -> (MapInstanceId, bool) {
+        if let Some(&id) = self.base.get(&(channel, map)) {
+            return (id, false);
+        }
+        let id = MapInstanceId(self.instances.insert(MapInstance::new(map, channel, now)));
+        self.base.insert((channel, map), id);
+        (id, true)
+    }
+
+    /// Puts a player that stands nowhere on `cell` of a map instance. The caller checks the cell against the grid.
+    ///
+    /// # Errors
+    /// [`WorldError::NoPlayer`], [`WorldError::NoInstance`], [`WorldError::AlreadyPlaced`].
+    pub fn attach(&mut self, key: PlayerKey, instance: MapInstanceId, cell: CellPos) -> Result<Joined, WorldError> {
+        let entry = self.players.get_mut(key.0).ok_or(WorldError::NoPlayer(key))?;
+        if entry.player.location.is_some() {
+            return Err(WorldError::AlreadyPlaced(key));
+        }
+        let map_instance = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        let location = Location {
+            instance,
+            map: map_instance.map(),
+            cell,
+        };
+        let woke = map_instance.add(key);
+        set_location(&mut entry.player, Some(location));
+        if woke && let Err(at) = self.active.binary_search(&instance) {
+            self.active.insert(at, instance);
+        }
+        Ok(Joined { woke })
+    }
+
+    /// Takes a player off its map instance. When it was the last one, the instance goes warm: schedule its wind-down
+    /// with the epoch in [`Left::went_warm`].
+    ///
+    /// # Errors
+    /// [`WorldError::NoPlayer`], [`WorldError::NotPlaced`].
+    pub fn detach(&mut self, key: PlayerKey, now: GameTime) -> Result<Left, WorldError> {
+        let entry = self.players.get_mut(key.0).ok_or(WorldError::NoPlayer(key))?;
+        let location = entry.player.location.ok_or(WorldError::NotPlaced(key))?;
+        set_location(&mut entry.player, None);
+        let went_warm = self
+            .instances
+            .get_mut(location.instance.0)
+            .and_then(|instance| instance.remove(key, now).then_some(instance.warm_epoch()));
+        if went_warm.is_some() {
+            self.deactivate(location.instance);
+        }
+        Ok(Left { location, went_warm })
+    }
+
+    /// Moves a player to another cell of its map instance. The caller checks the cell against the grid.
+    ///
+    /// # Errors
+    /// [`WorldError::NoPlayer`], [`WorldError::NotPlaced`].
+    pub fn move_player(&mut self, key: PlayerKey, cell: CellPos) -> Result<(), WorldError> {
+        let entry = self.players.get_mut(key.0).ok_or(WorldError::NoPlayer(key))?;
+        let location = entry.player.location.ok_or(WorldError::NotPlaced(key))?;
+        set_location(&mut entry.player, Some(Location { cell, ..location }));
+        Ok(())
+    }
+
+    /// Drops a map instance whose wind-down is due, if it is still warm since the time `epoch` names; whether it was
+    /// dropped. A player who arrived in the meantime (and maybe left again) made the timer stale.
+    pub fn wind_down(&mut self, instance: MapInstanceId, epoch: u32) -> bool {
+        let due = self.instances.get(instance.0).is_some_and(|map_instance| {
+            map_instance.players().is_empty()
+                && !matches!(map_instance.lifecycle(), crate::Lifecycle::Active)
+                && map_instance.warm_epoch() == epoch
+        });
+        if due {
+            self.drop_instance(instance);
+        }
+        due
+    }
+
+    /// Drops a map instance at once, whoever is on it (a failed instance), and appends to `evicted` the players that
+    /// stood on it, now on no map. Every player is checked, not only the instance's own list, which the failure may
+    /// have left half-updated. Whether the instance existed.
+    pub fn evict_instance(&mut self, instance: MapInstanceId, evicted: &mut Vec<PlayerKey>) -> bool {
+        for (key, entry) in self.players.iter_mut() {
+            if entry.player.instance() == Some(instance) {
+                set_location(&mut entry.player, None);
+                evicted.push(PlayerKey(key));
+            }
+        }
+        self.drop_instance(instance)
+    }
+
+    fn drop_instance(&mut self, instance: MapInstanceId) -> bool {
+        let Some(dropped) = self.instances.remove(instance.0) else {
+            return false;
+        };
+        self.deactivate(instance);
+        let base = (dropped.channel(), dropped.map());
+        if self.base.get(&base) == Some(&instance) {
+            self.base.remove(&base);
+        }
+        true
+    }
+
+    fn deactivate(&mut self, instance: MapInstanceId) {
+        if let Ok(at) = self.active.binary_search(&instance) {
+            self.active.remove(at);
+        }
+    }
+
+    // Output.
+
+    /// Sends a packet, given as text, to one player: written in its codepage and packed.
+    pub fn send(&mut self, key: PlayerKey, text: &str) {
+        let Some(entry) = self.players.get_mut(key.0) else {
+            return;
+        };
+        self.encoded.clear();
+        entry.player.codepage.encode_into(text, &mut self.encoded);
+        self.packed.clear();
+        encode_server_packet(&self.encoded, &mut self.packed);
+        append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
+    }
+
+    /// Sends a packet, given as text, to an audience: the text is written and packed once per codepage present in the
+    /// audience (once in all when it is ASCII), and the bytes appended to each recipient's buffer. `content` says
+    /// which maps are linked ([`World::linked_instance`]).
+    pub fn broadcast(&mut self, content: &Content, audience: Audience, text: &str) {
+        self.recipients.clear();
+        let (instance, except, linked) = match audience {
+            Audience::Player(key) => {
+                self.recipients.push(key);
+                (None, None, None)
+            }
+            Audience::Map(instance) => (Some(instance), None, self.linked_instance(content, instance)),
+            Audience::MapExcept(instance, except) => {
+                (Some(instance), Some(except), self.linked_instance(content, instance))
+            }
+            Audience::Instance(instance) => (Some(instance), None, None),
+            Audience::InstanceExcept(instance, except) => (Some(instance), Some(except), None),
+            Audience::Shard => {
+                self.recipients
+                    .extend(self.players.iter().map(|(key, _)| PlayerKey(key)));
+                (None, None, None)
+            }
+        };
+        for heard in [instance, linked].into_iter().flatten() {
+            if let Some(map_instance) = self.instances.get(heard.0) {
+                let players = map_instance.players().iter();
+                self.recipients.extend(players.filter(|&&key| Some(key) != except));
+            }
+        }
+        if self.recipients.is_empty() {
+            return;
+        }
+        if text.is_ascii() {
+            // The same bytes in every codepage.
+            self.packed.clear();
+            encode_server_packet(text.as_bytes(), &mut self.packed);
+            for &key in &self.recipients {
+                if let Some(entry) = self.players.get_mut(key.0) {
+                    append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
+                }
+            }
+            return;
+        }
+        // Written and packed once per codepage present, then delivered in the audience's order (the flush order
+        // follows who got output first).
+        let mut present = [false; CODEPAGES.len()];
+        for key in &self.recipients {
+            if let Some(entry) = self.players.get(key.0) {
+                present[codepage_index(entry.player.codepage)] = true;
+            }
+        }
+        for ((codepage, packed), _) in CODEPAGES
+            .iter()
+            .zip(self.packed_by_codepage.iter_mut())
+            .zip(present)
+            .filter(|(_, present)| *present)
+        {
+            self.encoded.clear();
+            codepage.encode_into(text, &mut self.encoded);
+            packed.clear();
+            encode_server_packet(&self.encoded, packed);
+        }
+        for &key in &self.recipients {
+            let Some(entry) = self.players.get_mut(key.0) else {
+                continue;
+            };
+            let Some(packed) = self.packed_by_codepage.get(codepage_index(entry.player.codepage)) else {
+                continue;
+            };
+            append(entry, key, packed, &mut self.stage, &mut self.pending);
+        }
+    }
+
+    /// Opens an output stage: what is sent until [`World::commit_output`] or [`World::rollback_output`] can be
+    /// taken back. The engine opens one around each call of system code, so that a handler that panics sends
+    /// nothing (`docs/spec/world/runtime.md`, "Faults"). Warm, it allocates nothing.
+    pub fn stage_output(&mut self) {
+        self.stage.open = true;
+        self.stage.epoch += 1;
+        self.stage.pending = self.pending.len();
+        self.stage.touched.clear();
+    }
+
+    /// Keeps what was sent since [`World::stage_output`].
+    pub fn commit_output(&mut self) {
+        self.stage.open = false;
+        self.stage.touched.clear();
+    }
+
+    /// Takes back what was sent since [`World::stage_output`]: each buffer written goes back to its length before.
+    pub fn rollback_output(&mut self) {
+        for (key, len, overflowed) in self.stage.touched.drain(..) {
+            if let Some(entry) = self.players.get_mut(key.0) {
+                entry.output.bytes.truncate(len);
+                entry.output.overflowed = overflowed;
+            }
+        }
+        self.pending.truncate(self.stage.pending);
+        self.stage.open = false;
+    }
+
+    /// Hands every session's output of the step to `flush`, in the order the sessions first got output, and empties
+    /// the buffers (they keep their capacity).
+    pub fn flush(&mut self, flush: &mut dyn FnMut(Flushed<'_>)) {
+        // A grown buffer that got nothing in this step shrinks back; one still in use keeps its capacity. A key whose
+        // player left (or whose slot a new player took) just leaves the list.
+        let players = &mut self.players;
+        self.oversized.retain(|key| {
+            let Some(entry) = players.get_mut(key.0) else {
+                return false;
+            };
+            if !entry.output.listed {
+                return false;
+            }
+            if entry.output.is_idle() {
+                entry.output.shrink();
+                return false;
+            }
+            true
+        });
+        for key in self.pending.drain(..) {
+            let Some(entry) = self.players.get_mut(key.0) else {
+                continue; // It left in the same step.
+            };
+            flush(Flushed {
+                session: entry.player.session,
+                codepage: entry.player.codepage,
+                bytes: &entry.output.bytes,
+                overflowed: entry.output.overflowed,
+            });
+            if entry.output.clear() {
+                self.oversized.push(key);
+            }
+        }
+    }
+
+    /// Whether some output waits for [`World::flush`].
+    #[must_use]
+    pub fn has_output(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
+    // Memory (plan §11).
+
+    /// The bytes this world holds on the heap: its tables, every player's name and output buffer, every map
+    /// instance's spilled list, its indexes (estimated: a `BTreeMap` entry is counted as twice its key and value) and
+    /// its scratch space. Grids are not counted: they belong to the content version and are shared.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        let players: usize = self
+            .players
+            .iter()
+            .map(|(_, entry)| entry.player.heap_bytes() + entry.output.bytes.capacity())
+            .sum();
+        let instances: usize = self.instances.iter().map(|(_, instance)| instance.heap_bytes()).sum();
+        let indexes = 2
+            * (self.by_session.len() * size_of::<(SessionId, PlayerKey)>()
+                + self.by_character.len() * size_of::<(CharacterId, PlayerKey)>()
+                + self.base.len() * size_of::<((ChannelId, MapId), MapInstanceId)>())
+            + self.active.capacity() * size_of::<MapInstanceId>();
+        let scratch = (self.pending.capacity() + self.oversized.capacity() + self.recipients.capacity())
+            * size_of::<PlayerKey>()
+            + self.stage.touched.capacity() * size_of::<(PlayerKey, usize, bool)>()
+            + self.encoded.capacity()
+            + self.packed.capacity()
+            + self.packed_by_codepage.iter().map(Vec::capacity).sum::<usize>();
+        self.players.heap_bytes() + players + self.instances.heap_bytes() + instances + indexes + scratch
+    }
+
+    /// What one player costs: its row and what it holds on the heap, not counting its output buffer (a session's).
+    #[must_use]
+    pub fn player_bytes(&self, key: PlayerKey) -> Option<usize> {
+        self.player(key)
+            .map(|player| size_of::<Entry>() - size_of::<Output>() + player.heap_bytes())
+    }
+
+    /// What one map instance costs: its row and what it holds on the heap (its map's grid is shared content).
+    #[must_use]
+    pub fn instance_bytes(&self, id: MapInstanceId) -> Option<usize> {
+        self.instance(id)
+            .map(|instance| size_of::<MapInstance>() + instance.heap_bytes())
+    }
+}
+
+/// Appends packed bytes to a session's buffer, recording the buffer first when a stage is open, and lists the
+/// session for the flush when its buffer was empty.
+fn append(entry: &mut Entry, key: PlayerKey, bytes: &[u8], stage: &mut OutputStage, pending: &mut Vec<PlayerKey>) {
+    if stage.open && entry.staged_in != stage.epoch {
+        entry.staged_in = stage.epoch;
+        stage
+            .touched
+            .push((key, entry.output.bytes.len(), entry.output.overflowed));
+    }
+    if entry.output.push(bytes) {
+        pending.push(key);
+    }
+}
+
+/// The one function through which every position change goes (D19: the spatial index of Phase 4 hooks in here). A
+/// new position is saved data, so it marks the player dirty; taking a player off its map does not.
+fn set_location(player: &mut Player, location: Option<Location>) {
+    if location.is_some() {
+        player.save.dirty = true;
+    }
+    player.location = location;
+}

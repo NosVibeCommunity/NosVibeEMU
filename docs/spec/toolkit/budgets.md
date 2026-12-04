@@ -1,0 +1,192 @@
+# Budgets: memory, allocations, latency
+
+The performance and memory budgets of plan §11 for Phase 2, how each is measured, and where it runs. Task 2.12. Code:
+`crates/telemetry` (allocator, histograms, resident size), `crates/runtime/src/metrics.rs` and `commands/metrics.rs`
+(step times, `metrics`, `memory`), `crates/testkit/src/budgets.rs` (the step harness), `crates/testkit/src/swarm.rs`
+(the bots), `crates/testkit/tests/cases/budgets.rs` and `crates/server/tests/cases/budgets.rs` (the measurements),
+`benches/` (the instruction count under callgrind, its own workspace), `xtask/src/measure.rs` (`xtask mem`, `xtask
+bench`), `xtask/budgets.json` (the numbers).
+
+Sources: **plan** (`docs/plan/phase-2.md`, "Budgets switched on", D26; plan §11), **0002** (decision 0002's rule:
+first measurement × 1.5, never above the plan's ceiling), **D33** (owner: the budgets are regression alarms that
+keep the code performant, not targets; they are not tightened and nobody chases microseconds below them), **here** (a
+choice made in this task).
+
+## 1. The numbers
+
+`xtask/budgets.json` has two sections: `build` (decision 0002's build times, read by `xtask buildtime`) and `runtime`
+(these). Names carry their unit. First measurement 2026-12-04 on the agent machine (Ryzen 5 5600X, WSL2), release
+build for the live and timed ones, the synthetic content; the walking budgets the same day, once batch B brought
+movement (task 2.13).
+
+| Budget (`runtime` key) | Ceiling (plan) | First measurement | Budget | Measured by | Runs |
+|---|---|---|---|---|---|
+| `inbound_packet_allocations` (per packet) | 0 | 0 | 0 | counting allocator around shard steps (§3) | every pull request |
+| `mv_broadcast_allocations` (per broadcast to 9) | 0 | 0 | 0 | the same, `mv` from the bench system (§3) | every pull request |
+| `walk_allocations` (per `walk`) | 0 | 0 | 0 | the same, movement's `walk`: accepted (`cond`, `mv` to 9) and refused (`cond`, `tp` to 10) (§3) | every pull request |
+| `player_entity_bytes` | 1024 | 176 | 264 | `World::player_bytes` | every pull request |
+| `map_instance_bytes` (100 players, no monsters) | 16384 | 1128 | 1692 | `World::instance_bytes` | every pull request |
+| `cold_map_bytes` | 0 beyond the grid | 0 | 0 | `World::heap_bytes` of a shard nobody visited | every pull request |
+| `idle_out_residue_bytes` | back to baseline | 0 | 0 | §5 | every pull request |
+| `idle_session_bytes` | 32768 | 28224 | 32768 (ceiling) | allocator delta over 100 bots, live (§6) | nightly (`xtask mem`) |
+| `idle_server_rss_bytes` (1 channel) | 125829120 | 9609216 | 14413824 | `VmRSS`, live | nightly (`xtask mem`) |
+| `extra_channel_rss_bytes` | 5242880 | 63488; then 0 | 5242880 (ceiling) | `VmRSS` with 3 channels minus 1, halved, medians of 5 readings (§6) | nightly (`xtask mem`) |
+| `start_ms` | 2000 | 51 | 77 | spawn to the login port accepting | nightly (`xtask mem`) |
+| `full_content_idle_server_rss_bytes` (1 channel, every map) | 125829120 | 21729280 | 32593920 | as `idle_server_rss_bytes`, on the full content (§2) | nightly (`xtask mem`) |
+| `full_content_start_ms` (every map) | 2000 | 103 | 2000 (ceiling, D33) | as `start_ms`, on the full content (§2) | nightly (`xtask mem`) |
+| `packet_dispatch_ns` | 2000 | 325 | 488 | wall time of one walk-shaped packet through the shard (§4) | nightly (`xtask bench`) |
+| `packet_dispatch_instructions` | ~27000 (§4) | 4429 | 6644 | callgrind's instruction count of the same packet (§4) | nightly (`xtask bench`) |
+| `walk_dispatch_ns` | 2000 | 446 | 669 | wall time of one movement `walk` through the shard (§4) | nightly (`xtask bench`) |
+| `walk_dispatch_instructions` | ~27000 (§4) | 6045 | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
+| `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
+
+*Here:* the idle session sits at 86 % of its ceiling: the ceiling is its budget (0002 never goes above it). Its bulk
+is the connection's buffers (lobby, `net` queues, the decoder), not the world's entity (176 B); worth a look before
+Phase 4 adds per-session state. The extra channel's RSS is a few pages, below what a reading resolves (a second run
+measured 0, against a budget of 1.5 × 63 KB): the × 1.5 rule would gate on noise, so its budget is the plan's ceiling,
+5 MiB, until a measurement is stable, and the allocator's bytes per extra channel are reported beside it
+(`extra_channel_heap_bytes`, reported only). *Here: a gate that fails on a page more is not a gate.*
+The full content's start time is gated at the plan's ceiling, 2000 ms, not at × 1.5 of its one reading (155 ms): it
+reads 779 grids from the disk, and a night when the machine is loaded must not fail it. *Owner, D33: the budgets are
+regression alarms, not targets; the start time is reported beside the ceiling.*
+
+## 2. What runs where
+
+- **Every pull request**: the tests in `crates/testkit/tests/cases/budgets.rs` (not ignored). They are part of
+  `xtask check`'s `nextest`, and each checks its number against `xtask/budgets.json` (`testkit::budgets::check`).
+  `xtask mem --sim` runs them alone and prints the numbers beside their budgets. *Plan.*
+- **Nightly** (`.github/workflows/budgets.yml`, the self-hosted runner, after the nightly check): `xtask mem` (the
+  simulator's again, then `crates/server/tests/cases/budgets.rs::memory`, release) and `xtask bench`
+  (`bench_packet_dispatch` and `server … budgets::step`, release, then `benches/`'s `dispatch` under callgrind). The
+  live ones need PostgreSQL (`persistence::scratch`) and start the `server` binary on free loopback ports, isolated
+  from the caller's `NOSVIBE_*` variables (`testkit::server`: a shared database's URL never reaches it); the
+  instruction count needs valgrind and `iai-callgrind-runner` 0.16.2 (the workflow installs the runner when missing).
+  *Plan.*
+- **Not measured, said**: each of `xtask mem` and `xtask bench` ends with the gates of the plan's table it did not
+  measure on this machine and why (`budgets: NOT MEASURED: …`), also written to
+  `target/budgets/not-measured-<command>.txt`, which the nightly workflow shows as warnings. Today: on a machine
+  without a content checkout, the full-content gates (the walking budgets are measured since batch B). A missing
+  gate is never a silent pass, and neither is a missing budget: `xtask mem` and `xtask bench` refuse to run when a
+  measurement they require has none in `xtask/budgets.json` (council K12). *Here.*
+- Each measuring test writes its numbers, one file each, to the folder `NOSVIBE_MEASUREMENTS` names; `xtask` sets it
+  to `target/budgets/<run>/`, prints every number (with "reported only" for those without a budget: step count,
+  swarm actions, enter p99…), and fails when a budgeted number is over or missing. *Here.*
+- **The full content** (D26; plan §13.2: full content only on the self-hosted runner). The content repository's
+  `dev` is checked out read-only at `/srv/nosvibe/content` on the agent machine (refreshed hourly, readable by the
+  runner's user; owner, 2026-12-04), and the nightly workflow sets `NOSVIBE_FULL_CONTENT` to it. With it set,
+  `xtask mem`'s live test starts the server once more on it, after the synthetic measurements, and gates its start
+  time and idle resident size under keys of their own (`full_content_*`); every other measurement stays on the
+  synthetic content, so its numbers compare across nights and machines. The full content's grid bytes and allocator
+  bytes are reported beside them. First measurement 2026-12-04: 779 grids (11.5 MB of cells), 103 ms to start,
+  21.7 MB resident. *Here.*
+
+## 3. Allocations on the hot paths
+
+- `telemetry::CountingAllocator` wraps the system allocator: per thread, in `const` thread-locals (no atomics, no
+  contention), allocations and bytes, a reallocation counted as one allocation and one free; per role (`shard`,
+  `network`, `other`), in relaxed atomics on their own cache lines. A test binary installs it with
+  `#[global_allocator]`; `testkit`'s does, and the `server` binary does (two thread-local updates and two atomic
+  additions per allocation, on paths that allocate rarely by design). The shard threads name themselves `shard`, the
+  network runtime's workers `network`. *Plan §11: "per-subsystem byte counters".*
+- `testkit::budgets::StepBench` drives one shard with the game's systems as the host does: `handle(Packets)`, due
+  timers, ticks, flush, take of the messages; no transcript, no codec, so only the shard's work is counted. It warms up
+  past one save interval (every player's first periodic save fires once: the timers' free list grows once) and 100
+  steps, then counts 1000 steps on the calling thread. *Here: found that the first timer to fire grows the timers'
+  free list (16 bytes, once): a warm-up, not a per-packet cost.*
+- `inbound_packet_allocations`: lines whose header no system handles (`bench_unknown`): the inbound queue swap, the
+  header lookup, the counters. (Before batch B these were `walk` lines; movement handles those now.)
+- `mv_broadcast_allocations`: the bench system (`testkit::budgets::bench_system`) answers `bench_mv <x> <y> <check>
+  <speed>` like movement answers `walk`: the player moves and `mv` (the real `packets::movement::Moved`) goes to the
+  nine others of the map, written once and appended per session. It measures the engine's parse, dispatch and
+  broadcast path alone.
+- `walk_allocations`: movement's own `walk` (`testkit::budgets::WALK_EAST`, `WALK_BACK`, `WALK_TOO_FAR`): ten
+  players walk one cell and back, each accepted walk checked (speed, cell, distance), answered with `cond` and shown
+  to the nine others as `mv`; one walk in fifty goes 11 cells, refused with `cond` and `tp` to the map. The test
+  checks every player's walks were accepted and no line was refused. Measured 0 at once: the walk path allocated
+  nothing to fix (`movement.md` §6).
+
+## 4. Time of one packet
+
+`bench_packet_dispatch` (ignored; `xtask bench`, release): 10 000 warm steps, then 200 000 steps of one `bench_mv`
+each, mean wall time per step: queue, parse, dispatch, move, `mv` to nine, flush. `bench_walk_dispatch`: the same
+with movement's own `walk` (`walk_dispatch_ns`): its checks and the walker's `cond` besides.
+
+`packet_dispatch_instructions` and `walk_dispatch_instructions` (`xtask bench`): the same steps counted by callgrind
+(`benches/benches/dispatch.rs`, `iai-callgrind` 0.16.2, one benchmark function each, `packet_dispatch` and
+`walk_dispatch`; `xtask` writes each function's count as `<function>_instructions`): ten players on the synthetic
+town, warmed as above (200 packets), then one packet whose step is counted, the shard handed back so its drop is
+not. An instruction count does not move with the machine's
+load, so it catches a slower path on a noisy night. `benches/` is its own workspace (like `fuzz/`): the pull request
+gate never compiles `iai-callgrind`; its licences are checked by the nightly workflow (`cargo deny --manifest-path
+benches/Cargo.toml`). *Plan §11 ("instruction counts of the `walk` path"), D26.*
+
+The plan's ceiling is a time, 2 µs; an instruction count has none of its own. At the agent machine's measured rate
+for this step (4429 instructions in 325 ns, about 13.6 per ns), 2 µs is about 27 000 instructions: the budget,
+first measurement × 1.5 (0002), 6644, sits far below it. Two runs gave 4429 both (callgrind counts exactly). The
+count is a regression alarm, not a target (D33, open question 2 settled). *Here: the ceiling in instructions follows
+from the two measurements of the same step.* Movement's `walk` measured 6045 instructions and 446 ns (13.6 per ns
+again): budgets 9068 and 669, far below the ceiling. The bench system's packet counts 4761 since batch B (the
+engine grew by then), inside its budget of 6644.
+
+## 5. Maps idle out
+
+The simulator with 5 channels on one shard: 20 characters, one per map of the synthetic content per channel, enter
+(20 instances warm), leave, and the virtual clock passes the idle time plus a second: every instance is dropped. The
+cycle runs twice; the world's `heap_bytes()` after the second equals the first (tables keep their capacity for the
+next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, virtual time advances".*
+
+## 6. Memory, live
+
+- `idle_server_rss_bytes`: `memory`'s `resident_bytes`, 1 channel, no player: the median of five readings 200 ms
+  apart, from one second after the start.
+- `extra_channel_rss_bytes`: the same with 3 channels (2 shard threads), minus the first, halved; floored at 0. Its
+  budget is the ceiling (§1). `extra_channel_heap_bytes` (reported only): the allocator's live bytes the same way.
+- `idle_session_bytes`: one warm-up bot enters first (the map instance, tables), then the allocator's `live_bytes`
+  (every role) before and two seconds after 100 more bots are in the world idle; the difference over 100. It counts
+  everything a session holds: the lobby's session, the connection's queues and decoder, the world's entity.
+- `start_ms`: from spawning `server run` to its login port accepting a connection (content loaded, database
+  migrated, shards started).
+
+## 7. Step time and the swarm
+
+- **Step**: everything a shard thread does between two waits on its inbox: the messages (at most the budget), due
+  timers and ticks, the flush, what the step asked of the host. The wait is not part of it. Each step's wall time goes
+  into a `telemetry::Histogram` (log-linear buckets, 8 per power of two: a percentile is at most 12.5 % above the
+  true value; recording allocates nothing).
+- `metrics` answers per shard thread since its start or `metrics.reset`; `memory` the allocator, resident size,
+  grids and world estimators (`commands.md` §7). `metrics` runs inside a step (a message of the inbox), so it
+  answers the step times and the shard's counters (packets, unknown packets, ...) as of one boundary, the end of the
+  last completed step: a step still running (its packets counted, its time not yet) never shows in one without the
+  other. *Here (council K11): the step gate reads both from one answer.*
+- **Swarm** (`testkit::swarm`): bots sign in with existing accounts, enter a channel, create a character when the
+  account has none, enter the world and read everything; between `Swarm::enter` and `Swarm::leave`, `Swarm::act`
+  makes each do what its `Behaviour` says once per period, spread over the period by bot number. `Idle`, `Walker`
+  (two cells, back and forth) and `Patrol` (a closed ring of cells, one cell of it per step, bot `n` starting `n`
+  cells along it, so the bots of a map walk different cells at once; `Patrol::town`: six cells around the middle of
+  the synthetic town, each at most two cells from the next and four from the start point) exist.
+- `step_p99_ns`: 100 bots (fixtures on the town), `metrics.reset` after they entered, then `Patrol::town` every
+  500 ms for 10 s: every walk checked by movement, answered with `cond` and shown to the 99 others as `mv`. It counts
+  only under the planned load: the swarm must have sent at least 90 % of the planned 2000 actions, no bot lost,
+  every bot still in the world when `metrics` is read, `metrics` is read once the shard handled every action sent
+  (its packet counters, from a baseline taken before the walk; up to 5 s), and the walks were accepted: every bot
+  stands on the ring afterwards, the bots read at least 90 % of the walks' `mv`s, counted by header (`SwarmReport::
+  moves`, not all packets: refused walks answer `cond` and `tp`, which would pass a count of everything), and no `tp`
+  at all (`SwarmReport::teleports`: a refused walk, a lighter load). A swarm that fell behind would measure p99 under
+  a lighter load and pass. `swarm_actions`, `swarm_actions_planned`, `swarm_received` and `swarm_moves` are reported
+  (council B R9). The budget gates the optimised build
+  `xtask bench` runs; the same test in a debug build (`cargo nextest run -p server --run-ignored only`) checks the
+  load conditions and only reports p99 (several times the optimised one). *Here.* First measured with walking bots
+  2026-12-04: 1999 of 2000 walks sent, 199 900 packets read (a `cond` and 99 `mv`s each), p99 122 879 ns (p50
+  57 343 ns), against 57 343 ns before batch B, when the walks were packets no system handled. Its budget is re-set
+  by 0002's rule: 184 319 ns, a tenth of the plan's 2 ms. *Plan; D33.*
+
+## 8. Open questions
+
+1. *Settled (owner, 2026-12-04):* the full-content numbers run nightly on the runner's read-only checkout (§2, §1).
+2. *Settled (owner, 2026-12-04, D33):* the budgets are regression alarms, not targets ("we should not fight for any
+   2us"): the time stays the gate against the plan's ceiling and the instruction count an alarm beside it, both at
+   first measurement × 1.5; neither is tightened, and no effort goes into winning microseconds below them.
+3. *Settled (task 2.13):* the walking budgets (allocations per `walk`, the `walk` path's time and instruction
+   count, step p99 with 100 walking bots) are measured since batch B (§1, §3, §4, §7).
+4. Timed numbers depend on the machine's load (another build in the other slot): the nightly runs alone at night; a
+   noisy night may need a re-run before a budget is called broken.

@@ -1,0 +1,26 @@
+[package]
+name = "game"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+# One integration-test binary (AGENTS.md §5).
+autotests = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+game-api.workspace = true
+workspace-hack.workspace = true
+
+# Systems. This is the only crate that lists every system (decision D17 in docs/plan/phase-2.md); `server` and
+# `testkit` reach them through `game::registry`.
+system-presence.workspace = true
+system-movement.workspace = true
+system-portals.workspace = true

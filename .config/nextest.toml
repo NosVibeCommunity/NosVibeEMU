@@ -1,0 +1,6 @@
+# cargo-nextest settings (task 0.4). CI selects the `ci` profile with `NEXTEST_PROFILE=ci`.
+
+[profile.ci]
+# Run every test and report all failures at the end, instead of stopping at the first one.
+fail-fast = false
+failure-output = "immediate-final"

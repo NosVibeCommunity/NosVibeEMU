@@ -1,0 +1,6 @@
+# Root manifest of the fixture workspace: only the `[workspace.lints]` table that `deps-check` reads.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+todo = "warn"

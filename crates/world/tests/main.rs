@@ -1,0 +1,9 @@
+//! The tests of `world`: one binary (AGENTS.md §5), one module per part.
+
+mod cells;
+mod memory;
+mod output;
+mod rng;
+mod support;
+mod tables;
+mod timers;

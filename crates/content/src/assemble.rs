@@ -1,0 +1,286 @@
+//! From documents to a checked [`Content`]: one path for a directory ([`crate::load`]) and for content built in code
+//! ([`crate::ContentBuilder`]), so both refuse the same things (`docs/spec/content/format.md`, "Validation").
+
+use crate::grid::{CellPos, Grid};
+use crate::kinds::map::{MapDef, MapDoc};
+use crate::kinds::portal::{PortalDef, PortalDoc, Portals};
+use crate::kinds::world::{WorldDoc, WorldSettings};
+use crate::problem::{Location, Problem, Reason, Refused};
+use crate::reload::ContentKind;
+use crate::table::Table;
+use crate::version::{Content, ContentVersion};
+use ids::MapId;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+/// A document and where it was written.
+#[derive(Debug)]
+pub(crate) struct Located<T> {
+    pub location: Location,
+    pub doc: T,
+}
+
+/// The grid of a client map, read or not.
+#[derive(Debug)]
+pub(crate) enum GridSlot {
+    /// Read and parsed.
+    Ready(Arc<Grid>),
+    /// Its file was refused; the problem is already listed, so maps on it add none.
+    Refused,
+}
+
+/// The world document, read or not.
+#[derive(Debug, Default)]
+pub(crate) enum WorldSlot {
+    /// No world document: the assembly reports it missing.
+    #[default]
+    Missing,
+    /// Its file was refused (unreadable, or not a world document); the problem is already listed.
+    Refused,
+    /// Read.
+    Ready(Located<WorldDoc>),
+}
+
+/// Everything read before the checks: the documents, the grids by client map, and the problems found while reading.
+#[derive(Debug, Default)]
+pub(crate) struct Sources {
+    pub maps: Vec<Located<MapDoc>>,
+    pub portals: Vec<Located<PortalDoc>>,
+    pub world: WorldSlot,
+    pub grids: BTreeMap<MapId, GridSlot>,
+    /// Where a missing world document is reported.
+    pub root: Option<Location>,
+    pub problems: Vec<Problem>,
+}
+
+impl Sources {
+    /// Every client map the map documents use.
+    pub fn client_maps(&self) -> impl Iterator<Item = (MapId, &Location)> {
+        self.maps
+            .iter()
+            .map(|map| (MapId::new(map.doc.client_map.unwrap_or(map.doc.id)), &map.location))
+    }
+}
+
+/// Checks everything and builds the version, or lists every problem.
+pub(crate) fn assemble(sources: Sources, version: ContentVersion) -> Result<Content, Refused> {
+    let Sources {
+        maps,
+        portals,
+        world,
+        grids,
+        root,
+        mut problems,
+    } = sources;
+    let maps = map_table(maps, &grids, &mut problems);
+    let portals = portal_table(portals, &maps, &mut problems);
+    let world = match world {
+        WorldSlot::Ready(world) => world_settings(&world, &maps, &mut problems),
+        WorldSlot::Refused => None,
+        WorldSlot::Missing => {
+            let location = root.unwrap_or_else(|| Location::file(Location::BUILDER));
+            problems.push(Problem::new(location, Reason::MissingWorld));
+            None
+        }
+    };
+    match world {
+        Some(world) if problems.is_empty() => Ok(Content::new(
+            version,
+            Arc::new(maps),
+            Arc::new(Portals::new(portals)),
+            Arc::new(world),
+        )),
+        _ => Err(Refused::new(problems)),
+    }
+}
+
+/// The map table: one map per ID, each with its client map's grid. An ID is a duplicate when any definition before it
+/// had it, built or refused: a refused first definition does not let a second one in.
+fn map_table(
+    docs: Vec<Located<MapDoc>>,
+    grids: &BTreeMap<MapId, GridSlot>,
+    problems: &mut Vec<Problem>,
+) -> Table<MapDef> {
+    let mut rows: BTreeMap<MapId, MapDef> = BTreeMap::new();
+    let mut seen: BTreeSet<MapId> = BTreeSet::new();
+    let mut links: Vec<(MapId, MapId, Location)> = Vec::new();
+    for Located { location, doc } in docs {
+        let id = MapId::new(doc.id);
+        if !seen.insert(id) {
+            let reason = Reason::Duplicate {
+                kind: ContentKind::Map,
+                id: u32::from(doc.id),
+            };
+            problems.push(Problem::new(location.field("id"), reason));
+            continue;
+        }
+        if let Some(linked) = doc.linked {
+            links.push((id, MapId::new(linked), location.field("linked")));
+        }
+        let client_map = MapId::new(doc.client_map.unwrap_or(doc.id));
+        match grids.get(&client_map) {
+            Some(GridSlot::Ready(grid)) => {
+                rows.insert(id, MapDef::new(&doc, Arc::clone(grid)));
+            }
+            Some(GridSlot::Refused) => {}
+            None => {
+                let field = if doc.client_map.is_some() { "client_map" } else { "id" };
+                problems.push(Problem::new(location.field(field), Reason::MissingGrid(client_map)));
+            }
+        }
+    }
+    let table = Table::from_sorted(rows.into_values().collect());
+    check_links(&links, &table, problems);
+    table
+}
+
+/// The links between maps: each names another map that exists, is a base map like itself, and names it back. A map
+/// refused for another problem is not reported again here.
+fn check_links(links: &[(MapId, MapId, Location)], maps: &Table<MapDef>, problems: &mut Vec<Problem>) {
+    for (map, linked, location) in links {
+        let Some(def) = maps.get(*map) else {
+            continue;
+        };
+        let reason = if map == linked {
+            Reason::LinkedToItself
+        } else if let Some(other) = maps.get(*linked) {
+            if other.linked() != Some(*map) {
+                Reason::LinkNotMutual {
+                    map: *map,
+                    linked: *linked,
+                }
+            } else if !def.flags().is_base() {
+                Reason::LinkedNotBase(*map)
+            } else {
+                continue;
+            }
+        } else {
+            Reason::UnknownMap(*linked)
+        };
+        problems.push(Problem::new(location.clone(), reason));
+    }
+}
+
+/// The portals: one per ID (a duplicate of any definition before it, built or refused), standing on a walkable cell
+/// of a known map, leading to a known map (and a walkable cell when the destination is fixed).
+fn portal_table(docs: Vec<Located<PortalDoc>>, maps: &Table<MapDef>, problems: &mut Vec<Problem>) -> Vec<PortalDef> {
+    let mut rows: BTreeMap<u32, PortalDef> = BTreeMap::new();
+    let mut seen: BTreeSet<u32> = BTreeSet::new();
+    for Located { location, doc } in docs {
+        if !seen.insert(doc.id) {
+            let reason = Reason::Duplicate {
+                kind: ContentKind::Portal,
+                id: doc.id,
+            };
+            problems.push(Problem::new(location.field("id"), reason));
+            continue;
+        }
+        let before = problems.len();
+        let at = CellPos::new(doc.x, doc.y);
+        check_cell(maps, MapId::new(doc.map), Some(at), &location, ["map", "x"], problems);
+        let to = match (doc.to_x, doc.to_y) {
+            (Some(x), Some(y)) => Some(CellPos::new(x, y)),
+            (None, None) => None,
+            (Some(_), None) | (None, Some(_)) => {
+                let field = if doc.to_x.is_none() { "to_x" } else { "to_y" };
+                problems.push(Problem::new(location.field(field), Reason::HalfDestination));
+                None
+            }
+        };
+        check_cell(
+            maps,
+            MapId::new(doc.to_map),
+            to,
+            &location,
+            ["to_map", "to_x"],
+            problems,
+        );
+        if problems.len() == before {
+            rows.insert(doc.id, PortalDef::new(&doc));
+        }
+    }
+    rows.into_values().collect()
+}
+
+/// The world settings: every place on a walkable cell of a known map, every speed and period above zero.
+fn world_settings(
+    world: &Located<WorldDoc>,
+    maps: &Table<MapDef>,
+    problems: &mut Vec<Problem>,
+) -> Option<WorldSettings> {
+    let (doc, location) = (&world.doc, &world.location);
+    let before = problems.len();
+    let start = CellPos::new(doc.start.x, doc.start.y);
+    check_place(
+        maps,
+        MapId::new(doc.start.map),
+        start,
+        location,
+        ["start.map", "start.x"],
+        problems,
+    );
+    let safe = CellPos::new(doc.safe.x, doc.safe.y);
+    check_place(
+        maps,
+        MapId::new(doc.safe.map),
+        safe,
+        location,
+        ["safe.map", "safe.x"],
+        problems,
+    );
+    let speed = &doc.base_speed;
+    let positive = [
+        ("base_speed.adventurer", u32::from(speed.adventurer)),
+        ("base_speed.swordsman", u32::from(speed.swordsman)),
+        ("base_speed.archer", u32::from(speed.archer)),
+        ("base_speed.mage", u32::from(speed.mage)),
+        ("base_speed.martial_artist", u32::from(speed.martial_artist)),
+        ("walk.cell_ms_at_speed_1", doc.walk.cell_ms_at_speed_1),
+        ("saves.interval_seconds", doc.saves.interval_seconds),
+    ];
+    for (field, value) in positive {
+        if value == 0 {
+            problems.push(Problem::new(location.field(field), Reason::Zero));
+        }
+    }
+    (problems.len() == before).then(|| WorldSettings::new(doc))
+}
+
+/// Checks that a place the world puts players on (the start, the safe place) is a walkable cell of a base map: positions
+/// are saved only on base maps (`docs/spec/world/saves.md`).
+fn check_place(
+    maps: &Table<MapDef>,
+    map: MapId,
+    cell: CellPos,
+    location: &Location,
+    fields: [&'static str; 2],
+    problems: &mut Vec<Problem>,
+) {
+    check_cell(maps, map, Some(cell), location, fields, problems);
+    if maps.get(map).is_some_and(|def| !def.flags().is_base()) {
+        problems.push(Problem::new(location.field(fields[0]), Reason::NotBase(map)));
+    }
+}
+
+/// Checks that `map` exists and, when a cell is given, that a player can stand on it. `fields` name the map and the
+/// cell in the document.
+fn check_cell(
+    maps: &Table<MapDef>,
+    map: MapId,
+    cell: Option<CellPos>,
+    location: &Location,
+    [map_field, cell_field]: [&'static str; 2],
+    problems: &mut Vec<Problem>,
+) {
+    let Some(def) = maps.get(map) else {
+        problems.push(Problem::new(location.field(map_field), Reason::UnknownMap(map)));
+        return;
+    };
+    let Some(cell) = cell else { return };
+    let reason = match def.grid().cell(cell) {
+        None => Reason::OutsideGrid { map, cell },
+        Some(flags) if !flags.is_walkable() => Reason::NotWalkable { map, cell },
+        Some(_) => return,
+    };
+    problems.push(Problem::new(location.field(cell_field), reason));
+}

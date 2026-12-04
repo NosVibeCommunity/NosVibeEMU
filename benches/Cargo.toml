@@ -1,0 +1,32 @@
+# Instruction-count benchmarks (plan §11, decision D26, docs/spec/toolkit/budgets.md §4), run nightly by
+# `cargo xtask bench` on the self-hosted runner, which has valgrind and `iai-callgrind-runner` 0.16.2. Not a member of
+# the main workspace (its own `[workspace]` below), so the normal build and `cargo xtask check` never compile it or its
+# dependency. A contract file (AGENTS.md §1.4).
+
+[package]
+name = "nosvibe-benches"
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+content = { path = "../crates/content" }
+ids = { path = "../crates/ids" }
+testkit = { path = "../crates/testkit" }
+# Callgrind's instruction counts of a function, with a harness that runs it under valgrind. MIT or Apache-2.0. Pinned:
+# its runner binary (`cargo install iai-callgrind-runner --version 0.16.2 --locked`) must be the same version.
+# Its default features: the harness and its macros (which the crate gates on `default` itself, so they stay on).
+iai-callgrind = { version = "=0.16.2" }
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+test = false
+doc = false
+bench = false
+
+[[bench]]
+name = "dispatch"
+harness = false

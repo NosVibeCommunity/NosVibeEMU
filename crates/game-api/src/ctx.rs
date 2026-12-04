@@ -1,0 +1,331 @@
+//! [`Ctx`]: what a handler sees while it runs.
+
+use crate::command::SettledAnswer;
+use crate::event::Event;
+use crate::request::Request;
+use crate::timer::{Scheduled, SystemTimer, TimerEdits};
+use content::{CellPos, Content};
+use core::fmt;
+use proto::Packet;
+use std::collections::VecDeque;
+use world::{Audience, GameTime, MapInstanceId, Player, PlayerKey, Rng, TimerKey, Timers, World};
+
+/// What a handler sees while it runs: the time of the step, the content version, the shard's world and generator,
+/// and the ways to act on what is not its own (packets, events, requests to the engine, timers).
+///
+/// Everything a handler does goes through it, so a run is a function of the shard's messages, its time and its seed
+/// (`AGENTS.md` §1.6). The engine builds one per dispatch ([`Ctx::new`]); systems never build one.
+///
+/// **Systems ask, the engine does** (`docs/spec/world/runtime.md` §4). A handler reads the whole world but changes
+/// only what is its to change: a player's row ([`Ctx::player_mut`]), its cell on its map ([`Ctx::move_player`]),
+/// output, events and its own timers. Putting players in or out of the world or a map, map instances and the flush
+/// are the engine's ([`Ctx::request`]); a handler never reaches them.
+#[derive(Debug)]
+pub struct Ctx<'s> {
+    system: &'static str,
+    now: GameTime,
+    content: &'s Content,
+    world: &'s mut World,
+    rng: &'s mut Rng,
+    timers: &'s mut Timers<Scheduled>,
+    edits: &'s mut TimerEdits,
+    queue: &'s mut Queue,
+    text: &'s mut String,
+    settled: &'s mut Option<SettledAnswer>,
+}
+
+/// The parts the engine lends a [`Ctx`].
+#[derive(Debug)]
+pub struct CtxParts<'s> {
+    /// The system whose code runs (the timers it schedules carry it).
+    pub system: &'static str,
+    /// The time of the step.
+    pub now: GameTime,
+    /// The content version of the step.
+    pub content: &'s Content,
+    /// The shard's world.
+    pub world: &'s mut World,
+    /// The shard's generator.
+    pub rng: &'s mut Rng,
+    /// The systems' timers.
+    pub timers: &'s mut Timers<Scheduled>,
+    /// Where the call's timer changes wait for the engine's verdict on the call.
+    pub edits: &'s mut TimerEdits,
+    /// Where events and requests wait for the engine.
+    pub queue: &'s mut Queue,
+    /// Scratch space for a packet's text, kept by the engine so that writing a packet allocates nothing once warm.
+    pub text: &'s mut String,
+    /// Where a command's handler leaves the function that finishes its answer ([`Ctx::answer_when_settled`]); the
+    /// engine reads it after a command only.
+    pub settled: &'s mut Option<SettledAnswer>,
+}
+
+/// Why [`Ctx::move_player`] did not move a player.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MoveError {
+    /// No such player (it left, or the key is stale).
+    NoPlayer,
+    /// The player stands on no map (between two maps).
+    NotPlaced,
+    /// The cell is not walkable on the player's map (blocked, or outside the grid).
+    Blocked,
+}
+
+impl fmt::Display for MoveError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NoPlayer => "no such player",
+            Self::NotPlaced => "the player stands on no map",
+            Self::Blocked => "the cell is not walkable",
+        })
+    }
+}
+
+impl std::error::Error for MoveError {}
+
+impl<'s> Ctx<'s> {
+    /// The context of one dispatch. For the engine.
+    #[must_use]
+    pub fn new(parts: CtxParts<'s>) -> Self {
+        let CtxParts {
+            system,
+            now,
+            content,
+            world,
+            rng,
+            timers,
+            edits,
+            queue,
+            text,
+            settled,
+        } = parts;
+        Self {
+            system,
+            now,
+            content,
+            world,
+            rng,
+            timers,
+            edits,
+            queue,
+            text,
+            settled,
+        }
+    }
+
+    /// Has the engine finish this command's answer once it ran what the handler asked (its requests, and the events
+    /// they raised): `finish` gets the handler's answer and reads the world then, so a command that asks for a map
+    /// change answers where the player ended up (a fault while it joins moves it to the safe place). Only a command's
+    /// handler has an answer to finish: anywhere else it does nothing; a handler that panics finishes nothing.
+    pub fn answer_when_settled(&mut self, finish: SettledAnswer) {
+        *self.settled = Some(finish);
+    }
+
+    /// The time of the step.
+    #[must_use]
+    pub const fn now(&self) -> GameTime {
+        self.now
+    }
+
+    /// The content version of the step. Read definitions here every time (live state keeps their IDs only).
+    #[must_use]
+    pub const fn content(&self) -> &'s Content {
+        self.content
+    }
+
+    /// The shard's world, to read. It changes through the other methods: see the type's documentation.
+    #[must_use]
+    pub fn world(&self) -> &World {
+        self.world
+    }
+
+    /// The shard's seeded generator: the only source of randomness.
+    pub fn rng(&mut self) -> &mut Rng {
+        self.rng
+    }
+
+    /// A player.
+    #[must_use]
+    pub fn player(&self, key: PlayerKey) -> Option<&Player> {
+        self.world.player(key)
+    }
+
+    /// A player's row, to change the systems' state: its public fields (name, looks, levels, points, speed,
+    /// direction, flags, the last walk). Its identity (character, account, session, role, channel, codepage), its
+    /// save state and when it last entered a map are the engine's and only readable here: the world indexes the
+    /// identity and the engine's sequences keep the rest (`docs/spec/world/runtime.md` §4).
+    pub fn player_mut(&mut self, key: PlayerKey) -> Option<&mut Player> {
+        self.world.player_mut(key)
+    }
+
+    /// Moves a player to another cell of the map it stands on, which marks it for saving. A move to another map is a
+    /// [`crate::Request::ChangeMap`].
+    ///
+    /// # Errors
+    /// [`MoveError`] when the player is gone, stands on no map, or the cell is not walkable on its map.
+    pub fn move_player(&mut self, key: PlayerKey, cell: CellPos) -> Result<(), MoveError> {
+        let at = self
+            .world
+            .player(key)
+            .ok_or(MoveError::NoPlayer)?
+            .location()
+            .ok_or(MoveError::NotPlaced)?;
+        if !self.content.map(at.map).is_some_and(|map| map.grid().is_walkable(cell)) {
+            return Err(MoveError::Blocked);
+        }
+        self.world.move_player(key, cell).map_err(|_| MoveError::NotPlaced)
+    }
+
+    /// The instance linked to `instance` (`World::linked_instance`, the links of the step's content version): whose
+    /// players hear `instance`'s.
+    #[must_use]
+    pub fn linked_instance(&self, instance: MapInstanceId) -> Option<MapInstanceId> {
+        self.world.linked_instance(self.content, instance)
+    }
+
+    /// Sends a packet to one player.
+    pub fn send<'p, P: Packet<'p>>(&mut self, to: PlayerKey, packet: &P) {
+        self.text.clear();
+        proto::encode_into(packet, self.text);
+        self.world.send(to, self.text);
+    }
+
+    /// Sends a packet to an audience, written and packed once per codepage present in it.
+    pub fn broadcast<'p, P: Packet<'p>>(&mut self, audience: Audience, packet: &P) {
+        self.text.clear();
+        proto::encode_into(packet, self.text);
+        self.world.broadcast(self.content, audience, self.text);
+    }
+
+    /// Sends a packet that borrows from the world (a player's name, ...) to one player: `build` reads the world and
+    /// writes at most one packet into the [`Outgoing`] it is given; nothing is sent when it writes none. No copy of
+    /// what the packet borrows is made.
+    pub fn send_with(&mut self, to: PlayerKey, build: impl FnOnce(&World, &mut Outgoing<'_>)) {
+        self.text.clear();
+        build(self.world, &mut Outgoing { text: self.text });
+        if !self.text.is_empty() {
+            self.world.send(to, self.text);
+        }
+    }
+
+    /// Sends a packet that borrows from the world to an audience ([`Ctx::send_with`], [`Ctx::broadcast`]).
+    pub fn broadcast_with(&mut self, audience: Audience, build: impl FnOnce(&World, &mut Outgoing<'_>)) {
+        self.text.clear();
+        build(self.world, &mut Outgoing { text: self.text });
+        if !self.text.is_empty() {
+            self.world.broadcast(self.content, audience, self.text);
+        }
+    }
+
+    /// Sends a packet given as text to one player (for tests and replays; systems send typed packets).
+    pub fn send_text(&mut self, to: PlayerKey, text: &str) {
+        self.world.send(to, text);
+    }
+
+    /// Sends a packet given as text to an audience.
+    pub fn broadcast_text(&mut self, audience: Audience, text: &str) {
+        self.world.broadcast(self.content, audience, text);
+    }
+
+    /// Emits an event: its subscribers run after the current handler returns.
+    pub fn emit(&mut self, event: Event) {
+        self.queue.events.push_back(event);
+    }
+
+    /// Asks the engine for something only it does (a map change, a save, a disconnect, a channel move); it runs after
+    /// the current handler returns, in the order requested.
+    pub fn request(&mut self, request: Request) {
+        self.queue.requests.push_back(request);
+    }
+
+    /// Runs `timer` `delay_ms` milliseconds from now, under the name of the system whose handler schedules it. If the
+    /// handler panics, the timer is never scheduled.
+    pub fn schedule(&mut self, delay_ms: u64, timer: SystemTimer) -> TimerKey {
+        let scheduled = Scheduled {
+            system: self.system,
+            timer,
+        };
+        let key = self.timers.schedule(self.now.plus_millis(delay_ms), scheduled);
+        self.edits.scheduled(key);
+        key
+    }
+
+    /// Cancels a timer that has not fired; whether it was still scheduled. If the handler panics, the timer stays.
+    pub fn cancel(&mut self, key: TimerKey) -> bool {
+        self.edits.cancel(self.timers, key)
+    }
+}
+
+/// Where [`Ctx::send_with`] and [`Ctx::broadcast_with`] take the packet to send: the engine's scratch text.
+#[derive(Debug)]
+pub struct Outgoing<'t> {
+    text: &'t mut String,
+}
+
+impl Outgoing<'_> {
+    /// Writes the packet to send, replacing one written before.
+    pub fn packet<'p, P: Packet<'p>>(&mut self, packet: &P) {
+        self.text.clear();
+        proto::encode_into(packet, self.text);
+    }
+}
+
+/// Events and requests waiting for the engine, in the order they were made. The engine owns one and drains it after
+/// every handler; it keeps its capacity, so a warm shard allocates nothing here.
+#[derive(Debug, Default)]
+pub struct Queue {
+    events: VecDeque<Event>,
+    requests: VecDeque<Request>,
+}
+
+impl Queue {
+    /// An empty queue.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The next emitted event.
+    pub fn pop_event(&mut self) -> Option<Event> {
+        self.events.pop_front()
+    }
+
+    /// The next request.
+    pub fn pop_request(&mut self) -> Option<Request> {
+        self.requests.pop_front()
+    }
+
+    /// Whether nothing waits.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.events.is_empty() && self.requests.is_empty()
+    }
+
+    /// Drops everything waiting.
+    pub fn clear(&mut self) {
+        self.events.clear();
+        self.requests.clear();
+    }
+
+    /// Where the queue stands, to drop what one handler adds if it fails ([`Queue::rollback`]).
+    #[must_use]
+    pub fn mark(&self) -> QueueMark {
+        QueueMark {
+            events: self.events.len(),
+            requests: self.requests.len(),
+        }
+    }
+
+    /// Drops what was added since `mark` (nothing was taken out in between).
+    pub fn rollback(&mut self, mark: QueueMark) {
+        self.events.truncate(mark.events);
+        self.requests.truncate(mark.requests);
+    }
+}
+
+/// A position in a [`Queue`] ([`Queue::mark`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct QueueMark {
+    events: usize,
+    requests: usize,
+}

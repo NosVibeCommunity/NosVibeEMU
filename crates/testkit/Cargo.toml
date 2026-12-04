@@ -1,0 +1,41 @@
+[package]
+name = "testkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+# One integration-test binary (`AGENTS.md` §5).
+autotests = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+content.workspace = true
+game.workspace = true
+game-api.workspace = true
+ids.workspace = true
+lobby.workspace = true
+net.workspace = true
+packets.workspace = true
+persistence.workspace = true
+proto.workspace = true
+runtime.workspace = true
+shard.workspace = true
+# The swarm's latency histogram; the counting allocator of the budget measurements (`docs/spec/toolkit/budgets.md`).
+telemetry.workspace = true
+world.workspace = true
+workspace-hack.workspace = true
+# The budgets' numbers (`xtask/budgets.json`, `budgets`).
+serde_json = { version = "1", default-features = false, features = ["std"] }
+# The headless client's sockets and the test harness's runtime.
+tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "rt-multi-thread", "sync", "time"] }
+
+[dev-dependencies]
+# The commands' cases drive the command front end and read its JSON answers (`docs/spec/toolkit/commands.md`).
+control.workspace = true

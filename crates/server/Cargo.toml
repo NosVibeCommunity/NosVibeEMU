@@ -1,0 +1,56 @@
+[package]
+name = "server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+content.workspace = true
+control.workspace = true
+effects.workspace = true
+game.workspace = true
+game-api.workspace = true
+ids.workspace = true
+lobby.workspace = true
+net.workspace = true
+packets.workspace = true
+persistence.workspace = true
+proto.workspace = true
+rules.workspace = true
+runtime.workspace = true
+shard.workspace = true
+# The counting allocator and the network threads' role (`memory`).
+telemetry.workspace = true
+world.workspace = true
+
+workspace-hack.workspace = true
+
+# The configuration file is TOML (docs/spec/connection/sessions.md, "Configuration"): comments and sections for a
+# file people edit, read into typed structs with serde. `parse` and `serde` only (no writer, no ordered maps).
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+# The server's commands answer JSON and read fixtures; `server control` sends JSON arguments
+# (`docs/spec/toolkit/commands.md`).
+serde_json = { version = "1", default-features = false, features = ["std"] }
+# The runtime of the sockets and the database: a few worker threads (plan §6); `signal` for a graceful stop on Ctrl-C.
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "signal", "sync", "time"] }
+# Logging: `tracing` events from every crate, printed by `tracing-subscriber`'s plain formatter (no colours, no
+# environment filter with its regex engine: the level comes from the configuration).
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+
+# `server account create` turns echo off on the terminal of standard input before it prompts for the password
+# (termios, without `unsafe` here). Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; on Linux it talks to the
+# kernel directly (`linux-raw-sys`). `pty` is for the prompt's test, which runs it on a pseudo-terminal: a
+# dev-dependency with more features than this one would make `cargo hakari` build rustix into every crate.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", default-features = false, features = ["pty", "std", "termios"] }
+
+[dev-dependencies]
+# The live test drives the binary with the headless client.
+testkit.workspace = true
+
+[lints]
+workspace = true

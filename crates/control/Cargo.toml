@@ -1,0 +1,37 @@
+[package]
+name = "control"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# One integration-test binary (AGENTS.md §5).
+autotests = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+workspace-hack.workspace = true
+# MCP is JSON-RPC (D23): requests, arguments and answers are JSON values. `std` only (no `preserve_order`: an object's
+# keys come out sorted, which is deterministic and all a JSON reader needs). MIT OR Apache-2.0. Plan, task 2.10.
+serde_json = { version = "1", default-features = false, features = ["std"] }
+# MCP over HTTP (D23): the request line and headers of each POST are read with `httparse` (MIT OR Apache-2.0, no
+# dependencies, `std` only), the rest is hand-written on tokio. Rejected: `rmcp` (proc-macros, `schemars`, an HTTP
+# framework), `hyper` (more than one endpoint needs). Plan, task 2.10.
+httparse = { version = "1", default-features = false, features = ["std"] }
+content.workspace = true
+game-api.workspace = true
+ids.workspace = true
+world.workspace = true
+# The MCP server and the in-game front end run on the network runtime (plan §6: tokio holds sockets and control).
+tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "sync", "time"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "time"] }

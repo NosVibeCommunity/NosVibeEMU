@@ -49,11 +49,13 @@ source; damage bonuses were assigned to formula groups by scattered hand-written
   the owner holds all copyright (contributions are closed), separate commercial licences remain possible later.
 - **The owner is not bound by the AGPL** for their own code: they may run a server with private systems without
   releasing them, and may sell the code under other terms. This holds only while the owner owns everything in the
-  repository, so: no outside contributions, no copied code, and dependencies only under permissive licences
+  repository, so: no outside contributions, and dependencies only under permissive licences
   (MIT, Apache-2.0, BSD, ISC, Zlib and similar). `deny.toml` allowlists exactly those and rejects GPL, LGPL and AGPL
   dependencies.
 - **Contributions are closed**, also after going public (`CONTRIBUTING.md` says so).
-- **Clean start:** no code from other emulators, and no names of other emulators anywhere in the repository.
+- **Clean start:** other emulators are not a source, with one exception the owner decided: the owner's reference
+  server, read for behaviour, whose code may be taken only when reworked to this codebase's design (decision D12 in
+  [phase 1](plan/phase-1.md)). No names of other emulators anywhere in the repository.
 - **Before going public:** check that no game data, assets or secrets are in the history, and make the CI safe for a
   public repository (§13.2).
 
@@ -91,17 +93,19 @@ messages, and all in-memory world state is serializable.
 
 ---
 
-## 4. Knowledge pipeline: spec first
+## 4. Knowledge pipeline: spec alongside the code
 
-- **Research tasks** write specs in `docs/spec/<system>/`, in our own words, backed by evidence: packet captures,
-  analysis of the client binary, screenshots, videos, community calculators and the owner's measurements. A spec lists
-  packets, rules, edge cases, open questions and links to its evidence.
-- **The owner reviews a system's spec before implementation starts.** This is where the owner's game knowledge enters
-  cheaply.
-- **Implementation tasks** get the spec and the repository, nothing else. Their brief forbids external code as a
-  source.
-- **Evidence** lives in `evidence/` with its source and confidence: `game` (observed in the real game) outranks
-  `calculator`, `video`, `wiki` and other community sources. Raw game data never goes in the code repository.
+Owner decision, 2026-12-03 (D12, D13 in [phase 1](plan/phase-1.md)); replaces "spec first, reviewed before
+implementation".
+
+- **Sources:** the owner's reference server (a working server for the same client) for packets, flows and rules; the
+  game itself; evidence in `evidence/` (packet captures, analysis of the client binary, screenshots, videos, community
+  calculators, the owner's measurements), with source and confidence: `game` outranks `calculator`, `video`, `wiki`.
+- **Implementation tasks** read the sources directly and write a short spec in `docs/spec/<system>/` with the code:
+  packets, rules, edge cases, open questions, each rule with its source.
+- **The owner reviews spec and code together** in the system's `dev → main` review; implementation does not wait for
+  spec approval. The owner's game knowledge enters there and through the open questions.
+- Raw game data never goes in the code repository.
 
 ---
 
@@ -128,7 +132,8 @@ nosvibeemu/
     world/        maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework
     game-api/     what systems see: context, events, registration
     systems/      one crate per system (movement, combat, inventory, upgrades, shops, groups, ...)
-    net/          listeners, sessions, rate limits
+    net/          listeners, connections, output queues, rate limits
+    lobby/        sessions, login, channel handshake, character screen (decision 0004)
     persistence/  sqlx, migrations, write-behind
     control/      admin command registry, MCP, metrics
     server/       composition and the binary
@@ -143,11 +148,13 @@ Dependency rules, enforced by `xtask deps-check`:
 - `systems/*` may depend on `game-api`, `rules`, `effects`, `content`, `packets`, `ids`. Never on another system, `net`,
   `persistence`, `tokio`, `sqlx`, the wall clock or global randomness (`clippy.toml` `disallowed-methods`).
 - Systems talk through events and a few traits in `game-api`.
-- Only `server` lists every system. Handlers, commands and reconcilers register from inside their own crate, so
-  parallel agents rarely edit the same file.
+- Only `game` lists every system; `server` and `testkit` reach them through it (D17 in `docs/plan/phase-2.md`).
+  Handlers, commands and reconcilers register from inside their own crate, so parallel agents rarely edit the same
+  file.
 - `unsafe` is forbidden outside `proto` and low-level telemetry.
-- **Contract changes need the owner's approval** in a small separate pull request: new external dependencies, and
-  changes to `ids`, `proto`, `game-api`, migrations and CI configuration.
+- **Contract changes are flagged:** new external dependencies, and changes to `ids`, `proto`, `game-api`, migrations
+  and CI configuration, go in their own commits and are listed under "Contract changes" in the pull request
+  description. The owner reviews them in the system's `dev → main` review (owner decision, 2026-12-03).
 
 ### 5.1 Compile-time rules, from day one
 
@@ -381,7 +388,7 @@ Open questions already known, each with a test that tells the options apart:
 - A **conformance check** compares the packet registry with what the pinned client binary actually parses (a tool we
   write). This also covers the blind spot of headless testing: the headless client shares our packet definitions, so
   a wrong field order would otherwise pass on both sides.
-- Zero-copy reader, writer into pooled buffers, codepages through `encoding_rs`; fuzzing of decode and ciphers;
+- Zero-copy reader, writer into pooled buffers, codepages as hand-written tables (D15 in [phase 1](plan/phase-1.md)); fuzzing of decode and ciphers;
   encode/decode round-trip property tests.
 - One pinned client build to start.
 - Login with password and with the launcher's pipe login (NoS0577) from the first phase.
@@ -390,10 +397,11 @@ Open questions already known, each with a test that tells the options apart:
 
 1. **One admin command registry, three front ends:** MCP tools, a CLI and in-game GM commands, generated from typed
    command structs. Every system ships its own commands.
-2. **MCP inside the server** (dev; read-only by default in production): inspect maps, entities, players, sessions;
-   spawn, give, teleport, apply character fixtures; capture and inject packets; `wait.packet` / `wait.event` /
-   `wait.log` so agents assert instead of sleeping; `content.plan / apply / status / rollback`; `combat.explain`;
-   logs, metrics, memory per subsystem; freeze and advance time in dev.
+2. **MCP inside the server** (off unless configured, loopback only, with a token; in production every command but
+   the development-only ones, D32 in [phase 2](plan/phase-2.md) and `docs/spec/toolkit/commands.md` §4): inspect
+   maps, entities, players, sessions; spawn, give, teleport, apply character fixtures; capture and inject packets;
+   `wait.packet` / `wait.event` / `wait.log` so agents assert instead of sleeping; `content.plan / apply / status /
+   rollback`; `combat.explain`; logs, metrics, memory per subsystem; freeze and advance time in dev.
 3. **Deterministic simulator:** the real game code on one thread with a virtual clock, seeded randomness, in-memory
    persistence and fake connections. Golden packet transcripts make behaviour changes visible in review.
 4. **Headless client and scenario scripts**, the main way agents test:
@@ -484,16 +492,20 @@ Before a pull request is opened:
 
 1. The implementation agent has passed `xtask verify` and attaches its evidence block. Council members **do not build,
    test or run anything**; they read the diff, the spec and the repository, and trust the evidence.
-2. **Three reviewers** (Claude Opus 5.5, GPT 6.2 Sol, Gemini 4 Neon), each with its own angle: correctness against the
-   spec; architecture and contract rules (`AGENTS.md`); performance, memory and live-reload compliance. Angles rotate
-   between models across rounds.
+2. **Three reviewers** (Claude Opus 5.5, GPT 6.2 Sol, Gemini 4 Neon) get the **same brief**, and each reviews
+   **everything** on the branch: correctness against the spec; architecture and contract rules (`AGENTS.md`);
+   performance, memory and live-reload compliance. No angles, no rotation (owner decision, 2026-12-03).
 3. **Structured output:** findings with severity (blocker / major / minor), file and line, a concrete failure scenario
    and a suggested fix, plus a score from 1 to 10 against a written rubric ("would merge into `dev` as is").
-4. **Gate:** open the pull request when the **average is at least 8, no score is below 6, and no blocker is open.**
+4. **Gate:** open the pull request when the **average score is at least 8**, or after the second round (owner, 2026-12-04).
 5. **Rounds:** the implementer fixes or answers each finding with evidence. Each new round uses **fresh** reviewers
-   who get the previous findings and answers. At most 3 rounds; then the root agent or the owner decides.
-6. **Small diffs:** a cap per pull request (for example ~800 changed lines, excluding generated files and fixtures).
-7. **Greptile** then reviews the pull request; its findings go through the same fix-or-answer step.
+   who get the previous findings and answers. At most 2 rounds (owner, 2026-12-04).
+6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each Greptile review
+   covers a lot (owner decision, 2026-12-03: reviews cost money). Split only when a reviewer could no longer follow
+   it, roughly above 15,000 changed lines excluding generated files and fixtures (owner decision, 2026-12-03: a batch is
+   normally a whole system or a large part of one, and the emulator is expected to exceed 500k lines).
+7. **Greptile** then reviews the pull request; its findings go through the same fix-or-answer step. The root agent
+   merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
 
 ---
 
@@ -505,7 +517,7 @@ Every phase ends with a system the owner reviews as a whole.
    skeletons and contracts.
 1. **Connection and identity:** framing, ciphers, login (password and pipe login), character list, create, delete,
    select; persistence base.
-2. **Presence in the world:** channels, maps, movement, visibility, basic chat; simulator, headless client, scenario
+2. **Presence in the world:** channels, maps, movement, visibility; simulator, headless client, scenario
    scripts, MCP. First memory and latency budgets switched on.
 3. **Content platform and live reload** for every kind that exists so far. Every later system plugs into it.
 4. **Combat foundation:** stats and sheets, monsters and AI, pathfinding, skills, the effect engine, buffs, the damage
@@ -513,7 +525,8 @@ Every phase ends with a system the owner reviews as a whole.
 5. **Items:** inventory, equipment, *all* upgrade systems together (upgrade, rarity, specialist upgrades, shells,
    cellons, runes, tattoos and the rest), shops, crafting.
 6. **Specialists and companions:** specialist cards and points, partners, pets.
-7. **Social and economy:** groups, friends, whisper, families, mail, trade, bazaar.
+7. **Social and economy:** chat (as the official servers behave: say, shout, whisper), groups, friends, families,
+   mail, trade, bazaar.
 8. **Quests and dialogs.**
 9. **Instances and activities:** time-spaces, raids, minigames, personal areas, arenas, scheduled events.
 10. **World assembly:** the acts, faction systems, world events.
@@ -528,7 +541,7 @@ Every phase ends with a system the owner reviews as a whole.
    owner's full-client test per system.
 3. **Formula truth.** Community sources disagree. Evidence ranking, the damage lab, targeted in-game tests.
 4. **Agents bypassing the architecture.** Dependency checks, banned methods, borrow-based content access, contract
-   review by the owner, the council's architecture angle.
+   review by the owner, the council's architecture and contract checks.
 5. **Determinism leaks.** Fixed-order collections in game crates, banned wall clock, every scenario run twice.
 6. **Build times.** Budgets tracked from the first week; crate splits before they hurt.
 7. **One machine.** Builds queue on 6 cores; parallelism is planned around build slots.
@@ -537,4 +550,4 @@ Every phase ends with a system the owner reviews as a whole.
 
 - Real-client tooling for agents ("later").
 - How many agents run in parallel on the machine.
-- Permission from the calculator's owner for scripted probing.
+- *Settled (owner, 2026-12-04):* scripted tests against the damage calculator are allowed.

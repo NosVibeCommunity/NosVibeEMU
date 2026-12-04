@@ -1,0 +1,8 @@
+//! The one integration-test binary of the importer (`AGENTS.md` §5). Every input is synthetic: no client file and no
+//! reference server data is in this repository.
+
+mod archive;
+mod cli;
+mod portals;
+mod support;
+mod yaml;

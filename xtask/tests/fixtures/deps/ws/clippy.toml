@@ -1,0 +1,17 @@
+# Fixture: the strict policy at the workspace root, with every essential ban (deps_check::ESSENTIAL_*).
+disallowed-methods = [
+    "std::time::Instant::now",
+    "std::time::SystemTime::now",
+    "std::thread::sleep",
+    "rand::random",
+    "rand::rng",
+    "std::fs::File::open",
+    "std::fs::File::create",
+    "std::fs::read",
+    "std::fs::read_to_string",
+    "std::fs::write",
+    "std::net::TcpStream::connect",
+    "std::net::TcpListener::bind",
+    "std::net::UdpSocket::bind",
+]
+disallowed-types = ["std::collections::HashMap", "std::collections::HashSet", "std::hash::RandomState"]

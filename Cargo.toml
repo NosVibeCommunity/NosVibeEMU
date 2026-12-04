@@ -1,0 +1,105 @@
+[workspace]
+resolver = "3"
+# The crates under `crates/` are listed by name: a `crates/*` glob would also match the `crates/systems` folder,
+# which is not a crate, and excluding that folder would exclude the systems too. Tools and systems use a glob, so a
+# new system needs no edit here (only a line in `game`).
+members = [
+    "crates/content",
+    "crates/control",
+    "crates/effects",
+    "crates/game",
+    "crates/game-api",
+    "crates/ids",
+    "crates/lobby",
+    "crates/net",
+    "crates/packets",
+    "crates/persistence",
+    "crates/proto",
+    "crates/proto-derive",
+    "crates/rules",
+    "crates/runtime",
+    "crates/scenario",
+    "crates/server",
+    "crates/shard",
+    "crates/systems/*",
+    "crates/telemetry",
+    "crates/testkit",
+    "crates/workspace-hack",
+    "crates/world",
+    "tools/*",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "AGPL-3.0-only"
+publish = false
+
+# Every internal library crate, so members write `ids.workspace = true`. The allowed edges are in
+# `docs/architecture/crate-graph.md`. Binaries (`server`, `tools/*`) cannot be dependencies and are not listed.
+[workspace.dependencies]
+content = { path = "crates/content" }
+control = { path = "crates/control" }
+effects = { path = "crates/effects" }
+game = { path = "crates/game" }
+game-api = { path = "crates/game-api" }
+ids = { path = "crates/ids" }
+lobby = { path = "crates/lobby" }
+net = { path = "crates/net" }
+packets = { path = "crates/packets" }
+persistence = { path = "crates/persistence" }
+proto = { path = "crates/proto" }
+proto-derive = { path = "crates/proto-derive" }
+rules = { path = "crates/rules" }
+runtime = { path = "crates/runtime" }
+shard = { path = "crates/shard" }
+system-movement = { path = "crates/systems/movement" }
+system-portals = { path = "crates/systems/portals" }
+system-presence = { path = "crates/systems/presence" }
+telemetry = { path = "crates/telemetry" }
+testkit = { path = "crates/testkit" }
+world = { path = "crates/world" }
+# Feature unification (`cargo hakari`); every member depends on it, added by `cargo hakari manage-deps`.
+workspace-hack = { path = "crates/workspace-hack" }
+
+# Every member uses `[lints] workspace = true`, except `proto`, which repeats this table with `unsafe_code = "deny"`.
+[workspace.lints.rust]
+# `forbid` cannot be overridden by `#[allow]`: no `unsafe` outside `proto` (plan §5).
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+# Debug output left behind by mistake; use logging instead.
+dbg_macro = "warn"
+# Unfinished code must not reach `dev`; with `-D warnings` these block the merge.
+todo = "warn"
+unimplemented = "warn"
+# Every `unsafe` block (only possible in `proto`) carries a `// SAFETY:` comment explaining why it is sound.
+undocumented_unsafe_blocks = "warn"
+
+[workspace.lints.cargo]
+# The skeletons declare the edges the plan implies before any code uses them, so these warn on every build.
+# Back to the default (`warn`) once the crates hold code, so stale edges show up again.
+unused_dependencies = "allow"
+unused_workspace_dependencies = "allow"
+
+# Build profiles (plan §5.1). Compile time first in dev, speed in release.
+[profile.dev]
+# Line tables are enough for backtraces and stepping; full debug info costs compile and link time.
+debug = "line-tables-only"
+# Debug info stays in the object files instead of being copied into the binary, so linking is faster.
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+# Dependencies are rebuilt rarely, so optimise them a little to keep debug builds usable at runtime.
+opt-level = 1
+
+[profile.release]
+# Thin LTO: most of the speed of full LTO at a fraction of its link time.
+lto = "thin"
+
+[profile.profiling]
+# For benchmarks and profilers: release code with full debug info so samples map back to source lines.
+inherits = "release"
+debug = true

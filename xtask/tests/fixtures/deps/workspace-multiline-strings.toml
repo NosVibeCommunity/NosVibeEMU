@@ -1,0 +1,18 @@
+[workspace]
+members = ["crates/rules"]
+
+[workspace.lints.rust]
+# The real level: `deny`, which deps-check must refuse.
+unsafe_code = "deny"
+
+[workspace.metadata.notes]
+# Text in multiline strings that looks like the forbidden table must not count as settings.
+basic = """
+[workspace.lints.rust]
+unsafe_code = "forbid" # \""" an escaped quote run does not close the string
+"""
+literal = '''
+[workspace.lints.rust]
+unsafe_code = "forbid"
+'''
+hash = "a # in a string is not a comment"

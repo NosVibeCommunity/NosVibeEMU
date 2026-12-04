@@ -1,0 +1,120 @@
+//! [`RuntimeConfig`]: what the host is told by the server's configuration (`[world]`, `docs/spec/world/saves.md`).
+//!
+//! Only operational values live here. The tunable game values the runtime's core reads (how long a map stays warm,
+//! how often players are saved, the safe place) are content (`world.toml`), read by the shards at use.
+
+use ids::ChannelId;
+use std::path::PathBuf;
+use std::time::Duration;
+
+/// How the shards' clock runs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ClockMode {
+    /// Game time follows the monotonic clock of the machine from the start of the runtime.
+    #[default]
+    Real,
+    /// Game time stands still until [`crate::Runtime::advance_clock`] moves it (development and agents: timers, saves
+    /// and map wind-downs happen exactly when a test says so).
+    Manual,
+}
+
+/// How the save worker retries a save the database refused for a passing reason (`docs/spec/world/saves.md` §3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SavePolicy {
+    /// Attempts per snapshot, the first included; at least 1.
+    pub attempts: u32,
+    /// The wait before the second attempt; each further wait doubles.
+    pub first_backoff: Duration,
+    /// The longest wait between two attempts.
+    pub max_backoff: Duration,
+    /// How long the worker remembers a character after its last session let go and its saves were answered: the
+    /// version and state it last wrote, so a session that read the character before that write landed enters with
+    /// the written state (`docs/spec/world/saves.md` §4). `ZERO` forgets it at once.
+    pub remember: Duration,
+}
+
+/// The default [`SavePolicy::remember`]: ten minutes, far longer than a client takes from `select` to `game_start`.
+pub const DEFAULT_REMEMBER: Duration = Duration::from_secs(600);
+
+impl Default for SavePolicy {
+    /// Eight attempts, waiting 0.1, 0.2, 0.4, 0.8, 1.6, 2, 2 s in between: about 7 s of waits, well inside the
+    /// lobby's 30 s bound on a leaving session (`timeouts.leave_seconds`). A character is remembered for 10 minutes
+    /// after its last save.
+    fn default() -> Self {
+        Self {
+            attempts: 8,
+            first_backoff: Duration::from_millis(100),
+            max_backoff: Duration::from_secs(2),
+            remember: DEFAULT_REMEMBER,
+        }
+    }
+}
+
+impl SavePolicy {
+    /// The wait after the `failed`-th failed attempt (from 1).
+    #[must_use]
+    pub fn backoff(&self, failed: u32) -> Duration {
+        let doublings = failed.saturating_sub(1).min(31);
+        self.first_backoff.saturating_mul(1 << doublings).min(self.max_backoff)
+    }
+}
+
+/// Everything the runtime needs besides content, systems and storage.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RuntimeConfig {
+    /// The channels of the server, in the order of the configuration: dealt round-robin over the shards (D18).
+    pub channels: Vec<ChannelId>,
+    /// How many shard threads; at least 1.
+    pub shards: usize,
+    /// The world's seed: each shard's generator is derived from it and the shard's index.
+    pub seed: u64,
+    /// The tick of active map instances, in milliseconds (only when a system has a tick handler).
+    pub tick_ms: u32,
+    /// The clock.
+    pub clock: ClockMode,
+    /// The save worker's retries.
+    pub saves: SavePolicy,
+    /// The most messages that a shard's inbox admits from the outside at once (entries, commands, inspections):
+    /// beyond it they are refused until the shard catches up. Exits, save answers, packet wakes, clock wakes and the
+    /// stop are never refused (see `docs/spec/world/saves.md` §2).
+    pub inbox_limit: usize,
+    /// The folder `record.stop` writes recordings to (`docs/spec/toolkit/recorder.md`); created when needed.
+    pub recordings: PathBuf,
+}
+
+/// The default [`RuntimeConfig::recordings`], relative to the working directory.
+pub const DEFAULT_RECORDINGS: &str = "recordings";
+
+/// The default [`RuntimeConfig::inbox_limit`]: four steps' worth of messages ([`crate::host`]'s budget is 1024).
+pub const DEFAULT_INBOX_LIMIT: usize = 4096;
+
+impl RuntimeConfig {
+    /// The defaults for `channels`: `min(channels, 2)` shards (at least 1), seed 0, the shard's default tick, the
+    /// real clock, the default retries, recordings in `recordings/`.
+    #[must_use]
+    pub fn new(channels: Vec<ChannelId>) -> Self {
+        Self {
+            shards: default_shards(channels.len()),
+            channels,
+            seed: 0,
+            tick_ms: shard::DEFAULT_TICK_MS,
+            clock: ClockMode::Real,
+            saves: SavePolicy::default(),
+            inbox_limit: DEFAULT_INBOX_LIMIT,
+            recordings: PathBuf::from(DEFAULT_RECORDINGS),
+        }
+    }
+}
+
+/// The default number of shards for `channels` channels: one per channel up to two (D18: tokio keeps its own few
+/// threads; two shards are far inside the step budget at this phase's load).
+#[must_use]
+pub const fn default_shards(channels: usize) -> usize {
+    if channels < 1 {
+        1
+    } else if channels > 2 {
+        2
+    } else {
+        channels
+    }
+}

@@ -1,0 +1,10 @@
+# A player in the field (map 2), away from the town.
+account = "scn_cy"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Cy"
+map = 2
+x = 5
+y = 5
