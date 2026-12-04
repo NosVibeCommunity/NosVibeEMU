@@ -1,41 +1,72 @@
-# Content: file format and the kinds of Phase 2
+# Content: file format and the kinds
 
-How game content is written, loaded and checked, and the kinds of Phase 2 (`map`, `portal`, `world`). Code:
-`crates/content`, `tools/importer`. The format is TOML documents and grid bytes (decision D20 in
-`docs/plan/phase-2.md`, settled in phase 3), numbered (§1). What maps and grids mean to the game is
-[`../world/maps.md`](../world/maps.md); how a running server changes its content is [`reload.md`](reload.md).
+How game content is written, loaded and checked: the kinds of Phase 2 (`map`, `portal`, `world`) and the game data of
+Phase 4 (items, buff cards, skills, monsters, the upgrade files, the class constants, the texts; format 2). Code:
+`crates/content`, `tools/importer`. The format is TOML documents, grid bytes and text files (decision D20 in
+`docs/plan/phase-2.md`, settled in phase 3; D57–D59 in `docs/plan/phase-4.md`), numbered (§1). What maps and grids mean
+to the game is [`../world/maps.md`](../world/maps.md); how a running server changes its content is
+[`reload.md`](reload.md); what the effect slots decode to is [`../combat/effects.md`](../combat/effects.md); how the
+importer maps the client's rows is `import.md` (task 4.3).
 
-Sources: **reference server** (file and method in prose), **plan** (`docs/plan.md`, `docs/plan/phase-2.md`), **ours**
-(a choice of this repository, with its reason).
+Sources: **reference server** (file and method in prose), **plan** (`docs/plan.md`, `docs/plan/phase-2.md`,
+`docs/plan/phase-4.md`), **catalogue** (the owner's BCard catalogue, outside the repositories), **ours** (a choice of
+this repository, with its reason).
 
 ## 1. Layout
 
 ```text
-<root>/content.toml      the format: `format = 1` (required)
-<root>/world.toml        the world settings (required)
-<root>/maps/*.toml       map documents: any number of [[map]] per file
-<root>/portals/*.toml    portal documents: any number of [[portal]] per file
-<root>/grids/<n>.bin     the grid of client map n, as the client stores it
+<root>/content.toml              the format: `format = 2` (required)
+<root>/world.toml                the world settings (required)
+<root>/maps/*.toml               map documents: any number of [[map]] per file
+<root>/portals/*.toml            portal documents: any number of [[portal]] per file
+<root>/grids/<n>.bin             the grid of client map n, as the client stores it
+<root>/items/<nn>.toml           the items of thousands nn: [[item]] (items/00.toml holds 0-999, items/13.toml 13,000-13,999)
+<root>/cards/<nn>.toml           buff cards: [[card]], the same way
+<root>/skills/<nn>.toml          skills: [[skill]]
+<root>/monsters/<nn>.toml        monsters and NPCs: [[monster]]
+<root>/upgrades/shells.toml      shell options, categories and draw tables
+<root>/upgrades/runes.toml       carved rune lines and what carving gives per level
+<root>/upgrades/cellons.toml     cellon options
+<root>/upgrades/tattoos.toml     tattoo designs
+<root>/classes.toml              the class constants of the base stats
+<root>/bcards.toml               the BCard templates: the text keys and value format of each sub-type
+<root>/texts/<lang>/<table>.txt  the texts of a language: `<number>\t<text>` lines, UTF-8
 ```
+
+Every game-data file is optional (a folder with items but no cards is refused only where an item names a card); the
+synthetic content holds a few of each. *Plan (phase 4, "Kinds, files and parts").*
 
 - Documents are TOML with unknown fields refused (plan D20). Grid files are the client's bytes (`maps.md` §1).
 - A grid file is named by its client map number in decimal, without leading zeros. Only the grids that a map uses
   are read: the importer writes every grid of the client, the map documents decide which exist (ours: a cold map costs
   nothing beyond its shared grid, plan §11). The loader lists `grids/` and reads the files of the client maps the
   maps draw on; the others' bytes are never read (a badly named file is still read, to be refused).
-- Any other file in `maps/`, `portals/` or `grids/` (another extension, a badly named grid, a subfolder) is refused, so
-  a typo does not silently drop content. Names starting with `.` are skipped. Other entries of the root (a README,
-  `drawings/`) are not read. Files are read in name order. *Ours.*
+- Any other file in `maps/`, `portals/`, `grids/`, `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/` or
+  `texts/` (another extension, a badly named grid or thousands file, a subfolder, an upgrade file of another name, a
+  language or table the client does not have) is refused, so a typo does not silently drop content. Names starting
+  with `.` are skipped. Other entries of the root (a README, `drawings/`) are not read. Files are read in name order.
+  *Ours.*
+- **Files of 1,000 IDs** (D57): a large kind's file is named by the thousands of its IDs in decimal with at least two
+  digits (`00.toml`, `13.toml`, `100.toml`); every definition in it has an ID of that thousands. A one-item change
+  re-reads one file of about 120 KB. *Plan (D57, measured: the 7,820 items as named TOML parse in 47-78 ms).*
+- **Texts** are one folder per language, named by the client's language code (`cz`, `de`, `es`, `fr`, `it`, `pl`,
+  `tr`, `uk`; `uk` is English), and one file per text table (`item`, `card`, `skill`, `monster`, `bcard`, `client`:
+  `ids::TextTable`). *Plan (D59); the client's language archives.*
 - The real content lives in `NosVibeEMU-content` (its rules 1–5); tests use `synthetic-content/` in this repository.
 - A folder that cannot be read whole (an entry that cannot be read, a subfolder of `maps/`, `portals/` or `grids/`, a
   name that is not UTF-8) is refused before anything is checked, with every such entry (`reload.md` §1). *Ours.*
 
 ### The format number
 
-`content.toml` names the format the folder is written in: `format = 1`, nothing else. A server reads one format
+`content.toml` names the format the folder is written in: `format = 2`, nothing else. A server reads one format
 (`content::FORMAT`); a folder without `content.toml`, or of another format, is refused with that one problem
-(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 1 with another
+(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 2 with another
 key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
+
+| Format | Since | What it added |
+|---|---|---|
+| 1 | phase 3 | `content.toml`, `world.toml`, `maps/`, `portals/`, `grids/` |
+| 2 | phase 4 (D73) | `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`, `texts/`, `classes.toml`, `bcards.toml` |
 
 A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
 (`content/<topic>`) in the same batch, which converts its files and the number.
@@ -97,6 +128,241 @@ ambient sound ID is left out until a packet needs it. `linked` is ours: the refe
 Source: reference server, portal object and portal type enum. The ID is ours: the client knows none, and Phase 3 needs
 a stable identity to diff a reloaded kind.
 
+### Game data: what every kind shares (format 2)
+
+The kinds of the client's data (items, cards, skills, monsters) are written as the importer of task 4.3 maps the
+client's rows (`import.md`), in named fields; a field whose value is the default is left out. *Plan (D57).*
+
+- **Named fields only**; an unknown field is refused (`Syntax`), as for maps (D20). Names of enums are `snake_case`
+  (`pocket = "equipment"`, `flags = ["cannot_sell"]`).
+- **`unknown.<row> = [..]`**: a client position whose meaning no source settles is kept by its row name, never read
+  (§7 lists them). *Plan (D57).*
+- **Texts are keys**: `name = 3` is the line `3` of `texts/<lang>/<table>.txt` of the kind's table (`zts3e` in the
+  client). *Plan (D59).*
+- **Effects** (`effects`, a card's `side_effects`, a monster's `basic_effects`, `card_effects`, `mode_effects`):
+
+  | Key | Type | Default | Meaning |
+  |---|---|---|---|
+  | `bcard` | string | required | `"<type>.<sub-type>"`, the sub-type 1-based, decimal without leading zeros; in the client's table (types 1–132; sub-types 1–5, 6 for type 85, 1 for type 132: `effects::BCardId`) |
+  | `first` | i32 | 0 | the stored value divided by 4, with the client's sign: a negative value selects the sub-type's negative meaning and text (the server id `x2`) |
+  | `second` | i32 | 0 | the second stored value divided by 4 |
+  | `scale` | string | `flat` | the first value's remainder: `flat`, `level`, `level_div` |
+  | `second_scale` | string | `flat` | the second value's remainder, the same way: the client scales the two apart |
+  | `cast` | u8 | 0 | the slot's cast type (0 self, 1 on attack, 2 on defence, 3 all around, 4 target and self, 5 one use); not on cards |
+  | `interval` | u16 | 0 | cards only: the slot's interval as stored (the effect repeats while the card runs) |
+  | `chance` | i32 | 0 | cards only: the slot's chance as stored |
+  | `slot` | u8 | required | monsters only: the slot in its row, from 1 (`basic_effects` 1–10, odd on attack, even when attacked; `card_effects` 1–4; `mode_effects` 1–5) |
+
+  *Sources:* the client stores a BCard as a type, a 0-based sub-type and two values times 4 whose remainder is the
+  scaling (the owner's BCard catalogue §0; reference server: its item, card, skill and monster readers); 4.1's report
+  for the second scale. Each slot is decoded when its file is read, in its container (`Worn` with the side of the
+  item's slot for a worn item, `Consumable` for any other item, `Card`, `Skill` or `SkillUpgrade`, `Monster*`, `Rune`:
+  [`../combat/effects.md`](../combat/effects.md) §3), never per hit (D58).
+
+### `[[item]]` (`items/<nn>.toml`)
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `id` | u32 | required | the item's number (`ItemVnum`), in the file's thousands |
+| `name`, `description` | u32 | required, none | keys of the `item` text table |
+| `icon` | u32 | 0 | the client's icon |
+| `price` | u64 | 0 | in gold (in reputation with the flag `price_in_reputation`) |
+| `pocket` | string | required | `equipment`, `main`, `etc`, `miniland`, `specialist`, `costume` (`ids::Pocket`) |
+| `kind` | string | required | `ids::ItemKind`: `weapon`, `armor`, `fashion`, `jewelry`, `specialist`, `box`, `shell`, `potion`, `food`, `material`, `snack`, `special`, `upgrade`, `production`, `map`, `teacher`, `part`, `sell`, `quest1`, `quest2`, `title`, `house`, `garden`, `minigame`, `terrace`, `miniland_theme`, `event` |
+| `sub_kind` | u8 | 0 | the client's sub-type within the kind (`INDEX`): what a box, a specialist or a shell is |
+| `slot` | string | none | `ids::EquipSlot`; required for a wearable kind, refused for the others |
+| `classes` | list | none | the classes that may wear it |
+| `sex` | string | any | `male` or `female` |
+| `level`, `job_level`, `reputation_level` | u8 | 0 | what wearing it needs; `heroic = true` makes `level` a hero level |
+| `stack` | u16 | 1 in the equipment, specialist and costume pockets, else 9999 | how many one slot holds |
+| `flags` | list | none | `cannot_sell`, `cannot_drop`, `cannot_trade`, `miniland_actionable`, `warehouse`, `warn_on_use`, `time_space_reward_box`, `show_description_on_hover`, `follow_mouse_on_use`, `bound_when_equipped`, `colorable`, `price_in_reputation`, `limited`, `play_sound_on_pickup` |
+| `attack`, `damage`, `hit_rate`, `crit` | | none | weapons only: `melee`/`ranged`/`magic`, `[least, most]`, u16, `{ chance, damage }` (percent) |
+| `upgrade` | u8 | 0 | the upgrade it comes with |
+| `defence` | table | none | `{ melee, ranged, magic, dodge }` |
+| `resistances` | table | none | `{ fire, water, light, dark }`, percent |
+| `element` | table | none | `{ element, rate, max_rate }` (fairies, partner specialists) |
+| `cellons` | table | none | `{ slots, level }` (jewels) |
+| `specialist` | table | none | required for a specialist card, refused otherwise: `{ partner, morph, points, speed, element, element_rate, partner_class }` (D76: data only) |
+| `shell` | table | none | shells only: `{ kind = half/full/special/pvp/perfect, armor, min_level, max_level }` |
+| `heal` | table | none | `{ hp, mp }` |
+| `usage` | table | none | `{ effect, value }`: the client's use effect code |
+| `duration`, `uses` | u32 | none | seconds it lasts once made; uses (amulets) |
+| `morph`, `color` | u16, u8 | 0 | the look it gives; its colour |
+| `miniland` | table | none | `{ points, width, height }` of a miniland object (sizes 1 when absent) |
+| `effects` | list | none | at most 5 slots |
+
+*Source:* the client's `Item.dat` rows as the reference server's item reader names them (item definition, item type,
+equipment slot, flags and shell type enums); `ItemKind` and `EquipSlot` codes in `ids` with their sources. The
+pocket's stack defaults are ours (the client has no stack row; the reference server's 999 is a server setting, and
+9999 is the official client's limit in the inventory window): §7, question 6.
+
+Parts (D58): `ItemStats` is what the sheet reads (kind, slot, classes, sex, levels, weapon and defence values,
+resistances, element, cellons, specialist, shell, effects); `ItemAttributes` the rest (texts, icon, price, pocket,
+stack, flags, use, duration, look, miniland, unknown rows). A change of only the price is an `ItemAttributes` change.
+
+### `[[card]]` (`cards/<nn>.toml`)
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `id` | u16 | required | `CardId` |
+| `name`, `description` | u32 | required, none | keys of the `card` table |
+| `level`, `group` | u8, u32 | 0 | the card's level and its group (cards of a group replace each other) |
+| `icon`, `visual_effect` | u32, i32 | 0 | |
+| `duration` | u32 | 0 | as the client stores it (§7, question 7) |
+| `disposition` | string | `good` | `good`, `bad`, `neutral` for its holder |
+| `category` | string | `none` | `none`, `magic`, `disease`, `poison` |
+| `element` | string | none | |
+| `partner_level` | u8 | 0 | |
+| `constant` | bool | false | runs without a duration |
+| `on_expiry` | table | none | `{ card, chance }`: the card that may follow it |
+| `effects`, `side_effects` | list | none | at most 3 and 2 slots |
+| `side_effects_delay` | u32 | 0 | when the side effects start |
+
+*Source:* the client's `Card.dat` as the reference server's card reader names it.
+
+### `[[skill]]` (`skills/<nn>.toml`)
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `id` | u16 | required | `SkillVnum` |
+| `name` | u32 | required | key of the `skill` table; `description` is a list of keys |
+| `kind` | string | `passive` | `passive`, `player`, `upgrade`, `action_or_emote`, `monster`, `partner` |
+| `cast_id`, `class` | u16, u8 | 0 | the client's cast number and class |
+| `attack` | string | `melee` | `melee`, `ranged`, `magic`, `other`, `charge`, `dash` (the client's attack type) |
+| `element` | string | `neutral` | its element |
+| `target` | string | `target` | `target`, `user`, `self_or_target`, `non_target` |
+| `hit` | string | `target_only` | `target_only`, `enemies_in_area`, `allies_in_area`, `special_area`, `player_and_mates`, `special_zone` |
+| `affects` | string | `enemies` | `enemies`, `debuff_for_enemies`, `buff_for_allies`, `none` |
+| `range`, `area` | u8 | 0 | cells |
+| `cast_time`, `cooldown` | u16 | 0 | as the client stores them (tenths of a second) |
+| `mp_cost`, `cp_cost`, `price`, `level` | | 0 | |
+| `class_levels` | table | none | the level each class needs |
+| `secondary_weapon` | bool | false | used with the secondary weapon |
+| `upgrade_of` | u16 | none | required for `kind = "upgrade"`, refused otherwise: the skill it upgrades |
+| `upgrade_type`, `passive_bonus`, `dash_speed` | | 0 | |
+| `combos` | list | none | at most 5: `{ hit, animation, effect }` |
+| `cells` | list | none | area cells `{ x, y, flag }` |
+| `effects` | list | none | at most 5 slots; decoded as `Skill`, or `SkillUpgrade` for an upgrade |
+
+*Source:* the client's `Skill.dat` as the reference server's skill reader names it. Tattoos are skills (D57).
+
+### `[[monster]]` (`monsters/<nn>.toml`)
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `id` | u32 | required | `MonsterVnum` (monsters, NPCs and mates are one kind, as in the client: D75) |
+| `name` | u32 | required | key of the `monster` table |
+| `level`, `race` | u8, `{ race, sub }` | 0 | |
+| `element`, `resistances` | table | none | as items |
+| `hp`, `mp` | i32 | 0 | added to what its level and race give |
+| `xp`, `job_xp` | u32 | 0 | |
+| `speed` | u8 | 0 | |
+| `attack` | table | zeros | `{ kind, level, upgrade, damage, hit_rate, crit, range, cooldown }` (added values) |
+| `defence` | table | zeros | `{ level, upgrade, added = { melee, ranged, magic, dodge } }` |
+| `skills` | list | none | at most 5: `{ skill, chance }` |
+| `basic_effects`, `card_effects`, `mode_effects` | list | none | slots with their `slot` number |
+| `ai` | table | none | named integers of the AI rows (notice range, hostility, ...): Phase 5 reads them |
+
+*Source:* the client's `monster.dat` as the reference server's monster reader names it.
+
+### `upgrades/shells.toml`
+
+```toml
+[[option]]                # one per shell option the content uses
+id = 1                    # the client's option code (`ShellOptionId`): 1–50 weapon, 51–96 armour
+text = 1                  # its text (`client` table)
+ranges = { c = [80, 100], b = [120, 150] }   # by grade: c, b, a, s, pvp; a grade left out has no range
+
+[[category]]              # a named set of options of one grade, with optional weights (all 1 when absent)
+name = "c_weapon"
+grade = "c"
+options = [1, 9]
+weights = [3, 1]
+
+[[draw]]                  # per shell kind, side and rarity: the category of each line, in order
+shell = "full"
+armor = false
+rarity = 1
+lines = ["c_weapon"]
+```
+
+The option's meaning and side come from its code (`effects::ShellOption`), not from a field: a name could disagree with
+it. *Source:* server-side data (D69): the reference server's shell option ranges (`c_range_values`, ...) and draw
+configuration, converted once by the owner; the codes from the client's option texts.
+
+### `upgrades/runes.toml`
+
+```toml
+[[rune]]                  # a carved rune line (`RuneId`)
+id = 1
+armor = false             # an armour rune, else a weapon rune
+bcard = "3.1"
+first = [20, 40, 80]      # the value at each tier, from tier 1; `second`, `scale`, `second_scale`, `cast` as effects
+power = false             # a rune power (counted apart from plain lines)
+wand = true               # only on a wand (true), never on one (false); any weapon when absent
+weight = 1                # its weight in the draw; 1 when absent
+
+[[level]]                 # what carving gives at a level
+level = 1
+tier = 1                  # the tier of the values
+lines = 1                 # plain lines
+powers = 0                # rune powers
+```
+
+*Source:* server-side data (D69): the reference server's carving configuration. Every rune has a value at every tier
+the levels use.
+
+### `upgrades/cellons.toml` and `upgrades/tattoos.toml`
+
+```toml
+[[option]]                # cellons.toml: a cellon option (`CellonOptionId`, its meaning from the code)
+id = 0
+text = 4                  # `client` table
+ranges = [[30, 100], [120, 200]]   # the range at each cellon level, from level 1
+
+[[tattoo]]                # tattoos.toml: a design, keyed by its item
+item = 900
+cast = 40                 # the skills' cast number
+skills = [700, 701]       # the skills a tattoo of this design can be
+```
+
+*Source:* server-side data (D69). Tattoo designs are keyed by their item: the client has no design number.
+
+### `classes.toml`
+
+One `[[class]]` per class, every class present when the file exists (D63; the values are the reference server's,
+as `world.toml`'s):
+
+| Key | Type | Meaning |
+|---|---|---|
+| `class` | string | `adventurer`, `swordsman`, `archer`, `mage`, `martial_artist` |
+| `growth` | `{ melee, ranged, magic }` | how fast each value grows with the level, in tenths per level |
+| `attack`, `defence` | same | added to the attack and the defence of each kind |
+| `hit_rate`, `dodge` | same | added to melee and ranged hit rate and dodge (`magic` is not read) |
+| `hp`, `mp` | i32 | the class's modifier of the HP and MP curves |
+
+Every key but `class` defaults to 0. The formula is `rules::stats::base` (task 4.6), base speed stays in `world.toml`.
+*Source:* reference server, battle entity algorithms (owner, 2026-12-04: its data is right).
+
+### Texts and `bcards.toml`
+
+- `texts/<lang>/<table>.txt`: one `<number>\t<text>` line per key, UTF-8, `\n` or `\r\n`; the number decimal without
+  leading zeros; a key once per file. The text is kept as written, with the client's markers (`[n]`, `%s`). A missing
+  key in a language falls back to `uk`; every key a definition names must exist in `uk`. *Plan (D59).*
+- `bcards.toml`: per sub-type its texts and value format, the BCard templates the stats API renders:
+
+  ```toml
+  [[bcard]]
+  id = "3.1"     # the sub-type
+  text = 1       # the text for a value of 0 or more (`bcard` table)
+  negative = 2   # the text for a negative value
+  format = 1     # what fills the `%s` (catalogue §5, formats 0–8)
+  ```
+
+  *Source:* the client's `BCard.dat` (its text keys); the catalogue §5 for the formats.
+- The `client` table holds the client's constant strings the content names (`NScliData`): shell and cellon option
+  texts. *Plan (D59).*
+
 ## 3. Validation
 
 Everything is checked when a version is built, from a directory, from `ContentBuilder` or from a change set applied to
@@ -106,7 +372,7 @@ the first) with its file (relative to the root; `ContentBuilder` writes `maps/bu
 
 | Rule | Reason | Source |
 |---|---|---|
-| `content.toml` exists and says `format = 1`; when it does not, this is the only problem | `Format` | plan (phase 3, D52) |
+| `content.toml` exists and says `format = 2`; when it does not, this is the only problem | `Format` | plan (phase 3, D52; D73) |
 | a document is UTF-8 | `Read` (`InvalidData`) | ours |
 | a document parses as its kind, without unknown fields | `Syntax` (the TOML parser's message, at its line) | plan D20 |
 | a path of a change set is a relative path inside the folder (not empty, absolute, `.`, `..`, a backslash or an empty part) | `BadPath` | ours |
@@ -120,6 +386,36 @@ the first) with its file (relative to the root; `ContentBuilder` writes `maps/bu
 | a map's `linked` map exists, is not the map itself, names it back, and both are base maps (links join base instances) | `UnknownMap`, `LinkedToItself`, `LinkNotMutual`, `LinkedNotBase` | ours: a one-way link would show players who cannot see back |
 | base speeds, `walk.cell_ms_at_speed_1` and `saves.interval_seconds` are above zero | `Zero` | ours: they divide or repeat |
 | `world.toml` exists (a file that exists but cannot be read or parsed is reported once, for that, not also as missing) | `MissingWorld` | ours |
+
+The game data (format 2; plan phase 4, "Validation and cross-references"). Each file is checked alone when it is read
+(its chunk keeps the decoded definitions); the references run over the whole candidate at every prepare
+(`content::references`), so a change elsewhere that removes what a file names refuses the candidate.
+
+| Rule | Reason | Source |
+|---|---|---|
+| a definition's ID is in its file's thousands; a thousands file name is canonical (`00`, `13`, not `013`) | `WrongFile`, `UnexpectedFile` | plan (D57) |
+| one definition per ID within a kind (across files, also within a one-document kind: shell options, runes, cellon options, tattoo designs by item, templates by sub-type) | `Duplicate`, `DuplicateName` | plan |
+| a `bcard` is in the client's table; `scale` and `second_scale` are known names | `BCard`, `Syntax` | plan; catalogue §0 |
+| a slot decodes in its container (a value the decode table refuses, an option code the client does not have) | `Decode` (the decoder's message) | 4.1 (`effects::decode`) |
+| a value a slot's decode names as a card, skill, monster or item (value formats 3, 4, 6, 7: `25.1` a card, `46.x` a monster, `70.5` a skill) exists | `Unknown` | plan; `effects::Decoded::references` |
+| at most 5 effects on an item or a skill, 3 effects and 2 side effects on a card, 5 skills and 5 combos | `TooMany` | reference server: the client's row sizes |
+| a monster's slot numbers are in their row (basic 1–10, card 1–4, mode 1–5), each once | `Slot` | the client's `monster.dat` rows |
+| a wearable item has a slot its kind can have; another kind has none | `MissingSlot`, `SlotNotForKind` | plan; `ids::ItemKind::slots` |
+| `attack`, `damage`, `hit_rate`, `crit` only on weapons; `shell` only on shells; `specialist` exactly on specialist cards | `NotForKind`, `Missing` | plan (D76) |
+| a least value is not above its most (weapon damage, every upgrade range) | `Inverted` | plan |
+| `stack` is not 0 | `Zero` | plan |
+| a skill of kind `upgrade` names the skill it upgrades, which exists; no other kind does | `Missing`, `Unknown`, `NotForSkill` | plan |
+| a monster's skills, a card's `on_expiry` card, a tattoo design's item and skills exist | `Unknown` | plan |
+| a shell option's code is a client option; a category names options with a range at its grade; a draw names known categories; categories and draws are unique | `Decode`, `Unknown`, `NoRange`, `UnknownName`, `DuplicateName` | plan; D69 |
+| weights are one per option, and a draw (a category, the weapon or the armour runes) can draw: not every weight 0 | `Weights`, `NoDraw` | plan |
+| a rune has a value at every tier the levels use (`second` as many as `first`); levels are unique, not 0, with a tier above 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a carved level must have its values |
+| every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
+| a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
+| every text a definition names (names, descriptions, option texts, template texts) exists in `uk` | `MissingText` | plan (D59) |
+
+Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
+inert effect marked `unknown` in the coverage report: plan §8.1); a key a language lacks (it falls back to `uk`); a
+text whose `%s` count differs from `uk`'s (filled as far as it goes: catalogue §5).
 
 Nothing of a refused directory is used: a version exists only when there is no problem (plan §7.2, step 2).
 
@@ -135,6 +431,18 @@ Nothing of a refused directory is used: a version exists only when there is no p
   §7.1). They are `PartialEq`: a version keeps the previous one's table when every definition is equal.
 - A grid holds its file's bytes and is shared by every map of its client map (`Arc`); `Content::grid_bytes` counts
   each once.
+- **Large tables** (items, cards, skills, monsters; D58): a table is its files' chunks, sorted by thousands; a lookup
+  is a binary search on the chunk, then on its rows. A chunk is the file's definitions, checked and with their effects
+  decoded, with the line of each (for problems) and the file's coverage counts; `Source` keeps it in place of the serde
+  document. An unchanged file keeps its chunk, a re-read file whose definitions and lines are equal is replaced by the
+  previous chunk, and a table whose chunks are all the previous version's is shared. Item, card, skill and monster
+  definitions are immutable and not `Clone`, like the others.
+- **Texts** (D59): a text file's chunk is its bytes and a sorted `(number, offset, length)` index; a lookup returns a
+  `&str` into the bytes. `text(lang, key)` falls back to `uk`. `template(id, sign, lang)` is the template's positive or
+  negative text with its value format.
+- **The small upgrade kinds and the class constants** are one document each, a table shared when equal.
+- **Indexes** (D55): tattoo designs by skill, shell options by grade and side, runes by level, and the coverage
+  report, each kept when its inputs are shared.
 
 ## 5. Reload policies
 
@@ -161,7 +469,7 @@ What the readers that read at use see after a change:
 | `importer maps <NStcData.NOS> <content-dir>` | writes every grid of the client's archive to `grids/<n>.bin`; skipped entries are listed ([`maps.md`](../world/maps.md) §2) |
 | `importer portals <map_portals-dir> <content-dir>` | converts the reference server's portal folder to `portals/imported.toml` |
 | `importer grid-from-text <drawing.txt> <grid.bin>` | writes the grid of a drawing (synthetic content) |
-| `importer check <content-dir>` | loads and validates a directory, lists every problem; exit code 1 when refused |
+| `importer check <content-dir>` | loads and validates a directory, lists every problem; exit code 1 when refused. When accepted it prints the game data's counts, the coverage report and the texts' report (below) |
 | `importer diff <old-dir> <new-dir>` | prints what changed from the first directory to the second: the files written and removed, then the diff per part ([`reload.md`](reload.md) §2), for a content pull request's description; the second directory is prepared against the first, as a reload would; exit code 1 when either is refused |
 
 Exit codes: 0 done, 1 failed (the message says why), 2 a usage error.
@@ -173,6 +481,22 @@ cargo run -p importer --release -- maps "<game folder>/NostaleData/NStcData.NOS"
 # write maps/*.toml and world.toml by hand (or from later importers), then:
 cargo run -p importer --release -- check ../NosVibeEMU-content
 ```
+
+What `importer check` prints for an accepted folder (the synthetic content's, three coverage lines left out):
+
+```text
+synthetic-content: 5 maps, 7 portals, 1240 bytes of grids
+items 12, cards 2, skills 5, monsters 2, shell options 3, runes 3, cellon options 2, tattoo designs 2, classes 5, texts 70, bcard templates 4
+coverage: decoded 5 ids (14 uses), dormant 0 ids (0 uses), inert 0 ids (0 uses), unknown 0 ids (0 uses)
+  3.11: uses 5, decoded, verified (reference)
+  25.11: uses 2, decoded, assumed
+texts: no file for cz es fr it pl tr; fall back to uk: de 4; %s differs from uk: 0
+```
+
+The coverage lines are per server id (`<type>.<sub-type><sign>`): its uses in the content's slots, its class
+(`decoded`, `dormant`, `inert`, `unknown`) and its verification (4.1's `effects::Verification`). `importer diff`
+prints the new parts in its diff (`reload.md` §2): `item stats`, `item attributes`, `cards`, `skills`, `monsters`,
+`shells`, `runes`, `cellons`, `tattoos`, `base stats`, `texts`, `bcard templates`.
 
 ### `importer portals` (decision D21)
 
@@ -223,3 +547,28 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 5. *Settled:* **Start offset.** The reference server draws the start offset in `[-radius, radius - 1]` on each axis
    (its random number generator's upper bound is exclusive) and falls back to the centre on a blocked cell. Ours is
    symmetric, `[-radius, radius]`, with the same fallback ([`../world/maps.md`](../world/maps.md) §5).
+6. **Stack sizes.** The client's item data has no stack size. Ours: 1 in the equipment, specialist and costume pockets,
+   else 9999 (the official inventory's limit; the reference server's 999 is its own setting). An item may write
+   `stack`. To check against the official client when the inventory lands (task 4.5).
+7. **Units of card durations and intervals, skill cast times and cooldowns.** Written as the client stores them; the
+   reference server reads them as tenths of a second, which the cards system (Phase 5) must confirm in game.
+8. **The plan's combo rule.** The plan refuses "a combo naming a missing skill", but a combo row (`hit`, `animation`,
+   `effect`) names no skill in the client's `Skill.dat`: there is nothing to check. If the importer (4.3) finds a
+   combo position that is a skill, it gets a field and the rule.
+9. **Shell option level scaling.** The ranges are written per grade at one shell level; how the reference server
+   scales a value with the shell's level (and whether the official game does) is not settled. The GM command
+   `$shell` (task 4.6) draws from the written ranges until it is.
+10. **Carving levels.** Which tier and how many lines and powers each carved level gives comes from the reference
+    server's configuration (D69); the official values are unknown and win when the owner finds them.
+11. **Monster AI rows.** `ai` is a map of named integers whose names 4.3 sets from the reference server's monster
+    reader; which ones Phase 5 reads, and their units, are its question.
+12. **Class constants.** `classes.toml` holds the reference server's per-class constants; the HP and MP curves
+    themselves and the critical constants stay in the formula (`rules::stats::base`, task 4.6). A difference the owner
+    finds in the official character window wins (D63).
+13. **BCard 85.6.** The plan bounds sub-types at 5 (1 for type 132), but the client's table has a sixth sub-type of
+    type 85 (`effects::BCardId`, 4.1); the content accepts it.
+14. **Unknown positions.** Every `unknown.<row>` the importer writes (4.3) is a question until a source settles it;
+    the content keeps any row name and never reads it.
+15. **Counting the instances of a removed item.** Saved instances can be counted only once item instances are
+    persisted (task 4.4). Until then the dry run cannot count them, so production refuses every item removal
+    ([`reload.md`](reload.md) §2).

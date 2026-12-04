@@ -41,6 +41,12 @@ Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference serv
   loaded or reached by changes, and the change set between two versions (a rollback's, a recording's) carries every
   grid the second uses that the first does not hold (*ours, council P3A*: a recording started after a client map
   changed replays its rollback from the folder it started on).
+- **Chunks** (D58, format 2): for a file of a large kind (`items/`, `cards/`, `skills/`, `monsters/`) the source keeps
+  the file's definitions, checked alone and with their effects decoded, with the line of each and the file's coverage
+  counts (a `Chunk`), not the serde document; for a text file, its bytes and a sorted `(number, offset, length)` index
+  (a `TextChunk`); the one-document kinds (`upgrades/*.toml`, `classes.toml`, `bcards.toml`) keep their checked
+  definitions. A file whose bytes did not change keeps its chunk, so a one-item change parses and decodes one file.
+  *Plan (D58): serde documents of the 7,820 items would double the memory.*
 - **A change set** (`content::ChangeSet`) is whole files: path → new bytes, or removed. It is atomic across kinds. It
   comes from a folder (`read_folder` gives every file but the grids no map of the folder uses; `read_folder_under`
   takes the overlay's maps into account too; `ChangeSet::relative_to` keeps what differs from a version and removes
@@ -63,9 +69,17 @@ Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference serv
    Problems come in this order: the files' own (world, maps, portals, grids, each in path order), then the grids', then
    the maps', portals' and world settings' checks.
 4. Each table equal to the current one (every definition equal) is dropped and the current one kept, with its digest
-   (D35: equality, not declared inputs, decides; 779 maps compare in microseconds). Each derived index whose inputs all
-   kept their table is kept (D55).
-5. The diff (§2) compares the tables; shared tables are not compared.
+   (D35: equality, not declared inputs, decides; 779 maps compare in microseconds). A chunked table is shared chunk by
+   chunk (D58): a re-read file whose definitions and lines are equal to the current chunk's is replaced by it, and a
+   table whose chunks are all the current version's is the current table. Each derived index whose inputs all kept
+   their table is kept (D55).
+5. The diff (§2) compares the tables; shared tables are not compared, and in a chunked table only the chunks that are
+   not shared.
+
+The whole-candidate checks of the game data (every definition or `uk` text a definition names exists: `format.md` §3)
+run over every table at every prepare, reading the chunks in place; a chunk's own checks ran when its file was read.
+Each chunk's digest is its file's definitions (or a text file's bytes); a table's digest combines its chunks' (D50
+extended).
 
 The result (`Prepared`) is the new version, the diff, the version it was prepared against, the change set of the files
 whose bytes changed (what a recording keeps), and the time of each stage (parse, validate, diff: the only part that is
@@ -82,9 +96,17 @@ versions it builds have a source that change sets apply to.
 ### Derived indexes
 
 An index is declared with the parts it is computed from (`content::index::IndexDecl { name, inputs }`) and rebuilt by
-prepare only when the table of one of its inputs is new (D55). Phase 3 has one: **portals by map**
-(`PortalsByMap`, input `Portals`): the portals standing on each map, in ID order, as positions in the portal table
-(`Content::portals_on(map)`, an iterator that allocates nothing). The portal table itself is in ID order.
+prepare only when the table of one of its inputs is new (D55) (`content::index::INDEXES`):
+
+| Index | Inputs | Gives |
+|---|---|---|
+| portals by map | `Portals` | the portals standing on each map, in ID order, as positions in the portal table (`Content::portals_on(map)`, an iterator that allocates nothing) |
+| tattoo designs by skill | `Tattoos` | the design a tattoo skill belongs to (`View::tattoo_of_skill`) |
+| shell options by grade and item kind | `Shells` | the options with a range at a grade, on weapons or on armour (`Shells::options_for`) |
+| runes by level | `Runes` | the tier, lines and powers of a carved level (`Runes::level`) |
+| coverage report | `ItemStats`, `Cards`, `Skills`, `Monsters`, `Runes` | per server id its uses (`Content::coverage`), merged from the chunks' counts |
+
+The portal table itself is in ID order.
 
 ### Versions, retained
 
@@ -133,7 +155,22 @@ which choose the reconcile work:
 | `Portals` | a portal is added, removed, or changes any field (cell, destination, type, disabled) | the maps it stands on, before and after | plan |
 | `WorldSettings` | any world setting but the base speeds | all | plan |
 | `BaseSpeed` | a class's base speed (the diff lists the classes) | all | plan |
+| `ItemStats` | an item is added or removed, or changes what the sheet reads (kind, slot, classes, sex, levels, weapon and defence values, resistances, element, cellons, specialist, shell, effects) | all | plan (phase 4, D58) |
+| `ItemAttributes` | an item both versions define changes anything else (texts, icon, price, pocket, stack, flags, use, duration, look, miniland, unknown rows) | all | plan |
+| `Cards` | a buff card is added, removed or changed | all | plan |
+| `Skills` | a skill is added, removed or changed | all | plan |
+| `Monsters` | a monster is added, removed or changed | all | plan |
+| `Shells` | a shell option is added, removed or changed (the IDs), or a category or draw table changes (`shell draws: changed`) | all | plan |
+| `Runes` | a rune line is added, removed or changed, or the carving levels change (`rune levels: changed`) | all | plan |
+| `Cellons` | a cellon option is added, removed or changed | all | plan |
+| `Tattoos` | a design (by its item) is added, removed or changed | all | plan |
+| `BaseStats` | a class's constants (the diff lists the classes) | all | plan (D63) |
+| `Texts` | a text of any language is added (in no language before), removed (from every language) or changed (the keys, `item:zts5e`); a BCard template is added, removed or changed (its sub-type) | all | plan (D59) |
 
+- *Ours:* the game-data parts touch every map: their readers (the sheet, the inventory) hold no map-shaped state, so
+  "which maps" does not choose their work; their reconcilers (tasks 4.5, 4.6) find the players.
+- *Ours:* an added or removed item is an `ItemStats` change only (as a map is a `MapGrid` one): its stats are what a
+  reader holds state from.
 - *Ours:* an added or removed map is a `MapGrid` change only: it has no attributes before or after to compare, and the
   grid's reconciler is the one with work (players on a removed map).
 - A map's parts compare their own fields; a grid compares by its cells (two files with the same bytes are equal).
@@ -146,13 +183,31 @@ which choose the reconcile work:
   portals: added 475; removed 9; changed none; on maps 1, 2
   world settings: changed
   base speed: Adventurer, Mage
+  item stats: added none; removed none; changed 1
+  item attributes: changed 12
+  shell draws: changed
+  base stats: Swordsman
+  texts: added none; removed none; changed item:zts5e
+  bcard templates: added none; removed none; changed 25.1
   ```
+
+### Removed items (D67)
+
+A removed item definition leaves its saved instances where they are, inert (they add nothing and cannot be worn or
+used). The dry run lists the removed items (`removed_items`: `{item, saved}`, the count of saved instances, `null`
+when it cannot be counted) with a warning for each; in production (`[server] mode = "production"`) an apply that
+removes an item with saved instances, or whose instances cannot be counted, is refused unless the change names a data
+migration, and there is none in Phase 4 (the first is Phase 6). Item instances are stored from task 4.4: until then
+they cannot be counted, so production refuses every item removal (`format.md` §7, question 15) and development warns.
+The rule is `content::removal::item_removal`; the dry run of a change that production would refuse says so in its
+warnings. Cards, skills and monsters are not removed while referenced: the validation refuses a version that names one
+it does not hold (`format.md` §3). *Plan (§7.3, D42, D67).*
 
 ## 3. Views and policies
 
 ### Parts and policies
 
-The parts are the five rows of §2 (`content::reload::ContentPart`). **The policy is the reader's** (D37): each reader
+The parts are the sixteen rows of §2 (`content::reload::ContentPart`). **The policy is the reader's** (D37): each reader
 (a system, the engine) declares every part it reads with its own policy:
 
 - `ReadAtUse`: it keeps nothing derived; every use reads the current version;
@@ -169,6 +224,9 @@ Policies after the port (plan, policy table; `crates/game/tests/main.rs` checks 
 | `portals` | — (task 3.4) | — | Reconcile | ReadAtUse | — |
 | world commands (`player.teleport`) | ReadAtUse | — | — | — | — |
 | host and server commands | read the host's current version at each use | | | | |
+
+The game-data parts have no reader yet: the inventory, the sheet and the stats system (tasks 4.5, 4.6) declare them,
+with `ItemStats` and `BaseStats` reconciled (D70).
 
 The engine reconciles the grid (it keeps the players' cells), the links (the clients draw players across them,
 *council P3A*) and the base speeds (it keeps their speeds); `portals`
@@ -202,6 +260,17 @@ sent, is §5.
   | `portals_on(map)`, `portal(id)` | `Portals` |
   | `world()` (`WorldSettingsRef`: all but the base speeds) | `WorldSettings` |
   | `base_speed(class)` | `BaseSpeed` |
+  | `item(vnum)` (`ItemStats` side of the definition) | `ItemStats` |
+  | `item_attributes(vnum)` | `ItemAttributes` |
+  | `card(id)` | `Cards` |
+  | `skill(vnum)` | `Skills` |
+  | `monster(vnum)` | `Monsters` |
+  | `shell_option(id)`, `shells()` (categories, draws, options by grade and side) | `Shells` |
+  | `rune(id)`, `runes()` (levels) | `Runes` |
+  | `cellon_option(id)`, `cellons()` | `Cellons` |
+  | `tattoo(item)`, `tattoo_of_skill(skill)` | `Tattoos` |
+  | `class_stats(class)` | `BaseStats` |
+  | `text(lang, key)` (falls back to `uk`), `template(id, sign, lang)` (`TemplateText`: the text and its value format) | `Texts` |
 
   Each accessor also checks at compile time that the part is in `R::READS` with a matching policy, so a `ReadsNow`
   implemented by hand (outside the macro) cannot widen the reads either: what the reader registers is what it can
@@ -429,11 +498,12 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 | `readers` | per changed part: `readers` (`{system, policy}`) and `reconcilers` (systems, in the order they run) |
 | `impact` | per shard: `state` (`answered`, `busy`, `gone`, `unanswered`) and, answered, `instances` (`{map, channel, players, parts}`), the characters `on_removed_maps`, `on_redrawn_maps`, `on_blocked_cells`, the `speed_changes`, and the `pins` of older versions |
 | `saved` | `{map, characters}` per removed map with characters saved on it; `null` when the store could not be read (a warning) |
+| `removed_items` | (when the change removes item definitions) `{item, saved}` per removed item, `saved` `null` until instances are stored (§2, "Removed items") |
 | `plan` | (`content.plan`) the staged plan's ID, or `null` |
 | `shards` | (applied) per shard: `state` — `settled` with `items` (`{system, part, queued, ran}` per reconciler, in the order they ran), `runs` (each item that ran, in the order it finished: `{system, part}` with its instance's `map` and `channel`, none for an item of the whole shard or an instance dropped since; `ReconcileReport::ran`, the key resolved by the shard that ran it, as another server numbers its instances otherwise), `stale`, `faults` and `at_ms` (the shard's time when it took the commit); `stopped`; `gone`; `unsettled` |
 | `warnings` | saved references, shards that did not answer the dry run, shards `gone` or `unsettled` |
 | `timings_us` | microseconds per stage: `read`, `parse`, `validate`, `diff`, `plan`, `commit` (sent → every shard settled), and `shard_steps` (each shard's commit step); the only part that is not deterministic, so a transcript drops it whole |
-| `reason`, `problems` | (refused) why, in one line, and every `{file, line, field, reason}` of the content |
+| `reason`, `problems` | (refused) why, in one line (also an item removal production refuses, §2), and every `{file, line, field, reason}` of the content |
 
 ### `content.status` and `content.check`
 
@@ -444,7 +514,12 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
   `null`); the `overlay`'s files (laid) and `overlay_applied` (those the current version was made with); the
   `watcher`'s state (`looks`, `reloads`, `waiting`, `reloading`; `null` when it does not run); `reloading` (the
   service's lock is taken); `changes`: the change log's last 8 lines (64 are kept, `changes_kept`); `log`: `{dropped,
-  failed}`, the lines the change log's file did not get (§8). Everything of the versions is read under one lock: one
+  failed}`, the lines the change log's file did not get (§8); `data`: the game data's counts (`items`, `cards`,
+  `skills`, `monsters`, `shell_options`, `runes`, `cellon_options`, `tattoo_designs`, `classes`, `texts`,
+  `bcard_templates`); `coverage`: `totals` per class (`decoded`, `dormant`, `inert`, `unknown`: `{ids, uses}`) and
+  `ids`, per server id the slots use, `{id, uses, class, verification}` (plan §8.1); `texts`: `absent` (the languages
+  without texts), `fallbacks` (per language, how many `uk` keys it lacks), `placeholders` (`{lang, key}` whose `%s`
+  count differs from `uk`'s). *Plan (phase 4, "Validation and cross-references").* Everything of the versions is read under one lock: one
   answer names one version, even while a commit runs. *Plan (D54); council P3B (U8, U11, U20).*
 - `content.check` (game master): every checker of every shard (`Shard::check_content`), asked all at once, 5 s at
   most: `{version, violations: [{shard, system, part, message}], unchecked: [{shard, why}]}`. `version` is the host's
@@ -461,7 +536,8 @@ a second reload; a removed map with saved characters, warned; the log's file; th
 P3B: a plan refused for a busy shard stays staged and applies on retry, an unanswered dry run refuses the apply and
 keeps the plan, a shard answering after the deadline does not let the apply through, a database that does not answer,
 a shard that does not settle in time),
-`crates/runtime/src/content/report.rs` (the diff and the readers).
+`crates/runtime/src/content/report.rs` (the diff and the readers; the game data, the coverage and the texts in
+`content.status`); phase 4: removing an item warns, and production refuses it.
 
 ## 7. The proof
 
@@ -487,8 +563,23 @@ exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and,
     to a random cell of the focus map), the first moved to the next free cell, one disabled or enabled and one
     removed (the second and third; with two portals the first is also the flipped one, with one nothing is removed);
   - `WorldSettings`: the portal cooldown;
-  - `BaseSpeed`: the focus class's base speed.
-- `remove_map(content, map)`: the map's document, the portals on it and into it, and the links to it; refused for the
+  - `BaseSpeed`: the focus class's base speed;
+  - `ItemStats`: the first weapon's (`probe_item`: the first item with damage, else the first item) most damage, or
+    its level;
+  - `ItemAttributes`: the same item's price;
+  - `Cards`: the first card's duration;
+  - `Skills`: the first skill's first slot that names no definition, its `first` moved away from 0 (a reference would
+    name a missing card or monster), else its cooldown;
+  - `Monsters`: the first monster's level;
+  - `Shells`, `Cellons`: the first option's first range, its most one higher;
+  - `Runes`: the first rune's first tier value;
+  - `Tattoos`: the first design's skills turned by one;
+  - `BaseStats`: the focus class's melee attack in `classes.toml`;
+  - `Texts`: ` (probe)` added to the `uk` text of the first BCard template.
+
+  A version without a kind's data has no mutation for its part (`ProbeError::NotPossible`, "the content has no
+  item"): the probe needs content with every kind, as the synthetic content has.
+- `remove_item(content, item)`: the item's definition, for the removal check (§2).- `remove_map(content, map)`: the map's document, the portals on it and into it, and the links to it; refused for the
   map of the start or the safe place.
 
 ### The probe (`testkit::probe`, task 3.4)
@@ -679,3 +770,8 @@ configuration file's folder; its folder is made when needed), and the last **64*
    the players drawn on the map ([`../world/packets.md`](../world/packets.md) open question 17); whether a `gp` for a
    portal already drawn redraws it in place (a changed type or disabled mark); whether the map change to one's own
    map (`RejoinMap`) draws the new client map without a flicker the player would notice.
+3. **What "changed" means for a text in many languages.** A text key is reported changed when any language's text
+   differs; the stats API (task 4.6) renders texts per language, so a German-only fix redraws nothing for English
+   players. Whether a reader needs the language in the diff is the stats system's question.
+4. **The one-item reload budget** (D71: 50 ms end to end, plan §11) is measured by task 4.6's budgets on the full
+   content; the synthetic content shows only that one changed file is parsed (`crates/content/tests/data.rs`).
