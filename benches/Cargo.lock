@@ -399,6 +399,8 @@ name = "game"
 version = "0.0.0"
 dependencies = [
  "game-api",
+ "system-movement",
+ "system-portals",
  "system-presence",
  "workspace-hack",
 ]
@@ -885,6 +887,7 @@ dependencies = [
  "sha2",
  "sqlx",
  "tokio",
+ "url",
  "workspace-hack",
 ]
 
@@ -998,6 +1001,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
 dependencies = [
  "bitflags",
+]
+
+[[package]]
+name = "rules"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "workspace-hack",
 ]
 
 [[package]]
@@ -1393,6 +1404,30 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "system-movement"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-portals"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
+ "workspace-hack",
 ]
 
 [[package]]
