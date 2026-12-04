@@ -464,4 +464,10 @@ fn shared_tables_are_bounded_in_arguments_and_comparisons() {
         "local t = {} t.self = t assert_eq(t, { self = {} })",
         "assert_eq: a table holds itself",
     );
+    // One large string under many paths (council P3B, U7): each copy is charged before it is made.
+    fails_with(
+        "local big = string.rep('x', 1024 * 1024) local files = {} \
+         for i = 1, 64 do files['maps/m' .. i .. '.toml'] = big end content.edit(files)",
+        "content files: more than",
+    );
 }

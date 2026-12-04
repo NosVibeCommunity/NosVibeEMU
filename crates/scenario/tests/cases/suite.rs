@@ -9,11 +9,12 @@ fn every_scenario_passes_twice_in_the_simulator_with_its_golden_transcript() {
     let suite = discover(&[root().join("scenarios")]).unwrap();
     assert!(!suite.scenarios.is_empty());
     let content = content();
+    let folder = root().join("synthetic-content");
     let failed: Vec<String> = suite
         .scenarios
         .iter()
         .filter_map(
-            |scenario| match run_simulated(&suite, scenario, &content, Golden::Check) {
+            |scenario| match run_simulated(&suite, scenario, &content, &folder, Golden::Check) {
                 Outcome::Pass => None,
                 Outcome::Fail(why) => Some(format!("{}: {why}", scenario.name)),
             },

@@ -1,0 +1,11 @@
+# A martial artist in the field, for the live probe (scenarios/content/probe.luau).
+account = "scn_fin"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Fin"
+class = "martial_artist"
+map = 2
+x = 5
+y = 5

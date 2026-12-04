@@ -404,34 +404,48 @@ impl Grid {
     }
 }
 
-/// The walkable and the open cells of each row of `cells` (rows of `width` cells), in one pass: for the rows above,
-/// at and below a row, whether each cell is walkable with its left and right neighbours.
+/// The walkable and the open cells of each row of `cells` (rows of `width` cells). This runs over every grid of a
+/// content version when it is made (`content_load_full_ms`), so it counts bytes as they are, without branches, in
+/// loops the compiler vectorises ([`clear_cells`]). A row's open cells: the bytes of the rows above, at and below it
+/// OR-ed column by column (bit 0 clear where the three cells are walkable), then each column OR-ed with its left and
+/// right neighbours. The first and last rows and columns have no open cell (a cell outside the grid counts as blocked).
 fn count_rows(width: u16, cells: &[u8]) -> (Box<[u16]>, Box<[u16]>) {
     let width = usize::from(width).max(1);
-    let walkable = |byte: &u8| CellFlags::new(*byte).is_walkable();
     // A row has at most `i16::MAX` cells.
-    let count = |n: usize| u16::try_from(n).unwrap_or(u16::MAX);
-    let across = |row: &[u8], line: &mut Vec<bool>| {
-        line.clear();
-        line.extend(
-            (0..row.len()).map(|x| x > 0 && row.get(x - 1..=x + 1).is_some_and(|three| three.iter().all(walkable))),
-        );
-    };
-    let rows = cells.chunks_exact(width);
-    let mut walkable_rows = Vec::with_capacity(rows.len());
-    let mut open_rows = vec![0; rows.len()];
-    let (mut above, mut here, mut below) = (Vec::new(), Vec::new(), Vec::new());
-    for (y, row) in rows.enumerate() {
-        walkable_rows.push(count(row.iter().filter(|byte| walkable(byte)).count()));
-        // The row before this one is open where it and the rows on either side are walkable across.
-        core::mem::swap(&mut above, &mut here);
-        core::mem::swap(&mut here, &mut below);
-        across(row, &mut below);
-        if y >= 2
-            && let Some(open) = open_rows.get_mut(y - 1)
-        {
-            *open = count((0..width).filter(|&x| above[x] && here[x] && below[x]).count());
+    let count = |n: u32| u16::try_from(n).unwrap_or(u16::MAX);
+    let rows: Vec<&[u8]> = cells.chunks_exact(width).collect();
+    let walkable_rows = rows.iter().map(|row| count(clear_cells(row))).collect();
+    let mut open_rows = vec![0; rows.len()].into_boxed_slice();
+    let mut columns = vec![0_u8; width];
+    let mut around = vec![0_u8; width.saturating_sub(2)];
+    for (open, three) in open_rows.iter_mut().skip(1).zip(rows.windows(3)) {
+        let [above, here, below] = three else {
+            continue;
+        };
+        for (column, ((&a, &h), &b)) in columns.iter_mut().zip(above.iter().zip(*here).zip(*below)) {
+            *column = a | h | b;
         }
+        let middle = columns.get(1..).unwrap_or_default();
+        let right = columns.get(2..).unwrap_or_default();
+        for (cell, ((&l, &m), &r)) in around.iter_mut().zip(columns.iter().zip(middle).zip(right)) {
+            *cell = l | m | r;
+        }
+        *open = count(clear_cells(&around));
     }
-    (walkable_rows.into_boxed_slice(), open_rows.into_boxed_slice())
+    (walkable_rows, open_rows)
+}
+
+/// How many of `bytes` have bit 0 ([`CellFlags::NOT_WALKABLE`]) clear: summed in bytes, 255 at a time, so the sum
+/// vectorises at full width.
+fn clear_cells(bytes: &[u8]) -> u32 {
+    bytes
+        .chunks(usize::from(u8::MAX))
+        .map(|chunk| {
+            u32::from(
+                chunk
+                    .iter()
+                    .fold(0_u8, |n, &byte| n.wrapping_add(!byte & CellFlags::NOT_WALKABLE)),
+            )
+        })
+        .sum()
 }

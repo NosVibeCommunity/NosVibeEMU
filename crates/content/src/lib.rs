@@ -46,7 +46,7 @@ pub use kinds::world::{
     BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartPoint, WalkDoc, WalkRules,
     WorldDoc, WorldSettings, WorldSettingsRef,
 };
-pub use load::{load, load_version, read_folder, read_folder_under};
+pub use load::{load, load_version, read_folder, read_folder_under, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};
 pub use prepare::{Prepared, Timings, prepare};
 pub use problem::{Location, Problem, Reason, Refused};
@@ -55,5 +55,5 @@ pub use source::{
 };
 pub use table::{Definition, Table};
 pub use version::{Content, ContentVersion};
-pub use versions::{Committed, Origin, PlanId, RollbackError, StageError, VersionInfo, Versions};
+pub use versions::{Committed, Origin, PlanId, Rollback, RollbackError, StageError, VersionInfo, Versions};
 pub use view::{PinnedView, ReadLog, ReadRecord, View};

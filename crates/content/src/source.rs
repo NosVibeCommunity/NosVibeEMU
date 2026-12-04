@@ -308,6 +308,13 @@ impl Source {
         Self { files }
     }
 
+    /// The same files, each `Arc` shared.
+    pub(crate) fn share(&self) -> Self {
+        Self {
+            files: self.files.clone(),
+        }
+    }
+
     pub(crate) const fn entries(&self) -> &BTreeMap<Arc<str>, Arc<SourceFile>> {
         &self.files
     }
@@ -340,6 +347,17 @@ impl Source {
     #[must_use]
     pub fn file(&self, path: &str) -> Option<&Arc<[u8]>> {
         self.files.get(path).map(|file| &file.bytes)
+    }
+
+    /// The map documents of the file `path` as this source parsed them, when it holds that file with `bytes`.
+    pub(crate) fn parsed_maps(&self, path: &str, bytes: &Arc<[u8]>) -> Option<&[Located<MapDoc>]> {
+        match self.files.get(path) {
+            Some(file) if same_bytes(&file.bytes, bytes) => match &file.parsed {
+                Parsed::Maps(maps) => Some(maps),
+                _ => None,
+            },
+            _ => None,
+        }
     }
 
     /// Every file and its bytes, in path order.

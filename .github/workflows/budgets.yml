@@ -1,8 +1,10 @@
 # Nightly runtime budgets on `dev` (task 2.12, plan §11, docs/spec/toolkit/budgets.md): the live memory budgets and
-# the latency benches, optimised, against the `server` binary with 100 walking bots of the swarm, and the instruction
-# counts of one packet and of one `walk` under callgrind (the `benches/` workspace). The budgets of every pull request
-# (allocations per packet, `walk` and `mv`, the simulator's estimators, maps idling out) run in `xtask check` already
-# (nextest). The full content's start time and idle RSS run on the runner's read-only content checkout. A gate this
+# the latency benches, optimised, against the `server` binary with 100 walking bots of the swarm (then the same while
+# the content is reloaded every 2 s: task 3.7, decision D53), and the instruction counts of one packet and of one
+# `walk` under callgrind (the `benches/` workspace). The budgets of every pull request (allocations per packet, `walk`
+# and `mv`, the simulator's estimators, maps idling out, a retained content version) run in `xtask check` already
+# (nextest). The full content's start time, idle RSS, load from files and one-portal reload run on the runner's
+# read-only content checkout. A gate this
 # machine cannot measure is listed by `xtask` in target/budgets/not-measured-<command>.txt and shown here as a warning:
 # never a silent pass. The budgets are regression alarms, not targets (decision D33).
 # A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).

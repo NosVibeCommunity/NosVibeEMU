@@ -198,7 +198,7 @@ fn run(args: RunArgs) -> ExitCode {
                 Err(e) => return finish(&results, report, Some(&format!("{}: {e}", content_dir.display()))),
             };
             for scenario in &suite.scenarios {
-                let outcome = runner::run_simulated(&suite, scenario, &content, args.golden);
+                let outcome = runner::run_simulated(&suite, scenario, &content, &content_dir, args.golden);
                 results.add(&scenario.name, &outcome);
                 if cancel::requested() {
                     break;

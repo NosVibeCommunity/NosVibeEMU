@@ -352,3 +352,119 @@ fn content_of_another_format_is_one_problem() {
         "{refused}"
     );
 }
+
+/// `read_folder_with` reads the files `read_folder_under` reads, in its order, through the reader it is given, and
+/// lists the grids no map uses without reading them; the grids a map draws on are those of the bytes the reader
+/// answers, with the overlay on top. The reader's error is the file's problem, and `NotFound` for a root file means
+/// the file is not there.
+#[test]
+fn a_folder_read_with_another_reader_asks_it_for_each_file_in_order() {
+    let scratch = base("reader");
+    scratch
+        .write("portals/a.toml", "")
+        .write("README.md", "not content")
+        .write("maps/.hidden.toml", "skipped")
+        .write("grids/2.bin", room())
+        .write("grids/3.bin", room());
+    let relative = |path: &std::path::Path| path.strip_prefix(scratch.root()).unwrap().display().to_string();
+    let mut asked = Vec::new();
+    let mut listed = Vec::new();
+    let mut over = content::ChangeSet::new();
+    over.write("maps/two.toml", ONE_MAP.replace("id = 1", "id = 2").into_bytes());
+    let files = content::read_folder_with(
+        scratch.root(),
+        &over,
+        None,
+        &mut |path| {
+            asked.push(relative(path));
+            if path.ends_with("world.toml") {
+                return Err(ErrorKind::NotFound.into());
+            }
+            std::fs::read(path).map(std::sync::Arc::from)
+        },
+        &mut |path| listed.push(relative(path)),
+    )
+    .unwrap();
+    assert_eq!(
+        asked,
+        [
+            "content.toml",
+            "world.toml",
+            "maps/one.toml",
+            "portals/a.toml",
+            "grids/1.bin",
+            "grids/2.bin"
+        ]
+    );
+    assert_eq!(listed, ["grids/3.bin"], "a grid no map uses is listed, not read");
+    let paths: Vec<_> = files.iter().map(|(path, _)| path).collect();
+    assert_eq!(
+        paths,
+        [
+            "content.toml",
+            "grids/1.bin",
+            "grids/2.bin",
+            "maps/one.toml",
+            "portals/a.toml"
+        ]
+    );
+    let refused = content::read_folder_with(
+        scratch.root(),
+        &content::ChangeSet::new(),
+        None,
+        &mut |path| {
+            if path.ends_with("maps/one.toml") {
+                Err(ErrorKind::PermissionDenied.into())
+            } else {
+                std::fs::read(path).map(std::sync::Arc::from)
+            }
+        },
+        &mut |_| {},
+    )
+    .unwrap_err();
+    assert_eq!(
+        problems(&refused),
+        [(
+            "maps/one.toml".to_owned(),
+            None,
+            None,
+            Reason::Read(ErrorKind::PermissionDenied)
+        )]
+    );
+}
+
+/// The grids a map draws on are found in the version's own parsed documents when it holds the same map files (a rescan
+/// of an unchanged folder parses no map), and in the folder's when they differ.
+#[test]
+fn a_known_source_gives_the_grids_of_its_unchanged_maps() {
+    let scratch = base("known");
+    scratch.write("grids/2.bin", room());
+    let known = content::load(scratch.root()).unwrap();
+    let read = |known: Option<&content::Source>| {
+        let files = content::read_folder_with(
+            scratch.root(),
+            &content::ChangeSet::new(),
+            known,
+            &mut |path| {
+                // The bytes the version holds, as a rescan shares them.
+                let relative = path.strip_prefix(scratch.root()).unwrap().to_str().unwrap().to_owned();
+                match known.and_then(|known| known.file(&relative)) {
+                    Some(bytes) if **bytes == *std::fs::read(path)? => Ok(std::sync::Arc::clone(bytes)),
+                    _ => std::fs::read(path).map(std::sync::Arc::from),
+                }
+            },
+            &mut |_| {},
+        )
+        .unwrap();
+        files.iter().map(|(path, _)| path.to_owned()).collect::<Vec<_>>()
+    };
+    assert_eq!(read(Some(known.source())), read(None));
+    assert!(read(Some(known.source())).contains(&"grids/1.bin".to_owned()));
+    // The folder's map moves to grid 2: the folder's bytes count, not the version's.
+    scratch.write("maps/one.toml", ONE_MAP.replace("id = 1\n", "id = 1\nclient_map = 2\n"));
+    let moved = read(Some(known.source()));
+    assert!(
+        moved.contains(&"grids/2.bin".to_owned()) && !moved.contains(&"grids/1.bin".to_owned()),
+        "{moved:?}"
+    );
+}

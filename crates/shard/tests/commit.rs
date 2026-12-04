@@ -953,3 +953,110 @@ fn an_exit_before_the_grid_reconcile_saves_the_nearest_walkable_cell() {
         "the nearest walkable cell, not the blocked (3, 1)"
     );
 }
+
+/// A player who has not moved since it entered (its save state clean) and exits after a commit blocked its cell, in the
+/// same inbox batch (before the grid reconcile moves it), is still saved, on the nearest walkable cell: a blocked cell
+/// on a base map is a change to save, or its stored cell stays blocked and its next entry draws a random place
+/// (PR #9 review).
+#[test]
+fn a_clean_player_exiting_on_a_cell_a_commit_blocked_saves_the_nearest_walkable_cell() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(3, 1));
+    h.finish_step();
+    h.take_outbound();
+    let commit = h.prepare(&crate::support::content_variant(
+        SAFE,
+        "......\n..##..\n......\n......",
+        true,
+    ));
+    h.shard.handle(Inbound::Commit(commit), h.now, &mut h.queues);
+    h.shard.handle(
+        Inbound::Exit {
+            session: world::SessionId::new(1),
+        },
+        h.now,
+        &mut h.queues,
+    );
+    h.finish_step();
+    let saved: Vec<_> = h
+        .take_outbound()
+        .into_iter()
+        .filter_map(|message| match message {
+            Outbound::Save { snapshot, .. } => Some((snapshot.map, snapshot.cell)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        saved,
+        [(TOWN, cell(3, 0))],
+        "a clean player on a blocked cell is saved on the nearest walkable cell"
+    );
+}
+
+/// The maps and cells the step's saves were sent with.
+fn saved_places(h: &mut Harness) -> Vec<(MapId, content::CellPos)> {
+    h.take_outbound()
+        .into_iter()
+        .filter_map(|message| match message {
+            Outbound::Save { snapshot, .. } => Some((snapshot.map, snapshot.cell)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A commit, then the player's exit in the same batch (before the grid reconcile moves it): what is saved.
+fn exit_after(h: &mut Harness, town: &str) -> Vec<(MapId, content::CellPos)> {
+    let commit = h.prepare(&crate::support::content_variant(SAFE, town, true));
+    h.shard.handle(Inbound::Commit(commit), h.now, &mut h.queues);
+    h.shard.handle(
+        Inbound::Exit {
+            session: world::SessionId::new(1),
+        },
+        h.now,
+        &mut h.queues,
+    );
+    h.finish_step();
+    saved_places(h)
+}
+
+/// A town 40 cells wide: every cell walkable, or (`far`) only the last four columns, more than the landing radius
+/// away from the first columns.
+fn wide_town(far: bool) -> String {
+    let row: String = (0..40).map(|x| if far && x < 36 { '#' } else { '.' }).collect();
+    [row.as_str(); 3].join("\n")
+}
+
+/// Council P3B r2 (W4): a save never writes a blocked cell. No walkable cell within the landing radius: the grid's
+/// first open cell (no draw), for a player who moved (dirty) and one who did not (clean).
+#[test]
+fn a_save_with_no_walkable_cell_near_takes_the_first_open_cell() {
+    let content = crate::support::content_variant(SAFE, &wide_town(false), true);
+    for walks in [true, false] {
+        let mut h = Harness::new(Arc::clone(&content), crate::support::registry(), 7);
+        h.enter(1, TOWN, cell(0, 1));
+        if walks {
+            h.send(1, &["walk 1 1"]);
+            assert_eq!(h.location(1), Some((TOWN, cell(1, 1))));
+        }
+        h.finish_step();
+        h.take_outbound();
+        assert_eq!(
+            exit_after(&mut h, &wide_town(true)),
+            [(TOWN, cell(37, 1))],
+            "the first cell whose neighbours are walkable (walked: {walks})"
+        );
+    }
+}
+
+/// W4: a map left with no walkable cell: the save takes the safe place, map and cell.
+#[test]
+fn a_save_on_a_map_with_no_walkable_cell_takes_the_safe_place() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(3, 1));
+    h.finish_step();
+    h.take_outbound();
+    assert_eq!(
+        exit_after(&mut h, "######\n######\n######\n######"),
+        [(SAFE, cell(1, 1))]
+    );
+}

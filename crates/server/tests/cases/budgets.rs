@@ -4,8 +4,9 @@
 //!
 //! Every measurement runs on the synthetic content, so its numbers compare across machines and nights. When
 //! `NOSVIBE_FULL_CONTENT` names a checkout of the content repository (the nightly runner's), `memory` also starts the
-//! server on it and gates its start time and idle resident size under keys of their own (`full_content_*`; D26).
-//! Decision D33: these are regression alarms, not targets.
+//! server on it and gates its start time and idle resident size under keys of their own (`full_content_*`; D26), the
+//! full content's load from files and a one-portal reload of it (`content_*`, D53). `step` then measures the step
+//! under repeated reloads with the same swarm. Decision D33: these are regression alarms, not targets.
 
 use super::live::{Killed, free_port, isolated, wait_for_port};
 use control::client::McpClient;
@@ -100,6 +101,13 @@ impl Live {
         }
     }
 
+    /// Runs a command; its answer, and how long the call took (the request, the work, the answer).
+    fn timed(&self, command: &str, args: Value) -> (Value, Duration) {
+        let started = Instant::now();
+        let answer = self.call(command, args);
+        (answer, started.elapsed())
+    }
+
     fn call(&self, command: &str, args: Value) -> Value {
         let Value::Object(args) = args else { panic!() };
         let answer = self.mcp.call(command, args).unwrap();
@@ -159,6 +167,145 @@ impl Live {
 
 /// Readings of an idle server's memory.
 const READINGS: usize = 5;
+
+/// A timed budget: gated in an optimised build (`xtask mem`, `xtask bench`), reported only in a debug one (several
+/// times slower), as the step's p99.
+fn check_timed(name: &str, value: f64) -> Result<(), String> {
+    if cfg!(debug_assertions) {
+        report(name, value);
+        Ok(())
+    } else {
+        check(name, value)
+    }
+}
+
+/// `text` with its first portal's `disabled` toggled: one portal changed, whether the content spells the field or
+/// not (`disabled = false` included). Read in the parsed document; the line is written in the portal's block (no TOML
+/// writer here), and the result is parsed again to check that it changed that field alone.
+fn first_portal_disabled(text: &str) -> String {
+    let first = |text: &str| -> toml::Table {
+        let document: toml::Table = toml::from_str(text).expect("a portals file");
+        document["portal"]
+            .as_array()
+            .and_then(|portals| portals.first())
+            .and_then(toml::Value::as_table)
+            .cloned()
+            .expect("a portal")
+    };
+    let mut portal = first(text);
+    let disabled = portal.get("disabled").and_then(toml::Value::as_bool).unwrap_or(false);
+    // The first portal's block: from its header to the next table header.
+    let start = text.find("[[portal]]").expect("a portal header");
+    let body = start + "[[portal]]".len();
+    let end = text[body..].find("\n[").map_or(text.len(), |next| body + next + 1);
+    let line = format!("disabled = {}", !disabled);
+    let block = &text[start..end];
+    let spelled = block.match_indices('\n').map(|(at, _)| at + 1).find(|&at| {
+        block[at..]
+            .trim_start()
+            .strip_prefix("disabled")
+            .is_some_and(|rest| rest.trim_start().starts_with('='))
+    });
+    let edited = match spelled {
+        Some(at) => {
+            let to = block[at..].find('\n').map_or(block.len(), |end| at + end);
+            format!("{}{}{}{}", &text[..start], &block[..at], line, &text[start + to..])
+        }
+        None => format!("{}\n{line}{}", &text[..body], &text[body..]),
+    };
+    portal.insert("disabled".into(), toml::Value::Boolean(!disabled));
+    assert_eq!(first(&edited), portal, "the first portal's disabled alone toggled");
+    edited
+}
+
+/// Council P3B r2 (W9): the benchmark's one-portal change toggles `disabled` however the content spells it.
+#[test]
+fn the_first_portal_is_toggled_whether_or_not_it_spells_disabled() {
+    let unspelled = "[[portal]]\nid = 1\nmap = 1\ntype = -1\n\n[[portal]]\nid = 2\nmap = 1\ntype = -1\n";
+    let disabled = |text: &str| -> Vec<bool> {
+        let document: toml::Table = toml::from_str(text).unwrap();
+        document["portal"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|portal| portal.get("disabled").and_then(toml::Value::as_bool).unwrap_or(false))
+            .collect()
+    };
+    let toggled = first_portal_disabled(unspelled);
+    assert_eq!(disabled(&toggled), [true, false]);
+    assert_eq!(disabled(&first_portal_disabled(&toggled)), [false, false]);
+    let spelled = "[[portal]]\nid = 1\ndisabled = false\ntype = -1\n[[portal]]\nid = 2\ndisabled = false\n";
+    assert_eq!(disabled(&first_portal_disabled(spelled)), [true, false]);
+}
+
+/// The portals' file of a content folder: the first of `portals/` in name order.
+fn portals_file(folder: &std::path::Path) -> (String, String) {
+    let mut names: Vec<String> = std::fs::read_dir(folder.join("portals"))
+        .unwrap()
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .filter(|name| name.ends_with(".toml"))
+        .collect();
+    names.sort();
+    let name = names.first().expect("a portals file").clone();
+    let text = std::fs::read_to_string(folder.join("portals").join(&name)).unwrap();
+    (format!("portals/{name}"), text)
+}
+
+/// Whether every shard of an applied report settled: a sample whose commit a shard did not settle (or ignored, gone or
+/// stopped) does not time a reload (council P3B, U18).
+fn assert_settled(report: &Value) {
+    let shards = report["shards"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no shards: {report}"));
+    assert!(!shards.is_empty(), "{report}");
+    for shard in shards {
+        assert_eq!(shard["state"], "settled", "every shard settles: {report}");
+    }
+}
+
+/// A one-portal reload of the server's content, end to end (`content_reload_one_ms`, D53): the overlay disables the
+/// first portal and `content.apply` commits it to every shard until each settled, then the overlay is cleared and
+/// applied again; each apply timed over MCP. The median of `rounds` pairs.
+fn reload_one_ms(server: &Live, folder: &std::path::Path, rounds: usize) -> f64 {
+    let (path, text) = portals_file(folder);
+    let edited = first_portal_disabled(&text);
+    // The first rescan reads every file: not a reload's cost.
+    server.call("content.apply", json!({}));
+    let mut times = Vec::with_capacity(rounds * 2);
+    for _ in 0..rounds {
+        server.call("content.overlay", json!({ "files": { path.as_str(): edited } }));
+        let (changed, took) = server.timed("content.apply", json!({}));
+        assert_eq!(changed["result"], "applied", "{changed}");
+        assert_settled(&changed);
+        assert_eq!(
+            changed["diff"]["parts"]["portals"]["changed"].as_array().map(Vec::len),
+            Some(1),
+            "{changed}"
+        );
+        times.push(took.as_secs_f64() * 1000.0);
+        server.call("content.overlay", json!({ "clear": "yes" }));
+        let (back, took) = server.timed("content.apply", json!({}));
+        assert_eq!(back["result"], "applied", "{back}");
+        assert_settled(&back);
+        times.push(took.as_secs_f64() * 1000.0);
+    }
+    median(times)
+}
+
+/// The full content read, parsed, validated and digested from its files in this process (`content_load_full_ms`:
+/// `content::prepare` from the empty version, as a start does), the median of three.
+fn load_full_ms(folder: &std::path::Path) -> f64 {
+    let times = (0..3)
+        .map(|_| {
+            let started = Instant::now();
+            let content = content::load(folder).unwrap_or_else(|e| panic!("the full content: {e}"));
+            let took = started.elapsed().as_secs_f64() * 1000.0;
+            drop(content);
+            took
+        })
+        .collect();
+    median(times)
+}
 
 fn median(mut values: Vec<f64>) -> f64 {
     values.sort_by(f64::total_cmp);
@@ -237,7 +384,9 @@ fn memory() {
             "full_content_grid_bytes",
             number(&server.memory()["content"]["grid_bytes"]),
         );
+        failures.extend(check_timed("content_reload_one_ms", reload_one_ms(&server, &full, 5)).err());
         drop(server);
+        failures.extend(check_timed("content_load_full_ms", load_full_ms(&full)).err());
     }
     runtime.block_on(scratch.drop_database()).unwrap();
     assert!(failures.is_empty(), "{failures:#?}");
@@ -325,19 +474,21 @@ fn step() {
     while ((swarm.report().moves - before.moves) as f64) < shown && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
     }
+    let walked = swarm.report();
+    let reloading = under_reloads(&runtime, &live, &swarm, &patrol, &synthetic);
     let left = runtime.block_on(swarm.leave());
     assert_eq!(left.lost, 0, "{left:?}");
-    report("swarm_received", (left.received - before.received) as f64);
-    let moves = (left.moves - before.moves) as f64;
+    report("swarm_received", (walked.received - before.received) as f64);
+    let moves = (walked.moves - before.moves) as f64;
     report("swarm_moves", moves);
     assert!(
         moves >= shown,
         "the bots read {moves} `mv`s of the walks, below {shown}"
     );
     assert_eq!(
-        left.teleports - before.teleports,
+        walked.teleports - before.teleports,
         0,
-        "walks were refused (each a `tp`): {left:?}"
+        "walks were refused (each a `tp`): {walked:?}"
     );
     let steps = &shard["steps"];
     report("step_count", number(&steps["count"]));
@@ -346,9 +497,151 @@ fn step() {
     runtime.block_on(scratch.drop_database()).unwrap();
     // The budget is an optimised build's (`xtask bench`); a debug build's step is several times slower, so there the
     // number is reported, not gated, and the load conditions above still are.
-    if cfg!(debug_assertions) {
-        report("step_p99_ns", number(&steps["p99_ns"]));
-    } else {
-        check("step_p99_ns", number(&steps["p99_ns"])).unwrap();
+    let mut failures: Vec<String> = check_timed("step_p99_ns", number(&steps["p99_ns"]))
+        .err()
+        .into_iter()
+        .collect();
+    failures.extend(check_timed("reload_step_p99_ns", reloading.step_p99_ns).err());
+    failures.extend(check_timed("content_commit_step_ns", reloading.commit_step_ns).err());
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// What the swarm's second phase measured.
+struct UnderReloads {
+    /// The shard step's p99 while the content was reloaded.
+    step_p99_ns: f64,
+    /// The longest commit step of a shard (swap and queue), over every reload.
+    commit_step_ns: f64,
+}
+
+/// How often the second phase reloads the content.
+const RELOAD_EVERY: Duration = Duration::from_secs(2);
+
+/// The swarm's second phase (`docs/spec/toolkit/budgets.md` §7, D53): the bots patrol as in the first while the content
+/// service applies, every [`RELOAD_EVERY`], an overlay that alternates between two versions of the town (its first
+/// portal disabled, its music, a cell off the ring blocked) and none. Every reload is applied and settles on every
+/// shard without a fault; no bot is lost, every walk is accepted (the blocked cell is off the ring), and the bots are
+/// sent the portal's `gp` at each switch. The step p99 is read under that load, and every shard's commit step.
+fn under_reloads(
+    runtime: &tokio::runtime::Runtime,
+    live: &Live,
+    swarm: &Swarm,
+    patrol: &Patrol,
+    synthetic: &std::path::Path,
+) -> UnderReloads {
+    const PERIOD: Duration = Duration::from_millis(500);
+    const ACTING: Duration = Duration::from_secs(10);
+    let blocked = (20u16, 11u16);
+    assert!(!patrol.ring.contains(&blocked), "the blocked cell is off the ring");
+    let (portals_path, portals) = portals_file(synthetic);
+    let maps = std::fs::read_to_string(synthetic.join("maps/maps.toml")).unwrap();
+    let drawing = std::fs::read_to_string(synthetic.join("drawings/1.txt")).unwrap();
+    let mut rows: Vec<Vec<char>> = drawing.lines().map(|row| row.chars().collect()).collect();
+    rows[usize::from(blocked.1)][usize::from(blocked.0)] = '#';
+    let drawing: String = rows.iter().map(|row| row.iter().collect::<String>() + "\n").collect();
+    let files = json!({
+        portals_path.as_str(): first_portal_disabled(&portals),
+        "maps/maps.toml": maps.replacen("music = 1\n", "music = 7\n", 1),
+        "grids/1.txt": drawing,
+    });
+
+    let handled = |metrics: &Value| {
+        let shard = &metrics["shards"][0];
+        number(&shard["packets"]) + number(&shard["unknown_packets"])
+    };
+    live.call("metrics.reset", Value::Object(Map::new()));
+    let baseline = live.call("metrics", Value::Object(Map::new()));
+    let (packets, faults) = (handled(&baseline), number(&baseline["shards"][0]["faults"]));
+    let before = swarm.report();
+    let reload = || {
+        let mut commit_steps = Vec::new();
+        let started = Instant::now();
+        let (mut on, mut reloads) = (false, 0u32);
+        while started.elapsed() < ACTING {
+            on = !on;
+            reloads += 1;
+            if on {
+                live.call("content.overlay", json!({ "files": files }));
+            } else {
+                live.call("content.overlay", json!({ "clear": "yes" }));
+            }
+            commit_steps.extend(applied(&live.call("content.apply", json!({}))));
+            let next = started + RELOAD_EVERY * reloads;
+            std::thread::sleep(next.saturating_duration_since(Instant::now()));
+        }
+        if on {
+            live.call("content.overlay", json!({ "clear": "yes" }));
+            commit_steps.extend(applied(&live.call("content.apply", json!({}))));
+            reloads += 1;
+        }
+        (commit_steps, reloads)
+    };
+    let (commit_steps, reloads) = std::thread::scope(|scope| {
+        let reloader = scope.spawn(reload);
+        runtime.block_on(swarm.act(Arc::new(patrol.clone()), PERIOD, ACTING));
+        reloader.join().expect("the reloads")
+    });
+    let sent = swarm.report();
+    let actions = sent.actions - before.actions;
+    let planned = BOTS as f64 * ACTING.as_secs_f64() / PERIOD.as_secs_f64();
+    report("reload_swarm_actions", actions as f64);
+    report("reload_count", f64::from(reloads));
+    assert!(
+        actions as f64 >= planned * 0.9,
+        "the swarm fell behind: {actions} of {planned}"
+    );
+    assert_eq!(sent.lost, 0, "no bot lost under reloads: {sent:?}");
+    assert!(reloads >= 5, "a reload every 2 s: {reloads}");
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let metrics = loop {
+        let metrics = live.call("metrics", Value::Object(Map::new()));
+        if handled(&metrics) - packets >= actions as f64 || Instant::now() > deadline {
+            break metrics;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let shard = &metrics["shards"][0];
+    assert!(
+        handled(&metrics) - packets >= actions as f64,
+        "the shard handled every action: {metrics}"
+    );
+    assert_eq!(number(&shard["faults"]), faults, "no fault under reloads: {metrics}");
+    assert_eq!(
+        number(&shard["players"]),
+        BOTS as f64,
+        "every bot in the world: {metrics}"
+    );
+    let after = swarm.report();
+    assert_eq!(
+        after.teleports, before.teleports,
+        "every walk accepted under reloads: {after:?}"
+    );
+    assert!(
+        after.portals > before.portals,
+        "the bots were sent the portal again: {after:?}"
+    );
+    assert_eq!(
+        live.call("content.check", Value::Object(Map::new()))["violations"],
+        json!([]),
+        "the world agrees with the content"
+    );
+    UnderReloads {
+        step_p99_ns: number(&shard["steps"]["p99_ns"]),
+        commit_step_ns: commit_steps.into_iter().fold(0.0, f64::max),
     }
+}
+
+/// An apply's report: applied, every shard settled without a fault; each shard's commit step, in nanoseconds.
+fn applied(report: &Value) -> Vec<f64> {
+    assert_eq!(report["result"], "applied", "{report}");
+    for shard in report["shards"].as_array().expect("the shards") {
+        assert_eq!(shard["state"], "settled", "{report}");
+        assert_eq!(shard["faults"], 0, "{report}");
+    }
+    report["timings_us"]["shard_steps"]
+        .as_array()
+        .expect("the shards' steps")
+        .iter()
+        .map(|step| number(step) * 1000.0)
+        .collect()
 }

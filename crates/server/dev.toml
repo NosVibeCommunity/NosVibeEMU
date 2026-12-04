@@ -69,6 +69,17 @@ clock = "real"
 # Where `record.stop` writes recordings, read from this file's folder when relative (docs/spec/toolkit/recorder.md).
 recordings = "../../target/recordings"
 
+# The content's live reload (docs/spec/content/reload.md §8). The watcher applies the content folder's changes by
+# itself once it is quiet for 300 ms (development only; production applies a release with content.apply).
+[content]
+watch = true
+# How often the watcher looks at the folder.
+watch_ms = 1000
+# Versions kept, the current one included: what content.rollback can go back to.
+retain = 8
+# The change log: one JSON line per applied or refused change, read from this file's folder when relative.
+log = "../../target/content-changes.jsonl"
+
 # The operator's front ends (docs/spec/toolkit/commands.md). MCP is off unless `mcp_bind` is set; it listens on a
 # loopback address only. The token (32 to 256 printable characters) is better set in NOSVIBE_CONTROL_TOKEN.
 # `server control <command> [<json>] --config <this file>` runs a command through it.

@@ -200,7 +200,7 @@ pub(crate) fn register_host(shared: &Arc<Shared>, commands: &mut CommandsBuilder
     );
 }
 
-pub(super) const fn spec(
+pub(crate) const fn spec(
     name: &'static str,
     aliases: &'static [&'static str],
     summary: &'static str,
@@ -219,7 +219,7 @@ pub(super) const fn spec(
 }
 
 /// Registers a host command whose handler is an async function of the shared state and its keyed arguments.
-pub(super) fn host<F, Fut>(commands: &mut CommandsBuilder, shared: &Arc<Shared>, spec: HostSpec, run: F)
+pub(crate) fn host<F, Fut>(commands: &mut CommandsBuilder, shared: &Arc<Shared>, spec: HostSpec, run: F)
 where
     F: Fn(Arc<Shared>, String) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = Result<Value, CommandError>> + Send + 'static,

@@ -10,6 +10,7 @@ mod capture;
 mod clock;
 mod commands;
 mod config;
+mod content;
 mod convert;
 mod host;
 mod hub;
@@ -25,7 +26,24 @@ pub use clock::Clock;
 pub use commands::{
     CLOCK_BUSY, CLOCK_RUNS, HostReads, MAX_ADVANCE_MS, UNSETTLED, WORLD_COMMANDS, register_world_commands,
 };
-pub use config::{ClockMode, DEFAULT_INBOX_LIMIT, DEFAULT_RECORDINGS, RuntimeConfig, SavePolicy, default_shards};
+pub use config::{
+    ClockMode, ContentConfig, ContentWaits, DEFAULT_INBOX_LIMIT, DEFAULT_RECORDINGS, RuntimeConfig, SavePolicy,
+    default_shards,
+};
+pub use content::{DEFAULT_LOG, DEFAULT_WATCH_MS};
+
+/// The content commands' answers, built from the same values a world without a host holds: the scenario runner's
+/// simulator answers `content.*` with them, so a script reads one shape in both modes
+/// (`docs/spec/toolkit/scenarios.md` §2, `docs/spec/content/reload.md` §6).
+pub mod content_answers {
+    pub use crate::content::commands::{
+        APPLY_USAGE, CONTENT_BUSY, ContentCall, OVERLAY_USAGE, PLAN_USAGE, ROLLBACK_USAGE, content_specs,
+    };
+    pub use crate::content::log::{KEPT, origin_name, problems_json};
+    pub use crate::content::report::{diff, files, impact, part_key, pin, places, readers, reconciled};
+    pub use crate::content::service::hex;
+    pub use crate::content::source::{apply_overlay, overlay_changes, overlay_paths};
+}
 pub use host::{PlayerView, ShardView, answer_packets, channel_move_packets, command_line};
 pub use joins::JOIN_END;
 pub use runtime::{ContentReader, RECORDING_BUDGET, Runtime, RuntimeError, SessionsReader, Stopped};

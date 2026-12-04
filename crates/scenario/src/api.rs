@@ -126,6 +126,14 @@ pub const TYPES: &[TypeDef] = &[
                   named fields of its shape when it has one (below).",
     },
     TypeDef {
+        name: "Files",
+        body: "{ [string]: string | false }",
+        summary: "Content files by their path in the content folder (`world.toml`, `maps/<name>.toml`, \
+                  `portals/<name>.toml`, `content.toml`): the file's text, or `false` to remove it. A grid is a \
+                  drawing, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row), for client map `n` \
+                  (`content.overlay`, `docs/spec/content/reload.md` §8).",
+    },
+    TypeDef {
         name: "Json",
         body: "any",
         summary: "A command's JSON answer: `null` is `nil`, an array a sequence, an object a table \
@@ -231,6 +239,59 @@ pub const FUNCTIONS: &[Function] = &[
         call: world_command,
     },
     Function {
+        name: "content.edit",
+        params: &[param("files", "Files")],
+        returns: Some("Json"),
+        summary: "Lays the files over the content (`content.overlay`) and applies it (`content.apply`): prepares the \
+                  change, commits it to every shard and returns once each reconciled, with the report \
+                  (`result`: `applied`, `unchanged` or `refused`, and then nothing changed). The files stay laid \
+                  over until `content.reset`. A path that is not a content file fails the call, changing nothing.",
+        call: content_edit,
+    },
+    Function {
+        name: "content.plan",
+        params: &[param("files", "Files?")],
+        returns: Some("Json"),
+        summary: "The dry run (`content.plan`), after laying the files over the content when given: what the change \
+                  would touch (`diff`, `impact` per shard, `readers`, `saved`), staged as `plan` for \
+                  `world.command(\"content.apply\", { plan = id })`. Changes nothing in the world.",
+        call: content_plan,
+    },
+    Function {
+        name: "content.rollback",
+        params: &[param("version", "number")],
+        returns: Some("Json"),
+        summary: "Brings back an earlier version (`content.rollback`): a new version with its digest; the report, as \
+                  `content.edit`'s. The overlay stays as it is.",
+        call: content_rollback,
+    },
+    Function {
+        name: "content.status",
+        params: &[],
+        returns: Some("Json"),
+        summary: "The content the world runs (`content.status`): `version`, `digest`, the versions kept, the staged \
+                  plan, the overlay. Version numbers grow per server: compare with an earlier `version`, never with a \
+                  number.",
+        call: content_status,
+    },
+    Function {
+        name: "content.check",
+        params: &[],
+        returns: Some("Json"),
+        summary: "Every server-side checker on every shard (`content.check`): `violations`, empty when the state the \
+                  reconcilers keep agrees with the version.",
+        call: content_check,
+    },
+    Function {
+        name: "content.reset",
+        params: &[],
+        returns: Some("Json"),
+        summary: "Clears the overlay, drops the staged plan and applies: back to the content folder's files (the files the simulator \
+                  started with); the report, `unchanged` when nothing was laid over. Live, `setup` and the end of a \
+                  script that changed content do it too, so no script leaks its changes into the next.",
+        call: content_reset,
+    },
+    Function {
         name: "time.advance",
         params: &[param("ms", "number")],
         returns: Some("number"),
@@ -274,6 +335,16 @@ pub const METHODS: &[Method] = &[
                   comes first, or when none comes. A client's lines are handled in order, so after a `send` this \
                   proves nothing came before the line's answer (unlike `expect`, which reads past what comes first).",
         call: client_expect_next,
+    },
+    Method {
+        name: "read_until",
+        params: &[param("header", "string"), param("options", "Wait?")],
+        returns: Some("{ Packet }"),
+        summary: "Every unread packet up to the first with this header, it included, in order: all are read (what \
+                  `expect` passes over, kept). Fails as `expect` does when none comes. How a script that keeps a \
+                  model of its client reads everything an action caused: it sends a line whose answer comes last \
+                  (two `rest` entries: the player sits down and stands up) and reads until that answer.",
+        call: client_read_until,
     },
     Method {
         name: "expect_none",
@@ -545,6 +616,13 @@ impl Session {
             .unread
             .pop_front()
             .ok_or_else(|| Error::Usage("an empty inbox".into()))
+    }
+
+    /// Every unread packet up to the first with `header`, it included.
+    fn read_until(&mut self, client: ClientId, header: &str, within_ms: u64) -> Result<Vec<String>, Error> {
+        let at = self.wait_for(client, within_ms, |line| header_of(line) == header, header)?;
+        let inbox = self.inbox(client)?;
+        Ok(inbox.unread.drain(..=at).filter(|line| line != JOIN_END).collect())
     }
 
     /// The next unread packet, which must have `header`.
@@ -921,6 +999,111 @@ fn time_now(lua: &Lua, _: MultiValue) -> mlua::Result<MultiValue> {
     (now as f64).into_lua_multi(lua)
 }
 
+/// The [`Files`](TYPES) table as `content.overlay`'s `files`: path → text, or `null` for `false`. Each path and text is
+/// charged to a [`json::Budget`] with the run's deadline before it is copied out of the VM (the copy is native, outside
+/// the VM's memory limit: one large string under many paths is copied once per path).
+fn content_files(lua: &Lua, files: &Table) -> mlua::Result<Json> {
+    let mut budget = json::Budget::new(json::Limits::until(run_deadline(lua)));
+    let mut spend = |bytes: usize| {
+        budget.spend(bytes).map_err(|error| match error {
+            json::NotJson::OutOfTime => mlua::Error::from(Error::OutOfTime),
+            other => mlua::Error::runtime(format!("content files: {other}")),
+        })
+    };
+    let mut map = Map::new();
+    for pair in files.pairs::<Value, Value>() {
+        let (path, value) = pair?;
+        let Value::String(path) = path else {
+            return Err(mlua::Error::runtime("content files: a path is a string"));
+        };
+        let text = match &value {
+            Value::String(text) => text.as_bytes().len(),
+            _ => 0,
+        };
+        spend(path.as_bytes().len().saturating_add(text))?;
+        let path = path.to_str()?.to_owned();
+        let value = match value {
+            Value::String(text) => Json::String(text.to_str()?.to_owned()),
+            Value::Boolean(false) => Json::Null,
+            _ => {
+                return Err(mlua::Error::runtime(format!(
+                    "content files: `{path}` must be the file's text, or false to remove it"
+                )));
+            }
+        };
+        map.insert(path, value);
+    }
+    Ok(Json::Object(map))
+}
+
+/// Lays `files` over the content (`content.overlay`), failing when a path is refused.
+fn lay_over(session: &mut Session, files: Json, clear: bool) -> Result<(), Error> {
+    let mut arguments = Map::new();
+    arguments.insert("files".into(), files);
+    if clear {
+        // A cleared overlay drops its staged plan too: a plan of the edits cleared must not stay usable.
+        arguments.insert("clear".into(), json!("yes"));
+        arguments.insert("drop_plan".into(), json!("yes"));
+    }
+    let answer = session.backend.command("content.overlay", arguments)?;
+    match answer.get("refused") {
+        Some(refused) => Err(Error::Command {
+            name: "content.overlay".into(),
+            message: format!("refused, nothing laid over: {refused}"),
+        }),
+        None => Ok(()),
+    }
+}
+
+/// Runs a content command with `arguments`, after laying `files` over the content when given.
+fn content_call(lua: &Lua, files: Option<Table>, name: &str, arguments: Json) -> mlua::Result<MultiValue> {
+    let files = files.as_ref().map(|files| content_files(lua, files)).transpose()?;
+    let Json::Object(arguments) = arguments else {
+        return Err(mlua::Error::runtime("a command's arguments are a table"));
+    };
+    let answer = with_session(lua, |session| {
+        session.started = true;
+        if let Some(files) = files {
+            lay_over(session, files, false)?;
+        }
+        session.backend.command(name, arguments)
+    })?;
+    json::to_lua(lua, &answer)?.into_lua_multi(lua)
+}
+
+fn content_edit(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let files: Table = args(lua, values)?;
+    content_call(lua, Some(files), "content.apply", json!({}))
+}
+
+fn content_plan(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let files: Option<Table> = args(lua, values)?;
+    content_call(lua, files, "content.plan", json!({}))
+}
+
+fn content_rollback(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let version: f64 = args(lua, values)?;
+    let version = whole(version, "version")?;
+    content_call(lua, None, "content.rollback", json!({ "version": version }))
+}
+
+fn content_status(lua: &Lua, _: MultiValue) -> mlua::Result<MultiValue> {
+    command(lua, "content.status", json!({}))
+}
+
+fn content_check(lua: &Lua, _: MultiValue) -> mlua::Result<MultiValue> {
+    command(lua, "content.check", json!({}))
+}
+
+fn content_reset(lua: &Lua, _: MultiValue) -> mlua::Result<MultiValue> {
+    let answer = with_session(lua, |session| {
+        session.started = true;
+        lay_over(session, Json::Object(Map::new()), true)?;
+        session.backend.command("content.apply", Map::new())
+    })?;
+    json::to_lua(lua, &answer)?.into_lua_multi(lua)
+}
+
 /// The `within_ms` of a [`Wait`] table, or `default`.
 fn within(options: Option<&Table>, default: u64) -> mlua::Result<u64> {
     Ok(number::<u64>(options, "within_ms")?.unwrap_or(default))
@@ -944,6 +1127,13 @@ fn client_expect_next(lua: &Lua, client: &Client, values: MultiValue) -> mlua::R
     let within_ms = within(options.as_ref(), EXPECT_MS)?;
     let line = with_session(lua, |session| session.expect_next(client.id, &header, within_ms))?;
     packet(lua, &line)?.into_lua_multi(lua)
+}
+
+fn client_read_until(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (header, options): (String, Option<Table>) = args(lua, values)?;
+    let within_ms = within(options.as_ref(), EXPECT_MS)?;
+    let lines = with_session(lua, |session| session.read_until(client.id, &header, within_ms))?;
+    packets(lua, &lines)?.into_lua_multi(lua)
 }
 
 fn client_expect_none(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {

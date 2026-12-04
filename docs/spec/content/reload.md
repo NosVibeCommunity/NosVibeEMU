@@ -94,17 +94,27 @@ retained) while something still holds it (a pin), and is forgotten when nothing 
 
 - **the overlay** (development): files layered over the folder until cleared (`add_overlay`, `clear_overlay`); a
   removal hides a folder file. `changes_from(folder)` is what an apply changes: the folder's files with the overlay on
-  top, against the current version. Clearing the overlay brings the folder's files back at the next apply.
-- **the staged dry run**: `stage(prepared)` gives a `PlanId`; `take_staged(plan)` gives it back for the commit while
-  the version it was prepared against is current (else `Stale`; an unknown or replaced plan is `Unknown`). A prepared
-  version knows its base by number, digest and identity (the version itself, not one of the same number in another
-  store or made again with other content: *ours, council P3A*).
-- **rollbacks**: `prepare_rollback(k)` is the change set from the current source to version `k`'s, prepared, then
-  every table equal to `k`'s replaced by `k`'s own: the new version has a new number, `k`'s digest and `k`'s tables.
-  `k` must be retained or pinned (`NotRetained`).
-- `commit(prepared, origin, at_ms)` makes a prepared version current when it was prepared against the current one
-  (else `Stale`, and nothing changes), retains the previous one and drops the staged plan. The caller gives the time;
-  `Versions` reads no clock and no file, so the host and the simulator share it.
+  top, against the current version. Clearing the overlay brings the folder's files back at the next apply. The
+  overlay **laid** (`overlay()`) and the one the current version was **made with** (`applied_overlay()`) are kept
+  apart: each version records the overlay it was made with, and a reload that only follows the folder (the watcher)
+  lays the applied one (`changes_with(current, folder, overlay)`), never one laid since and not applied. *Ours
+  (council P3B, U4).*
+- **the staged dry run**: `stage(prepared, overlay)` keeps an `Arc<Prepared>` (the shards it is shown to hold it while
+  they look) with the overlay it was made with and gives a `PlanId`; `staged_plan(plan)` shares it to show it again;
+  `commit_staged(plan, origin, at_ms)` takes it only then, and commits it: a plan still shared is `Held` and stays
+  staged, one prepared against another version is `Stale` (dropped), an unknown or replaced one `Unknown`;
+  `drop_staged()` drops it (a test's reset). *Ours (council P3B, U1): a refusal before the commit leaves the plan
+  staged.* A prepared version knows its base by number, digest and identity (the version itself, not one of the same
+  number in another store or made again with other content): `staged()`, `staged_plan`, `commit_staged` and `commit`
+  check all three. *Ours, council P3A.*
+- **rollbacks**: `rollback(k)` copies out the current version, `k` and the overlay `k` was made with (three `Arc`s);
+  `Rollback::prepare` makes the change set from the current source to `k`'s, prepares it, then replaces every table
+  equal to `k`'s by `k`'s own: the new version has a new number, `k`'s digest and `k`'s tables, and is prepared
+  without holding the store; its base is the copied current version, so a commit after another one landed is
+  `Stale`. `k` must be retained or pinned (`NotRetained`).
+- `commit(prepared, origin, at_ms, overlay)` makes a prepared version, made with `overlay`, current when it was
+  prepared against the current one (else `Stale`, and nothing changes), retains the previous one and drops the staged
+  plan. The caller gives the time; `Versions` reads no clock and no file, so the host and the simulator share it.
 
 `Content::heap_bytes` estimates what a version holds (file bytes, parsed documents, tables, indexes, the map of its
 files; each shared allocation once; allocator overhead not counted), and `Content::unshared_bytes(other)` what of it
@@ -280,6 +290,33 @@ sent, is §5.
   at the same place. `record.start` refuses while reconcile work is queued, and while a pin holds an older version
   ([`../toolkit/recorder.md`](../toolkit/recorder.md) §1–4). *Task 3.4.*
 
+### Across the shards (the host)
+
+*Task 3.5.* Code: `crates/runtime/src/content/service.rs` (`Shared::commit_content`), `crates/runtime/src/host.rs`
+(`Envelope::Content`).
+
+| Rule | Source |
+|---|---|
+| A commit takes **the lock clock changes take** (`Shared::global_change`) while it is admitted and sent: commits and clock changes reach every shard in one order, the same on every shard | plan (D39) |
+| **All or none**: a place in the inbox of every shard whose thread still runs (as a clock change is admitted, `saves.md` §2); one shard without room gives every place back and refuses the commit (`a shard is busy`): nothing changed, neither the host nor a shard | plan (D39) |
+| Then the host's version switches (`Versions::commit`: `content.status`, `map.inspect` and the next prepare read the new one), and every shard is sent `Envelope::Content { commit, done }` | plan (D39) |
+| Once sent, the commit **cannot fail**: a shard whose thread ended is not sent it, and a poisoned shard drops it; both are reported `gone`, as is a shard whose thread ends without the stop while the commit's work is still queued (a runtime dropped without `shutdown`: nothing reconciled it) | plan (D39), as for clock changes; ours (council P3B, W10) |
+| A shard takes it as `Inbound::Commit` at its next message (in inbox order: after what was queued before it, at the time of the last clock change before it) and answers `done` once its reconcile queue is empty and that step's output is flushed, with the time the commit step took and its `ReconcileReport`. A stopped shard ignores the commit (its report is an older one's: reported `stopped`) | plan (D40) |
+| The service waits **10 s** at most for every `done`; a shard that has not answered by then is reported `unsettled` (its work goes on, the commit stays) | plan ("after 10 s") |
+| A commit is refused once the world stops (`Runtime::shutdown` began). The stop and its messages to the shards go under the same lock: a commit either reached every shard before the stop, or sees it and is refused; none reaches a shard after its stop | ours: the shards are letting their players go; council P3B (U2) for the lock |
+| A shard that stops with reconcile work queued drops it (counted as stale) and answers its commit at once; a commit taken in a shard thread's last step (with the stop and the halt) is answered as the thread ends, never dropped | council P3A (T12); council P3B (U14) |
+| A version prepared against another than the current one, or a plan no longer staged, is refused (`Stale`) before any place is taken; a candidate still shared (a shard holds its dry run) is refused after, its places given back; a staged plan is taken from the store only once the commit is admitted | ours (`Versions::commit`, `commit_staged`; council P3B, U1) |
+| A **clock change** that a shard takes while reconcile work of a commit is queued runs that work first, at the time before the change (in batches of the step's budgets, each flushed), then takes the change: a commit followed by `time.advance` reconciles at the commit's time, and a timer due at the new time runs after the reconcile. Past 256 batches the change, and every message after it, waits behind the rest of the work, in order: the shard does not sleep while they wait; each next step first runs one more such drain, then what waits, inside the step (flushed, commands answered at its end), and each waiting message keeps its place in the inbox's bound until it runs | ours (council P3B, U13, W2) |
+| A commit that finds the last one's `done` still waiting answers it first with what was done by then; the shard runs that work at once (above) | ours: the service waits for one commit at a time; a late `done` has no reader |
+
+Tests: `crates/runtime/src/content/service_tests.rs` (two shards: a commit between two clock changes while both shards
+are held takes effect between them, at the first one's time; a busy shard refuses, nothing changes, and the same
+change applies once it caught up; a poisoned shard is `gone` and the other commits; refused while the world stops or
+stale; council P3B: a shutdown that starts while a commit is sent waits for it, a commit sent before the stop is taken
+by every shard, a shard that stops with work queued answers at once, the reconcile before a clock change runs at the
+old time) and `crates/testkit/tests/cases/content_live.rs` (a client over TCP, the game's systems: its cell blocked by
+the overlay, `content.apply`, its `tp`, the engine's grid item run on its instance, `content.check` clean).
+
 ### Pins
 
 *Plan (D51).* A handler pins the step's version (`ctx.pin()`, a `PinKey` its live state keeps), reads it through
@@ -355,7 +392,76 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 
 ## 6. Commands and the report
 
-*Task 3.5.*
+*Task 3.5.* Code: `crates/runtime/src/content/` (`service.rs`, `commands.rs`, `report.rs`). The commands are
+`runtime`'s, which owns the content service (D54); the table is in
+[`../toolkit/commands.md`](../toolkit/commands.md) §7.
+
+### The service
+
+| Rule | Source |
+|---|---|
+| **One reload at a time**: the service's lock is held from the change set to the report. `content.plan`, `content.apply` and `content.rollback` that find it taken are refused at once ("another content change is running"); the watcher waits for it. `content.status` reads whether one runs (`reloading`) from a flag the lock's holder sets, never from the lock, so it cannot make an apply look busy | plan (pipeline step 1); council P3B (W12) |
+| **A commit admitted is the runtime's**: its settling, the report and its change log line run to their end whatever happens to the caller. The reload awaits them in place (no task is started as the shards take the commit: a woken worker thread would compete with the shard threads for that step); a caller dropped meanwhile (an MCP handler cancelled by the stop) hands what is left to a task of the runtime, which holds the service's lock until the line is logged. The caller loses the answer, never the line; the stop waits for the service's lock (at most the settling's wait) before the change log's last flush | D44; council P3B (W1) |
+| **The change set**: `content.apply` and `content.plan` rescan the folder (`full=yes`: every file) and lay the overlay over it (§8, `Versions::changes_from`); `content.apply plan=<id>` takes the staged plan; `content.rollback version=<k>` the files from the current source to `k`'s (`Versions::prepare_rollback`) | plan |
+| A server without a folder (content built in code: tests) applies the overlay over **the files it started with** | ours: the overlay works on every server |
+| **No file to change** is not a change: the answer is `{"result": "unchanged", "version": <current>}`, nothing is committed, no line is logged. An apply or rollback (not a dry run, not the watcher's) records the overlay it was made with as the current version's (`Versions::applied_unchanged`): the files are the same, but a cleared overlay whose bytes the folder now holds no longer masks the folder for the watcher | plan (§8: "a reload that finds no file to change is not a change"); council P3B (W5) |
+| **Prepare** runs on a blocking thread of the network runtime (`content::prepare` against the current version); a rollback is prepared there too, from the two versions copied out of the store under its lock (`Versions::rollback`, `Rollback::prepare`), not under it: the commands and the host's readers of the versions never wait for a prepare | plan (step 2); council P3B (U15) |
+| **The dry run** (every `content.plan` and the first half of every apply): the diff; per shard, `Shard::impact` asked as a task on its thread (all at once, 10 s at most: a shard that does not answer is `unanswered`, a full one `busy`, an ended or poisoned one `gone`; each answer carries the instant the shard made it, so one made after the deadline is `unanswered` whichever order the answers are read in, as for the settling's `unsettled` and the check's answers); the readers of each changed part with their policies and its reconcilers, the engine's first (from the registry); the characters saved on the maps the version removes (`CharacterRepository::count_on_maps`, **3 s** at most: a database that does not answer gives `saved: null` with a warning, and the reload goes on), each map a **warning** | plan (step 3); the owner's answer 2; council P3B (U9) for the bound |
+| `content.plan` **stages** the candidate (`Versions::stage`, with the overlay it was made with): its `plan` ID commits exactly what was shown (`content.apply plan=<id>`) while the current version is the one it was prepared against, once; a newer plan or commit replaces it. A dry run a shard did not answer in time is not staged (`plan: null`, with a warning) | plan |
+| An apply whose dry run a shard did not answer in time is **refused**: decided from the shards' answers (any `unanswered`), not from who still holds the candidate, so a shard that answers late (during the saved references' count) does not let it through. A staged plan stays staged: `content.apply plan=<id>` refused for a busy shard, an unanswered dry run or a stopping world can be asked again, and commits what was shown | ours; council P3B (U1, U5) |
+| A **refusal** (the content's problems, a full shard, a stale plan, a version not retained, the world stopping) changes nothing; it is logged with what was computed by then (the files, and the diff once there is one), unless it was a dry run | plan (step 6: "a refusal answers every problem"); council P3B (U5) for the files and the diff |
+| The waits (the dry run's 10 s, the settling's 10 s, the saved references' 3 s, the 5 s of `content.check` and the pins of `content.status`) are `runtime::ContentWaits` in the runtime's configuration (`ContentConfig::waits`), not in the configuration file: tests shorten them | ours (council P3B, U16) |
+| A dry run is **not logged**: the change log holds changes, applied or refused | ours: an operator's look is not a change |
+| After a commit the rescan takes the new version's bytes (`FolderScan::share`): the next rescan compares unchanged files by pointer | ours (D35) |
+
+### The report
+
+`content.apply` and `content.rollback` answer one JSON object; `content.plan` the same without the commit's part.
+
+| Key | Value |
+|---|---|
+| `result` | `applied`, `planned`, `unchanged` or `refused` (`moved`: a reload of the watcher that found the folder changed since its quiet look, §8; not a command's answer) |
+| `version`, `previous` | the new (or candidate) version and the one before |
+| `digest` | the new version's, 16 hex digits |
+| `origin`, `caller` (`rollback_to`) | as in the change log (§8) |
+| `files` | the files written (`{path, bytes}`) or removed (`{path, removed}`), in path order |
+| `diff` | `parts`: per part that changed, its `added`, `removed`, `changed` IDs (map grid, portals), `changed` (map attributes), `classes` (base speed), and `maps`: the maps it touches, or `"all"`; `text`: the diff as `importer diff` prints it |
+| `readers` | per changed part: `readers` (`{system, policy}`) and `reconcilers` (systems, in the order they run) |
+| `impact` | per shard: `state` (`answered`, `busy`, `gone`, `unanswered`) and, answered, `instances` (`{map, channel, players, parts}`), the characters `on_removed_maps`, `on_redrawn_maps`, `on_blocked_cells`, the `speed_changes`, and the `pins` of older versions |
+| `saved` | `{map, characters}` per removed map with characters saved on it; `null` when the store could not be read (a warning) |
+| `plan` | (`content.plan`) the staged plan's ID, or `null` |
+| `shards` | (applied) per shard: `state` — `settled` with `items` (`{system, part, queued, ran}` per reconciler, in the order they ran), `runs` (each item that ran, in the order it finished: `{system, part}` with its instance's `map` and `channel`, none for an item of the whole shard or an instance dropped since; `ReconcileReport::ran`, the key resolved by the shard that ran it, as another server numbers its instances otherwise), `stale`, `faults` and `at_ms` (the shard's time when it took the commit); `stopped`; `gone`; `unsettled` |
+| `warnings` | saved references, shards that did not answer the dry run, shards `gone` or `unsettled` |
+| `timings_us` | microseconds per stage: `read`, `parse`, `validate`, `diff`, `plan`, `commit` (sent → every shard settled), and `shard_steps` (each shard's commit step); the only part that is not deterministic, so a transcript drops it whole |
+| `reason`, `problems` | (refused) why, in one line, and every `{file, line, field, reason}` of the content |
+
+### `content.status` and `content.check`
+
+- `content.status` (game master): `version`, `digest`, `folder` and its git `commit` (§8), `maps`, `portals`,
+  `grid_bytes`; `versions`: every version kept, newest first (`version`, `digest`, `origin`, `rollback_to`, `at_ms`,
+  `retained`, and the `pins` every shard holds on it: `{shard, key, system, version, since_ms}`); `pins_unknown`: the
+  shards that did not answer within 5 s (asked all at once); the staged `plan` (`{plan, version, files, diff}` or
+  `null`); the `overlay`'s files (laid) and `overlay_applied` (those the current version was made with); the
+  `watcher`'s state (`looks`, `reloads`, `waiting`, `reloading`; `null` when it does not run); `reloading` (the
+  service's lock is taken); `changes`: the change log's last 8 lines (64 are kept, `changes_kept`); `log`: `{dropped,
+  failed}`, the lines the change log's file did not get (§8). Everything of the versions is read under one lock: one
+  answer names one version, even while a commit runs. *Plan (D54); council P3B (U8, U11, U20).*
+- `content.check` (game master): every checker of every shard (`Shard::check_content`), asked all at once, 5 s at
+  most: `{version, violations: [{shard, system, part, message}], unchecked: [{shard, why}]}`. `version` is the host's
+  when the check was asked; each shard says the version it checked and whether reconcile work of the last commit is
+  still queued: a shard that checked another version (a commit on its way), whose reconcile is under way, that is busy
+  or gone, or that did not answer in time is unchecked (with why), not a verdict. *Plan; council P3B (U8).*
+- In production every content command runs but `content.overlay` (D32, D54): a release is checked out into the folder,
+  then `content.plan` and `content.apply`.
+
+Tests: `crates/runtime/src/content/service_tests.rs` (an apply and its report, its log line, `content.status`,
+`content.check`, an unchanged rescan; a refused folder changes nothing and its dry run is not logged; a dry run, its
+plan committed as shown and only once; a rollback with the old digest, and one to a version not kept; the lock refusing
+a second reload; a removed map with saved characters, warned; the log's file; the watcher applying an edit; council
+P3B: a plan refused for a busy shard stays staged and applies on retry, an unanswered dry run refuses the apply and
+keeps the plan, a shard answering after the deadline does not let the apply through, a database that does not answer,
+a shard that does not settle in time),
+`crates/runtime/src/content/report.rs` (the diff and the readers).
 
 ## 7. The proof
 
@@ -436,14 +542,135 @@ rollback to the version before (the files back: a new version with the first one
 Where it runs: `crates/testkit/tests/cases/probe.rs` on the synthetic content (every pull request: rung 1), twice
 with one seed and equal reports, and against two systems it must catch (a declaration never read; a portal
 reconciler that clears the clients' map without drawing it again); on the full content in `NOSVIBE_FULL_CONTENT`
-(ignored; the nightly runs it). Live on rung 3 it is task 3.7's (`scenarios/content/probe.luau`).
+(ignored; the nightly runs it: `.github/workflows/nightly.yml`).
+
+**Live** (rung 3, and rung 2 in the simulator with its golden transcript): `scenarios/content/probe.luau` (task 3.7)
+makes the same kinds of change on the synthetic content as an operator would, through the overlay and
+`content.apply`, then `content.rollback` to the version before: the town's 3×3 square blocked (under a standing
+player, a walker's target, an invisible game master, the twin's player and a player of channel 2) and the field drawn
+as client map 6; the town's music (seen at the next join); a portal added, one moved, one disabled; the portal
+cooldown; the martial artists' base speed; the corridor removed with a player on it. Each change and each rollback is
+checked: every shard `settled` and ran every item it queued, without faults or stale items; `content.check` finds no
+violation; and every client's model of what it was sent (its cell, speed, client map and the portals it drew, read up
+to a `rest` it asked for: [`../toolkit/scenarios.md`](../toolkit/scenarios.md) §2) agrees with `player.inspect` and
+the version; again after the activity (time past the cooldown, every player walks a cell). The read log and the pin
+are the simulator probe's: a live server has no read log to attach. *Plan (D47); here.*
 
 *Found by the probe (task 3.4):* `portals` declared `MapGrid: ReadAtUse` for its destinations and never read it (the
 engine checks a destination cell and picks a random one); the declaration went (§3).
 
 ## 8. Sources and the change log
 
-*Task 3.6.*
+Code: `crates/runtime/src/content/` (`source.rs`, `watch.rs`, `log.rs`), configuration in `crates/server/src/config.rs`
+(`[content]`, [`../world/saves.md`](../world/saves.md) §1). Everything here reads or writes files, so it runs off the
+game threads, on a blocking thread of the network runtime.
+
+The host keeps `content::Versions` (§1) from its start: the current version is what the shards run and what the host's
+commands read (`Shared::content`), and the overlay lives there. The content service (§6) runs the rescan and the
+commit, starts the watcher with its apply, and writes the change log's lines.
+
+### The folder rescan
+
+`content.apply` and the watcher read the content folder (`[world] content`) again; the result is every file the folder
+holds, which `Versions::changes_from` lays the overlay over and compares with the current version (§1).
+
+| Rule | Source |
+|---|---|
+| The folder is listed as at start (`content::read_folder_with`: the same entries count, the same are refused, §1) | ours: one set of folder rules |
+| Only the grids a map draws on are read: the folder's maps with the applied overlay on top (§1); a grid no map uses is listed, never read, and not in the result; a grid a change newly draws on is read by the rescan that sees the change | ours (council P3A, T8) |
+| A file whose length and modification time are those it had when the rescan last read it is not read again: its bytes are the ones read then. Any other file is read; read bytes equal to the ones it had keep the earlier allocation | plan (D45: "length and time, then bytes") |
+| `full` reads every file | plan |
+| A file modified less than **2 s** before the scan that read it is read again by the next scan, whatever its length and time | ours: a coarse file system clock (2 s on FAT, 1 s on some network file systems) lets a second write in the same tick keep both; a version control index treats such files the same way ("racily clean") |
+| The rescan's bytes are the version's: once a version is made from them (or at start, from the files the server loaded: `FolderScan::share`), a file that did not change is one allocation in both, and comparing it is a pointer comparison | ours (D35: bytes once in memory) |
+| A folder that cannot be read whole is refused, as at start; the files read are kept for the next rescan | §1 |
+
+A change that keeps a file's length and modification time (a tool that restores the time) is seen only by `full`.
+
+### The overlay (development)
+
+`content.overlay [clear=yes] [drop_plan=yes] [files=<JSON>]` (administrator, development only: D54) lays files over
+the folder until they are cleared. It applies nothing: `content.apply` applies the folder with the overlay on top.
+
+| Rule | Source |
+|---|---|
+| `files` is a JSON object: a path of the content folder → the file's text, or `null` to remove the file (a removal hides the folder's file; one the folder does not have changes nothing) | plan |
+| Paths: `content.toml`, `world.toml`, `maps/<name>.toml`, `portals/<name>.toml` (`name` not empty, not starting with `.`, no `/`); a grid is sent as a **drawing**, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row: [`format.md`](format.md), "Grid drawings"), which becomes `grids/<n>.bin`; `n` a client map number without leading zeros. Anything else is refused | plan; ours for the paths: the overlay holds content files only (a `README` would be ignored by prepare, silently) |
+| A file laid over replaces the overlay's earlier change of its path | plan (`ChangeSet::layer`) |
+| `clear=yes` empties the overlay first (then the folder's files count again) | plan |
+| `drop_plan=yes` drops the staged plan too: the scenario runner's reset and the end of a script, so a plan a script staged is not the next one's to apply | ours (council P3B, U6) |
+| A refused path refuses the call: the answer lists every refused path with why (`<path>: <reason>`), and nothing changes, the clear asked with it included | ours: a call is all or nothing |
+| The answer: the overlay's paths in order, each with its length in bytes or `removed` | plan ("the overlay's paths") |
+| The overlay is in memory: a restart forgets it. The scenario runner clears it and applies in `setup`, and at the end of a script that changed the content (task 3.7, [`../toolkit/scenarios.md`](../toolkit/scenarios.md) §2.1) | ours |
+
+In production the command does not exist: content changes by a checked-out release and `content.apply` (D45).
+
+### The watcher (development)
+
+With `[content] watch = true` (refused at configuration unless `server.mode = "development"`: D45), a task on the
+network runtime looks at the folder every `[content] watch_ms` (default 1000 ms) and asks for a reload once it is quiet.
+
+| Rule | Source |
+|---|---|
+| A **look** lists the folder as the rescan does and reads each content file's length and modification time (every grid file's too: a look reads no map, so it cannot tell which grids are used), and a hash of each file's bytes: a file is read only when its length or time changed or its time was within the racy window (two seconds: two same-length edits in one tick of the file system's clock keep the time, as for the rescan) at the last look; otherwise its remembered hash is used, so a file growing old changes no look (a rollback is not undone by a reload of the same folder). The watcher and the service share these looks. A look is a hash of every path, length, time and bytes' hash (or of the refusal, when the folder cannot be listed). Files that are not content (a `README`, `drawings/`, hidden names such as an editor's swap file) are not looked at | plan (D45: polling, no dependency) |
+| A look that differs from the one of the last reload starts a wait: the watcher looks again every 300 ms until it sees the same look 300 ms after it first saw it (another look starts the wait again), then asks for a reload (`content.apply`, origin `watch`, caller `watcher`) and waits for it to end | plan ("once it is quiet for 300 ms"); ours for the rule: an editor saving several files or a checkout is one reload |
+| The reload reads the folder as the quiet look saw it: once it holds the service's lock (a manual reload may have held it while a checkout started) it looks again, and again after the rescan; a look that differs reads nothing into a version (nothing logged), and the watcher waits for quiet again | ours (council P3B, U3): a checkout is never committed half-way |
+| The watcher's reload applies the folder's changes only: it lays the overlay the current version was made with (`Versions::applied_overlay`), never one laid since and not applied (that is `content.apply`'s), so a dry run of the laid overlay stays what it showed | ours (council P3B, U4) |
+| A change undone before the quiet time reloads nothing | ours |
+| A reload whose **content** was refused (its problems listed) is not asked again until the folder changes again. A reload the world refused for now (a shard busy or not answering the dry run, a stale candidate) is asked again: the watcher waits (the look interval, doubling up to 30 s), then for quiet, and asks again | ours: no loop of refusals of the content; council P3B (W11): an edit is never lost to a busy moment |
+| The first look after the start counts as a change: the first reload brings in whatever changed between the start's load and the watcher (usually nothing: a reload that changes no file commits nothing) | ours |
+| One reload at a time: the watcher waits for the service's lock (§6), it is never refused as busy | plan |
+| An edit is applied within `watch_ms` + 300 ms + the reload itself: about 1.3 s at the default | plan ("within 2 s") |
+| The watcher stops with the runtime; a reload it asked for runs to its end in the service | ours |
+| `content.status` shows its state: looks, reloads asked, whether a change waits for quiet, whether a reload runs | plan |
+
+Its cost: one directory listing per content folder and one `stat` per content file per look, on a blocking thread, plus reading the files whose length or time changed or that were recent (the first look reads every file once).
+Measured on the full content (786 files, release build, 2026-12-04): a look takes 2.1 ms; a rescan of the unchanged
+folder 3.6 ms, reading no file; the first rescan, which reads every file, 59 ms.
+
+### The folder's git commit
+
+`content.status` and every line of the change log name the commit the folder is checked out at, read from the
+repository's files, no `git` process (plan, "The content repository": a play-test server runs a checkout of a release
+tag).
+
+| Rule | Source |
+|---|---|
+| The repository is the folder's `.git`, or the nearest parent folder's: a folder, or a file `gitdir: <path>` (a worktree, a submodule); a worktree's `commondir` names the folder of the shared references | git's repository layout |
+| `HEAD` holds a hash (a detached head: a checked-out tag), or `ref: <name>`: the name is followed through loose references (the worktree's, then the shared ones) and `packed-refs` (`<hash> <name>` lines; comments and peeled `^` lines skipped), up to 5 symbolic steps | git's repository layout |
+| A name must be `refs/…` without empty, `.` or `..` parts, and a hash 40 or 64 hex digits (SHA-1, SHA-256): anything else is no commit | ours: `HEAD` cannot make the server read outside the repository |
+| Every file read is a regular file (not a link), read up to a bound (4 KiB; `packed-refs` 16 MiB), that resolves inside the repository folder or its common folder; an empty `gitdir:` or `commondir` is refused (it would name the work tree itself) | ours (council P3B, U12) |
+| No commit when there is no repository, the branch has no commit yet, or the references are in the reftable format | ours |
+| The commit says which commit is checked out, not whether the folder has changes not committed (that needs the index) | ours |
+
+### The change log (D44)
+
+Every applied or refused change is one JSON line appended to `[content] log` (default `content-changes.jsonl` in the
+configuration file's folder; its folder is made when needed), and the last **64** are kept in memory for
+`content.status`.
+
+| Field | Value |
+|---|---|
+| `at_ms` | when, in milliseconds since the Unix epoch (the wall clock: the log is for people) |
+| `origin` | `start`, `apply`, `watch`, `rollback` (with `rollback_to`: the version brought back) or `scenario` |
+| `caller` | who asked: `operator`, a player's name, `watcher`, `scenario` |
+| `previous` | the version current before |
+| `result` | `applied` (with `version` and `digest`, 16 hex digits) or `refused` (with `reason`, one line, and `problems`: every `{file, line, field, reason}` of the content, empty when the refusal was not the content's) |
+| `commit` | `{commit, ref}` of the folder (above), or `null` |
+| `files` | every file written (`{path, fnv1a}`: the FNV-1a hash of its new bytes, 16 hex digits) or removed (`{path, removed: true}`), in path order |
+| `diff` | per part, `map_grid`, `map_attributes`, `portals`: `{added, removed, changed}` counts; `world_settings`: whether it changed; `base_speed`: the classes changed; `null` when the change did not get as far as the diff |
+| `stages_us` | microseconds per stage: `read`, `parse`, `validate`, `diff`, `plan`, `commit` (sent to every shard settled); `null` for a stage not run |
+
+- A reload that finds no file to change is not a change: no line.
+- A line is kept in memory at once; the file is written by a thread of its own, in order, through a queue of 64 lines:
+  the reload, its report and `content.status` never wait on the disk. A line the full queue cannot take is dropped
+  from the file (counted: `content.status`'s `log.dropped`). The stop gives the queue 2 s to reach the file. *Ours
+  (council P3B, U11): a log failure never blocks a reload.*
+- A line that cannot be written (the folder cannot be made, the disk is full) is logged at `error`, counted
+  (`log.failed`) and still kept in memory. The writer opens the path for every line (a line per reload) and keeps
+  no handle, so a rotated, replaced or remounted file gets the next line, and a renamed one gets none. A write that
+  fails half-way is cut back to where it started; if that fails too, or the file does not end a line when opened (a
+  crash), the next line starts with a line break: every line stays a line of its own. *Ours (council P3B, U11, W7;
+  review of PR #10).*
 
 ## 9. Open questions
 

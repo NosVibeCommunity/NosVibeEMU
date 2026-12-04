@@ -1,5 +1,6 @@
 //! The server's part of the commands (`docs/spec/toolkit/commands.md`): the commands whose state is the server's
-//! (the content it loaded, the accounts, the log), and the front ends' start: the command set, the `$` lines, MCP.
+//! (the accounts, the log), and the front ends' start: the command set, the `$` lines, MCP. The content's commands
+//! are `runtime`'s, which owns the content service.
 
 use crate::logs::LogRing;
 use control::http::{HttpConfig, HttpLimits, RunningMcp, Token};
@@ -16,7 +17,6 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::future::Future;
 use std::net::SocketAddr;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -39,8 +39,6 @@ const MAX_FIXTURE_BYTES: usize = 16 * 1024;
 pub struct ServerState {
     /// The content the world runs, read at each use (`ReadAtUse`): never a version kept since the start.
     pub content: runtime::ContentReader,
-    /// Where it was loaded from.
-    pub content_path: PathBuf,
     /// The accounts and characters.
     pub repos: Repositories,
     /// Hashes a fixture's password.
@@ -95,23 +93,6 @@ pub async fn start_mcp(
 }
 
 fn register(commands: &mut CommandsBuilder, state: &Arc<ServerState>) {
-    host(
-        commands,
-        state,
-        HostSpec {
-            name: "content.status",
-            aliases: &[],
-            summary: "The content the world runs: its version, its folder, how many maps and portals, the bytes of \
-                      its grids.",
-            params: &[],
-            access: Access {
-                role: CommandRole::GameMaster,
-                changes_state: false,
-            },
-            availability: Availability::Always,
-        },
-        content_status,
-    );
     host(
         commands,
         state,
@@ -180,19 +161,6 @@ where
         Box::pin(async move { answer.await.map(|value| value.to_string()) })
     };
     commands.host(OWNER, spec, Arc::new(handler));
-}
-
-async fn content_status(state: Arc<ServerState>, _: String) -> Result<Value, CommandError> {
-    let content = state.content.current();
-    Ok(json!({
-        "version": content.version().get(),
-        "path": state.content_path.display().to_string(),
-        "maps": content.maps().len(),
-        "portals": content.portals().len(),
-        "grid_bytes": content.grid_bytes(),
-        // Live reload comes in Phase 3 (plan §7): the content a server starts with is the one it runs.
-        "reload": "none",
-    }))
 }
 
 async fn wait_log(state: Arc<ServerState>, args: String) -> Result<Value, CommandError> {

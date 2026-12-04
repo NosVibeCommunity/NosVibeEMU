@@ -107,6 +107,23 @@ impl Content {
         }
     }
 
+    /// Another version object of the same number holding the same files, tables and indexes (every `Arc` shared,
+    /// nothing copied): for a host that starts the same content several times (the scenario runner's two runs) and
+    /// must let each start's version go with that start, as [`crate::Versions`] lets released versions go.
+    #[must_use]
+    pub fn share(&self) -> Self {
+        Self {
+            version: self.version,
+            source: self.source.share(),
+            maps: Arc::clone(&self.maps),
+            portals: Arc::clone(&self.portals),
+            world: Arc::clone(&self.world),
+            portals_by_map: Arc::clone(&self.portals_by_map),
+            digests: self.digests,
+            digest: self.digest,
+        }
+    }
+
     /// Its version.
     #[must_use]
     pub const fn version(&self) -> ContentVersion {

@@ -29,9 +29,9 @@ and `shapes.rs`); a test of `scenario` fails when they are not current, so they 
 
 ## 2. The API, and what both modes share
 
-Globals `setup`, `quick_login`, `login`, `find`, `assert_eq`; namespaces `world` (the world's commands) and `time`; a
-`Client` with `name`, `id`, `account`, `channel`, `join`, `send`, `expect`, `expect_next`, `expect_none`, `expect_join`,
-`received`, `follow`, `leave`.
+Globals `setup`, `quick_login`, `login`, `find`, `assert_eq`; namespaces `world` (the world's commands), `content`
+(live reload, §2.1) and `time`; a `Client` with `name`, `id`, `account`, `channel`, `join`, `send`, `expect`,
+`expect_next`, `read_until`, `expect_none`, `expect_join`, `received`, `follow`, `leave`.
 Every function is written once over a backend per mode; the modes differ only where noted. *Plan §10.2.4.*
 
 - **Entering.** `quick_login(fixture, { map, x, y, slot, channel })` applies the fixture (the place given replaces the
@@ -58,6 +58,9 @@ Every function is written once over a backend per mode; the modes differ only wh
   unread packet with that header and reads everything before it too; when none comes it fails, naming the unread
   headers. `expect_next(header)` takes the next packet, which must have the header: a client's lines are handled in
   order, so after a `send` it proves that nothing came before the line's answer (a refused line said nothing).
+  `read_until(header)` reads every unread packet up to the first with the header, it included, and returns them all:
+  how a script that keeps a model of its client reads everything an action caused, ending at an answer it knows comes
+  last (two `rest` entries: the player sits down and stands up, `scenarios/content/probe.luau`; *task 3.7*).
   `expect_none(header)` fails if an unread packet has the header and reads nothing. `received()` reads every packet
   that **has arrived**, without waiting: live, what an action causes may not have arrived yet, so a scenario waits for
   what it expects with `expect` or `expect_next` and for what it does not with `expect_none`, never with `received`
@@ -109,10 +112,10 @@ Every function is written once over a backend per mode; the modes differ only wh
   lists no session of its account, at most 15 s). *Here: a `login` right after it reads the saved place in both modes
   (plan D22).*
 - **Commands.** `world.players`, `world.player`, `world.teleport`, `world.maps`, `world.invisible` and `world.command`
-  (any command by name with a table of arguments) answer the command's JSON as Luau values. In the simulator only the
-  shards' commands exist (the systems' and the world's, registered as the server does); the host's (`fixture.apply`,
-  `time.*`, `wait.*`, `sessions.list`, ...) run live only, and their effect is the API's (`quick_login`, `time.*`,
-  `expect`). *Commands §1, §3.*
+  (any command by name with a table of arguments) answer the command's JSON as Luau values. In the simulator the
+  shards' commands exist (the systems' and the world's, registered as the server does) and the content commands
+  (§2.1); the other host commands (`fixture.apply`, `time.*`, `wait.*`, `sessions.list`, ...) run live only, and
+  their effect is the API's (`quick_login`, `time.*`, `expect`). *Commands §1, §3.*
 - **`$` lines.** `client:send("$…")` is a command line in both modes, never a packet: the simulator takes it out of
   the session's lines as the host does (`runtime::command_line`: by the line's header, from its first word on) and runs it through the same front end
   (`control::Control::game_line`: the words placed on the parameters, the caller's role checked, the player's own
@@ -144,6 +147,62 @@ Every function is written once over a backend per mode; the modes differ only wh
   of text with "more than 100000 values or … bytes of text", refuse a table that holds itself ("a table holds
   itself"), and look at the run's deadline as they go. `assert_eq` of a table with itself is true without a walk.
   *Here (council K6).*
+
+### 2.1 Content (task 3.7)
+
+`content.edit(files)`, `content.plan(files?)`, `content.rollback(version)`, `content.status()`, `content.check()` and
+`content.reset()` change and look at the world's content as an operator does (`docs/spec/content/reload.md` §6, §8),
+in both modes. *Plan (phase 3, "Scenario API").*
+
+- **Files** are a table of path → the file's text, or `false` to remove the file: the content folder's paths, and a
+  grid as a drawing (`grids/<n>.txt`), as `content.overlay` takes them. `content.edit` lays them over the content
+  (`content.overlay`) and applies (`content.apply`), returning the report (`result`: `applied`, `unchanged` or
+  `refused`, and then nothing changed); a path the overlay refuses fails the call, changing nothing. `content.plan`
+  lays its files over too, then answers the dry run, staged as `plan` (committed by
+  `world.command("content.apply", { plan = id })`). The files stay laid over until `content.reset`, which clears the
+  overlay and applies: back to the folder's content (`unchanged` when nothing was laid over). *Plan; here: one way
+  in, the overlay, in both modes.*
+- **Live**, they are the server's own commands over MCP (the server must be in development mode for the overlay). A
+  reload refused because another runs (`runtime::content_answers::CONTENT_BUSY`: a running server's watcher, or
+  another operator; the scratch server does not watch) is asked again for up to 15 s. `setup` brings the folder's content back (the overlay cleared and the
+  staged plan dropped, `content.overlay clear=yes drop_plan=yes`, then applied), and so does the end of a script that
+  changed the content, the overlay or the staged plan (its teardown, as the clients' leaving): no script leaks its
+  content or a plan into the next. A command named by an alias (`reload`) is sent by its name: MCP takes no aliases
+  (`commands.md` §1). *Plan ("`setup` clears the overlay of a live server"); here:
+  the end of the script too, since most scripts do not call `setup`.*
+- **In the simulator**, the content commands are answered by the runner (`backend::sim_content`) as the host's
+  service answers them (`runtime`'s `service::reload`): the same `content::Versions` store (the overlay, the staged
+  plan, eight retained versions, rollbacks), the dry run through `Simulator::impact`, the commit through
+  `Simulator::commit_content` until every shard settled, and the host's own JSON builders
+  (`runtime::content_answers`), so a script reads one shape in both modes. An apply reads the content folder the
+  run started from again (`content::read_folder_under`: the grids the maps with the overlay on top draw on, as the
+  host's rescan reads them) and lays the overlay over it; a world built without a folder (a test) lays it over the
+  files it started with, as a server without a folder does. The saved references of a removed
+  map count the script's characters by the simulator's store. `content.status` has no folder, git commit, watcher or
+  change log (`null`, `[]`); `at_ms` is the simulator's time. `world.command` reaches them too, by their names, tool
+  names or alias (`reload`). The simulator's command front end registers them with the server's specs
+  (`runtime::content_answers::content_specs`: names, the `reload` alias, parameters, roles, `content.overlay` in
+  development only) and reads their arguments with its parser (`ContentCall::read`, one usage text per command): a
+  script's call goes through it as MCP's does, and a player's `$reload plan=<id>` is parsed and its role checked as
+  live. Each of the runner's two runs starts on a version object of its own (`Content::share`, the tables shared),
+  so a run releases its start version past `retain` as a server does. *Plan ("in the simulator through the same
+  `content::Versions` store and `Simulator::commit_content`"); council P3B r2 (W6, W8, W15).*
+- **What differs between the modes**, so scripts do not assert it: version numbers grow per server, so a script
+  compares with a version it read (`content.status().version + 1`), never with a number; a live server's `saved`
+  counts every character of its database on a removed map, earlier scripts' too (a script checks its own is
+  counted); `timings_us` exists live only. The shard count is the script's: `setup({ channels = 2 })` gives the
+  simulator the scratch server's two shards. *Here.*
+- **Transcripts** show what each content command answered, where it ran, before the packets it caused: one line
+  `[<time>] <command> <answer as JSON>` (keys sorted; no times in it) for every content command but
+  `content.status` (a look). *Plan ("the report goes into the transcript without timings").*
+
+`scenarios/content/` covers each row of the reconcile table (`reload.md` §5): `grid_blocked` (a standing and a
+walking player, the map told), `map_removed`, `client_map`, `portal_added`, `portal_changed`, `portal_moved`,
+`portal_removed`, `base_speed`; a refused change set (`refused`), a dry run that changes nothing and its plan
+committed once (`dry_run`), rollbacks (`rollback`), the release of a version past `retain` (`retention`), `$reload` in
+game by an administrator, refused to a game master (`reload_in_game`, fixture `root`), and the live probe (`probe`, `reload.md` §7: every part changed
+and rolled back, each checked by the reports, `content.check` and a client model per player). Fixtures `eve`, `fin`
+and `gus` are the probe's players on channel 2.
 
 Batch B's scenarios (`scenarios/world/`, task 2.13) send their packets with `client:send` (`walk`, `rest`, `dir`,
 `preq`) and run `channel.move` through `world.command`; they added `client:follow` and the shapes of `rest`, `dir`,

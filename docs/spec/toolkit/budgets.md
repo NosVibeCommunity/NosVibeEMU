@@ -39,6 +39,11 @@ movement (task 2.13).
 | `walk_dispatch_ns` | 2000 | 446 | 669 | wall time of one movement `walk` through the shard (§4) | nightly (`xtask bench`) |
 | `walk_dispatch_instructions` | ~27000 (§4) | 6045 | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
 | `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
+| `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043) | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
+| `content_load_full_ms` (the full content from files) | 500 (D48: the binary cache's trigger) | 34.1 | 52 | `content::load` in the live test's process, median of 3 (§8) | nightly (`xtask mem`) |
+| `content_reload_one_ms` (one portal, full content, every shard settled) | 50 (plan §11) | 10.9 | 17 | `content.apply` over MCP, median of 10 (§8) | nightly (`xtask mem`) |
+| `content_commit_step_ns` (a shard's commit step, 100 bots) | — | 4000 (2000 and 4000 again) | 10000 | the reports' `shard_steps`, the longest (§8) | nightly (`xtask bench`) |
+| `reload_step_p99_ns` (100 bots walking, a reload every 2 s) | 2000000 | 196607 (147455, 131071 again) | 294910 | `metrics` after the swarm's second phase (§8) | nightly (`xtask bench`) |
 
 *Here:* the idle session sits at 86 % of its ceiling: the ceiling is its budget (0002 never goes above it). Its bulk
 is the connection's buffers (lobby, `net` queues, the decoder), not the world's entity (176 B); worth a look before
@@ -49,6 +54,12 @@ measured 0, against a budget of 1.5 × 63 KB): the × 1.5 rule would gate on noi
 The full content's start time is gated at the plan's ceiling, 2000 ms, not at × 1.5 of its one reading (155 ms): it
 reads 779 grids from the disk, and a night when the machine is loaded must not fail it. *Owner, D33: the budgets are
 regression alarms, not targets; the start time is reported beside the ceiling.*
+
+*Task 3.7 (D53), first measured 2026-12-04 on the agent machine, optimised.* The commit step is read from the
+reports, in microseconds: three runs read 4, 2 and 4 µs, so × 1.5 of the first is one tick of the reading above it.
+Its budget is 10 µs, the smallest that a tick of noise does not fail (*here*, as `extra_channel_rss_bytes`). The
+one-portal reload sits far below the plan's 50 ms; the full content's load far below the 500 ms that would bring the
+binary cache (D48).
 
 ## 2. What runs where
 
@@ -180,7 +191,33 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   57 343 ns), against 57 343 ns before batch B, when the walks were packets no system handled. Its budget is re-set
   by 0002's rule: 184 319 ns, a tenth of the plan's 2 ms. *Plan; D33.*
 
-## 8. Open questions
+## 8. Content reload (task 3.7, D53)
+
+- **`content_version_unshared_bytes`** (`crates/testkit/tests/cases/budgets.rs`, every pull request): the synthetic
+  content, its first portal disabled (`portals/portals.toml` edited), prepared; the first version's
+  `Content::unshared_bytes` beside the new one: what keeping a retained version costs (the portals' file, its document,
+  the portals' table, the index by map, the map of files). The grids, maps and world settings are shared (the test
+  checks the unshared bytes leave the grid bytes out). `content_version_heap_bytes` is reported beside it.
+- **`content_load_full_ms`** (`crates/server/tests/cases/budgets.rs::memory`, with `NOSVIBE_FULL_CONTENT`):
+  `content::load` of the full content (read, parse, validate, digest: `prepare` from the empty version) in the test's
+  process, the median of three. Not read from the server's start, which migrates and binds as well
+  (`full_content_start_ms` is that). *Plan (D53); here for the place.*
+- **`content_reload_one_ms`** (the same test, on the full-content server): the overlay disables the first portal of
+  the folder's portals file, then `content.apply`, timed over MCP until every shard settled (rescan, prepare, dry run,
+  commit, reconcile, report), then the overlay is cleared and applied again; five pairs, the median of the ten. A first
+  apply before them reads every file once (the first rescan's cost is not a reload's). *Plan (D53).*
+- **The swarm under reloads** (`step`, after its first phase, same bots): `metrics.reset`, then the bots patrol for
+  10 s as in §7 while a thread applies, every 2 s, an overlay that alternates between the town with its first portal
+  disabled, its music changed and a cell off the ring blocked, and the folder's town (overlay cleared), ending on the
+  folder's. Every apply must be `applied` with every shard `settled` and no fault; the swarm must send at least 90 % of
+  its actions, lose no bot, have every walk accepted (no `tp`), and be sent the portal's `gp` again
+  (`SwarmReport::portals`); the shard must handle every action, count no new fault and hold every bot;
+  `content.check` finds no violation. `reload_step_p99_ns` is the step p99 then; `content_commit_step_ns` the longest
+  of every reload's shard commit steps (`timings_us.shard_steps`). Both timed ones are gated in the optimised build
+  only, as `step_p99_ns` (§7). *Plan (D53: "no bot may be disconnected or faulted").*
+- No allocation per `walk`, `mv` or packet with views: the existing gates (§3), unchanged.
+
+## 9. Open questions
 
 1. *Settled (owner, 2026-12-04):* the full-content numbers run nightly on the runner's read-only checkout (§2, §1).
 2. *Settled (owner, 2026-12-04, D33):* the budgets are regression alarms, not targets ("we should not fight for any
