@@ -201,6 +201,18 @@ fn portals_file(folder: &std::path::Path) -> (String, String) {
     (format!("portals/{name}"), text)
 }
 
+/// Whether every shard of an applied report settled: a sample whose commit a shard did not settle (or ignored, gone or
+/// stopped) does not time a reload (council P3B, U18).
+fn assert_settled(report: &Value) {
+    let shards = report["shards"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no shards: {report}"));
+    assert!(!shards.is_empty(), "{report}");
+    for shard in shards {
+        assert_eq!(shard["state"], "settled", "every shard settles: {report}");
+    }
+}
+
 /// A one-portal reload of the server's content, end to end (`content_reload_one_ms`, D53): the overlay disables the
 /// first portal and `content.apply` commits it to every shard until each settled, then the overlay is cleared and
 /// applied again; each apply timed over MCP. The median of `rounds` pairs.
@@ -214,6 +226,7 @@ fn reload_one_ms(server: &Live, folder: &std::path::Path, rounds: usize) -> f64 
         server.call("content.overlay", json!({ "files": { path.as_str(): edited } }));
         let (changed, took) = server.timed("content.apply", json!({}));
         assert_eq!(changed["result"], "applied", "{changed}");
+        assert_settled(&changed);
         assert_eq!(
             changed["diff"]["parts"]["portals"]["changed"].as_array().map(Vec::len),
             Some(1),
@@ -223,6 +236,7 @@ fn reload_one_ms(server: &Live, folder: &std::path::Path, rounds: usize) -> f64 
         server.call("content.overlay", json!({ "clear": "yes" }));
         let (back, took) = server.timed("content.apply", json!({}));
         assert_eq!(back["result"], "applied", "{back}");
+        assert_settled(&back);
         times.push(took.as_secs_f64() * 1000.0);
     }
     median(times)

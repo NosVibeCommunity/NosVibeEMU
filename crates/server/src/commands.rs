@@ -263,7 +263,7 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
     world_config.content = config.content(config_dir);
     let world = runtime::Runtime::start(
         &world_config,
-        Arc::clone(&content),
+        content,
         Arc::clone(&registry),
         &repos,
         tokio::runtime::Handle::current(),
