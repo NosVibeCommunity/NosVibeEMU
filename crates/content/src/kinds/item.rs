@@ -618,6 +618,17 @@ impl ItemDef {
         if doc.shell.is_some() && kind != ItemKind::Shell {
             refuse("shell", Reason::NotForKind(kind));
         }
+        if let Some(shell) = doc.shell
+            && shell.min_level > shell.max_level
+        {
+            refuse(
+                "shell",
+                Reason::Inverted {
+                    min: i64::from(shell.min_level),
+                    max: i64::from(shell.max_level),
+                },
+            );
+        }
         if doc.stack == Some(0) {
             refuse("stack", Reason::Zero);
         }

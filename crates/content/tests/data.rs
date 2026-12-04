@@ -476,6 +476,14 @@ fn copy_folder(from: &std::path::Path, to: &std::path::Path) {
 #[test]
 fn items_have_the_slots_and_fields_of_their_kind() {
     let content = synthetic();
+    let shell = refused(
+        &content,
+        "items/01.toml",
+        "min_level = 1, max_level = 99",
+        "min_level = 99, max_level = 1",
+    );
+    assert_eq!(shell[0].3, Reason::Inverted { min: 99, max: 1 });
+    assert_eq!(shell[0].2, Some("shell"));
     let cases: [(&str, &str, &str, Reason); 7] = [
         ("slot = \"armor\"\n", "", "slot", Reason::MissingSlot(ItemKind::Armor)),
         (

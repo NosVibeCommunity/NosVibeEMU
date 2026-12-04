@@ -440,7 +440,7 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a monster's slot numbers are in their row (basic 1–10, card 1–4, mode 1–5), each once | `Slot` | the client's `monster.dat` rows |
 | a wearable item has a slot its kind can have; another kind has none | `MissingSlot`, `SlotNotForKind` | plan; `ids::ItemKind::slots` |
 | `attack`, `damage`, `hit_rate`, `crit` only on weapons; `shell` only on shells; `specialist` exactly on specialist cards | `NotForKind`, `Missing` | plan (D76) |
-| a least value is not above its most (weapon damage, every upgrade range) | `Inverted` | plan |
+| a least value is not above its most (weapon damage, a shell item's levels, every upgrade range) | `Inverted` | plan |
 | `stack` is not 0 | `Zero` | plan |
 | a skill of kind `upgrade` names the skill it upgrades, which exists; no other kind does | `Missing`, `Unknown`, `NotForSkill` | plan |
 | a monster's skills, a card's `on_expiry` card, a tattoo design's item and skills exist | `Unknown` | plan |
