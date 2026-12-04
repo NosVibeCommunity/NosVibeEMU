@@ -953,3 +953,42 @@ fn an_exit_before_the_grid_reconcile_saves_the_nearest_walkable_cell() {
         "the nearest walkable cell, not the blocked (3, 1)"
     );
 }
+
+/// A player who has not moved since it entered (its save state clean) and exits after a commit blocked its cell, in the
+/// same inbox batch (before the grid reconcile moves it), is still saved, on the nearest walkable cell: a blocked cell
+/// on a base map is a change to save, or its stored cell stays blocked and its next entry draws a random place
+/// (PR #9 review).
+#[test]
+fn a_clean_player_exiting_on_a_cell_a_commit_blocked_saves_the_nearest_walkable_cell() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(3, 1));
+    h.finish_step();
+    h.take_outbound();
+    let commit = h.prepare(&crate::support::content_variant(
+        SAFE,
+        "......\n..##..\n......\n......",
+        true,
+    ));
+    h.shard.handle(Inbound::Commit(commit), h.now, &mut h.queues);
+    h.shard.handle(
+        Inbound::Exit {
+            session: world::SessionId::new(1),
+        },
+        h.now,
+        &mut h.queues,
+    );
+    h.finish_step();
+    let saved: Vec<_> = h
+        .take_outbound()
+        .into_iter()
+        .filter_map(|message| match message {
+            Outbound::Save { snapshot, .. } => Some((snapshot.map, snapshot.cell)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        saved,
+        [(TOWN, cell(3, 0))],
+        "a clean player on a blocked cell is saved on the nearest walkable cell"
+    );
+}

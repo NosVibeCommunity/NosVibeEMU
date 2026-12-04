@@ -374,26 +374,30 @@ impl Shard {
         }
     }
 
-    /// Sends a snapshot of a player to be saved if its saved state changed and it stands on a base map; the version
-    /// sent. The dirty flag clears now and is set again if the save fails ([`crate::Inbound::SaveDone`]).
+    /// Sends a snapshot of a player to be saved if it stands on a base map and its saved state changed or its cell is
+    /// blocked; the version sent. The dirty flag clears now and is set again if the save fails
+    /// ([`crate::Inbound::SaveDone`]).
     pub(crate) fn save(&mut self, player: PlayerKey) -> Option<u64> {
         let view = self.env.view();
         let saving = self.state.world.player(player)?;
         let location = saving.location()?;
         let character = saving.character();
-        let on_base_map = view.map(location.map).is_some_and(|map| map.flags().is_base());
-        if !saving.save().dirty || !on_base_map {
+        if !view.map(location.map).is_some_and(|map| map.flags().is_base()) {
             return None;
         }
         // A cell a commit blocked before its grid reconcile moved the player (a save in between, the final save of an
         // exit) is saved as the nearest walkable cell, where the reconcile would put it, so the next entry does not
-        // draw a random place (PR #9 review). No random fallback here: a save draws nothing from the shard's
-        // generator.
-        let cell = view
+        // draw a random place (PR #9 review). That is a change to save even when the player has not moved since its
+        // last save (its state clean): its stored cell is the blocked one (PR #9 review). No random fallback here: a
+        // save draws nothing from the shard's generator.
+        let landing = view
             .grid(location.map)
             .filter(|grid| !grid.is_walkable(location.cell))
-            .and_then(|grid| nearest_walkable_cell(grid, location.cell, LANDING_RADIUS))
-            .unwrap_or(location.cell);
+            .and_then(|grid| nearest_walkable_cell(grid, location.cell, LANDING_RADIUS));
+        if !saving.save().dirty && landing.is_none() {
+            return None;
+        }
+        let cell = landing.unwrap_or(location.cell);
         let save = self.state.world.save_state_mut(player)?;
         save.version += 1;
         save.sent = save.version;

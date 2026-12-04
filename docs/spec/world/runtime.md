@@ -212,9 +212,12 @@ in each instance's fault scope; the dry run's impact, the checkers and the pin t
 
 ### Saves (plan D28)
 
-- A save is sent only when the player is dirty and stands on a **base** map; the snapshot is the map and cell. The
-  version goes up by one per save, and the store refuses a version that is not newer. *Here: a save from an instance
-  map would put the character back into a map that is gone.*
+- A save is sent only when the player stands on a **base** map and is dirty, or stands on a cell the current grid
+  blocks (a commit blocked it before its grid reconcile moved the player): that cell is saved as the nearest walkable
+  one, where the reconcile would put it, even for a player who has not moved since its last save. The snapshot is
+  the map and cell. The version goes up by one per save, and the store refuses a version that is not newer. *Here: a
+  save from an instance map would put the character back into a map that is gone; a stored blocked cell would make
+  the next entry draw a random place (PR #9 review).*
 - The dirty flag clears when the save is sent; `SaveDone` with an error sets it again, so the next save retries.
   The shard tracks the highest version sent and the highest answered (durable, replaced or failed alike), so a
   failed save never leaves a leave waiting. `SaveDone` Ok carries the version the state is stored under: above the
