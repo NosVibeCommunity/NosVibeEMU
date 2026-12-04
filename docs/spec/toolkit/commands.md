@@ -112,11 +112,12 @@ JSON-RPC 2.0 over the Streamable HTTP transport, JSON answers only (no event str
   connection closes. *Here: a few operators and agents on the machine; council G10: a client that stops reading must
   not hold a place for ever.*
 - Methods: `initialize`, `ping`, `tools/list`, `tools/call`. A notification (a `method`, no `id`) or a client's
-  response (a `result` or an `error`, no `method`): 202, no body. Any other object (no `method`, no `result` or
-  `error`; a `method` that is not a string): -32600. A batch (an array): -32600 (batches left the protocol in
-  2025-06-18). Not JSON: -32700. Unknown method: -32601. An unknown tool or arguments that do not fit: -32602, the
-  message saying why with the command's usage. A command's error: a result with `isError: true` and the message as
-  text. *MCP, base protocol and tools; council G13, G21.*
+  response (no `method`, an `id` that is a string, a number or null, and exactly one of `result` and `error`): 202,
+  no body. Any other object (no `method` and not such a response; a `method` that is not a string): -32600. A batch
+  (an array): -32600 (batches left the protocol in 2025-06-18). Not JSON: -32700. Unknown method: -32601. An unknown
+  tool or arguments that do not fit: -32602, the message saying why with the command's usage. A command's error: a
+  result with `isError: true` and the message as text. *MCP, base protocol and tools; JSON-RPC 2.0 §5 for a
+  response; council G13, G21, J10.*
 - `tools/list`: per command its tool name, its dotted name as `title`, its summary as `description`, an `inputSchema`
   (JSON Schema, an object with the parameters, `additionalProperties: false`) and `annotations.readOnlyHint`. One
   page; no `listChanged`. *MCP, tools.*

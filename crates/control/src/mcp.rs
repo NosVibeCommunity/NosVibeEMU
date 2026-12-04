@@ -59,9 +59,9 @@ impl Mcp {
         }
         let method = match message.get("method") {
             Some(Value::String(method)) => method.as_str(),
-            // A response or an error from the client (`result` or `error`, no `method`): this server asks nothing, so
-            // there is nothing to match.
-            None if message.contains_key("result") || message.contains_key("error") => return None,
+            // A response from the client (an `id` and exactly one of `result` and `error`, no `method`): this server
+            // asks nothing, so there is nothing to match.
+            None if is_response(&message) => return None,
             // Neither a request, a notification nor a response.
             _ => {
                 return Some(error(
@@ -162,4 +162,14 @@ fn tool_result(text: String, is_error: bool) -> Value {
 
 fn error(id: Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
+}
+
+/// Whether a message without a `method` is a JSON-RPC response: an `id` (a string, a number, or null for an error
+/// about a request whose id could not be read) and exactly one of `result` and `error` (JSON-RPC 2.0, §5).
+fn is_response(message: &Map<String, Value>) -> bool {
+    let id = matches!(
+        message.get("id"),
+        Some(Value::String(_) | Value::Number(_) | Value::Null)
+    );
+    id && message.contains_key("result") != message.contains_key("error")
 }

@@ -54,6 +54,9 @@ fn notifications_and_client_answers_get_no_answer() {
     assert_eq!(handle(&mcp, &answer), None);
     let failed = json!({ "jsonrpc": "2.0", "id": 1, "error": { "code": 1, "message": "no" } });
     assert_eq!(handle(&mcp, &failed), None);
+    // An error about a request whose id could not be read has a null id.
+    let unread = json!({ "jsonrpc": "2.0", "id": null, "error": { "code": -32700, "message": "no" } });
+    assert_eq!(handle(&mcp, &unread), None);
 }
 
 #[test]
@@ -74,6 +77,16 @@ fn malformed_messages_get_their_json_rpc_errors() {
     assert_eq!(code(handle(&mcp, &request("resources/list", json!({})))), -32601);
     // Council G21: an object with neither a method nor a result or an error is not a response.
     assert_eq!(code(handle(&mcp, &json!({ "jsonrpc": "2.0", "id": 1 }))), -32600);
+    // Council J10: a response has an id and exactly one of a result and an error.
+    for message in [
+        json!({ "jsonrpc": "2.0", "result": {} }),
+        json!({ "jsonrpc": "2.0", "error": { "code": 1, "message": "no" } }),
+        json!({ "jsonrpc": "2.0", "result": {}, "error": { "code": 1, "message": "no" } }),
+        json!({ "jsonrpc": "2.0", "id": 1, "result": {}, "error": { "code": 1, "message": "no" } }),
+        json!({ "jsonrpc": "2.0", "id": [1], "result": {} }),
+    ] {
+        assert_eq!(code(handle(&mcp, &message)), -32600, "{message}");
+    }
     assert_eq!(
         code(handle(&mcp, &json!({ "jsonrpc": "2.0", "id": 1, "method": 7 }))),
         -32600
