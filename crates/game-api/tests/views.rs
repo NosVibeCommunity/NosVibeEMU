@@ -262,7 +262,11 @@ fn a_pin_made_and_let_go_in_a_failed_call_is_not_brought_back() {
     lent.pins.rollback();
     let keys: Vec<_> = lent.pins.iter().map(|(key, _)| key).collect();
     assert_eq!(keys, [kept]);
-    assert_eq!(Arc::strong_count(&content), 2, "the version is held by the kept pin alone");
+    assert_eq!(
+        Arc::strong_count(&content),
+        2,
+        "the version is held by the kept pin alone"
+    );
 }
 
 #[test]
@@ -300,7 +304,15 @@ fn debug_text_names_versions_and_never_shows_content() {
     let pins_text = format!("{:?}", lent.pins);
     let content_text = format!("{content:?}");
     for text in [&ctx_text, &pins_text, &content_text] {
-        for leak in ["Grid", "MapDef", "WorldSettings", "base_speed", "source", "maps", "portals"] {
+        for leak in [
+            "Grid",
+            "MapDef",
+            "WorldSettings",
+            "base_speed",
+            "source",
+            "maps",
+            "portals",
+        ] {
             assert!(!text.contains(leak), "{leak} in {text}");
         }
     }
@@ -311,7 +323,10 @@ fn debug_text_names_versions_and_never_shows_content() {
     }
     assert!(ctx_text.contains("version"), "{ctx_text}");
     // A view of the world settings shows no base speed: another part.
-    assert!(!world_text.contains("base_speed") && !world_text.contains("97"), "{world_text}");
+    assert!(
+        !world_text.contains("base_speed") && !world_text.contains("97"),
+        "{world_text}"
+    );
     // A map's attributes show no grid.
     let map_text = format!("{:?}", content.map(TOWN).unwrap());
     assert!(map_text.contains("4242") && !map_text.contains("grid"), "{map_text}");

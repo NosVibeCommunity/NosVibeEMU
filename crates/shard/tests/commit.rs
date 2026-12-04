@@ -772,7 +772,10 @@ fn a_shard_that_stops_drops_its_reconcile_work_and_the_previous_version() {
     h.enter(3, SAFE, cell(0, 0));
     h.commit(&cooldown(5000));
     assert_eq!(h.shard.reconciles_pending(), 270 - RECONCILE_BUDGET);
-    assert!(Arc::strong_count(&first) > 1, "the reconcile holds the previous version");
+    assert!(
+        Arc::strong_count(&first) > 1,
+        "the reconcile holds the previous version"
+    );
 
     h.handle(Inbound::Shutdown);
     assert_eq!(h.shard.reconciles_pending(), 0, "the commit's done does not wait");

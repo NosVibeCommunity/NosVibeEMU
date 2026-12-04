@@ -6,8 +6,8 @@ use super::world::ProbeWorld;
 use content::reload::{ContentPart, ReloadPolicy};
 use content::{Content, ContentVersion, Diff, ReadLog, View};
 use game_api::ENGINE;
-use shard::{ReconcileCount, ReconcileScope};
 use packets::world::PortalOnMap;
+use shard::{ReconcileCount, ReconcileScope};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Attaches a new read log to every shard, with a slot for every declaration of the registry.

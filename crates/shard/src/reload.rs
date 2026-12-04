@@ -435,13 +435,7 @@ impl Shard {
 
     /// One run of a player-by-player reconciler on `instance`: the next [`PLAYER_BATCH`] players of those that stood on
     /// it when the item first ran, up to the first it asks to change maps. Whether the item is done.
-    fn run_players(
-        &mut self,
-        scope: Scope,
-        reconcile: PlayerReconciler,
-        diff: &Diff,
-        instance: MapInstanceId,
-    ) -> bool {
+    fn run_players(&mut self, scope: Scope, reconcile: PlayerReconciler, diff: &Diff, instance: MapInstanceId) -> bool {
         let reconciling = &mut self.state.reconciling;
         let mut players = core::mem::take(&mut reconciling.players);
         let from = match reconciling.cursor {

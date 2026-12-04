@@ -201,18 +201,22 @@ fn a_rollback_shares_the_targets_grid_bytes_with_its_tables() {
     versions.commit(prepared, Origin::Apply, 1).unwrap();
     let portals = String::from_utf8(first.source().file("portals/portals.toml").unwrap().to_vec()).unwrap();
     let mut changes = ChangeSet::new();
-    changes
-        .write("grids/1.bin", original)
-        .write(
-            "portals/portals.toml",
-            portals.replacen("x = 22\ny = 6", "x = 21\ny = 6", 1).into_bytes(),
-        );
+    changes.write("grids/1.bin", original).write(
+        "portals/portals.toml",
+        portals.replacen("x = 22\ny = 6", "x = 21\ny = 6", 1).into_bytes(),
+    );
     let prepared = versions.prepare(changes).unwrap();
     versions.commit(prepared, Origin::Apply, 2).unwrap();
 
     let prepared = versions.prepare_rollback(ContentVersion::FIRST).unwrap();
     let back = versions
-        .commit(prepared, Origin::Rollback { to: ContentVersion::FIRST }, 3)
+        .commit(
+            prepared,
+            Origin::Rollback {
+                to: ContentVersion::FIRST,
+            },
+            3,
+        )
         .unwrap()
         .content;
     assert!(back.shares_table_with(&first, ContentKind::Map));

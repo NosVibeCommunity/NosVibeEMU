@@ -117,7 +117,10 @@ fn used_grids(files: &ChangeSet, over: &ChangeSet) -> BTreeSet<MapId> {
             ..
         }) = SourceFile::read(path, FileKind::Maps, Arc::clone(bytes))
         {
-            used.extend(maps.iter().map(|map| MapId::new(map.doc.client_map.unwrap_or(map.doc.id))));
+            used.extend(
+                maps.iter()
+                    .map(|map| MapId::new(map.doc.client_map.unwrap_or(map.doc.id))),
+            );
         }
     }
     used

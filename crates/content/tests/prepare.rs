@@ -181,7 +181,10 @@ fn added_and_removed_maps_are_grid_changes() {
     assert!(base.source().file("grids/6.bin").is_none());
     let missing = content::prepare(&base, changes.clone()).unwrap_err();
     assert!(
-        missing.problems().iter().any(|p| matches!(p.reason, Reason::MissingGrid(_))),
+        missing
+            .problems()
+            .iter()
+            .any(|p| matches!(p.reason, Reason::MissingGrid(_))),
         "{missing}"
     );
     changes.write("grids/6.bin", spare_grid());
@@ -325,7 +328,11 @@ fn change_sets_compare_sources_and_folders() {
     let paths: Vec<_> = relative.iter().map(|(path, bytes)| (path, bytes.is_some())).collect();
     assert_eq!(
         paths,
-        [("maps/extra.toml", true), ("portals/portals.toml", false), ("world.toml", true)]
+        [
+            ("maps/extra.toml", true),
+            ("portals/portals.toml", false),
+            ("world.toml", true)
+        ]
     );
 
     // A layer replaces the changes of its paths.

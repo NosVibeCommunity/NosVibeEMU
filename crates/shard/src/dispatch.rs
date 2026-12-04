@@ -234,7 +234,12 @@ impl Shard {
         for heard in [linked, self.old_link(instance)].into_iter().flatten() {
             let count = self.state.world.instance(instance).map_or(0, |map| map.players().len());
             for index in 0..count {
-                let Some(&player) = self.state.world.instance(instance).and_then(|map| map.players().get(index)) else {
+                let Some(&player) = self
+                    .state
+                    .world
+                    .instance(instance)
+                    .and_then(|map| map.players().get(index))
+                else {
                     continue;
                 };
                 self.tell_out(heard, player);

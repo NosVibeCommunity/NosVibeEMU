@@ -260,7 +260,12 @@ fn only_the_grids_of_defined_maps_are_read() {
     let loaded = content::load(scratch.root()).unwrap();
     assert!(loaded.source().file("grids/2.bin").is_none());
     assert!(loaded.source().file("grids/1.bin").is_some());
-    assert!(content::read_folder(scratch.root()).unwrap().get("grids/2.bin").is_none());
+    assert!(
+        content::read_folder(scratch.root())
+            .unwrap()
+            .get("grids/2.bin")
+            .is_none()
+    );
     // A map on client map 2: its grid is read and refused once, without a second problem for the map.
     scratch.write(
         "maps/two.toml",

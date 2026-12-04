@@ -263,7 +263,12 @@ impl Shard {
     /// rejoin: the player, off every map by then, joins the map's base instance instead, or the safe place, with the
     /// same cooldown. A connected player is never left without a map: if a join places nobody, it is disconnected.
     fn move_to(&mut self, player: PlayerKey, destination: Destination, cell: CellPos, cooldown: Cooldown) {
-        let from = self.state.world.player(player).and_then(Player::location).map(|at| at.map);
+        let from = self
+            .state
+            .world
+            .player(player)
+            .and_then(Player::location)
+            .map(|at| at.map);
         self.leave(player);
         let joined = match destination {
             Destination::Base(map) => self.join(player, map, cell, cooldown),

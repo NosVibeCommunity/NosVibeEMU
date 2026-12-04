@@ -179,5 +179,8 @@ fn the_search_reaches_the_farthest_cells_a_grid_can_have() {
             "from ({at}, {at})"
         );
     }
-    assert_eq!(nearest_walkable_cell(&grid, CellPos::new(u16::MAX, 0), u16::MAX - 1), None);
+    assert_eq!(
+        nearest_walkable_cell(&grid, CellPos::new(u16::MAX, 0), u16::MAX - 1),
+        None
+    );
 }
