@@ -61,6 +61,8 @@ pub(crate) struct State {
     pub(crate) wind_downs: BTreeMap<MapInstanceId, TimerKey>,
     pub(crate) queue: Queue,
     pub(crate) text: String,
+    /// What finishes the answer of the command running now, once its requests ran ([`Ctx::answer_when_settled`]).
+    pub(crate) settled: Option<game_api::SettledAnswer>,
     pub(crate) batch: PacketBatch,
     pub(crate) outbound: Vec<Outbound>,
     pub(crate) scratch_instances: Vec<MapInstanceId>,
@@ -120,6 +122,7 @@ impl Shard {
                 wind_downs: BTreeMap::new(),
                 queue: Queue::new(),
                 text: String::new(),
+                settled: None,
                 batch: PacketBatch::new(),
                 outbound: Vec::new(),
                 scratch_instances: Vec::new(),

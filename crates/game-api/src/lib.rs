@@ -42,7 +42,7 @@ mod timer;
 
 pub use command::{
     Access, Args, BadArg, Caller, CommandCall, CommandError, CommandHandler, CommandSpec, Param, ParamKind, Reach,
-    is_command_name,
+    SettledAnswer, is_command_name,
 };
 pub use ctx::{Ctx, CtxParts, MoveError, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};

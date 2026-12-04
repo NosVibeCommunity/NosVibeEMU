@@ -1,5 +1,6 @@
 //! [`Ctx`]: what a handler sees while it runs.
 
+use crate::command::SettledAnswer;
 use crate::event::Event;
 use crate::request::Request;
 use crate::timer::{Scheduled, SystemTimer, TimerEdits};
@@ -30,6 +31,7 @@ pub struct Ctx<'s> {
     edits: &'s mut TimerEdits,
     queue: &'s mut Queue,
     text: &'s mut String,
+    settled: &'s mut Option<SettledAnswer>,
 }
 
 /// The parts the engine lends a [`Ctx`].
@@ -53,6 +55,9 @@ pub struct CtxParts<'s> {
     pub queue: &'s mut Queue,
     /// Scratch space for a packet's text, kept by the engine so that writing a packet allocates nothing once warm.
     pub text: &'s mut String,
+    /// Where a command's handler leaves the function that finishes its answer ([`Ctx::answer_when_settled`]); the
+    /// engine reads it after a command only.
+    pub settled: &'s mut Option<SettledAnswer>,
 }
 
 /// Why [`Ctx::move_player`] did not move a player.
@@ -92,6 +97,7 @@ impl<'s> Ctx<'s> {
             edits,
             queue,
             text,
+            settled,
         } = parts;
         Self {
             system,
@@ -103,7 +109,16 @@ impl<'s> Ctx<'s> {
             edits,
             queue,
             text,
+            settled,
         }
+    }
+
+    /// Has the engine finish this command's answer once it ran what the handler asked (its requests, and the events
+    /// they raised): `finish` gets the handler's answer and reads the world then, so a command that asks for a map
+    /// change answers where the player ended up (a fault while it joins moves it to the safe place). Only a command's
+    /// handler has an answer to finish: anywhere else it does nothing; a handler that panics finishes nothing.
+    pub fn answer_when_settled(&mut self, finish: SettledAnswer) {
+        *self.settled = Some(finish);
     }
 
     /// The time of the step.
