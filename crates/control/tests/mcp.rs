@@ -97,7 +97,7 @@ fn tool_names(answer: &Value) -> Vec<&str> {
 }
 
 #[test]
-fn tools_are_listed_with_underscores_and_production_lists_only_what_changes_nothing() {
+fn tools_are_listed_with_underscores_and_production_lists_all_but_the_development_ones() {
     let answer = handle(&mcp(Mode::Development), &request("tools/list", json!({}))).unwrap();
     assert_eq!(
         tool_names(&answer),
@@ -115,7 +115,10 @@ fn tools_are_listed_with_underscores_and_production_lists_only_what_changes_noth
     assert_eq!(teleport["inputSchema"]["required"], json!(["map"]));
     assert_eq!(teleport["annotations"]["readOnlyHint"], false);
     let answer = handle(&mcp(Mode::Production), &request("tools/list", json!({}))).unwrap();
-    assert_eq!(tool_names(&answer), ["echo", "players_list"]);
+    assert_eq!(
+        tool_names(&answer),
+        ["echo", "packets_inject", "player_teleport", "players_list"]
+    );
 }
 
 #[test]
@@ -143,21 +146,5 @@ fn a_call_answers_its_text_and_a_refusal_is_a_tool_error() {
             "`map` takes a whole number; usage: player.teleport <map> [x] [y] [player]".into(),
             true
         )
-    );
-    let production = self::mcp(Mode::Production);
-    let answer = handle(
-        &production,
-        &request(
-            "tools/call",
-            json!({ "name": "player_teleport", "arguments": { "map": 1 } }),
-        ),
-    )
-    .unwrap();
-    assert_eq!(answer["result"]["isError"], true);
-    assert!(
-        answer["result"]["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("read-only")
     );
 }

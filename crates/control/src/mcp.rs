@@ -106,7 +106,6 @@ impl Mcp {
             .control
             .commands()
             .iter()
-            .filter(|c| self.control.operator_may_run(c))
             .map(|c| {
                 json!({
                     "name": c.tool_name(),

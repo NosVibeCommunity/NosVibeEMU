@@ -203,6 +203,9 @@ pub(crate) struct HostQueues {
     /// let the lobby see the world's end (`WorldLink::is_closed`) and close the connection before the step's last
     /// notice is in its output queue.
     closing: Vec<SessionId>,
+    /// Answers to `$` lines, written after the step's flush: a command's effect (a `tp`) is in the step's output,
+    /// and its answer must not overtake it.
+    answers: Vec<(SessionId, String)>,
     /// The batch the queues swap with: warm, so a busy session allocates nothing per packet (D30).
     scratch: InboundBatch,
 }
@@ -376,6 +379,11 @@ impl ShardHost {
             self.poison("flush");
             return;
         }
+        let mut answers = std::mem::take(&mut self.queues.answers);
+        for (session, packet) in answers.drain(..) {
+            self.send_text(session, &packet);
+        }
+        self.queues.answers = answers;
         self.carry_out();
         // The step's output is in the queues: the connections the step ended may close now, both ways.
         let mut closing = std::mem::take(&mut self.queues.closing);
@@ -452,8 +460,8 @@ impl ShardHost {
         self.queues.commands = commands;
     }
 
-    /// Writes the answer to a `$` line in its player's chat: green when it ran, red when it failed (reference server:
-    /// command handler, its result colours), cut into lines.
+    /// Writes the answer to a `$` line in its player's chat after the step's flush: green when it ran, red when it
+    /// failed (reference server: command handler, its result colours), cut into lines.
     pub(crate) fn answer_game_line(&mut self, session: SessionId, answer: &GameAnswer) {
         let (text, color) = match answer {
             GameAnswer::Silent => return,
@@ -471,7 +479,7 @@ impl ShardHost {
             };
             let mut packet = String::new();
             proto::encode_into(&speech, &mut packet);
-            self.send_text(session, &packet);
+            self.queues.answers.push((session, packet));
         }
     }
 

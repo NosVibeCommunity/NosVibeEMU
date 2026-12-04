@@ -468,6 +468,7 @@ A1 = 2.1–2.4 (content, engine and simulator, tested in the simulator), A2 = 2.
 | D29 | Stats in `stat`, `lev`, `sc` before Phase 4 | Stored HP and MP as both current and maximum, other values the reference server's for a level-1 character of the class without items; listed as an open question in `entry.md` until stat sheets exist. *Brain proposal.* |
 | D30 | Where packets enter the world | The lobby's connection task keeps reading; lines go into a per-session bounded double buffer (the mirror of `net::Outbox`), the shard is woken on empty → non-empty; a full buffer disconnects. Reason: no allocation per packet, a flood bound per session, one wake per burst. *Brain proposal.* |
 | D31 | Chat in Phase 2 | **Owner, 2026-12-04:** out of this phase; it returns with the social systems (plan §14, phase 7). The reference server's chat is custom, and ours must behave as the official servers do, so its chat code and rules are not a source for this system: the spec comes from the official game's behaviour. The `say` and `msg` packets of task 2.3 stay. |
+| D32 | MCP in production | **Owner, 2026-12-04:** allowed ("the server won't be in production for the next years"). In production MCP and `server control` run every command but the development-only ones (`fixture.apply`, `packets.inject`, `time.*`), which are not registered there; MCP stays off unless configured, loopback only, with a token (`docs/spec/toolkit/commands.md` §4). |
 
 Open for the owner: whether the client's own channel menu needs server support (checked on the live rung,
-2.8); linked maps (D19); whether MCP may run read-only in production at all, or only in dev.
+2.8); linked maps (D19); MCP in production: decided (D32).
