@@ -242,14 +242,25 @@ fn a_subfolder_of_a_content_folder_is_refused_when_read() {
         problems(&refused),
         [("portals/nested".to_owned(), None, None, Reason::UnexpectedFile)]
     );
+    // Named as a grid no map uses: not read, still refused.
+    let scratch = base("grid-folder");
+    scratch.write("grids/7.bin/x", "");
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert_eq!(
+        problems(&refused),
+        [("grids/7.bin".to_owned(), None, None, Reason::UnexpectedFile)]
+    );
 }
 
 #[test]
 fn only_the_grids_of_defined_maps_are_read() {
     let scratch = base("unused-grids");
-    // Not a grid, but no map uses client map 2: never read.
+    // Not a grid, but no map uses client map 2: never read, not in the version.
     scratch.write("grids/2.bin", b"broken");
-    assert!(content::load(scratch.root()).is_ok());
+    let loaded = content::load(scratch.root()).unwrap();
+    assert!(loaded.source().file("grids/2.bin").is_none());
+    assert!(loaded.source().file("grids/1.bin").is_some());
+    assert!(content::read_folder(scratch.root()).unwrap().get("grids/2.bin").is_none());
     // A map on client map 2: its grid is read and refused once, without a second problem for the map.
     scratch.write(
         "maps/two.toml",

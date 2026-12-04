@@ -238,8 +238,13 @@ impl Content {
         pieces
     }
 
-    /// Takes `other`'s table wherever it is equal to this version's (and an index whose inputs are all shared then).
+    /// Takes `other`'s table wherever it is equal to this version's (and an index whose inputs are all shared then),
+    /// and `other`'s files when this version has the same ones (a rollback): the files and the tables then hold the
+    /// same allocations, a grid's bytes included.
     pub(crate) fn share_tables_of(&mut self, other: &Self) {
+        if self.source.same_files(&other.source) {
+            self.source = Source::from_files(other.source.entries().clone());
+        }
         if *self.maps == *other.maps {
             self.maps = Arc::clone(&other.maps);
             self.digests.maps = other.digests.maps;

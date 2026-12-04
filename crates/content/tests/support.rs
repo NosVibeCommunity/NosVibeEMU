@@ -109,6 +109,12 @@ pub fn synthetic_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")
 }
 
+/// Grid 6 of the synthetic content, which no map uses (so loading never reads it): a change set that draws a map on
+/// it carries its file.
+pub fn spare_grid() -> Vec<u8> {
+    fs::read(synthetic_root().join("grids/6.bin")).unwrap()
+}
+
 /// The synthetic content, loaded.
 pub fn synthetic() -> content::Content {
     content::load(&synthetic_root()).unwrap_or_else(|refused| panic!("{refused}"))

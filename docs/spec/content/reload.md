@@ -33,11 +33,13 @@ Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference serv
   parsed documents, the same grid. *Ours (D35): a change set between any two versions is a comparison of two maps of
   `Arc`s.*
 - **A grid holds its file's bytes** and reads its cells from offset 4, so a client map's cells are in memory once,
-  shared by the source, every map drawn on it and every version that did not change it. A grid file is read the first
-  time a map uses it (a grid no map uses is never read, `format.md` §1), then kept read.
+  shared by the source, every map drawn on it and every version that did not change it. A folder's grid file is read
+  only when a map of the candidate draws on it (a grid no map uses is listed, never read, `format.md` §1); a change
+  set that draws a map on a grid the version does not hold carries the grid's file.
 - **A change set** (`content::ChangeSet`) is whole files: path → new bytes, or removed. It is atomic across kinds. It
-  comes from a folder (`read_folder` gives every file; `ChangeSet::relative_to` keeps what differs from a version and
-  removes what the folder no longer has), from files sent to the server (the development overlay, §8), or from a
+  comes from a folder (`read_folder` gives every file but the grids no map of the folder uses; `read_folder_under`
+  takes the overlay's maps into account too; `ChangeSet::relative_to` keeps what differs from a version and removes
+  what the folder no longer has), from files sent to the server (the development overlay, §8), or from a
   rollback (`ChangeSet::between` two sources; the target's bytes are shared, not copied). `ChangeSet::layer` lays one
   over another (the overlay over the folder).
 
@@ -45,9 +47,9 @@ Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference serv
 
 `content::prepare(current, changes) -> Result<Prepared, Refused>`:
 
-1. Each changed path is classified (`format.md` §1). A path that is not content is ignored; a path that is not a
-   relative path inside the folder (empty, absolute, `.` or `..`, a backslash, an empty part) is refused (`BadPath`);
-   a file of the wrong kind in `maps/`, `portals/` or `grids/` is refused (`UnexpectedFile`). A write of the bytes the
+1. Each changed path, written or removed, is classified (`format.md` §1). A path that is not content is ignored; a
+   path that is not a relative path inside the folder (empty, absolute, `.` or `..`, a backslash, an empty part) is
+   refused (`BadPath`); a file of the wrong kind in `maps/`, `portals/` or `grids/` is refused (`UnexpectedFile`). A write of the bytes the
    version already has changes nothing; a removal of a file it does not have changes nothing.
 2. Only the changed files are read. The format comes first: when `content.toml` is missing or names another format, that
    one problem is the refusal (`format.md` §1).
@@ -341,7 +343,9 @@ exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and,
 - `mutation(part, content, focus)`, an exhaustive `match` (a new part does not compile without its mutation):
   - `MapGrid`: the square blocked on the focus map's grid, and another map drawn on another grid of the same size
     (`probe::client_map_swap`: the first map, in ID order, not on the focus grid, and the first such grid on which
-    every cell its portals, the destinations into it and the world places use is walkable), when there is one;
+    every cell its portals, the destinations into it and the world places use is walkable), when there is one; when
+    the version holds no such grid (a grid no map uses is not read), that first map drawn on a copy of its own grid
+    under the first client map number with no grid file and no map (the copy shares the bytes);
   - `MapAttributes`: the focus map's music;
   - `Portals`: on the focus map, one portal added (the next ID, on the first free walkable cell outside the square,
     to a random cell of the focus map), the first moved to the next free cell, one disabled or enabled and one

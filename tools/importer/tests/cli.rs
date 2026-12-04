@@ -115,20 +115,21 @@ fn diff_prints_what_changed_between_two_folders() {
     let scratch = Scratch::new("diff");
     scratch.copy(synthetic(), "new");
     let portals = fs::read_to_string(scratch.path("new/portals/portals.toml")).unwrap();
+    // The portals move to another file, one of them edited.
+    fs::remove_file(scratch.path("new/portals/portals.toml")).unwrap();
     scratch.write(
-        "new/portals/portals.toml",
+        "new/portals/all.toml",
         portals.replace("x = 22\ny = 6", "x = 21\ny = 6"),
     );
     let maps = fs::read_to_string(scratch.path("new/maps/maps.toml")).unwrap();
     scratch.write("new/maps/maps.toml", maps.replace("music = 3\n", "music = 30\n"));
-    fs::remove_file(scratch.path("new/grids/6.bin")).unwrap();
     let text = importer::cli::diff(synthetic(), &scratch.path("new")).unwrap();
     let lines: Vec<&str> = text.lines().skip(1).collect();
     assert_eq!(
         lines,
         [
-            "files written: maps/maps.toml, portals/portals.toml",
-            "files removed: grids/6.bin",
+            "files written: maps/maps.toml, portals/all.toml",
+            "files removed: portals/portals.toml",
             "map attributes: changed 3",
             "portals: added none; removed none; changed 1; on maps 1",
         ]

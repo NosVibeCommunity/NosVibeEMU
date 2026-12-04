@@ -21,7 +21,8 @@ Sources: **reference server** (file and method in prose), **plan** (`docs/plan.m
 - Documents are TOML with unknown fields refused (plan D20). Grid files are the client's bytes (`maps.md` §1).
 - A grid file is named by its client map number in decimal, without leading zeros. Only the grids that a map uses
   are read: the importer writes every grid of the client, the map documents decide which exist (ours: a cold map costs
-  nothing beyond its shared grid, plan §11).
+  nothing beyond its shared grid, plan §11). The loader lists `grids/` and reads the files of the client maps the
+  maps draw on; the others' bytes are never read (a badly named file is still read, to be refused).
 - Any other file in `maps/`, `portals/` or `grids/` (another extension, a badly named grid, a subfolder) is refused, so
   a typo does not silently drop content. Names starting with `.` are skipped. Other entries of the root (a README,
   `drawings/`) are not read. Files are read in name order. *Ours.*

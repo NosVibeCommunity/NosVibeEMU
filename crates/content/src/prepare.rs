@@ -120,7 +120,17 @@ pub(crate) fn prepare_as(
             continue;
         }
         let Some(bytes) = bytes else {
-            if files.remove(&path).is_some() {
+            // A removal's path is checked as a write's: a path outside the folder, or a file of the wrong kind in
+            // one of its folders, is refused.
+            let refused = match kind {
+                FileKind::Bad => Some(Reason::BadPath),
+                FileKind::Unexpected => Some(Reason::UnexpectedFile),
+                _ => None,
+            };
+            if let Some(reason) = refused {
+                let problem = Problem::new(Location::file(&*path), reason);
+                failed.push((rank(&path), path, vec![problem]));
+            } else if files.remove(&path).is_some() {
                 effective.remove(path);
             }
             continue;

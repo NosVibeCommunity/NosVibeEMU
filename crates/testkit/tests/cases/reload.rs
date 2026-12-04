@@ -255,17 +255,17 @@ fn a_map_drawn_as_another_client_map_is_joined_again_where_its_players_stand() {
     let town = place(&mut sim, 3, TOWN, (3, 2));
     quiet(&mut sim, &[open, walled, town]);
 
+    // Grid 6, which no map used, is not in the version: the change carries it.
     let current = synthetic();
-    commit(
-        &mut sim,
+    let mut changes = edit(
         &current,
-        edit(
-            &current,
-            "maps/maps.toml",
-            "id = 5\nclient_map = 1",
-            "id = 5\nclient_map = 6",
-        ),
+        "maps/maps.toml",
+        "id = 5\nclient_map = 1",
+        "id = 5\nclient_map = 6",
     );
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content");
+    changes.write("grids/6.bin", std::fs::read(root.join("grids/6.bin")).unwrap());
+    commit(&mut sim, &current, changes);
 
     assert_eq!(position(&sim, open), (TWIN, (12, 6)));
     assert_eq!(position(&sim, walled), (TWIN, (8, 3)));

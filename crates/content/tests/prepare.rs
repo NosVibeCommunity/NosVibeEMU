@@ -1,7 +1,7 @@
 //! A change set applied to a version (`docs/spec/content/reload.md` §1–2): only changed files are read, equal tables
 //! are shared, the diff names every part that changed and the maps it touches.
 
-use crate::support::{client_map, grid, synthetic};
+use crate::support::{client_map, grid, spare_grid, synthetic};
 use content::reload::{ContentKind, ContentPart};
 use content::{ChangeSet, Content, ContentVersion, Diff, Grid, Reason, Touched};
 use ids::{Class, MapId, PortalId};
@@ -124,7 +124,16 @@ fn a_changed_grid_changes_the_grid_of_every_map_drawn_on_it() {
 #[test]
 fn a_changed_client_map_is_a_grid_change() {
     let base = synthetic();
-    let prepared = edit(&base, "maps/maps.toml", "id = 2\n", "id = 2\nclient_map = 6\n");
+    let mut changes = ChangeSet::new();
+    changes
+        .write(
+            "maps/maps.toml",
+            text(&base, "maps/maps.toml")
+                .replace("id = 2\n", "id = 2\nclient_map = 6\n")
+                .into_bytes(),
+        )
+        .write("grids/6.bin", spare_grid());
+    let prepared = content::prepare(&base, changes).unwrap();
     let diff = prepared.diff();
     assert_eq!(diff.parts().collect::<Vec<_>>(), [ContentPart::MapGrid]);
     assert_eq!(diff.map_grid().changed(), maps(&[2]));
@@ -168,10 +177,17 @@ fn added_and_removed_maps_are_grid_changes() {
     let mut changes = ChangeSet::new();
     let added = text(&base, "maps/maps.toml") + "\n[[map]]\nid = 9\nclient_map = 6\nname_id = 9\nmusic = 9\n";
     changes.write("maps/maps.toml", added.into_bytes());
+    // Grid 6 is not in the version (no map used it): the change carries it.
+    assert!(base.source().file("grids/6.bin").is_none());
+    let missing = content::prepare(&base, changes.clone()).unwrap_err();
+    assert!(
+        missing.problems().iter().any(|p| matches!(p.reason, Reason::MissingGrid(_))),
+        "{missing}"
+    );
+    changes.write("grids/6.bin", spare_grid());
     let prepared = content::prepare(&base, changes).unwrap();
     assert_eq!(prepared.diff().map_grid().added(), maps(&[9]));
     assert_eq!(prepared.diff().parts().collect::<Vec<_>>(), [ContentPart::MapGrid]);
-    // Grid 6 was never read before: no map used it.
     assert_eq!(grid(prepared.content(), 9).width(), 32);
 
     let removed = content::probe::remove_map(&base, MapId::new(3)).unwrap();
@@ -241,19 +257,32 @@ fn paths_that_are_not_content_are_ignored_and_bad_paths_refused() {
         "maps/./a.toml",
         "",
     ] {
-        let mut changes = ChangeSet::new();
-        changes.write(bad, b"x".to_vec());
-        let refused = content::prepare(&base, changes).unwrap_err();
-        assert_eq!(
-            refused.problems().iter().map(|p| p.reason.clone()).collect::<Vec<_>>(),
-            [Reason::BadPath],
-            "{bad:?}"
-        );
+        // A write or a removal: every path of a change set is checked.
+        for write in [true, false] {
+            let mut changes = ChangeSet::new();
+            if write {
+                changes.write(bad, b"x".to_vec());
+            } else {
+                changes.remove(bad);
+            }
+            let refused = content::prepare(&base, changes).unwrap_err();
+            assert_eq!(
+                refused.problems().iter().map(|p| p.reason.clone()).collect::<Vec<_>>(),
+                [Reason::BadPath],
+                "{bad:?}, write {write}"
+            );
+        }
     }
-    let mut changes = ChangeSet::new();
-    changes.write("maps/sub/a.toml", b"".to_vec());
-    let refused = content::prepare(&base, changes).unwrap_err();
-    assert_eq!(refused.problems()[0].reason, Reason::UnexpectedFile);
+    for write in [true, false] {
+        let mut changes = ChangeSet::new();
+        if write {
+            changes.write("maps/sub/a.toml", b"".to_vec());
+        } else {
+            changes.remove("maps/sub/a.toml");
+        }
+        let refused = content::prepare(&base, changes).unwrap_err();
+        assert_eq!(refused.problems()[0].reason, Reason::UnexpectedFile, "write {write}");
+    }
 }
 
 /// The digest is the content's, not the path taken to it: a change and its undoing give the first digest back; the
@@ -289,13 +318,14 @@ fn change_sets_compare_sources_and_folders() {
 
     // A folder's whole content against a version: what differs, and the files that are gone.
     let mut folder = content::read_folder(&crate::support::synthetic_root()).unwrap();
-    folder.remove("grids/6.bin");
+    assert!(folder.get("grids/6.bin").is_none(), "a grid no map uses is not read");
+    folder.remove("portals/portals.toml");
     folder.write("maps/extra.toml", b"".to_vec());
     let relative = folder.relative_to(next.content().source());
     let paths: Vec<_> = relative.iter().map(|(path, bytes)| (path, bytes.is_some())).collect();
     assert_eq!(
         paths,
-        [("grids/6.bin", false), ("maps/extra.toml", true), ("world.toml", true)]
+        [("maps/extra.toml", true), ("portals/portals.toml", false), ("world.toml", true)]
     );
 
     // A layer replaces the changes of its paths.
