@@ -38,6 +38,8 @@ pub(crate) struct Shared {
     advancing: Mutex<()>,
     /// The content the shards run on.
     pub(crate) content: Arc<Content>,
+    /// Where recordings are written.
+    pub(crate) recordings: std::path::PathBuf,
 }
 
 impl Shared {
@@ -202,6 +204,7 @@ impl Runtime {
             clock: Arc::clone(&clock),
             advancing: Mutex::new(()),
             content: Arc::clone(&content),
+            recordings: config.recordings.clone(),
         });
 
         let mut threads = Vec::with_capacity(assigned.len());
@@ -213,7 +216,8 @@ impl Runtime {
                 tick_ms: config.tick_ms,
             };
             let shard = Shard::new(shard_config, Arc::clone(&content), Arc::clone(&registry));
-            let host = ShardHost::new(index, shard, inbox, Arc::clone(&clock), Arc::clone(&hub));
+            let host = ShardHost::new(index, shard, inbox, Arc::clone(&clock), Arc::clone(&hub))
+                .with_recordings(config.recordings.clone());
             let spawned = std::thread::Builder::new()
                 .name(format!("shard-{index}"))
                 .spawn(move || host.run());
@@ -270,9 +274,12 @@ impl Runtime {
         Arc::clone(&self.shared) as Arc<dyn control::Dispatch>
     }
 
-    /// Adds the host's commands (sessions, packets, the clock, maps: `docs/spec/toolkit/commands.md`).
+    /// Adds the host's commands (sessions, packets, the clock, maps: `docs/spec/toolkit/commands.md`; step times
+    /// and memory: `docs/spec/toolkit/budgets.md`).
     pub fn register_commands(&self, commands: &mut control::CommandsBuilder) {
         crate::commands::register_host(&self.shared, commands);
+        crate::commands::register_metrics(&self.shared, commands);
+        crate::commands::register_record(&self.shared, commands);
     }
 
     /// From now on, hands every `$` line of a player to the returned queue, for the in-game front end

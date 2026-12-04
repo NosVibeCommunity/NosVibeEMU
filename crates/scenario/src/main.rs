@@ -5,13 +5,16 @@
 //! scenario run [<scripts or folders>...] --live <login addr> --mcp <addr>      (token in NOSVIBE_CONTROL_TOKEN)
 //! scenario run [<scripts or folders>...] --scratch <server binary>
 //! scenario api [--check]
+//! scenario replay <recording> [--content <folder>]
 //! ```
 //!
 //! `run` without a server runs each scenario twice in the simulator and checks the transcripts against each other
 //! and against the golden files (`--bless` rewrites those). `--live` runs each once against a running dev server;
 //! `--scratch` starts a scratch dev server for that (the live rung of `xtask verify`). Scripts default to
 //! `scenarios/`. `api` writes `scenarios/api.d.luau` and `docs/spec/toolkit/scenario-api.md` from the API's
-//! registration table; `--check` only says whether they are current.
+//! registration table; `--check` only says whether they are current. `replay` runs a shard's recording
+//! (`record.start` / `record.stop`, `docs/spec/toolkit/recorder.md`) in the simulator on the content it was made on
+//! (default `synthetic-content/`) and names the first event that differs.
 //!
 //! Exit status: 0 when every scenario passed, 1 when one failed, 2 when they could not run.
 
@@ -27,7 +30,8 @@ use std::sync::Arc;
 
 const USAGE: &str = "usage: scenario run [<scripts or folders>...] [--bless] [--report <file>] [--content <folder>] \
                      [--live <login addr> --mcp <addr> | --scratch <server binary>]\n       \
-                     scenario api [--check]";
+                     scenario api [--check]\n       \
+                     scenario replay <recording> [--content <folder>]";
 
 /// Where a run's scenarios go.
 enum Target {
@@ -257,6 +261,57 @@ fn api(check: bool) -> ExitCode {
     }
 }
 
+/// `scenario replay <recording> [--content <folder>]`: 0 when the replay did what the recording says, 1 when it
+/// differs, 2 when it could not run.
+fn replay(mut args: impl Iterator<Item = String>) -> ExitCode {
+    let (mut recording, mut content) = (None, None);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--content" => content = args.next().map(PathBuf::from),
+            flag if flag.starts_with("--") => {
+                eprintln!("scenario: unknown option {flag}\n{USAGE}");
+                return ExitCode::from(2);
+            }
+            path if recording.is_none() => recording = Some(PathBuf::from(path)),
+            _ => {
+                eprintln!("scenario: one recording at a time\n{USAGE}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(recording) = recording else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let content_dir = content.unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content"));
+    let content = match content::load(&content_dir) {
+        Ok(content) => Arc::new(content),
+        Err(e) => {
+            eprintln!("scenario: {}: {e}", content_dir.display());
+            return ExitCode::from(2);
+        }
+    };
+    match testkit::replay::replay_file(&recording, content) {
+        Ok(replayed) => {
+            println!(
+                "scenario: {} replays as recorded ({} events, {} packets)",
+                recording.display(),
+                replayed.events,
+                replayed.packets
+            );
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("scenario: {}: {error}", recording.display());
+            if error.is_divergence() {
+                ExitCode::FAILURE
+            } else {
+                ExitCode::from(2)
+            }
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
@@ -267,6 +322,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("replay") => replay(args),
         Some("api") => match args.next().as_deref() {
             None => api(false),
             Some("--check") => api(true),

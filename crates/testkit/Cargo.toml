@@ -27,12 +27,15 @@ persistence.workspace = true
 proto.workspace = true
 runtime.workspace = true
 shard.workspace = true
+# The swarm's latency histogram; the counting allocator of the budget measurements (`docs/spec/toolkit/budgets.md`).
+telemetry.workspace = true
 world.workspace = true
 workspace-hack.workspace = true
+# The budgets' numbers (`xtask/budgets.json`, `budgets`).
+serde_json = { version = "1", default-features = false, features = ["std"] }
 # The headless client's sockets and the test harness's runtime.
 tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
 # The commands' cases drive the command front end and read its JSON answers (`docs/spec/toolkit/commands.md`).
 control.workspace = true
-serde_json = { version = "1", default-features = false, features = ["std"] }

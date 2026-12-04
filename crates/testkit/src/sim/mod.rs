@@ -260,6 +260,27 @@ impl Simulator {
         self.shards.get(index).map(|s| &s.shard)
     }
 
+    /// Starts recording the shard of `channel` (`docs/spec/toolkit/recorder.md`): between two calls the simulator
+    /// has flushed everything, so the recording starts from a clean step.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchChannel`]; the shard's [`shard::RecordError`] inside.
+    pub fn start_recording(&mut self, channel: ChannelId) -> Result<Result<(), shard::RecordError>, SimError> {
+        let index = *self.shard_of.get(&channel).ok_or(SimError::NoSuchChannel(channel))?;
+        let sim_shard = self.shards.get_mut(index).ok_or(SimError::NoSuchChannel(channel))?;
+        Ok(sim_shard.shard.start_recording())
+    }
+
+    /// Stops the recording of the shard of `channel` and hands it over; `None` when none runs.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchChannel`].
+    pub fn stop_recording(&mut self, channel: ChannelId) -> Result<Option<shard::Recording>, SimError> {
+        let index = *self.shard_of.get(&channel).ok_or(SimError::NoSuchChannel(channel))?;
+        let sim_shard = self.shards.get_mut(index).ok_or(SimError::NoSuchChannel(channel))?;
+        Ok(sim_shard.shard.stop_recording())
+    }
+
     /// The shard of a channel.
     #[must_use]
     pub fn shard_of(&self, channel: ChannelId) -> Option<&Shard> {

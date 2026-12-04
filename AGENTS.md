@@ -46,9 +46,10 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
 | `lobby` | everything before the world: sessions, login, channel handshake, character screen (decision 0004) |
 | `persistence` | `sqlx`, migrations, write-behind; the only place with queries |
 | `control` | admin command front ends, MCP, metrics |
+| `telemetry` | the counting allocator, byte counters per thread role, step histograms; `unsafe` allowed (plan §5) |
 | `runtime` | the host: shard threads, inbound queues, the clock, output flush, write-behind saves |
 | `server` | composition and the binary |
-| `testkit` | simulator, headless client, replay |
+| `testkit` | simulator, headless client, replay of recordings, the swarm, the budget measurements |
 | `scenario` | the Luau scenario runner and its binary (`mlua` lives only here) |
 | `tools/damage-lab`, `tools/importer` | formula lab; reads a user's own client files into the content format |
 
@@ -77,7 +78,10 @@ crates: about 13 s from clean, 5.5 s with sccache).
 | `cargo xtask buildtime [--check] [--compare-jobs]` | build times of the committed `HEAD`, measured in two temporary worktrees, into `target/buildtime.json`, plus sccache hits across the two; `--check` enforces `xtask/budgets.json` and the hits; `--compare-jobs` adds a clean build at 3 jobs |
 | `cargo run -p scenario -- run [<scripts or folders>] [--bless]` | the Luau scenarios (default `scenarios/`) twice each in the simulator, the transcripts equal and equal to the golden files; `--bless` rewrites the golden files (review the diff) (`docs/spec/toolkit/scenarios.md`) |
 | `cargo run -p scenario -- run [<scripts or folders>] --live <login addr> --mcp <addr>` | the same scenarios once against a running dev server (development mode, token in `NOSVIBE_CONTROL_TOKEN`); `--scratch <server binary>` starts a scratch dev server for them instead |
+| `cargo run -p scenario -- replay <recording> [--content <folder>]` | replays a shard's recording (`record.start` / `record.stop`) in the simulator: 0 when it does what the recording says, 1 with the first differing event, 2 when it cannot run (`docs/spec/toolkit/recorder.md`) |
 | `cargo run -p scenario -- api [--check]` | writes `scenarios/api.d.luau` and `docs/spec/toolkit/scenario-api.md` from the scenario API's registration table; `--check` only checks they are current |
+| `cargo xtask mem [--sim]` | the memory and allocation budgets (`docs/spec/toolkit/budgets.md`): with `--sim` the simulator's, which also run in `xtask check`; without, those and the live ones against an optimised `server` binary with 100 bots (needs PostgreSQL; nightly) |
+| `cargo xtask bench` | the latency budgets, optimised: one packet through the shard, the shard step p99 with 100 bots (needs PostgreSQL; nightly) |
 | `cargo run -p server -- control [<command> [<json>]] --config <file>` | runs a command on a running server through its MCP endpoint (`[control]` in the file, token in `NOSVIBE_CONTROL_TOKEN`) and prints the JSON answer; without a command, lists them (`docs/spec/toolkit/commands.md`) |
 
 Inner loop: `cargo check -p <crate>` on the crate you touch.

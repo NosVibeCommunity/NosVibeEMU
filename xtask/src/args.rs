@@ -9,6 +9,8 @@ pub enum Command {
     Verify,
     CouncilPrepare { branch: Option<String> },
     Buildtime { check: bool, compare_jobs: bool },
+    Mem { sim: bool },
+    Bench,
 }
 
 pub const USAGE: &str = "\
@@ -24,6 +26,10 @@ usage: cargo xtask <command>
                                      measures build times of HEAD in temporary worktrees into
                                      target/buildtime.json, and sccache hits across two worktrees; --check enforces
                                      xtask/budgets.json and the hits; --compare-jobs adds a clean build at 3 jobs
+  mem [--sim]                        the memory and allocation budgets: with --sim the simulator's (every pull
+                                     request), else those and the live ones against the server binary (nightly)
+  bench                              the latency budgets: one packet through the shard, the shard step p99 with 100
+                                     bots (nightly)
 ";
 
 pub fn parse(args: &[String]) -> crate::Result<Command> {
@@ -38,6 +44,9 @@ pub fn parse(args: &[String]) -> crate::Result<Command> {
             branch: Some((*branch).to_owned()),
         },
         ["buildtime", rest @ ..] => parse_buildtime(rest)?,
+        ["mem"] => Command::Mem { sim: false },
+        ["mem", "--sim"] => Command::Mem { sim: true },
+        ["bench"] => Command::Bench,
         _ => return Err(format!("unknown arguments `{}`\n{USAGE}", words.join(" "))),
     };
     Ok(command)

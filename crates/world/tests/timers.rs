@@ -64,3 +64,20 @@ fn many_cancelled_timers_leave_the_live_ones_in_order() {
     assert_eq!(timers.next_deadline(), Some(at(500)));
     assert_eq!(due(&mut timers, 2000), ["kept"]);
 }
+
+/// The recorder's snapshot lists the timers in the order they fire; cancelled ones are not there.
+#[test]
+fn pending_timers_are_listed_in_firing_order() {
+    let mut timers = Timers::new();
+    timers.schedule(at(30), "c");
+    let gone = timers.schedule(at(5), "cancelled");
+    timers.schedule(at(10), "a1");
+    timers.schedule(at(10), "a2");
+    timers.cancel(gone);
+    let pending: Vec<(u64, &str)> = timers
+        .pending()
+        .into_iter()
+        .map(|(deadline, _, name)| (deadline.as_millis(), *name))
+        .collect();
+    assert_eq!(pending, [(10, "a1"), (10, "a2"), (30, "c")]);
+}

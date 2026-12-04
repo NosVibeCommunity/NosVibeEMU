@@ -38,6 +38,11 @@ fn the_clock_is_frozen_advanced_and_resumed() {
     on_memory(the_clock_is_frozen_advanced_and_resumed_case);
 }
 
+#[test]
+fn metrics_and_memory_report_every_shard() {
+    on_memory(metrics_and_memory_report_every_shard_case);
+}
+
 /// The world with every system and the world's commands, and the command front end on it (development: every
 /// command), serving the `$` lines.
 struct World {
@@ -387,5 +392,55 @@ async fn the_clock_is_frozen_advanced_and_resumed_case(repos: Repositories) {
         world.call("time.advance", json!({ "ms": 86_400_001 })).await,
         Err(CallError::Command(CommandError::Usage(_)))
     ));
+    world.stop().await;
+}
+
+/// `metrics`, `metrics.reset` and `memory` (`docs/spec/toolkit/budgets.md`): the step times of each shard thread, the
+/// shard's counters, and its world's estimators.
+async fn metrics_and_memory_report_every_shard_case(repos: Repositories) {
+    let world = World::start(repos).await;
+    let mut alice = world.enter("alice", Role::Player).await;
+    // A line no system handles reaches the shard all the same.
+    alice.send("nothing_handles_this 1").await.unwrap();
+    // The shards' answers are ordered after the line: the command waits behind it in the shard's inbox.
+    let mut shard = Value::Null;
+    for _ in 0..100 {
+        let metrics = world.ok("metrics", no_args()).await;
+        let shards = metrics["shards"].as_array().unwrap();
+        assert_eq!(shards.len(), 2, "one shard per channel: {metrics}");
+        shard = shards[0].clone();
+        if shard["unknown_packets"] == json!(1) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(shard["unknown_packets"], json!(1), "{shard}");
+    assert_eq!((&shard["shard"], &shard["channels"]), (&json!(0), &json!([1])));
+    assert_eq!(shard["players"], json!(1));
+    let steps = &shard["steps"];
+    assert!(steps["count"].as_u64().unwrap() >= 1, "{steps}");
+    assert!(steps["p50_ns"].as_u64().unwrap() <= steps["max_ns"].as_u64().unwrap());
+    assert!(shard["messages"].as_u64().unwrap() >= 2);
+
+    world.ok("metrics.reset", no_args()).await;
+    let reset = world.ok("metrics", no_args()).await;
+    // The reset itself and this call ran on the threads since: at most these few steps.
+    let after = &reset["shards"][0];
+    assert!(after["steps"]["count"].as_u64().unwrap() <= 2, "{after}");
+    // The shard's own counters are not the thread's: they stay.
+    assert_eq!(after["unknown_packets"], json!(1));
+
+    let memory = world.ok("memory", no_args()).await;
+    assert_eq!(memory["content"]["maps"], json!(4), "{memory}");
+    assert!(memory["content"]["grid_bytes"].as_u64().unwrap() > 0);
+    let shard = &memory["shards"][0];
+    assert_eq!(shard["players"], json!(1));
+    let player = shard["largest_player_bytes"].as_u64().unwrap();
+    assert!(player > 0 && player <= 1024, "{shard}");
+    assert!(shard["world_heap_bytes"].as_u64().unwrap() > 0);
+    // This test binary installs the counting allocator (`tests/main.rs`).
+    assert_eq!(memory["allocator"]["installed"], json!(true));
+    assert!(memory["allocator"]["live_bytes"].as_i64().unwrap() > 0);
+    assert_eq!(memory["shards"][1]["players"], json!(0));
     world.stop().await;
 }

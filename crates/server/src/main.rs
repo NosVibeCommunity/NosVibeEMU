@@ -8,6 +8,11 @@ use tracing_subscriber::filter::LevelFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
+/// The system allocator with byte counters per thread role (plan §11; `memory`, `docs/spec/toolkit/budgets.md`): two
+/// thread-local updates and two relaxed atomic additions per allocation, on paths that allocate rarely by design.
+#[global_allocator]
+static ALLOCATOR: telemetry::CountingAllocator = telemetry::CountingAllocator::new();
+
 fn main() -> ExitCode {
     let command = match commands::parse_args(std::env::args().skip(1)) {
         Ok(command) => command,
@@ -61,6 +66,7 @@ fn main() -> ExitCode {
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .worker_threads(config.server.workers)
         .thread_name("net")
+        .on_thread_start(|| telemetry::set_thread_role(telemetry::ThreadRole::Network))
         .enable_all()
         .build()
     {

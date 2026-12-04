@@ -199,6 +199,9 @@ pub struct WorldSection {
     pub seed: Option<u64>,
     /// `real`, or `manual` (time moves only when told to: development and agents).
     pub clock: ClockSetting,
+    /// The folder `record.stop` writes recordings to; a relative path is read from the configuration file's folder
+    /// (`docs/spec/toolkit/recorder.md`).
+    pub recordings: PathBuf,
 }
 
 /// `world.clock`.
@@ -219,6 +222,7 @@ impl Default for WorldSection {
             shards: None,
             seed: None,
             clock: ClockSetting::Real,
+            recordings: PathBuf::from(runtime::DEFAULT_RECORDINGS),
         }
     }
 }
@@ -522,6 +526,12 @@ impl Config {
             ClockSetting::Manual => ClockMode::Manual,
         };
         config
+    }
+
+    /// The recordings folder: `world.recordings`, read from `config_dir` when relative.
+    #[must_use]
+    pub fn recordings_path(&self, config_dir: &Path) -> PathBuf {
+        config_dir.join(&self.world.recordings)
     }
 
     /// The content folder: `world.content`, read from `config_dir` when relative.

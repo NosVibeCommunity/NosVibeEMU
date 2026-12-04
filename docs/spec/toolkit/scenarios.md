@@ -137,9 +137,10 @@ when a rung fails or could not run. Exit status of `scenario run`: 0 all passed,
 
 ## 7. Not built
 
-- **`scenario replay <file>`** comes with the recorder (task 2.12), which defines the recording's format; a command
-  without a format to read would be a stub. *Plan 2.12.*
-- **Swarm mode** (many bots for load and memory) is task 2.12's, in `testkit`.
+- **Swarm mode** (many bots for load and memory) is task 2.12's, in `testkit` (`testkit::swarm`), not a scenario mode.
+
+`scenario replay <recording> [--content <folder>]` replays a shard's recording (`recorder.md`); it is the recorder's
+front end, described there.
 
 ## 8. Open questions
 

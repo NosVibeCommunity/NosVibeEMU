@@ -8,6 +8,7 @@ mod cases {
     mod api;
     mod fixtures;
     mod json;
+    mod replay;
     mod shapes;
     mod suite;
 }

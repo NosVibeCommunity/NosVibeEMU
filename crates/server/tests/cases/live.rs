@@ -13,15 +13,15 @@ use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 use testkit::client::{self, ChannelClient, LoginAnswer};
 
-const SERVER: &str = env!("CARGO_BIN_EXE_server");
+pub(super) const SERVER: &str = env!("CARGO_BIN_EXE_server");
 
 /// A free loopback port (released at once: a small race with other processes, acceptable for an ignored test).
-fn free_port() -> u16 {
+pub(super) fn free_port() -> u16 {
     TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
 }
 
 /// The scratch database's URL: the administration URL with the database replaced.
-fn database_url(name: &str) -> String {
+pub(super) fn database_url(name: &str) -> String {
     let admin = admin_url();
     match admin.split_once('?') {
         Some((base, query)) => format!(
@@ -32,7 +32,7 @@ fn database_url(name: &str) -> String {
     }
 }
 
-struct Killed(Child);
+pub(super) struct Killed(pub(super) Child);
 
 impl Drop for Killed {
     fn drop(&mut self) {
@@ -91,7 +91,7 @@ fn log_line(log: &Receiver<String>, text: &str) -> String {
     }
 }
 
-async fn wait_for_port(addr: SocketAddr) {
+pub(super) async fn wait_for_port(addr: SocketAddr) {
     let deadline = Instant::now() + Duration::from_secs(20);
     while tokio::net::TcpStream::connect(addr).await.is_err() {
         assert!(Instant::now() < deadline, "the server did not start");

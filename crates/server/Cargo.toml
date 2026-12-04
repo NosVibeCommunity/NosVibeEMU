@@ -21,6 +21,8 @@ proto.workspace = true
 rules.workspace = true
 runtime.workspace = true
 shard.workspace = true
+# The counting allocator and the network threads' role (`memory`).
+telemetry.workspace = true
 world.workspace = true
 
 workspace-hack.workspace = true

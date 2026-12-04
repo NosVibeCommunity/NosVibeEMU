@@ -30,6 +30,15 @@ mod args {
     }
 
     #[test]
+    fn mem_and_bench() {
+        assert_eq!(parse(&words("mem")), Ok(Command::Mem { sim: false }));
+        assert_eq!(parse(&words("mem --sim")), Ok(Command::Mem { sim: true }));
+        assert_eq!(parse(&words("bench")), Ok(Command::Bench));
+        assert!(parse(&words("mem --live")).is_err());
+        assert!(parse(&words("bench --sim")).is_err());
+    }
+
+    #[test]
     fn check_flags() {
         assert_eq!(
             parse(&words("check")),
@@ -866,5 +875,67 @@ mod scenarios {
             .evidence(),
             "0/0 (none found)"
         );
+    }
+}
+
+/// `xtask mem` and `xtask bench`: the measurements read from their folder and set beside the budgets.
+mod measure {
+    use xtask::buildtime::Times;
+    use xtask::measure::{missing, over_budget, read_measurements, table};
+
+    fn budgets() -> Times {
+        [("player_entity_bytes", 264.0), ("inbound_packet_allocations", 0.0)]
+            .into_iter()
+            .map(|(name, value)| (name.to_owned(), value))
+            .collect()
+    }
+
+    #[test]
+    fn measurements_are_read_from_one_file_each() {
+        let dir = std::env::temp_dir().join(format!("xtask-measure-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("player_entity_bytes"), "176\n").unwrap();
+        std::fs::write(dir.join("inbound_packet_allocations"), "0.001\n").unwrap();
+        std::fs::write(dir.join("garbage"), "not a number").unwrap();
+        let measured = read_measurements(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(
+            measured,
+            [
+                ("inbound_packet_allocations".to_owned(), 0.001),
+                ("player_entity_bytes".to_owned(), 176.0)
+            ]
+        );
+        // A zero budget allows nothing: one allocation in a thousand packets is over.
+        assert_eq!(
+            over_budget(&measured, &budgets()),
+            ["inbound_packet_allocations: 0.001 exceeds its budget of 0"]
+        );
+        let shown = table(&measured, &budgets());
+        assert!(shown.contains("OVER") && shown.contains("ok"), "{shown}");
+        assert_eq!(
+            missing(&["player_entity_bytes", "step_p99_ns"], &measured),
+            ["step_p99_ns"]
+        );
+    }
+
+    #[test]
+    fn a_measurement_without_a_budget_is_only_reported() {
+        let measured = vec![("swarm_actions".to_owned(), 2000.0)];
+        assert!(over_budget(&measured, &budgets()).is_empty());
+        assert!(table(&measured, &budgets()).contains("reported only"));
+    }
+
+    #[test]
+    fn the_budgets_file_has_both_sections() {
+        let root = xtask::root();
+        assert!(
+            xtask::buildtime::load_budgets(&root)
+                .unwrap()
+                .contains_key("incremental_system")
+        );
+        let runtime = xtask::buildtime::load_section(&root, "runtime").unwrap();
+        assert_eq!(runtime.get("inbound_packet_allocations"), Some(&0.0));
+        assert!(xtask::buildtime::load_section(&root, "nothing").is_err());
     }
 }
