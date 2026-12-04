@@ -144,21 +144,24 @@ cargo run -p importer --release -- maps "<game folder>/NostaleData/NStcData.NOS"
 cargo run -p importer --release -- check ../NosVibeEMU-content
 ```
 
-### `importer portals` (decision D21, open)
+### `importer portals` (decision D21)
 
-Converts, does not decide: whether the reference server's data may be used is the owner's decision; no portal data
-is in either repository until then.
+Run once (owner, 2026-12-04): the reference server's portal files are converted into `NosVibeEMU-content`'s portal
+document, which is ours from then on and is edited by hand; the reference files are not converted again.
 
 - Reads every `.yaml` and `.yml` file under the folder, subfolders included (*reference server: settings files of
   folder shape*). Keys are `snake_case` (*its settings YAML reader*).
 - Fields (*reference server: portal object*): `source_map_id`, `source_map_x`, `source_map_y`, `destination_map_id`,
-  `destination_map_x`, `destination_map_y` (required here; `0` there when missing, which no map uses), `type`
+  `destination_map_x`, `destination_map_y` (map numbers required here, `0` there when missing, which no map is;
+  a missing cell coordinate is `0`, as there: its files leave out values that are `0`, and the stairs of a dungeon's
+  floors stand on row 0), `type`
   (default 0), `is_disabled` (default false), `raid_type` and `map_name_id` (nullable; no field in our documents:
   dropped and listed when set). Any other key is refused, as the reference server's reader refuses it.
 - `destination_map_x = destination_map_y = -1` is a random destination; one `-1` alone is refused. Map numbers must
   fit `0..=65535`, cells `0..=32767`, `type` `-128..=127`.
 - Portals are numbered from 1, files in path order, items in file order; each written portal carries a comment with
-  its source file and line. Convert again rather than edit by hand.
+  its source file and line. Portals the content check refuses (a map the client does not have, an unwalkable cell)
+  are removed from the converted file by hand, keeping the IDs of the others.
 - The YAML is read by a small reader in the importer (`portals/yaml.rs`), not a library (D20: the serde YAML crates
   are unmaintained or young forks): one top-level key `portals`, a list of flat mappings of scalars in block or flow
   style, comments, `---`, quoted scalars without escapes, `null`/`~`/empty. Only an empty value opens the list:

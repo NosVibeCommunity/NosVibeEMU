@@ -100,7 +100,7 @@ reference server has many more flags (acts, factions, PvP, raid, ...); each come
 The client has no portal data: a portal is a cell of a map leading to a cell of a map (or a random walkable cell of
 it), with a type the client draws it by and a disabled mark, all sent in `gp` (*reference server: portal object,
 map instance portal loading, `gp` generation*). Where the content's portals come from is decision D21 (owner):
-converted from the reference server's files by `importer portals`, or written by hand from observation
+converted once from the reference server's files by `importer portals`, then ours and edited by hand
 ([`../content/format.md`](../content/format.md) §6).
 
 Rules the content checks now, for the portal system of task 2.8:
