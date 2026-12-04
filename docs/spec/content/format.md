@@ -257,7 +257,7 @@ stack, flags, use, duration, look, miniland, unknown rows). A change of only the
 | `hp`, `mp` | i32 | 0 | added to what its level and race give |
 | `xp`, `job_xp` | i32 | 0 | added to what its level gives; signed, as the client stores them |
 | `speed` | u8 | 0 | |
-| `attack` | table | zeros | `{ kind, level, upgrade, damage, hit_rate, crit, range, cooldown }` (added values) |
+| `attack` | table | zeros | `{ kind, level, upgrade, damage, hit_rate, crit, range, cooldown }` (added values: `damage` is what is added to the least and to the most damage, not a range, so its first may be the larger) |
 | `defence` | table | zeros | `{ level, upgrade, added = { melee, ranged, magic, dodge } }` (`added` signed) |
 | `skills` | list | none | at most 5: `{ skill, chance }` |
 | `basic_effects`, `card_effects`, `mode_effects` | list | none | slots with their `slot` number |

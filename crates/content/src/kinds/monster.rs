@@ -104,7 +104,7 @@ pub struct MonsterAttack {
     /// Its attack upgrade.
     #[serde(default)]
     pub upgrade: u8,
-    /// Damage added, least and most.
+    /// Damage added to the least and to the most damage the level gives (not a range: the first may be the larger).
     #[serde(default)]
     pub damage: [i32; 2],
     /// Hit rate added.
@@ -235,14 +235,8 @@ impl MonsterDef {
         problems: &mut Vec<Problem>,
     ) -> Option<Self> {
         let before = problems.len();
-        let [least, most] = doc.attack.damage;
-        if least > most {
-            let reason = Reason::Inverted {
-                min: i64::from(least),
-                max: i64::from(most),
-            };
-            problems.push(Problem::new(location.field("attack.damage"), reason));
-        }
+        // `attack.damage` is what is added to the least and the most damage the level gives, not a range: the
+        // client's own monsters add more to the least than to the most (87 of them).
         if doc.skills.len() > MONSTER_SKILLS {
             let reason = Reason::TooMany { most: MONSTER_SKILLS };
             problems.push(Problem::new(location.field("skills"), reason));
