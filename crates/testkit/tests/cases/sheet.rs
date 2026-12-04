@@ -36,7 +36,7 @@ fn wear(inventory: &mut Inventory, slot: EquipSlot, vnum: u32, configure: impl F
 
 /// Every source kind of the synthetic content: both weapons with rarity, upgrade, shell and rune lines, armour with a
 /// shell line, a hat, a ring with cellons, a fairy with its rate, a specialist card, two tattoos.
-fn synthetic_gear() -> Inventory {
+pub(crate) fn synthetic_gear() -> Inventory {
     let mut inventory = Inventory::new();
     wear(&mut inventory, EquipSlot::MainWeapon, 1, |item| {
         item.rarity = Rarity::new(5).unwrap();

@@ -649,7 +649,7 @@ fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {
 /// most); the first skill of each of the first two tattoo designs at level 1. Lines take their option's least value
 /// at the lowest grade or level. Item numbers are a million plus the character's number times 16 plus a few: unique in
 /// the probe world, and above the simulator's first blocks.
-fn gear(content: &Content, character: u64) -> ItemsSnapshot {
+pub fn gear(content: &Content, character: u64) -> ItemsSnapshot {
     let id = |k: u64| ItemInstanceId::new(1_000_000 + character * 16 + k);
     let shell = |armor: bool| -> Option<ShellLines> {
         let option = content.shells().options().iter().find(|option| option.armor == armor)?;

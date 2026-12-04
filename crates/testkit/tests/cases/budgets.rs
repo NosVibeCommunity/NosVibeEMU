@@ -5,7 +5,12 @@
 use content::{CellFlags, CellPos, Content};
 use ids::{AccountId, ChannelId, CharacterId, MapId};
 use std::sync::Arc;
-use testkit::budgets::{BENCH_MV, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, bench_character, check, report};
+use game_api::CharacterStats;
+use ids::Class;
+use rules::stats::{Holder, StatSheet};
+use testkit::budgets::{
+    BENCH_MV, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, WEAR_SWAP, bench_character, check, report,
+};
 use testkit::harness::synthetic_content;
 use testkit::sim::{Login, Region, Role, SimConfig, Simulator};
 
@@ -293,4 +298,77 @@ fn bench_walk_dispatch() {
     let per_walk = started.elapsed().as_nanos() as f64 / rounds as f64;
     assert_eq!(bench.shard().stats().refused_packets, 0);
     check("walk_dispatch_ns", per_walk.round()).unwrap();
+}
+
+/// The players' sheet, rebuilt (plan D62, D71): once its buffers have grown to the gear, a rebuild of a full set
+/// allocates nothing (`stat_recompute_allocations`); the sheet on a player, inline and on the heap with that gear
+/// (`stat_sheet_bytes`: measured apart from `player_entity_bytes`, `docs/spec/stats/api.md` §1).
+#[test]
+fn a_stat_recompute_allocates_nothing_once_warm() {
+    let content = synthetic_content();
+    let inventory = super::sheet::synthetic_gear();
+    let holder = Holder {
+        class: Class::Swordsman,
+        level: 50,
+    };
+    let mut stats = CharacterStats::default();
+    stats.sheet.rebuild(holder, &inventory, &*content);
+    let per_rebuild = per_round(10, 1000, |_| stats.sheet.rebuild(holder, &inventory, &*content));
+    check("stat_recompute_allocations", per_rebuild).unwrap();
+    let bytes = size_of::<CharacterStats>() + stats.heap_bytes();
+    check("stat_sheet_bytes", bytes as f64).unwrap();
+}
+
+/// One `wear` with a swap (D71): the equip rules, the move, the item events, the `Equipped` event, the sheet's rebuild
+/// and the packets (`ivn`, `equip`, `eq` to the map, `sc`). Ten geared players swap their main weapon with the spare
+/// in their pocket, the worn one carrying a shell line and a rune: each wear changes the window. No allocation once
+/// warm (`equip_allocations`).
+#[test]
+fn an_equip_swap_allocates_nothing_after_warm_up() {
+    let mut bench = StepBench::geared(synthetic_content(), 10, TOWN, SQUARE).unwrap();
+    let per_wear = per_round(100, 1000, |n| bench.send(1 + u64::from(n % 10), &[WEAR_SWAP]));
+    let stats = bench.shard().stats();
+    assert_eq!((stats.packets, stats.refused_packets), (1100, 0), "{stats:?}");
+    check("equip_allocations", per_wear).unwrap();
+}
+
+/// The time of one rebuild of a full set, warm, optimised (`stat_recompute_ns`, D71). Nightly, `xtask bench`.
+#[test]
+#[ignore = "a timing: run optimised, with `xtask bench`"]
+fn bench_stat_recompute() {
+    let content = synthetic_content();
+    let inventory = super::sheet::synthetic_gear();
+    let holder = Holder {
+        class: Class::Swordsman,
+        level: 50,
+    };
+    let mut sheet = StatSheet::new();
+    for _ in 0..10_000 {
+        sheet.rebuild(holder, &inventory, &*content);
+    }
+    let rounds = 200_000u32;
+    let started = std::time::Instant::now();
+    for _ in 0..rounds {
+        sheet.rebuild(std::hint::black_box(holder), &inventory, &*content);
+    }
+    let per_rebuild = started.elapsed().as_nanos() as f64 / f64::from(rounds);
+    check("stat_recompute_ns", per_rebuild.round()).unwrap();
+}
+
+/// The time of one `wear` with a swap through the shard, optimised (`equip_dispatch_ns`, D71). Nightly, `xtask bench`.
+#[test]
+#[ignore = "a timing: run optimised, with `xtask bench`"]
+fn bench_equip_dispatch() {
+    let mut bench = StepBench::geared(synthetic_content(), 10, TOWN, SQUARE).unwrap();
+    for n in 0..10_000u64 {
+        bench.send(1 + n % 10, &[WEAR_SWAP]);
+    }
+    let rounds = 100_000u64;
+    let started = std::time::Instant::now();
+    for n in 0..rounds {
+        bench.send(1 + n % 10, &[WEAR_SWAP]);
+    }
+    let per_wear = started.elapsed().as_nanos() as f64 / rounds as f64;
+    assert_eq!(bench.shard().stats().refused_packets, 0);
+    check("equip_dispatch_ns", per_wear.round()).unwrap();
 }

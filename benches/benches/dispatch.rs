@@ -5,26 +5,32 @@
 //! - `packet_dispatch`: the bench system's walk-shaped packet: the inbound queue, the header lookup, the handler, the
 //!   player moved, `mv` written once and appended to the nine others of its map, the flush and the host's take;
 //! - `walk_dispatch`: movement's own `walk` on the same path, with its checks (speed, cell, distance) and the walker's
-//!   `cond`.
+//!   `cond`;
+//! - `equip_dispatch`: a `wear` with a swap by a geared player (task 4.7, D71): the equip rules, the move, the item
+//!   events, the stat sheet's rebuild, `ivn`, `equip`, `eq` to the map and `sc`.
 
 use content::{CellPos, Content};
 use iai_callgrind::{library_benchmark, library_benchmark_group, main};
 use ids::MapId;
 use std::hint::black_box;
 use std::sync::Arc;
-use testkit::budgets::{BENCH_MV, StepBench, WALK_BACK, WALK_EAST};
+use testkit::budgets::{BENCH_MV, StepBench, WALK_BACK, WALK_EAST, WEAR_SWAP};
 
 /// The packet counted: player 1 moves one cell east (the warm-up leaves it on the cell before).
 const LINE: &str = "bench_mv 13 6 1 11";
 /// The packet of the warm-up's other half.
 const BACK: &str = "bench_mv 12 6 1 11";
 
+/// The synthetic content.
+fn synthetic() -> Arc<Content> {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../synthetic-content");
+    Arc::new(content::load(std::path::Path::new(folder)).expect("the synthetic content"))
+}
+
 /// Ten players on the synthetic town, every buffer, table and timer warm with 200 packets alternating `there` and
 /// `back` (as `budgets.rs` warms the same harness), player 1 back on (12, 6).
 fn warmed(there: &str, back: &str) -> StepBench {
-    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../synthetic-content");
-    let content: Arc<Content> = Arc::new(content::load(std::path::Path::new(folder)).expect("the synthetic content"));
-    let mut bench = StepBench::new(content, 10, MapId::new(1), CellPos::new(12, 6)).expect("the game's systems");
+    let mut bench = StepBench::new(synthetic(), 10, MapId::new(1), CellPos::new(12, 6)).expect("the game's systems");
     for n in 0..200_u64 {
         bench.send(1 + n % 10, &[if n % 20 < 10 { there } else { back }]);
     }
@@ -40,6 +46,17 @@ fn warm_shard() -> StepBench {
 /// [`warmed`] with movement's `walk`.
 fn warm_walks() -> StepBench {
     warmed(WALK_EAST, WALK_BACK)
+}
+
+/// Ten geared players on the synthetic town, each having swapped its main weapon 20 times, player 1 with its shell
+/// and rune weapon worn.
+fn warm_wears() -> StepBench {
+    let mut bench =
+        StepBench::geared(synthetic(), 10, MapId::new(1), CellPos::new(12, 6)).expect("the game's systems");
+    for n in 0..200_u64 {
+        bench.send(1 + n % 10, &[WEAR_SWAP]);
+    }
+    bench
 }
 
 // One packet, one step. The shard is handed back so that dropping it is not counted. (A plain comment: the
@@ -59,5 +76,13 @@ fn walk_dispatch(mut bench: StepBench) -> StepBench {
     bench
 }
 
-library_benchmark_group!(name = dispatch; benchmarks = packet_dispatch, walk_dispatch);
+// One `wear` of player 1 with a swap: its main weapon for the spare in its pocket.
+#[library_benchmark]
+#[bench::swap(setup = warm_wears)]
+fn equip_dispatch(mut bench: StepBench) -> StepBench {
+    bench.send(1, &[black_box(WEAR_SWAP)]);
+    bench
+}
+
+library_benchmark_group!(name = dispatch; benchmarks = packet_dispatch, walk_dispatch, equip_dispatch);
 main!(library_benchmark_groups = dispatch);
