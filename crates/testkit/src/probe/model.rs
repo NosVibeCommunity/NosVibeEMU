@@ -1,9 +1,9 @@
 //! The client model (`docs/spec/content/reload.md` §7): what a probe client believes from what it was sent, the
-//! way the game client keeps it: its cell, its speed, the client map it draws and the portals drawn on it.
+//! way the game client keeps it: its cell, its speed, the client map it draws, the portals and the players drawn on it.
 
 use content::CellPos;
 use ids::MapId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What one probe client believes.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -18,6 +18,8 @@ pub struct ClientModel {
     pub speed: Option<u8>,
     /// The `gp` lines drawn on its map, by portal ID: a map join (`at`) and `mapclear` clear them.
     pub portals: BTreeMap<u32, String>,
+    /// The other players drawn (`in 1`, until `out 1`), by character number: a map join (`at`) clears them.
+    pub players: BTreeSet<u64>,
 }
 
 impl ClientModel {
@@ -33,9 +35,10 @@ impl ClientModel {
     /// Reads one line the client received.
     ///
     /// Sources: `at <character> <client map> <x> <y> …` (the map join: the client loads the map and forgets what it
-    /// drew), `mapclear` (the client forgets the map's entities), `gp <x> <y> <to> <type> <id> <disabled>` (a portal
-    /// drawn, or drawn again in place), `tp 1 <character> <x> <y> 0` and `cond 1 <character> 0 0 <speed>`
-    /// (`docs/spec/world/packets.md`).
+    /// drew), `mapclear` (the client forgets the map's entities; whether it forgets the players too is open question 2
+    /// of `reload.md`: the model keeps them), `gp <x> <y> <to> <type> <id> <disabled>` (a portal drawn, or drawn again
+    /// in place), `in 1 <name> - <character> …` and `out 1 <character>` (a player drawn and gone), `tp 1 <character>
+    /// <x> <y> 0` and `cond 1 <character> 0 0 <speed>` (`docs/spec/world/packets.md`).
     pub fn read(&mut self, line: &str) {
         let mut fields = line.split(' ');
         let header = fields.next().unwrap_or_default();
@@ -52,6 +55,17 @@ impl ClientModel {
                 self.client_map = numbers.get(1).and_then(|&map| u16::try_from(map).ok()).map(MapId::new);
                 self.cell = cell(2, 3);
                 self.portals.clear();
+                self.players.clear();
+            }
+            "in" if numbers.first() == Some(&1) => {
+                if let Some(character) = numbers.get(3).and_then(|&n| u64::try_from(n).ok()) {
+                    self.players.insert(character);
+                }
+            }
+            "out" if numbers.first() == Some(&1) => {
+                if let Some(character) = numbers.get(1).and_then(|&n| u64::try_from(n).ok()) {
+                    self.players.remove(&character);
+                }
             }
             "mapclear" => self.portals.clear(),
             "gp" => {

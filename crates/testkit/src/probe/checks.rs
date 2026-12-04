@@ -264,9 +264,28 @@ pub fn readers(
     reads
 }
 
+/// The players the server shows the client `index` standing at `at`: every other player of its instance and of the
+/// instance linked to it (as the engine resolves the link), but invisible game masters, by character number.
+fn drawn_players(world: &ProbeWorld, index: usize, at: game_api::Location) -> BTreeSet<u64> {
+    let Some(shard) = world.shard_of(index) else {
+        return BTreeSet::new();
+    };
+    let server = shard.world();
+    let linked = server.linked_instance(&world.current, at.instance);
+    [Some(at.instance), linked]
+        .into_iter()
+        .flatten()
+        .filter_map(|instance| server.instance(instance))
+        .flat_map(|instance| instance.players().iter())
+        .filter_map(|&key| server.player(key))
+        .filter(|other| !other.flags.invisible && Some(other.character()) != world.character(index))
+        .map(|other| other.character().get())
+        .collect()
+}
+
 /// The world agrees with the version it runs on: no fault, no client disconnected, every server-side checker passes,
 /// and every client model matches the server and the version (its cell is the server's and walkable, it draws its
-/// map's client map, its speed is its class's base speed, the portals it drew are its map's).
+/// map's client map, its speed is its class's base speed, the portals and the players it drew are its map's).
 pub fn world(world: &mut ProbeWorld, problem: &mut dyn FnMut(String)) {
     for fault in world.sim.faults() {
         problem(format!("a fault: {fault:?}"));
@@ -344,6 +363,13 @@ pub fn world(world: &mut ProbeWorld, problem: &mut dyn FnMut(String)) {
                 (portal.id().get(), line)
             })
             .collect();
+        let drawn = drawn_players(world, index, at);
+        if model.players != drawn {
+            problem(format!(
+                "{who}: the client draws players {:?} on map {}, the server shows it {drawn:?}",
+                model.players, at.map
+            ));
+        }
         if model.portals != expected {
             problem(format!(
                 "{who}: the client drew {:?} on map {}, the version has {:?}",

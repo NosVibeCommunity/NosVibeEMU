@@ -5,6 +5,7 @@
 //! They pick their place generically ([`focus`]), so they run on the synthetic content and on the full content alike.
 
 use crate::grid::{CellFlags, CellPos, Grid};
+use crate::kinds::map::MapDef;
 use crate::kinds::portal::Destination;
 use crate::reload::ContentPart;
 use crate::source::{ChangeSet, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, Source, WORLD_FILE, grid_path};
@@ -104,7 +105,8 @@ pub fn focus(content: &Content, class: Class) -> Option<Focus> {
 ///
 /// - `MapGrid`: the square's cells blocked in the focus map's grid, and the client map of another map changed
 ///   ([`client_map_swap`]) when one can be;
-/// - `MapAttributes`: the focus map's music;
+/// - `MapAttributes`: the focus map's music, and its link ([`link_partner`]): taken out when it has one, made when it
+///   has none;
 /// - `Portals`: on the focus map, a portal added, one moved, one disabled or enabled, and one removed (with fewer than
 ///   three portals, the first is moved and flipped, and the second removed);
 /// - `WorldSettings`: the portal cooldown;
@@ -152,6 +154,18 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
                 "music".into(),
                 toml::Value::Integer(other_value(music, i64::from(u32::MAX))),
             );
+            // The link: taken out when the focus map has one, else made with its partner (both sides name each other).
+            let linked = content.map(focus.map).and_then(MapDef::linked);
+            if let Some(partner) = link_partner(content, focus) {
+                for (map, other) in [(focus.map, partner), (partner, focus.map)] {
+                    let entry = edits.entry(MAPS_FOLDER, "map", u32::from(map.get()))?;
+                    if linked.is_some() {
+                        entry.remove("linked");
+                    } else {
+                        entry.insert("linked".into(), toml::Value::Integer(i64::from(other.get())));
+                    }
+                }
+            }
         }
         ContentPart::Portals => portals(&mut edits, content, focus)?,
         ContentPart::WorldSettings => {
@@ -173,6 +187,28 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
         }
     }
     edits.finish()
+}
+
+/// The map [`mutation`] of [`ContentPart::MapAttributes`] unlinks from the focus map or links to it: its linked map
+/// when it has one, else the first base map (in ID order) other than the focus map, with no link, and not the map of
+/// the start or the safe place (links join base maps, both naming each other: `format.md` §3).
+#[must_use]
+pub fn link_partner(content: &Content, focus: &Focus) -> Option<MapId> {
+    if let Some(linked) = content.map(focus.map)?.linked() {
+        return Some(linked);
+    }
+    let world = content.world();
+    content
+        .maps()
+        .iter()
+        .find(|map| {
+            map.id() != focus.map
+                && map.flags().is_base()
+                && map.linked().is_none()
+                && map.id() != world.start().map
+                && map.id() != world.safe().map
+        })
+        .map(MapDef::id)
 }
 
 /// The map whose client map [`mutation`] of [`ContentPart::MapGrid`] changes, and its new client map: the first map

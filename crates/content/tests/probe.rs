@@ -77,6 +77,20 @@ fn every_mutation_changes_its_part_on_the_synthetic_content() {
     assert_ne!(before.is_disabled(), after.is_disabled());
     let added = next.content().portal(PortalId::new(8)).unwrap();
     assert!(!focus.contains(added.cell()) && !focus.contains(after.cell()));
+
+    // The attributes: the town's music, and its link with the twin taken out on both sides. On a town without a link,
+    // one is made, both ways, with the first base map without a link (the field: the start is the town).
+    let (town, twin) = (MapId::new(1), MapId::new(5));
+    assert_eq!(probe::link_partner(&content, &focus), Some(twin));
+    let attributes = probe::mutation(ContentPart::MapAttributes, &content, &focus).unwrap();
+    let apart = content::prepare(&content, attributes).unwrap().into_content();
+    assert!(apart.map(town).unwrap().linked().is_none() && apart.map(twin).unwrap().linked().is_none());
+    let field = MapId::new(2);
+    assert_eq!(probe::link_partner(&apart, &focus), Some(field));
+    let linking = probe::mutation(ContentPart::MapAttributes, &apart, &focus).unwrap();
+    let linked = content::prepare(&apart, linking).unwrap().into_content();
+    assert_eq!(linked.map(town).unwrap().linked(), Some(field));
+    assert_eq!(linked.map(field).unwrap().linked(), Some(town));
 }
 
 #[test]

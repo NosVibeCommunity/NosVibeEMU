@@ -372,7 +372,10 @@ exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and,
     every cell its portals, the destinations into it and the world places use is walkable), when there is one; when
     the version holds no such grid (a grid no map uses is not read), that first map drawn on a copy of its own grid
     under the first client map number with no grid file and no map (the copy shares the bytes);
-  - `MapAttributes`: the focus map's music;
+  - `MapAttributes`: the focus map's music, and its link (`probe::link_partner`): taken out on both sides when the
+    focus map has one, else made with the first base map, in ID order, with no link that is not the focus map nor
+    the map of the start or the safe place (the change and its rollback remove and add a link, or add and remove
+    it);
   - `Portals`: on the focus map, one portal added (the next ID, on the first free walkable cell outside the square,
     to a random cell of the focus map), the first moved to the next free cell, one disabled or enabled and one
     removed (the second and third; with two portals the first is also the flipped one, with one nothing is removed);
@@ -393,7 +396,7 @@ rollback to the version before (the files back: a new version with the first one
   version at `probe_read <key>` and lets go at `probe_unpin <key>`; its client keeps the key), on two channels of one
   shard each. On channel 1: a player standing on the focus square, one walking across it (its target on the square,
   the walk in flight at the commit), an invisible game master on it, one on the cell of the focus map's first portal
-  (the one the `Portals` mutation moves), one on the linked map (on the square when it shares the grid), one on
+  (the one the `Portals` mutation moves), one on the link partner (on the square when it shares the grid), one on
   another base map (the first, in ID order, that is not the focus map, its link, nor the map of the start or the safe
   place: the map-removal case removes it). On channel 2: one on the square and one, a mage, on the other map; the
   others are of the focus class (swordsman). A player **between maps** at a commit does not exist in this runtime:
@@ -401,7 +404,8 @@ rollback to the version before (the files back: a new version with the first one
   reconcilers skip one without a location all the same (§5). *Ours.*
 - **The client model** (`ClientModel`), per probe client, from what it was sent: its cell (`at`, its own `tp`, the
   target of each walk it sends: a refused walk is answered with `tp`), its speed (its own `cond`), the client map it
-  draws (`at`), and the `gp` lines drawn on its map by portal ID, cleared by `mapclear` and by a map join (`at`).
+  draws (`at`), the `gp` lines drawn on its map by portal ID, cleared by `mapclear` and by a map join (`at`), and
+  the players drawn (`in 1` until `out 1`, cleared by a map join; `mapclear` keeps them: open question 2).
 - **A stage** (the change, then the rollback): a read log is attached to every shard (a slot per declaration of the
   registry) and the first client pins the version; the change set is prepared (`content::prepare`) and committed to
   every shard (`Simulator::commit_content`, until every shard settled); then:
@@ -413,7 +417,9 @@ rollback to the version before (the files back: a new version with the first one
   2. **the world**: no fault, no client disconnected (but by a channel move), every server-side checker passes
      (`content.check`), and every client model agrees with the server and the version: its cell is the server's and
      walkable, it draws its map's client map, its speed is its class's base speed (on the server too), the portals it
-     drew are its map's (each as the `gp` the version gives);
+     drew are its map's (each as the `gp` the version gives), the players it draws are those the server shows it:
+     every other player of its instance and of the instance linked to it, but invisible game masters (*council
+     P3A*);
   3. **the pin**: read after the commit, it reads the version it was taken on, then is let go;
   4. **the standard activity**: every client walks to a walkable cell next to it, turns, sits down and stands up; is
      teleported (`player.teleport`) onto an open portal of the focus map and takes it (`preq`) once the cooldown is
