@@ -104,6 +104,28 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
     scratch.write("content/maps/a.toml", "[[map]]\nid = 1\n");
     assert_eq!(command(&[&"check", &scratch.path("content")]), ExitCode::FAILURE);
     assert_eq!(command(&[&"check", &synthetic()]), ExitCode::SUCCESS);
+    let loaded = content::load(synthetic()).unwrap();
+    let report = importer::cli::report(synthetic(), &loaded);
+    let lines: Vec<&str> = report.lines().skip(1).collect();
+    assert_eq!(
+        lines.first().copied(),
+        Some(
+            "items 12, cards 2, skills 5, monsters 2, shell options 3, runes 3, cellon options 2, tattoo designs 2, \
+             classes 5, texts 70, bcard templates 4"
+        )
+    );
+    assert!(
+        lines.iter().any(|line| line.starts_with("coverage: decoded ")),
+        "{report}"
+    );
+    assert!(
+        lines.iter().any(|line| line.starts_with("  25.11: uses 2,")),
+        "{report}"
+    );
+    assert_eq!(
+        lines.last().copied(),
+        Some("texts: no file for cz es fr it pl tr; fall back to uk: de 4; %s differs from uk: 0")
+    );
     assert_eq!(command(&[]), ExitCode::from(2));
     assert_eq!(command(&[&"maps", &"only-one-argument"]), ExitCode::from(2));
     assert_eq!(command(&[&"help"]), ExitCode::SUCCESS);
@@ -139,12 +161,45 @@ fn diff_prints_what_changed_between_two_folders() {
         ExitCode::SUCCESS
     );
     // A refused folder: a failure that says why.
-    scratch.write("new/content.toml", "format = 2\n");
+    scratch.write("new/content.toml", "format = 3\n");
     let refused = importer::cli::diff(synthetic(), &scratch.path("new")).unwrap_err();
-    assert!(refused.contains("format 2"), "{refused}");
+    assert!(refused.contains("format 3"), "{refused}");
     assert_eq!(
         command(&[&"diff", &synthetic(), &scratch.path("new")]),
         ExitCode::FAILURE
+    );
+    // The game data: an item's damage and price, a monster added, a German text and a template changed.
+    let data = Scratch::new("diff-data");
+    data.copy(synthetic(), "new");
+    let items = fs::read_to_string(data.path("new/items/00.toml")).unwrap();
+    data.write(
+        "new/items/00.toml",
+        items
+            .replace("damage = [20, 28]", "damage = [20, 29]")
+            .replace("price = 80", "price = 81"),
+    );
+    let monsters = fs::read_to_string(data.path("new/monsters/00.toml")).unwrap();
+    data.write(
+        "new/monsters/00.toml",
+        format!("{monsters}\n[[monster]]\nid = 3\nname = 2\n"),
+    );
+    let german = fs::read_to_string(data.path("new/texts/de/item.txt")).unwrap();
+    data.write("new/texts/de/item.txt", german.replace("Strohhut", "Sonnenhut"));
+    let templates = fs::read_to_string(data.path("new/bcards.toml")).unwrap();
+    data.write("new/bcards.toml", templates.replacen("format = 4", "format = 5", 1));
+    let text = importer::cli::diff(synthetic(), &data.path("new")).unwrap();
+    let lines: Vec<&str> = text.lines().skip(1).collect();
+    assert_eq!(
+        lines,
+        [
+            "files written: bcards.toml, items/00.toml, monsters/00.toml, texts/de/item.txt",
+            "files removed: none",
+            "item stats: added none; removed none; changed 1",
+            "item attributes: changed 12",
+            "monsters: added 3; removed none; changed none",
+            "texts: added none; removed none; changed item:zts5e",
+            "bcard templates: added none; removed none; changed 25.1",
+        ]
     );
     // The same folder: no change.
     let same = importer::cli::diff(synthetic(), synthetic()).unwrap();

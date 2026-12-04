@@ -189,14 +189,24 @@ fn grid_from_text(drawing: &Path, grid: &Path) -> Result<(), String> {
 
 fn check(content: &Path) -> Result<(), String> {
     let loaded = content::load(content).map_err(|refused| refused.to_string())?;
-    println!(
-        "{}: {} maps, {} portals, {} bytes of grids",
-        content.display(),
+    println!("{}", report(content, &loaded));
+    Ok(())
+}
+
+/// What `importer check` prints of a loaded folder: its counts, the coverage report (per server id its uses and its
+/// verification) and the texts' report (`docs/spec/content/format.md` §6).
+#[must_use]
+pub fn report(folder: &Path, loaded: &content::Content) -> String {
+    format!(
+        "{}: {} maps, {} portals, {} bytes of grids\n{}\n{}\n{}",
+        folder.display(),
         loaded.maps().len(),
         loaded.portals().len(),
-        loaded.grid_bytes()
-    );
-    Ok(())
+        loaded.grid_bytes(),
+        content::status::Counts(loaded),
+        content::status::CoverageText(loaded),
+        content::status::TextsText(loaded),
+    )
 }
 
 /// The most paths a file list shows; the rest are counted.
