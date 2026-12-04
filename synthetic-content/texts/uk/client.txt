@@ -1,0 +1,5 @@
+1	Enhanced damage: %s
+2	Damage to plants increased by %s%%
+3	Defence increased by %s
+4	Maximum HP increased by %s
+5	Maximum MP increased by %s

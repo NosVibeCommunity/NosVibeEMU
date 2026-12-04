@@ -1,15 +1,25 @@
 //! [`Content`]: one immutable version of all game content (`docs/spec/content/reload.md` §1).
 
+use crate::chunk::ChunkedTable;
+use crate::data::{Data, DataDigests};
 use crate::digest::{self, TableDigests};
 use crate::index::{PortalsByMap, PortalsOn};
+use crate::kinds::card::CardDef;
+use crate::kinds::class::Classes;
+use crate::kinds::item::ItemDef;
 use crate::kinds::map::MapDef;
+use crate::kinds::monster::MonsterDef;
 use crate::kinds::portal::PortalDef;
+use crate::kinds::skill::SkillDef;
+use crate::kinds::text::Texts;
+use crate::kinds::upgrade::{Cellons, Runes, Shells, Tattoos};
 use crate::kinds::world::WorldSettings;
 use crate::reload::ContentKind;
 use crate::source::Source;
 use crate::table::{Same, Table};
 use core::fmt;
-use ids::{MapId, PortalId};
+use effects::Coverage;
+use ids::{CardId, ItemVnum, MapId, MonsterVnum, PortalId, SkillVnum};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -60,6 +70,8 @@ pub struct Content {
     world: Arc<WorldSettings>,
     portals_by_map: Arc<PortalsByMap>,
     digests: TableDigests,
+    data: Data,
+    data_digests: DataDigests,
     /// [`Content::digest`], computed when the version is made, off the shard threads.
     digest: u64,
 }
@@ -73,6 +85,8 @@ pub(crate) struct Parts {
     pub world: Arc<WorldSettings>,
     pub portals_by_map: Arc<PortalsByMap>,
     pub digests: TableDigests,
+    pub data: Data,
+    pub data_digests: DataDigests,
 }
 
 impl fmt::Debug for Content {
@@ -94,6 +108,8 @@ impl Content {
             world,
             portals_by_map,
             digests,
+            data,
+            data_digests,
         } = parts;
         Self {
             version,
@@ -102,8 +118,10 @@ impl Content {
             portals,
             world,
             portals_by_map,
-            digest: digest::version(&digests),
+            digest: digest::version(&digests, &data_digests),
             digests,
+            data,
+            data_digests,
         }
     }
 
@@ -120,6 +138,20 @@ impl Content {
             world: Arc::clone(&self.world),
             portals_by_map: Arc::clone(&self.portals_by_map),
             digests: self.digests,
+            data: Data {
+                items: Arc::clone(&self.data.items),
+                cards: Arc::clone(&self.data.cards),
+                skills: Arc::clone(&self.data.skills),
+                monsters: Arc::clone(&self.data.monsters),
+                shells: Arc::clone(&self.data.shells),
+                runes: Arc::clone(&self.data.runes),
+                cellons: Arc::clone(&self.data.cellons),
+                tattoos: Arc::clone(&self.data.tattoos),
+                classes: Arc::clone(&self.data.classes),
+                texts: Arc::clone(&self.data.texts),
+                coverage: Arc::clone(&self.data.coverage),
+            },
+            data_digests: self.data_digests,
             digest: self.digest,
         }
     }
@@ -172,6 +204,97 @@ impl Content {
         &self.world
     }
 
+    /// Every item, in ID order.
+    #[must_use]
+    pub fn items(&self) -> &ChunkedTable<ItemDef> {
+        &self.data.items
+    }
+
+    /// An item.
+    #[must_use]
+    pub fn item(&self, id: ItemVnum) -> Option<&ItemDef> {
+        self.data.items.get(id)
+    }
+
+    /// Every buff card, in ID order.
+    #[must_use]
+    pub fn cards(&self) -> &ChunkedTable<CardDef> {
+        &self.data.cards
+    }
+
+    /// A buff card.
+    #[must_use]
+    pub fn card(&self, id: CardId) -> Option<&CardDef> {
+        self.data.cards.get(id)
+    }
+
+    /// Every skill, in ID order.
+    #[must_use]
+    pub fn skills(&self) -> &ChunkedTable<SkillDef> {
+        &self.data.skills
+    }
+
+    /// A skill.
+    #[must_use]
+    pub fn skill(&self, id: SkillVnum) -> Option<&SkillDef> {
+        self.data.skills.get(id)
+    }
+
+    /// Every language's texts and the BCard templates.
+    #[must_use]
+    pub fn texts(&self) -> &Texts {
+        &self.data.texts
+    }
+
+    /// The coverage report: how often the content's effect slots use each server id (items, cards, skills, monsters,
+    /// runes), and what the decode table makes of each.
+    #[must_use]
+    pub fn coverage(&self) -> &Coverage {
+        &self.data.coverage
+    }
+
+    /// Every monster and NPC, in ID order.
+    #[must_use]
+    pub fn monsters(&self) -> &ChunkedTable<MonsterDef> {
+        &self.data.monsters
+    }
+
+    /// A monster or NPC.
+    #[must_use]
+    pub fn monster(&self, id: MonsterVnum) -> Option<&MonsterDef> {
+        self.data.monsters.get(id)
+    }
+
+    /// The shell options and draw tables.
+    #[must_use]
+    pub fn shells(&self) -> &Shells {
+        &self.data.shells
+    }
+
+    /// The carved runes.
+    #[must_use]
+    pub fn runes(&self) -> &Runes {
+        &self.data.runes
+    }
+
+    /// The cellon options.
+    #[must_use]
+    pub fn cellons(&self) -> &Cellons {
+        &self.data.cellons
+    }
+
+    /// The tattoo designs.
+    #[must_use]
+    pub fn tattoos(&self) -> &Tattoos {
+        &self.data.tattoos
+    }
+
+    /// The class constants (none when the content has no `classes.toml`).
+    #[must_use]
+    pub fn classes(&self) -> &Classes {
+        &self.data.classes
+    }
+
     /// A digest of everything this version defines (decision D50): FNV-1a over the digests of its tables (maps, with
     /// the digest of each map's grid; portals; the world settings). Two versions that differ in any definition or any
     /// cell have different digests (but for a 64-bit collision); the same content has the same one, whether it was
@@ -205,6 +328,16 @@ impl Content {
             ContentKind::Map => Arc::ptr_eq(&self.maps, &other.maps),
             ContentKind::Portal => Arc::ptr_eq(&self.portals, &other.portals),
             ContentKind::World => Arc::ptr_eq(&self.world, &other.world),
+            ContentKind::Item => Arc::ptr_eq(&self.data.items, &other.data.items),
+            ContentKind::Card => Arc::ptr_eq(&self.data.cards, &other.data.cards),
+            ContentKind::Skill => Arc::ptr_eq(&self.data.skills, &other.data.skills),
+            ContentKind::Text => Arc::ptr_eq(&self.data.texts, &other.data.texts),
+            ContentKind::Monster => Arc::ptr_eq(&self.data.monsters, &other.data.monsters),
+            ContentKind::ShellOption => Arc::ptr_eq(&self.data.shells, &other.data.shells),
+            ContentKind::Rune => Arc::ptr_eq(&self.data.runes, &other.data.runes),
+            ContentKind::CellonOption => Arc::ptr_eq(&self.data.cellons, &other.data.cellons),
+            ContentKind::Tattoo => Arc::ptr_eq(&self.data.tattoos, &other.data.tattoos),
+            ContentKind::ClassStats => Arc::ptr_eq(&self.data.classes, &other.data.classes),
         }
     }
 
@@ -252,6 +385,7 @@ impl Content {
         add(address(&self.portals), self.portals.len() * size_of::<PortalDef>());
         add(address(&self.world), size_of::<WorldSettings>());
         add(address(&self.portals_by_map), self.portals_by_map.heap_bytes());
+        self.data.pieces(&mut add);
         pieces
     }
 
@@ -275,6 +409,8 @@ impl Content {
             self.world = Arc::clone(&other.world);
             self.digests.world = other.digests.world;
         }
+        self.data
+            .share_with(&other.data, &mut self.data_digests, other.data_digests);
     }
 
     pub(crate) const fn maps_arc(&self) -> &Arc<Table<MapDef>> {
@@ -295,6 +431,14 @@ impl Content {
 
     pub(crate) const fn digests(&self) -> TableDigests {
         self.digests
+    }
+
+    pub(crate) const fn data(&self) -> &Data {
+        &self.data
+    }
+
+    pub(crate) const fn data_digests(&self) -> DataDigests {
+        self.data_digests
     }
 }
 

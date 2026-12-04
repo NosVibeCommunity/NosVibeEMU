@@ -5,13 +5,20 @@
 //! They pick their place generically ([`focus`]), so they run on the synthetic content and on the full content alike.
 
 use crate::grid::{CellFlags, CellPos, Grid};
+use crate::kinds::effect::Slot;
+use crate::kinds::item::ItemDef;
 use crate::kinds::map::MapDef;
 use crate::kinds::portal::Destination;
+use crate::kinds::text::Lang;
 use crate::reload::ContentPart;
-use crate::source::{ChangeSet, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, Source, WORLD_FILE, grid_path};
+use crate::source::{
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, GRIDS_FOLDER, ITEMS_FOLDER, MAPS_FOLDER, MONSTERS_FOLDER,
+    PORTALS_FOLDER, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, Source, TATTOOS_FILE, WORLD_FILE, grid_path, text_path,
+};
 use crate::version::Content;
 use core::fmt;
-use ids::{Class, MapId, PortalId};
+use effects::Reference;
+use ids::{CardId, Class, ItemKind, ItemVnum, MapId, PortalId, SkillVnum, TextTable};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -185,8 +192,270 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
             let speed = speeds.get(key).and_then(toml::Value::as_integer).unwrap_or(1);
             speeds.insert(key.into(), toml::Value::Integer(other_value(speed, i64::from(u8::MAX))));
         }
+        ContentPart::ItemStats
+        | ContentPart::ItemAttributes
+        | ContentPart::Cards
+        | ContentPart::Skills
+        | ContentPart::Texts
+        | ContentPart::Monsters
+        | ContentPart::Shells
+        | ContentPart::Runes
+        | ContentPart::Cellons
+        | ContentPart::Tattoos
+        | ContentPart::BaseStats => game_data(part, &mut edits, content, focus)?,
     }
     edits.finish()
+}
+
+/// The item the game-data mutations change and the probe players wear: the first weapon, in ID order, else the first
+/// item.
+#[must_use]
+pub fn probe_item(content: &Content) -> Option<ItemVnum> {
+    let items = content.items();
+    items
+        .iter()
+        .find(|item| item.stats().kind == ItemKind::Weapon)
+        .or_else(|| items.iter().next())
+        .map(ItemDef::id)
+}
+
+/// The change set that removes an item definition (while the probe players wear it: its instances become inert,
+/// `docs/plan/phase-4.md`, D67), and the tattoo designs it is.
+///
+/// # Errors
+///
+/// [`ProbeError`] when the files do not hold it.
+pub fn remove_item(content: &Content, item: ItemVnum) -> Result<ChangeSet, ProbeError> {
+    let mut edits = Edits::new(content.source());
+    edits.remove_entry(ITEMS_FOLDER, "item", item.get())?;
+    if content.tattoos().design(item).is_some() {
+        edits.document(TATTOOS_FILE)?;
+        edits.edited.insert(TATTOOS_FILE.to_owned());
+        edits
+            .entries(TATTOOS_FILE, "tattoo")?
+            .retain(|entry| entry.get("item").and_then(toml::Value::as_integer) != Some(i64::from(item.get())));
+    }
+    edits.finish()
+}
+
+/// The mutations of the game-data parts (see [`mutation`]):
+///
+/// - `ItemStats`: the [`probe_item`]'s most damage (a weapon's attack), else its level;
+/// - `ItemAttributes`: the probe item's price;
+/// - `Cards`: the card a probe item's slot names (a worn item's proc), else the first card: its duration;
+/// - `Skills`: the first tattoo design's first skill (a tattoo's effect), else the first skill: its first slot that
+///   names no definition, its first value moved away from 0, else its cooldown;
+/// - `Texts`: the positive text of the first BCard template, in `uk`, gets a mark at its end;
+/// - `Monsters`: the first monster's level;
+/// - `Shells`: the first shell option's first range, its most value;
+/// - `Runes`: the first rune's first value at tier 1;
+/// - `Cellons`: the first cellon option's range at level 1, its most value;
+/// - `Tattoos`: the first design's skills, the first moved to the end (a design's skill per level);
+/// - `BaseStats`: the focus class's melee attack constant.
+fn game_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus: &Focus) -> Result<(), ProbeError> {
+    let none = |what| ProbeError::NotPossible(what);
+    match part {
+        ContentPart::ItemStats => {
+            let item = probe_item(content).ok_or(none("the content has no item"))?;
+            let entry = edits.entry(ITEMS_FOLDER, "item", item.get())?;
+            if let Some(damage) = entry.get_mut("damage").and_then(toml::Value::as_array_mut)
+                && let Some(most) = damage.get_mut(1)
+            {
+                let value = most.as_integer().unwrap_or(0);
+                *most = toml::Value::Integer(other_value(value, i64::from(u16::MAX)));
+            } else {
+                bump(entry, "level", i64::from(u8::MAX));
+            }
+        }
+        ContentPart::ItemAttributes => {
+            let item = probe_item(content).ok_or(none("the content has no item"))?;
+            bump(edits.entry(ITEMS_FOLDER, "item", item.get())?, "price", i64::MAX);
+        }
+        ContentPart::Cards => {
+            let card = probe_card(content).ok_or(none("the content has no card"))?;
+            bump(
+                edits.entry(CARDS_FOLDER, "card", u32::from(card.get()))?,
+                "duration",
+                i64::from(u32::MAX),
+            );
+        }
+        ContentPart::Skills => {
+            let skill = probe_skill(content).ok_or(none("the content has no skill"))?;
+            let def = content.skill(skill).ok_or(none("the content has no skill"))?;
+            let slot = def.effects.iter().position(|slot| slot.references().next().is_none());
+            let entry = edits.entry(SKILLS_FOLDER, "skill", u32::from(skill.get()))?;
+            let effect = slot.and_then(|index| {
+                entry
+                    .get_mut("effects")
+                    .and_then(toml::Value::as_array_mut)
+                    .and_then(|effects| effects.get_mut(index))
+                    .and_then(toml::Value::as_table_mut)
+            });
+            match effect {
+                Some(effect) => {
+                    let first = effect.get("first").and_then(toml::Value::as_integer).unwrap_or(0);
+                    let moved = if first < 0 { first - 1 } else { first + 1 };
+                    effect.insert("first".into(), toml::Value::Integer(moved));
+                }
+                None => bump(entry, "cooldown", i64::from(u16::MAX)),
+            }
+        }
+        ContentPart::Texts => {
+            let template = content
+                .texts()
+                .templates()
+                .all()
+                .first()
+                .ok_or(none("the content has no BCard template"))?;
+            let path = text_path(Lang::Uk, TextTable::BCard);
+            let bytes = content
+                .source()
+                .file(&path)
+                .ok_or_else(|| ProbeError::BadFile(path.clone()))?;
+            let text = core::str::from_utf8(bytes).map_err(|_| ProbeError::BadFile(path.clone()))?;
+            let prefix = format!("{}\t", template.text);
+            let mut edited = String::with_capacity(text.len() + 8);
+            for line in text.split_inclusive('\n') {
+                match line.strip_prefix(&prefix) {
+                    Some(rest) => {
+                        let body = rest.trim_end_matches(['\r', '\n']);
+                        edited.push_str(&prefix);
+                        edited.push_str(body);
+                        edited.push_str(" (probe)");
+                        edited.push_str(&rest[body.len()..]);
+                    }
+                    None => edited.push_str(line),
+                }
+            }
+            edits.raw.write(path, edited.into_bytes());
+        }
+        ContentPart::Monsters => {
+            let monster = content
+                .monsters()
+                .iter()
+                .next()
+                .ok_or(none("the content has no monster"))?;
+            bump(
+                edits.entry(MONSTERS_FOLDER, "monster", monster.id.get())?,
+                "level",
+                i64::from(u8::MAX),
+            );
+        }
+        ContentPart::Shells => {
+            let option = content
+                .shells()
+                .options()
+                .first()
+                .ok_or(none("the content has no shell option"))?;
+            let entry = edits.entry_in(SHELLS_FILE, "option", u32::from(option.id.get()))?;
+            let ranges = entry
+                .get_mut("ranges")
+                .and_then(toml::Value::as_table_mut)
+                .ok_or(none("the first shell option has no range"))?;
+            let range = ranges
+                .iter_mut()
+                .find_map(|(_, range)| range.as_array_mut())
+                .ok_or(none("the first shell option has no range"))?;
+            bump_at(range, 1);
+        }
+        ContentPart::Runes => {
+            let rune = content.runes().runes().first().ok_or(none("the content has no rune"))?;
+            let entry = edits.entry_in(RUNES_FILE, "rune", u32::from(rune.id.get()))?;
+            let first = entry
+                .get_mut("first")
+                .and_then(toml::Value::as_array_mut)
+                .ok_or(none("the first rune has no values"))?;
+            bump_at(first, 0);
+        }
+        ContentPart::Cellons => {
+            let option = content
+                .cellons()
+                .options()
+                .first()
+                .ok_or(none("the content has no cellon option"))?;
+            let entry = edits.entry_in(CELLONS_FILE, "option", u32::from(option.id.get()))?;
+            let range = entry
+                .get_mut("ranges")
+                .and_then(toml::Value::as_array_mut)
+                .and_then(|ranges| ranges.first_mut())
+                .and_then(toml::Value::as_array_mut)
+                .ok_or(none("the first cellon option has no range"))?;
+            bump_at(range, 1);
+        }
+        ContentPart::Tattoos => {
+            let design = content
+                .tattoos()
+                .designs()
+                .first()
+                .ok_or(none("the content has no tattoo design"))?;
+            if design.skills.len() < 2 {
+                return Err(none("the first tattoo design has one skill"));
+            }
+            let entry = edits.entry_keyed(TATTOOS_FILE, "tattoo", "item", design.item.get())?;
+            if let Some(skills) = entry.get_mut("skills").and_then(toml::Value::as_array_mut) {
+                skills.rotate_left(1);
+            }
+        }
+        ContentPart::BaseStats => {
+            if content.classes().get(focus.class).is_none() {
+                return Err(none("the content has no class constants"));
+            }
+            let entry = edits.entry_keyed_text(CLASSES_FILE, "class", "class", class_key(focus.class))?;
+            if !entry.contains_key("attack") {
+                entry.insert("attack".into(), toml::Value::Table(toml::Table::new()));
+            }
+            if let Some(attack) = entry.get_mut("attack").and_then(toml::Value::as_table_mut) {
+                bump(attack, "melee", i64::from(i32::MAX));
+            }
+        }
+        ContentPart::MapGrid
+        | ContentPart::MapAttributes
+        | ContentPart::Portals
+        | ContentPart::WorldSettings
+        | ContentPart::BaseSpeed => return Err(none("not a game-data part")),
+    }
+    Ok(())
+}
+
+/// The card the `Cards` mutation changes: the first card a [`probe_item`]'s slot names (its proc), else the first.
+#[must_use]
+pub fn probe_card(content: &Content) -> Option<CardId> {
+    let named = probe_item(content)
+        .and_then(|item| content.item(item))
+        .into_iter()
+        .flat_map(|item| item.stats().effects.iter())
+        .flat_map(Slot::references)
+        .find_map(|reference| match reference {
+            Reference::Card(card) if content.card(card).is_some() => Some(card),
+            _ => None,
+        });
+    named.or_else(|| content.cards().iter().next().map(|card| card.id))
+}
+
+/// The skill the `Skills` mutation changes: the first tattoo design's first skill, else the first skill.
+#[must_use]
+pub fn probe_skill(content: &Content) -> Option<SkillVnum> {
+    content
+        .tattoos()
+        .designs()
+        .first()
+        .and_then(|design| design.skills.first().copied())
+        .filter(|&skill| content.skill(skill).is_some())
+        .or_else(|| content.skills().iter().next().map(|skill| skill.id))
+}
+
+/// Sets an integer field to another value ([`other_value`]); an absent field counts as 0.
+fn bump(table: &mut toml::Table, key: &str, max: i64) {
+    let value = table.get(key).and_then(toml::Value::as_integer).unwrap_or(0);
+    table.insert(key.into(), toml::Value::Integer(other_value(value, max)));
+}
+
+/// Raises the integer at `index` of a list by one (the probe's values are far below the limits).
+fn bump_at(list: &mut [toml::Value], index: usize) {
+    if let Some(value) = list.get_mut(index) {
+        let number = value.as_integer().unwrap_or(0);
+        *value = toml::Value::Integer(number.saturating_add(1));
+    }
 }
 
 /// The map [`mutation`] of [`ContentPart::MapAttributes`] unlinks from the focus map or links to it: its linked map
@@ -465,7 +734,15 @@ impl<'s> Edits<'s> {
                 return Ok(path);
             }
         }
-        let kind = if key == "map" { "map" } else { "portal" };
+        let kind = match key {
+            "map" => "map",
+            "portal" => "portal",
+            "item" => "item",
+            "monster" => "monster",
+            "card" => "card",
+            "skill" => "skill",
+            _ => "entry",
+        };
         Err(ProbeError::NoDocument { kind, id })
     }
 
@@ -478,6 +755,37 @@ impl<'s> Edits<'s> {
             .find(|entry| has_id(entry, id))
             .and_then(toml::Value::as_table_mut)
             .ok_or(ProbeError::BadFile(path))
+    }
+
+    /// The entry `id` of the document `path`.
+    fn entry_in(&mut self, path: &str, key: &str, id: u32) -> Result<&mut toml::Table, ProbeError> {
+        self.entry_keyed(path, key, "id", id)
+    }
+
+    /// The entry of the document `path` whose `field` is `id`.
+    fn entry_keyed(&mut self, path: &str, key: &str, field: &str, id: u32) -> Result<&mut toml::Table, ProbeError> {
+        self.edited.insert(path.to_owned());
+        self.entries(path, key)?
+            .iter_mut()
+            .find(|entry| entry.get(field).and_then(toml::Value::as_integer) == Some(i64::from(id)))
+            .and_then(toml::Value::as_table_mut)
+            .ok_or(ProbeError::NoDocument { kind: "entry", id })
+    }
+
+    /// The entry of the document `path` whose `field` is the text `name`.
+    fn entry_keyed_text(
+        &mut self,
+        path: &str,
+        key: &str,
+        field: &str,
+        name: &str,
+    ) -> Result<&mut toml::Table, ProbeError> {
+        self.edited.insert(path.to_owned());
+        self.entries(path, key)?
+            .iter_mut()
+            .find(|entry| entry.get(field).and_then(toml::Value::as_str) == Some(name))
+            .and_then(toml::Value::as_table_mut)
+            .ok_or_else(|| ProbeError::BadFile(path.to_owned()))
     }
 
     /// Removes the entry `id` of `folder`'s documents.

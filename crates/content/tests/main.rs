@@ -1,5 +1,6 @@
 //! The one integration-test binary of `content` (`AGENTS.md` §5).
 
+mod data;
 mod grid;
 mod load;
 mod prepare;

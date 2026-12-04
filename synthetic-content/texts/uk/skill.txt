@@ -1,0 +1,6 @@
+1	Plain Strike
+2	A plain strike at one foe.
+3	Plain Strike: Edge
+4	Fern Mark
+5	Fern Mark II
+6	Wave Mark

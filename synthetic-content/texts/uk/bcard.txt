@@ -1,0 +1,8 @@
+1	All attacks are increased by %s.
+2	All attacks are decreased by %s.
+3	Melee attack is increased by %s.
+4	Melee attack is reduced by %s.
+5	Critical chance is increased by %s%%.
+6	Critical chance is decreased by %s%%.
+7	With a %s%% chance, causes [%s].
+8	With a %s%% chance, removes [%s].

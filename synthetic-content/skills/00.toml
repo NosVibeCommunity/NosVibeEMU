@@ -1,0 +1,39 @@
+# Synthetic skills (`[[skill]]`): a player skill, its upgrade, and three tattoo skills.
+
+[[skill]]
+id = 1
+name = 1
+description = [2]
+kind = "player"
+cast_id = 1
+class = 0
+range = 1
+cooldown = 10
+mp_cost = 5
+effects = [{ bcard = "3.2", first = 10, cast = 1 }]
+
+[[skill]]
+id = 2
+name = 3
+kind = "upgrade"
+upgrade_of = 1
+cp_cost = 10
+effects = [{ bcard = "3.2", first = 5 }]
+
+[[skill]]
+id = 700
+name = 4
+cast_id = 40
+effects = [{ bcard = "3.1", first = 10 }]
+
+[[skill]]
+id = 701
+name = 5
+cast_id = 40
+effects = [{ bcard = "3.1", first = 20 }]
+
+[[skill]]
+id = 702
+name = 6
+cast_id = 41
+effects = [{ bcard = "3.2", first = 15 }]

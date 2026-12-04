@@ -1,0 +1,4 @@
+1	Verstärkter Schaden: %s
+2	Schaden gegen Pflanzen um %s%% erhöht
+3	Verteidigung um %s erhöht
+4	Maximale TP um %s erhöht

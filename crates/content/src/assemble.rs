@@ -2,6 +2,7 @@
 //! its files came from (a folder, content built in code, a change set), so all refuse the same things
 //! (`docs/spec/content/format.md` §3).
 
+use crate::data::Data;
 use crate::grid::{CellPos, Grid};
 use crate::kinds::map::{MapDef, MapDoc};
 use crate::kinds::portal::{PortalDef, PortalDoc};
@@ -51,6 +52,14 @@ pub(crate) struct Sources<'a> {
     pub world: WorldSlot<'a>,
     pub grids: BTreeMap<MapId, GridSlot>,
     pub problems: Vec<Problem>,
+    /// The game-data tables, each file checked alone.
+    pub data: Data,
+}
+
+impl Default for Data {
+    fn default() -> Self {
+        Self::empty()
+    }
 }
 
 /// The tables of a version, checked.
@@ -59,6 +68,7 @@ pub(crate) struct Tables {
     pub maps: Table<MapDef>,
     pub portals: Table<PortalDef>,
     pub world: WorldSettings,
+    pub data: Data,
 }
 
 /// Checks everything and builds the tables, or lists every problem.
@@ -69,6 +79,7 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
         world,
         grids,
         mut problems,
+        data,
     } = sources;
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
@@ -80,11 +91,13 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
             None
         }
     };
+    crate::references::check(&data, &mut problems);
     match world {
         Some(world) if problems.is_empty() => Ok(Tables {
             maps,
             portals: Table::from_sorted(portals),
             world,
+            data,
         }),
         _ => Err(Refused::new(problems)),
     }

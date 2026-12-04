@@ -1,0 +1,98 @@
+# Synthetic items (docs/spec/content/format.md §2, `[[item]]`): invented, a few of each kind the tests need.
+
+[[item]]
+id = 1
+name = 1
+description = 2
+icon = 1
+price = 70
+pocket = "equipment"
+kind = "weapon"
+slot = "main_weapon"
+classes = ["adventurer", "swordsman"]
+level = 1
+attack = "melee"
+damage = [20, 28]
+hit_rate = 20
+crit = { chance = 4, damage = 70 }
+effects = [{ bcard = "25.1", first = 4, second = 1, cast = 1 }]
+
+[[item]]
+id = 8
+name = 3
+icon = 8
+price = 60
+pocket = "equipment"
+kind = "weapon"
+slot = "secondary_weapon"
+classes = ["adventurer", "archer"]
+level = 1
+attack = "ranged"
+damage = [10, 14]
+hit_rate = 15
+
+[[item]]
+id = 12
+name = 4
+icon = 12
+price = 80
+pocket = "equipment"
+kind = "armor"
+slot = "armor"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]
+defence = { melee = 12, ranged = 10, magic = 8, dodge = 6 }
+
+[[item]]
+id = 20
+name = 5
+pocket = "equipment"
+kind = "fashion"
+slot = "hat"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]
+defence = { melee = 2, ranged = 2, magic = 2 }
+flags = ["cannot_sell"]
+
+[[item]]
+id = 30
+name = 6
+pocket = "equipment"
+kind = "jewelry"
+slot = "ring"
+level = 10
+cellons = { slots = 2, level = 3 }
+effects = [{ bcard = "3.1", first = 5 }]
+
+[[item]]
+id = 40
+name = 7
+pocket = "equipment"
+kind = "jewelry"
+slot = "fairy"
+element = { element = "fire", rate = 30, max_rate = 70 }
+
+[[item]]
+id = 50
+name = 8
+pocket = "specialist"
+kind = "specialist"
+slot = "specialist"
+classes = ["swordsman"]
+level = 20
+job_level = 10
+resistances = { fire = 5, water = 0, light = 0, dark = 3 }
+specialist = { morph = 1, points = 5, speed = 2 }
+
+[[item]]
+id = 900
+name = 9
+pocket = "main"
+kind = "special"
+stack = 10
+
+[[item]]
+id = 901
+name = 10
+pocket = "main"
+kind = "special"
+stack = 10
+unknown = { data = [7, 0, 3] }

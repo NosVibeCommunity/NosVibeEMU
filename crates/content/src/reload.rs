@@ -12,6 +12,26 @@ pub enum ContentKind {
     Portal,
     /// The world settings ([`crate::WorldSettings`]): one document, not a table of definitions.
     World,
+    /// Items ([`crate::ItemDef`]).
+    Item,
+    /// Buff cards ([`crate::CardDef`]).
+    Card,
+    /// Skills ([`crate::SkillDef`]).
+    Skill,
+    /// Monsters and NPCs ([`crate::MonsterDef`]).
+    Monster,
+    /// Shell options and their draw tables ([`crate::Shells`]).
+    ShellOption,
+    /// Carved runes ([`crate::Runes`]).
+    Rune,
+    /// Cellon options ([`crate::Cellons`]).
+    CellonOption,
+    /// Tattoo designs ([`crate::Tattoos`]).
+    Tattoo,
+    /// The class constants of the base stats ([`crate::Classes`]).
+    ClassStats,
+    /// The texts of every language and the BCard templates ([`crate::Texts`]).
+    Text,
 }
 
 impl ContentKind {
@@ -22,6 +42,16 @@ impl ContentKind {
             Self::Map => "map",
             Self::Portal => "portal",
             Self::World => "world",
+            Self::Item => "item",
+            Self::Card => "card",
+            Self::Skill => "skill",
+            Self::Monster => "monster",
+            Self::ShellOption => "shell option",
+            Self::Rune => "rune",
+            Self::CellonOption => "cellon option",
+            Self::Tattoo => "tattoo design",
+            Self::ClassStats => "class",
+            Self::Text => "text",
         }
     }
 }
@@ -54,16 +84,51 @@ pub enum ContentPart {
     WorldSettings,
     /// The base speed per class.
     BaseSpeed,
+    /// What the stat sheet and the equip and inventory rules read of an item: kind, slot, classes, sex, levels,
+    /// damage, defences, element, effects, specialist data, pocket and stack.
+    ItemStats,
+    /// What the client shows of an item from its own files, and its shop and trade flags: name, description, price,
+    /// icon, flags, look.
+    ItemAttributes,
+    /// Buff cards.
+    Cards,
+    /// Skills.
+    Skills,
+    /// Monsters and NPCs.
+    Monsters,
+    /// Shell options, their categories and draw tables.
+    Shells,
+    /// Carved runes and what carving gives at each level.
+    Runes,
+    /// Cellon options.
+    Cellons,
+    /// Tattoo designs.
+    Tattoos,
+    /// The class constants of the base stats (`classes.toml`).
+    BaseStats,
+    /// Every language's texts and the BCard templates.
+    Texts,
 }
 
 impl ContentPart {
     /// Every part.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 16] = [
         Self::MapGrid,
         Self::MapAttributes,
         Self::Portals,
         Self::WorldSettings,
         Self::BaseSpeed,
+        Self::ItemStats,
+        Self::ItemAttributes,
+        Self::Cards,
+        Self::Skills,
+        Self::Monsters,
+        Self::Shells,
+        Self::Runes,
+        Self::Cellons,
+        Self::Tattoos,
+        Self::BaseStats,
+        Self::Texts,
     ];
 
     /// The kind it belongs to.
@@ -73,10 +138,21 @@ impl ContentPart {
             Self::MapGrid | Self::MapAttributes => ContentKind::Map,
             Self::Portals => ContentKind::Portal,
             Self::WorldSettings | Self::BaseSpeed => ContentKind::World,
+            Self::ItemStats | Self::ItemAttributes => ContentKind::Item,
+            Self::Cards => ContentKind::Card,
+            Self::Skills => ContentKind::Skill,
+            Self::Monsters => ContentKind::Monster,
+            Self::Shells => ContentKind::ShellOption,
+            Self::Runes => ContentKind::Rune,
+            Self::Cellons => ContentKind::CellonOption,
+            Self::Tattoos => ContentKind::Tattoo,
+            Self::BaseStats => ContentKind::ClassStats,
+            Self::Texts => ContentKind::Text,
         }
     }
 
-    /// Its name in reports: `map grid`, `map attributes`, `portals`, `world settings`, `base speed`.
+    /// Its name in reports: `map grid`, `map attributes`, `portals`, `world settings`, `base speed`, `item stats`,
+    /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`, `texts`.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -85,6 +161,17 @@ impl ContentPart {
             Self::Portals => "portals",
             Self::WorldSettings => "world settings",
             Self::BaseSpeed => "base speed",
+            Self::ItemStats => "item stats",
+            Self::ItemAttributes => "item attributes",
+            Self::Cards => "cards",
+            Self::Skills => "skills",
+            Self::Monsters => "monsters",
+            Self::Shells => "shells",
+            Self::Runes => "runes",
+            Self::Cellons => "cellons",
+            Self::Tattoos => "tattoos",
+            Self::BaseStats => "base stats",
+            Self::Texts => "texts",
         }
     }
 }

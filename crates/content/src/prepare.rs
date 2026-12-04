@@ -7,6 +7,7 @@
 //! runs it on a blocking thread, the simulator inline.
 
 use crate::assemble::{GridSlot, Sources, Tables, WorldSlot, assemble};
+use crate::data::{Data, DataSources};
 use crate::diff::Diff;
 use crate::digest::{self, TableDigests};
 use crate::index::{IndexDecl, PortalsByMap};
@@ -187,14 +188,27 @@ pub(crate) fn prepare_as(
         problems: failed.into_iter().flat_map(|(_, _, problems)| problems).collect(),
         ..Sources::default()
     };
+    let mut data = DataSources::default();
     for file in files.values() {
         match &file.parsed {
             Parsed::World(world) if !refused_world => sources.world = WorldSlot::Ready(world),
             Parsed::Maps(maps) => sources.maps.extend(maps.iter()),
             Parsed::Portals(portals) => sources.portals.extend(portals.iter()),
+            Parsed::Items(chunk) => data.items.push(Arc::clone(chunk)),
+            Parsed::Cards(chunk) => data.cards.push(Arc::clone(chunk)),
+            Parsed::Skills(chunk) => data.skills.push(Arc::clone(chunk)),
+            Parsed::Templates(table) => data.templates = Some(Arc::clone(table)),
+            Parsed::Text(lang, table, chunk) => data.texts.push(((*lang, *table), Arc::clone(chunk))),
+            Parsed::Monsters(chunk) => data.monsters.push(Arc::clone(chunk)),
+            Parsed::Shells(table) => data.shells = Some(Arc::clone(table)),
+            Parsed::Runes(table) => data.runes = Some(Arc::clone(table)),
+            Parsed::Cellons(table) => data.cellons = Some(Arc::clone(table)),
+            Parsed::Tattoos(table) => data.tattoos = Some(Arc::clone(table)),
+            Parsed::Classes(table) => data.classes = Some(Arc::clone(table)),
             Parsed::World(_) | Parsed::Format | Parsed::Grid(_) => {}
         }
     }
+    sources.data = Data::new(data);
     if refused_world {
         sources.world = WorldSlot::Refused;
     }
@@ -205,8 +219,13 @@ pub(crate) fn prepare_as(
     let validated = Instant::now();
     let content = share(base, tables, Source::from_files(files), version);
     let diff = Diff::of(
-        base.map(|base| (base.maps_arc(), base.portals_arc(), base.world_arc())),
-        (content.maps_arc(), content.portals_arc(), content.world_arc()),
+        base.map(|base| (base.maps_arc(), base.portals_arc(), base.world_arc(), base.data())),
+        (
+            content.maps_arc(),
+            content.portals_arc(),
+            content.world_arc(),
+            content.data(),
+        ),
     );
     let done = Instant::now();
     Ok(Prepared {
@@ -298,7 +317,19 @@ fn drop_unused_grids(
 /// The version of the checked tables: each table equal to `base`'s is `base`'s (with its digest), the others are
 /// hashed now; an index is rebuilt only when one of its inputs is a new table.
 fn share(base: Option<&Content>, tables: Tables, source: Source, version: ContentVersion) -> Content {
-    let Tables { maps, portals, world } = tables;
+    let Tables {
+        maps,
+        portals,
+        world,
+        data,
+    } = tables;
+    let (data, data_digests) = match base {
+        Some(base) => data.share(base.data(), base.data_digests()),
+        None => {
+            let digests = data.digests();
+            (data, digests)
+        }
+    };
     let (maps, maps_digest) = match base {
         Some(base) if base.maps_arc().same(&maps) => (Arc::clone(base.maps_arc()), base.digests().maps),
         _ => {
@@ -327,6 +358,7 @@ fn share(base: Option<&Content>, tables: Tables, source: Source, version: Conten
                 ContentKind::Map => !Arc::ptr_eq(base.maps_arc(), &maps),
                 ContentKind::Portal => !Arc::ptr_eq(base.portals_arc(), &portals),
                 ContentKind::World => !Arc::ptr_eq(base.world_arc(), &world),
+                _ => false,
             })
         })
     };
@@ -346,5 +378,7 @@ fn share(base: Option<&Content>, tables: Tables, source: Source, version: Conten
             portals: portals_digest,
             world: world_digest,
         },
+        data,
+        data_digests,
     })
 }

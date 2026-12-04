@@ -4,7 +4,7 @@ use crate::grid::{CellPos, GridError};
 use crate::kinds::format::FORMAT;
 use crate::reload::ContentKind;
 use core::fmt;
-use ids::MapId;
+use ids::{Class, EquipSlot, ItemKind, MapId};
 use std::io;
 use std::path::PathBuf;
 
@@ -129,6 +129,90 @@ pub enum Reason {
     },
     /// A linked map without the `base` flag: only base maps' players hear each other.
     LinkedNotBase(MapId),
+    /// A value that must be written is not.
+    Missing,
+    /// A definition of a large kind in a file of another thousands.
+    WrongFile {
+        /// Its ID's number.
+        id: u32,
+        /// The file it belongs in.
+        file: String,
+    },
+    /// A reference to a definition the content does not hold.
+    Unknown {
+        /// The kind.
+        kind: ContentKind,
+        /// The ID's number.
+        id: u32,
+    },
+    /// A `bcard` that is not a sub-type of the client's table.
+    BCard(String),
+    /// A slot the decode table refuses (a value it types as an ID that is not one; an option code the game does not
+    /// have): the decoder's message.
+    Decode(String),
+    /// More entries than the client has room for.
+    TooMany {
+        /// The most there may be.
+        most: usize,
+    },
+    /// An effect slot number outside its row.
+    Slot {
+        /// The slot written.
+        slot: u8,
+        /// The row's last slot.
+        most: u8,
+    },
+    /// A least value above its most.
+    Inverted {
+        /// The least.
+        min: i64,
+        /// The most.
+        max: i64,
+    },
+    /// A wearable item without a slot.
+    MissingSlot(ItemKind),
+    /// A slot an item of this kind cannot be worn in (or any slot for a kind that is not worn).
+    SlotNotForKind {
+        /// The item's kind.
+        kind: ItemKind,
+        /// The slot written.
+        slot: EquipSlot,
+    },
+    /// A field an item of this kind does not have.
+    NotForKind(ItemKind),
+    /// `upgrade_of` on a skill that is not an upgrade.
+    NotForSkill,
+    /// A line of a text file that is not `<number>\t<text>`.
+    TextLine,
+    /// A text a definition names that `uk` does not have (every other language falls back to `uk`).
+    MissingText(ids::TextKey),
+    /// A name used twice where names are unique.
+    DuplicateName(String),
+    /// A name that names nothing.
+    UnknownName(String),
+    /// A shell option listed in a category of a grade it has no range for.
+    NoRange {
+        /// The option's code.
+        option: u32,
+    },
+    /// A rune with fewer values than the levels' highest tier, or second values of another length.
+    Tiers {
+        /// The rune's number.
+        id: u32,
+        /// The highest tier the levels use.
+        tiers: u8,
+    },
+    /// A draw that cannot draw: every weight is 0.
+    NoDraw,
+    /// A list of weights of another length than its options.
+    Weights {
+        /// How many weights.
+        weights: usize,
+        /// How many options.
+        options: usize,
+    },
+    /// `classes.toml` without the constants of a class.
+    MissingClass(Class),
 }
 
 impl fmt::Display for Reason {
@@ -169,6 +253,40 @@ impl fmt::Display for Reason {
                 f,
                 "map {map} is not a base map (flag `base`): only base maps are linked"
             ),
+            Self::Missing => f.write_str("is required"),
+            Self::WrongFile { id, file } => write!(f, "ID {id} belongs in {file}"),
+            Self::Unknown { kind, id } => write!(f, "there is no {} {id}", kind.name()),
+            Self::BCard(text) => write!(
+                f,
+                "`{text}` is not a BCard of the client: `<type>.<sub-type>`, type 1-132, sub-type 1-5 (1 for type 132)"
+            ),
+            Self::Decode(message) => f.write_str(message),
+            Self::TooMany { most } => write!(f, "has more than {most} entries"),
+            Self::Slot { slot, most } => write!(f, "slot {slot} is not a slot of this row (1-{most}, each once)"),
+            Self::Inverted { min, max } => write!(f, "the least value {min} is above the most {max}"),
+            Self::MissingSlot(kind) => write!(f, "an item of kind `{}` is worn: it needs a slot", kind.name()),
+            Self::SlotNotForKind { kind, slot } => {
+                write!(
+                    f,
+                    "an item of kind `{}` cannot be worn in slot `{}`",
+                    kind.name(),
+                    slot.name()
+                )
+            }
+            Self::NotForKind(kind) => write!(f, "an item of kind `{}` does not have this field", kind.name()),
+            Self::NotForSkill => f.write_str("only a skill of kind `upgrade` names the skill it upgrades"),
+            Self::TextLine => f.write_str("is not a text line: `<number>`, a tab, then the text"),
+            Self::MissingText(key) => write!(f, "text {key} is missing in uk"),
+            Self::DuplicateName(name) => write!(f, "`{name}` is defined twice"),
+            Self::UnknownName(name) => write!(f, "nothing is named `{name}`"),
+            Self::NoRange { option } => write!(f, "shell option {option} has no range at the category's grade"),
+            Self::Tiers { id, tiers } => write!(
+                f,
+                "rune {id} needs a first value for each of the {tiers} tiers (and as many second values, if any)"
+            ),
+            Self::NoDraw => f.write_str("cannot draw: every weight is 0"),
+            Self::Weights { weights, options } => write!(f, "{weights} weights for {options} options"),
+            Self::MissingClass(class) => write!(f, "the constants of class {} are missing", crate::class_name(*class)),
         }
     }
 }

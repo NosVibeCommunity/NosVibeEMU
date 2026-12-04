@@ -44,6 +44,28 @@ parts!(
     WorldSettings,
     /// [`ContentPart::BaseSpeed`].
     BaseSpeed,
+    /// [`ContentPart::ItemStats`].
+    ItemStats,
+    /// [`ContentPart::ItemAttributes`].
+    ItemAttributes,
+    /// [`ContentPart::Cards`].
+    Cards,
+    /// [`ContentPart::Skills`].
+    Skills,
+    /// [`ContentPart::Monsters`].
+    Monsters,
+    /// [`ContentPart::Shells`].
+    Shells,
+    /// [`ContentPart::Runes`].
+    Runes,
+    /// [`ContentPart::Cellons`].
+    Cellons,
+    /// [`ContentPart::Tattoos`].
+    Tattoos,
+    /// [`ContentPart::BaseStats`].
+    BaseStats,
+    /// [`ContentPart::Texts`].
+    Texts,
 );
 
 /// A reader's declaration of what it reads, as a type ([`crate::declare_reads!`]).
