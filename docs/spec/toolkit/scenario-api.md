@@ -28,7 +28,7 @@ What a scenario script calls, in both modes. How scenarios run, their transcript
 - `content.rollback(version: number): Json`: Brings back an earlier version (`content.rollback`): a new version with its digest; the report, as `content.edit`'s. The overlay stays as it is.
 - `content.status(): Json`: The content the world runs (`content.status`): `version`, `digest`, the versions kept, the staged plan, the overlay. Version numbers grow per server: compare with an earlier `version`, never with a number.
 - `content.check(): Json`: Every server-side checker on every shard (`content.check`): `violations`, empty when the state the reconcilers keep agrees with the version.
-- `content.reset(): Json`: Clears the overlay and applies: back to the content folder's files (the files the simulator started with); the report, `unchanged` when nothing was laid over. Live, `setup` and the end of a script that changed content do it too, so no script leaks its changes into the next.
+- `content.reset(): Json`: Clears the overlay, drops the staged plan and applies: back to the content folder's files (the files the simulator started with); the report, `unchanged` when nothing was laid over. Live, `setup` and the end of a script that changed content do it too, so no script leaks its changes into the next.
 
 ## `time`
 

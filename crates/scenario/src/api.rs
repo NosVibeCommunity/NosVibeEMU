@@ -286,7 +286,7 @@ pub const FUNCTIONS: &[Function] = &[
         name: "content.reset",
         params: &[],
         returns: Some("Json"),
-        summary: "Clears the overlay and applies: back to the content folder's files (the files the simulator \
+        summary: "Clears the overlay, drops the staged plan and applies: back to the content folder's files (the files the simulator \
                   started with); the report, `unchanged` when nothing was laid over. Live, `setup` and the end of a \
                   script that changed content do it too, so no script leaks its changes into the next.",
         call: content_reset,
@@ -1041,7 +1041,9 @@ fn lay_over(session: &mut Session, files: Json, clear: bool) -> Result<(), Error
     let mut arguments = Map::new();
     arguments.insert("files".into(), files);
     if clear {
+        // A cleared overlay drops its staged plan too: a plan of the edits cleared must not stay usable.
         arguments.insert("clear".into(), json!("yes"));
+        arguments.insert("drop_plan".into(), json!("yes"));
     }
     let answer = session.backend.command("content.overlay", arguments)?;
     match answer.get("refused") {

@@ -59,3 +59,11 @@ assert_eq(bo:expect("tp").id, bo.id, "now Bo is moved")
 local again = world.command("content.apply", { plan = plan.plan })
 assert_eq(again.result, "refused", "a plan is committed once")
 content.reset()
+
+-- A reset drops the staged plan with the overlay it was made from: the plan of edits cleared is not usable after it
+-- (the review of PR #10).
+local staged = content.plan({ ["grids/1.txt"] = town({ { 3, 1 } }) })
+assert_eq(staged.result, "planned", "another dry run")
+content.reset()
+local stale = world.command("content.apply", { plan = staged.plan })
+assert_eq(stale.result, "refused", "a reset drops the staged plan")
