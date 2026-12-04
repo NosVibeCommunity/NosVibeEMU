@@ -415,6 +415,6 @@ engine checks a destination cell and picks a random one); the declaration went (
 
 1. *Settled* (owner, 2026-12-04): **a changed name or music on a live map** is seen at the player's next map change.
 2. **What the client does with a reload's packets** (the live rung, with the owner): whether `mapclear` also clears
-   the players drawn on the map ([`../world/packets.md`](../world/packets.md) open question 16); whether a `gp` for a
+   the players drawn on the map ([`../world/packets.md`](../world/packets.md) open question 17); whether a `gp` for a
    portal already drawn redraws it in place (a changed type or disabled mark); whether the map change to one's own
    map (`RejoinMap`) draws the new client map without a flicker the player would notice.
