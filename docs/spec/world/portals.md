@@ -28,16 +28,20 @@ portal dialog, `#preq^1`, is the same packet: the dispatcher drops the `#` of ev
 
 ### 2.1 The checks, in order
 
-*Reference server: portal request handler, then the portal trigger event.* Every refusal is silent (no answer) and
-counted as a refused packet ([`runtime.md`](runtime.md) §4).
+*Reference server: portal request handler, then the portal trigger event.* Every refusal is counted as a refused
+packet ([`runtime.md`](runtime.md) §4); all but the cooldown's are silent.
 
 1. **On a map.** A player between two maps takes nothing (ours: the engine has no such player for a handler today; the
    check keeps the handler total).
 2. **Cooldown.** Less than `world.portal_cooldown_ms` (**2000 ms**, content) since the player's last map change is
    refused: at 1999 ms refused, at 2000 ms taken. The last map change is the last time the player joined a map
-   (entering the world, a portal or a teleport to another map); a move on its own map (`tp`) does not count. The
-   reference server answers this refusal with a chat line ("too early"); ours sends nothing until chat exists
-   (open question 2). *Reference server: portal request handler (2 s; 5 s on its Act 4 channels); game data: none.*
+   (entering the world, a portal or a teleport to another map); a move on its own map (`tp`) does not count. This
+   refusal, and only this one, is answered: the taker alone gets `say 1 <character> 10 You will be able to move
+   shortly.` (an information line, yellow), whether a portal is near or not, since the cooldown is checked first.
+   *Reference server: portal request handler (2 s; 5 s on its Act 4 channels; the "portal too early" chat message, its
+   English text, as an information chat line); owner, 2026-12-04: as official. Game data: none.* The client's own
+   string table holds the same text (without the full stop) as message 10094; the reference server sends the text,
+   not the number, and so do we. Other languages come with the server's translations (not built).
 3. **Alive.** A player with 0 hit points takes nothing. *Reference server: portal request handler (alive = hit points
    above 0).* Its check for a sealed player (a state of its Act 4 raids) has no counterpart yet (open question 1).
 4. **Within reach.** The **first** portal of the map, in the content's order, whose cell is within
@@ -109,9 +113,6 @@ between steps. The map join sends one `gp` per portal (a handful per map).
    player's own extra portals (miniland, time-spaces) to `preq`, uses 5 s on Act 4 channels, and lets more types
    through inside instances (raids, time-spaces, Act 4). These are custom to its systems and come, if at all, with
    ours (D31: not copied).
-2. **The "too early" message.** The reference server answers a `preq` within the cooldown with a chat line. Whether
-   the official server does, and with which text, is unknown; ours stays silent until chat (task 2.9) and the owner
-   decide.
 3. **`confirmed`.** Read and ignored. The reference server passes it to portal types that ask first (raids); none of
    ours does.
 5. **Disabled portals** (settles [`maps.md`](maps.md) open question 2 for now). The reference server never passes its

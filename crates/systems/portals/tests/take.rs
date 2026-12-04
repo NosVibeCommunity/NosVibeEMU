@@ -102,9 +102,15 @@ fn a_portal_is_refused_until_the_cooldown_after_the_last_map_change() {
     let taker = place(&mut sim, 1, TOWN, (21, 6));
     // Entering the world is a map change at time 0.
     sim.advance(COOLDOWN - 1).unwrap();
+    sim.received(taker).unwrap();
     preq(&mut sim, taker);
     assert_eq!(position(&sim, taker).0, TOWN);
     assert_eq!(refused(&sim), 1);
+    // Answered in the chat, to the taker only (reference server: portal request handler, `say`, colour 10).
+    assert_eq!(
+        sim.received(taker).unwrap(),
+        ["say 1 1 10 You will be able to move shortly."]
+    );
     sim.advance(1).unwrap();
     preq(&mut sim, taker);
     assert_eq!(position(&sim, taker), (FIELD, CellPos::new(3, 10)));
@@ -262,4 +268,25 @@ fn the_dialog_answer_hash_preq_takes_the_portal() {
     sim.send(taker, &["#preq^1"]).unwrap();
     assert_eq!(position(&sim, taker).0, FIELD);
     assert_eq!(refused(&sim), 0);
+}
+
+/// The cooldown is answered before anything else (reference server: portal request handler), with no portal near; a
+/// dead player or one with no portal near after the cooldown gets no answer.
+#[test]
+fn only_the_cooldown_is_answered_even_with_no_portal_near() {
+    let mut sim = game(1);
+    let taker = place(&mut sim, 1, TOWN, (12, 6));
+    let watcher = place(&mut sim, 2, TOWN, (13, 6));
+    sim.received(taker).unwrap();
+    preq(&mut sim, taker);
+    assert_eq!(
+        sim.received(taker).unwrap(),
+        ["say 1 1 10 You will be able to move shortly."]
+    );
+    assert!(sim.received(watcher).unwrap().is_empty(), "to the taker only");
+    sim.advance(COOLDOWN).unwrap();
+    sim.received(taker).unwrap();
+    preq(&mut sim, taker);
+    assert!(sim.received(taker).unwrap().is_empty(), "no portal near: silent");
+    assert_eq!(refused(&sim), 2);
 }

@@ -7,18 +7,27 @@ use crate::teleport;
 use content::{CellPos, Destination, PortalDef};
 use game_api::{Ctx, GameTime, PacketError, Player, PlayerKey, Request};
 use ids::PortalType;
+use packets::chat::{ChatColor, ChatText, Speech};
+use packets::entity::EntityRef;
 use packets::movement::TakePortal;
 use rules::position::within_reach;
 
+/// The chat line a player gets for a `preq` within the cooldown, in yellow.
+///
+/// Source: reference server, portal request handler (its English text of the "portal too early" chat message, sent as
+/// an information line: `say`, colour 10); owner, 2026-12-04: as official.
+pub const TOO_EARLY: &str = "You will be able to move shortly.";
+
 /// `preq`: the player takes the portal it stands on or next to.
 ///
-/// Refused without an answer, in this order: the player stands on no map; its last map change is less than the
-/// cooldown ago; it is dead; no portal of its map is within reach; the first portal within reach is of a type a
-/// player does not take, or is disabled. Otherwise the player goes where the portal leads: a fixed cell of another map
-/// or a random open cell of a map through the engine's map change, a fixed cell of its own map at once (`tp`).
+/// Refused, in this order: the player stands on no map; its last map change is less than the cooldown ago (answered
+/// with [`TOO_EARLY`] in the chat, whether a portal is near or not); it is dead; no portal of its map is within reach;
+/// the first portal within reach is of a type a player does not take, or is disabled. Only the cooldown is answered.
+/// Otherwise the player goes where the portal leads: a fixed cell of another map or a random open cell of a map
+/// through the engine's map change, a fixed cell of its own map at once (`tp`).
 ///
-/// `preq 1` (confirmed) reads the same: no portal of this phase asks to confirm. The dialog form `#preq^1` does not
-/// reach this handler yet: nothing strips the leading `#` (`portals.md` open question 4).
+/// `preq 1` (confirmed) reads the same: no portal of this phase asks to confirm. The dialog form `#preq^1` reaches it
+/// as `preq^1` (the dispatcher drops the `#`).
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not a `preq`; [`PacketError::NotNow`] for every refusal above.
@@ -28,7 +37,16 @@ pub fn take_portal(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(
     let settings = content.world();
     let taker = ctx.player(player).ok_or(PacketError::NotNow)?;
     let at = taker.location().ok_or(PacketError::NotNow)?;
-    if in_cooldown(taker, ctx.now(), settings.portal_cooldown_ms()) || !is_alive(taker) {
+    if in_cooldown(taker, ctx.now(), settings.portal_cooldown_ms()) {
+        let too_early = Speech {
+            speaker: EntityRef::player(taker.character()),
+            color: ChatColor::YELLOW,
+            message: ChatText::new(TOO_EARLY),
+        };
+        ctx.send(player, &too_early);
+        return Err(PacketError::NotNow);
+    }
+    if !is_alive(taker) {
         return Err(PacketError::NotNow);
     }
     let portal = first_within_reach(content.portals().on_map(at.map), at.cell, settings.portal_reach())

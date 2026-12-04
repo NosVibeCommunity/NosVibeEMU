@@ -300,7 +300,7 @@ limits is `char_count()` (characters, not bytes).
 | Colour | Code | Used for |
 |---|---|---|
 | `WHITE` | `0` | a player's line on the map (*reference server: normal chat event*) |
-| `YELLOW` | `10` | a game master's shout |
+| `YELLOW` | `10` | a game master's shout; an information line (a portal taken too soon, [`portals.md`](portals.md) §2.1; *reference server: information chat message*) |
 | `RED` | `11` | a command that failed |
 | `GREEN` | `12` | a command that succeeded |
 
