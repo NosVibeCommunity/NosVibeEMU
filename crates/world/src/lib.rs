@@ -26,8 +26,8 @@ pub use cells::{
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
 pub use player::{
-    Appearance, Levels, Location, NewPlayer, Player, PlayerFlags, PlayerKey, Role, START_DIRECTION, SaveState,
-    SessionId, Walk,
+    Appearance, CharacterStats, Levels, Location, NewPlayer, Player, PlayerFlags, PlayerKey, Role, START_DIRECTION,
+    SaveState, SessionId, Walk,
 };
 pub use rng::Rng;
 pub use slab::{Slab, SlabKey, SlabLayoutError};

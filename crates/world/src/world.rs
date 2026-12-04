@@ -676,11 +676,12 @@ impl World {
         self.players.heap_bytes() + players + self.instances.heap_bytes() + instances + indexes + scratch
     }
 
-    /// What one player costs: its row and what it holds on the heap, not counting its output buffer (a session's).
+    /// What one player costs: its row and what it holds on the heap, not counting its output buffer (a session's) nor its
+    /// stat sheet (measured on its own: `Player::sheet_bytes`).
     #[must_use]
     pub fn player_bytes(&self, key: PlayerKey) -> Option<usize> {
         self.player(key)
-            .map(|player| size_of::<Entry>() - size_of::<Output>() + player.heap_bytes())
+            .map(|player| size_of::<Entry>() - size_of::<Output>() + player.heap_bytes() - player.sheet_bytes())
     }
 
     /// What one map instance costs: its row and what it holds on the heap (its map's grid is shared content).

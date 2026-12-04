@@ -394,6 +394,10 @@ impl Shard {
             });
             player.direction = saved.direction;
             player.flags = saved.flags;
+            // The sheet is derived: rebuilt from the recording's content, as its client was last shown it (a placed
+            // player's window is its sheet's after every change; a player between maps gets it at its next join).
+            let shown = player.rebuild_stats(&*shard.env.content);
+            player.stats.shown = saved.cell.is_some().then_some(shown);
             player.last_walk = saved.last_walk;
             player.rested_at = saved.rested_at;
             let key = state.world.insert_player(player)?;
