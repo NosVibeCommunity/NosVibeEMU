@@ -35,12 +35,22 @@ impl fmt::Display for PinKey {
     }
 }
 
-/// A pinned version: the version, the system that pinned it and when.
-#[derive(Debug)]
+/// A pinned version: the version, the system that pinned it and when. Its debug text names the version, not what it
+/// holds.
 pub struct Pin {
     content: Arc<Content>,
     system: &'static str,
     since: GameTime,
+}
+
+impl fmt::Debug for Pin {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Pin")
+            .field("version", &self.content.version())
+            .field("system", &self.system)
+            .field("since", &self.since)
+            .finish()
+    }
 }
 
 impl Pin {
@@ -72,7 +82,7 @@ impl Pin {
 /// A shard's pins. What one call of system code pins or lets go is held back until the call returns, as its timers
 /// are: kept when it succeeds ([`Pins::commit`]), undone when it panics ([`Pins::rollback`]). Allocates only when a
 /// system pins.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Pins {
     pins: BTreeMap<PinKey, Pin>,
     next: u64,
@@ -80,6 +90,12 @@ pub struct Pins {
     added: Vec<PinKey>,
     /// Let go during the call running now.
     removed: Vec<(PinKey, Pin)>,
+}
+
+impl Default for Pins {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Pins {
@@ -154,7 +170,13 @@ impl Pins {
         if self.pins.get(&key).is_none_or(|pin| pin.system != system) {
             return false;
         }
-        if let Some(pin) = self.pins.remove(&key) {
+        let Some(pin) = self.pins.remove(&key) else {
+            return true;
+        };
+        // A pin made in this call and let go in it leaves nothing to undo: its making is cancelled.
+        if let Some(at) = self.added.iter().position(|&added| added == key) {
+            self.added.swap_remove(at);
+        } else {
             self.removed.push((key, pin));
         }
         true
@@ -166,13 +188,14 @@ impl Pins {
         self.removed.clear();
     }
 
-    /// The call failed: the pins it made are let go and the ones it let go are back.
+    /// The call failed: the ones it let go are back and the pins it made are let go (a pin it made and let go is in
+    /// neither list).
     pub fn rollback(&mut self) {
-        for key in self.added.drain(..) {
-            self.pins.remove(&key);
-        }
         for (key, pin) in self.removed.drain(..) {
             self.pins.insert(key, pin);
+        }
+        for key in self.added.drain(..) {
+            self.pins.remove(&key);
         }
     }
 }
