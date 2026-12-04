@@ -60,6 +60,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
         "launcher_tokens",
         include_str!("../../migrations/0003_launcher_tokens.sql"),
     ),
+    (4, "items", include_str!("../../migrations/0004_items.sql")),
 ];
 
 impl Database {
