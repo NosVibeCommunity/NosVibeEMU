@@ -11,7 +11,8 @@ use crate::runtime::Runtime;
 use content::CellPos;
 use content::{ChangeSet, Content, ContentVersion, Origin};
 use control::{CallError, CommandsBuilder, Control, Mode};
-use game_api::{Access, CommandError, CommandSpec, Reach, Registrar, RegistryBuilder, Role};
+use game_api::items::NoItemId;
+use game_api::{Access, CommandError, CommandSpec, Param, ParamKind, Reach, Registrar, RegistryBuilder, Role};
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
 use persistence::{
     Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, IdRun, ItemRepository, NewCharacter,
@@ -117,6 +118,49 @@ fn bomb(r: &mut Registrar<'_>) {
     });
 }
 
+/// A system with a `make vnum=<item>` command, a way items are made: every player on every shard is given one of the
+/// item, its number from `Ctx::new_item_id`; each shard answers, per player, `made` or why not (`removing`,
+/// `exhausted`).
+fn maker(r: &mut Registrar<'_>) {
+    const MAKE_PARAMS: &[Param] = &[Param::required("vnum", ParamKind::Integer, "the item")];
+    r.command(CommandSpec {
+        name: "make",
+        summary: "gives everyone an item",
+        aliases: &[],
+        params: MAKE_PARAMS,
+        reach: Reach::Every,
+        access: Access {
+            role: Role::Administrator,
+            changes_state: true,
+        },
+        handler: |ctx, call| {
+            let args = call.args();
+            let vnum = args
+                .required_number::<u32>("vnum")
+                .map_err(|_| CommandError::Usage("make vnum=<item>"))?;
+            let vnum = ItemVnum::new(vnum);
+            let players: Vec<_> = ctx.world().players().map(|(key, _)| key).collect();
+            let mut answers = Vec::new();
+            for player in players {
+                let answer = match ctx.new_item_id(vnum) {
+                    Ok(id) => {
+                        let item = world::items::ItemInstance::new(id, vnum, 1);
+                        let items = ctx.player_mut(player).map(world::Player::items_mut);
+                        match items.map(|items| items.add(item, ids::Pocket::Main, 1)) {
+                            Some(Ok(_)) => "made",
+                            _ => "full",
+                        }
+                    }
+                    Err(NoItemId::Removing) => "removing",
+                    Err(NoItemId::Exhausted) => "exhausted",
+                };
+                answers.push(format!("\"{answer}\""));
+            }
+            Ok(format!("[{}]", answers.join(",")))
+        },
+    });
+}
+
 /// A hold on the saved-references query: it says when it starts, then waits for a permit.
 struct Gate {
     started: std::sync::Mutex<mpsc::Sender<()>>,
@@ -135,6 +179,11 @@ impl Gate {
 
     fn open(&self) {
         self.proceed.add_permits(Semaphore::MAX_PERMITS / 2);
+    }
+
+    /// Lets one query through.
+    fn step(&self) {
+        self.proceed.add_permits(1);
     }
 }
 
@@ -283,6 +332,7 @@ impl World {
         let content = content::load(&folder.0).unwrap();
         let mut registry = RegistryBuilder::new();
         registry.add("bomb", bomb);
+        registry.add("maker", maker);
         let registry = registry.build().unwrap();
         let mut config = RuntimeConfig::new(vec![ChannelId::new(1), ChannelId::new(2)]);
         config.clock = ClockMode::Manual;
@@ -901,6 +951,174 @@ fn an_item_made_between_the_dry_run_and_the_commit_refuses_the_removal() {
     let reason = answer["reason"].as_str().unwrap();
     assert!(reason.contains("1 found at the commit (1 live"), "{reason}");
     assert_eq!(world.runtime().shared.content.current().version(), version);
+}
+
+/// PR #12 P3: a production commit that removes an item blocks it in every shard before its last count, so none is
+/// made between that count and the commit (a creation then is refused); the commit lifts the block.
+#[test]
+fn no_removed_item_is_made_between_the_last_count_and_the_commit() {
+    let (gate, starts) = Gate::new();
+    let world = World::start_full(
+        "item-blocked",
+        |config| config.content.production = true,
+        Vec::new(),
+        None,
+        Vec::new(),
+        Some(Arc::clone(&gate)),
+    );
+    world.enter_with(0, 8, MapId::new(1), CellPos::new(1, 1), Vec::new());
+    remove_potion(&world);
+    let control = Arc::clone(&world.control);
+    let apply = world
+        .tokio
+        .spawn(async move { control.call_json("content.apply", &serde_json::Map::new()).await });
+    // The dry run's count of the saved instances, then the commit's: by then every shard counted its live ones.
+    starts.recv_timeout(WAIT).unwrap();
+    gate.step();
+    starts.recv_timeout(WAIT).unwrap();
+    assert_eq!(make(&world, 0, 1001), json!(["removing"]));
+    // Other items are made.
+    assert_eq!(make(&world, 0, 1002), json!(["made"]));
+    gate.open();
+    let answer: Value = serde_json::from_str(&world.tokio.block_on(apply).unwrap().unwrap()).unwrap();
+    assert_eq!(answer["result"], "applied", "{answer}");
+    assert_eq!(world.shard_versions(), [2, 2]);
+    // The commit lifted the block (here a rule that does not look at the content makes one: it would be inert).
+    assert_eq!(make(&world, 0, 1001), json!(["made"]));
+}
+
+/// PR #12 P3: a removal refused at the commit lifts the block in every shard: the item is made again.
+#[test]
+fn a_removal_refused_at_the_commit_lifts_the_block() {
+    let (gate, starts) = Gate::new();
+    let world = World::start_full(
+        "item-unblocked",
+        |config| config.content.production = true,
+        Vec::new(),
+        None,
+        Vec::new(),
+        Some(Arc::clone(&gate)),
+    );
+    world.enter_with(1, 9, MapId::new(1), CellPos::new(1, 1), Vec::new());
+    remove_potion(&world);
+    let version = world.runtime().shared.content.current().version();
+    let control = Arc::clone(&world.control);
+    let apply = world
+        .tokio
+        .spawn(async move { control.call_json("content.apply", &serde_json::Map::new()).await });
+    // An instance is made after the dry run's count of the live ones: the commit's count finds it.
+    starts.recv_timeout(WAIT).unwrap();
+    world.enter_with(0, 8, MapId::new(1), CellPos::new(1, 1), vec![ItemVnum::new(1001)]);
+    gate.open();
+    let answer: Value = serde_json::from_str(&world.tokio.block_on(apply).unwrap().unwrap()).unwrap();
+    assert_eq!(answer["result"], "refused", "{answer}");
+    assert_eq!(world.runtime().shared.content.current().version(), version);
+    assert_eq!((make(&world, 0, 1001), make(&world, 1, 1001)), (json!(["made"]), json!(["made"])));
+}
+
+/// Writes the synthetic content without material 1002, a starting item of the adventurer, and without its starting
+/// entry: a change the validation accepts (`world.toml` no longer names it).
+fn remove_starting_material(world: &World) {
+    let items = world.folder.read("items/01.toml");
+    let start = items.find("[[item]]\nid = 1002").unwrap();
+    let end = items[start + 1..]
+        .find("[[item]]")
+        .map_or(items.len(), |at| start + 1 + at);
+    world
+        .folder
+        .write("items/01.toml", &format!("{}{}", &items[..start], &items[end..]));
+    world.folder.edit(
+        "world.toml",
+        "[[start.items]]\nclass = \"adventurer\"\nitem = 1002\namount = 6\n\n",
+        "",
+    );
+}
+
+/// The adventurer's starting items as the runtime's gate gives them to the lobby, with its hold.
+fn adventurer_start(world: &World) -> Result<lobby::StartingItems, &'static str> {
+    world.runtime().gate().starting_items(ids::Class::Adventurer)
+}
+
+fn vnums_of(starting: &lobby::StartingItems) -> Vec<u32> {
+    starting.items.iter().map(|item| item.values.vnum.get()).collect()
+}
+
+/// PR #12 P3: the lobby's character creations are blocked too: between a production commit's last count and the
+/// commit, a creation whose starting items name a removed item is refused; others are made; the commit lifts it.
+#[test]
+fn a_character_creation_naming_a_removed_starting_item_waits_for_the_commit() {
+    let (gate, starts) = Gate::new();
+    let world = World::start_full(
+        "start-blocked",
+        |config| config.content.production = true,
+        Vec::new(),
+        None,
+        Vec::new(),
+        Some(Arc::clone(&gate)),
+    );
+    assert!(vnums_of(&adventurer_start(&world).unwrap()).contains(&1002));
+    remove_starting_material(&world);
+    let control = Arc::clone(&world.control);
+    let apply = world
+        .tokio
+        .spawn(async move { control.call_json("content.apply", &serde_json::Map::new()).await });
+    starts.recv_timeout(WAIT).unwrap();
+    gate.step();
+    starts.recv_timeout(WAIT).unwrap();
+    assert_eq!(
+        adventurer_start(&world).unwrap_err(),
+        "a content change removes a starting item now; try again"
+    );
+    let martial = world.runtime().gate().starting_items(ids::Class::MartialArtist).unwrap();
+    assert_eq!(vnums_of(&martial), [901], "not blocked");
+    drop(martial);
+    gate.open();
+    let answer: Value = serde_json::from_str(&world.tokio.block_on(apply).unwrap().unwrap()).unwrap();
+    assert_eq!(answer["result"], "applied", "{answer}");
+    assert!(!vnums_of(&adventurer_start(&world).unwrap()).contains(&1002), "the new version's");
+}
+
+/// PR #12 P3: a creation that read its starting items before the block is waited for, so it is stored before the
+/// commit counts the stored instances: one that does not end in time refuses the commit (and the block is lifted);
+/// once it ended, the removal goes through.
+#[test]
+fn a_removal_waits_for_the_creations_that_read_their_starting_items() {
+    let world = World::start_with_items(
+        "start-held",
+        |config| {
+            config.content.production = true;
+            config.content.waits.saved = Duration::from_millis(200);
+        },
+        Vec::new(),
+    );
+    let held = adventurer_start(&world).unwrap();
+    remove_starting_material(&world);
+    let answer = world.ok("content.apply", json!({}));
+    assert_eq!(answer["result"], "refused", "{answer}");
+    assert!(
+        answer["reason"]
+            .as_str()
+            .unwrap()
+            .starts_with("a character creation did not end within 200 ms"),
+        "{answer}"
+    );
+    // Lifted: a creation reads the version it runs, which still has the material.
+    assert!(vnums_of(&adventurer_start(&world).unwrap()).contains(&1002));
+    drop(held);
+    let answer = world.ok("content.apply", json!({}));
+    assert_eq!(answer["result"], "applied", "{answer}");
+}
+
+/// What the test system's `make` answers on `shard` for `vnum`.
+fn make(world: &World, shard: u8, vnum: u32) -> Value {
+    let channel = ChannelId::new(shard + 1);
+    let args = format!("vnum={vnum}");
+    let answer = world
+        .tokio
+        .block_on(world.runtime().command(channel, "make", &args, CommandCaller::Operator))
+        .unwrap()
+        .unwrap();
+    serde_json::from_str(&answer).unwrap()
 }
 
 /// The change log's file gets one line per change; `content.status` shows the last ones.

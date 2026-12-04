@@ -952,3 +952,32 @@ fn starting_items_are_items_a_class_can_start_with() {
     let other = "class = \"swordsman\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
     assert!(edited(&content, "world.toml", first, other).is_ok());
 }
+
+/// PR #12 P3 (`reload.md` §2, "Removed items"): a change that removes the definition of a starting item, the items
+/// file alone, is refused where the starting item names it: a new character never starts with an item of a removed
+/// definition, so creation needs no part in the removal's block.
+#[test]
+fn removing_a_starting_items_definition_is_refused() {
+    let content = synthetic();
+    let text = file(&content, "items/01.toml");
+    let start = text.find("[[item]]\nid = 1002").unwrap();
+    let end = text[start + 1..].find("[[item]]").map_or(text.len(), |at| start + 1 + at);
+    let removed = format!("{}{}", &text[..start], &text[end..]);
+    let refused = with(&content, &[("items/01.toml", &removed)]).map(|_| ()).unwrap_err();
+    let problems = problems(&refused);
+    assert_eq!(
+        problems
+            .iter()
+            .map(|problem| (problem.0.as_str(), problem.2, &problem.3))
+            .collect::<Vec<_>>(),
+        [(
+            "world.toml",
+            Some("start.items"),
+            &Reason::Unknown {
+                kind: ContentKind::Item,
+                id: 1002
+            }
+        )],
+        "{problems:?}"
+    );
+}

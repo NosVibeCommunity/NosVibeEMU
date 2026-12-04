@@ -165,7 +165,8 @@ A new character's items may not be bound (`Unstorable` `items.bound_to`): it has
 | The host reserves the first block of each shard at the start; a shard starts as having asked (`ItemIds::new`), so it asks for nothing before that block comes | plan D66; ours for the start |
 | When fewer than **512** numbers remain and no block is asked for, the shard asks for one (`Outbound::ItemIds { count: 1024 }`, at its next take of messages); one request at a time | plan D66 ("refilled at half") |
 | The host reserves it on the network runtime and sends it to the shard's inbox (`Inbound::ItemIds { runs }`); a database failure is tried again after 0.1 s, doubling up to 5 s, until it succeeds or the shard stops | ours |
-| A shard without numbers refuses the rules that make items (`Ctx::new_item_id` answers none); nothing else waits for numbers | ours |
+| A shard without numbers refuses the rules that make items (`Ctx::new_item_id` answers `NoItemId::Exhausted`); nothing else waits for numbers | ours |
+| Every new item takes its number through `Ctx::new_item_id(vnum)`, which also refuses an item a removing commit blocks (`NoItemId::Removing`, `Inbound::ItemBlock`): no rule makes one around the block | ours (PR #12 P3; `reload.md` §2, "Removed items") |
 | Numbers are taken in order from the runs as granted; a number taken is never given again, even when its item is never saved | ours |
 | The simulator counts from 1 (`Simulator::next_item_id`); fixtures applied in the simulator take their numbers from the same counter | plan D66 |
 | A recording holds the shard's runs and whether it asked; each grant is an inbox message (§9 of the recorder) | plan D72 |
@@ -273,7 +274,10 @@ tattoos and waiting events; the shard's item number runs; each grant as a messag
 
 `ids` (`ItemInstanceId`), migration 0004, the persistence API (§4), `game-api` (`Ctx::new_item_id`), the shard's
 messages (`Inbound::ItemIds`, `Outbound::ItemIds`, `SaveSnapshot::items`, `CharacterRecord::items`) and recorder
-format 6: each in its own commit.
+format 6: each in its own commit. PR #12: the tattoo events (P2: migration 0004 edited in place, `ItemEventKind::Tattoo`
+and an optional event item in `game-api` and persistence, `ItemRepository::tattoo_events`), and the item block (P3:
+`Ctx::new_item_id(vnum)` and `NoItemId`, `Inbound::ItemBlock`, the lobby's `WorldGate::starting_items` answering
+`StartingItems` with a hold), each in its own commit.
 
 ## 12. Open questions
 

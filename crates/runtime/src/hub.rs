@@ -412,8 +412,11 @@ pub(crate) struct Gate(pub(crate) Arc<Hub>, pub(crate) crate::runtime::ContentRe
 
 impl WorldGate for Gate {
     fn starting_items(&self, class: ids::Class) -> Result<lobby::StartingItems, &'static str> {
-        let items = crate::fixture::starting_items(&self.1.current(), class)?;
-        Ok(lobby::StartingItems { items, hold: None })
+        let (items, hold) = self.1.starting_items(class)?;
+        Ok(lobby::StartingItems {
+            items,
+            hold: Some(Box::new(hold)),
+        })
     }
 
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {

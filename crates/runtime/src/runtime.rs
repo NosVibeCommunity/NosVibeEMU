@@ -89,6 +89,19 @@ impl ContentReader {
     pub fn current(&self) -> Arc<Content> {
         self.0.content()
     }
+
+    /// A new character's starting items from the content the world runs now, with the hold that keeps a removal of
+    /// their definitions waiting until it is stored (`content::starts`, PR #12 P3).
+    pub(crate) fn starting_items(
+        &self,
+        class: ids::Class,
+    ) -> Result<(Vec<persistence::NewItem>, crate::content::starts::StartHold), &'static str> {
+        let shared = &self.0;
+        shared
+            .content
+            .starts
+            .hold(|| crate::fixture::starting_items(&shared.content(), class))
+    }
 }
 
 /// The host's records of the sessions, for the server's commands (`fixture.apply`): read on the shard threads at each

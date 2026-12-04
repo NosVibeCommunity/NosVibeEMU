@@ -10,6 +10,7 @@ pub(crate) mod service;
 #[cfg(test)]
 mod service_tests;
 pub(crate) mod source;
+pub(crate) mod starts;
 pub(crate) mod watch;
 
 pub(crate) use commands::register_content;
@@ -45,6 +46,8 @@ pub(crate) struct ContentHost {
     /// The folder's looks, shared by the watcher and the service (a reload asked for a quiet look checks the folder
     /// still looks so).
     pub(crate) looks: Arc<Looks>,
+    /// The block of the starting items a production commit removes, and the creations' holds on theirs.
+    pub(crate) starts: Arc<starts::StartBlock>,
 }
 
 impl ContentHost {
@@ -67,6 +70,7 @@ impl ContentHost {
             start_files,
             watcher: Mutex::new(None),
             looks: Arc::default(),
+            starts: Arc::default(),
         }
     }
 

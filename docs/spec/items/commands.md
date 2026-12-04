@@ -34,7 +34,9 @@ made here, with its reason.
 `item.create <vnum> [amount] [rarity] [upgrade] [player=<name>]`
 
 - Into the first free slot of the definition's pocket (`ItemAttributes::pocket`), stacking onto a stack of the same
-  item first (`Inventory::add`); `ivn` of the slot. A full pocket is refused. A new item is logged `created` with its
+  item first (`Inventory::add`); `ivn` of the slot. A full pocket is refused, and so is an item a production commit
+  that removes it blocks now ("a content change removes that item now; try again": `docs/spec/content/reload.md` §2,
+  "Removed items", PR #12 P3). A new item is logged `created` with its
   amount; an amount that went onto a stack made no item: the stack is logged `changed` with the amount added and
   `{"added", "amount"}` as detail (council P4B, Y14).
 - `amount`: 1 to the definition's stack (1 for wearables). `rarity`: −2 to 8, only for wearables and shells (other

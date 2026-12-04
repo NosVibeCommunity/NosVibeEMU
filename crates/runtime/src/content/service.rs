@@ -26,7 +26,7 @@ use content::{
 };
 use ids::{ItemVnum, MapId};
 use serde_json::{Map, Value, json};
-use shard::{Commit, Impact};
+use shard::{Commit, Impact, Inbound};
 use std::future::Future;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -528,18 +528,24 @@ pub(crate) async fn reload(
         );
     }
     // The count again at the commit boundary: an instance made in a shard, or a save written, while the dry run ran
-    // is counted, so the refusal holds at the commit and not only at the dry run (council P4B, Y2).
-    if shared.content.config.production
-        && !removed_items.is_empty()
-        && let Some(reason) = removal_at_commit(shared, removed_items, waits).await
-    {
-        return run.refused(
-            Refusal::because(reason),
-            prepared.changes(),
-            Some(prepared.diff()),
-            stages,
-        );
-    }
+    // is counted, so the refusal holds at the commit and not only at the dry run (council P4B, Y2). Every shard stops
+    // making the removed items first, until the commit or its refusal reaches it (PR #12 P3): none is made between
+    // the count and the commit. Dropped before the commit is sent (refused, or this reload abandoned), the block is
+    // lifted.
+    let block = if shared.content.config.production && !removed_items.is_empty() {
+        let block = ItemBlock::new(shared);
+        if let Some(reason) = removal_at_commit(shared, removed_items, waits).await {
+            return run.refused(
+                Refusal::because(reason),
+                prepared.changes(),
+                Some(prepared.diff()),
+                stages,
+            );
+        }
+        Some(block)
+    } else {
+        None
+    };
 
     // 3. The commit. A staged plan is taken only once the commit is admitted: a refusal leaves it staged.
     let candidate = match staged {
@@ -573,6 +579,9 @@ pub(crate) async fn reload(
             return run.refused(Refusal::because(reason), &changes, diff, stages);
         }
     };
+    if let Some(block) = block {
+        block.committed();
+    }
     if let Some(scan) = &mut reloading.scan {
         // The next rescan compares the folder with the new version's bytes by pointer.
         scan.share(sent.content.source());
@@ -956,19 +965,75 @@ fn live_items_of(impacts: &[ShardImpact], removed: &[ItemVnum]) -> Option<Vec<(I
     Some(live)
 }
 
+/// The block of the items a production commit removes, set by [`removal_at_commit`] in every shard and on the
+/// lobby's character creations (PR #12 P3): none of them is made from the count on. The commit lifts it in each shard
+/// as it switches, and on the creations once the host switched ([`ItemBlock::committed`]); dropped before that (the
+/// commit refused, the reload abandoned), it lifts both: the shards with a message to each, which the inbox always
+/// takes and which comes after the block in each.
+struct ItemBlock {
+    shared: Arc<Shared>,
+    committed: bool,
+}
+
+impl ItemBlock {
+    fn new(shared: &Arc<Shared>) -> Self {
+        Self {
+            shared: Arc::clone(shared),
+            committed: false,
+        }
+    }
+
+    /// The commit was sent: each shard lifts the block as it takes it; the host runs the new version, whose starting
+    /// items name no removed item (the validation refuses one that does).
+    fn committed(mut self) {
+        self.committed = true;
+        self.shared.content.starts.lift();
+    }
+}
+
+impl Drop for ItemBlock {
+    fn drop(&mut self) {
+        if self.committed {
+            return;
+        }
+        self.shared.content.starts.lift();
+        for shard in 0..self.shared.hub.shards.len() {
+            // A shard whose thread ended makes nothing more.
+            let lift = Inbound::ItemBlock { vnums: Box::default() };
+            let _ = self.shared.hub.send(shard, Envelope::Message(lift));
+        }
+    }
+}
+
 /// Production's removal check of item definitions again at the commit boundary, under the service's lock (D67,
 /// council P4B Y2): the instances live in every shard (asked again now), then those in the saves the worker has not
 /// written yet, then the saved ones. An instance only moves forward along that path (a shard's player, its save in
-/// the worker, the store), so looked at in that order none is missed between two looks. Why the commit is refused,
-/// or `None`.
+/// the worker, the store), so looked at in that order none is missed between two looks. Nothing makes one after its
+/// look either (PR #12 P3): the lobby's character creations are blocked first and the ones that read their starting
+/// items before are waited for (they are stored before the store is counted), and each shard stops making the
+/// removed items in the same step as it counts (`Inbound::ItemBlock`). The caller holds the [`ItemBlock`] that lifts
+/// the block. Why the commit is refused, or `None`.
 async fn removal_at_commit(shared: &Arc<Shared>, removed: &[ItemVnum], waits: ContentWaits) -> Option<String> {
+    let creations = tokio::time::Instant::now() + waits.saved;
+    if !shared.content.starts.block(removed, creations).await {
+        return Some(format!(
+            "a character creation did not end within {} ms of the commit's count: nothing changed; try again",
+            waits.saved.as_millis()
+        ));
+    }
     let asks: Vec<_> = (0..shared.hub.shards.len())
         .map(|shard| {
             let host = Arc::clone(shared);
             let removed = removed.to_vec();
             async move {
                 host.hub
-                    .ask(shard, move |host| (host.shard.live_items(&removed), Instant::now()))
+                    .ask(shard, move |host| {
+                        let block = Inbound::ItemBlock {
+                            vnums: removed.clone().into_boxed_slice(),
+                        };
+                        host.handle(block, host.task_time());
+                        (host.shard.live_items(&removed), Instant::now())
+                    })
                     .await
             }
         })

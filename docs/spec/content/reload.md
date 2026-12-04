@@ -210,9 +210,28 @@ commit is admitted: the live instances in every shard (asked again), then those 
 not written (waiting or being written, `SaveWorker::items_pending`), then the saved ones. An instance only moves
 forward along that path (a shard's player, its save in the worker, the store; the worker lets go of a snapshot only
 after the store committed it), so looked at in that order none is missed between two looks. Any found, a shard that
-does not answer within the dry run's wait, or a store that fails refuses the apply: nothing changes. What is left is
-the time between a shard's answer and the commit reaching it (the other messages its inbox already holds): an item
-made there stays inert, as in development, and the shard logs it at `error` as it takes the commit. *Ours.*
+does not answer within the dry run's wait, or a store that fails refuses the apply: nothing changes. *Ours.*
+
+**Nothing makes a removed item between the last count and the commit** (PR #12, P3). Before that count:
+
+1. The lobby's character creations are blocked on the removed items, and the creations that read their starting items
+   before are waited for (up to the saved references' wait, 3 s; one that does not end in time refuses the apply). A
+   creation holds the world's hold (`WorldGate::starting_items` answers `StartingItems` with it) from the moment it
+   reads its starting items from the current version to the moment the character is stored or refused, so it is
+   stored before the store is counted, or it reads its items under the block and is refused when one is blocked
+   ("try again"). The content's validation already refuses removing an item a starting item names (`format.md` §3);
+   a change that removes the item with its `start.items` entry passes it, and the block covers that one.
+2. Every shard stops making the removed items in the same step as it counts them (`Inbound::ItemBlock { vnums }`,
+   run with the count): every new item takes its number through `Ctx::new_item_id(vnum)`, which refuses a blocked
+   one (`NoItemId::Removing`: `$item` answers "a content change removes that item now; try again", a split of a stack
+   is ignored), so no rule makes one around the block.
+
+The block holds until the commit or its refusal reaches each shard: a shard lifts it as it switches to any new version
+(the removed items are not in it), and the lobby's once the host switched. A refused or abandoned apply (a refusal at
+the commit's count or admission, the caller gone before the commit is sent) lifts both, the shards' with an empty
+`Inbound::ItemBlock` to each (a message the inbox always takes, queued after the block). Development does not block
+(its removals leave instances inert). The shard still logs at `error` a live instance of a removed item it finds as it
+takes a commit (only development makes one now). *Ours.*
 The rule is `content::removal::item_removal`; the dry run of a change that production would refuse says so in its
 warnings. Cards, skills and monsters are not removed while referenced: the validation refuses a version that names one
 it does not hold (`format.md` §3). *Plan (§7.3, D42, D67).*
