@@ -203,9 +203,11 @@ equipment slot, flags and shell type enums); `ItemKind` and `EquipSlot` codes in
 pocket's stack defaults are ours (the client has no stack row; the reference server's 999 is a server setting, and
 9999 is the official client's limit in the inventory window): §7, question 6.
 
-Parts (D58): `ItemStats` is what the sheet reads (kind, slot, classes, sex, levels, weapon and defence values,
-resistances, element, cellons, specialist, shell, effects); `ItemAttributes` the rest (texts, icon, price, pocket,
-stack, flags, use, duration, look, miniland, unknown rows). A change of only the price is an `ItemAttributes` change.
+Parts (D58): `ItemStats` is what the sheet and the equip rules read (kind, sub-kind, slot, classes, sex, levels,
+weapon and defence values, crit, upgrade, resistances, element, cellons, specialist, shell, effects); `ItemAttributes`
+the rest (texts, icon, price, pocket, stack, heal, use, duration, uses, flags, look, miniland, unknown rows), read at
+use by the inventory and the commands. A change of only the price, the stack or the duration is an `ItemAttributes`
+change: no sheet is recomputed.
 
 ### `[[card]]` (`cards/<nn>.toml`)
 

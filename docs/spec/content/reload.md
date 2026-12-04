@@ -156,8 +156,8 @@ which choose the reconcile work:
 | `Portals` | a portal is added, removed, or changes any field (cell, destination, type, disabled) | the maps it stands on, before and after | plan |
 | `WorldSettings` | any world setting but the base speeds | all | plan |
 | `BaseSpeed` | a class's base speed (the diff lists the classes) | all | plan |
-| `ItemStats` | an item is added or removed, or changes what the sheet reads (kind, slot, classes, sex, levels, weapon and defence values, resistances, element, cellons, specialist, shell, effects) | all | plan (phase 4, D58) |
-| `ItemAttributes` | an item both versions define changes anything else (texts, icon, price, pocket, stack, flags, use, duration, look, miniland, unknown rows) | all | plan |
+| `ItemStats` | an item is added or removed, or changes what the sheet and the equip rules read (kind, sub-kind, slot, classes, sex, levels, weapon and defence values, crit, upgrade, resistances, element, cellons, specialist, shell, effects) | all | plan (phase 4, D58) |
+| `ItemAttributes` | an item both versions define changes anything else (texts, icon, price, pocket, stack, heal, use, duration, uses, flags, look, miniland, unknown rows) | all | plan |
 | `Cards` | a buff card is added, removed or changed | all | plan |
 | `Skills` | a skill is added, removed or changed | all | plan |
 | `Monsters` | a monster is added, removed or changed | all | plan |

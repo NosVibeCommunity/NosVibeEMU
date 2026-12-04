@@ -65,10 +65,10 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(sword.attributes().price, 70);
     // A stackable item's default stack is the reference server's 9,999; a wearable's is 1.
     assert_eq!(
-        content.item(ItemVnum::new(1001)).unwrap().stats().stack,
+        content.item(ItemVnum::new(1001)).unwrap().attributes().stack,
         content::DEFAULT_STACK
     );
-    assert_eq!(sword.stats().stack, 1);
+    assert_eq!(sword.attributes().stack, 1);
     assert_eq!(
         content.items().iter().map(content::ItemDef::id).next_back(),
         Some(ItemVnum::new(1100))
@@ -267,6 +267,30 @@ fn texts_are_shared_by_value() {
     assert!(!versions.current().shares_table_with(&first, ContentKind::Text));
     let rollback = versions.prepare_rollback(content::ContentVersion::FIRST).unwrap();
     assert!(rollback.content().shares_table_with(&first, ContentKind::Text));
+}
+
+/// `format.md` §2 and `reload.md` §2: where an item goes and how it is used (pocket, stack, use, duration, heal, uses)
+/// are `ItemAttributes`; a change of only those is no `ItemStats` change, so no worn item's sheet is recomputed.
+#[test]
+fn an_items_storage_and_use_are_attributes() {
+    let content = synthetic();
+    let parts = |prepared: &content::Prepared| prepared.diff().parts().collect::<Vec<_>>();
+    for (from, to) in [
+        ("price = 25", "price = 25\nstack = 20"),
+        ("price = 25", "price = 25\nduration = 3600"),
+        ("price = 25", "price = 25\nuses = 3"),
+        ("heal = { hp = 50, mp = 20 }", "heal = { hp = 60, mp = 20 }"),
+    ] {
+        let prepared = edited(&content, "items/01.toml", from, to).unwrap();
+        assert_eq!(parts(&prepared), [ContentPart::ItemAttributes], "{to}");
+        assert_eq!(prepared.diff().item_attributes().changed(), [ItemVnum::new(1001)]);
+        assert!(prepared.diff().item_stats().is_empty(), "{to}");
+    }
+    let stacked = edited(&content, "items/01.toml", "price = 25", "price = 25\nstack = 20").unwrap();
+    assert_eq!(
+        stacked.content().item(ItemVnum::new(1001)).unwrap().attributes().stack,
+        20
+    );
 }
 
 /// `format.md` §3, IDs: an ID twice in a kind, a row in the wrong thousands file; a file named otherwise.

@@ -270,10 +270,11 @@ fn start_items(doc: &WorldDoc, location: &Location, data: &Data, problems: &mut 
             continue;
         };
         let stats = item.stats();
+        let stack = item.attributes().stack;
         if start.amount == 0 {
             problems.push(Problem::new(field.clone(), Reason::Zero));
-        } else if start.amount > stats.stack {
-            problems.push(Problem::new(field.clone(), Reason::Stack { most: stats.stack }));
+        } else if start.amount > stack {
+            problems.push(Problem::new(field.clone(), Reason::Stack { most: stack }));
         }
         if start.worn {
             let free = stats.slot.is_some_and(|slot| worn.insert((start.class.0, slot)));
