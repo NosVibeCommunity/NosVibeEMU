@@ -16,7 +16,7 @@ Sources are named per rule: **reference server** (the working server the owner p
 | Every map join (entering the world, every map change) sends the joiner one `gp` per portal of the map it joins, in the content's order (by `PortalId`) | reference server: map join event handler (the entities packets of the map instance start with one `gp` per portal of its list, in the order it loaded them) |
 | The slot is `MapJoinSlot::Portals`: after the stat sheet (`sc`) and before the entities and the players (`in`). The reference server sends the portals first among the entities (then monsters, drops, NPCs), so the order holds when those come | reference server: map instance entities packets; ours for the slot |
 | `gp <x> <y> <destination> <type> <portal> <disabled>`: the portal's cell, the destination's `MapId`, its `PortalType` code, its `PortalId` and the content's disabled mark (`0`/`1`). A random destination sends the map alone (the client draws the portal; where it leads is the server's) | reference server: portal `gp` generator (destination map, type, its own number, disabled); `packets.md`, `gp` |
-| Only the joiner receives them; a map whose portals change in a reload is not sent again to the players on it (§5) | reference server: map join (to the joiner only); ours for the reload |
+| Only the joiner receives them. A reload that changes a map's portals is to send the new list to the players on it (§4) | reference server: map join (to the joiner only); plan for the reload |
 
 ## 2. Taking a portal: `preq`
 
@@ -78,11 +78,14 @@ the same as the command's `<x> <y>` form.
 
 ## 4. Content and reload
 
-| Part | Read | Policy |
-|---|---|---|
-| `Portals` | at every `preq` and map join | read at use: a reload changes what the next `preq` or map join sees; players already on a map keep the `gp`s they got until they join a map again |
-| `MapGrid` | destinations, random cells | read at use |
-| `WorldSettings` | `portal_cooldown_ms`, `portal_reach` | read at use |
+The system declares each part it reads with the part's own policy (`r.reads(ContentPart::…)`, `content::reload`;
+[`../content/format.md`](../content/format.md) §5, plan "Reload policies"):
+
+| Part | Read | Declared policy | On a reload |
+|---|---|---|---|
+| `Portals` | at every `preq` and map join | `Reconcile` | a `preq` and a map join read the version they run in; the players on a map whose portals changed are to get the new `gp` list from the part's reconciler at the commit. *Today no reload runs (Phase 3 brings the commit step) and no reconciler exists yet: players keep the `gp`s of their last map join until then* |
+| `MapGrid` | destinations, random cells | `Reconcile` | read at use here; the grid's reconciler (moving players off cells that became blocked) is the part's, not portals' |
+| `WorldSettings` | `portal_cooldown_ms`, `portal_reach` | `ReadAtUse` | read at use |
 
 Live state holds no portal: a player holds only its map and cell, and the time of its last map change.
 
