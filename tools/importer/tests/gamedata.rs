@@ -613,8 +613,16 @@ fn a_missing_language_archive_keeps_its_texts() {
         std::fs::read_to_string(scratch.path("content/texts/fr/client.txt")).unwrap(),
         "1\tTexte gardé\n"
     );
-    assert!(content.texts().get(content::Lang::Fr, TextKey::new(TextTable::Item, 1)).is_some());
-    assert_eq!(std::fs::read(scratch.path("content/texts/de/item.txt")).unwrap(), german);
+    assert!(
+        content
+            .texts()
+            .get(content::Lang::Fr, TextKey::new(TextTable::Item, 1))
+            .is_some()
+    );
+    assert_eq!(
+        std::fs::read(scratch.path("content/texts/de/item.txt")).unwrap(),
+        german
+    );
 }
 
 /// A re-import is assembled and checked beside the content first: one the content refuses (here the tattoo designs
@@ -634,4 +642,36 @@ fn a_refused_import_replaces_nothing() {
     assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
     assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
     assert!(!scratch.path("content/.import-staging").exists());
+}
+
+/// A `BASIC` row's positions past the sixth (what a slot reads) are kept: a non-zero one keeps the rows in
+/// `unknown.basic`, each as wide as the widest (council P4A).
+#[test]
+fn basic_positions_past_the_slot_are_kept() {
+    let scratch = Scratch::new("game-data-basic");
+    imported(&scratch);
+    let skill = skill_dat().replace("\tBASIC\t0\t1\t0\t40\t0\t1\n", "\tBASIC\t0\t1\t0\t40\t0\t1\t0\t9\n");
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", item_dat().as_bytes()),
+            ("Card.dat", card_dat().as_bytes()),
+            ("Skill.dat", skill.as_bytes()),
+            ("monster.dat", monster_dat().as_bytes()),
+            ("BCard.dat", bcard_dat().as_bytes()),
+        ]),
+    );
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let skill: SkillDoc = docs::<SkillDoc>(&scratch, "content/skills/00.toml").remove(0);
+    assert_eq!(skill.effects.len(), 1);
+    let mut rows = vec![0, 1, 0, 40, 0, 1, 0, 9];
+    for slot in 1..5 {
+        rows.extend([slot, 0, 0, 0, 0, 0, 0, 0]);
+    }
+    assert_eq!(skill.unknown.get("basic"), Some(&rows));
 }

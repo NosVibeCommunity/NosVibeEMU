@@ -135,13 +135,14 @@ What the reference server derives or overrides by item number is not imported (�
 | `EFFECT` | 0 `icon`, 1 `cast_effect`, 2 `cast_animation`, 3 `hit_effect`, 4 `hit_animation` |
 | `TARGET` | 0 `target`, 1 `hit`, 2 `range`, 3 `area`, 4 `affects` |
 | `DATA` | 0 an upgrade's `upgrade_of`, a passive skill's `passive_bonus`; 1 `upgrade_type`; 4 `cast_time`; 5 `cooldown`; 8 `mp_cost`; 9 `dash_speed` |
-| `BASIC` | five rows of (slot, type, sub-type, first, second, cast) → `effects` (a row whose slot number is not its place keeps the rows) |
+| `BASIC` | five rows of (slot, type, sub-type, first, second, cast) → `effects` (a row whose slot number is not its place keeps the rows; a position past the sixth holding anything keeps them too) |
 | `FCOMBO` | 0 whether it uses combos, then five steps of (hit, animation, effect) → `combos` (trailing empty steps left out) |
 | `CELL` | 0–1 width and height (kept when set), cells 0–29 as (x, y, flag) → `cells` with `COST`'s cells 30–39 (trailing empty cells left out), 92 one more value (kept) |
 | `Z_DESC` | 0 the line count; the text lines after it → `description` (a count other than the keys' keeps the row) |
 
 *Source:* reference server (its skill codec and adapter; the client reads `COST`'s and `CELL`'s cells as one table of
-40). The five `BASIC` rows are read as one row `basic` (30 values) for `unknown`.
+40). The five `BASIC` rows are read as one row `basic` for `unknown`: each row padded to the widest of the five (at least
+6 values), so 30 values when no row is longer and nothing past a slot is dropped.
 
 ## 7. `monster.dat` → `monsters/<nn>.toml`
 

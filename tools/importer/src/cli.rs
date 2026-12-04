@@ -164,7 +164,8 @@ fn import_game_data(client: &Path, content: &Path) -> Result<(), String> {
     })?;
     let staging = content.join(STAGING);
     let staged = stage(content, &staging, &imported.files).and_then(|()| {
-        content::load(&staging).map_err(|refused| format!("the imported content is refused, nothing replaced: {refused}"))
+        content::load(&staging)
+            .map_err(|refused| format!("the imported content is refused, nothing replaced: {refused}"))
     });
     let result = staged.and_then(|_| replace(content, &staging, &imported.files));
     let _ = fs::remove_dir_all(&staging);
