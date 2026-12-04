@@ -4,6 +4,7 @@
 //! how often players are saved, the safe place) are content (`world.toml`), read by the shards at use.
 
 use ids::ChannelId;
+use std::path::PathBuf;
 use std::time::Duration;
 
 /// How the shards' clock runs.
@@ -77,14 +78,19 @@ pub struct RuntimeConfig {
     /// beyond it they are refused until the shard catches up. Exits, save answers, packet wakes, clock wakes and the
     /// stop are never refused (see `docs/spec/world/saves.md` §2).
     pub inbox_limit: usize,
+    /// The folder `record.stop` writes recordings to (`docs/spec/toolkit/recorder.md`); created when needed.
+    pub recordings: PathBuf,
 }
+
+/// The default [`RuntimeConfig::recordings`], relative to the working directory.
+pub const DEFAULT_RECORDINGS: &str = "recordings";
 
 /// The default [`RuntimeConfig::inbox_limit`]: four steps' worth of messages ([`crate::host`]'s budget is 1024).
 pub const DEFAULT_INBOX_LIMIT: usize = 4096;
 
 impl RuntimeConfig {
     /// The defaults for `channels`: `min(channels, 2)` shards (at least 1), seed 0, the shard's default tick, the
-    /// real clock, the default retries.
+    /// real clock, the default retries, recordings in `recordings/`.
     #[must_use]
     pub fn new(channels: Vec<ChannelId>) -> Self {
         Self {
@@ -95,6 +101,7 @@ impl RuntimeConfig {
             clock: ClockMode::Real,
             saves: SavePolicy::default(),
             inbox_limit: DEFAULT_INBOX_LIMIT,
+            recordings: PathBuf::from(DEFAULT_RECORDINGS),
         }
     }
 }

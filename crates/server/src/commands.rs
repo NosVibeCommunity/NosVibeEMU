@@ -237,8 +237,10 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
     let database = database(config).await?;
     tracing::info!(migration = Database::latest_migration(), "database ready");
     let repos = database.repositories();
+    let mut world_config = config.runtime(fresh_seed());
+    world_config.recordings = config.recordings_path(config_dir);
     let world = runtime::Runtime::start(
-        &config.runtime(fresh_seed()),
+        &world_config,
         Arc::clone(&content),
         Arc::clone(&registry),
         &repos,

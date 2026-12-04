@@ -284,6 +284,8 @@ pub(crate) struct ShardHost {
     manual_now: GameTime,
     /// How long its steps take (`metrics`).
     pub(crate) metrics: StepMetrics,
+    /// Where a recording still running when the thread ends is written.
+    recordings: std::path::PathBuf,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -305,9 +307,16 @@ impl ShardHost {
             outbound: Vec::new(),
             manual_now: GameTime::ZERO,
             metrics: StepMetrics::new(),
+            recordings: std::path::PathBuf::from(crate::config::DEFAULT_RECORDINGS),
             poisoned: false,
             halted: false,
         }
+    }
+
+    /// Writes a recording still running at the end of the thread to `recordings`.
+    pub(crate) fn with_recordings(mut self, recordings: std::path::PathBuf) -> Self {
+        self.recordings = recordings;
+        self
     }
 
     /// The time of what the thread handles now: the clock's on the real clock (`step`, read once per step), the last
@@ -374,6 +383,16 @@ impl ShardHost {
         if !self.guarded("timers", |shard, _| shard.run_due_timers(now))
             || !self.guarded("ticks", |shard, _| shard.tick_active_maps(now))
         {
+            return;
+        }
+        self.flush_step();
+    }
+
+    /// The step's output to the connections' queues, the answers of `$` lines, then what the step asked, then the
+    /// connections the step ended close. The end of every step; a recording's start runs it first, so the recording
+    /// starts with nothing pending.
+    pub(crate) fn flush_step(&mut self) {
+        if self.poisoned {
             return;
         }
         let sessions = &self.sessions;
@@ -861,6 +880,14 @@ impl ShardHost {
     /// The thread ends: exits still waiting for a final save complete now (the stop's deadline passed), so the lobby
     /// does not report them as dropped.
     fn finish(&mut self) {
+        if let Some(recording) = self.shard.stop_recording() {
+            match crate::record::write(&self.recordings, &recording) {
+                Ok(path) => {
+                    tracing::info!(shard = self.index, path = %path.display(), "the running recording was written")
+                }
+                Err(error) => tracing::error!(shard = self.index, %error, "the running recording was lost"),
+            }
+        }
         let waiting = self.sessions.values().filter(|held| held.done.is_some()).count();
         if waiting > 0 {
             tracing::warn!(

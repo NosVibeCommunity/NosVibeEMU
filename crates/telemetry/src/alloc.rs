@@ -259,10 +259,10 @@ fn freed(bytes: usize) {
     cells.freed_bytes.fetch_add(bytes, Ordering::Relaxed);
 }
 
-// The one `unsafe` item of the crate: a global allocator. Every function forwards to the system allocator with the
-// caller's arguments unchanged, so it upholds exactly the contract the caller upheld; the counting around it touches
-// only `const`-initialised thread-locals without destructors and atomics, which never allocate.
 #[allow(unsafe_code)]
+// SAFETY: the one `unsafe` item of the crate. Every function forwards to the system allocator with the caller's
+// arguments unchanged, so it upholds exactly the contract the caller upheld; the counting around it touches only
+// `const`-initialised thread-locals without destructors and atomics, which never allocate or unwind.
 unsafe impl GlobalAlloc for CountingAllocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         // SAFETY: the caller's `layout` is passed on unchanged (non-zero size, as `GlobalAlloc::alloc` requires).

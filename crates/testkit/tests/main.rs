@@ -18,6 +18,7 @@ mod cases {
     mod headless;
     mod launcher;
     mod login;
+    mod replay;
     mod selection;
     mod sim;
     mod world;
