@@ -128,6 +128,9 @@ pub struct ShellDrawDoc {
     pub rarity: i8,
     /// The category of each line, in order.
     pub lines: Vec<String>,
+    /// The chance of each line in percent, in order; all 100 when absent (a line below 100 may be left out).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chances: Vec<u8>,
 }
 
 /// A shell option, checked.
@@ -178,6 +181,8 @@ pub struct ShellDraw {
     pub rarity: i8,
     /// The category of each line, as positions in [`Shells::categories`].
     pub lines: Box<[u16]>,
+    /// The chance of each line in percent (100: always drawn).
+    pub chances: Box<[u8]>,
 }
 
 /// The shell options, categories and draw tables of a version ([`crate::reload::ContentPart::Shells`]).
@@ -341,11 +346,31 @@ impl Shells {
                     None => problems.push(Problem::new(field.clone(), Reason::UnknownName(line.clone()))),
                 }
             }
+            let chances = if draw.chances.is_empty() {
+                vec![100; draw.lines.len()]
+            } else {
+                if draw.chances.len() != draw.lines.len() {
+                    problems.push(Problem::new(
+                        location.field("draw.chances"),
+                        Reason::Weights {
+                            weights: draw.chances.len(),
+                            options: draw.lines.len(),
+                        },
+                    ));
+                }
+                for &chance in &draw.chances {
+                    if !(1..=100).contains(&chance) {
+                        problems.push(Problem::new(location.field("draw.chances"), Reason::Chance(u32::from(chance))));
+                    }
+                }
+                draw.chances.clone()
+            };
             draws.push(ShellDraw {
                 shell: draw.shell,
                 armor: draw.armor,
                 rarity: draw.rarity,
                 lines: lines.into(),
+                chances: chances.into(),
             });
         }
         let mut by_grade: Vec<(ShellGrade, bool, ShellOptionId)> = options

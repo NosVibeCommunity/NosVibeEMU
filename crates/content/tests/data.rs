@@ -464,6 +464,11 @@ fn upgrades_and_classes_are_whole() {
         "lines = [\"d_armor\"]",
     );
     assert_eq!(category[0].3, Reason::UnknownName("d_armor".into()));
+    // A line's chance is a percent of 1 to 100, one per line.
+    let chance = refused(&content, "upgrades/shells.toml", "chances = [100, 50]", "chances = [100, 0]");
+    assert_eq!(chance[0].3, Reason::Chance(0));
+    let chances = refused(&content, "upgrades/shells.toml", "chances = [100, 50]", "chances = [100]");
+    assert_eq!(chances[0].3, Reason::Weights { weights: 1, options: 2 });
     // One rune of a kind at weight 0 still leaves a draw; every weapon rune at 0 does not.
     assert!(edited(&content, "upgrades/runes.toml", "weight = 2", "weight = 0").is_ok());
     let runes = file(&content, "upgrades/runes.toml")

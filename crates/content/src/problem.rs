@@ -213,6 +213,8 @@ pub enum Reason {
     },
     /// `classes.toml` without the constants of a class.
     MissingClass(Class),
+    /// A chance in percent outside 1–100.
+    Chance(u32),
 }
 
 impl fmt::Display for Reason {
@@ -287,6 +289,7 @@ impl fmt::Display for Reason {
             Self::NoDraw => f.write_str("cannot draw: every weight is 0"),
             Self::Weights { weights, options } => write!(f, "{weights} weights for {options} options"),
             Self::MissingClass(class) => write!(f, "the constants of class {} are missing", crate::class_name(*class)),
+            Self::Chance(chance) => write!(f, "a chance of {chance} %; a chance is 1 to 100"),
         }
     }
 }

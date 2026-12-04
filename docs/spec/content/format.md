@@ -282,13 +282,21 @@ weights = [3, 1]
 [[draw]]                  # per shell kind, side and rarity: the category of each line, in order
 shell = "full"
 armor = false
-rarity = 1
-lines = ["c_weapon"]
+rarity = 3
+lines = ["c_weapon", "b_weapon", "b_pvp_weapon"]
+chances = [100, 100, 50]  # per line, in percent; all 100 when absent (a line below 100 may be left out)
 ```
 
 The option's meaning and side come from its code (`effects::ShellOption`), not from a field: a name could disagree with
 it. *Source:* server-side data (D69): the reference server's shell option ranges (`c_range_values`, ...) and draw
-configuration, converted once by the owner; the codes from the client's option texts.
+configuration, converted once by the importer (`import.md` §6); the codes from the client's option texts.
+
+- **Ranges are for a level-100 shell.** A line of a shell of level `L` draws `floor(uniform(least × L, most × L) / 100)`,
+  at least 1 (reference server: the shell generation algorithm; its option configuration says the values are those of
+  a level-100 shell). Settles §7 question 9 for the reference data; the official scaling is not known.
+- **Chances.** A line with a chance below 100 is drawn only that often (the reference server's `is_random` lines are
+  drawn one time in two: 50); a line whose category has no option left (each option once per shell) is left out.
+- A chance outside 1–100, or a `chances` list of another length than `lines`, is refused (`Chance`, `Weights`).
 
 ### `upgrades/runes.toml`
 
@@ -408,6 +416,7 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a monster's skills, a card's `on_expiry` card, a tattoo design's item and skills exist | `Unknown` | plan |
 | a shell option's code is a client option; a category names options with a range at its grade; a draw names known categories; categories and draws are unique | `Decode`, `Unknown`, `NoRange`, `UnknownName`, `DuplicateName` | plan; D69 |
 | weights are one per option, and a draw (a category, the weapon or the armour runes) can draw: not every weight 0 | `Weights`, `NoDraw` | plan |
+| a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: the reference server's optional lines (D69) |
 | a rune has a value at every tier the levels use (`second` as many as `first`); levels are unique, not 0, with a tier above 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a carved level must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
@@ -555,9 +564,9 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 8. **The plan's combo rule.** The plan refuses "a combo naming a missing skill", but a combo row (`hit`, `animation`,
    `effect`) names no skill in the client's `Skill.dat`: there is nothing to check. If the importer (4.3) finds a
    combo position that is a skill, it gets a field and the rule.
-9. **Shell option level scaling.** The ranges are written per grade at one shell level; how the reference server
-   scales a value with the shell's level (and whether the official game does) is not settled. The GM command
-   `$shell` (task 4.6) draws from the written ranges until it is.
+9. *Settled for the reference data* (§2, `upgrades/shells.toml`). **Shell option level scaling.** The ranges are those of
+   a level-100 shell and scale linearly with the shell's level (reference server, shell generation). Whether the
+   official game scales the same way is not known.
 10. **Carving levels.** Which tier and how many lines and powers each carved level gives comes from the reference
     server's configuration (D69); the official values are unknown and win when the owner finds them.
 11. **Monster AI rows.** `ai` is a map of named integers whose names 4.3 sets from the reference server's monster

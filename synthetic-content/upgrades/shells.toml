@@ -40,6 +40,7 @@ lines = ["c_weapon"]
 shell = "full"
 rarity = 2
 lines = ["c_weapon", "b_weapon"]
+chances = [100, 50]
 
 [[draw]]
 shell = "full"
