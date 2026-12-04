@@ -1,6 +1,7 @@
-# Nightly run on `dev` (task 0.7, plan §13.2): the full `xtask check`, the build-time budgets, and bounded runs of the
-# fuzz targets with a licence check of their workspace. Later phases add the other heavy suites (scenario corpus, soak,
-# memory budget, benchmarks). Never triggered by pull requests.
+# Nightly run on `dev` (task 0.7, plan §13.2): the full `xtask check`, the build-time budgets, the probe of live
+# reload on the full content (task 3.7), and bounded runs of the fuzz targets with a licence check of their workspace.
+# Later phases add the other heavy suites (scenario corpus, soak, memory budget, benchmarks). Never triggered by pull
+# requests.
 # A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
 #
 # GitHub runs scheduled workflows only from the default branch (`main`), and offers the manual trigger only for
@@ -42,6 +43,38 @@ jobs:
         run: cargo xtask check
       - name: cargo xtask buildtime --check
         run: cargo xtask buildtime --check
+      # The probe of live reload on the full content (docs/spec/content/reload.md §7, decision D47): every mutation
+      # changes its part, and the simulator's probe passes for every part and its rollback, on the runner's read-only
+      # checkout of the content repository's `dev` (plan §13.2: the full content only here). Ignored on pull requests.
+      # The test binaries are `xtask check`'s; the build holds a build slot as the fuzz build below does.
+      - name: Full-content probe
+        env:
+          NOSVIBE_FULL_CONTENT: /srv/nosvibe/content
+          CARGO_BUILD_JOBS: "2"
+        run: |
+          slots=/var/lib/nosvibe/build-slots
+          if [ ! -f "$slots/0" ] || [ ! -f "$slots/1" ]; then
+            slots="$HOME/.cache/nosvibe/build-slots"
+            mkdir -p "$slots"
+            touch "$slots/0" "$slots/1"
+          fi
+          waiting=
+          while :; do
+            for slot in 0 1; do
+              status=0
+              flock --nonblock --conflict-exit-code 75 "$slots/$slot" \
+                cargo nextest run --locked --workspace --no-tests=fail --run-ignored only \
+                -E 'test(/_on_the_full_content$/)' || status=$?
+              if [ "$status" -ne 75 ]; then
+                exit "$status"
+              fi
+            done
+            if [ -z "$waiting" ]; then
+              echo "both build slots in $slots are taken; waiting for the first one to free up"
+              waiting=1
+            fi
+            sleep 1
+          done
       # The fuzz targets (fuzz/README.md): their own workspace, so `xtask check` never sees them. Its licences and
       # sources against the same deny.toml (decision 0005).
       - name: Fuzz workspace licences
