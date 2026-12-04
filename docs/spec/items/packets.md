@@ -91,6 +91,9 @@ hours, `0` when it does not expire (the time left of a bound timed costume needs
 - **Rune part**: each carved rune line `<type>.<sub-type>.<first × 4>.<second × 4>.<level>`, then one closing number
   (`0`: the client hides it; a positive one is shown as a percentage). The type, sub-type and values are the rune's
   BCard at the line's level, as the client stores BCards (× 4); the content's rune table writes them the same way.
+  **The sub-type is sent from 0** (`3.0` is type 3's first), where the content's BCards number it from 1: the wire
+  writes the content's sub-type less 1 (council P4B, Y3; *ref: rune lines of `e_info`, whose sub-types are the
+  client's, 0 to 4*).
   A line whose rune or level the content no longer has is left out. *Ref: rune lines of `e_info` and the client notes
   on its fields.* **This settles `instances.md` open question 4**: a rune line's second number (`tier`) is the line's
   level, 1 to the rune table's highest, which selects the BCard values and is shown as the fifth field.

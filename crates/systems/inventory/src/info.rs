@@ -292,8 +292,9 @@ pub fn shell_lines(lines: Option<&Lines>, out: &mut [ShellEntry]) -> usize {
 /// line's level (`tier`), as the client stores BCards (× 4); a line whose rune or level the content no longer has is
 /// left out (inert, D67).
 ///
-/// Source: reference server, rune lines of `e_info` (`<type>.<sub-type>.<value × 4>.<second × 4>.<level>`; a power's
-/// value is its level and its second the card, which the content writes the same way).
+/// Source: reference server, rune lines of `e_info` (`<type>.<sub-type>.<value × 4>.<second × 4>.<level>`, the
+/// sub-type from 0 where the content's BCard numbers it from 1; a power's value is its level and its second the card,
+/// which the content writes the same way).
 pub fn rune_lines(view: View<'_, Reads>, lines: Option<&Lines>, out: &mut [RuneEntry]) -> usize {
     let Some(runes) = lines.and_then(|lines| lines.runes.as_ref()) else {
         return 0;
@@ -311,7 +312,8 @@ pub fn rune_lines(view: View<'_, Reads>, lines: Option<&Lines>, out: &mut [RuneE
         };
         *entry = RuneEntry {
             kind: rune.bcard.kind(),
-            sub: rune.bcard.sub(),
+            // The content numbers sub-types from 1, the client from 0 (`3.0` is type 3's first).
+            sub: rune.bcard.sub().saturating_sub(1),
             first: slot.raw.first.saturating_mul(4),
             second: slot.raw.second.saturating_mul(4),
             level: line.tier,
