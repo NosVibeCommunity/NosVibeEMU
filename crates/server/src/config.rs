@@ -66,8 +66,8 @@ pub struct ServerSection {
     #[serde(default = "default_workers")]
     pub workers: usize,
     /// `production` (the default) or `development`: development registers the development commands (fixtures,
-    /// injected packets, the clock), and lets MCP run the commands that change the world
-    /// (`docs/spec/toolkit/commands.md`).
+    /// injected packets, the clock); production leaves them out, and every front end (MCP included) runs the others
+    /// (decision D32, `docs/spec/toolkit/commands.md` §4).
     #[serde(default)]
     pub mode: ServerMode,
 }
@@ -388,7 +388,7 @@ impl Config {
         if let Some(bind) = self.control.mcp_bind
             && !bind.ip().is_loopback()
         {
-            // Whether MCP may serve beyond the machine is the owner's open question (`docs/spec/toolkit/commands.md`).
+            // MCP serves this machine only (decision D32, `docs/spec/toolkit/commands.md` §4).
             return invalid(format!(
                 "control.mcp_bind {bind} must be a loopback address (127.0.0.1 or ::1)"
             ));
