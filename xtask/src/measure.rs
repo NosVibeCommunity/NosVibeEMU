@@ -176,9 +176,35 @@ pub fn not_measured(command: Command, full_content: bool) -> Vec<String> {
     gates
 }
 
+/// Every measurement a run of `xtask mem` or `xtask bench` must report: each needs a budget.
+#[must_use]
+pub fn required() -> Vec<&'static str> {
+    [SIM, LIVE_MEMORY, DISPATCH, STEP, INSTRUCTIONS]
+        .iter()
+        .flat_map(|run| run.budgeted.iter().copied())
+        .collect()
+}
+
+/// The names of `required` with no budget in `budgets`: a required measurement without one would be reported and
+/// pass, whatever it measured.
+pub fn unbudgeted<'a>(required: impl IntoIterator<Item = &'a str>, budgets: &crate::buildtime::Times) -> Vec<&'a str> {
+    required
+        .into_iter()
+        .filter(|name| !budgets.contains_key(*name))
+        .collect()
+}
+
 fn run_all(root: &Path, runs: &[Run], unmeasured: &[String], command: &str) -> crate::Result<()> {
-    crate::slot::ensure()?;
     let budgets = crate::buildtime::load_section(root, "runtime")?;
+    // Checked before anything is built or run: a missing budget fails the command, never a silent "reported only".
+    let unset = unbudgeted(runs.iter().flat_map(|run| run.budgeted.iter().copied()), &budgets);
+    if !unset.is_empty() {
+        return Err(format!(
+            "xtask/budgets.json (`runtime`) has no budget for {}: every required measurement needs one",
+            unset.join(", ")
+        ));
+    }
+    crate::slot::ensure()?;
     let mut failures = Vec::new();
     for run in runs {
         let dir = folder(root, run.name);

@@ -942,6 +942,22 @@ mod measure {
         );
     }
 
+    /// Council K12: a measurement `xtask mem` or `xtask bench` requires must have a budget, or the command fails
+    /// before it runs; the committed file has one for each.
+    #[test]
+    fn every_required_measurement_has_a_budget() {
+        use xtask::measure::{required, unbudgeted};
+        let mut without = budgets();
+        without.remove("player_entity_bytes");
+        assert_eq!(
+            unbudgeted(["player_entity_bytes", "inbound_packet_allocations"], &without),
+            ["player_entity_bytes"]
+        );
+        let runtime = xtask::buildtime::load_section(&xtask::root(), "runtime").unwrap();
+        assert!(required().contains(&"packet_dispatch_instructions"));
+        assert_eq!(unbudgeted(required(), &runtime), Vec::<&str>::new());
+    }
+
     #[test]
     fn a_measurement_without_a_budget_is_only_reported() {
         let measured = vec![("swarm_actions".to_owned(), 2000.0)];
