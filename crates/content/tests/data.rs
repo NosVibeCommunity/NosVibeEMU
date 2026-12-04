@@ -440,6 +440,22 @@ fn a_change_cannot_open_a_gap_but_the_clients_own_gaps_load() {
     assert_eq!(*loaded.gaps().definitions, [(ContentKind::Card, 9, 1)]);
     let kept = edited(&loaded, "items/01.toml", "price = 25", "price = 26").unwrap();
     assert_eq!(*kept.content().gaps().definitions, [(ContentKind::Card, 9, 1)]);
+    // A rollback to a version with a gap brings it back: that version was accepted with it.
+    let mut versions = content::Versions::new(loaded, content::Origin::Start, 0, 8);
+    let cards = file(versions.current(), "cards/00.toml");
+    let mut changes = ChangeSet::new();
+    changes.write(
+        "cards/00.toml",
+        format!("{cards}\n[[card]]\nid = 9\nname = 1\nlevel = 1\ngroup = 9\n").into_bytes(),
+    );
+    let prepared = versions.prepare(changes).unwrap();
+    assert!(prepared.content().gaps().definitions.is_empty());
+    versions
+        .commit(prepared, content::Origin::Apply, 1, ChangeSet::new())
+        .unwrap();
+    let rollback = versions.prepare_rollback(content::ContentVersion::FIRST).unwrap();
+    assert_eq!(*rollback.content().gaps().definitions, [(ContentKind::Card, 9, 1)]);
+    let loaded = versions.get(content::ContentVersion::FIRST).unwrap();
     // The gap may close, but not grow: a second slot naming card 9 is refused.
     let closed = edited(&loaded, "items/00.toml", "second = 9, cast = 1", "second = 1, cast = 1").unwrap();
     assert!(closed.content().gaps().definitions.is_empty());

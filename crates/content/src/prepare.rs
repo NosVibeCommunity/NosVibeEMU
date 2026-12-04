@@ -136,11 +136,33 @@ pub fn prepare(current: &Content, changes: ChangeSet) -> Result<Prepared, Refuse
     prepare_as(Some(current), changes, current.version().next())
 }
 
+/// [`prepare`] for a return to `target`, a version this store accepted: the slot gaps it had are allowed again (its
+/// gaps, not the current version's, are the ones a change may not widen; `format.md` §3, "Gaps").
+pub(crate) fn prepare_rollback(current: &Content, changes: ChangeSet, target: &Content) -> Result<Prepared, Refused> {
+    prepare_from(
+        Some(current),
+        changes,
+        current.version().next(),
+        Some(Arc::clone(&target.data().gaps)),
+    )
+}
+
 /// [`prepare`] from `base`, or from nothing, as `version`.
 pub(crate) fn prepare_as(
     base: Option<&Content>,
     changes: ChangeSet,
     version: ContentVersion,
+) -> Result<Prepared, Refused> {
+    let gaps = base.map(|base| Arc::clone(&base.data().gaps));
+    prepare_from(base, changes, version, gaps)
+}
+
+/// [`prepare_as`] with the slot gaps the candidate may keep (`base`'s, or a rollback target's; none from scratch).
+fn prepare_from(
+    base: Option<&Content>,
+    changes: ChangeSet,
+    version: ContentVersion,
+    allowed_gaps: Option<Arc<crate::data::Gaps>>,
 ) -> Result<Prepared, Refused> {
     let started = Instant::now();
     let mut files = base.map_or_else(BTreeMap::new, |base| base.source().entries().clone());
@@ -209,7 +231,7 @@ pub(crate) fn prepare_as(
         }
     }
     sources.data = Data::new(data, base.map(Content::data));
-    sources.base_gaps = base.map(|base| Arc::clone(&base.data().gaps));
+    sources.base_gaps = allowed_gaps;
     if refused_world {
         sources.world = WorldSlot::Refused;
     }
