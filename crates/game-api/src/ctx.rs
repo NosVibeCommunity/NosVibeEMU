@@ -251,6 +251,13 @@ impl<'s> Ctx<'s> {
         self.rng
     }
 
+    /// The number of a new item, from the shard's block of item numbers (D66, `docs/spec/items/instances.md` §5);
+    /// `None` when the shard has none left (before the host's first block arrives, or when items are made faster than
+    /// blocks come): the rule that makes the item refuses then. A number taken is never given again, used or not.
+    pub fn new_item_id(&mut self) -> Option<ids::ItemInstanceId> {
+        self.world.new_item_id()
+    }
+
     /// A player.
     #[must_use]
     pub fn player(&self, key: PlayerKey) -> Option<&Player> {
