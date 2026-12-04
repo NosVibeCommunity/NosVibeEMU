@@ -147,6 +147,20 @@ pub(crate) fn prepare_rollback(current: &Content, changes: ChangeSet, target: &C
     )
 }
 
+/// [`prepare`] for a change a recording says was committed (a replay, `docs/spec/toolkit/recorder.md`): the version
+/// it gives was accepted live under the rule of its origin, which a recording does not keep: an ordinary change may not
+/// open or widen a slot gap, a rollback may bring back the gaps of the version it returns to (`format.md` §3, "Gaps").
+/// A rollback's target is the version it gives, so the candidate may keep its own gaps: the rollback rule with the
+/// recorded version as target. The caller then requires the recorded digest, which only that version has; every other
+/// check is [`prepare`]'s (review of PR #11).
+///
+/// # Errors
+///
+/// [`Refused`] with every problem of the candidate version: `current` is not changed whatever happens.
+pub fn prepare_recorded(current: &Content, changes: ChangeSet) -> Result<Prepared, Refused> {
+    prepare_from(Some(current), changes, current.version().next(), None)
+}
+
 /// [`prepare`] from `base`, or from nothing, as `version`.
 pub(crate) fn prepare_as(
     base: Option<&Content>,
@@ -157,7 +171,8 @@ pub(crate) fn prepare_as(
     prepare_from(base, changes, version, gaps)
 }
 
-/// [`prepare_as`] with the slot gaps the candidate may keep (`base`'s, or a rollback target's; none from scratch).
+/// [`prepare_as`] with the slot gaps the candidate may keep (`base`'s, or a rollback target's; none from scratch or for
+/// a recorded change: then it keeps its own).
 fn prepare_from(
     base: Option<&Content>,
     changes: ChangeSet,

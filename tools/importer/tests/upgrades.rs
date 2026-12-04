@@ -1,7 +1,7 @@
 //! `importer upgrades` on a reference configuration written here (`docs/spec/content/import.md` §10), and its YAML
 //! reader.
 
-use crate::support::Scratch;
+use crate::support::{Scratch, changed, snapshot};
 use content::ShellKind;
 use ids::{CellonOptionId, ItemVnum, RuneId, ShellOptionId};
 use importer::cli::run;
@@ -235,4 +235,66 @@ fn a_configuration_the_converter_cannot_read_writes_nothing() {
         std::fs::read(scratch.path("content/upgrades/shells.toml")).unwrap(),
         before
     );
+}
+
+/// Review of PR #11 (B3): the converted files were written without checking the content they make, so a tattoo design
+/// naming a skill the destination lacks was written and the next load refused the folder. The four files are checked
+/// with the destination's other files first: such a design is refused, and nothing is written.
+#[test]
+fn a_design_naming_a_skill_the_content_lacks_writes_nothing() {
+    let scratch = Scratch::new("upgrades-absent-skill");
+    reference(&scratch);
+    scratch.write(
+        "systems/tattoo/tattoo_books_configuration.yaml",
+        "- book_vnum: 900\n  skills: [700, 799]\n",
+    );
+    scratch.copy(synthetic(), "content");
+    let texts = scratch.path("content/texts/uk/client.txt");
+    let mut client = std::fs::read_to_string(&texts).unwrap();
+    for key in [484, 2315, 2827, 2835, 2875] {
+        client.push_str(&format!("{key}\tA text %s\n"));
+    }
+    std::fs::write(&texts, client).unwrap();
+    let before = snapshot(&scratch.path("content"));
+    let args: Vec<OsString> = vec![
+        "upgrades".into(),
+        scratch.path("systems").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::FAILURE);
+    assert_eq!(
+        changed(&before, &snapshot(&scratch.path("content"))),
+        Vec::<String>::new()
+    );
+    // The same configuration without the absent skill is written.
+    scratch.write(
+        "systems/tattoo/tattoo_books_configuration.yaml",
+        "- book_vnum: 900\n  skills: [700]\n",
+    );
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let content = content::load(&scratch.path("content")).unwrap_or_else(|refused| panic!("{refused}"));
+    assert_eq!(content.tattoos().design(ItemVnum::new(900)).unwrap().skills.len(), 1);
+    assert!(!scratch.path("content/.import-staging").exists());
+}
+
+/// Review of PR #11: with `upgrades/` a link to another folder, a refused upgrade import must not write through it;
+/// the importer refuses links before it stages anything.
+#[cfg(unix)]
+#[test]
+fn a_linked_upgrades_folder_is_refused_and_left_as_it_was() {
+    let scratch = Scratch::new("upgrades-linked-folder");
+    reference(&scratch);
+    scratch.copy(synthetic(), "content");
+    let real = scratch.path("real-upgrades");
+    std::fs::rename(scratch.path("content/upgrades"), &real).unwrap();
+    std::os::unix::fs::symlink(&real, scratch.path("content/upgrades")).unwrap();
+    let before = snapshot(&real);
+    let args: Vec<OsString> = vec![
+        "upgrades".into(),
+        scratch.path("systems").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::FAILURE);
+    assert_eq!(changed(&before, &snapshot(&real)), Vec::<String>::new());
+    assert!(!scratch.path("content/.import-staging").exists());
 }

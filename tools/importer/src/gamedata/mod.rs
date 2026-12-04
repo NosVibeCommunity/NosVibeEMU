@@ -275,9 +275,14 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
                 return;
             }
         };
+        let blocks = dat::blocks(&text, "VNUM");
+        if blocks.is_empty() {
+            problems.push(empty(name, array));
+            return;
+        }
         let mut files: BTreeMap<String, Vec<Table>> = BTreeMap::new();
         let mut ids = BTreeMap::new();
-        for lines in dat::blocks(&text, "VNUM") {
+        for lines in blocks {
             let block = Block::new(name, lines);
             let line = block.line();
             match read(block, &mut imported.report.notes[index]) {
@@ -383,29 +388,33 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         },
     );
     match record(templates::FILE) {
-        Ok(text) => match templates::templates(dat::blocks(&text, "VNUM")) {
-            Ok((bcard, skipped)) => {
-                imported.report.templates = (bcard.len(), skipped);
-                let doc = TemplatesDoc { bcard };
-                match Table::try_from(&doc)
-                    .map_err(|error| error.to_string())
-                    .and_then(|table| {
-                        write::document(
-                            &header("BCard templates", templates::FILE),
-                            &table,
-                            &[("bcard", &["id", "text", "negative", "format"])],
-                        )
-                    }) {
-                    Ok(body) => {
-                        imported
-                            .files
-                            .insert(content::TEMPLATES_FILE.to_owned(), body.into_bytes());
+        Ok(text) => {
+            match template_blocks(&text)
+                .and_then(|blocks| templates::templates(blocks).map_err(|error| error.to_string()))
+            {
+                Ok((bcard, skipped)) => {
+                    imported.report.templates = (bcard.len(), skipped);
+                    let doc = TemplatesDoc { bcard };
+                    match Table::try_from(&doc)
+                        .map_err(|error| error.to_string())
+                        .and_then(|table| {
+                            write::document(
+                                &header("BCard templates", templates::FILE),
+                                &table,
+                                &[("bcard", &["id", "text", "negative", "format"])],
+                            )
+                        }) {
+                        Ok(body) => {
+                            imported
+                                .files
+                                .insert(content::TEMPLATES_FILE.to_owned(), body.into_bytes());
+                        }
+                        Err(error) => problems.push(error),
                     }
-                    Err(error) => problems.push(error),
                 }
+                Err(error) => problems.push(error),
             }
-            Err(error) => problems.push(error.to_string()),
-        },
+        }
         Err(error) => problems.push(error),
     }
     for lang in Lang::ALL {
@@ -461,6 +470,21 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
     } else {
         Err(problems)
     }
+}
+
+/// The blocks of `BCard.dat`, or its problem when it has none.
+fn template_blocks(text: &str) -> Result<Vec<Vec<dat::Line<'_>>>, String> {
+    let blocks = dat::blocks(text, "VNUM");
+    if blocks.is_empty() {
+        return Err(empty(templates::FILE, "bcard"));
+    }
+    Ok(blocks)
+}
+
+/// The problem of a record without a definition: a re-import replaces its kind's folder (or `bcards.toml`) whole, so
+/// an empty record would remove every definition of the kind (review of PR #11).
+fn empty(record: &str, what: &str) -> String {
+    format!("{DATA_ARCHIVE}: {record}: no {what} (no VNUM block): a re-import would remove them all")
 }
 
 /// The folders and files `importer game-data` owns in a content folder: a re-import replaces them whole. The text
