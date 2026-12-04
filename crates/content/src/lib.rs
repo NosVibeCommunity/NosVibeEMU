@@ -77,7 +77,7 @@ pub use kinds::text::{Lang, Template, TemplateDoc, Templates, TemplatesDoc, Text
 pub use kinds::upgrade::{
     CellonOptionDef, CellonOptionDoc, Cellons, CellonsDoc, FIRST_ARMOR_SHELL_OPTION, GradeRanges, RuneDef, RuneDoc,
     RuneLevelDoc, RuneLimits, Runes, RunesDoc, ShellCategory, ShellCategoryDoc, ShellDraw, ShellDrawDoc, ShellGrade,
-    ShellOptionDef, ShellOptionDoc, Shells, ShellsDoc, TattooDef, TattooDoc, Tattoos, TattoosDoc,
+    ShellOptionDef, ShellOptionDoc, Shells, ShellsDoc, TattooDef, TattooDoc, TattooEffects, Tattoos, TattoosDoc,
 };
 pub use kinds::world::{
     BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint,

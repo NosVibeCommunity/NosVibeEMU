@@ -104,7 +104,8 @@ prepare only when the table of one of its inputs is new (D55) (`content::index::
 | tattoo designs by skill | `Tattoos` | the design a tattoo skill belongs to (`View::tattoo_of_skill`) |
 | shell options by grade and item kind | `Shells` | the options with a range at a grade, on weapons or on armour (`Shells::options_for`) |
 | runes by level | `Runes` | the carving step of a level, plain line or rune power (`Runes::level`), and the side limits (`Runes::limits`) |
-| coverage report | `ItemStats`, `Cards`, `Skills`, `Monsters`, `Runes` | per server id its uses (`Content::coverage`), merged from the chunks' counts |
+| coverage report | `ItemStats`, `Cards`, `Skills`, `Monsters`, `Runes`, `Tattoos` | per server id its uses (`Content::coverage`), merged from the chunks' counts, the runes' and the tattoo skills' slots as tattoos |
+| tattoo effects | `Skills`, `Tattoos` | each tattoo skill's effect slots decoded as a tattoo (`Content::tattoo_effects`, `View::tattoo_effects`): passive while held, procs by cast type, what the stat sheet reads for a worn tattoo |
 
 The portal table itself is in ID order.
 
@@ -269,6 +270,7 @@ sent, is §5.
   | `rune(id)`, `runes()` (levels) | `Runes` |
   | `cellon_option(id)`, `cellons()` | `Cellons` |
   | `tattoo(item)`, `tattoo_of_skill(skill)` | `Tattoos` |
+  | `tattoo_effects(skill)` (the skill's slots decoded as a tattoo) | `Skills` and `Tattoos` |
   | `class_stats(class)` | `BaseStats` |
   | `text(lang, key)` (falls back to `uk`), `template(id, sign, lang)` (`TemplateText`: the text and its value format) | `Texts` |
 

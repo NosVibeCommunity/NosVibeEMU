@@ -357,6 +357,13 @@ skills = [700, 701]       # the skills a tattoo of this design can be
 
 *Source:* server-side data (D69). Tattoo designs are keyed by their item: the client has no design number.
 
+A tattoo is a skill held while worn, so its skill's effect slots are decoded a second time as a tattoo
+(`effects::Container::Tattoo` with each slot's cast type: passive while held, a proc by cast type and side,
+`docs/spec/combat/effects.md` §3.2) and kept per version (`Content::tattoo_effects`, `View::tattoo_effects`): the stat
+sheet reads a worn tattoo's effects there, never the skill's per-cast `effects`. They are rebuilt when the skills or
+the designs change and counted in the coverage report. *Source:* catalogue §4.2 (tattoos are a container of their
+own); council P4A.
+
 ### `classes.toml`
 
 One `[[class]]` per class, every class present when the file exists (D63; the values are the reference server's,

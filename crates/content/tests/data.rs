@@ -112,7 +112,28 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
     let coverage = content.coverage();
     let proc = content::effects::ServerId::new(BCardId::new(25, 1).unwrap(), Sign::X1);
     assert_eq!(coverage.uses(proc), 2);
-    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 15);
+    // 15 slots, and the three tattoo skills' slots again as tattoos.
+    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 18);
+    // A tattoo skill's slots as a tattoo are passive while held, not the skill's per-cast effects (effects.md §3.2).
+    let skill = content.skill(SkillVnum::new(700)).unwrap();
+    assert_eq!(
+        skill.effects[0].decoded.effect().when,
+        content::effects::Activation::Cast(content::effects::CastTarget::Caster)
+    );
+    let tattoo = content.tattoo_effects().get(SkillVnum::new(700)).unwrap();
+    assert_eq!(tattoo[0].raw, skill.effects[0].raw);
+    assert_eq!(tattoo[0].decoded.effect().when, content::effects::Activation::Passive);
+    assert_eq!(content.tattoo_effects().iter().count(), 3);
+    assert!(content.tattoo_effects().get(SkillVnum::new(1)).is_none());
+    // A reload of the skill decodes it again; a reload of anything else keeps the index.
+    let changed = edited(&content, "skills/00.toml", "first = 10 }", "first = 11 }").unwrap();
+    let slots = changed.content().tattoo_effects().get(SkillVnum::new(700)).unwrap();
+    assert_eq!(slots[0].raw.first, 11);
+    let other = edited(&content, "items/01.toml", "price = 25", "price = 26").unwrap();
+    assert!(core::ptr::eq(
+        other.content().tattoo_effects(),
+        content.tattoo_effects()
+    ));
 }
 
 /// D58: a one-item change reads one file; every other chunk and table is the version's own, and the digest names the
@@ -517,7 +538,12 @@ fn upgrades_and_classes_are_whole() {
     let empty = refused(&content, "upgrades/runes.toml", "first = [1, 2, 4]", "first = []");
     assert_eq!(empty[0].3, Reason::Tiers { id: 2, tiers: 0 });
     // A rune power's second value is the card it applies (`format.md` §2): a missing card is refused.
-    let power = refused(&content, "upgrades/runes.toml", "second = [2, 2, 2]", "second = [2, 9, 2]");
+    let power = refused(
+        &content,
+        "upgrades/runes.toml",
+        "second = [2, 2, 2]",
+        "second = [2, 9, 2]",
+    );
     assert_eq!(
         power[0].3,
         Reason::Unknown {

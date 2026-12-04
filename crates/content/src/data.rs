@@ -10,7 +10,7 @@ use crate::kinds::item::ItemDef;
 use crate::kinds::monster::MonsterDef;
 use crate::kinds::skill::SkillDef;
 use crate::kinds::text::{Templates, TextChunk, TextFile, Texts};
-use crate::kinds::upgrade::{Cellons, Runes, Shells, Tattoos};
+use crate::kinds::upgrade::{Cellons, Runes, Shells, TattooEffects, Tattoos};
 use crate::table::{Definition, Same};
 use core::fmt::Write as _;
 use effects::Coverage;
@@ -32,6 +32,9 @@ pub(crate) struct Data {
     /// The coverage report: how often the content's slots use each server id (a derived index of the items, cards,
     /// skills, monsters and runes, rebuilt when one of them is new).
     pub coverage: Arc<Coverage>,
+    /// The tattoo skills' slots decoded as tattoos (a derived index of the skills and the tattoo designs, rebuilt with
+    /// the coverage report, which counts them).
+    pub tattoo_effects: Arc<TattooEffects>,
     /// What the definitions name and the content lacks, reported rather than refused (`references::check`).
     pub gaps: Arc<Gaps>,
 }
@@ -109,14 +112,18 @@ impl Data {
             classes: sources.classes.unwrap_or_default(),
             texts,
             coverage: Arc::default(),
+            tattoo_effects: Arc::default(),
             gaps: Arc::default(),
         };
-        data.coverage = Arc::new(data.coverage());
+        let (coverage, tattoo_effects) = data.coverage();
+        data.coverage = Arc::new(coverage);
+        data.tattoo_effects = Arc::new(tattoo_effects);
         data
     }
 
-    /// The coverage report of its tables: every chunk's counts and the runes', merged.
-    fn coverage(&self) -> Coverage {
+    /// The coverage report of its tables (every chunk's counts, the runes' and the tattoo skills' as tattoos, merged)
+    /// and the tattoo skills' slots it counted.
+    fn coverage(&self) -> (Coverage, TattooEffects) {
         let mut coverage = Coverage::new();
         for chunk in self.items.chunks() {
             coverage.merge(chunk.coverage());
@@ -131,7 +138,13 @@ impl Data {
             coverage.merge(chunk.coverage());
         }
         coverage.merge(self.runes.coverage());
-        coverage
+        let skills = &self.skills;
+        let tattoos = TattooEffects::build(
+            &self.tattoos,
+            |skill| skills.get(skill).map(|def| &*def.effects),
+            &mut coverage,
+        );
+        (coverage, tattoos)
     }
 
     /// Every table empty: content with no game data.
@@ -174,6 +187,7 @@ impl Data {
                 self.texts
             },
             coverage: self.coverage,
+            tattoo_effects: self.tattoo_effects,
             gaps: if self.gaps == base.gaps {
                 Arc::clone(&base.gaps)
             } else {
@@ -216,16 +230,20 @@ impl Data {
         (data, digests)
     }
 
-    /// Takes `base`'s coverage report when every table it is computed from is `base`'s (D55: an index whose inputs
-    /// did not change is kept).
+    /// Takes `base`'s coverage report and tattoo effects when every table they are computed from is `base`'s (D55: an
+    /// index whose inputs did not change is kept).
     fn keep_coverage(&mut self, base: &Self) {
         let unchanged = Arc::ptr_eq(&self.items, &base.items)
             && Arc::ptr_eq(&self.cards, &base.cards)
             && Arc::ptr_eq(&self.skills, &base.skills)
             && Arc::ptr_eq(&self.monsters, &base.monsters)
-            && Arc::ptr_eq(&self.runes, &base.runes);
+            && Arc::ptr_eq(&self.runes, &base.runes)
+            && Arc::ptr_eq(&self.tattoos, &base.tattoos);
         if unchanged {
             self.coverage = Arc::clone(&base.coverage);
+        }
+        if Arc::ptr_eq(&self.skills, &base.skills) && Arc::ptr_eq(&self.tattoos, &base.tattoos) {
+            self.tattoo_effects = Arc::clone(&base.tattoo_effects);
         }
     }
 
@@ -279,6 +297,10 @@ impl Data {
         add(
             address(&self.coverage),
             size_of::<Coverage>() + effects::ServerId::COUNT * size_of::<u32>(),
+        );
+        add(
+            address(&self.tattoo_effects),
+            size_of::<TattooEffects>() + self.tattoo_effects.heap_bytes(),
         );
         add(
             address(&self.shells),

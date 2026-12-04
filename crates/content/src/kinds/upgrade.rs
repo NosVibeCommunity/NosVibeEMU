@@ -915,3 +915,68 @@ fn weights(written: &[u32], count: usize, location: &Location, problems: &mut Ve
     weights.resize(count, 0);
     weights
 }
+
+/// The effect slots of every tattoo skill decoded as a tattoo (`effects::Container::Tattoo`: passive while held, a
+/// proc by the slot's cast type; `docs/spec/combat/effects.md` §3.2), so the stat sheet reads a tattoo's effects as
+/// they act, not as a skill's per-cast effects. A derived index of the skills and the tattoo designs: rebuilt when
+/// either changes (`docs/spec/content/format.md` §2, `upgrades/tattoos.toml`).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct TattooEffects {
+    /// (skill, its slots as a tattoo), sorted by skill; a design's skill the content lacks has none.
+    skills: Box<[(SkillVnum, Box<[Slot]>)]>,
+}
+
+impl TattooEffects {
+    /// The slots of every skill of `tattoos` that `skill` finds, decoded as a tattoo and counted in `coverage`.
+    pub(crate) fn build<'s>(
+        tattoos: &Tattoos,
+        skill: impl Fn(SkillVnum) -> Option<&'s [Slot]>,
+        coverage: &mut Coverage,
+    ) -> Self {
+        let mut skills: Vec<(SkillVnum, Box<[Slot]>)> = Vec::new();
+        for &(id, _) in tattoos.by_skill.iter() {
+            // A skill two designs name is refused with the whole document; it is decoded once.
+            if skills.last().is_some_and(|(last, _)| *last == id) {
+                continue;
+            }
+            let Some(slots) = skill(id) else { continue };
+            let decoded: Box<[Slot]> = slots
+                .iter()
+                .filter_map(|slot| {
+                    let container = Container::Tattoo {
+                        cast: effects::CastType::from_code(slot.cast),
+                    };
+                    // The values are typed alike in every container: a slot its skill decoded decodes here too.
+                    let decoded = effects::decode(slot.raw, container).ok()?;
+                    coverage.count(slot.raw.server_id());
+                    Some(Slot { decoded, ..*slot })
+                })
+                .collect();
+            skills.push((id, decoded));
+        }
+        Self { skills: skills.into() }
+    }
+
+    /// A tattoo skill's slots, decoded as a tattoo; `None` for a skill no design names, or one the content lacks.
+    #[must_use]
+    pub fn get(&self, skill: SkillVnum) -> Option<&[Slot]> {
+        let index = self.skills.binary_search_by_key(&skill, |(id, _)| *id).ok()?;
+        self.skills.get(index).map(|(_, slots)| &**slots)
+    }
+
+    /// Every tattoo skill and its slots, by skill.
+    pub fn iter(&self) -> impl Iterator<Item = (SkillVnum, &[Slot])> {
+        self.skills.iter().map(|(skill, slots)| (*skill, &**slots))
+    }
+
+    /// The bytes it holds on the heap.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.skills)
+            + self
+                .skills
+                .iter()
+                .map(|(_, slots)| size_of_val(&**slots))
+                .sum::<usize>()
+    }
+}
