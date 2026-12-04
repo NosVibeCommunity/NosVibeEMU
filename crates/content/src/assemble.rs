@@ -279,9 +279,39 @@ fn start_items(doc: &WorldDoc, location: &Location, data: &Data, problems: &mut 
         if start.worn {
             let free = stats.slot.is_some_and(|slot| worn.insert((start.class.0, slot)));
             if !free {
-                problems.push(Problem::new(field, Reason::NotWorn(vnum)));
+                problems.push(Problem::new(field.clone(), Reason::NotWorn(vnum)));
+            }
+            if let Some(rule) = stats.slot.and_then(|_| start_wear_refusal(stats, start.class.0)) {
+                let reason = Reason::CannotStartWorn {
+                    item: vnum,
+                    class: start.class.0,
+                    rule,
+                };
+                problems.push(Problem::new(field, reason));
             }
         }
+    }
+}
+
+/// The equip rule a new character (level 1, job level 1, hero level 0, either sex) of `class` fails for an item, if
+/// any: the class (not checked for jewellery, gloves and boots), the level, the hero level, the job level, and a sex
+/// the item asks for (a new character may be of either). Source: plan phase 4, "Equip rules" (the reference server's
+/// equip handler); D77.
+fn start_wear_refusal(stats: &crate::kinds::item::ItemStats, class: Class) -> Option<&'static str> {
+    let class_free =
+        stats.kind == ids::ItemKind::Jewelry || matches!(stats.slot, Some(EquipSlot::Gloves | EquipSlot::Boots));
+    if !class_free && !stats.classes.contains(&class) {
+        Some("class")
+    } else if stats.heroic && stats.level > 0 {
+        Some("hero level")
+    } else if !stats.heroic && stats.level > 1 {
+        Some("level")
+    } else if stats.job_level > 1 {
+        Some("job level")
+    } else if stats.sex.is_some() {
+        Some("sex")
+    } else {
+        None
     }
 }
 

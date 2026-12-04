@@ -449,7 +449,7 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: the reference server's optional lines (D69) |
 | a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
-| a starting item exists, 1 to its stack of it; a worn one has a slot no other starting item of its class is worn in | `Unknown`, `Zero`, `Stack`, `NotWorn` | plan (D77); ours: a character cannot wear two items in one slot |
+| a starting item exists, 1 to its stack of it; a worn one has a slot no other starting item of its class is worn in, and a new character of its class can wear it: its class (not checked for jewellery, gloves and boots), level 1, job level 1, hero level 0, either sex (an item asking for one sex is refused) | `Unknown`, `Zero`, `Stack`, `NotWorn`, `CannotStartWorn` | plan (D77, "Equip rules"); ours: a character cannot wear two items in one slot |
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
 | every shell and cellon option text exists in `uk` (names, descriptions and template texts: §3, "Gaps") | `MissingText` | plan (D59) |
 

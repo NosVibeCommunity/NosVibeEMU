@@ -859,6 +859,31 @@ fn starting_items_are_items_a_class_can_start_with() {
     );
     let twice = "class = \"adventurer\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
     assert_eq!(reasons(twice), [Reason::NotWorn(ItemVnum::new(1))]);
+    // A worn starting item passes the equip rules for a new character of its class (level 1, job level 1, either
+    // sex): the sword is not an archer's; the ring needs level 10 (a jewel's class is not checked); the specialist
+    // card needs level 20 first.
+    // (The first starting item is worn already.)
+    let worn = |class: &str, item: u32| format!("class = \"{class}\"\nitem = {item}\n");
+    let cannot = |item: u32, class: Class, rule: &'static str| Reason::CannotStartWorn {
+        item: ItemVnum::new(item),
+        class,
+        rule,
+    };
+    assert_eq!(reasons(&worn("archer", 1)), [cannot(1, Class::Archer, "class")]);
+    assert_eq!(reasons(&worn("archer", 30)), [cannot(30, Class::Archer, "level")]);
+    assert_eq!(reasons(&worn("swordsman", 50)), [cannot(50, Class::Swordsman, "level")]);
+    let female = refused(
+        &content,
+        "items/00.toml",
+        "slot = \"armor\"",
+        "slot = \"armor\"\nsex = \"female\"",
+    );
+    assert!(
+        female
+            .iter()
+            .any(|problem| problem.3 == cannot(12, Class::Adventurer, "sex")),
+        "{female:?}"
+    );
     // Another class may wear the same item in the same slot.
     let other = "class = \"swordsman\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
     assert!(edited(&content, "world.toml", first, other).is_ok());

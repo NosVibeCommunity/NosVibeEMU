@@ -133,6 +133,15 @@ pub enum Reason {
     Missing,
     /// A starting item marked worn that is not worn (no slot), or a second worn one for the same class and slot.
     NotWorn(ItemVnum),
+    /// A starting item marked worn that a new character of its class cannot wear by the equip rules.
+    CannotStartWorn {
+        /// The item.
+        item: ItemVnum,
+        /// The class it starts with.
+        class: Class,
+        /// The rule it fails: `class`, `level`, `hero level`, `job level` or `sex`.
+        rule: &'static str,
+    },
     /// More than one slot of the item holds.
     Stack {
         /// The item's stack.
@@ -267,6 +276,12 @@ impl fmt::Display for Reason {
                 f,
                 "item {} cannot start worn: it has no slot, or the class already starts with an item worn in its slot",
                 item.get()
+            ),
+            Self::CannotStartWorn { item, class, rule } => write!(
+                f,
+                "item {} cannot start worn by a new {}: its {rule} rule refuses it",
+                item.get(),
+                crate::kinds::names::class_name(*class)
             ),
             Self::Stack { most } => write!(f, "is more than the item's stack of {most}"),
             Self::WrongFile { id, file } => write!(f, "ID {id} belongs in {file}"),
