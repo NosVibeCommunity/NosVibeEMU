@@ -8,7 +8,8 @@
 //! - `mem --sim`: the deterministic ones, in the simulator (allocations on the hot paths, the size estimators, maps
 //!   idling out); a debug build, seconds.
 //! - `mem`: those, then the live ones against the `server` binary, optimised: start time, idle server, each extra
-//!   channel, idle in-world session (100 bots). Needs PostgreSQL (`persistence::scratch`).
+//!   channel, idle in-world session (100 bots), and with [`FULL_CONTENT_ENV`] set the full content's start time and
+//!   idle server. Needs PostgreSQL (`persistence::scratch`).
 //! - `bench`: optimised: the time of one packet through the shard, the shard step p99 with 100 bots acting twice a
 //!   second (needs PostgreSQL), and the instruction count of the same packet under callgrind (the `benches/`
 //!   workspace; needs valgrind and `iai-callgrind-runner` 0.16.2).
@@ -62,6 +63,20 @@ const LIVE_MEMORY: Run = Run {
     ],
 };
 
+/// [`LIVE_MEMORY`] on a machine with the full content's checkout ([`FULL_CONTENT_ENV`]): its gates too.
+const LIVE_MEMORY_FULL: Run = Run {
+    name: LIVE_MEMORY.name,
+    args: LIVE_MEMORY.args,
+    budgeted: &[
+        "start_ms",
+        "idle_server_rss_bytes",
+        "extra_channel_rss_bytes",
+        "idle_session_bytes",
+        "full_content_start_ms",
+        "full_content_idle_server_rss_bytes",
+    ],
+};
+
 const DISPATCH: Run = Run {
     name: "dispatch",
     args: &[
@@ -107,10 +122,10 @@ pub fn mem(root: &Path, sim_only: bool) -> crate::Result<()> {
     if sim_only {
         run_all(root, &[SIM], &[], "mem-sim")
     } else {
-        let full_content = std::env::var_os(FULL_CONTENT_ENV).is_some();
+        let full_content = full_content();
         run_all(
             root,
-            &[SIM, LIVE_MEMORY],
+            &[SIM, if full_content { LIVE_MEMORY_FULL } else { LIVE_MEMORY }],
             &not_measured(Command::Mem, full_content),
             "mem",
         )
@@ -119,7 +134,7 @@ pub fn mem(root: &Path, sim_only: bool) -> crate::Result<()> {
 
 /// `xtask bench`.
 pub fn bench(root: &Path) -> crate::Result<()> {
-    let full_content = std::env::var_os(FULL_CONTENT_ENV).is_some();
+    let full_content = full_content();
     run_all(
         root,
         &[DISPATCH, STEP, INSTRUCTIONS],
@@ -130,6 +145,11 @@ pub fn bench(root: &Path) -> crate::Result<()> {
 
 /// The variable that names the full content's checkout for the live measurements (`budgets.md` §2).
 pub const FULL_CONTENT_ENV: &str = "NOSVIBE_FULL_CONTENT";
+
+/// Whether [`FULL_CONTENT_ENV`] names a checkout.
+fn full_content() -> bool {
+    std::env::var_os(FULL_CONTENT_ENV).is_some_and(|dir| !dir.is_empty())
+}
 
 /// The command whose unmeasured gates [`not_measured`] lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,8 +170,8 @@ pub fn not_measured(command: Command, full_content: bool) -> Vec<String> {
         Command::Mem => {
             if !full_content {
                 gates.push(format!(
-                    "idle_server_rss_bytes and start_ms with the full content: {FULL_CONTENT_ENV} names no content \
-                     checkout on this machine, so both ran on the synthetic content (budgets.md open question 1)"
+                    "full_content_start_ms and full_content_idle_server_rss_bytes: {FULL_CONTENT_ENV} names no \
+                     content checkout on this machine, so only the synthetic content ran (budgets.md §2)"
                 ));
             }
             gates.push(
@@ -179,7 +199,7 @@ pub fn not_measured(command: Command, full_content: bool) -> Vec<String> {
 /// Every measurement a run of `xtask mem` or `xtask bench` must report: each needs a budget.
 #[must_use]
 pub fn required() -> Vec<&'static str> {
-    [SIM, LIVE_MEMORY, DISPATCH, STEP, INSTRUCTIONS]
+    [SIM, LIVE_MEMORY_FULL, DISPATCH, STEP, INSTRUCTIONS]
         .iter()
         .flat_map(|run| run.budgeted.iter().copied())
         .collect()

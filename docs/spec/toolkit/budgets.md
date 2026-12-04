@@ -8,7 +8,9 @@ The performance and memory budgets of plan §11 for Phase 2, how each is measure
 bench`), `xtask/budgets.json` (the numbers).
 
 Sources: **plan** (`docs/plan/phase-2.md`, "Budgets switched on", D26; plan §11), **0002** (decision 0002's rule:
-first measurement × 1.5, never above the plan's ceiling), **here** (a choice made in this task).
+first measurement × 1.5, never above the plan's ceiling), **D33** (owner: the budgets are regression alarms that
+keep the code performant, not targets; they are not tightened and nobody chases microseconds below them), **here** (a
+choice made in this task).
 
 ## 1. The numbers
 
@@ -29,6 +31,8 @@ build for the live and timed ones, the synthetic content.
 | `idle_server_rss_bytes` (1 channel) | 125829120 | 9609216 | 14413824 | `VmRSS`, live | nightly (`xtask mem`) |
 | `extra_channel_rss_bytes` | 5242880 | 63488; then 0 | 5242880 (ceiling) | `VmRSS` with 3 channels minus 1, halved, medians of 5 readings (§6) | nightly (`xtask mem`) |
 | `start_ms` | 2000 | 51 | 77 | spawn to the login port accepting | nightly (`xtask mem`) |
+| `full_content_idle_server_rss_bytes` (1 channel, every map) | 125829120 | 21729280 | 32593920 | as `idle_server_rss_bytes`, on the full content (§2) | nightly (`xtask mem`) |
+| `full_content_start_ms` (every map) | 2000 | 103 | 155 | as `start_ms`, on the full content (§2) | nightly (`xtask mem`) |
 | `packet_dispatch_ns` | 2000 | 325 | 488 | wall time of one walk-shaped packet through the shard (§4) | nightly (`xtask bench`) |
 | `packet_dispatch_instructions` | ~27000 (§4) | 4429 | 6644 | callgrind's instruction count of the same packet (§4) | nightly (`xtask bench`) |
 | `step_p99_ns` (100 bots, 2 actions/s each) | 2000000 | 57343 | 86015 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
@@ -54,14 +58,21 @@ measured 0, against a budget of 1.5 × 63 KB): the × 1.5 rule would gate on noi
   *Plan.*
 - **Not measured, said**: each of `xtask mem` and `xtask bench` ends with the gates of the plan's table it did not
   measure on this machine and why (`budgets: NOT MEASURED: …`), also written to
-  `target/budgets/not-measured-<command>.txt`, which the nightly workflow shows as warnings. Today: the full-content
-  idle RSS and start time (no content checkout, open question 1) and the walking budgets (batch B, open question 3).
-  A missing gate is never a silent pass. *Here.*
+  `target/budgets/not-measured-<command>.txt`, which the nightly workflow shows as warnings. Today: the walking
+  budgets (batch B, open question 3), and on a machine without a content checkout the full-content gates. A missing
+  gate is never a silent pass, and neither is a missing budget: `xtask mem` and `xtask bench` refuse to run when a
+  measurement they require has none in `xtask/budgets.json` (council K12). *Here.*
 - Each measuring test writes its numbers, one file each, to the folder `NOSVIBE_MEASUREMENTS` names; `xtask` sets it
   to `target/budgets/<run>/`, prints every number (with "reported only" for those without a budget: step count,
   swarm actions, enter p99…), and fails when a budgeted number is over or missing. *Here.*
-- `NOSVIBE_FULL_CONTENT`, when set, points the live tests at a content checkout (plan §13.2: full content only on the
-  self-hosted runner). Not set yet; the full-content numbers are an open question (§8).
+- **The full content** (D26; plan §13.2: full content only on the self-hosted runner). The content repository's
+  `dev` is checked out read-only at `/srv/nosvibe/content` on the agent machine (refreshed hourly, readable by the
+  runner's user; owner, 2026-12-04), and the nightly workflow sets `NOSVIBE_FULL_CONTENT` to it. With it set,
+  `xtask mem`'s live test starts the server once more on it, after the synthetic measurements, and gates its start
+  time and idle resident size under keys of their own (`full_content_*`); every other measurement stays on the
+  synthetic content, so its numbers compare across nights and machines. The full content's grid bytes and allocator
+  bytes are reported beside them. First measurement 2026-12-04: 779 grids (11.5 MB of cells), 103 ms to start,
+  21.7 MB resident. *Here.*
 
 ## 3. Allocations on the hot paths
 
@@ -97,8 +108,9 @@ benches/Cargo.toml`). *Plan §11 ("instruction counts of the `walk` path"), D26.
 
 The plan's ceiling is a time, 2 µs; an instruction count has none of its own. At the agent machine's measured rate
 for this step (4429 instructions in 325 ns, about 13.6 per ns), 2 µs is about 27 000 instructions: the budget,
-first measurement × 1.5 (0002), 6644, sits far below it. Two runs gave 4429 both (callgrind counts exactly). *Here: the ceiling in instructions follows from the two
-measurements of the same step; open question 2.*
+first measurement × 1.5 (0002), 6644, sits far below it. Two runs gave 4429 both (callgrind counts exactly). The
+count is a regression alarm, not a target (D33, open question 2 settled). *Here: the ceiling in instructions follows
+from the two measurements of the same step.*
 
 ## 5. Maps idle out
 
@@ -109,8 +121,8 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
 
 ## 6. Memory, live
 
-- `idle_server_rss_bytes`: `memory`'s `resident_bytes` one second after start, 1 channel, no player.
-- `idle_server_rss_bytes`: the median of five readings 200 ms apart, from one second after the start.
+- `idle_server_rss_bytes`: `memory`'s `resident_bytes`, 1 channel, no player: the median of five readings 200 ms
+  apart, from one second after the start.
 - `extra_channel_rss_bytes`: the same with 3 channels (2 shard threads), minus the first, halved; floored at 0. Its
   budget is the ceiling (§1). `extra_channel_heap_bytes` (reported only): the allocator's live bytes the same way.
 - `idle_session_bytes`: one warm-up bot enters first (the map instance, tables), then the allocator's `live_bytes`
@@ -147,13 +159,10 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
 
 ## 8. Open questions
 
-1. **Deferred: the full-content numbers** (idle RSS with every map, start time, D26). The self-hosted runner has no
-   read-only checkout of the content repository configured (`NOSVIBE_FULL_CONTENT`), and setting one up needs access
-   the workflow must not hold as a secret. Until the owner configures it on the runner, both run on the synthetic
-   content and `xtask mem` lists them as not measured every night (§2). Once set, the same tests measure the full
-   content; their budgets then need their own keys (the synthetic numbers are far smaller).
-2. The instruction count's ceiling is derived from the plan's 2 µs through one machine's rate (§4). Should the plan
-   give an instruction ceiling of its own, or the time stay the gate and the count a regression alarm?
+1. *Settled (owner, 2026-12-04):* the full-content numbers run nightly on the runner's read-only checkout (§2, §1).
+2. *Settled (owner, 2026-12-04, D33):* the budgets are regression alarms, not targets ("we should not fight for any
+   2us"): the time stays the gate against the plan's ceiling and the instruction count an alarm beside it, both at
+   first measurement × 1.5; neither is tightened, and no effort goes into winning microseconds below them.
 3. The walking budgets (allocations per `walk`, step p99 with 100 walking bots) are measured once batch B is merged.
 4. Timed numbers depend on the machine's load (another build in the other slot): the nightly runs alone at night; a
    noisy night may need a re-run before a budget is called broken.

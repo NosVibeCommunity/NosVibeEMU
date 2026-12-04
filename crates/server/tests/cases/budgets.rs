@@ -2,8 +2,10 @@
 //! from outside and through MCP (`memory`, `metrics`), with the swarm. Nightly, optimised, through `xtask mem` and
 //! `xtask bench`; ignored otherwise (they start processes and take seconds).
 //!
-//! The content is the synthetic set, or the folder `NOSVIBE_FULL_CONTENT` names (the nightly runner's checkout of the
-//! content repository).
+//! Every measurement runs on the synthetic content, so its numbers compare across machines and nights. When
+//! `NOSVIBE_FULL_CONTENT` names a checkout of the content repository (the nightly runner's), `memory` also starts the
+//! server on it and gates its start time and idle resident size under keys of their own (`full_content_*`; D26).
+//! Decision D33: these are regression alarms, not targets.
 
 use super::live::{Killed, free_port, isolated, wait_for_port};
 use control::client::McpClient;
@@ -23,11 +25,18 @@ const TOKEN: &str = "budget-test-token-0123456789abcdef01234";
 /// Bots of the measurements (plan §11: 100).
 const BOTS: usize = 100;
 
-fn content_dir() -> PathBuf {
-    std::env::var_os("NOSVIBE_FULL_CONTENT").map_or_else(
-        || PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content"),
-        PathBuf::from,
-    )
+/// The variable that names a checkout of the full content (`xtask::measure::FULL_CONTENT_ENV`).
+const FULL_CONTENT_ENV: &str = "NOSVIBE_FULL_CONTENT";
+
+fn synthetic_content() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")
+}
+
+/// The full content's checkout, when the machine has one.
+fn full_content() -> Option<PathBuf> {
+    std::env::var_os(FULL_CONTENT_ENV)
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
 }
 
 /// A running server binary with MCP.
@@ -40,8 +49,15 @@ struct Live {
 }
 
 impl Live {
-    /// Starts `server run` with `channels` channels on `url`, in development mode (fixtures), logging warnings only.
-    fn start(runtime: &tokio::runtime::Runtime, url: &str, channels: u8, name: &str) -> Self {
+    /// Starts `server run` with `channels` channels on `url` and `content`, in development mode (fixtures), logging
+    /// warnings only.
+    fn start(
+        runtime: &tokio::runtime::Runtime,
+        url: &str,
+        content: &std::path::Path,
+        channels: u8,
+        name: &str,
+    ) -> Self {
         let (login, mcp) = (free_port(), free_port());
         let dir = std::env::temp_dir().join(format!("nosvibe-budgets-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -53,7 +69,7 @@ impl Live {
              [limits]\nconnections_per_address = 1000\nconnection_burst = 1000\nconnection_refill_ms = 1\n\
              login_attempt_burst = 1000\nlogin_attempt_refill_ms = 1\n\
              [control]\nmcp_bind = \"127.0.0.1:{mcp}\"\n",
-            content = content_dir().display(),
+            content = content.display(),
             recordings = dir.join("recordings").display(),
         );
         for id in 1..=channels {
@@ -170,7 +186,8 @@ fn memory() {
     let url = scratch.url().to_owned();
     let mut failures = Vec::new();
 
-    let one = Live::start(&runtime, &url, 1, "one");
+    let synthetic = synthetic_content();
+    let one = Live::start(&runtime, &url, &synthetic, 1, "one");
     failures.extend(check("start_ms", one.started_in.as_millis() as f64).err());
     let (idle, idle_heap) = one.settled();
     failures.extend(check("idle_server_rss_bytes", idle).err());
@@ -201,12 +218,27 @@ fn memory() {
 
     // Two channels more (and a second shard thread): what each costs, against the plan's ceiling. A channel costs a
     // few pages, below what one reading resolves: the allocator's bytes are reported beside it.
-    let three = Live::start(&runtime, &url, 3, "three");
+    let three = Live::start(&runtime, &url, &synthetic, 3, "three");
     let (three_rss, three_heap) = three.settled();
     let extra = ((three_rss - idle) / 2.0).max(0.0).round();
     failures.extend(check("extra_channel_rss_bytes", extra).err());
     report("extra_channel_heap_bytes", ((three_heap - idle_heap) / 2.0).round());
     drop(three);
+
+    // The full content (every map and grid), when the machine has a checkout: its start (content loaded and checked,
+    // its digest computed) and its idle resident size, against budgets of their own.
+    if let Some(full) = full_content() {
+        let server = Live::start(&runtime, &url, &full, 1, "full");
+        failures.extend(check("full_content_start_ms", server.started_in.as_millis() as f64).err());
+        let (rss, heap) = server.settled();
+        failures.extend(check("full_content_idle_server_rss_bytes", rss).err());
+        report("full_content_idle_heap_bytes", heap);
+        report(
+            "full_content_grid_bytes",
+            number(&server.memory()["content"]["grid_bytes"]),
+        );
+        drop(server);
+    }
     runtime.block_on(scratch.drop_database()).unwrap();
     assert!(failures.is_empty(), "{failures:#?}");
 }
@@ -225,13 +257,14 @@ fn step() {
     let runtime = tokio();
     let scratch = runtime.block_on(ScratchDatabase::create()).unwrap();
     let url = scratch.url().to_owned();
-    let live = Live::start(&runtime, &url, 1, "step");
+    let synthetic = synthetic_content();
+    let live = Live::start(&runtime, &url, &synthetic, 1, "step");
     let accounts = live.bots(BOTS);
     let (swarm, failed) = runtime.block_on(Swarm::enter(&live.swarm(accounts)));
     assert!(failed.is_empty(), "{failed:?}");
     std::thread::sleep(Duration::from_secs(1));
     live.call("metrics.reset", Value::Object(Map::new()));
-    let speed = content::load(&content_dir())
+    let speed = content::load(&synthetic)
         .unwrap()
         .world()
         .base_speed(ids::Class::Adventurer);

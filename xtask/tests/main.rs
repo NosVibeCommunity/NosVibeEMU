@@ -995,11 +995,11 @@ mod measure {
     fn the_unmeasured_gates_are_named() {
         use xtask::measure::{Command, not_measured};
         let mem = not_measured(Command::Mem, false);
-        assert!(mem.iter().any(|gate| gate.contains("full content")), "{mem:?}");
+        assert!(mem.iter().any(|gate| gate.contains("full_content_start_ms")), "{mem:?}");
         assert!(
             !not_measured(Command::Mem, true)
                 .iter()
-                .any(|gate| gate.contains("full content")),
+                .any(|gate| gate.contains("full_content")),
             "a checkout set measures it"
         );
         assert!(!not_measured(Command::Bench, false).is_empty());

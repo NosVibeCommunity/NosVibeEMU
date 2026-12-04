@@ -1,7 +1,7 @@
 # Phase 2: presence in the world
 
 Detailed plan for item 2 of the roadmap ([plan](../plan.md) §14). Status: **planned**. The owner reviews the finished
-phase (spec and code together) in the `dev → main` review (D13). Decisions D16–D30 are at the end; the ones marked
+phase (spec and code together) in the `dev → main` review (D13). Decisions D16–D33 are at the end; the ones marked
 *brain* are proposals for that review.
 
 ## Goal
@@ -469,6 +469,7 @@ A1 = 2.1–2.4 (content, engine and simulator, tested in the simulator), A2 = 2.
 | D30 | Where packets enter the world | The lobby's connection task keeps reading; lines go into a per-session bounded double buffer (the mirror of `net::Outbox`), the shard is woken on empty → non-empty; a full buffer disconnects. Reason: no allocation per packet, a flood bound per session, one wake per burst. *Brain proposal.* |
 | D31 | Chat in Phase 2 | **Owner, 2026-12-04:** out of this phase; it returns with the social systems (plan §14, phase 7). The reference server's chat is custom, and ours must behave as the official servers do, so its chat code and rules are not a source for this system: the spec comes from the official game's behaviour. The `say` and `msg` packets of task 2.3 stay. |
 | D32 | MCP in production | **Owner, 2026-12-04:** allowed ("the server won't be in production for the next years"). In production MCP and `server control` run every command but the development-only ones (`fixture.apply`, `packets.inject`, `time.*`), which are not registered there; MCP stays off unless configured, loopback only, with a token (`docs/spec/toolkit/commands.md` §4). |
+| D33 | What the performance budgets are for | **Owner, 2026-12-04:** "the budgets are just the idea to keep the source performant. we should not fight for any 2us." The runtime budgets are regression alarms, not targets: the gates stay as set (first measurement × 1.5, decision 0002) and fail on a regression past them, but they are not tightened and no effort goes into winning microseconds below them. The instruction count stays an alarm beside the time (`docs/spec/toolkit/budgets.md`, open question 2 settled). |
 
 Open for the owner: whether the client's own channel menu needs server support (checked on the live rung,
 2.8); linked maps (D19); MCP in production: decided (D32).
