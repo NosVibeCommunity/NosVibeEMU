@@ -443,7 +443,7 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a skill of kind `upgrade` names the skill it upgrades, which exists; no other kind does | `Missing`, `Unknown`, `NotForSkill` | plan |
 | a monster's skills, a card's `on_expiry` card, a tattoo design's item and skills exist | `Unknown` | plan |
 | a shell option's code is a client option; a category names options with a range at its grade; a draw names known categories; categories and draws are unique | `Decode`, `Unknown`, `NoRange`, `UnknownName`, `DuplicateName` | plan; D69 |
-| weights are one per option, and a draw (a category, the weapon or the armour runes) can draw: not every weight 0 | `Weights`, `NoDraw` | plan |
+| weights are one per option, and a draw (a category, the weapon or the armour runes) can draw: at least one option, not every weight 0 | `Weights`, `NoDraw` | plan |
 | a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: the reference server's optional lines (D69) |
 | a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |

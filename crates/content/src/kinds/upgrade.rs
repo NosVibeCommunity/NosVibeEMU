@@ -894,10 +894,14 @@ fn check_range([least, most]: [i32; 2], location: Location, problems: &mut Vec<P
     }
 }
 
-/// The weights of `count` options: as written, or all 1; a list of another length, or one with every weight 0, is
-/// refused.
+/// The weights of `count` options: as written, or all 1; no option, a list of another length, or one with every
+/// weight 0, is refused.
 fn weights(written: &[u32], count: usize, location: &Location, problems: &mut Vec<Problem>) -> Vec<u32> {
     if written.is_empty() {
+        if count == 0 {
+            // Nothing to draw from.
+            problems.push(Problem::new(location.clone(), Reason::NoDraw));
+        }
         return vec![1; count];
     }
     if written.len() != count {

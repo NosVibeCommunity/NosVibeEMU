@@ -552,6 +552,9 @@ fn upgrades_and_classes_are_whole() {
     assert_eq!(range[0].3, Reason::Inverted { min: 100, max: 80 });
     let draw = refused(&content, "upgrades/shells.toml", "weights = [3, 1]", "weights = [0, 0]");
     assert_eq!(draw[0].3, Reason::NoDraw);
+    // A category with no option and no weights cannot draw either.
+    let empty = refused(&content, "upgrades/shells.toml", "options = [51]", "options = []");
+    assert_eq!(empty[0].3, Reason::NoDraw);
     let code = refused(&content, "upgrades/shells.toml", "id = 51", "id = 99");
     assert!(
         matches!(&code[0].3, Reason::Decode(message) if message.contains("99")),
