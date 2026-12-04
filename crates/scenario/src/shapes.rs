@@ -262,6 +262,15 @@ pub const SHAPES: &[PacketShape] = &[
         check: |line| decode_line::<packets::world::map::MapLeft>(line).map(drop),
     },
     PacketShape {
+        header: "mapclear",
+        layout: None,
+        type_name: "MapclearPacket",
+        summary: "The client clears what it drew of its map's entities; the map's portals follow (a reload that \
+                  removed or moved one of them).",
+        fields: &[],
+        check: |line| decode_line::<packets::world::map::MapClear>(line).map(drop),
+    },
+    PacketShape {
         header: "tp",
         layout: None,
         type_name: "TpPacket",

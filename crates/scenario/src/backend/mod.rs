@@ -4,6 +4,7 @@
 
 pub mod live;
 pub mod sim;
+pub mod sim_content;
 
 use crate::error::Error;
 use crate::fixture::Fixture;

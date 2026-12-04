@@ -16,6 +16,9 @@ type Wait = { within_ms: number? }
 -- A packet the client received: its header, the whole line, its words after the header, and the named fields of its shape when it has one (below).
 type Packet = { header: string, line: string, words: { string }, [string]: any }
 
+-- Content files by their path in the content folder (`world.toml`, `maps/<name>.toml`, `portals/<name>.toml`, `content.toml`): the file's text, or `false` to remove it. A grid is a drawing, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row), for client map `n` (`content.overlay`, `docs/spec/content/reload.md` §8).
+type Files = { [string]: string | false }
+
 -- A command's JSON answer: `null` is `nil`, an array a sequence, an object a table (`docs/spec/toolkit/commands.md` §7 lists each command's).
 type Json = any
 
@@ -39,6 +42,9 @@ type OutPacket = Packet & { kind: number, id: number }
 
 -- `mapout`: The player left its map.
 type MapoutPacket = Packet & {}
+
+-- `mapclear`: The client clears what it drew of its map's entities; the map's portals follow (a reload that removed or moved one of them).
+type MapclearPacket = Packet & {}
 
 -- `tp`: An entity stands on a cell at once.
 type TpPacket = Packet & { kind: number, id: number, x: number, y: number, unknown_4: number }
@@ -79,6 +85,7 @@ declare class Client
     function send(self: Client, line: string)
     function expect(self: Client, header: string, options: Wait?): Packet
     function expect_next(self: Client, header: string, options: Wait?): Packet
+    function read_until(self: Client, header: string, options: Wait?): { Packet }
     function expect_none(self: Client, header: string, options: Wait?)
     function received(self: Client): { Packet }
     function expect_join(self: Client, options: Wait?): { Packet }
@@ -99,6 +106,15 @@ declare world: {
     maps: (map: number?) -> { Json },
     invisible: (name: string, on: boolean?) -> Json,
     command: (name: string, args: { [string]: any }?) -> Json,
+}
+
+declare content: {
+    edit: (files: Files) -> Json,
+    plan: (files: Files?) -> Json,
+    rollback: (version: number) -> Json,
+    status: () -> Json,
+    check: () -> Json,
+    reset: () -> Json,
 }
 
 declare time: {
