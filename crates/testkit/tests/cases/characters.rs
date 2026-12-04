@@ -223,7 +223,7 @@ async fn a_hidden_hat_shows_as_0(repos: Repositories) {
 }
 
 /// D77, task 4.7: a new character's items are the content's `start.items` of its class (the synthetic `world.toml`:
-/// an adventurer wears weapon 1, armour 12 and secondary weapon 8 and carries 10 of item 1002; a martial artist
+/// an adventurer wears weapon 1, armour 12 and secondary weapon 8 and carries 6 of item 1002; a martial artist
 /// carries the tattoo design 901), not defaults in code.
 async fn a_new_character_starts_with_the_contents_items(repos: Repositories) {
     let server = server(repos.clone()).await;
@@ -245,7 +245,7 @@ async fn a_new_character_starts_with_the_contents_items(repos: Repositories) {
     assert_eq!(
         items,
         [
-            (ItemPlace::Pocket(Pocket::Etc, 0), 1002, 10),
+            (ItemPlace::Pocket(Pocket::Etc, 0), 1002, 6),
             (ItemPlace::Worn(EquipSlot::MainWeapon), 1, 1),
             (ItemPlace::Worn(EquipSlot::Armor), 12, 1),
             (ItemPlace::Worn(EquipSlot::SecondaryWeapon), 8, 1),

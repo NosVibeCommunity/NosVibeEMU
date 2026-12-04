@@ -279,6 +279,7 @@ Schema version 1.
 | `dodge.pvp_pct` | pvp | percent |  | Dodge in PvP, in percent. |
 | `dodge.pvp.melee` | pvp | points |  | Dodge against melee attacks in PvP (shell). |
 | `dodge.pvp.ranged` | pvp | points |  | Dodge against ranged attacks in PvP (shell). |
+| `dodge.pvp.magic` | pvp | points |  | Dodge against magic attacks in PvP (shell). |
 
 | Bucket | Stage | Unit | Description |
 |---|---|---|---|

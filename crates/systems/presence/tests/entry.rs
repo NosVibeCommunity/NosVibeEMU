@@ -26,7 +26,8 @@ const HERO1_IN_TOWN: [&str; 20] = [
     "cond 1 1 0 0 14",
     "eq 1 0 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00",
     "c_map 0 1001 1",
-    "sc 0 0 10 10 25 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0",
+    // A level-1 swordsman with nothing worn: the stat sheet on the synthetic class constants (invented).
+    "sc 0 0 10 10 22 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0",
     "pairy 1 1 0 0 0 0",
     "gp 22 6 2 -1 1 0",
     "gp 1 6 3 -1 2 0",

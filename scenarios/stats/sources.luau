@@ -9,22 +9,22 @@ local function command(name, args)
 end
 local base = k:stats().window.main.min
 
--- An item put on: the sword (20-28, hit 20, crit 4 % / 70 %).
+-- An item put on: the sword (14-23, hit 17, crit 3 % / 60 %).
 local sword = world.create_item("Smith", 1)
 assert_eq({ sword.pocket, sword.slot }, { "equipment", 0 }, "into the equipment pocket")
 k:read_until("ivn")
 k:send("wear 0 0")
-assert_eq(k:expect("sc").words[3], tostring(base + 20), "the sword's 20 on the main attack")
+assert_eq(k:expect("sc").words[3], tostring(base + 14), "the sword's 14 on the main attack")
 
--- A shell line: enhanced damage 90 on the worn sword (a C line of a level-100 shell).
-command("item.shell", { slot = "main", action = "set", grade = "c", level = 100, lines = "enhanced_damage:90" })
+-- A shell line: enhanced damage 15 on the worn sword (a C line of a level-100 shell).
+command("item.shell", { slot = "main", action = "set", grade = "c", level = 100, lines = "enhanced_damage:15" })
 assert_eq(k:expect_next("equip").words[1], "0", "the equipment window again")
-assert_eq(k:expect_next("sc").words[3], tostring(base + 20 + 90), "+90 damage")
+assert_eq(k:expect_next("sc").words[3], tostring(base + 14 + 15), "+15 damage")
 
 -- A shell line kept apart: damage against plants is conditional, never in the window.
-command("item.shell", { slot = "main", action = "set", grade = "c", level = 100, lines = "vs_plant:9" })
+command("item.shell", { slot = "main", action = "set", grade = "c", level = 100, lines = "vs_plant:4" })
 k:expect_next("equip")
-assert_eq(k:expect_next("sc").words[3], tostring(base + 20), "the +90 gone")
+assert_eq(k:expect_next("sc").words[3], tostring(base + 14), "the +15 gone")
 local conditional = k:stats().conditional
 assert_eq(#conditional, 1, "one conditional bonus")
 assert_eq(conditional[1].condition.kind, "target.plant", "against plants")
@@ -42,16 +42,16 @@ local before = k:stats().window.main.min
 local after = k:expect_next("sc")
 assert_eq(after.words[3], tostring(before), "the tattoo's attack in the window")
 
--- A cellon line on a worn ring: HP +200 (option 0) changes the maxima (`stat`), not `sc`.
+-- A cellon line on a worn ring: HP +90 (option 0) changes the maxima (`stat`), not `sc`.
 local ring = world.create_item("Smith", 30)
 k:read_until("ivn")
 k:send("wear " .. ring.slot .. " 0")
 -- The ring's own effect (3.1: attack +5) shows at once.
 k:read_until("sc")
-command("item.cellon", { slot = "ring", option = "0", value = 200 })
+command("item.cellon", { slot = "ring", option = "0", value = 90 })
 k:expect_next("equip")
 local hp = k:stats().window.hp_max
-assert_eq(k:expect_next("stat").words[2], tostring(hp), "HP +200: " .. hp)
+assert_eq(k:expect_next("stat").words[2], tostring(hp), "HP +90: " .. hp)
 k:expect_none("sc")
 
 -- Rarity: a rarity-7 sword rolls its bonus (the shard's generator) and adds it to the weapon's own numbers.

@@ -59,8 +59,8 @@ fn wearing_into_an_empty_slot_empties_the_pocket_slot_then_redraws_the_equipment
             "ivn 0 4.0.0.0.0",
             "equip 0 0 0.1.0.0.0.0",
             "eq 1 0 0 0 0 0 -1.-1.1.-1.-1.-1.-1.-1.-1.-1.-1 00 00",
-            // The stats system's answer to `Equipped`: the sword's 20-28, hit 20, crit 4 % / 70 % on the main attack.
-            "sc 0 0 30 38 30 4 70 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0",
+            // The stats system's answer to `Equipped`: the sword's 14-23, hit 17, crit 3 % / 60 % on the main attack.
+            "sc 0 0 24 33 27 3 60 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0",
         ]
     );
     assert_eq!(items_of(&sim, 1), [(worn(EquipSlot::MainWeapon), vnum::SWORD, 1)]);

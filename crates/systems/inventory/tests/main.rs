@@ -2,6 +2,8 @@
 
 #[path = "handlers.rs"]
 mod handlers;
+#[path = "rarity.rs"]
+mod rarity;
 #[path = "rules.rs"]
 mod rules;
 #[path = "support.rs"]

@@ -8,11 +8,11 @@ use system_stats::api::{CHAT_LINES, cut_to_chat};
 #[test]
 fn stats_get_lists_a_total_with_its_sources() {
     let (mut sim, _) = entered(vec![hero(1, 10, vec![(ItemPlace::Worn(EquipSlot::Ring), item(1, 30))])]);
-    operator(&mut sim, "item.cellon", "slot=ring option=0 value=200 player=Hero1").unwrap();
+    operator(&mut sim, "item.cellon", "slot=ring option=0 value=90 player=Hero1").unwrap();
     let answer = operator(&mut sim, "stats.get", "player=Hero1 stat=hp.max.flat").unwrap();
     assert!(answer.starts_with("{\"schema\":1,\"player\":\"Hero1\""), "{answer}");
     assert!(answer.contains("\"kind\":\"cellon\",\"line\":0"), "{answer}");
-    assert!(answer.contains("\"value\":200"), "{answer}");
+    assert!(answer.contains("\"value\":90"), "{answer}");
     assert!(answer.contains("\"id\":\"cellon.hp\""), "{answer}");
 }
 
