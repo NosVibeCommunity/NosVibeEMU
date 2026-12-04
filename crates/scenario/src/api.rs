@@ -129,7 +129,9 @@ pub const TYPES: &[TypeDef] = &[
         name: "Files",
         body: "{ [string]: string | false }",
         summary: "Content files by their path in the content folder (`world.toml`, `maps/<name>.toml`, \
-                  `portals/<name>.toml`, `content.toml`): the file's text, or `false` to remove it. A grid is a \
+                  `portals/<name>.toml`, `content.toml`, and the game data: `items/<nn>.toml` and the like, \
+                  `upgrades/<file>.toml`, `classes.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`): the file's \
+                  text, or `false` to remove it. A grid is a \
                   drawing, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row), for client map `n` \
                   (`content.overlay`, `docs/spec/content/reload.md` §8).",
     },

@@ -1,0 +1,62 @@
+# items/definitions: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
+[    0.000] content.overlay {"overlay":[{"bytes":236,"path":"items/02.toml"}]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[2001,2002],"changed":[],"maps":"all","removed":[]}},"text":"item stats: added 2001, 2002; removed none; changed none"},"digest":"763c913f1e855823","files":[{"bytes":236,"path":"items/02.toml"}],"impact":[{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"}],"reconcilers":[]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] #1 < exts 0 48 48 48 0
+[    0.000] #1 < inv 0 0.2001.0.0.0.0
+[    0.000] #1 < inv 1
+[    0.000] #1 < inv 2
+[    0.000] #1 < inv 3
+[    0.000] #1 < inv 6
+[    0.000] #1 < inv 7
+[    0.000] #1 < c_info Relic - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
+[    0.000] #1 < equip 0 0 0.2002.0.0.0.0 8.2001.0.0.0.0
+[    0.000] #1 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
+[    0.000] #1 < stat 221 221 221 221 0 0
+[    0.000] #1 < at 1 1 12 6 2 0 1 -1
+[    0.000] #1 < cond 1 1 0 0 14
+[    0.000] #1 < eq 1 0 0 0 0 0 -1.-1.2002.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #1 < c_map 0 1001 1
+[    0.000] #1 < sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #1 < pairy 1 1 0 0 0 0
+[    0.000] #1 < gp 22 6 2 -1 1 0
+[    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #1 > eqinfo 0 0
+[    0.000] #1 < e_info 0 2002 0 0 0 0 5 9 3 0 0 0 0 10 -1 0 0 0 0 0 0 0 0
+[    0.000] content.overlay {"overlay":[{"bytes":238,"path":"items/02.toml"}]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[],"changed":[2002],"maps":"all","removed":[]}},"text":"item stats: added none; removed none; changed 2002"},"digest":"8a17225bec2c8474","files":[{"bytes":238,"path":"items/02.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["item_stats"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":2,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"}],"reconcilers":[]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":3,"warnings":[]}
+[    0.000] #1 > eqinfo 0 0
+[    0.000] #1 < e_info 0 2002 0 0 0 0 50 90 3 0 0 0 0 10 -1 0 0 0 0 0 0 0 0
+[    0.000] content.overlay {"overlay":[{"path":"items/02.toml","removed":true}]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[],"changed":[],"maps":"all","removed":[2001,2002]}},"text":"item stats: added none; removed 2001, 2002; changed none"},"digest":"664c8ba1646de0e6","files":[{"path":"items/02.toml","removed":true}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["item_stats"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":3,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"}],"reconcilers":[]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":4,"warnings":[]}
+[    0.000] #1 > eqinfo 0 0
+[    0.000] #1 > wear 0 0
+[    0.000] #1 < say 1 1 10 You can't wear this item.
+[    0.000] #1 > mvi 0 0 1 4
+[    0.000] #1 < ivn 0 0.0.0.0.0
+[    0.000] #1 < ivn 0 4.2001.0.0.0.0
+[    0.000] #1 > remove 8 0
+[    0.000] #1 < equip 0 0 0.2002.0.0.0.0
+[    0.000] #1 < ivn 0 0.2001.0.0.0.0
+[    0.000] #1 < eq 1 0 0 0 0 0 -1.-1.2002.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #1 x client left
+[    0.000] #2 < exts 0 48 48 48 0
+[    0.000] #2 < inv 0 0.2001.0.0.0.0 4.2001.0.0.0.0
+[    0.000] #2 < inv 1
+[    0.000] #2 < inv 2
+[    0.000] #2 < inv 3
+[    0.000] #2 < inv 6
+[    0.000] #2 < inv 7
+[    0.000] #2 < c_info Relic - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #2 < c_mode 1 1 0 0 0 0 100 0
+[    0.000] #2 < equip 0 0 0.2002.0.0.0.0
+[    0.000] #2 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
+[    0.000] #2 < stat 221 221 221 221 0 0
+[    0.000] #2 < at 1 1 12 6 2 0 1 -1
+[    0.000] #2 < cond 1 1 0 0 14
+[    0.000] #2 < eq 1 0 0 0 0 0 -1.-1.2002.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #2 < c_map 0 1001 1
+[    0.000] #2 < sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #2 < pairy 1 1 0 0 0 0
+[    0.000] #2 < gp 22 6 2 -1 1 0
+[    0.000] #2 < gp 1 6 3 -1 2 0

@@ -1,0 +1,88 @@
+//! What the player is told, in English (the server's translations are not built: `docs/spec/world/portals.md`).
+//!
+//! Source of every text: reference server, its English game dialog texts (the key is named on each).
+
+use game_api::{Ctx, PlayerKey};
+use packets::chat::{ChatColor, ChatText, MessageKind, ScreenMessage, Speech};
+use packets::entity::EntityRef;
+use packets::ui::{Dialog, DialogAnswer, Question};
+use std::borrow::Cow;
+
+/// A refused `wear` (`ITEM_MESSAGE_CANT_WEAR`), in the chat in yellow.
+pub const CANT_WEAR: &str = "You can't wear this item.";
+
+/// A `wear` of a destroyed specialist card (`ITEM_SHOUTMESSAGE_CANT_WEAR_SP_DESTROYED`), in the middle of the screen.
+pub const CARD_DESTROYED: &str = "You can't wear destroyed Specialist Card.";
+
+/// A `wear` below the item's job level (`INFORMATION_MESSAGE_LOW_JOB`), in the chat in yellow.
+pub const LOW_JOB: &str = "Your job level is too low!";
+
+/// The bind question of `wear` (`ITEM_DIALOG_ASK_BIND`).
+pub const ASK_BIND: &str =
+    "Do you want to wear that item? It will bind this item to your character and make it unavailable for trading.";
+
+/// A take-off into a full pocket (`INTERACTION_MESSAGE_NOT_ENOUGH_PLACE`), in the middle of the screen and in the chat.
+pub const NO_ROOM: &str = "Not enough space in inventory!";
+
+/// The first question of `b_i` (`INVENTORY_DIALOG_ASK_TO_DELETE`).
+pub const ASK_DESTROY: &str = "Do you want to delete this item?";
+
+/// The second question of `b_i` (`INVENTORY_DIALOG_SURE_TO_DELETE`).
+pub const SURE_DESTROY: &str =
+    "Are you sure you want to delete this item? This action cannot be undone and the item will be lost forever.";
+
+/// A chat line in yellow, said by the player itself (the reference server's information line: `say`, colour 10).
+pub fn say(ctx: &mut Ctx<'_>, player: PlayerKey, text: &'static str) {
+    let Some(character) = ctx.player(player).map(game_api::Player::character) else {
+        return;
+    };
+    let line = Speech {
+        speaker: EntityRef::player(character),
+        color: ChatColor::YELLOW,
+        message: ChatText::new(text),
+    };
+    ctx.send(player, &line);
+}
+
+/// A message in the middle of the screen (`msg 0`).
+pub fn middle(ctx: &mut Ctx<'_>, player: PlayerKey, text: &'static str) {
+    let line = ScreenMessage {
+        kind: MessageKind::Middle,
+        message: ChatText::new(text),
+    };
+    ctx.send(player, &line);
+}
+
+/// A question whose Yes sends `header` with `arguments` back (`qna`).
+pub fn ask(ctx: &mut Ctx<'_>, player: PlayerKey, header: &'static str, arguments: &[i64], text: &'static str) {
+    let question = Question {
+        answer: DialogAnswer {
+            header,
+            arguments: Cow::Borrowed(arguments),
+        },
+        message: ChatText::new(text),
+    };
+    ctx.send(player, &question);
+}
+
+/// A dialog whose Yes and No each send a packet back (`dlg`).
+pub fn dialog(
+    ctx: &mut Ctx<'_>,
+    player: PlayerKey,
+    yes: (&'static str, &[i64]),
+    no: (&'static str, &[i64]),
+    text: &'static str,
+) {
+    let dialog = Dialog {
+        yes: DialogAnswer {
+            header: yes.0,
+            arguments: Cow::Borrowed(yes.1),
+        },
+        no: DialogAnswer {
+            header: no.0,
+            arguments: Cow::Borrowed(no.1),
+        },
+        message: ChatText::new(text),
+    };
+    ctx.send(player, &dialog);
+}

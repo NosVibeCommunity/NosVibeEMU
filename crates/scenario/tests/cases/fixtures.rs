@@ -4,6 +4,10 @@ use crate::support::{content, root};
 use ids::CharacterId;
 use scenario::fixture::{FixtureError, Place, load};
 
+/// The fixtures whose items their scenario lays over the content first (`content.edit`): on the synthetic content
+/// alone, their only refusal is the missing item.
+const ON_ADDED_ITEMS: [&str; 1] = ["relic"];
+
 #[test]
 fn every_fixture_of_the_repository_makes_its_characters() {
     let dir = root().join("scenarios/fixtures");
@@ -13,9 +17,18 @@ fn every_fixture_of_the_repository_makes_its_characters() {
         let fixture = load(&dir, name).unwrap_or_else(|e| panic!("{name}: {e}"));
         fixture.check_account(true).unwrap_or_else(|e| panic!("{name}: {e}"));
         for character in &fixture.characters {
-            character
-                .record(CharacterId::new(1), 1, &content())
-                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let made = character.record(CharacterId::new(1), 1, &content());
+            if ON_ADDED_ITEMS.contains(&name) {
+                assert_eq!(
+                    made.err(),
+                    Some(FixtureError::Invalid(
+                        "an item of a character does not exist in the content"
+                    )),
+                    "{name}"
+                );
+            } else {
+                made.unwrap_or_else(|e| panic!("{name}: {e}"));
+            }
         }
     }
 }

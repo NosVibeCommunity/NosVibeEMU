@@ -342,9 +342,11 @@ fn the_simulator_s_transcript_is_what_clients_sent_and_received() {
     )
     .unwrap();
     let lines: Vec<&str> = transcript.lines().collect();
-    assert_eq!(
-        lines[0],
-        "[    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0"
+    // The world entry's pockets (the inventory system), then the map join.
+    assert_eq!(lines[0], "[    0.000] #1 < exts 0 48 48 48 0");
+    assert!(
+        lines.contains(&"[    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0"),
+        "{transcript}"
     );
     assert!(lines.contains(&"[    0.000] #1 > walk 13 6 1 14"), "{transcript}");
     assert_eq!(lines.last(), Some(&"[    0.000] #1 x client left"));

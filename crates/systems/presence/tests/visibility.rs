@@ -13,16 +13,18 @@ fn hero_in(n: u64, x: u16, y: u16, effect: u8) -> String {
     )
 }
 
-/// The lines after the map join's ten and the town's two portals (`gp`, the portals system).
+/// The lines after the world entry's pockets, the map join's eleven and the town's two portals (`gp`, the portals
+/// system).
 fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<String> {
     let lines = sim.received(session).unwrap();
     assert_eq!(
-        headers(&lines)[..12],
+        headers(&lines)[..20],
         [
-            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "gp", "gp"
+            "exts", "inv", "inv", "inv", "inv", "inv", "inv", "c_info", "c_mode", "equip", "lev", "stat", "at", "cond",
+            "eq", "c_map", "sc", "pairy", "gp", "gp"
         ]
     );
-    lines[12..].to_vec()
+    lines[20..].to_vec()
 }
 
 #[test]
@@ -239,13 +241,14 @@ fn the_players_of_linked_maps_see_each_other_both_ways() {
     let sea = sim.enter(login(5)).unwrap();
     let lines = sim.received(sea).unwrap();
     assert_eq!(
-        headers(&lines)[..10],
+        headers(&lines)[..18],
         [
-            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc"
+            "exts", "inv", "inv", "inv", "inv", "inv", "inv", "c_info", "c_mode", "equip", "lev", "stat", "at", "cond",
+            "eq", "c_map", "sc", "pairy"
         ],
         "no gp: the twin has no portals, and the town's are not sent across"
     );
-    assert_eq!(lines[10..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
+    assert_eq!(lines[18..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
     // Across the link the joiner's `in` shows the effect (field `0`), as the joiner gets theirs (council B R10).
     assert_eq!(
         sim.received(town).unwrap(),

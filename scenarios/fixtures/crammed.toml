@@ -1,0 +1,206 @@
+# An adventurer in the town wearing a sword, with a full equipment pocket: 48 armours (scenarios/items/take_off_full).
+account = "scn_crammed"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Crammed"
+map = 1
+x = 12
+y = 6
+
+[[characters.items]]
+vnum = 1
+worn = "main_weapon"
+
+[[characters.items]]
+vnum = 12
+slot = 0
+
+[[characters.items]]
+vnum = 12
+slot = 1
+
+[[characters.items]]
+vnum = 12
+slot = 2
+
+[[characters.items]]
+vnum = 12
+slot = 3
+
+[[characters.items]]
+vnum = 12
+slot = 4
+
+[[characters.items]]
+vnum = 12
+slot = 5
+
+[[characters.items]]
+vnum = 12
+slot = 6
+
+[[characters.items]]
+vnum = 12
+slot = 7
+
+[[characters.items]]
+vnum = 12
+slot = 8
+
+[[characters.items]]
+vnum = 12
+slot = 9
+
+[[characters.items]]
+vnum = 12
+slot = 10
+
+[[characters.items]]
+vnum = 12
+slot = 11
+
+[[characters.items]]
+vnum = 12
+slot = 12
+
+[[characters.items]]
+vnum = 12
+slot = 13
+
+[[characters.items]]
+vnum = 12
+slot = 14
+
+[[characters.items]]
+vnum = 12
+slot = 15
+
+[[characters.items]]
+vnum = 12
+slot = 16
+
+[[characters.items]]
+vnum = 12
+slot = 17
+
+[[characters.items]]
+vnum = 12
+slot = 18
+
+[[characters.items]]
+vnum = 12
+slot = 19
+
+[[characters.items]]
+vnum = 12
+slot = 20
+
+[[characters.items]]
+vnum = 12
+slot = 21
+
+[[characters.items]]
+vnum = 12
+slot = 22
+
+[[characters.items]]
+vnum = 12
+slot = 23
+
+[[characters.items]]
+vnum = 12
+slot = 24
+
+[[characters.items]]
+vnum = 12
+slot = 25
+
+[[characters.items]]
+vnum = 12
+slot = 26
+
+[[characters.items]]
+vnum = 12
+slot = 27
+
+[[characters.items]]
+vnum = 12
+slot = 28
+
+[[characters.items]]
+vnum = 12
+slot = 29
+
+[[characters.items]]
+vnum = 12
+slot = 30
+
+[[characters.items]]
+vnum = 12
+slot = 31
+
+[[characters.items]]
+vnum = 12
+slot = 32
+
+[[characters.items]]
+vnum = 12
+slot = 33
+
+[[characters.items]]
+vnum = 12
+slot = 34
+
+[[characters.items]]
+vnum = 12
+slot = 35
+
+[[characters.items]]
+vnum = 12
+slot = 36
+
+[[characters.items]]
+vnum = 12
+slot = 37
+
+[[characters.items]]
+vnum = 12
+slot = 38
+
+[[characters.items]]
+vnum = 12
+slot = 39
+
+[[characters.items]]
+vnum = 12
+slot = 40
+
+[[characters.items]]
+vnum = 12
+slot = 41
+
+[[characters.items]]
+vnum = 12
+slot = 42
+
+[[characters.items]]
+vnum = 12
+slot = 43
+
+[[characters.items]]
+vnum = 12
+slot = 44
+
+[[characters.items]]
+vnum = 12
+slot = 45
+
+[[characters.items]]
+vnum = 12
+slot = 46
+
+[[characters.items]]
+vnum = 12
+slot = 47

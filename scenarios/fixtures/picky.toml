@@ -1,0 +1,46 @@
+# A level-1 adventurer (a man) in the town carrying what the equip rules refuse him (scenarios/items/refusals).
+account = "scn_picky"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Picky"
+map = 1
+x = 12
+y = 6
+
+# An archer's bow: the class.
+[[characters.items]]
+vnum = 67
+slot = 0
+
+# Level-50 armour: the level.
+[[characters.items]]
+vnum = 66
+slot = 1
+
+# A mask for women: the sex.
+[[characters.items]]
+vnum = 64
+slot = 2
+
+# A crossbow of job level 30: the job level.
+[[characters.items]]
+vnum = 74
+slot = 3
+
+# A heroic sword of hero level 10: the hero level.
+[[characters.items]]
+vnum = 65
+slot = 4
+
+# A shell: not worn at all.
+[[characters.items]]
+vnum = 1100
+slot = 5
+
+# A destroyed specialist card, in the specialist pocket.
+[[characters.items]]
+vnum = 50
+slot = 0
+rarity = -2

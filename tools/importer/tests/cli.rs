@@ -110,8 +110,8 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
     assert_eq!(
         lines.first().copied(),
         Some(
-            "items 12, cards 2, skills 5, monsters 2, shell options 3, runes 3, cellon options 3, tattoo designs 2, \
-             classes 5, texts 70, bcard templates 4"
+            "items 27, cards 2, skills 5, monsters 2, shell options 3, runes 3, cellon options 3, tattoo designs 2, \
+             classes 5, texts 100, bcard templates 4"
         )
     );
     assert!(
@@ -123,12 +123,8 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
         "{report}"
     );
     assert_eq!(
-        lines.get(lines.len() - 2).copied(),
-        Some("texts: no file for cz es fr it pl tr; fall back to uk: de 4; %s differs from uk: 0")
-    );
-    assert_eq!(
         lines.last().copied(),
-        Some("gaps: 0 texts uk lacks (0 names), 0 definitions effect slots name (0 slots)")
+        Some("texts: no file for cz es fr it pl tr; fall back to uk: de 4; %s differs from uk: 0")
     );
     assert_eq!(command(&[]), ExitCode::from(2));
     assert_eq!(command(&[&"maps", &"only-one-argument"]), ExitCode::from(2));

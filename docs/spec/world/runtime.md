@@ -91,7 +91,10 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   state, which the save and exit sequences keep, and the time it last entered a map; the engine changes them through
   `World` (`save_state_mut`, `entered_map`), which no handler reaches. *Ours: a handler that changed the session
   would break the session index and the exit; settles open question 10.*
-- **Events**: `EnteredWorld`, `JoinedMap`, `LeftMap { from }`, `LeavingWorld`. Subscribers run in registration order.
+- **Events**: `EnteredWorld`, `JoinedMap`, `LeftMap { from }`, `LeavingWorld`, `Linked`; the item events systems emit
+  (`Equipped { slot }`, `TakenOff { slot }`, `ItemChanged { instance }`, `TattooChanged`, `LevelChanged`:
+  `docs/spec/items/equipment.md` §5). Subscribers run in registration order; a player's event runs in the fault scope
+  of the instance it stands on.
 - **Requests**: `ChangeMap { map, cell }`, `RejoinMap`, `RefreshEntities { instance }`, `Save`, `Disconnect
   { reason }`, `MoveChannel { channel }`. Systems ask; the engine does, so map changes and saves follow one sequence.
 - **Packet handlers** get the line after the header; `decode::<P>` reads it with the real codec. `Err(Malformed)` and
