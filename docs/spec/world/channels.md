@@ -87,6 +87,8 @@ handler is needed.
   the save put it; a move to a channel no shard owns is refused and the player stays; a save that is refused cancels
   the move (no `mz`, the player stays, dirty again).
 - `crates/testkit/tests/cases/handover.rs`: the lobby's side (ticket, `DAC`, the races).
+- `crates/testkit/tests/cases/replay.rs`: a recording with a channel move (and walks, a portal) replays
+  ([`../toolkit/recorder.md`](../toolkit/recorder.md)).
 
 ## 6. Open questions
 
