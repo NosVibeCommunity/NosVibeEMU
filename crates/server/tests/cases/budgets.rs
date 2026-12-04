@@ -236,7 +236,11 @@ fn first_entry_set(text: &str, array: &str, key: &str, value: toml::Value) -> St
         None => format!("{}\n{line}{}", &text[..body], &text[body..]),
     };
     entry.insert(key.into(), value);
-    assert_eq!(first_entry(&edited, array), entry, "the first entry's {key} alone changed");
+    assert_eq!(
+        first_entry(&edited, array),
+        entry,
+        "the first entry's {key} alone changed"
+    );
     edited
 }
 
@@ -261,7 +265,10 @@ fn the_first_portal_is_toggled_whether_or_not_it_spells_disabled() {
     let items = "[[item]]\nid = 1\nname = 1\n\n[[item]]\nid = 2\njob_level = 3\n";
     let once = first_item_job_level(items);
     assert_eq!(first_entry(&once, "item")["job_level"].as_integer(), Some(1));
-    assert_eq!(first_entry(&first_item_job_level(&once), "item")["job_level"].as_integer(), Some(0));
+    assert_eq!(
+        first_entry(&first_item_job_level(&once), "item")["job_level"].as_integer(),
+        Some(0)
+    );
 }
 
 /// The first file of a content folder's `folder/` in name order: its path in the content and its text.
@@ -316,7 +323,9 @@ fn item_reload_one_ms(server: &Live, folder: &std::path::Path, rounds: usize) ->
             assert_eq!(report["result"], "applied", "{report}");
             assert_settled(&report);
             assert_eq!(
-                report["diff"]["parts"]["item_stats"]["changed"].as_array().map(Vec::len),
+                report["diff"]["parts"]["item_stats"]["changed"]
+                    .as_array()
+                    .map(Vec::len),
                 Some(1),
                 "{report}"
             );
