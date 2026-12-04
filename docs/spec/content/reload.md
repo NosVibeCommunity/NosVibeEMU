@@ -153,14 +153,15 @@ Policies after the port (plan, policy table; `crates/game/tests/main.rs` checks 
 
 | Reader | `MapGrid` | `MapAttributes` | `Portals` | `WorldSettings` | `BaseSpeed` |
 |---|---|---|---|---|---|
-| engine (`shard`) | Reconcile | ReadAtUse | — | ReadAtUse | Reconcile |
+| engine (`shard`) | Reconcile | Reconcile | — | ReadAtUse | Reconcile |
 | `presence` | ReadAtUse | ReadAtUse | — | ReadAtUse | — |
 | `movement` | ReadAtUse | — | — | ReadAtUse | — |
 | `portals` | — (task 3.4) | — | Reconcile | ReadAtUse | — |
 | world commands (`player.teleport`) | ReadAtUse | — | — | — | — |
 | host and server commands | read the host's current version at each use | | | | |
 
-The engine reconciles the grid (it keeps the players' cells) and the base speeds (it keeps their speeds); `portals`
+The engine reconciles the grid (it keeps the players' cells), the links (the clients draw players across them,
+*council P3A*) and the base speeds (it keeps their speeds); `portals`
 reconciles its part because the clients keep the `gp` lists it sent. *Task 3.4:* `portals` declared `MapGrid` for its
 destinations, but never read it: the engine checks a destination cell and picks a random one (`move_player`,
 `Request::ChangeMap`). The probe found it ("reader not exercised", §7) and the declaration went. Who reconciles what, and what the clients are
@@ -218,8 +219,10 @@ sent, is §5.
   the context (a handler loops over a map's portals and sends through the context). A view of another type panics,
   contained as a fault of the system's code like any other: a second declaration a crate makes but does not register
   cannot widen its reads. `Ctx::content` is gone; the context keeps the version for the engine's calls on a system's
-  behalf (`move_player`'s walkable check, through the engine's own view; `broadcast`'s linked map).
-- **The engine** declares `game_api::EngineReads` (`MapGrid: Reconcile, MapAttributes: ReadAtUse, WorldSettings:
+  behalf (`move_player`'s walkable check, through the engine's own view; `broadcast`'s linked map). A system resolves
+  a link through its own view: `Ctx::linked_instance::<R>(instance)` needs `R` to declare `MapAttributes` and notes
+  the read (*council P3A*).
+- **The engine** declares `game_api::EngineReads` (`MapGrid: Reconcile, MapAttributes: Reconcile, WorldSettings:
   ReadAtUse, BaseSpeed: Reconcile`) and reads through it everywhere in `shard` (entry, placement, map changes, saves,
   timers, faults). `world` functions that take the version (`linked_instance`, `broadcast`) are called only by the
   engine and count as its reads.
@@ -303,7 +306,8 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 | `MapGrid`, map removed | engine | every player: `RejoinMap`, which, the map being gone, is the map change to the safe place (out on the old map, the join of the safe map's own instance, a save); the instance winds down empty | `mapout` (no `c_map`: the version has no name for the map left), the safe map's join | plan |
 | `MapGrid`, client map changed | engine | every player: `RejoinMap`, the map change to the same map on the same instance, on its cell when still walkable, else the nearest walkable cell (32 steps), else a random position of the map; a map with no walkable cell sends it to the safe place | the map change: the client loads the new client map from `at` | plan (D36, D41) |
 | `MapGrid`, cells changed | engine | every player whose cell is not walkable any more: the nearest walkable cell (`world::landing_cell`: at most 32 steps, then a random position of the map; a map with no walkable cell left: `RejoinMap` to the safe place), its walk in flight forgotten; the others keep their cell and walk | `tp` to the map (the linked map hears it), to the player alone for an invisible game master | plan; `tp` as a refused walk and a teleport on the map send it |
-| `MapAttributes` | none (`ReadAtUse`) | name and music: seen at the player's next map join; flags: at the next save; `linked`: at each broadcast | none | owner question 1 (2026-12-04) |
+| `MapAttributes`, a link changed (added, removed, moved; a linked map added or removed) | engine, once for the whole shard | from the commit until this item runs, every broadcast and every join reads the links of the version before (`World::hold_links`: what the clients draw); then the links are let go, and on each channel, for each pair of open base instances a link joined and no longer joins, each side's players get the `out` of the other's; for each pair a link now joins, `Event::Linked`: presence draws each side to the other | `out` both ways; `in` (effect shown, field `0`) and `cl <character> 1 <gm>` both ways; never of an invisible game master | ours, council P3A (D41: the clients draw players across a link, state derived from `linked`); the `in` and `cl` as a join across a link sends them (reference server, `visibility.md` §1) |
+| `MapAttributes`, name, music, flags | none (read at use) | name and music: seen at the player's next map join; flags: at the next save | none | owner question 1 (2026-12-04) |
 | `Portals` | `portals` | a portal that stood on the map is gone (removed, or moved to another map or cell): `RefreshEntities` (`mapclear` to the instance, then each player's entity slots: the portals' `gp`s); otherwise each portal added there or changed gets its `gp`; nothing for an instance without players | `mapclear` and `gp`s, or `gp`s, to the instance alone | reference server (its portal spawn and lock send `gp`, its portal removal its map clear) |
 | `WorldSettings` | none (`ReadAtUse`) | the start and safe places at their next use; reach and cooldown at the next `preq`; walk tolerances at the next `walk`; idle time and save interval: timers already scheduled keep their deadline, the next ones use the new value | none | plan |
 | `BaseSpeed` | engine | once for the whole shard: every player of a class whose base speed changed gets it (no other speed source before Phase 4's sheets, which take this reconciler over) | `cond` to the player, if its speed changed and it stands on a map; the others see the speed in its next `mv` | plan, `movement.md` §7 |
@@ -313,9 +317,11 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 - **A rejoin whose instance is gone** after its leave (a `LeftMap` subscriber's fault dropped it) joins the map's base
   instance on the same cell, else the safe place, with the cooldown kept; a map change whose join places nobody
   disconnects the player (`Fault`): a connected player never stands on no map (*ours, council P3A*).
-- **The link the commit removed** (the linked map or the link itself gone): a player a reconcile moves off its map is
-  told gone (`out`) to the players of the instance linked under the version before, who drew it, as well as to its
-  map; a fault's recovery during the reconcile does the same (*ours, council P3A*; `visibility.md` §3).
+- **The links are held until reconciled** (*ours, council P3A*; `visibility.md` §3): between a commit that changes a
+  link and its link item, a player who leaves its map (an exit, a portal, a rejoin, a fault's evacuation) is told
+  gone across the link the clients still draw, and a player who joins is drawn across it only: the link item then
+  repairs every pair at once, in one run, so no client draws a player across a link it is not told about, nor keeps
+  one across a link it no longer has.
 - **The base speed is reconciled for the whole shard at once**, not per instance (*ours, amends D40*): a player that
   took a portal from an instance whose item had not run yet to one whose item had run would keep its old speed. The
   grid and the portals have no such hole: a join reads the new version (cells, `gp`s), and an item that runs on an
@@ -323,7 +329,8 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 - Players between two maps are skipped by the per-instance reconcilers; their next join reads the new version. The
   speed reconciler sets their speed and sends no `cond` (their join does).
 - **Checkers.** Engine grid: every placed player stands on a map the version defines, on a walkable cell. Engine
-  speed: every player's speed is its class's base speed. Portals: none.
+  speed: every player's speed is its class's base speed. Engine links and portals: none (the clients' state; the
+  probe's client model checks the players and portals each client draws).
 - **Tests.** `crates/testkit/tests/cases/reload.rs`, the game's systems on the synthetic content, one test per row:
   cells blocked under a standing player, a walker's target, an invisible game master and the linked twin's player
   (the nearest cells, `tp` to the map and to the game master alone, the others kept); the corridor removed with two
@@ -337,8 +344,12 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
   checkers before and after the reconcile, a pin across a commit, recordings across commits (format 5), and (council
   P3A) a rejoin whose instance a `LeftMap` fault dropped, a removed map under more players than one settle runs, a
   fault of an entity refresh a reconciler asked, the recovery from a reconciler's fault without the previous version,
-  a shard that stops with work queued; `crates/testkit/tests/cases/reload.rs` also removes the linked twin under its
-  players (the town hears them leave). `crates/game-api/tests`:
+  a shard that stops with work queued, (council P3A r2) an exit between a commit that removes the twin or its link and
+  the link reconcile (heard across the old link), a link removed and added (`out` both ways, `Linked` once per pair,
+  an invisible game master never shown), a large map blocked whole under a step's worth of players;
+  `crates/testkit/tests/cases/reload.rs` also removes the linked twin under its players (the town hears them leave),
+  and removes the town's link and adds it back (the `out`s, then the `in`s and `cl`s, both ways).
+  `crates/game-api/tests`:
   the registry's refusals, a view of an unregistered declaration, read tracking, pins and their undoing.
 
 ## 6. Commands and the report

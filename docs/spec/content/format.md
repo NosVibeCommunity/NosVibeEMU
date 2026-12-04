@@ -145,10 +145,9 @@ reader and who reconciles are [`reload.md`](reload.md) §2–3; what the clients
 What the readers that read at use see after a change:
 
 - **`MapAttributes`**: name and music are seen at a player's next map join; flags at the next save. `linked` is read
-  from the content version at each map broadcast (`World::linked_instance`, one look-up in the maps table), nothing of
-  it is kept, so a new link crosses from the next broadcast on and a removed one stops crossing. Players already shown
-  across a removed link stay in each other's view until one of them joins a map again: no `out` is sent for a link
-  (the twin's players never left their map), as no `in` is sent for a new one (they are shown at their next map join).
+  from the content version at each map broadcast (`World::linked_instance`, one look-up in the maps table), but what
+  the clients draw across a link derives from it: the engine reconciles a changed link at once, both ways (`out` for a
+  link gone, `in` and `cl` for a link made; until then the old links hold: [`reload.md`](reload.md) §5).
 - **`WorldSettings`**: the start and the safe place at their next use; reach and cooldown at the next `preq`; walk
   tolerances at the next `walk`; idle time and save interval: timers already scheduled keep their deadline, the next
   ones use the new value.

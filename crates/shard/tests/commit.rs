@@ -804,3 +804,114 @@ fn a_stopped_shard_does_not_record_the_commit_it_ignores() {
     );
     replay(&recording, content(), crate::support::registry()).unwrap();
 }
+
+/// The `out` lines a session received.
+fn outs(lines: &[String]) -> Vec<&str> {
+    lines
+        .iter()
+        .map(String::as_str)
+        .filter(|line| line.starts_with("out "))
+        .collect()
+}
+
+/// Council P3A r2: until the commit's link reconcile runs, a departure is heard across the link the clients still draw.
+/// The twin removed (and the town's link with it), then the twin's player exits in the same inbox batch, before any
+/// reconcile: the town, which drew it, hears it leave.
+#[test]
+fn an_exit_before_the_link_reconcile_is_heard_across_the_old_link() {
+    for next in [
+        crate::support::content_without_twin(),
+        crate::support::content_with_twin_unlinked(),
+    ] {
+        let mut h = Harness::standard();
+        h.enter(1, TOWN, cell(0, 0));
+        h.enter(2, TWIN, cell(3, 0));
+        assert_eq!(
+            h.take(1).last().map(String::as_str),
+            Some("in 2"),
+            "linked: the town sees the twin's player"
+        );
+        h.take(2);
+        let commit = h.prepare(&next);
+        h.shard.handle(Inbound::Commit(commit), h.now, &mut h.queues);
+        h.shard.handle(
+            Inbound::Exit {
+                session: world::SessionId::new(2),
+            },
+            h.now,
+            &mut h.queues,
+        );
+        h.finish_step();
+        assert_eq!(outs(&h.take(1)), ["out 2"], "the town drew it: it hears it leave, once");
+        assert!(h.shard.world().held_links().is_empty(), "the link reconcile ran");
+    }
+}
+
+/// Council P3A r2: a link the commit removes is reconciled: each side is told the other's players left; one it adds
+/// raises `Linked` (presence draws each side to the other); an invisible game master is never shown.
+#[test]
+fn a_link_removed_or_added_by_a_commit_is_reconciled_both_ways() {
+    let mut h = Harness::new(content(), with(&[("links", links)]), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, TWIN, cell(3, 0));
+    h.enter_as(3, world::Role::GameMaster, crate::support::record(3, TOWN, cell(1, 0)));
+    let master = h.shard.world().player_by_character(ids::CharacterId::new(3)).unwrap();
+    h.send(3, &["hide"]);
+    assert!(h.shard.world().player(master).unwrap().flags.invisible);
+    for n in 1..=3 {
+        h.take(n);
+    }
+    let (town, twin) = (
+        h.shard.world().base_instance(CHANNEL, TOWN).unwrap(),
+        h.shard.world().base_instance(CHANNEL, TWIN).unwrap(),
+    );
+
+    h.commit(&crate::support::content_with_twin_unlinked());
+    // The engine's own `out` (the real packet): the twin's player to the town, the town's visible player to the twin.
+    assert_eq!(outs(&h.take(1)), ["out 1 2"]);
+    assert_eq!(outs(&h.take(2)), ["out 1 1"], "not the invisible game master");
+    assert_eq!(outs(&h.take(3)), ["out 1 2"], "the game master saw the twin's player");
+    assert!(LINKED.with(|linked| linked.borrow().is_empty()));
+    let count = |h: &Harness| {
+        let report = h.shard.reconcile_report().unwrap();
+        let count = report
+            .counts
+            .iter()
+            .find(|c| c.part == ContentPart::MapAttributes)
+            .unwrap();
+        (count.system, count.queued, count.ran)
+    };
+    assert_eq!(count(&h), ("engine", 1, 1));
+
+    h.commit(&content());
+    assert_eq!(
+        LINKED.with(|linked| linked.take()),
+        [(town, twin)],
+        "raised once for the pair"
+    );
+    assert_eq!(count(&h), ("engine", 1, 1));
+    // Joined from now on: the twin's player hears the town's walk.
+    h.take(2);
+    h.send(1, &["walk 0 1"]);
+    assert!(!h.take(2).is_empty(), "linked again");
+}
+
+std::thread_local! {
+    /// The `Linked` events `links` saw.
+    static LINKED: RefCell<Vec<(MapInstanceId, MapInstanceId)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Notes every `Linked` event, and `hide` makes its player invisible.
+fn links(r: &mut Registrar<'_>) {
+    r.on(game_api::EventKind::Linked, |_, event| {
+        if let game_api::Event::Linked { instance, linked } = *event {
+            LINKED.with(|seen| seen.borrow_mut().push((instance, linked)));
+        }
+    });
+    r.packet("hide", |ctx, player, _| {
+        if let Some(row) = ctx.player_mut(player) {
+            row.flags.invisible = true;
+        }
+        Ok(())
+    });
+}

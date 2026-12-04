@@ -381,7 +381,11 @@ fn attributes_and_settings_are_read_at_use_and_send_nothing_at_the_commit() {
     ));
     commit(&mut sim, &current, changes);
     assert!(sim.received(walker).unwrap().is_empty());
-    assert!(reconciled(&sim).is_empty(), "no reader reconciles them");
+    assert_eq!(
+        reconciled(&sim),
+        [("engine", ContentPart::MapAttributes, 1, 1)],
+        "the engine's links, once for the shard: no link changed, nothing sent"
+    );
 
     // The field's new music at the next join; then the new cooldown at the next `preq`.
     sim.advance(21_000).unwrap();
@@ -448,5 +452,63 @@ fn the_players_of_a_removed_linked_map_leave_the_view_of_its_survivor() {
     assert_eq!(position(&sim, twin).0, SAFE_ROOM);
     // The twin's player leaves the town's view; the invisible game master was never in it.
     assert_eq!(sim.received(town).unwrap(), ["out 1 2"]);
+    assert!(sim.check_content().is_empty());
+}
+
+/// The town's and its twin's links taken out, both ways.
+fn unlinked(content: &Content) -> ChangeSet {
+    let text = String::from_utf8(content.source().file("maps/maps.toml").unwrap().to_vec()).unwrap();
+    assert!(text.contains("\nlinked = 5") && text.contains("\nlinked = 1"));
+    let text = text.replacen("\nlinked = 5", "", 1).replacen("\nlinked = 1", "", 1);
+    let mut changes = ChangeSet::new();
+    changes.write("maps/maps.toml", text.into_bytes());
+    changes
+}
+
+/// Council P3A r2 (D41): a link a commit removes or adds is reconciled at once, both ways: each side's players get
+/// the `out` of the other's, then, linked again, the `in` (effect shown) and the `cl` of the other's; an invisible game
+/// master is never shown, but sees.
+#[test]
+fn a_link_removed_then_added_again_is_drawn_both_ways() {
+    let mut sim = game();
+    let town = place(&mut sim, 1, TOWN, (12, 6));
+    let twin = place(&mut sim, 2, TWIN, (10, 6));
+    let master = place_as(&mut sim, 3, TOWN, (12, 10), Role::GameMaster);
+    sim.command(
+        CH1,
+        "player.invisible",
+        "state=on player=Hero3",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
+    quiet(&mut sim, &[town, twin, master]);
+
+    let first = synthetic();
+    let apart = commit(&mut sim, &first, unlinked(&first));
+    assert_eq!(sim.received(town).unwrap(), ["out 1 2"]);
+    assert_eq!(
+        sim.received(twin).unwrap(),
+        ["out 1 1"],
+        "the game master was never shown"
+    );
+    assert_eq!(sim.received(master).unwrap(), ["out 1 2"]);
+    // Apart now: the twin does not hear the town.
+    sim.send(town, &["walk 13 6 0 14"]).unwrap();
+    assert!(sim.received(twin).unwrap().is_empty());
+    quiet(&mut sim, &[town, master]);
+
+    commit(&mut sim, &apart, ChangeSet::between(apart.source(), first.source()));
+    let drawn = |lines: Vec<String>| -> Vec<String> {
+        lines
+            .iter()
+            .map(|line| line.split(' ').take(5).collect::<Vec<_>>().join(" "))
+            .collect()
+    };
+    assert_eq!(drawn(sim.received(town).unwrap()), ["in 1 Hero2 - 2", "cl 2 1 0"]);
+    assert_eq!(drawn(sim.received(master).unwrap()), ["in 1 Hero2 - 2", "cl 2 1 0"]);
+    assert_eq!(drawn(sim.received(twin).unwrap()), ["in 1 Hero1 - 1", "cl 1 1 0"]);
+    let report = sim.shard(0).unwrap().reconcile_report().unwrap();
+    assert!(report.settled() && report.faults == 0);
     assert!(sim.check_content().is_empty());
 }

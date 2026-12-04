@@ -243,8 +243,6 @@ impl Shard {
             self.state.stats.stale_requests += 1;
             return;
         };
-        // The players who saw it across a link the commit removed hear it leave (`docs/spec/world/visibility.md` §3).
-        self.depart_across_an_old_link(at.instance, player);
         let view = self.env.view();
         let landing = view
             .grid(at.map)

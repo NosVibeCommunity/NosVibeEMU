@@ -143,12 +143,13 @@ fn the_reconcile_counts_are_checked_against_each_reconcilers_scope() {
     );
     assert!(count_problems(&count(ContentPart::MapGrid, 2, 2), ReconcileScope::Instances, 2).is_empty());
     assert!(count_problems(&count(ContentPart::BaseSpeed, 1, 1), ReconcileScope::Shard, 3).is_empty());
-    // The engine's base speed is the shard's own; its grid is per instance.
+    // The engine's links and base speed are the shard's own; its grid is per instance.
     let scopes: Vec<_> = shard::engine_reconcilers().collect();
     assert_eq!(
         scopes,
         [
             (ContentPart::MapGrid, ReconcileScope::Instances),
+            (ContentPart::MapAttributes, ReconcileScope::Shard),
             (ContentPart::BaseSpeed, ReconcileScope::Shard)
         ]
     );
