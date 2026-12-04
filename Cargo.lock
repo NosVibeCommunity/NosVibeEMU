@@ -642,6 +642,7 @@ name = "importer"
 version = "0.0.0"
 dependencies = [
  "content",
+ "ids",
  "miniz_oxide",
  "proto",
  "toml",

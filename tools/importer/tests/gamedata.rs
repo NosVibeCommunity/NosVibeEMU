@@ -1,0 +1,548 @@
+//! `importer game-data` on a client built here (`docs/spec/content/import.md`): rows to named fields, the BCard
+//! slots, what is kept in `unknown`, the texts in UTF-8, and the result a content folder the server loads.
+
+use crate::support::{Scratch, text_archive};
+use content::effects::Scale;
+use content::{CardDoc, ItemDoc, MonsterDoc, Name, SkillDoc};
+use ids::{CardId, ItemVnum, MonsterVnum, SkillVnum, TextKey, TextTable};
+use importer::cli::run;
+use importer::gamedata::slots::{Slot, Stored, convert, stored};
+use std::ffi::OsString;
+use std::path::Path;
+use std::process::ExitCode;
+
+fn synthetic() -> &'static Path {
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../synthetic-content"))
+}
+
+/// A row of the client's data: a tab, the key, the values.
+fn row(key: &str, values: &[i64]) -> String {
+    let mut text = format!("\t{key}");
+    for value in values {
+        text.push('\t');
+        text.push_str(&value.to_string());
+    }
+    text.push('\n');
+    text
+}
+
+fn padded(values: &[i64], len: usize) -> Vec<i64> {
+    let mut values = values.to_vec();
+    values.resize(len, 0);
+    values
+}
+
+/// An `Item.dat` block.
+#[expect(clippy::too_many_arguments, reason = "one argument per row of the block")]
+fn item(
+    id: i64,
+    name: u32,
+    index: &[i64],
+    kind: &[i64],
+    flag: &[i64],
+    data: &[i64],
+    buff: &[i64],
+    desc: Option<u32>,
+) -> String {
+    let mut text = row("VNUM", &[id, 70]);
+    text.push_str(&format!("\tNAME\tzts{name}e\n"));
+    text.push_str(&row("INDEX", index));
+    text.push_str(&row("TYPE", kind));
+    text.push_str(&row("FLAG", &padded(flag, 25)));
+    text.push_str(&row("DATA", &padded(data, 20)));
+    text.push_str(&row("BUFF", &padded(buff, 25)));
+    match desc {
+        Some(key) => text.push_str(&format!("\tLINEDESC\t1\nzts{key}e\n")),
+        None => text.push_str("\tLINEDESC\t0\n\n"),
+    }
+    text.push_str("\tEND\n#========================================================\n");
+    text
+}
+
+fn item_dat() -> String {
+    let mut text = String::new();
+    // A sword: level 1, damage 20–28, hit 20, crit 4 % / 70 %, upgrade 0; one slot: 3.1 (all attacks) 20 × level
+    // (stored 81), cast 1; then an empty slot marked -1, then nothing.
+    text.push_str(&item(
+        1,
+        1,
+        &[0, 0, 0, 0, 1, 0],
+        &[0, 2],
+        &[],
+        &[1, 20, 28, 20, 4, 70],
+        &[3, 81, 0, 0, 1, -1],
+        Some(2),
+    ));
+    // A potion in tab 9 (the main pocket, kept: no source says what tells 9 from 1), morph -1, an unknown DATA value.
+    text.push_str(&item(
+        2,
+        3,
+        &[9, 5, 0, 0, 2, -1],
+        &[0, 0],
+        &[0, 0, 0, 1],
+        &[150, 0, 100, 0, 0, 0, 0, 7],
+        &[],
+        None,
+    ));
+    // A fairy (equipment, jewellery, slot 10): fire 50 %; flag 24 (no field) set; an empty slot holding a value.
+    text.push_str(&item(
+        3,
+        4,
+        &[0, 3, 0, 10, 3, 0],
+        &[0, 0],
+        &[
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+        ],
+        &[1, 50],
+        &[-1, 80],
+        None,
+    ));
+    text.push_str("~\n");
+    text
+}
+
+fn card_dat() -> String {
+    let mut text = String::from(
+        "#========================================================\n\tEND\n#===\n\tKIT\t0\t0\tzts1e\n#===\n",
+    );
+    text.push_str(&row("VNUM", &[1]));
+    text.push_str("\tNAME\tzts1e\n");
+    text.push_str(&row("GROUP", &[-1, 1]));
+    text.push_str(&row("STYLE", &[2, 2, 1, 0, 0]));
+    text.push_str(&row("EFFECT", &[-1, 7000]));
+    text.push_str(&row("TIME", &[600, 0]));
+    // 1ST: 3.2 x2 (stored -3: -1 × level), interval 5; then two empty slots marked -1.
+    text.push_str(&row("1ST", &[3, 1, 0, 5, -3, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0]));
+    text.push_str(&row("2ST", &padded(&[], 12)));
+    text.push_str(&row("LAST", &[0, 0]));
+    text.push_str("\tDESC\tzts2e\n\tEND\n#====\n~\n");
+    text
+}
+
+fn skill_dat() -> String {
+    let mut text = row("VNUM", &[1]);
+    text.push_str("\tNAME\tzts1e\n");
+    // A player skill (type 1), cast 0, class 0, ranged, secondary weapon, fire.
+    text.push_str(&row("TYPE", &[1, 0, 0, 1, 1, 1]));
+    // cp cost 1, price 500, then cell 30 at (1, 2) flag 3.
+    text.push_str(&row("COST", &padded(&[1, 500, 0, 1, 2, 3], 33)));
+    text.push_str(&row("LEVEL", &[5, 0, 0, 0, 0]));
+    text.push_str(&row("EFFECT", &[100, -1, -1, 5, 6, 0, 0, 0, 0]));
+    text.push_str(&row("TARGET", &[0, 1, 9, 3, 0]));
+    // cast time 4, cooldown 30, mp 12.
+    text.push_str(&row("DATA", &padded(&[0, 0, 0, 0, 4, 30, 0, 0, 12], 15)));
+    text.push_str(&row("BASIC", &[0, 1, 0, 40, 0, 1]));
+    for slot in 1..5 {
+        text.push_str(&row("BASIC", &[slot, 0, 0, 0, 0, 0]));
+    }
+    text.push_str(&row("FCOMBO", &padded(&[1, 1, 2, 3], 16)));
+    // Cell 0 at (-1, 0) flag 1; width and height 0; the last value 0.
+    text.push_str(&row("CELL", &padded(&[0, 0, -1, 0, 1], 93)));
+    text.push_str("\tZ_DESC\t2\nzts2e\nzts3e\n\n#=========================================================\n~\n");
+    text
+}
+
+fn monster_dat() -> String {
+    let mut text = String::from("#========================================================\n");
+    text.push_str(&row("VNUM", &[1]));
+    text.push_str("\tNAME\tzts1e\n");
+    text.push_str(&row("LEVEL", &[3]));
+    text.push_str(&row("RACE", &[1, 2, 0]));
+    text.push_str(&row("ATTRIB", &[2, 100, -20, 0, 0, 10000]));
+    text.push_str(&row("HP/MP", &[-5, 0]));
+    text.push_str(&row("EXP", &[-100, 0]));
+    text.push_str(&row("PREATT", &[1, 0, 5, 12, 300]));
+    text.push_str(&row("SETTING", &[2001, 0, 0, 10, 1, 0]));
+    text.push_str(&row("ETC", &padded(&[], 8)));
+    text.push_str(&row("PETINFO", &[3, 0, 0, 0, 0]));
+    text.push_str(&row("EFF", &[0, 0, 0]));
+    text.push_str(&row("ZSKILL", &[0, 1, 0, 0, 30, 0, 0]));
+    text.push_str(&row("WINFO", &[0, 1, 2]));
+    // Added damage 4 to the least, 0 to the most: not a range.
+    text.push_str(&row("WEAPON", &[3, 0, 4, 0, 10, 2, -70]));
+    text.push_str(&row("AINFO", &[0, 1]));
+    text.push_str(&row("ARMOR", &[3, -5, 0, 0, 2]));
+    text.push_str(&row("SKILL", &padded(&[1, 20, 0], 15)));
+    text.push_str(&row("PARTNER", &padded(&[], 20)));
+    // Slot 2 (when attacked): 3.1 20.
+    text.push_str(&row("BASIC", &padded(&[0, 0, 0, 0, 0, 3, 80, 0, 0, 0], 50)));
+    text.push_str(&row("CARD", &padded(&[], 20)));
+    text.push_str(&row("MODE", &padded(&[], 32)));
+    text.push_str(&row("ITEM", &padded(&[1, 500, 1], 60)));
+    text.push_str("#========================================================\n~\n");
+    text
+}
+
+fn bcard_dat() -> String {
+    let mut text = String::new();
+    for kind in [3_u8, 25] {
+        text.push_str("#=============================================================\n");
+        text.push_str(&format!(
+            "\tVNUM\t{kind}\n\tICON\t-1\n\tNAME\tzts1e\n\tDESC\t1\t1\t1\t1\t1\n"
+        ));
+        text.push_str("\tLIST1-1\tzts2e\n\tLIST1-2\tzts3e\n\tLIST2-1\tzts2e\n\tEND\n");
+    }
+    text.push_str("#=============================================================\n\n~\n");
+    text
+}
+
+/// The language archive and constant strings of a language, each text written in the language's code page.
+fn language(code: &str, word: &[u8]) -> (Vec<u8>, Vec<u8>) {
+    let table = |prefix: &[u8], keys: u32| {
+        let mut rows = Vec::new();
+        for key in 1..=keys {
+            rows.extend_from_slice(format!("zts{key}e\t").as_bytes());
+            rows.extend_from_slice(prefix);
+            rows.extend_from_slice(format!(" {key} %s").as_bytes());
+            rows.push(b'\n');
+        }
+        // A row the client skips (no tab).
+        rows.extend_from_slice(b"not a row\n");
+        rows
+    };
+    let names = ["Item", "Card", "Skill", "monster", "BCard"];
+    let records: Vec<(String, Vec<u8>)> = names
+        .iter()
+        .map(|name| (format!("_code_{code}_{name}.txt"), table(word, 4)))
+        .collect();
+    let records: Vec<(&str, &[u8])> = records
+        .iter()
+        .map(|(name, rows)| (name.as_str(), rows.as_slice()))
+        .collect();
+    let mut constants = Vec::new();
+    for key in 0..=5 {
+        constants.extend_from_slice(format!("{key}\x0B").as_bytes());
+        constants.extend_from_slice(word);
+        constants.push(b'\n');
+    }
+    (text_archive(&records), text_archive(&[("conststring.dat", &constants)]))
+}
+
+/// A client folder: the data archive, and the uk (Windows-1252), fr (1252) and cz (1250) texts.
+fn client(scratch: &Scratch) {
+    let (item, card, skill, monster, bcard) = (item_dat(), card_dat(), skill_dat(), monster_dat(), bcard_dat());
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", item.as_bytes()),
+            ("Card.dat", card.as_bytes()),
+            ("Skill.dat", skill.as_bytes()),
+            ("monster.dat", monster.as_bytes()),
+            ("BCard.dat", bcard.as_bytes()),
+        ]),
+    );
+    // uk "Caf\xE9" (é in 1252), fr the same, cz "\x9Aaty" (š in 1250).
+    for (code, word) in [("UK", b"Caf\xE9".as_slice()), ("FR", b"Caf\xE9"), ("CZ", b"\x9Aaty")] {
+        let (lang, cli) = language(&code.to_ascii_lowercase(), word);
+        scratch.write(&format!("client/NSlangData_{code}.NOS"), lang);
+        scratch.write(&format!("client/NScliData_{code}.NOS"), cli);
+    }
+}
+
+/// A content folder: the synthetic content without what names its items and skills (the tattoo designs), then the
+/// client imported into it.
+fn imported(scratch: &Scratch) -> content::Content {
+    client(scratch);
+    scratch.copy(synthetic(), "content");
+    std::fs::remove_file(scratch.path("content/upgrades/tattoos.toml")).unwrap();
+    let args: Vec<OsString> = [
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ]
+    .into();
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    content::load(&scratch.path("content")).unwrap_or_else(|refused| panic!("{refused}"))
+}
+
+fn docs<T: serde_like::Doc>(scratch: &Scratch, path: &str) -> Vec<T> {
+    T::read(&std::fs::read_to_string(scratch.path(path)).unwrap())
+}
+
+/// Reading the written documents back with the content's own types.
+mod serde_like {
+    pub trait Doc: Sized {
+        fn read(text: &str) -> Vec<Self>;
+    }
+    macro_rules! doc {
+        ($ty:ty, $array:literal) => {
+            impl Doc for $ty {
+                fn read(text: &str) -> Vec<Self> {
+                    let table: toml::Table = toml::from_str(text).unwrap();
+                    table[$array]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|value| value.clone().try_into().unwrap())
+                        .collect()
+                }
+            }
+        };
+    }
+    doc!(content::ItemDoc, "item");
+    doc!(content::CardDoc, "card");
+    doc!(content::SkillDoc, "skill");
+    doc!(content::MonsterDoc, "monster");
+}
+
+#[test]
+fn the_imported_client_is_content_the_server_loads() {
+    let scratch = Scratch::new("game-data");
+    let content = imported(&scratch);
+    assert_eq!(
+        (
+            content.items().len(),
+            content.cards().len(),
+            content.skills().len(),
+            content.monsters().len()
+        ),
+        (3, 1, 1, 1)
+    );
+    assert!(content.item(ItemVnum::new(1)).is_some() && content.card(CardId::new(1)).is_some());
+    assert!(content.skill(SkillVnum::new(1)).is_some() && content.monster(MonsterVnum::new(1)).is_some());
+    // Every slot decodes; the item's 3.1 is level-scaled.
+    let sword = content.item(ItemVnum::new(1)).unwrap();
+    assert_eq!(sword.stats().effects[0].raw.first_scale, Scale::Level);
+    assert_eq!(content.texts().templates().all().len(), 4);
+}
+
+#[test]
+fn item_rows_become_named_fields_and_what_no_field_holds_is_kept() {
+    let scratch = Scratch::new("game-data-items");
+    imported(&scratch);
+    let items: Vec<ItemDoc> = docs(&scratch, "content/items/00.toml");
+    let sword = &items[0];
+    assert_eq!((sword.id, sword.name, sword.description), (1, 1, Some(2)));
+    assert_eq!((sword.price, sword.icon, sword.level), (70, 1, 1));
+    assert_eq!(sword.damage, Some([20, 28]));
+    assert_eq!(sword.hit_rate, Some(20));
+    assert_eq!((sword.crit.unwrap().chance, sword.crit.unwrap().damage), (4, 70));
+    assert_eq!(sword.classes, [Name(ids::Class::Swordsman)]);
+    assert_eq!(sword.slot, Some(Name(ids::EquipSlot::MainWeapon)));
+    assert_eq!(sword.effects.len(), 1);
+    assert_eq!(
+        (
+            sword.effects[0].bcard.as_str(),
+            sword.effects[0].first,
+            sword.effects[0].cast
+        ),
+        ("3.1", 20, 1)
+    );
+    assert_eq!(sword.effects[0].scale, Some(Name(Scale::Level)));
+    // A -1 empty slot is an empty slot: nothing kept.
+    assert!(sword.unknown.is_empty(), "{:?}", sword.unknown);
+    let potion = &items[1];
+    assert_eq!(
+        (potion.pocket, potion.kind),
+        (Name(ids::Pocket::Main), Name(ids::ItemKind::Potion))
+    );
+    assert_eq!(potion.heal.map(|heal| (heal.hp, heal.mp)), Some((150, 100)));
+    assert_eq!(potion.morph, -1);
+    assert_eq!(potion.flags, [content::ItemFlag::CannotSell]);
+    // Tab 9 and the eighth DATA value are kept: the whole rows, as stored.
+    assert_eq!(potion.unknown["index"], [9, 5, 0, 0, 2, -1]);
+    assert_eq!(potion.unknown["data"], padded(&[150, 0, 100, 0, 0, 0, 0, 7], 20));
+    assert_eq!(potion.unknown.len(), 2);
+    let fairy = &items[2];
+    let element = fairy.element.unwrap();
+    assert_eq!(
+        (element.element, element.rate, element.max_rate),
+        (content::Element::Fire, 50, 50)
+    );
+    assert!(fairy.effects.is_empty());
+    assert_eq!(fairy.unknown["flag"][24], 1);
+    assert_eq!(fairy.unknown["buff"], padded(&[-1, 80], 25));
+}
+
+#[test]
+fn card_skill_and_monster_rows_become_named_fields() {
+    let scratch = Scratch::new("game-data-others");
+    imported(&scratch);
+    let card: CardDoc = docs::<CardDoc>(&scratch, "content/cards/00.toml").remove(0);
+    assert_eq!((card.group, card.level, card.duration, card.icon), (-1, 1, 600, 7000));
+    assert_eq!(
+        (card.category, card.disposition),
+        (content::Category::Poison, content::Disposition::Bad)
+    );
+    assert_eq!(card.element, Some(content::Element::Fire));
+    assert_eq!(card.effects.len(), 1);
+    let slot = &card.effects[0];
+    assert_eq!((slot.bcard.as_str(), slot.first, slot.interval), ("3.2", -1, 5));
+    assert_eq!(slot.scale, Some(Name(Scale::Level)));
+    assert!(card.unknown.is_empty(), "{:?}", card.unknown);
+
+    let skill: SkillDoc = docs::<SkillDoc>(&scratch, "content/skills/00.toml").remove(0);
+    assert_eq!(skill.kind, content::SkillKind::Player);
+    assert_eq!(
+        (skill.attack, skill.element),
+        (content::SkillAttack::Ranged, content::Element::Fire)
+    );
+    assert!(skill.secondary_weapon);
+    assert_eq!(
+        (skill.cp_cost, skill.price, skill.level, skill.mp_cost),
+        (1, 500, 5, 12)
+    );
+    assert_eq!(
+        (skill.range, skill.area, skill.cast_time, skill.cooldown),
+        (9, 3, 4, 30)
+    );
+    assert_eq!(skill.hit, content::SkillHit::EnemiesInArea);
+    assert_eq!(skill.description, [2, 3]);
+    assert_eq!(skill.combos.len(), 1);
+    assert_eq!(
+        (skill.combos[0].hit, skill.combos[0].animation, skill.combos[0].effect),
+        (1, 2, 3)
+    );
+    // Cell 0 from CELL, cells 1–29 empty, cell 30 from COST.
+    assert_eq!(skill.cells.len(), 31);
+    assert_eq!((skill.cells[0].x, skill.cells[0].y, skill.cells[0].flag), (-1, 0, 1));
+    assert_eq!((skill.cells[30].x, skill.cells[30].y, skill.cells[30].flag), (1, 2, 3));
+    assert_eq!((skill.effects[0].bcard.as_str(), skill.effects[0].first), ("1.1", 10));
+    // The icon and animations have no field: the EFFECT row is kept.
+    assert_eq!(skill.unknown.keys().collect::<Vec<_>>(), ["effect"]);
+
+    let monster: MonsterDoc = docs::<MonsterDoc>(&scratch, "content/monsters/00.toml").remove(0);
+    assert_eq!((monster.level, monster.race.race, monster.race.sub), (3, 1, 2));
+    assert_eq!((monster.hp, monster.xp, monster.speed), (-5, -100, 12));
+    let resistances = monster.resistances.unwrap();
+    assert_eq!((resistances.fire, resistances.dark), (-20, 10000));
+    assert_eq!(monster.attack.damage, [4, 0]);
+    assert_eq!((monster.attack.crit.chance, monster.attack.crit.damage), (2, -70));
+    assert_eq!(
+        (
+            monster.defence.level,
+            monster.defence.upgrade,
+            monster.defence.added.melee
+        ),
+        (3, 1, -5)
+    );
+    assert_eq!(monster.ai["notice_range"], 5);
+    assert_eq!(monster.ai["respawn_time"], 300);
+    assert_eq!(monster.ai["hp_factor"], 3);
+    assert_eq!(monster.skills.len(), 1);
+    assert_eq!((monster.basic_effects[0].slot, monster.basic_effects[0].first), (2, 20));
+    // The drops have no field until Phase 5: the ITEM row is kept.
+    assert_eq!(monster.unknown["item"], padded(&[1, 500, 1], 60));
+}
+
+#[test]
+fn texts_are_utf8_from_each_languages_code_page() {
+    let scratch = Scratch::new("game-data-texts");
+    let content = imported(&scratch);
+    let item = TextKey::new(TextTable::Item, 1);
+    assert_eq!(content.texts().get(content::Lang::Uk, item), Some("Café 1 %s"));
+    assert_eq!(content.texts().get(content::Lang::Fr, item), Some("Café 1 %s"));
+    assert_eq!(content.texts().get(content::Lang::Cz, item), Some("šaty 1 %s"));
+    let constant = TextKey::new(TextTable::Client, 4);
+    assert_eq!(content.texts().get(content::Lang::Cz, constant), Some("šaty"));
+    // A language without archives falls back to uk.
+    assert_eq!(content.texts().get(content::Lang::De, item), Some("Café 1 %s"));
+    let file = std::fs::read_to_string(scratch.path("content/texts/cz/item.txt")).unwrap();
+    assert_eq!(file.lines().next(), Some("1\tšaty 1 %s"));
+}
+
+#[test]
+fn bcard_templates_take_the_text_and_the_negative_text_of_each_sub_type() {
+    let scratch = Scratch::new("game-data-templates");
+    imported(&scratch);
+    let text = std::fs::read_to_string(scratch.path("content/bcards.toml")).unwrap();
+    let doc: content::TemplatesDoc = toml::from_str(&text).unwrap();
+    let ids: Vec<(&str, u32, u32, u8)> = doc
+        .bcard
+        .iter()
+        .map(|template| (template.id.as_str(), template.text, template.negative, template.format))
+        .collect();
+    // 3.2 has no negative row: its negative text is its text.
+    assert_eq!(
+        ids,
+        [("3.1", 2, 3, 1), ("3.2", 2, 2, 1), ("25.1", 2, 3, 1), ("25.2", 2, 2, 1)]
+    );
+}
+
+#[test]
+fn a_stored_value_splits_into_its_value_and_scale_and_writes_back() {
+    let slot = |first, second| Stored {
+        kind: 3,
+        sub: 0,
+        first,
+        second,
+        cast: 0,
+    };
+    for (first, value, scale) in [
+        (80, 20, Scale::Flat),
+        (81, 20, Scale::Level),
+        (82, 20, Scale::LevelDiv),
+        (-4, -1, Scale::Flat),
+        (-3, -1, Scale::Level),
+        (-6, -2, Scale::LevelDiv),
+    ] {
+        let Slot::Effect { written, exact } = convert(slot(first, 0)) else {
+            panic!("{first} is a slot");
+        };
+        assert!(exact, "{first}");
+        assert_eq!(
+            (written.first, written.scale.map_or(Scale::Flat, |Name(scale)| scale)),
+            (value, scale)
+        );
+        assert_eq!(stored(&written).first, first);
+    }
+    // -1 reads as -1 × level (as -3 does) but does not write back as -1: not exact, its row is kept.
+    assert!(matches!(convert(slot(-1, 0)), Slot::Effect { exact: false, .. }));
+    // A positive remainder of 3 has no scale; a type outside the table cannot be written.
+    assert_eq!(convert(slot(83, 0)), Slot::Unwritable);
+    assert_eq!(
+        convert(Stored {
+            kind: 133,
+            ..slot(4, 0)
+        }),
+        Slot::Unwritable
+    );
+    assert_eq!(convert(Stored { sub: 5, ..slot(4, 0) }), Slot::Unwritable);
+    // Empty: type 0, or -1 with nothing else; -1 with a value is kept.
+    assert_eq!(convert(Stored::default()), Slot::Empty);
+    assert_eq!(
+        convert(Stored {
+            kind: -1,
+            ..Stored::default()
+        }),
+        Slot::Empty
+    );
+    assert_eq!(
+        convert(Stored {
+            kind: -1,
+            first: 80,
+            ..Stored::default()
+        }),
+        Slot::Unwritable
+    );
+}
+
+#[test]
+fn a_missing_archive_or_a_bad_row_writes_nothing() {
+    let scratch = Scratch::new("game-data-bad");
+    scratch.copy(synthetic(), "content");
+    let args = |client: &str| -> Vec<OsString> {
+        vec![
+            "game-data".into(),
+            scratch.path(client).into(),
+            scratch.path("content").into(),
+        ]
+    };
+    std::fs::create_dir_all(scratch.path("empty")).unwrap();
+    assert_eq!(run(&args("empty")), ExitCode::FAILURE);
+    let bad = item_dat().replace("\tVNUM\t2\t70", "\tVNUM\ttwo\t70");
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", bad.as_bytes()),
+            ("Card.dat", card_dat().as_bytes()),
+            ("Skill.dat", skill_dat().as_bytes()),
+            ("monster.dat", monster_dat().as_bytes()),
+            ("BCard.dat", bcard_dat().as_bytes()),
+        ]),
+    );
+    assert_eq!(run(&args("client")), ExitCode::FAILURE);
+    // The synthetic content is untouched.
+    assert!(content::load(&scratch.path("content")).is_ok());
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
+}

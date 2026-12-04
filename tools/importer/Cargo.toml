@@ -17,6 +17,7 @@ workspace = true
 
 [dependencies]
 content.workspace = true
+ids.workspace = true
 # The client's language archives are in the Windows code page of each language: `proto`'s tables turn them into
 # UTF-8 (plan phase 4, D74).
 proto.workspace = true
