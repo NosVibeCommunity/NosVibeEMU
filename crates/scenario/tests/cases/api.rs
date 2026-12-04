@@ -192,6 +192,11 @@ fn a_script_has_no_clock_and_draws_the_same_numbers_each_run() {
         r#"
         assert_eq(os, nil, "no os library: no wall clock")
         assert_eq(debug, nil)
+        assert_eq(require, nil, "no files read")
+        assert_eq(loadstring, nil, "no code compiled at run time")
+        assert_eq(collectgarbage, nil, "no memory read")
+        assert_eq(gcinfo, nil, "no memory read")
+        assert_eq(typeof(pcall), "function", "the base functions stay")
         "#,
     )
     .unwrap();
@@ -223,4 +228,94 @@ fn the_simulator_s_transcript_is_what_clients_sent_and_received() {
     );
     assert!(lines.contains(&"[    0.000] #1 > walk 13 6 1 14"), "{transcript}");
     assert_eq!(lines.last(), Some(&"[    0.000] #1 x client left"));
+}
+
+/// A world whose packets never come and whose clients wait as long as they are let (a live server that went quiet):
+/// what the run's deadline cuts.
+struct QuietWorld;
+
+impl scenario::backend::Backend for QuietWorld {
+    fn mode(&self) -> scenario::backend::Mode {
+        scenario::backend::Mode::Live
+    }
+    fn setup(&mut self, _: scenario::backend::Setup) -> Result<(), scenario::error::Error> {
+        Ok(())
+    }
+    fn apply(
+        &mut self,
+        _: &scenario::fixture::Fixture,
+    ) -> Result<scenario::backend::Applied, scenario::error::Error> {
+        Ok(scenario::backend::Applied { account: 1 })
+    }
+    fn enter(
+        &mut self,
+        _: &scenario::fixture::Fixture,
+        _: u8,
+        _: u8,
+    ) -> Result<scenario::backend::Entered, scenario::error::Error> {
+        Ok(scenario::backend::Entered {
+            client: 0,
+            account: 1,
+            character: 1,
+            name: "Ada".into(),
+            received: Vec::new(),
+        })
+    }
+    fn send(&mut self, _: usize, _: &str) -> Result<(), scenario::error::Error> {
+        Ok(())
+    }
+    fn receive(
+        &mut self,
+        _: usize,
+        deadline: std::time::Instant,
+        _: &mut std::collections::VecDeque<String>,
+    ) -> Result<bool, scenario::error::Error> {
+        std::thread::sleep(deadline.saturating_duration_since(std::time::Instant::now()));
+        Ok(false)
+    }
+    fn is_closed(&self, _: usize) -> bool {
+        false
+    }
+    fn leave(&mut self, _: usize) -> Result<(), scenario::error::Error> {
+        Ok(())
+    }
+    fn command(
+        &mut self,
+        _: &str,
+        _: serde_json::Map<String, serde_json::Value>,
+    ) -> Result<serde_json::Value, scenario::error::Error> {
+        Ok(serde_json::Value::Null)
+    }
+    fn advance(&mut self, _: u64) -> Result<u64, scenario::error::Error> {
+        Ok(0)
+    }
+    fn now(&mut self) -> Result<u64, scenario::error::Error> {
+        Ok(0)
+    }
+    fn finish(&mut self) -> Result<Option<String>, scenario::error::Error> {
+        Ok(None)
+    }
+}
+
+/// A wait longer than the run's limit is cut at the limit: the VM's interrupt cannot run inside a wait, so the wait
+/// itself must end there.
+#[test]
+fn a_long_wait_ends_at_the_run_s_deadline() {
+    let limit = std::time::Duration::from_millis(500);
+    for wait in [
+        r#"quick_login("ada"):expect("never", { within_ms = 600000 })"#,
+        r#"quick_login("ada"):expect_none("never", { within_ms = 600000 })"#,
+    ] {
+        let started = std::time::Instant::now();
+        let ran = scenario::runner::run_script_within(
+            "deadline",
+            wait,
+            &crate::support::root().join("scenarios/fixtures"),
+            Box::new(QuietWorld),
+            limit,
+        );
+        let error = ran.unwrap_err();
+        assert!(error.contains("wall-clock limit"), "{error}");
+        assert!(started.elapsed() < std::time::Duration::from_secs(10), "{:?}", started.elapsed());
+    }
 }

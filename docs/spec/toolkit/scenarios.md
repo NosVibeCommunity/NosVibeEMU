@@ -48,8 +48,15 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   first decodes the line with that type, and its word count must be the shape's: a shape cannot drift from its packet,
   and a test reads every golden line through its shape. *Here.*
 - **Time moves only when the script says**, `time.advance(ms)`, in both modes: the simulator's clock is virtual, and a
-  live run freezes the server's clock (§5). Everything that became due has run when it returns (timers, saves, maps
-  idling out). *Plan §10.2.4 ("a 10-minute buff expires in milliseconds"); commands §9.*
+  live run freezes the server's clock (§5). It means the same in both: the clock **jumps** `ms` at once, and everything
+  due by then runs once, at the new time, as `time.advance` does on a live server (commands §9): a recurring timer
+  (the periodic save) runs once however many of its intervals passed and is scheduled again from the new time; ticks
+  missed are skipped; maps whose idle time passed idle out. When it returns, what that caused is done: the simulator
+  steps until the world is idle (saves stored and answered); live, `time.advance` answers once every shard ran what
+  became due, then the runner waits (up to 15 s) until every save of the script's characters in the world is
+  answered (`player.inspect`: `answered` reaches `sent`). A script that needs a timer to fire at its own time advances
+  to it. *Plan §10.2.4 ("a 10-minute buff expires in milliseconds"); commands §9; here: a live server cannot step to
+  deadlines it does not show, so both modes jump.*
 - **Waiting.** In the simulator nothing is waited for: every call steps the simulator until the world has nothing
   left to do at this time, so what the world sends without time passing has arrived when the call returns, and an
   `expect` that finds nothing fails at once. Live, `expect` waits for its packet up to `within_ms` (default 5000) and
@@ -73,10 +80,15 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
 - **`setup({ channels, seed })`** comes before anything else: the simulator's channels (1 to 8, round-robin over at
   most two shards as `world.shards`' default) and seed. A live server keeps its own seed; its channels must include
   the script's. *Here.*
-- **The VM** is Luau, sandboxed: the libraries `table`, `string`, `utf8`, `bit32`, `math`, `buffer`, `coroutine`; no
-  `os` (the wall clock and the date) and no `debug`; globals read-only (a script's writes stay its own); `math.random`
-  seeded with 1. A run is stopped after 120 s of wall clock or 256 MiB. *Here: nothing a script can reach differs
-  between two runs.*
+- **The VM** is Luau, sandboxed: the base functions but `require` (files relative to the working directory),
+  `loadstring` (code compiled at run time), `collectgarbage` and `gcinfo` (the VM's memory, which differs between
+  runs); the libraries `table`, `string`, `utf8`, `bit32`, `math`, `buffer`, `coroutine`; no `os` (the wall clock and
+  the date) and no `debug`; globals read-only (a script's writes stay its own); `math.random` seeded with 1. A run is
+  stopped after 120 s of wall clock or 256 MiB. The 120 s are one deadline for the whole run: the VM's interrupt stops
+  a script that computes, and every wait the API makes (an `expect`'s `within_ms`, a login, a `leave`, a command, the
+  saves after `time.advance`) is cut at it, failing with "the scenario ran past its wall-clock limit while it waited"
+  (the interrupt cannot run inside such a wait). *Here: nothing a script can reach differs between two runs, and no run outlasts its
+  limit.*
 
 Batch B's scenarios slot in as entries of the same table: client methods for its packets (walking, portals) and
 `world` functions for its commands (`channel.move`), with the shapes of `mv`, `mz` and `it`; `client:send` already

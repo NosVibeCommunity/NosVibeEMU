@@ -59,6 +59,10 @@ pub enum Error {
     Left(String),
     /// The world did not let a client go in time (live mode).
     StillThere(String),
+    /// The saves a clock advance caused were not answered in time (live mode); the character.
+    SavesPending(String),
+    /// The run reached its wall-clock limit while it waited.
+    OutOfTime,
 }
 
 impl fmt::Display for Error {
@@ -100,6 +104,8 @@ impl fmt::Display for Error {
             Self::Usage(text) => f.write_str(text),
             Self::Left(name) => write!(f, "{name} already left"),
             Self::StillThere(name) => write!(f, "the world did not let {name} go in time"),
+            Self::SavesPending(name) => write!(f, "the saves of {name} the clock advance caused were not answered in time"),
+            Self::OutOfTime => f.write_str("the scenario ran past its wall-clock limit while it waited"),
         }
     }
 }

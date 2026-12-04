@@ -215,6 +215,29 @@ fn virtual_time_lets_maps_idle_out_in_no_time() {
     assert_eq!(sim.now().as_millis(), 300_000);
 }
 
+/// `jump` moves the clock as a live server's `time.advance` does: a recurring timer (the periodic save) runs once
+/// however many intervals passed, at the new time, where `advance` stops at each of its deadlines.
+#[test]
+fn a_jump_runs_what_became_due_once_at_the_new_time() {
+    let timers = |sim: &Simulator| sim.shard(0).unwrap().stats().timers;
+    let mut stepped = simulator(SimConfig::default());
+    stepped.enter(login(1, CH1, Region::English)).unwrap();
+    let mut jumped = simulator(SimConfig::default());
+    jumped.enter(login(1, CH1, Region::English)).unwrap();
+    let before = timers(&jumped);
+    stepped.advance(1_000_000).unwrap();
+    jumped.jump(1_000_000).unwrap();
+    assert_eq!(timers(&jumped) - before, 1, "the periodic save, once");
+    assert!(timers(&stepped) - before >= 3, "at each interval: {}", timers(&stepped) - before);
+    assert_eq!(jumped.now(), stepped.now());
+    // The next one is an interval after the jump.
+    let after = timers(&jumped);
+    jumped.jump(299_999).unwrap();
+    assert_eq!(timers(&jumped), after);
+    jumped.jump(1).unwrap();
+    assert_eq!(timers(&jumped), after + 1);
+}
+
 #[test]
 fn saves_reach_the_store_and_a_restarted_world_puts_the_character_back() {
     let mut sim = simulator(SimConfig::default());

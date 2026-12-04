@@ -24,6 +24,8 @@ const LEAVE_WAIT: Duration = Duration::from_secs(15);
 const POLL: Duration = Duration::from_millis(20);
 /// How long an MCP call may take: the longest `wait.*` wait and some, as `server control`.
 const MCP_TIMEOUT: Duration = Duration::from_secs(75);
+/// How long the saves a clock advance caused may take to be answered.
+const SAVE_WAIT: Duration = Duration::from_secs(15);
 
 /// A running dev server, shared by the scenarios of one run: its login address and its MCP endpoint. The world's
 /// clock is frozen while they run, so time moves only when a script says (`time.advance`), as in the simulator.
@@ -31,6 +33,9 @@ const MCP_TIMEOUT: Duration = Duration::from_secs(75);
 pub struct LiveServer {
     login: SocketAddr,
     mcp: McpClient,
+    /// MCP's address and token, for a call cut short by a run's deadline.
+    mcp_addr: SocketAddr,
+    token: Token,
     /// Whether the clock ran before the run froze it (it runs again at [`LiveServer::release`]).
     thaw: bool,
 }
@@ -42,7 +47,7 @@ impl LiveServer {
     /// [`Error`] when MCP does not answer or the clock cannot be frozen (a production server: `time.*` and
     /// `fixture.apply` exist in development mode only, decision D32).
     pub fn connect(login: SocketAddr, mcp: SocketAddr, token: Token) -> Result<Self, Error> {
-        let mcp = McpClient::new(mcp, token, MCP_TIMEOUT);
+        let (mcp_addr, mcp) = (mcp, McpClient::new(mcp, token.clone(), MCP_TIMEOUT));
         // Advancing by nothing works on a frozen clock and is refused on a running one: it tells which this is.
         let running = mcp.call("time.advance", object(json!({ "ms": 0 })))?.is_error;
         if running {
@@ -51,6 +56,8 @@ impl LiveServer {
         Ok(Self {
             login,
             mcp,
+            mcp_addr,
+            token,
             thaw: running,
         })
     }
@@ -66,8 +73,17 @@ impl LiveServer {
         Ok(())
     }
 
-    fn command(&self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
-        answer(&self.mcp, name, args)
+    /// Runs a command, waiting at most until `deadline`.
+    fn command(&self, name: &str, args: Map<String, Value>, deadline: Option<Instant>) -> Result<Value, Error> {
+        let Some(deadline) = deadline else {
+            return answer(&self.mcp, name, args);
+        };
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(Error::OutOfTime);
+        }
+        let mcp = McpClient::new(self.mcp_addr, self.token.clone(), left.min(MCP_TIMEOUT));
+        answer(&mcp, name, args)
     }
 }
 
@@ -107,6 +123,8 @@ pub struct LiveBackend {
     clients: Vec<LiveClient>,
     /// Every account the script used: their sessions must be gone when it ends.
     accounts: BTreeSet<u64>,
+    /// When the run must end: every wait of the script stops there ([`Backend::set_deadline`]).
+    deadline: Option<Instant>,
 }
 
 impl LiveBackend {
@@ -121,6 +139,7 @@ impl LiveBackend {
             runtime,
             clients: Vec::new(),
             accounts: BTreeSet::new(),
+            deadline: None,
         })
     }
 
@@ -130,22 +149,70 @@ impl LiveBackend {
             .ok_or_else(|| Error::Usage(format!("no client {client}")))
     }
 
+    /// When a wait of `wait` from now must end: then, or at the run's deadline; whether the deadline cut it.
+    fn until(&self, wait: Duration) -> (Instant, bool) {
+        let end = Instant::now() + wait;
+        match self.deadline {
+            Some(deadline) if deadline < end => (deadline, true),
+            _ => (end, false),
+        }
+    }
+
+    /// A command of the script, cut at the run's deadline.
+    fn call(&self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
+        self.server.command(name, args, self.deadline)
+    }
+
     /// Whether the world holds a session of `account` (in the world, or leaving until its final save is durable).
     fn has_session(&self, account: u64) -> Result<bool, Error> {
-        let sessions = self.server.command("sessions.list", Map::new())?;
+        let sessions = self.server.command("sessions.list", Map::new(), None)?;
         Ok(sessions
             .as_array()
             .is_some_and(|sessions| sessions.iter().any(|s| s["account"] == json!(account))))
     }
 
-    /// Waits until the world holds no session of `account`.
-    fn wait_gone(&self, account: u64, name: &str) -> Result<(), Error> {
-        let deadline = Instant::now() + LEAVE_WAIT;
+    /// Waits until the world holds no session of `account`, at most [`LEAVE_WAIT`] (and, for the script's own
+    /// `leave`, until the run's deadline; the end of a run waits the whole time, so the next scenario starts clean).
+    fn wait_gone(&self, account: u64, name: &str, capped: bool) -> Result<(), Error> {
+        let (deadline, cut) = if capped {
+            self.until(LEAVE_WAIT)
+        } else {
+            (Instant::now() + LEAVE_WAIT, false)
+        };
         while self.has_session(account)? {
             if Instant::now() > deadline {
-                return Err(Error::StillThere(name.to_owned()));
+                return Err(if cut { Error::OutOfTime } else { Error::StillThere(name.to_owned()) });
             }
             std::thread::sleep(POLL);
+        }
+        Ok(())
+    }
+
+    /// Waits until the saves of the script's characters in the world are answered (`player.inspect`: every save sent
+    /// answered), at most [`SAVE_WAIT`] and the run's deadline: after a clock advance, the saves it caused are done
+    /// when the script goes on, as in the simulator.
+    fn wait_saves_answered(&self) -> Result<(), Error> {
+        let (deadline, cut) = self.until(SAVE_WAIT);
+        for live in self.clients.iter().filter(|live| live.connection.is_some()) {
+            loop {
+                let inspected = match self.call("player.inspect", object(json!({ "player": live.name }))) {
+                    Ok(inspected) => inspected,
+                    // Not in the world (any more): nothing of it to wait for.
+                    Err(Error::Command { .. }) => break,
+                    Err(error) => return Err(error),
+                };
+                let save = &inspected["save"];
+                let (sent, answered) = (save["sent"].as_u64(), save["answered"].as_u64());
+                match sent.zip(answered) {
+                    Some((sent, answered)) if answered >= sent => break,
+                    Some(_) => {}
+                    None => return Err(Error::NotJson("player.inspect".into())),
+                }
+                if Instant::now() > deadline {
+                    return Err(if cut { Error::OutOfTime } else { Error::SavesPending(live.name.clone()) });
+                }
+                std::thread::sleep(POLL);
+            }
         }
         Ok(())
     }
@@ -159,7 +226,9 @@ impl LiveBackend {
             ))
         })?;
         let line = client::password_login(&fixture.account, password, None);
-        self.runtime.block_on(async {
+        let (until, _) = self.until(ENTRY_WAIT);
+        let left = until.saturating_duration_since(Instant::now());
+        let signed_in = self.runtime.block_on(tokio::time::timeout(left, async {
             let granted = match client::login(self.server.login, &line).await? {
                 LoginAnswer::Granted(granted) => granted,
                 LoginAnswer::Refused(reason) => return Err(Error::LoginRefused(format!("{reason:?}"))),
@@ -186,6 +255,13 @@ impl LiveBackend {
             }
             connection.enter_world(slot).await?;
             Ok(connection)
+        }));
+        signed_in.unwrap_or_else(|_| {
+            Err(if self.deadline.is_some_and(|deadline| deadline <= Instant::now()) {
+                Error::OutOfTime
+            } else {
+                Error::LoginRefused(format!("no answer within {} s", ENTRY_WAIT.as_secs()))
+            })
         })
     }
 }
@@ -193,6 +269,10 @@ impl LiveBackend {
 impl Backend for LiveBackend {
     fn mode(&self) -> Mode {
         Mode::Live
+    }
+
+    fn set_deadline(&mut self, deadline: Instant) {
+        self.deadline = Some(deadline);
     }
 
     /// The server is laid out already: a script's channels must be among its own, which the login checks.
@@ -205,9 +285,7 @@ impl Backend for LiveBackend {
     }
 
     fn apply(&mut self, fixture: &Fixture) -> Result<Applied, Error> {
-        let answer = self
-            .server
-            .command("fixture.apply", object(json!({ "fixture": fixture.to_json() })))?;
+        let answer = self.call("fixture.apply", object(json!({ "fixture": fixture.to_json() })))?;
         let account = answer["account"]
             .as_u64()
             .ok_or_else(|| Error::NotJson("fixture.apply".into()))?;
@@ -218,7 +296,8 @@ impl Backend for LiveBackend {
     fn enter(&mut self, fixture: &Fixture, slot: u8, channel: u8) -> Result<Entered, Error> {
         let mut connection = self.sign_in(fixture, slot, channel)?;
         // The map join's first packet names the character: the world has it on its map then.
-        let deadline = tokio::time::Instant::now() + ENTRY_WAIT;
+        let (until, cut) = self.until(ENTRY_WAIT);
+        let deadline = tokio::time::Instant::now() + until.saturating_duration_since(Instant::now());
         let mut received = Vec::new();
         let info = self.runtime.block_on(async {
             loop {
@@ -231,11 +310,14 @@ impl Backend for LiveBackend {
                 }
             }
         });
-        info?;
+        match info {
+            Err(ClientError::TimedOut) if cut => return Err(Error::OutOfTime),
+            info => info?,
+        }
         let line = received.last().map_or("", String::as_str);
         let info = client::decode::<CharacterInfo<'_>>(line)?;
         let (character, name) = (info.character.get(), info.name.to_owned());
-        let players = self.server.command("players.list", Map::new())?;
+        let players = self.call("players.list", Map::new())?;
         let account = players
             .as_array()
             .and_then(|players| players.iter().find(|p| p["character"] == json!(character)))
@@ -304,18 +386,24 @@ impl Backend for LiveBackend {
         if let Some(connection) = live.connection.take() {
             self.runtime.block_on(connection.close());
         }
-        self.wait_gone(account, &name)
+        self.wait_gone(account, &name, true)
     }
 
     fn command(&mut self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
-        self.server.command(name, args)
+        self.call(name, args)
     }
 
+    /// `time.advance` moves the frozen clock in one jump and answers once every shard ran what became due; the saves
+    /// that sent are then waited for, so the script goes on after them, as in the simulator.
     fn advance(&mut self, ms: u64) -> Result<u64, Error> {
-        let answer = self.server.command("time.advance", object(json!({ "ms": ms })))?;
-        answer["now_ms"]
+        let answer = self.call("time.advance", object(json!({ "ms": ms })))?;
+        let now = answer["now_ms"]
             .as_u64()
-            .ok_or_else(|| Error::NotJson("time.advance".into()))
+            .ok_or_else(|| Error::NotJson("time.advance".into()))?;
+        if ms > 0 {
+            self.wait_saves_answered()?;
+        }
+        Ok(now)
     }
 
     fn now(&mut self) -> Result<u64, Error> {
@@ -329,7 +417,7 @@ impl Backend for LiveBackend {
             }
         }
         for &account in &self.accounts {
-            self.wait_gone(account, &format!("account {account}"))?;
+            self.wait_gone(account, &format!("account {account}"), false)?;
         }
         Ok(None)
     }

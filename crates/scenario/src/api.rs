@@ -221,8 +221,9 @@ pub const FUNCTIONS: &[Function] = &[
         name: "time.advance",
         params: &[param("ms", "number")],
         returns: Some("number"),
-        summary: "Moves the world's clock forward; everything that became due (timers, saves, maps idling out) has \
-                  run when it returns. Returns the time then. Time moves only this way, in both modes.",
+        summary: "Moves the world's clock forward in one jump: everything due by then (timers, saves, maps idling \
+                  out) runs once, at the new time, and is done (its saves answered) when it returns. Returns the \
+                  time then. Time moves only this way, the same in both modes.",
         call: time_advance,
     },
     Function {
@@ -341,17 +342,31 @@ pub struct Session {
     inboxes: Vec<Inbox>,
     /// Whether the world was used (`setup` comes before).
     started: bool,
+    /// When the run must end: every wait is cut there (the VM's interrupt cannot stop a wait inside the API).
+    deadline: Instant,
 }
 
 impl Session {
-    /// A session on `backend`, reading fixtures from `fixtures`.
+    /// A session on `backend`, reading fixtures from `fixtures`, its waits ending by `deadline` at the latest.
     #[must_use]
-    pub fn new(backend: Box<dyn Backend>, fixtures: PathBuf) -> Self {
+    pub fn new(mut backend: Box<dyn Backend>, fixtures: PathBuf, deadline: Instant) -> Self {
+        backend.set_deadline(deadline);
         Self {
             backend,
             fixtures,
             inboxes: Vec::new(),
             started: false,
+            deadline,
+        }
+    }
+
+    /// The end of a wait of `within_ms` from now, cut at the run's deadline; whether it was cut.
+    fn wait_until(&self, within_ms: u64) -> (Instant, bool) {
+        let wanted = Instant::now() + Duration::from_millis(within_ms);
+        if wanted > self.deadline {
+            (self.deadline, true)
+        } else {
+            (wanted, false)
         }
     }
 
@@ -388,7 +403,7 @@ impl Session {
 
     /// The first unread packet with `header`, everything before it read.
     fn expect(&mut self, client: ClientId, header: &str, within_ms: u64) -> Result<String, Error> {
-        let deadline = Instant::now() + Duration::from_millis(within_ms);
+        let (deadline, cut) = self.wait_until(within_ms);
         loop {
             let inbox = self.inbox(client)?;
             if let Some(at) = inbox.unread.iter().position(|line| header_of(line) == header) {
@@ -402,8 +417,11 @@ impl Session {
             let came = self.backend.receive(client, deadline, &mut unread);
             self.inbox(client)?.unread = unread;
             if !came? {
-                let closed = self.backend.is_closed(client);
                 let simulated = self.backend.mode() == crate::backend::Mode::Simulator;
+                if cut && !simulated {
+                    return Err(Error::OutOfTime);
+                }
+                let closed = self.backend.is_closed(client);
                 let unread = self
                     .inbox(client)?
                     .unread
@@ -422,7 +440,7 @@ impl Session {
 
     /// Fails if a packet with `header` is unread (live: watching until `within_ms` passed).
     fn expect_none(&mut self, client: ClientId, header: &str, within_ms: u64) -> Result<(), Error> {
-        let deadline = Instant::now() + Duration::from_millis(within_ms);
+        let (deadline, cut) = self.wait_until(within_ms);
         let mut unread = core::mem::take(&mut self.inbox(client)?.unread);
         // Live mode returns at each packet that comes: watch on until the deadline.
         let watched = loop {
@@ -437,6 +455,8 @@ impl Session {
         watched?;
         match found {
             Some(line) => Err(Error::Unwanted { line }),
+            // The window was cut short: nothing was proven.
+            None if cut && self.backend.mode() == crate::backend::Mode::Live => Err(Error::OutOfTime),
             None => Ok(()),
         }
     }

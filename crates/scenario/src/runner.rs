@@ -112,9 +112,26 @@ pub fn run_script(
     fixtures: &Path,
     backend: Box<dyn Backend>,
 ) -> Result<Option<String>, String> {
+    run_script_within(name, source, fixtures, backend, WALL_LIMIT)
+}
+
+/// [`run_script`] with another wall-clock limit than [`WALL_LIMIT`] (tests of the limit).
+///
+/// # Errors
+/// As [`run_script`].
+pub fn run_script_within(
+    name: &str,
+    source: &str,
+    fixtures: &Path,
+    backend: Box<dyn Backend>,
+    limit: Duration,
+) -> Result<Option<String>, String> {
+    // One deadline for the run: the VM's interrupt stops a script that computes too long, and every wait the API makes
+    // (inside a Rust callback, where the interrupt cannot run) is cut there.
+    let deadline = Instant::now() + limit;
     let lua = Lua::new_with(libraries(), LuaOptions::new()).map_err(|e| format!("the Luau VM: {e}"))?;
-    let ran = vm(&lua, name).and_then(|()| {
-        lua.set_app_data(Session::new(backend, fixtures.to_path_buf()));
+    let ran = vm(&lua, name, deadline).and_then(|()| {
+        lua.set_app_data(Session::new(backend, fixtures.to_path_buf(), deadline));
         lua.load(source).set_name(format!("@{name}.luau")).exec()
     });
     let Some(mut session) = lua.remove_app_data::<Session>() else {
@@ -131,11 +148,10 @@ pub fn run_script(
 }
 
 /// Prepares a VM: limits, the API, the seed, then the sandbox (globals read-only; the script writes its own).
-fn vm(lua: &Lua, name: &str) -> mlua::Result<()> {
+fn vm(lua: &Lua, name: &str, deadline: Instant) -> mlua::Result<()> {
     lua.set_memory_limit(MEMORY_LIMIT)?;
-    let start = Instant::now();
     lua.set_interrupt(move |_| {
-        if start.elapsed() > WALL_LIMIT {
+        if Instant::now() > deadline {
             Err(mlua::Error::runtime(format!(
                 "the scenario ran for more than {} s",
                 WALL_LIMIT.as_secs()
@@ -148,8 +164,17 @@ fn vm(lua: &Lua, name: &str) -> mlua::Result<()> {
     lua.load(format!("math.randomseed({MATH_SEED})"))
         .set_name(format!("@{name}:setup"))
         .exec()?;
+    let globals = lua.globals();
+    for removed in REMOVED_GLOBALS {
+        globals.raw_set(*removed, mlua::Value::Nil)?;
+    }
     lua.sandbox(true)
 }
+
+/// Base functions a script does not get: `require` reads files relative to the working directory, `loadstring`
+/// compiles code at run time, `collectgarbage` and `gcinfo` read the VM's memory (which differs between runs).
+/// Outside the spec's list (`docs/spec/toolkit/scenarios.md` §2).
+pub const REMOVED_GLOBALS: &[&str] = &["require", "loadstring", "collectgarbage", "gcinfo"];
 
 /// How a scenario ended.
 #[derive(Clone, Debug, PartialEq, Eq)]

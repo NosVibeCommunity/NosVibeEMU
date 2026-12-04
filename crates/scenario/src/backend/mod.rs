@@ -77,6 +77,10 @@ pub trait Backend {
     /// The mode.
     fn mode(&self) -> Mode;
 
+    /// When the run must end (its wall-clock limit): every wait of the backend is cut there, and a wait it cuts
+    /// fails with [`Error::OutOfTime`]. The simulator never waits.
+    fn set_deadline(&mut self, _deadline: Instant) {}
+
     /// Lays the world out; only before anything else.
     ///
     /// # Errors
@@ -124,7 +128,9 @@ pub trait Backend {
     /// [`Error::Command`] with the command's error, or why it did not run.
     fn command(&mut self, name: &str, args: Map<String, Value>) -> Result<Value, Error>;
 
-    /// Moves the world's clock forward; the time it shows then, in milliseconds.
+    /// Moves the world's clock forward by `ms` in one jump (`docs/spec/toolkit/scenarios.md` §2): everything due by
+    /// then runs once, at the new time, and what it caused is done when it returns (live: its saves answered). The
+    /// time it shows then, in milliseconds.
     ///
     /// # Errors
     /// [`Error`] when the clock cannot move.

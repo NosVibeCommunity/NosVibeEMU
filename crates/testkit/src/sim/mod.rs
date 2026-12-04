@@ -544,6 +544,18 @@ impl Simulator {
         self.step()
     }
 
+    /// Moves the virtual clock forward by `ms` in one jump, as a live server's `time.advance` moves its frozen clock:
+    /// everything due by then runs once, at the new time (a recurring timer runs once however many of its intervals
+    /// passed, and is scheduled again from the new time; ticks missed are skipped), then the simulator steps until
+    /// the world is idle. [`Simulator::advance`] instead stops at every deadline on the way.
+    ///
+    /// # Errors
+    /// [`SimError::Codec`].
+    pub fn jump(&mut self, ms: u64) -> Result<(), SimError> {
+        self.now = self.now.plus_millis(ms);
+        self.step()
+    }
+
     /// Stops every shard (each saves and lets go of its players), then applies the last saves.
     ///
     /// # Errors

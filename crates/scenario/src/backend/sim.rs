@@ -419,9 +419,10 @@ impl Backend for SimBackend {
         serde_json::from_str(&text).map_err(|_| Error::NotJson(dotted.to_owned()))
     }
 
+    /// One jump, as a live server's `time.advance` moves its clock (not the simulator's stepping to each deadline).
     fn advance(&mut self, ms: u64) -> Result<u64, Error> {
         let sim = self.sim();
-        sim.advance(ms)?;
+        sim.jump(ms)?;
         Ok(sim.now().as_millis())
     }
 
