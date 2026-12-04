@@ -465,8 +465,8 @@ fn texts_are_utf8_from_each_languages_code_page() {
     assert_eq!(content.texts().get(content::Lang::Cz, item), Some("šaty 1 %s"));
     let constant = TextKey::new(TextTable::Client, 4);
     assert_eq!(content.texts().get(content::Lang::Cz, constant), Some("šaty"));
-    // A language without archives falls back to uk.
-    assert_eq!(content.texts().get(content::Lang::De, item), Some("Café 1 %s"));
+    // A language without archives keeps the texts the content had (the synthetic German ones).
+    assert_eq!(content.texts().get(content::Lang::De, item), Some("Übungsschwert"));
     let file = std::fs::read_to_string(scratch.path("content/texts/cz/item.txt")).unwrap();
     assert_eq!(file.lines().next(), Some("1\tšaty 1 %s"));
 }
@@ -590,4 +590,48 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
     // The synthetic content is untouched.
     assert!(content::load(&scratch.path("content")).is_ok());
     assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
+}
+
+/// A language's two archives are imported each on its own, and a re-import never deletes texts it does not replace:
+/// with French's constant strings missing, its other texts are written and its `client` table stays; German, without
+/// either archive, keeps all its texts (council P4A).
+#[test]
+fn a_missing_language_archive_keeps_its_texts() {
+    let scratch = Scratch::new("game-data-one-archive");
+    imported(&scratch);
+    scratch.write("content/texts/fr/client.txt", "1\tTexte gardé\n");
+    std::fs::remove_file(scratch.path("client/NScliData_FR.NOS")).unwrap();
+    let german = std::fs::read(scratch.path("content/texts/de/item.txt")).unwrap();
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let content = content::load(&scratch.path("content")).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("content/texts/fr/client.txt")).unwrap(),
+        "1\tTexte gardé\n"
+    );
+    assert!(content.texts().get(content::Lang::Fr, TextKey::new(TextTable::Item, 1)).is_some());
+    assert_eq!(std::fs::read(scratch.path("content/texts/de/item.txt")).unwrap(), german);
+}
+
+/// A re-import is assembled and checked beside the content first: one the content refuses (here the tattoo designs
+/// name skills the client lacks) replaces nothing, and leaves no staging folder (council P4A).
+#[test]
+fn a_refused_import_replaces_nothing() {
+    let scratch = Scratch::new("game-data-refused");
+    client(&scratch);
+    scratch.copy(synthetic(), "content");
+    let items = std::fs::read(scratch.path("content/items/00.toml")).unwrap();
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::FAILURE);
+    assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
+    assert!(!scratch.path("content/.import-staging").exists());
 }

@@ -170,7 +170,9 @@ fields' names in `snake_case`; which ones Phase 5 reads, and their units, are it
 
 ## 8. Texts
 
-For each language of `content::Lang` (cz, de, es, fr, it, pl, tr, uk) whose archives exist:
+For each language of `content::Lang` (cz, de, es, fr, it, pl, tr, uk), each of its two archives that exists, on its
+own (a missing one is reported by name, `missing archives`, and the texts it would give are not written: the
+content's files for them stay as they are):
 
 - `NSlangData_<LANG>.NOS`: records `_code_<lang>_Item.txt`, `_Card`, `_Skill`, `_monster`, `_BCard` → `texts/<lang>/`
   `item.txt`, `card.txt`, `skill.txt`, `monster.txt`, `bcard.txt`. Rows are `zts<n>e\t<text>`.
@@ -182,6 +184,14 @@ For each language of `content::Lang` (cz, de, es, fr, it, pl, tr, uk) whose arch
 - A row without the separator or with a key the client does not read is skipped (counted); a key twice keeps its first
   text (the client's lookup finds the first); a text's trailing carriage return is dropped (counted: the text file
   cannot keep one at a line end). Texts are kept as written, markers included (`[n]`, `%s`).
+
+**A re-import** (`importer game-data`, council P4A) is assembled beside the content first, in a hidden folder inside
+it (`.import-staging`, removed afterwards): every file the import does not own is linked there (`gamedata::OWNED`:
+`items/`, `cards/`, `skills/`, `monsters/`, `bcards.toml`), the imported files are written over them, and the
+result is loaded and checked (`content::load`) with the destination's retained files (world, upgrades, classes,
+maps, the texts no archive replaces). Only a result the content accepts replaces anything: each owned folder and file
+is renamed into place, each imported text file renamed over the content's. A refused result or a failed write
+leaves the content as it was. *Ours.*
 
 ## 9. `BCard.dat` → `bcards.toml`
 

@@ -4,7 +4,8 @@ use crate::gamedata;
 use crate::maps::{self, grid_path};
 use crate::portals::{self, SourceFile};
 use crate::upgrades;
-use content::{Grid, PORTALS_FOLDER};
+use content::{Grid, PORTALS_FOLDER, TEXTS_FOLDER};
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Read};
@@ -161,26 +162,88 @@ fn import_game_data(client: &Path, content: &Path) -> Result<(), String> {
         }
         message
     })?;
-    for owned in gamedata::OWNED {
-        let path = content.join(owned);
-        let removed = if path.is_dir() {
-            fs::remove_dir_all(&path)
-        } else if path.exists() {
-            fs::remove_file(&path)
-        } else {
-            Ok(())
-        };
-        removed.map_err(|error| format!("{}: {error}", path.display()))?;
-    }
-    for (relative, bytes) in &imported.files {
-        let path = content.join(relative);
+    let staging = content.join(STAGING);
+    let staged = stage(content, &staging, &imported.files).and_then(|()| {
+        content::load(&staging).map_err(|refused| format!("the imported content is refused, nothing replaced: {refused}"))
+    });
+    let result = staged.and_then(|_| replace(content, &staging, &imported.files));
+    let _ = fs::remove_dir_all(&staging);
+    result?;
+    print!("{}", imported.report);
+    println!("{} files written to {}", imported.files.len(), content.display());
+    Ok(())
+}
+
+/// The folder a re-import is assembled and checked in before it replaces anything: inside the content folder (one
+/// file system, so the replacement is a rename), hidden (a load never reads it), removed afterwards.
+const STAGING: &str = ".import-staging";
+
+/// Assembles the imported content in `staging`: every file of `content` the import does not own, linked (a hard
+/// link, or a copy where links are refused), then the imported files written over them. A failure leaves `content`
+/// as it was.
+fn stage(content: &Path, staging: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<(), String> {
+    let _ = fs::remove_dir_all(staging);
+    fs::create_dir_all(staging).map_err(|error| format!("{}: {error}", staging.display()))?;
+    link_retained(content, staging, Path::new("")).map_err(|error| format!("{}: {error}", staging.display()))?;
+    for (relative, bytes) in files {
+        let path = staging.join(relative);
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
         }
+        // A retained text is a link to the destination's file: unlink it first, so the write is the staging's own.
+        if path.exists() {
+            fs::remove_file(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        }
         fs::write(&path, bytes).map_err(|error| format!("{}: {error}", path.display()))?;
     }
-    print!("{}", imported.report);
-    println!("{} files written to {}", imported.files.len(), content.display());
+    Ok(())
+}
+
+/// Links every file under `top/relative` into `staging`, but the folders and files the import owns, hidden entries
+/// (the repository's `.git`, the staging folder) and nothing else.
+fn link_retained(top: &Path, staging: &Path, relative: &Path) -> io::Result<()> {
+    for entry in fs::read_dir(top.join(relative))? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if name.as_encoded_bytes().starts_with(b".") {
+            continue;
+        }
+        let path = relative.join(&name);
+        let shown = path.to_string_lossy().replace('\\', "/");
+        if gamedata::OWNED.contains(&shown.as_str()) {
+            continue;
+        }
+        if entry.file_type()?.is_dir() {
+            fs::create_dir_all(staging.join(&path))?;
+            link_retained(top, staging, &path)?;
+        } else if fs::hard_link(top.join(&path), staging.join(&path)).is_err() {
+            fs::copy(top.join(&path), staging.join(&path))?;
+        }
+    }
+    Ok(())
+}
+
+/// Replaces the owned folders and files of `content` with the staged ones (each a rename), and writes the imported
+/// text files over the content's (the others stay).
+fn replace(content: &Path, staging: &Path, files: &BTreeMap<String, Vec<u8>>) -> Result<(), String> {
+    let old = staging.join(".replaced");
+    fs::create_dir_all(&old).map_err(|error| format!("{}: {error}", old.display()))?;
+    for owned in gamedata::OWNED {
+        let (target, staged) = (content.join(owned), staging.join(owned));
+        if target.exists() {
+            fs::rename(&target, old.join(owned)).map_err(|error| format!("{}: {error}", target.display()))?;
+        }
+        if staged.exists() {
+            fs::rename(&staged, &target).map_err(|error| format!("{}: {error}", target.display()))?;
+        }
+    }
+    for relative in files.keys().filter(|path| path.starts_with(TEXTS_FOLDER)) {
+        let (target, staged) = (content.join(relative), staging.join(relative));
+        if let Some(folder) = target.parent() {
+            fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
+        }
+        fs::rename(&staged, &target).map_err(|error| format!("{}: {error}", target.display()))?;
+    }
     Ok(())
 }
 
