@@ -4,6 +4,7 @@
 
 pub(crate) mod bcard;
 pub mod cellon;
+mod line;
 mod row;
 pub mod shell;
 
@@ -14,7 +15,8 @@ use ids::{CardId, ItemVnum, MonsterVnum, SkillVnum};
 use crate::model::{Arg, Effect, Verification};
 use crate::raw::{RawBCard, ServerId};
 
-pub use row::{Field, Meaning, Row, When};
+pub use line::{LineRule, LineValue};
+pub use row::{Also, Field, Meaning, Row, When};
 
 /// What one slot decodes to: one effect, or two when the sub-type means two things at once (max HP and MP %; two
 /// areas with their own values; attack and defence per debuff).

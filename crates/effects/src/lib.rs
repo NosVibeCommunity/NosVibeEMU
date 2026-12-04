@@ -15,6 +15,7 @@
 
 mod action;
 mod bucket;
+pub mod catalogue;
 mod condition;
 mod container;
 mod coverage;

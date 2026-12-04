@@ -513,6 +513,22 @@ named! {
         FuelFromMaxMp = "fuel.from_max_mp",
         /// Heal by the rage bar.
         RageHeal = "rage.heal",
+        /// HP-restoring effects become damage, with a chance.
+        HealToDamage = "heal_to_damage",
+        /// Enemy damage becomes healing, with a chance.
+        DamageToHeal = "damage_to_heal",
+        /// A block is ignored, with a chance.
+        IgnoreBlock = "ignore_block",
+        /// NosMates' attack raised after a kill.
+        MatesAttack = "mates.attack",
+        /// NosMates' defences raised after a kill.
+        MatesDefence = "mates.defence",
+        /// A buff grows when the holder evades.
+        EvadeBuff = "evade_buff",
+        /// Fish size changed, with a chance.
+        FishSize = "fish_size",
+        /// MP protected in PvP (shell).
+        ProtectMp = "protect_mp",
     }
 }
 

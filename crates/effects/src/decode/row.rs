@@ -421,24 +421,3 @@ impl Action {
         }
     }
 }
-
-/// The row every id has until the table lands.
-pub(crate) static PLACEHOLDER: Row = Row {
-    id: ServerId::new(
-        match crate::raw::BCardId::new(1, 1) {
-            Some(id) => id,
-            None => panic!("1.1 is in the client's table"),
-        },
-        crate::raw::Sign::X1,
-    ),
-    format: 0,
-    meaning: Meaning::Inert(Inert::Unknown),
-    first: Field::Unknown,
-    second: Field::Unknown,
-    when: When::Held,
-    party_by_cast: false,
-    condition: Condition::None,
-    stacking: Stacking::UniquePerSource,
-    status: Verification::Unknown,
-    also: None,
-};
