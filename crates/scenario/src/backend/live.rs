@@ -56,6 +56,13 @@ pub fn refused_before_change(message: &str) -> bool {
         || message.contains("; usage: ")
 }
 
+/// Whether a `time.advance` error says the clock runs: the one answer of the start's probe that lets it freeze the
+/// clock (and so let it run again at the end).
+#[must_use]
+pub fn clock_runs(message: &str) -> bool {
+    message == control::CallError::Command(game_api::CommandError::Refused(runtime::CLOCK_RUNS)).to_string()
+}
+
 /// What `player.inspect` answers when no shard holds the player.
 fn is_no_player(message: &str) -> bool {
     message == control::CallError::Command(game_api::CommandError::NotFound("player")).to_string()
@@ -75,7 +82,9 @@ pub struct LiveServer {
 }
 
 impl LiveServer {
-    /// Connects to the server whose login listens on `login` and MCP on `mcp` (with `token`), and freezes its clock.
+    /// Connects to the server whose login listens on `login` and MCP on `mcp` (with `token`), and freezes its clock
+    /// if it runs: a probe (`time.advance 0`) tells, and any answer of it but a frozen clock's or a running one's
+    /// ([`clock_runs`]) ends the start without touching the clock.
     /// Both calls end when a signal stops the run ([`Error::Interrupted`]); a freeze that may have changed something
     /// on the server (cut short by the signal or a lost answer, or an error the command reports after it acted: a
     /// shard gone or not settled after the clock changed) is undone: the clock is let go as at
@@ -96,10 +105,21 @@ impl LiveServer {
         };
         let start = server.mcp.clone().cancelled_by(&cancel::CANCELLED);
         let interrupted = |error: Error| if cancel::requested() { Error::Interrupted } else { error };
-        // Advancing by nothing works on a frozen clock and is refused on a running one: it tells which this is.
-        let probe = start.call("time.advance", object(json!({ "ms": 0 })));
-        if !probe.map_err(|error| interrupted(error.into()))?.is_error {
+        // Advancing by nothing works on a frozen clock and is refused on a running one: it tells which this is. Only
+        // that refusal says the clock runs; any other error (a shard gone or poisoned, a production server) says
+        // nothing of it, so the start ends and leaves the clock as it is (council B S3: a frozen server with a
+        // poisoned shard was frozen again, then let run at the end).
+        let probe = start
+            .call("time.advance", object(json!({ "ms": 0 })))
+            .map_err(|error| interrupted(error.into()))?;
+        if !probe.is_error {
             return Ok(server);
+        }
+        if !clock_runs(&probe.text) {
+            return Err(Error::Command {
+                name: "time.advance".into(),
+                message: probe.text,
+            });
         }
         server.thaw = true;
         match answer(&start, "time.freeze", object(json!({ "state": "on" }))) {

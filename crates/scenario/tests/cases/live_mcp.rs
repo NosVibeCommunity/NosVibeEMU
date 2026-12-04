@@ -160,6 +160,47 @@ fn signal_after(after: Duration) {
     });
 }
 
+/// The server's answer to `time.advance` on a running clock.
+pub fn runs() -> String {
+    control::CallError::Command(game_api::CommandError::Refused(runtime::CLOCK_RUNS)).to_string()
+}
+
+/// Council B S3: only the probe's "the clock runs" lets the start freeze the clock. On a frozen server one of whose
+/// shards is poisoned, the probe errs otherwise: the start ends and sends no `time.freeze` at all, neither on nor
+/// off, so the clock stays as the operator left it.
+#[test]
+fn a_probe_that_errs_otherwise_leaves_the_clock_alone() {
+    const POISONED: &str = "the clock changed, but a shard is gone or poisoned and did not run the change";
+    fn busy() -> String {
+        control::CallError::Command(game_api::CommandError::Refused(runtime::CLOCK_BUSY)).to_string()
+    }
+    fn poisoned(name: &str, _: usize) -> Option<(String, bool)> {
+        match name {
+            "time.advance" => Some((POISONED.into(), true)),
+            "time.freeze" => Some((json!({}).to_string(), false)),
+            _ => None,
+        }
+    }
+    fn refused(name: &str, _: usize) -> Option<(String, bool)> {
+        match name {
+            "time.advance" => Some((busy(), true)),
+            "time.freeze" => Some((json!({}).to_string(), false)),
+            _ => None,
+        }
+    }
+    for (answers, probe) in [(poisoned as Answers, POISONED.to_owned()), (refused, busy())] {
+        let (mcp, calls) = endpoint(answers);
+        let error = connect_to(mcp).unwrap_err();
+        assert!(
+            matches!(&error, Error::Command { name, message } if name == "time.advance" && *message == probe),
+            "{error}"
+        );
+        assert_eq!(calls.lock().unwrap().get("time.freeze"), None, "{probe}");
+    }
+    assert!(scenario::backend::live::clock_runs(&runs()));
+    assert!(!scenario::backend::live::clock_runs(POISONED));
+}
+
 fn connect_to(mcp: SocketAddr) -> Result<LiveServer, Error> {
     let token = control::http::Token::new("scenario-test-token-0123456789abcdef0123").unwrap();
     LiveServer::connect(SocketAddr::from(([127, 0, 0, 1], 9)), mcp, token)
@@ -184,7 +225,7 @@ fn a_signal_stops_a_live_start_whose_mcp_never_answers() {
 #[test]
 fn a_freeze_cut_short_by_a_signal_is_undone() {
     let (mcp, calls) = endpoint(|name, n| match name {
-        "time.advance" => Some(("the clock runs".into(), true)),
+        "time.advance" => Some((runs(), true)),
         // The freeze is never answered; the release is.
         "time.freeze" if n == 0 => None,
         "time.freeze" => Some((json!({}).to_string(), false)),
@@ -206,7 +247,7 @@ fn a_freeze_cut_short_by_a_signal_is_undone() {
 #[test]
 fn a_refused_freeze_is_not_undone() {
     let (mcp, calls) = endpoint(|name, _| match name {
-        "time.advance" => Some(("the clock runs".into(), true)),
+        "time.advance" => Some((runs(), true)),
         "time.freeze" => Some(("no such command".into(), true)),
         _ => None,
     });
@@ -220,7 +261,7 @@ fn a_refused_freeze_is_not_undone() {
 #[test]
 fn a_signal_before_the_first_scenario_still_releases_the_clock() {
     let (mcp, calls) = endpoint(|name, _| match name {
-        "time.advance" => Some(("the clock runs".into(), true)),
+        "time.advance" => Some((runs(), true)),
         "time.freeze" => Some((json!({}).to_string(), false)),
         _ => None,
     });
@@ -268,7 +309,7 @@ fn a_channel_move_is_followed_to_the_channel_at_its_whole_address() {
 fn a_freeze_that_errs_after_the_change_is_undone() {
     fn after(name: &str, n: usize) -> Option<(String, bool)> {
         match name {
-            "time.advance" => Some(("the clock runs".into(), true)),
+            "time.advance" => Some((runs(), true)),
             "time.freeze" if n == 0 => Some((
                 "the clock changed, but a shard is gone or poisoned and did not run the change".into(),
                 true,
@@ -289,7 +330,7 @@ fn a_freeze_that_errs_after_the_change_is_undone() {
     fn busy(name: &str, _: usize) -> Option<(String, bool)> {
         let refused = control::CallError::Command(game_api::CommandError::Refused(runtime::CLOCK_BUSY));
         match name {
-            "time.advance" => Some(("the clock runs".into(), true)),
+            "time.advance" => Some((runs(), true)),
             "time.freeze" => Some((refused.to_string(), true)),
             _ => None,
         }

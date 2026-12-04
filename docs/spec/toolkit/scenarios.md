@@ -185,8 +185,10 @@ the virtual time and the session (`testkit::sim::Transcript`): `[    0.000] #1 <
 development mode (`fixture.apply` and `time.*` are development commands, commands §4).
 
 - The run freezes the server's clock first: `time.advance 0`, refused on a running clock, tells whether it runs; if so
-  `time.freeze` stops it and `time.freeze off` lets it run on when the run ends. *Here: a play-tester's clock is left
-  as it was.*
+  `time.freeze` stops it and `time.freeze off` lets it run on when the run ends. Only that refusal (`CLOCK_RUNS`)
+  says the clock runs: any other error of the probe (a shard gone or poisoned, a busy shard) ends the start before it
+  sends any `time.freeze`, so the clock stays as it is. *Here: a play-tester's clock is left as it was (council B S3:
+  a frozen server with a poisoned shard was once taken for a running one, and let run at the end).*
 - Each scenario ends with every client closed and no session of its accounts left on the server (§2, leaving), so the
   next one applies its fixtures to accounts nobody plays.
 - Every client signs in from one address: a server's login rate limit (`limits.login_attempt_burst`, 10 by default)

@@ -109,7 +109,7 @@ fn a_signal_during_a_live_run_still_releases_the_clock() {
     use serde_json::json;
     let (mcp, calls) = endpoint(|name, _| match name {
         // A running clock refuses to advance by nothing; the run freezes it, then lets it go.
-        "time.advance" => Some(("the clock runs".into(), true)),
+        "time.advance" => Some((crate::cases::live_mcp::runs(), true)),
         "time.freeze" => Some((json!({}).to_string(), false)),
         _ => None,
     });
