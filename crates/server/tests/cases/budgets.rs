@@ -288,5 +288,11 @@ fn step() {
     report("step_p50_ns", number(&steps["p50_ns"]));
     drop(live);
     runtime.block_on(scratch.drop_database()).unwrap();
-    check("step_p99_ns", number(&steps["p99_ns"])).unwrap();
+    // The budget is an optimised build's (`xtask bench`); a debug build's step is several times slower, so there the
+    // number is reported, not gated, and the load conditions above still are.
+    if cfg!(debug_assertions) {
+        report("step_p99_ns", number(&steps["p99_ns"]));
+    } else {
+        check("step_p99_ns", number(&steps["p99_ns"])).unwrap();
+    }
 }

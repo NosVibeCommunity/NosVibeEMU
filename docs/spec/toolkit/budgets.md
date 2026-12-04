@@ -134,7 +134,10 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   10 s. It counts only under the planned load: the swarm must have sent at least 90 % of the planned 2000 actions, no
   bot lost, every bot still in the world when `metrics` is read, and `metrics` is read once the shard handled every
   action sent (its packet counters, from a baseline taken before the walk; up to 5 s). A swarm that fell behind
-  would measure p99 under a lighter load and pass. `swarm_actions` and `swarm_actions_planned` are reported. *Here.* **On this branch the walks are packets no system handles** (movement is batch B): the number measures 100
+  would measure p99 under a lighter load and pass. `swarm_actions` and `swarm_actions_planned` are reported. The
+  budget gates the optimised build `xtask bench` runs; the same test in a debug build (`cargo nextest run -p server
+  --run-ignored only`) checks the load conditions and only reports p99 (about 110 µs there, against 22.5 µs
+  optimised). *Here.* **On this branch the walks are packets no system handles** (movement is batch B): the number measures 100
   sessions' inbound traffic and presence, not checked walks and `mv` to 99 others. It is re-measured, and its budget
   re-set by 0002's rule, once batch B joins. *Plan; brief: "do not fake numbers".*
 
