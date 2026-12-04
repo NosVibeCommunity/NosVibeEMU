@@ -3,11 +3,10 @@
 -- script's; a live server keeps its own: scenarios.md open question 3), so only the map is checked, and that the
 -- player stands where `at` said.
 local cy = quick_login("cy", { map = 2, x = 29, y = 17 })
-cy:received()
 time.advance(2000)
 
 cy:send("preq")
-local at = cy:expect("at")
+local at = find(cy:expect_join(), "at")
 assert_eq(at.map, 4, "in the safe room")
 local seen = world.player("Cy")
 assert_eq({ seen.map, seen.x, seen.y }, { 4, at.x, at.y }, "where at said")

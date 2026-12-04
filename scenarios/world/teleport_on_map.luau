@@ -3,7 +3,6 @@
 local ada = quick_login("ada")
 local bo = quick_login("bo")
 ada:expect("in")
-bo:expect("in")
 
 local moved = world.teleport("Ada", nil, 20, 11)
 assert_eq({ moved.map, moved.x, moved.y, moved.changed_map }, { 1, 20, 11, false })

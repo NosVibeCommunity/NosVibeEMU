@@ -1,7 +1,7 @@
 //! [`LiveBackend`]: a script's world on a running dev server: the headless client over TCP, the world's commands, the
 //! clock and the fixtures through MCP (`docs/spec/toolkit/scenarios.md` §3).
 
-use super::{Applied, Backend, ClientId, Entered, Mode, Setup};
+use super::{Applied, Backend, ClientId, Entered, JOIN_END, Mode, Setup};
 use crate::cancel;
 use crate::error::Error;
 use crate::fixture::Fixture;
@@ -437,6 +437,7 @@ impl LiveBackend {
         let line = received.last().map_or("", String::as_str);
         let info = client::decode::<CharacterInfo<'_>>(line)?;
         let (character, name) = (info.character.get(), info.name.to_owned());
+        self.mark_join_end(&name)?;
         let players = self.call("players.list", Map::new())?;
         let account = players
             .as_array()
@@ -458,6 +459,13 @@ impl LiveBackend {
             name,
             received,
         })
+    }
+
+    /// Has the host write [`JOIN_END`] to the client of `name` (`packets.inject`, `out`): called once its map join's
+    /// first packet came, so the whole join was flushed before, and the line follows it in the connection's queue.
+    fn mark_join_end(&self, name: &str) -> Result<(), Error> {
+        let args = object(json!({ "player": name, "direction": "out", "line": JOIN_END }));
+        self.call("packets.inject", args).map(drop)
     }
 
     /// Signs in with the fixture's account, enters `channel`, selects `slot` and sends `game_start`.
@@ -618,11 +626,19 @@ impl Backend for LiveBackend {
                 while let Ok(line) = runtime.block_on(connection.recv_within(Duration::ZERO)) {
                     lines.push(line);
                 }
+                let mut joined = false;
                 for line in lines {
-                    if header_of(&line) == ChannelMove::HEADER {
-                        live.moved = move_target(&line);
+                    match header_of(&line) {
+                        ChannelMove::HEADER => live.moved = move_target(&line),
+                        CharacterInfo::HEADER => joined = true,
+                        _ => {}
                     }
                     into.push_back(line);
+                }
+                // A map join (a map change): the line that ends it follows it.
+                if joined {
+                    let name = live.name.clone();
+                    self.mark_join_end(&name)?;
                 }
                 Ok(true)
             }

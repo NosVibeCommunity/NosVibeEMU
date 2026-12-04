@@ -3,20 +3,90 @@
 use crate::support::{fails_with, simulate};
 
 #[test]
-fn expect_reads_up_to_its_packet_and_the_rest_stays_unread() {
+fn an_entry_reads_its_whole_map_join_and_leaves_nothing_unread() {
     simulate(
         r#"
         local ada = quick_login("ada")
-        assert_eq(ada:expect("at").x, 12)
-        -- Everything before `at` was read with it: `c_info` is gone, `c_map` (after it) is still there, up to the
-        -- town's portals (`gp`), the last of the map join.
+        -- The map join, whole: from `c_info` to the town's portals (`gp`), its last packet here.
+        assert_eq(ada.join[1].header, "c_info")
+        assert_eq(ada.join[#ada.join].header, "gp")
+        assert_eq(find(ada.join, "at").x, 12)
+        assert_eq(#ada:received(), 0, "nothing unread")
+        -- Bo's join holds Ada's `in`; Ada gets Bo's, unread.
+        local bo = quick_login("bo")
+        assert_eq(find(bo.join, "in").name, "Ada")
+        assert_eq(ada:expect("in").name, "Bo")
+        "#,
+    )
+    .unwrap();
+    fails_with(
+        r#"
+        local ada = quick_login("ada")
+        find(ada.join, "mv")
+        "#,
+        "find: no `mv` among c_info, c_mode",
+    );
+}
+
+#[test]
+fn expect_reads_up_to_its_packet_and_the_rest_stays_unread() {
+    simulate(
+        r#"
+        local ada = quick_login("ada", { map = 3, x = 1, y = 2 })
+        local bo = quick_login("bo", { map = 3, x = 30, y = 3 })
+        bo:send("walk 31 3 0 14")
+        bo:send("rest 1 1 " .. bo.id)
+        -- Ada got Bo's `in`, `mv`, `rest`: `expect` reads up to the `mv`, the `rest` stays.
+        assert_eq(ada:expect("mv").id, bo.id)
         local rest = ada:received()
-        assert_eq(rest[1].header, "cond")
-        assert_eq(rest[#rest].header, "gp")
+        assert_eq(#rest, 1)
+        assert_eq(rest[1].header, "rest")
         assert_eq(#ada:received(), 0, "received reads everything")
         "#,
     )
     .unwrap();
+}
+
+#[test]
+fn expect_next_reads_the_next_packet_only_when_it_has_the_header() {
+    simulate(
+        r#"
+        local ada = quick_login("ada", { map = 3, x = 1, y = 2 })
+        ada:send("walk 5 2 0 14")
+        assert_eq(ada:expect_next("cond").id, ada.id)
+        "#,
+    )
+    .unwrap();
+    fails_with(
+        r#"
+        local ada = quick_login("ada", { map = 3, x = 1, y = 2 })
+        ada:send("walk 30 2 0 14")
+        ada:expect_next("tp")
+        "#,
+        "the next packet is not `tp`: cond",
+    );
+}
+
+#[test]
+fn expect_join_reads_a_map_change_whole() {
+    simulate(
+        r#"
+        local ada = quick_login("ada")
+        world.teleport("Ada", 2, 3, 3)
+        local join = ada:expect_join()
+        assert_eq(join[1].header, "c_info", "from its first packet")
+        assert_eq(find(join, "at").map, 2)
+        assert_eq(#ada:received(), 0, "the leave before it and the join are read")
+        "#,
+    )
+    .unwrap();
+    fails_with(
+        r#"
+        local ada = quick_login("ada")
+        ada:expect_join()
+        "#,
+        "no `c_info` packet",
+    );
 }
 
 #[test]
@@ -44,11 +114,12 @@ fn follow_fails_without_a_channel_move() {
 fn expect_fails_naming_what_is_unread() {
     fails_with(
         r#"
-        local ada = quick_login("ada")
-        ada:expect("c_map")
-        ada:expect("in")
+        local ada = quick_login("ada", { map = 3, x = 1, y = 2 })
+        local bo = quick_login("bo", { map = 3, x = 30, y = 3 })
+        bo:send("walk 31 3 0 14")
+        ada:expect("out")
         "#,
-        "no `in` packet; unread: sc",
+        "no `out` packet; unread: in mv",
     );
 }
 
@@ -57,9 +128,10 @@ fn expect_none_fails_on_a_packet_that_came_and_reads_nothing() {
     simulate(
         r#"
         local ada = quick_login("ada")
+        local bo = quick_login("bo")
         ada:expect_none("mv")
-        ada:expect_none("in")
-        assert_eq(ada:expect("c_info").name, "Ada", "nothing was read")
+        ada:expect_none("out")
+        assert_eq(ada:expect("in").name, "Bo", "nothing was read")
         "#,
     )
     .unwrap();
@@ -78,13 +150,13 @@ fn a_packet_is_read_by_its_shape_and_its_words() {
     simulate(
         r#"
         local ada = quick_login("ada")
-        local at = ada:expect("at")
+        local at = find(ada.join, "at")
         assert_eq(at.header, "at")
         assert_eq(at.words[2], "1", "words come after the header")
         assert_eq(at.line, "at " .. table.concat(at.words, " "))
         assert_eq({ at.character, at.map, at.x, at.y, at.music }, { ada.id, 1, 12, 6, 1 })
         -- A header without a shape has its words only.
-        local sc = ada:expect("sc")
+        local sc = find(ada.join, "sc")
         assert_eq(sc.words[1], "0")
         assert_eq(sc.character, nil)
         "#,
@@ -121,16 +193,16 @@ fn quick_login_places_the_character_and_login_plays_it_as_stored() {
     simulate(
         r#"
         local ada = quick_login("ada", { map = 2, x = 3, y = 3 })
-        local at = ada:expect("at")
+        local at = find(ada.join, "at")
         assert_eq({ at.map, at.x, at.y }, { 2, 3, 3 })
         ada:leave()
         local again = login("ada")
-        assert_eq(again:expect("at").map, 2, "the stored place")
+        assert_eq(find(again.join, "at").map, 2, "the stored place")
         again:leave()
         -- Applying the fixture again replaces the character: a new one, on the fixture's place.
         local fresh = quick_login("ada")
         assert_eq(fresh.id == ada.id, false, "a new character")
-        assert_eq(fresh:expect("at").map, 1)
+        assert_eq(find(fresh.join, "at").map, 1)
         "#,
     )
     .unwrap();

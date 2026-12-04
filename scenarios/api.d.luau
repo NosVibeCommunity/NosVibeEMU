@@ -75,10 +75,13 @@ declare class Client
     id: number
     account: number
     channel: number
+    join: { Packet }
     function send(self: Client, line: string)
     function expect(self: Client, header: string, options: Wait?): Packet
+    function expect_next(self: Client, header: string, options: Wait?): Packet
     function expect_none(self: Client, header: string, options: Wait?)
     function received(self: Client): { Packet }
+    function expect_join(self: Client, options: Wait?): { Packet }
     function follow(self: Client, options: Wait?): Client
     function leave(self: Client)
 end
@@ -86,6 +89,7 @@ end
 declare function setup(options: Setup)
 declare function quick_login(fixture: string, options: QuickLogin?): Client
 declare function login(fixture: string, options: Login?): Client
+declare function find(packets: { Packet }, header: string): Packet
 declare function assert_eq(actual: any, expected: any, what: string?)
 
 declare world: {

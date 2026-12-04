@@ -57,6 +57,12 @@ pub struct Applied {
     pub account: u64,
 }
 
+/// The line that follows a map join in a client's stream, so a reader knows the join ended (it never reaches a
+/// script): live, the backend has the host write it (`packets.inject`, `out`) once the join's first packet (`c_info`)
+/// came, which puts it after everything the join's step wrote; the simulator puts it right after that step's output
+/// (`testkit::sim::Simulator::mark_join_ends`). The server never sends such a header.
+pub const JOIN_END: &str = "scenario_join_end";
+
 /// A client that entered the world.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entered {
@@ -68,7 +74,8 @@ pub struct Entered {
     pub character: u64,
     /// Its character's name.
     pub name: String,
-    /// What it received while entering and nobody read yet (live mode reads up to the map join's first packet).
+    /// What it received while entering and nobody read yet (live mode reads up to the map join's first packet; the
+    /// rest of the join, up to [`JOIN_END`], comes through [`Backend::receive`]).
     pub received: Vec<String>,
 }
 

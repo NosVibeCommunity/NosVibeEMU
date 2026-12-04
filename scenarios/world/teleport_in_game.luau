@@ -3,7 +3,6 @@
 local ada = quick_login("ada")
 local keeper = quick_login("keeper")
 ada:expect("in")
-keeper:received()
 
 keeper:send("$tp 9 6")
 local own = keeper:expect("tp")

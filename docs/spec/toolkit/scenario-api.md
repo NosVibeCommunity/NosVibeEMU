@@ -7,8 +7,9 @@ What a scenario script calls, in both modes. How scenarios run, their transcript
 ## Functions
 
 - `setup(options: Setup)`: Lays the world out; only before anything else.
-- `quick_login(fixture: string, options: QuickLogin?): Client`: Applies the fixture `scenarios/fixtures/<fixture>.toml` (`fixture.apply`), the character put on the place given, and enters the world with it. Returns once the client is on its map; its packets from the map join on are unread.
-- `login(fixture: string, options: Login?): Client`: Enters the world with the account of a fixture applied before and its stored character, as it was saved: how a script checks what the world saved.
+- `quick_login(fixture: string, options: QuickLogin?): Client`: Applies the fixture `scenarios/fixtures/<fixture>.toml` (`fixture.apply`), the character put on the place given, and enters the world with it. Returns once the client read its whole map join (`client.join`), with nothing unread: what comes next is what the script's actions cause.
+- `login(fixture: string, options: Login?): Client`: Enters the world with the account of a fixture applied before and its stored character, as it was saved: how a script checks what the world saved. Returns as `quick_login` does, its map join in `client.join`.
+- `find(packets: { Packet }, header: string): Packet`: The first of the packets with this header (`client.join`, what `expect_join` returns); fails, naming their headers, when there is none.
 - `assert_eq(actual: any, expected: any, what: string?)`: Fails unless the two are equal (tables: the same keys with equal values), saying what differs.
 
 ## `world`
@@ -33,11 +34,14 @@ What `quick_login` and `login` return.
 - `client.id: number`: Its character's ID: the ID packets carry (`in`, `out`, `at`).
 - `client.account: number`: Its account's ID.
 - `client.channel: number`: The channel it entered.
+- `client.join: { Packet }`: The map join it entered with, whole, from `c_info` on (`find(client.join, "at")`).
 - `client:send(line: string)`: Sends a packet line as the game client would (a `$` line is a command).
 - `client:expect(header: string, options: Wait?): Packet`: The first unread packet with this header; it and every packet before it are read. Fails, naming the unread headers, when none comes.
+- `client:expect_next(header: string, options: Wait?): Packet`: The next unread packet, which must have this header: it is read. Fails, naming it, when another comes first, or when none comes. A client's lines are handled in order, so after a `send` this proves nothing came before the line's answer (unlike `expect`, which reads past what comes first).
 - `client:expect_none(header: string, options: Wait?)`: Fails if an unread packet has this header (live: watching for the time given). Reads nothing.
-- `client:received(): { Packet }`: Every unread packet, in order; all are read.
-- `client:follow(options: Wait?): Client`: Follows the channel move the world sent (`mz`, then the end of the connection): reads what is left until the connection closes (live: waiting up to `within_ms`, default 5000), connects to the channel `mz` names with the session's key (`DAC`) and enters the world there with the same character. Returns it as a new client on that channel, its packets from the map join on unread; this one stays closed. Fails when no move came.
+- `client:received(): { Packet }`: Every unread packet that has arrived, in order, without waiting; all are read. Live, what an action causes may not have arrived yet: after a `send` or a command, wait for what it causes with `expect` (or `expect_none`), not with `received`.
+- `client:expect_join(options: Wait?): { Packet }`: The next map join (a map change: a portal, a teleport to a map), whole, from its first packet (`c_info`) to its last: it and everything before it are read. Fails, naming the unread headers, when none comes.
+- `client:follow(options: Wait?): Client`: Follows the channel move the world sent (`mz`, then the end of the connection): reads what is left until the connection closes (live: waiting up to `within_ms`, default 5000), connects to the channel `mz` names with the session's key (`DAC`) and enters the world there with the same character. Returns it as a new client on that channel once it read its whole map join (`client.join`), as `quick_login`; this one stays closed. Fails when no move came.
 - `client:leave()`: Ends the connection; returns once the world let the character go, its final save done.
 
 ## Types

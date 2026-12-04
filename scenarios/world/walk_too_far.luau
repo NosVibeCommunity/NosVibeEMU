@@ -4,7 +4,6 @@
 local ada = quick_login("ada", { map = 3, x = 1, y = 2 })
 local bo = quick_login("bo", { map = 3, x = 30, y = 3 })
 ada:expect("in")
-bo:expect("in")
 
 ada:send("walk 12 2 0 14")
 assert_eq(ada:expect("cond").speed, 14, "cond first")

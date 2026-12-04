@@ -4,7 +4,6 @@ setup({ channels = 2 })
 local ada = quick_login("ada")
 local keeper = quick_login("keeper")
 ada:expect("in")
-keeper:received()
 
 ada:send("$channel.move 2")
 ada:expect_none("say")

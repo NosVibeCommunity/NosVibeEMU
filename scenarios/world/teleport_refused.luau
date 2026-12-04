@@ -1,7 +1,6 @@
 -- `player.teleport` refuses a map that does not exist, a cell that is not walkable and a player nobody plays
 -- (docs/spec/toolkit/commands.md §7); the player stays.
 local ada = quick_login("ada")
-ada:received()
 
 local function refused(map, x, y, name)
     local ok, why = pcall(world.teleport, name or "Ada", map, x, y)

@@ -30,7 +30,8 @@ impl Backend for Silent {
             account: 1,
             character: 1,
             name: "Ada".into(),
-            received: Vec::new(),
+            // Its whole map join, at once.
+            received: vec!["c_info Ada".into(), scenario::backend::JOIN_END.into()],
         })
     }
     fn send(&mut self, _: ClientId, _: &str) -> Result<(), Error> {

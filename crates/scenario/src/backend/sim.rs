@@ -167,7 +167,9 @@ impl SimBackend {
                 seed: setup.seed,
                 ..SimConfig::default()
             };
-            Simulator::new(Arc::clone(content), Arc::clone(registry), &config)
+            let mut sim = Simulator::new(Arc::clone(content), Arc::clone(registry), &config);
+            sim.mark_join_ends(super::JOIN_END);
+            sim
         })
     }
 

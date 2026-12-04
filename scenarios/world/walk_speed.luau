@@ -5,13 +5,10 @@
 local ada = quick_login("ada", { map = 3, x = 1, y = 2 })
 local bo = quick_login("bo", { map = 3, x = 30, y = 3 })
 ada:expect("in")
-bo:expect("in")
 
 ada:send("walk 11 2 0 30")
-local answers = ada:received()
-assert_eq(#answers, 2, "two answers")
-for _, cond in answers do
-    assert_eq({ cond.header, cond.speed }, { "cond", 14 }, "a cond at the player's speed")
+for answer = 1, 2 do
+    assert_eq(ada:expect_next("cond").speed, 14, `answer {answer}: a cond at the player's speed`)
 end
 assert_eq(bo:expect("mv").speed, 14, "Bo sees the walk at Ada's speed")
 

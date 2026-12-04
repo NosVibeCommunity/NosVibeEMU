@@ -4,7 +4,7 @@ local ada = quick_login("ada")
 local bo = quick_login("bo")
 
 -- Bo, arriving, is told of Ada, who was there, with the appearing effect shown...
-local seen = bo:expect("in")
+local seen = find(bo.join, "in")
 assert_eq({ seen.name, seen.character, seen.x, seen.y }, { "Ada", ada.id, 12, 6 }, "Bo sees Ada")
 assert_eq(seen.no_entry_effect, false, "the effect field of an in the joiner gets")
 
@@ -19,7 +19,9 @@ assert_eq(arrived.no_entry_effect, true, "the effect field of the joiner's in")
 
 -- Cy enters the field (map 2): nobody in the town hears of it, and it sees nobody.
 local cy = quick_login("cy")
-assert_eq(cy:expect("at").map, 2, "Cy is in the field")
-cy:expect_none("in")
+assert_eq(find(cy.join, "at").map, 2, "Cy is in the field")
+for _, packet in cy.join do
+    assert_eq(packet.header == "in", false, "Cy sees nobody")
+end
 ada:expect_none("in")
 bo:expect_none("in")

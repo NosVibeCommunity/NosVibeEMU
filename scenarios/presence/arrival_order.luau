@@ -2,12 +2,11 @@
 -- one leaves, everyone left is told (docs/spec/world/visibility.md §2-3).
 local ada = quick_login("ada")
 local bo = quick_login("bo")
-ada:received()
-bo:received()
+ada:expect("in")
 
 local keeper = quick_login("keeper")
 local names = {}
-for _, packet in keeper:received() do
+for _, packet in keeper.join do
     if packet.header == "in" then
         table.insert(names, packet.name)
     end

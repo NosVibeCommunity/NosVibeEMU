@@ -3,7 +3,6 @@
 local ada = quick_login("ada")
 local bo = quick_login("bo")
 ada:expect("in")
-bo:expect("in")
 
 ada:send("rest 1 1 " .. ada.id)
 for _, client in { ada, bo } do
@@ -13,7 +12,7 @@ end
 
 local keeper = quick_login("keeper")
 local ada_seen
-for _, packet in keeper:received() do
+for _, packet in keeper.join do
     if packet.header == "in" and packet.name == "Ada" then
         ada_seen = packet
     end

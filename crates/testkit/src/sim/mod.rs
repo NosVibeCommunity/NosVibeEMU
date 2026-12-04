@@ -235,6 +235,8 @@ pub struct Simulator {
     granted: BTreeMap<SessionId, ChannelId>,
     /// Each session's `$` lines taken out ([`Simulator::take_command_lines`]) and not answered yet.
     lines: BTreeMap<SessionId, usize>,
+    /// The line put in a client's inbox after the step output that holds a map join ([`Simulator::mark_join_ends`]).
+    join_end: Option<&'static str>,
     queues: Queues,
     store: SimStore,
     pending_saves: Vec<(usize, CharacterId, shard::SaveSnapshot, u64)>,
@@ -280,6 +282,7 @@ impl Simulator {
             moved: BTreeMap::new(),
             granted: BTreeMap::new(),
             lines: BTreeMap::new(),
+            join_end: None,
             queues: Queues::default(),
             store: SimStore::new(),
             pending_saves: Vec::new(),
@@ -462,6 +465,13 @@ impl Simulator {
             return Err(SimError::Codec(error));
         }
         self.step()
+    }
+
+    /// From now on, puts `marker` in a client's inbox (not in the transcript) after each step's output to it that holds
+    /// a map join (a `c_info`): a reader knows where the join ends, as a live reader learns it from a line the host
+    /// writes after the join's flush (the scenario runner's `JOIN_END`).
+    pub fn mark_join_ends(&mut self, marker: &'static str) {
+        self.join_end = Some(marker);
     }
 
     /// The `$` lines the shards' sessions sent since the last call, taken out of their batches as the host takes them
@@ -724,6 +734,7 @@ impl Simulator {
 
         let sessions = &mut self.sessions;
         let transcript = &mut self.transcript;
+        let join_end = self.join_end;
         let mut failure = None;
         sim_shard.shard.flush_output(&mut |flushed| {
             busy = true;
@@ -734,9 +745,16 @@ impl Simulator {
                 return;
             }
             let session = flushed.session;
-            let seen = &mut |text: &str| transcript.push(now, session, Direction::Received, text);
+            let mut joined = false;
+            let seen = &mut |text: &str| {
+                joined |= game_api::header_of(text) == "c_info";
+                transcript.push(now, session, Direction::Received, text);
+            };
             if let Err(error) = fake.receive(flushed.bytes, seen) {
                 failure = Some(error);
+            }
+            if joined && let Some(marker) = join_end {
+                fake.inbox.push_back(marker.to_owned());
             }
         });
         if let Some(error) = failure {

@@ -2,8 +2,7 @@
 -- alone is answered: the official line, in yellow (colour 10), to the taker only (docs/spec/world/portals.md §2.1).
 local ada = quick_login("ada", { x = 21, y = 6, map = 1 })
 local bo = quick_login("bo")
-bo:expect("in")
-ada:received()
+ada:expect("in")
 
 ada:send("preq")
 local said = ada:expect("say")

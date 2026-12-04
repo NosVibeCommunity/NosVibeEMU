@@ -4,7 +4,6 @@
 setup({ channels = 2 })
 local ada = quick_login("ada")
 local bo = quick_login("bo")
-bo:expect("in")
 
 ada:send("walk 13 6 0 14")
 ada:expect("cond")
@@ -19,7 +18,9 @@ assert_eq(bo:expect("out").id, ada.id, "channel 1 sees Ada go")
 local moved = ada:follow()
 assert_eq(moved.channel, 2, "on channel 2")
 assert_eq(moved.id, ada.id, "the same character")
-local at = moved:expect("at")
+local at = find(moved.join, "at")
 assert_eq({ at.map, at.x, at.y }, { 1, 13, 6 }, "where the save put her")
-moved:expect_none("in")
+for _, packet in moved.join do
+    assert_eq(packet.header == "in", false, "nobody on channel 2")
+end
 bo:expect_none("in")

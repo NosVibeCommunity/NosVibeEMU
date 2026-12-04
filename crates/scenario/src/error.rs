@@ -41,6 +41,13 @@ pub enum Error {
         /// The headers of the packets received and not read yet, in order.
         unread: Vec<String>,
     },
+    /// The next packet does not have the header the script said it would (`expect_next`).
+    NotNext {
+        /// The header the script expected.
+        header: String,
+        /// The packet that came first.
+        line: String,
+    },
     /// A packet came that the script said would not.
     Unwanted {
         /// The packet.
@@ -111,6 +118,7 @@ impl fmt::Display for Error {
                     write!(f, "; unread: {}", unread.join(" "))
                 }
             }
+            Self::NotNext { header, line } => write!(f, "the next packet is not `{header}`: {line}"),
             Self::Unwanted { line } => write!(f, "a packet came that should not: {line}"),
             Self::Shape { line, why } => write!(f, "the packet does not fit its shape ({why}): {line}"),
             Self::Usage(text) => f.write_str(text),

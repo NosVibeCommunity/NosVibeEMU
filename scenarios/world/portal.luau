@@ -4,19 +4,19 @@
 local ada = quick_login("ada", { x = 21, y = 6, map = 1 })
 local bo = quick_login("bo")
 local cy = quick_login("cy", { map = 2, x = 10, y = 10 })
-bo:expect("in")
-ada:received()
+ada:expect("in")
 time.advance(2000)
 
 ada:send("preq")
 local left = ada:expect("c_map")
 assert_eq({ left.name_id, left.entering }, { 1001, false }, "leaving the town")
 ada:expect("mapout")
-local at = ada:expect("at")
+local join = ada:expect_join()
+local at = find(join, "at")
 assert_eq({ at.map, at.x, at.y }, { 2, 3, 10 }, "on the arrival cell")
-assert_eq(ada:expect("c_map").name_id, 1002, "in the field")
+assert_eq(find(join, "c_map").name_id, 1002, "in the field")
 local portals = {}
-for _, packet in ada:received() do
+for _, packet in join do
     if packet.header == "gp" then
         table.insert(portals, { packet.x, packet.y, packet.destination, packet.portal })
     elseif packet.header == "in" then
@@ -31,5 +31,5 @@ assert_eq({ came.name, came.x, came.y }, { "Ada", 3, 10 }, "the field sees Ada c
 
 ada:leave()
 local again = login("ada")
-local back = again:expect("at")
+local back = find(again.join, "at")
 assert_eq({ back.map, back.x, back.y }, { 2, 3, 10 }, "saved in the field")

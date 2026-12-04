@@ -6,7 +6,7 @@
 //! Every function is written once over [`Backend`]: the two modes differ only in how long a packet may take to come
 //! (`docs/spec/toolkit/scenarios.md` §2).
 
-use crate::backend::{Backend, ClientId, Setup};
+use crate::backend::{Backend, ClientId, JOIN_END, Setup};
 use crate::error::Error;
 use crate::fixture::{self, Fixture, Place};
 use crate::json;
@@ -21,6 +21,8 @@ use std::time::{Duration, Instant};
 pub const EXPECT_MS: u64 = 5_000;
 /// How long `expect_none` watches by default, in milliseconds (live mode).
 pub const ABSENT_MS: u64 = 1_000;
+/// How long an entry waits for the rest of its map join, in milliseconds (live mode).
+pub const JOIN_MS: u64 = 5_000;
 /// The most channels a script may ask for.
 pub const MAX_CHANNELS: u8 = 8;
 
@@ -145,8 +147,8 @@ pub const FUNCTIONS: &[Function] = &[
         params: &[param("fixture", "string"), param("options", "QuickLogin?")],
         returns: Some("Client"),
         summary: "Applies the fixture `scenarios/fixtures/<fixture>.toml` (`fixture.apply`), the character put on \
-                  the place given, and enters the world with it. Returns once the client is on its map; its packets \
-                  from the map join on are unread.",
+                  the place given, and enters the world with it. Returns once the client read its whole map join \
+                  (`client.join`), with nothing unread: what comes next is what the script's actions cause.",
         call: quick_login,
     },
     Function {
@@ -154,8 +156,17 @@ pub const FUNCTIONS: &[Function] = &[
         params: &[param("fixture", "string"), param("options", "Login?")],
         returns: Some("Client"),
         summary: "Enters the world with the account of a fixture applied before and its stored character, as it was \
-                  saved: how a script checks what the world saved.",
+                  saved: how a script checks what the world saved. Returns as `quick_login` does, its map join in \
+                  `client.join`.",
         call: login,
+    },
+    Function {
+        name: "find",
+        params: &[param("packets", "{ Packet }"), param("header", "string")],
+        returns: Some("Packet"),
+        summary: "The first of the packets with this header (`client.join`, what `expect_join` returns); fails, \
+                  naming their headers, when there is none.",
+        call: find,
     },
     Function {
         name: "assert_eq",
@@ -256,6 +267,15 @@ pub const METHODS: &[Method] = &[
         call: client_expect,
     },
     Method {
+        name: "expect_next",
+        params: &[param("header", "string"), param("options", "Wait?")],
+        returns: Some("Packet"),
+        summary: "The next unread packet, which must have this header: it is read. Fails, naming it, when another \
+                  comes first, or when none comes. A client's lines are handled in order, so after a `send` this \
+                  proves nothing came before the line's answer (unlike `expect`, which reads past what comes first).",
+        call: client_expect_next,
+    },
+    Method {
         name: "expect_none",
         params: &[param("header", "string"), param("options", "Wait?")],
         returns: None,
@@ -266,8 +286,19 @@ pub const METHODS: &[Method] = &[
         name: "received",
         params: &[],
         returns: Some("{ Packet }"),
-        summary: "Every unread packet, in order; all are read.",
+        summary: "Every unread packet that has arrived, in order, without waiting; all are read. Live, what an action \
+                  causes may not have arrived yet: after a `send` or a command, wait for what it causes with `expect` \
+                  (or `expect_none`), not with `received`.",
         call: client_received,
+    },
+    Method {
+        name: "expect_join",
+        params: &[param("options", "Wait?")],
+        returns: Some("{ Packet }"),
+        summary: "The next map join (a map change: a portal, a teleport to a map), whole, from its first packet \
+                  (`c_info`) to its last: it and everything before it are read. Fails, naming the unread headers, \
+                  when none comes.",
+        call: client_expect_join,
     },
     Method {
         name: "follow",
@@ -276,8 +307,8 @@ pub const METHODS: &[Method] = &[
         summary: "Follows the channel move the world sent (`mz`, then the end of the connection): reads what is left \
                   until the connection closes (live: waiting up to `within_ms`, default 5000), connects to the channel \
                   `mz` names with the session's key (`DAC`) and enters the world there with the same character. \
-                  Returns it as a new client on that channel, its packets from the map join on unread; this one \
-                  stays closed. Fails when no move came.",
+                  Returns it as a new client on that channel once it read its whole map join (`client.join`), as \
+                  `quick_login`; this one stays closed. Fails when no move came.",
         call: client_follow,
     },
     Method {
@@ -315,6 +346,12 @@ pub const FIELDS: &[Field] = &[
         summary: "The channel it entered.",
         get: |_, client| Ok(Value::Number(f64::from(client.channel))),
     },
+    Field {
+        name: "join",
+        ty: "{ Packet }",
+        summary: "The map join it entered with, whole, from `c_info` on (`find(client.join, \"at\")`).",
+        get: |lua, client| packets(lua, &client.join).map(Value::Table),
+    },
 ];
 
 /// A client of the world, as a script holds it.
@@ -325,6 +362,8 @@ pub struct Client {
     character: u64,
     account: u64,
     channel: u8,
+    /// Its map join on entry.
+    join: Vec<String>,
 }
 
 impl UserData for Client {
@@ -402,55 +441,119 @@ impl Session {
     fn enter(&mut self, fixture: &Fixture, slot: u8, channel: u8) -> Result<Client, Error> {
         self.started = true;
         let entered = self.backend.enter(fixture, slot, channel)?;
+        self.entered(entered, channel)
+    }
+
+    /// Keeps a client that entered, once its whole map join was read.
+    fn entered(&mut self, entered: crate::backend::Entered, channel: u8) -> Result<Client, Error> {
         debug_assert_eq!(entered.client, self.inboxes.len());
         self.inboxes.push(Inbox {
             unread: entered.received.into(),
         });
+        let join = self.read_join(entered.client, JOIN_MS)?;
         Ok(Client {
             id: entered.client,
             name: entered.name,
             character: entered.character,
             account: entered.account,
             channel,
+            join,
         })
+    }
+
+    /// The next map join, whole: from the first unread `c_info` up to [`JOIN_END`], waiting for them (live: until
+    /// `within_ms`). It and everything before it are read.
+    fn read_join(&mut self, client: ClientId, within_ms: u64) -> Result<Vec<String>, Error> {
+        let start = self.wait_for(client, within_ms, |line| header_of(line) == "c_info", "c_info")?;
+        let inbox = self.inbox(client)?;
+        inbox.unread.drain(..start);
+        let end = self.wait_for(client, within_ms, |line| line == JOIN_END, "the end of the map join")?;
+        let inbox = self.inbox(client)?;
+        let mut join: Vec<String> = inbox.unread.drain(..=end).collect();
+        join.pop();
+        // An earlier join's end that nobody waited for.
+        join.retain(|line| line != JOIN_END);
+        Ok(join)
+    }
+
+    /// The index of the first unread line that `wanted`, receiving until it comes (live: by `within_ms`).
+    fn wait_for(
+        &mut self,
+        client: ClientId,
+        within_ms: u64,
+        wanted: impl Fn(&str) -> bool,
+        what: &str,
+    ) -> Result<usize, Error> {
+        let (deadline, cut) = self.wait_until(within_ms);
+        loop {
+            if let Some(at) = self.inbox(client)?.unread.iter().position(|line| wanted(line)) {
+                return Ok(at);
+            }
+            let mut unread = core::mem::take(&mut self.inbox(client)?.unread);
+            let came = self.backend.receive(client, deadline, &mut unread);
+            self.inbox(client)?.unread = unread;
+            if !came? {
+                return Err(self.not_received(client, what, within_ms, cut));
+            }
+        }
+    }
+
+    /// The error of a wait for `what` that ended with nothing: the time limit when the run's deadline cut it on an
+    /// open connection, else what was unread.
+    fn not_received(&mut self, client: ClientId, what: &str, within_ms: u64, cut: bool) -> Error {
+        let simulated = self.backend.mode() == crate::backend::Mode::Simulator;
+        let closed = self.backend.is_closed(client);
+        // A connection that closed answers for itself: nothing more can come, whether or not the run's deadline cut
+        // the wait too. Only an open one whose wait was cut ran out of time.
+        if cut && !simulated && !closed {
+            return Error::OutOfTime;
+        }
+        let unread = self.inbox(client).map_or_else(
+            |_| Vec::new(),
+            |inbox| {
+                inbox
+                    .unread
+                    .iter()
+                    .filter(|line| *line != JOIN_END)
+                    .map(|line| header_of(line).to_owned())
+                    .collect()
+            },
+        );
+        Error::NoPacket {
+            header: what.to_owned(),
+            within_ms: if simulated { 0 } else { within_ms },
+            closed,
+            unread,
+        }
     }
 
     /// The first unread packet with `header`, everything before it read.
     fn expect(&mut self, client: ClientId, header: &str, within_ms: u64) -> Result<String, Error> {
-        let (deadline, cut) = self.wait_until(within_ms);
-        loop {
-            let inbox = self.inbox(client)?;
-            if let Some(at) = inbox.unread.iter().position(|line| header_of(line) == header) {
-                inbox.unread.drain(..at);
-                return inbox
-                    .unread
-                    .pop_front()
-                    .ok_or_else(|| Error::Usage("an empty inbox".into()));
-            }
-            let mut unread = core::mem::take(&mut inbox.unread);
-            let came = self.backend.receive(client, deadline, &mut unread);
-            self.inbox(client)?.unread = unread;
-            if !came? {
-                let simulated = self.backend.mode() == crate::backend::Mode::Simulator;
-                let closed = self.backend.is_closed(client);
-                // A connection that closed answers for itself: nothing more can come, whether or not the run's
-                // deadline cut the wait too. Only an open one whose wait was cut ran out of time.
-                if cut && !simulated && !closed {
-                    return Err(Error::OutOfTime);
-                }
-                let unread = self
-                    .inbox(client)?
-                    .unread
-                    .iter()
-                    .map(|l| header_of(l).to_owned())
-                    .collect();
-                return Err(Error::NoPacket {
-                    header: header.to_owned(),
-                    within_ms: if simulated { 0 } else { within_ms },
-                    closed,
-                    unread,
-                });
-            }
+        let at = self.wait_for(client, within_ms, |line| header_of(line) == header, header)?;
+        let inbox = self.inbox(client)?;
+        inbox.unread.drain(..at);
+        inbox
+            .unread
+            .pop_front()
+            .ok_or_else(|| Error::Usage("an empty inbox".into()))
+    }
+
+    /// The next unread packet, which must have `header`.
+    fn expect_next(&mut self, client: ClientId, header: &str, within_ms: u64) -> Result<String, Error> {
+        let at = self.wait_for(client, within_ms, |line| line != JOIN_END, header)?;
+        let inbox = self.inbox(client)?;
+        inbox.unread.drain(..at);
+        let line = inbox
+            .unread
+            .pop_front()
+            .ok_or_else(|| Error::Usage("an empty inbox".into()))?;
+        if header_of(&line) == header {
+            Ok(line)
+        } else {
+            Err(Error::NotNext {
+                header: header.to_owned(),
+                line,
+            })
         }
     }
 
@@ -499,24 +602,14 @@ impl Session {
             }
         }
         let (entered, channel) = self.backend.follow(client.id)?;
-        debug_assert_eq!(entered.client, self.inboxes.len());
-        self.inboxes.push(Inbox {
-            unread: entered.received.into(),
-        });
-        Ok(Client {
-            id: entered.client,
-            name: entered.name,
-            character: entered.character,
-            account: entered.account,
-            channel,
-        })
+        self.entered(entered, channel)
     }
 
     fn received(&mut self, client: ClientId) -> Result<Vec<String>, Error> {
         let mut unread = core::mem::take(&mut self.inbox(client)?.unread);
         let came = self.backend.receive(client, Instant::now(), &mut unread);
         came?;
-        Ok(unread.into())
+        Ok(unread.into_iter().filter(|line| line != JOIN_END).collect())
     }
 }
 
@@ -837,6 +930,13 @@ fn client_expect(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result
     packet(lua, &line)?.into_lua_multi(lua)
 }
 
+fn client_expect_next(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (header, options): (String, Option<Table>) = args(lua, values)?;
+    let within_ms = within(options.as_ref(), EXPECT_MS)?;
+    let line = with_session(lua, |session| session.expect_next(client.id, &header, within_ms))?;
+    packet(lua, &line)?.into_lua_multi(lua)
+}
+
 fn client_expect_none(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
     let (header, options): (String, Option<Table>) = args(lua, values)?;
     let within_ms = within(options.as_ref(), ABSENT_MS)?;
@@ -846,11 +946,40 @@ fn client_expect_none(lua: &Lua, client: &Client, values: MultiValue) -> mlua::R
 
 fn client_received(lua: &Lua, client: &Client, _: MultiValue) -> mlua::Result<MultiValue> {
     let lines = with_session(lua, |session| session.received(client.id))?;
+    packets(lua, &lines)?.into_lua_multi(lua)
+}
+
+fn client_expect_join(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let options: Option<Table> = args(lua, values)?;
+    let within_ms = within(options.as_ref(), EXPECT_MS)?;
+    let join = with_session(lua, |session| session.read_join(client.id, within_ms))?;
+    packets(lua, &join)?.into_lua_multi(lua)
+}
+
+fn find(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (packets, header): (Table, String) = args(lua, values)?;
+    let mut headers = Vec::new();
+    for packet in packets.sequence_values::<Table>() {
+        let packet = packet?;
+        let found: String = packet.raw_get("header")?;
+        if found == header {
+            return packet.into_lua_multi(lua);
+        }
+        headers.push(found);
+    }
+    Err(mlua::Error::runtime(format!(
+        "find: no `{header}` among {}",
+        if headers.is_empty() { "no packets".to_owned() } else { headers.join(", ") }
+    )))
+}
+
+/// Received lines as a sequence of [`Packet`](TYPES) tables.
+fn packets(lua: &Lua, lines: &[String]) -> mlua::Result<Table> {
     let table = lua.create_table_with_capacity(lines.len(), 0)?;
-    for line in &lines {
+    for line in lines {
         table.raw_push(packet(lua, line)?)?;
     }
-    table.into_lua_multi(lua)
+    Ok(table)
 }
 
 fn client_follow(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {

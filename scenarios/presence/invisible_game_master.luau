@@ -6,8 +6,8 @@ local keeper = quick_login("keeper")
 -- Visible, a game master is seen like anyone, with its flag; it sees Ada.
 local seen = ada:expect("in")
 assert_eq({ seen.name, seen.gm_flag }, { "Keeper", 2 }, "Ada sees the game master")
-assert_eq(keeper:expect("c_info").authority, 3, "the game master's own authority")
-assert_eq(keeper:expect("in").name, "Ada", "the game master sees Ada")
+assert_eq(find(keeper.join, "c_info").authority, 3, "the game master's own authority")
+assert_eq(find(keeper.join, "in").name, "Ada", "the game master sees Ada")
 
 -- Hiding: Ada gets its out, it gets its new look (eq, mode 6).
 assert_eq(world.invisible("Keeper", true).invisible, true)
@@ -16,8 +16,13 @@ assert_eq(keeper:expect("eq").gm_mode, 6, "drawn as an invisible game master")
 
 -- A player arriving is not told of it; it is told of the player.
 local bo = quick_login("bo")
-assert_eq(bo:expect("in").name, "Ada", "Bo sees Ada")
-bo:expect_none("in")
+local seen_by_bo = {}
+for _, packet in bo.join do
+    if packet.header == "in" then
+        table.insert(seen_by_bo, packet.name)
+    end
+end
+assert_eq(seen_by_bo, { "Ada" }, "Bo sees Ada, not the game master")
 assert_eq(keeper:expect("in").name, "Bo", "the game master sees Bo")
 assert_eq(ada:expect("in").name, "Bo", "Ada sees Bo")
 

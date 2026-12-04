@@ -29,20 +29,32 @@ and `shapes.rs`); a test of `scenario` fails when they are not current, so they 
 
 ## 2. The API, and what both modes share
 
-Globals `setup`, `quick_login`, `login`, `assert_eq`; namespaces `world` (the world's commands) and `time`; a
-`Client` with `name`, `id`, `account`, `channel`, `send`, `expect`, `expect_none`, `received`, `follow`, `leave`.
+Globals `setup`, `quick_login`, `login`, `find`, `assert_eq`; namespaces `world` (the world's commands) and `time`; a
+`Client` with `name`, `id`, `account`, `channel`, `join`, `send`, `expect`, `expect_next`, `expect_none`, `expect_join`,
+`received`, `follow`, `leave`.
 Every function is written once over a backend per mode; the modes differ only where noted. *Plan §10.2.4.*
 
 - **Entering.** `quick_login(fixture, { map, x, y, slot, channel })` applies the fixture (the place given replaces the
   played character's) and enters the world with it; `login(fixture, { slot, channel })` enters with the character as
-  stored, without applying anything: how a script checks a save. Both return once the client is on its map, with every
-  packet from the map join on unread. Several clients per script. *Plan §10.2.4 ("`quick_login(fixture, { map, x, y
-  })`", "several clients in one script").*
+  stored, without applying anything: how a script checks a save. Both return once the client read its **whole map
+  join**, which is then in `client.join` (`find(client.join, "at")`), with nothing unread: what comes next is what the
+  script's actions cause, so an `expect` never takes a packet of the join for an answer (the join's `cond` for a
+  walk's). `follow` returns the same way. Several clients per script. *Plan §10.2.4 ("`quick_login(fixture, { map, x,
+  y })`", "several clients in one script"); council B R7: a join read in part raced the rest live.*
+- **Where a map join ends.** A join has no fixed last packet (its `gp`s and `in`s vary). Live, once its first packet
+  (`c_info`) came, the backend has the host write a line of its own after it (`packets.inject`, `out`, `JOIN_END`):
+  the join's step was flushed before, so the line follows the whole join in the connection's queue. The simulator puts
+  the same line after the step's output that holds a join (`Simulator::mark_join_ends`). Scripts never see it. A map
+  change is read the same way with `client:expect_join()`: the next join, whole (everything before it read too).
 - **Reading packets.** Each client keeps what it received and the script has not read. `expect(header)` takes the first
   unread packet with that header and reads everything before it too; when none comes it fails, naming the unread
-  headers. `expect_none(header)` fails if an unread packet has the header and reads nothing; `received()` reads them
-  all. *Here: one cursor per client keeps order checks possible (expect in arrival order) without ever reading a
-  packet twice.*
+  headers. `expect_next(header)` takes the next packet, which must have the header: a client's lines are handled in
+  order, so after a `send` it proves that nothing came before the line's answer (a refused line said nothing).
+  `expect_none(header)` fails if an unread packet has the header and reads nothing. `received()` reads every packet
+  that **has arrived**, without waiting: live, what an action causes may not have arrived yet, so a scenario waits for
+  what it expects with `expect` or `expect_next` and for what it does not with `expect_none`, never with `received`
+  (scenarios use it only after a wait, for what that wait proved arrived). *Here: one cursor per client keeps order
+  checks possible (expect in arrival order) without ever reading a packet twice; council B R7.*
 - **A packet** is a table: `header`, `line`, `words` (after the header) and, when its header has a shape, every word by
   the name its type in `packets` gives it (an entity `<kind> <id>` is `kind` and `id`; flags are booleans). The shape
   first decodes the line with that type, and its word count must be the shape's: a shape cannot drift from its packet,

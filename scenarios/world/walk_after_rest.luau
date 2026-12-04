@@ -3,7 +3,6 @@
 -- 14), sits and stands 300 ms in; 100 ms later she is expected near (3, 2), and 10 more cells from (11, 2) are 18
 -- from there: refused. Once the second after the rest is over, the same walk is measured from (11, 2): accepted.
 local ada = quick_login("ada", { map = 3, x = 1, y = 2 })
-ada:expect("at")
 
 ada:send("walk 11 2 0 14")
 ada:expect("cond")

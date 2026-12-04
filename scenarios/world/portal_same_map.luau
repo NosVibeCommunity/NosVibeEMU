@@ -4,7 +4,6 @@
 local ada = quick_login("ada", { map = 3, x = 37, y = 2 })
 local bo = quick_login("bo", { map = 3, x = 10, y = 3 })
 ada:expect("in")
-bo:expect("in")
 time.advance(2000)
 
 ada:send("preq")
@@ -19,4 +18,4 @@ ada:send("walk 2 2 0 14")
 ada:expect("cond")
 ada:send("preq")
 ada:expect_none("say")
-assert_eq(ada:expect("at").map, 1, "in the town at once")
+assert_eq(find(ada:expect_join(), "at").map, 1, "in the town at once")

@@ -2,7 +2,6 @@
 -- host's to refuse (§2): the command answers, the move is cancelled after the save, and the player stays.
 setup({ channels = 2 })
 local ada = quick_login("ada")
-ada:received()
 
 local ok, why = pcall(world.command, "channel.move", { channel = 1, player = "Ada" })
 assert_eq(ok, false, "the own channel is refused")
