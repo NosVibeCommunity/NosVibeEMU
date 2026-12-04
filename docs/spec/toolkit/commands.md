@@ -87,7 +87,8 @@ is refused in silence; an output queue that refused the answer). *Here; council 
 
 | | development | production |
 |---|---|---|
-| development-only commands (`fixture.apply`, `packets.inject`, `time.freeze`, `time.advance`) | registered | not registered: no front end knows them |
+| development-only commands (`fixture.apply`, `packets.inject`, `time.freeze`, `time.advance`) | registered | not registered: no front end knows them (a call is an unknown command) |
+| `world.clock = "manual"` | taken | refused when the configuration is read (*owner, 2026-12-04*: the manual clock is refused in production) |
 | MCP, `server control` | every command | every command but the development-only ones (decision D32) |
 | `$` line | every command the caller's role allows | the same, without the development-only ones |
 
@@ -210,7 +211,8 @@ own policy). The host's and the server's commands that read content (`map.inspec
 they read at its commit. *Here (council G18).*
 
 Names are found without regard to case (*`persistence`: names are unique without case*). *Roles: here; reading the
-world is a game master's work, packets, the log and fixtures an administrator's.*
+world is a game master's work, packets, the log and fixtures an administrator's (owner, 2026-12-04: kept as they are,
+adjusted later).*
 
 ## 8. Packet captures
 
@@ -306,8 +308,7 @@ token); `server run` and `server control` print the error to standard error. The
    ones; off unless configured, loopback only, with a token (§4).
 2. The reference server also routes lines starting with `%` to its command handler. What the client sends with `%`,
    and whether players' lines with it must stay chat, is not settled; only `$` is taken.
-3. The roles of each command (§7) are ours; the reference server's command modules carry their own role per command,
-   to be compared when its game master commands are ported.
+3. *Settled (owner, 2026-12-04):* **the roles of each command** (§7) stay as they are; the owner adjusts them later.
 4. The `$` answer's colours are the reference server's; the chat line width (120) and count (20) are ours, to be
    checked with the real client.
 

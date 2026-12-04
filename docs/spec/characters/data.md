@@ -11,7 +11,7 @@ this design where the reference server's behaviour does not reach the wire; *gam
 | Field | Type | Rule | Source |
 |---|---|---|---|
 | `id` | `AccountId` (`bigint` identity, ≥ 1) | assigned by the database | ours |
-| `login` | `LoginName` | 1 to 32 printable ASCII characters (`!`..`~`), no spaces, no `^` | ours (the login packet separates fields by spaces; the channel handshake also by `^`, [sessions](../connection/sessions.md) §3) |
+| `login` | `LoginName` | 1 to 32 printable ASCII characters (`!`..`~`), no spaces, no `^` | ours (the login packet separates fields by spaces; the channel handshake also by `^`, [sessions](../connection/sessions.md) §3); owner, 2026-12-04: kept, with uniqueness without case (below) |
 | `credential` | `PasswordHash` | argon2id PHC string, see "Credential" | ours |
 | `role` | `Role` | player, moderator, trial game master, game master, administrator; ordered | ours, mapped from ref below |
 | `status` | `AccountStatus` | active, unconfirmed, closed | ref: account authority |
@@ -138,9 +138,9 @@ later (open question 1).
 | Value | Adventurer | Martial artist | Source |
 |---|---|---|---|
 | class | adventurer | martial artist | ref |
-| level, job level, hero level | 1, 1, 0 | 81, 55, 0 | ref: base character; martial artist handler |
+| level, job level, hero level | 1, 1, 0 | 81, 55, 0 | ref: base character; martial artist handler; owner, 2026-12-04: the official values (adventurer level 1 and job level 1, martial artist level 81) |
 | hp, mp | 221, 221 | 9801, 3306 | ref |
-| gold, reputation | 0, 0 | 0, 60,000 | ref (see open question 2) |
+| gold, reputation | 0, 0 | 0, 60,000 | ref; owner, 2026-12-04: official (an adventurer starts at reputation 0, a martial artist at 60,000; the reference server's raise of a new adventurer to level 55, job level 20 and reputation 60,000 is its own, not the game's) |
 | position | map 1, (78, 109) | same | ref: base character |
 | dignity, miniland points | 100, 2000 | same | ref: creation handler |
 | specialist points, additional | 10,000, 0 | same | ref: base character |
@@ -149,7 +149,7 @@ later (open question 1).
 
 - The reference server moves a new character to its NosVille respawn point with a random offset within the
   respawn's radius (the base position when that cell is blocked). Not done yet: it needs map data, so a new
-  character starts at the base position ([`selection.md`](selection.md), open question 4).
+  character starts at the base position ([`selection.md`](selection.md), open question 3).
 - Starting skills (200, 201, 209 for an adventurer), quick-list entries and items (weapon 1, armour 12, secondary
   weapon 8 equipped; 10 × item 2024 and item 2081 in the etc inventory) are not stored in Phase 1: they arrive with
   the skill and inventory systems and their child tables. *ref: base skill, quick list and inventory content.*
@@ -199,18 +199,10 @@ Tests: `repositories::*::a_replacement_*`, `a_refused_replacement_changes_nothin
 
 1. **Where starting values live.** Defaults are in code (`StartingValues`) until the content pipeline exists; they
    should become a content kind, with the starting skills, quick list and items.
-2. **Official starting values.** The reference server's creation handler raises a new adventurer to level 55, job
-   level 20 and reputation 60,000 on top of its base character (level 1). Our default is the base character, taken
-   as the game's; the owner should confirm the game's values (and whether this server wants the boost).
-3. **Martial artist values.** Level 81, job level 55, 9801 HP, 3306 MP and reputation 60,000 come from the
-   reference server; are they the game's?
-4. **"UI blocked" option.** The reference server sets it on every new character and flips it from the option packet
+2. **"UI blocked" option.** The reference server sets it on every new character and flips it from the option packet
    inverted; what it does in the client is unknown.
-5. **Login name rules.** The reference server compares login names exactly and does not limit them; ours limits them
-   to 32 printable ASCII characters without `^` (what the channel handshake can carry) and makes them unique without
-   case. Does the launcher or registration allow other characters?
-6. **Hair style and colour of an existing character** are stored as any code 0 to 255; which codes the game knows is
+3. **Hair style and colour of an existing character** are stored as any code 0 to 255; which codes the game knows is
    for the appearance systems to settle.
-7. **Pipe login tokens** (`NoS0577`): *settled.* They are a table (`launcher_tokens`, migration 0003) holding
+4. **Pipe login tokens** (`NoS0577`): *settled.* They are a table (`launcher_tokens`, migration 0003) holding
    only the SHA-256 of each code; issuing and redeeming are described in
    [`../connection/login.md`](../connection/login.md) §3.1.

@@ -303,7 +303,7 @@ valid UTF-8, is reported by its position only, never printed (it may be a secret
 
 What only the real client can check: that it accepts the `NsTeST` and `clist` lines as sent (field meanings marked
 unknown in [`packets.md`](packets.md)), the code page of non-ASCII names and texts, the version text of the pinned
-build ([`login.md`](login.md) open questions 1–2), the launcher login end to end (it needs a program that serves the
+build ([`login.md`](login.md) open question 1), the launcher login end to end (it needs a program that serves the
 client's sign-in pipe, [`login.md`](login.md) §3.2 and §7), the region check of the server
 list, and that the entry sequence draws the character and the map ([`../world/entry.md`](../world/entry.md), task 2.6).
 
@@ -320,9 +320,10 @@ list, and that the entry sequence draws the character and the map ([`../world/en
 6. **Password field length.** The longest password the client's login form takes is not known; ours allows 128
    characters (§8). If the client takes fewer, the accounts with longer passwords cannot sign in and the limit should
    follow it. Only the real client shows it.
-7. **Leave bound.** 30 s for the world's final save (§1) is ours; it covers a save with its retries (about 7 s of
-   waits, [`../world/saves.md`](../world/saves.md) §4) on a healthy database. *Settled for what happens when it
-   lapses:* the new session takes the character over, the old session's later saves are dropped and the new session's
+7. *Settled:* **Leave bound.** 30 s for the world's final save (§1) is ours; it covers a save with its retries
+   (about 7 s of waits, [`../world/saves.md`](../world/saves.md) §4) on a healthy database. A final save lost when the
+   database is down for more than about 7 s is accepted until Phase 5 (*owner, 2026-12-04*). When the bound
+   lapses: the new session takes the character over, the old session's later saves are dropped and the new session's
    versions start above them; while the old session is still in the world on another shard that runs and has not
    handled its exit, the entry is refused instead, since the final state exists only there ([`../world/saves.md`](../world/saves.md) §5).
 8. **Inbound limit.** 32 KiB of lines per session (§5) is ours. What the real client sends in its largest burst (after

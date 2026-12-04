@@ -21,7 +21,7 @@ is shown to nobody: nobody else receives its `mv`, `tp` or `rest` (§2.6, §3), 
 
 `walk <x> <y> <check> <speed>` (C→S). The target cell and the speed are read; **the check value is not**: the
 reference server ignores it, and so does ours, so an altered client is not told apart by it (*reference server: walk
-packet and handler*; open question 3). A line that does not read (a missing field, a negative or too large number) is
+packet and handler*; open question 1). A line that does not read (a missing field, a negative or too large number) is
 dropped without an answer and counted (`runtime.md` §4).
 
 A player standing on no map (between two maps) has its walk dropped the same way.
@@ -39,7 +39,7 @@ A player standing on no map (between two maps) has its walk dropped the same way
 
 Steps of the reference server this phase has nothing for: an action that kills on movement (a buff), an open shop or
 an exchange (refused), a player who cannot move (refused, with a `stat` refresh), meditation and sacrifice skills.
-Each comes with its system (open question 4).
+Each comes with its system (open question 2).
 
 ### 2.3 Where the distance is measured from
 
@@ -60,10 +60,10 @@ The expected cell is `from + (to − from) × elapsed / length` on each axis, ro
 even one (the reference server converts a double to a 16-bit number, which rounds so), on the target once the walk
 is over or when it takes no time.
 
-The first condition reads as if it were reversed (open question 1), but it is what the reference server does, and
-the real client works with it: a client sends its next `walk` while still on its way, from a cell the server would
-expect it behind, and measured from the expected cell such walks would be refused (the test
-`walks_in_a_row_are_measured_from_the_last_accepted_target`). Ours does the same.
+The first condition reads as if it were reversed, but it is what the reference server does, and the real client works
+with it (*owner, 2026-12-04: the rest window rule of task 2.7 is accepted*): a client sends its next `walk` while still
+on its way, from a cell the server would expect it behind, and measured from the expected cell such walks would be
+refused (the test `walks_in_a_row_are_measured_from_the_last_accepted_target`). Ours does the same.
 
 ### 2.4 The tolerance
 
@@ -87,7 +87,7 @@ and every `dx`, `dy` up to 139, the two agree everywhere.
 | swordsman, adventurer, martial artist (14) | 10.6 | 10 accepted, 11 refused | (10, 3) accepted (√109 ≈ 10.44), (7, 8) refused (√113 ≈ 10.63) |
 | archer (15) | 11.0 | **11 accepted** (the limit itself), 12 refused | (9, 6) accepted, (10, 5) refused |
 
-No vehicles exist in this phase; the margin is applied to nobody (open question 5).
+No vehicles exist in this phase; the margin is applied to nobody (open question 3).
 
 ### 2.5 What an accepted walk does
 
@@ -110,8 +110,8 @@ No vehicles exist in this phase; the margin is applied to nobody (open question 
 - The position, the last walk and the save state do not change.
 - The walker gets `cond 1 <id> 0 0 <speed>`, then the whole map, the walker included, gets `tp 1 <id> <x> <y> 0` on
   the cell the player stands on: its client draws it back there, and the others' clients, which saw no `mv`, keep it
-  in place. *Here:* an invisible game master's `tp` goes to itself only; the reference server sends it to the map
-  (open question 6).
+  in place. An invisible game master's `tp` goes to itself only (*owner, 2026-12-04*; the reference server sends it to
+  the map, so the others would learn it is there).
 
 | Case | Walker receives | The rest of the map receives |
 |---|---|---|
@@ -130,7 +130,8 @@ No vehicles exist in this phase; the margin is applied to nobody (open question 
 the entry names, the player's sitting state toggles, the time of the rest is kept (§2.3), and the whole map, the
 player included, gets `rest 1 <id> <1|0>`. Two player entries sit it down and stand it up again, two lines. Mate
 entries do nothing (no mates in this phase). A line that does not read (a broken pair, more than three pairs, an
-unknown kind) is dropped and counted. *Here:* an invisible game master's `rest` goes to itself only (open question 6).
+unknown kind) is dropped and counted. An invisible game master's `rest` goes to itself only (*owner, 2026-12-04*; the
+reference server sends it to the map).
 
 - A player leaving a map stands up, so it arrives standing on the next one (*reference server: leave map event*).
 - A newcomer sees a sitting player sitting (`in` field 16; [`visibility.md`](visibility.md) §2).
@@ -185,22 +186,14 @@ test of the binary (`crates/server/tests/cases/live.rs`) walks and is refused a 
 
 ## 9. Open questions
 
-1. **The rest window.** The reference server measures from the expected cell only within a second *after* a rest
-   (`last sitting + 1 s < now` makes the expected position invalid). It looks reversed (meant: "not within a second of
-   a rest"), but the real client works with it as it is and measured from the expected cell, walks sent on the way
-   would be refused (§2.3). Ours does what the reference server does. To settle on the live rung: does a client that
-   sits mid-walk and stands up get rubber-banded?
-3. **The `walk` check value** is ignored, as the reference server does ([`packets.md`](packets.md) open question 16).
+1. **The `walk` check value** is ignored, as the reference server does ([`packets.md`](packets.md) open question 16).
    Refusing a wrong one would catch an altered client; nothing says the real client always sends the right value.
-4. **Players who cannot move** (stunned, frozen in a battle), an open shop, an exchange, an action that kills on
+2. **Players who cannot move** (stunned, frozen in a battle), an open shop, an exchange, an action that kills on
    movement, meditation and sacrifice: refusals and side effects of the reference server's walk handler for the
    systems that set them.
-5. **Vehicles** add `vehicle_margin` (3 cells) to the tolerance; nothing puts a player on one yet.
-6. **Invisible game masters' `tp` and `rest`.** The reference server sends them to the whole map (and drops an
-   invisible game master's `dir`, but not its `rest`). Ours keeps them to the game master, so nobody learns it is
-   there; to confirm with the owner.
-7. **Walking while sitting** is accepted and the player stays seated in the server's eyes until it sends `rest`. Does
+3. **Vehicles** add `vehicle_margin` (3 cells) to the tolerance; nothing puts a player on one yet.
+4. **Walking while sitting** is accepted and the player stays seated in the server's eyes until it sends `rest`. Does
    the real client always stand up first? The live rung will show.
-8. **Rounding against the reference server.** The expected cell is exact here; the reference server's doubles land
+5. **Rounding against the reference server.** The expected cell is exact here; the reference server's doubles land
    one cell off at 2 of 263,376 compared cases (a value like 7.4999… for an exact 7.5). A walk's end is in whole
    milliseconds here, in 100 ns ticks there. Neither changes a decision outside a one-cell, one-millisecond margin.

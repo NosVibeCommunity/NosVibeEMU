@@ -178,7 +178,7 @@ name), `entering: bool`.
 
 `x`, `y: u16`, `destination: MapId` (`u16`), `portal_type: PortalType` (`i8`, `-1` the plain portal), `portal:
 PortalId` (`u32`), `disabled: bool`. **The client does not read field 5** (client notes: its `gp` handler reads fields
-0 to 3 and 5 of the arguments, never 4). This settles [`maps.md`](maps.md) open question 3: the number is free; ours
+0 to 3 and 5 of the arguments, never 4). This settles [`maps.md`](maps.md) open question 2: the number is free; ours
 sends the content's `PortalId`, the reference server `0`.
 
 ### `in`: a player on the map, S→C (`PlayerIn`)
@@ -411,7 +411,7 @@ Hostile lines for every decoder are in `crates/packets/tests/cases/hostile.rs`; 
 6. **The first entry.** Which other packets the client needs on its first map entry (skills `ski`, friends `fd`,
    `gold`, `tit`, quick slots, ...) to be playable is for tasks 2.4 to 2.6 and the live rung.
 7. *Settled (task 2.8):* **`gp` destination.** Our `MapId`, as the reference server sends its server map number; a
-   copy of a map keeps its `MapId` ([`portals.md`](portals.md) open question 7).
+   copy of a map keeps its `MapId` ([`portals.md`](portals.md) open question 3).
 8. **`it` for a plain channel move.** The reference server sends `3` (to Port Alveus) for every channel change; the
    client's default is `2`. What the client does with each in a plain move is for the live rung.
 9. **A speaker-less `say`.** The reference server sends `say 1 -1 ...` for some system lines; `EntityRef` cannot hold

@@ -21,7 +21,7 @@ Sources are named per rule: **reference server** (the working server the owner p
 ## 2. Taking a portal: `preq`
 
 `preq [<confirmed>]` (C→S): take the portal the player stands on or next to. `confirmed` (`0`/`1`, missing = `0`) is
-read and not used: no portal of this phase asks the player to confirm (open question 3). The client's answer to a
+read and not used: no portal of this phase asks the player to confirm (open question 2). The client's answer to a
 portal dialog, `#preq^1`, is the same packet: the dispatcher drops the `#` of every dialog answer
 ([`packets.md`](packets.md) §0; owner, 2026-12-04: as the reference server reads it). A line that does not read
 (`preq 2`, `preq x`) is dropped without an answer and counted (`packets.md` open question 10).
@@ -52,8 +52,9 @@ packet ([`runtime.md`](runtime.md) §4); all but the cooldown's are silent.
    `20` (shop teleport); every other type (raids, the closed and Act 4 types) is refused; the systems that open those
    take them their own way. *Reference server: portal trigger event (the types it lets through outside an
    instance).*
-6. **Enabled.** A portal the content marks disabled is refused (ours; the reference server never sees the mark:
-   open question 5).
+6. **Enabled.** A portal the content marks disabled is refused, and `gp` sends the mark (the client draws the portal
+   as disabled). *Owner, 2026-12-04: keep the mark. The reference server never passes its files' disabled mark to the
+   portals it creates, so it shows and takes every portal; the real portal data has none marked today.*
 
 ### 2.2 Where a portal leads
 
@@ -113,14 +114,10 @@ between steps. The map join sends one `gp` per portal (a handful per map).
    player's own extra portals (miniland, time-spaces) to `preq`, uses 5 s on Act 4 channels, and lets more types
    through inside instances (raids, time-spaces, Act 4). These are custom to its systems and come, if at all, with
    ours (D31: not copied).
-3. **`confirmed`.** Read and ignored. The reference server passes it to portal types that ask first (raids); none of
+2. **`confirmed`.** Read and ignored. The reference server passes it to portal types that ask first (raids); none of
    ours does.
-5. **Disabled portals** (settles [`maps.md`](maps.md) open question 2 for now). The reference server never passes its
-   files' disabled mark to the portals it creates, so it shows and takes every portal. Ours keeps the mark: `gp` sends
-   it (the client draws the portal as disabled) and `preq` refuses it. The real portal data has none marked; whether
-   the mark should be dropped is the owner's.
-7. **The `gp` destination** (settles [`packets.md`](packets.md) open question 7). The reference server sends the
+3. **The `gp` destination** (settles [`packets.md`](packets.md) open question 7). The reference server sends the
    destination's server map number (or an override its portal files carry for some maps, custom: not copied). Ours
    sends the destination `MapId`; a copy of a map (an instance) keeps its `MapId`, so no client number is needed.
-8. **Portal cells on real grids** ([`maps.md`](maps.md) open question 1) stays open: the real portals are not loaded
+4. **Portal cells on real grids** ([`maps.md`](maps.md) open question 1) stays open: the real portals are not loaded
    in this repository.

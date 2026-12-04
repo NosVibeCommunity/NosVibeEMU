@@ -1398,7 +1398,7 @@ async fn a_poisoned_shard_ends_its_sessions_and_refuses_new_ones(repos: Reposito
     assert_eq!((world.shards_late, world.threads_stuck), (0, 0), "{world:?}");
 }
 
-/// saves.md §5 (open question 6, settled): a takeover is committed only when the shard takes the entry. alice's old
+/// saves.md §5 (open question 3, settled): a takeover is committed only when the shard takes the entry. alice's old
 /// session on channel 2 leaves while a periodic save is still being written, so its final save waits behind it; she
 /// signs in again on channel 1, whose shard a message queued ahead of her entry poisons. The entry is refused there
 /// and took nothing over: the old session's final save is still written.

@@ -550,4 +550,4 @@ Every phase ends with a system the owner reviews as a whole.
 
 - Real-client tooling for agents ("later").
 - How many agents run in parallel on the machine.
-- Permission from the calculator's owner for scripted probing.
+- *Settled (owner, 2026-12-04):* scripted tests against the damage calculator are allowed.

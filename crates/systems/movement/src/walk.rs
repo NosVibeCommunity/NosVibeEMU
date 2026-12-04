@@ -12,7 +12,7 @@ use rules::position::{WalkTolerance, expected_cell, walk_duration_ms};
 /// last accepted walk; at any other time it measures from the last accepted target (the player's cell).
 ///
 /// Source: reference server, walk handler (the expected position is used only while its last sitting time plus one
-/// second is not past; `movement.md` §2.3 and open question 1).
+/// second is not past; `movement.md` §2.3, accepted by the owner on 2026-12-04).
 pub const REST_WINDOW_MS: u64 = 1000;
 
 /// `walk`: checks the target cell and the distance, then moves the player or puts it back.
@@ -46,7 +46,7 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
         .is_some_and(|map| map.grid().is_walkable(target));
     let rules = ctx.content().world().walk();
     // Nothing in this phase keeps a player from moving (a stun, a frozen battle); the reference server's check for
-    // it comes with the systems that set it (`movement.md`, open question 4).
+    // it comes with the systems that set it (`movement.md`, open question 2).
     if !walkable || !WalkTolerance::new(rules, speed, false).allows(from, target) {
         refuse(ctx, player, me, at, speed, invisible);
         return Ok(());

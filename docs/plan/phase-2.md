@@ -327,7 +327,7 @@ effort. Every task writes its spec part and keeps `docs/architecture/crate-graph
 - **Delivers:** the contributors for the world-entry and map-join slots; `in` of the joiner to everyone present and of
   everyone present to the joiner, `out` on leave; the saved position on a blocked or missing cell replaced by a random
   walkable cell of the map (reference server), a new character placed at the start point with a random offset on a
-  walkable cell (settles Phase 1 selection open question 4); invisible game masters left out of audiences. Simulator
+  walkable cell (settles Phase 1 selection open question 3); invisible game masters left out of audiences. Simulator
   tests: one, two and three clients, map idle-out, the fallback cells, determinism. Spec: `docs/spec/world/entry.md`,
   `visibility.md`.
 - **Owns:** `crates/systems/presence`, those specs.
