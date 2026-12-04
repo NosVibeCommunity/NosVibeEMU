@@ -1,0 +1,270 @@
+//! The probe's checks (`docs/spec/content/reload.md` §7): readers, reconcilers, server-side checkers, client models,
+//! faults and disconnects.
+
+use super::ProbeReads;
+use super::world::ProbeWorld;
+use content::reload::{ContentPart, ReloadPolicy};
+use content::{Content, ContentVersion, Diff, ReadLog, View};
+use game_api::ENGINE;
+use packets::world::PortalOnMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Attaches a new read log to every shard, with a slot for every declaration of the registry.
+pub fn attach_logs(world: &mut ProbeWorld) {
+    for index in 0..world.sim.shard_count() {
+        let log = ReadLog::new(world.registry.reads().iter().map(|(reader, read)| (*reader, read)));
+        if let Some(shard) = world.sim.shard_mut(index) {
+            shard.attach_read_log(log);
+        }
+    }
+}
+
+/// Per shard, how many open instances each part's change touches before the commit: the items a per-instance
+/// reconciler of the part is due (`Shard::impact`).
+pub fn expected_items(world: &ProbeWorld, next: &Content, diff: &Diff) -> Vec<BTreeMap<ContentPart, u64>> {
+    world
+        .sim
+        .impact(next, diff)
+        .into_iter()
+        .map(|impact| {
+            let mut items = BTreeMap::new();
+            for instance in &impact.instances {
+                for &part in &instance.parts {
+                    *items.entry(part).or_insert(0) += 1;
+                }
+            }
+            items
+        })
+        .collect()
+}
+
+/// Every reconciler of a changed part ran on every instance it was due on (a reconciler of the whole shard, once),
+/// every item ran, none faulted or found its instance gone; the work summed over the shards.
+pub fn reconciles(
+    world: &ProbeWorld,
+    diff: &Diff,
+    expected: &[BTreeMap<ContentPart, u64>],
+    problem: &mut dyn FnMut(String),
+) -> Vec<(&'static str, ContentPart, u64)> {
+    let version = world.current.version();
+    let mut summed: BTreeMap<(&'static str, ContentPart), u64> = BTreeMap::new();
+    for index in 0..world.sim.shard_count() {
+        let Some(report) = world.sim.shard(index).and_then(shard::Shard::reconcile_report) else {
+            problem(format!("shard {index} has no reconcile report"));
+            continue;
+        };
+        if report.version != version {
+            problem(format!(
+                "shard {index} reconciled version {}, not {version}",
+                report.version
+            ));
+        }
+        if !report.settled() || report.faults > 0 || report.stale > 0 {
+            problem(format!("shard {index}'s reconcile: {report:?}"));
+        }
+        let due = expected.get(index);
+        for part in diff.parts() {
+            let engine = shard::engine_reconcilers().filter(|&p| p == part).map(|p| (ENGINE, p));
+            let systems = world
+                .registry
+                .reconcilers()
+                .iter()
+                .filter(|r| r.part == part)
+                .map(|r| (r.system, r.part));
+            for (system, part) in engine.chain(systems) {
+                let instances = due.and_then(|due| due.get(&part)).copied().unwrap_or(0);
+                let Some(count) = report.counts.iter().find(|c| c.system == system && c.part == part) else {
+                    problem(format!(
+                        "shard {index}: the {system} reconciler of {part:?} did not run"
+                    ));
+                    continue;
+                };
+                // The engine's base speed is one item for the whole shard (`reload.md` §4); every other reconciler
+                // one item per open instance of a touched map.
+                let whole_shard = system == ENGINE && count.queued == 1;
+                if count.ran != count.queued || (count.queued != instances && !whole_shard) {
+                    problem(format!(
+                        "shard {index}: the {system} reconciler of {part:?} queued {}, ran {}, for {instances} \
+                         instances due",
+                        count.queued, count.ran
+                    ));
+                }
+                *summed.entry((system, part)).or_insert(0) += count.ran;
+            }
+        }
+    }
+    summed
+        .into_iter()
+        .map(|((system, part), ran)| (system, part, ran))
+        .collect()
+}
+
+/// The reads of one (reader, part, pinned) over every shard: how many, the oldest and the newest version read.
+type Reads = (u64, Option<ContentVersion>, Option<ContentVersion>);
+
+/// Detaches the read logs and checks them: every declared (reader, part) of a changed part read the new version at
+/// least once, nothing read another version but through a pin, and a pin read the version it was taken on. The
+/// reads of the changed parts, summed over the shards.
+pub fn readers(
+    world: &mut ProbeWorld,
+    parts: &[ContentPart],
+    pinned_version: ContentVersion,
+    problem: &mut dyn FnMut(String),
+) -> Vec<(&'static str, ContentPart, u64)> {
+    let version = world.current.version();
+    let mut merged: BTreeMap<(&'static str, ContentPart, bool), Reads> = BTreeMap::new();
+    for index in 0..world.sim.shard_count() {
+        let Some(log) = world.sim.shard_mut(index).and_then(shard::Shard::detach_read_log) else {
+            problem(format!("shard {index} had no read log"));
+            continue;
+        };
+        let (stray, first) = log.stray();
+        if stray > 0 {
+            problem(format!(
+                "shard {index}: {stray} reads no declaration names, the first {first:?}"
+            ));
+        }
+        for record in log.records() {
+            let entry = merged
+                .entry((record.reader, record.part, record.pinned))
+                .or_insert((0, None, None));
+            entry.0 += record.reads;
+            entry.1 = match (entry.1, record.oldest) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            };
+            entry.2 = entry.2.max(record.newest);
+        }
+    }
+    let mut reads = Vec::new();
+    for (&(reader, part, pinned), &(count, oldest, newest)) in &merged {
+        if pinned {
+            if count > 0 && (oldest != Some(pinned_version) || newest != Some(pinned_version)) {
+                problem(format!(
+                    "{reader} read {part:?} through a pin at versions {oldest:?}..{newest:?}, not the pinned \
+                     {pinned_version}"
+                ));
+            }
+            continue;
+        }
+        if count > 0 && oldest != Some(version) {
+            problem(format!(
+                "{reader} read {part:?} at version {oldest:?} after the commit of {version}"
+            ));
+        }
+        if parts.contains(&part) {
+            if count == 0 {
+                problem(format!(
+                    "reader not exercised: {reader} never read {part:?} after the commit"
+                ));
+            }
+            reads.push((reader, part, count));
+        }
+    }
+    let declared: BTreeSet<(&'static str, ContentPart)> = world
+        .registry
+        .reads()
+        .iter()
+        .filter(|(_, read)| read.policy == ReloadPolicy::Pin)
+        .map(|(reader, read)| (*reader, read.part))
+        .collect();
+    for (reader, part) in declared {
+        if merged.get(&(reader, part, true)).is_none_or(|entry| entry.0 == 0) {
+            problem(format!(
+                "pinned reader not exercised: {reader} never read {part:?} through its pin"
+            ));
+        }
+    }
+    reads
+}
+
+/// The world agrees with the version it runs on: no fault, no client disconnected, every server-side checker passes,
+/// and every client model matches the server and the version (its cell is the server's and walkable, it draws its
+/// map's client map, its speed is its class's base speed, the portals it drew are its map's).
+pub fn world(world: &mut ProbeWorld, problem: &mut dyn FnMut(String)) {
+    for fault in world.sim.faults() {
+        problem(format!("a fault: {fault:?}"));
+    }
+    for violation in world.sim.check_content() {
+        problem(format!(
+            "the {} checker of {:?}: {}",
+            violation.system, violation.part, violation.message
+        ));
+    }
+    let world = &*world;
+    let content = &world.current;
+    let view = View::<ProbeReads>::new(content);
+    for (index, client) in world.clients.iter().enumerate() {
+        let who = format!("{} ({})", client.role, client.name);
+        if world.sim.is_closed(client.session) {
+            if world.sim.moved_to(client.session).is_none() {
+                problem(format!("{who} was disconnected"));
+            }
+            continue;
+        }
+        let Some(player) = world.player(index) else {
+            problem(format!("{who} is not in the world"));
+            continue;
+        };
+        let Some(at) = player.location() else {
+            problem(format!("{who} stands on no map"));
+            continue;
+        };
+        let model = &client.model;
+        if model.cell != Some(at.cell) {
+            problem(format!(
+                "{who}: the client believes it stands on {:?}, the server has {:?} on map {}",
+                model.cell, at.cell, at.map
+            ));
+        }
+        match view.grid(at.map) {
+            None => problem(format!(
+                "{who} stands on map {}, which the version does not define",
+                at.map
+            )),
+            Some(grid) if !grid.is_walkable(at.cell) => {
+                problem(format!("{who} stands on {:?} of map {}, not walkable", at.cell, at.map));
+            }
+            Some(_) => {}
+        }
+        if model.client_map != view.client_map(at.map) {
+            problem(format!(
+                "{who}: the client draws client map {:?}, map {} is drawn as {:?}",
+                model.client_map,
+                at.map,
+                view.client_map(at.map)
+            ));
+        }
+        let base = view.base_speed(client.class);
+        if player.speed != base || model.speed != Some(base) {
+            problem(format!(
+                "{who}: speed {} on the server, {:?} on the client, the base speed is {base}",
+                player.speed, model.speed
+            ));
+        }
+        let expected: BTreeMap<u32, String> = view
+            .portals_on(at.map)
+            .map(|portal| {
+                let mut line = String::new();
+                let packet = PortalOnMap {
+                    x: portal.cell().x,
+                    y: portal.cell().y,
+                    destination: portal.destination().map(),
+                    portal_type: portal.kind(),
+                    portal: portal.id(),
+                    disabled: portal.is_disabled(),
+                };
+                proto::encode_into(&packet, &mut line);
+                (portal.id().get(), line)
+            })
+            .collect();
+        if model.portals != expected {
+            problem(format!(
+                "{who}: the client drew {:?} on map {}, the version has {:?}",
+                model.portals.values().collect::<Vec<_>>(),
+                at.map,
+                expected.values().collect::<Vec<_>>()
+            ));
+        }
+    }
+}

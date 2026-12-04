@@ -147,12 +147,14 @@ Policies after the port (plan, policy table; `crates/game/tests/main.rs` checks 
 | engine (`shard`) | Reconcile | ReadAtUse | — | ReadAtUse | Reconcile |
 | `presence` | ReadAtUse | ReadAtUse | — | ReadAtUse | — |
 | `movement` | ReadAtUse | — | — | ReadAtUse | — |
-| `portals` | ReadAtUse | — | Reconcile | ReadAtUse | — |
+| `portals` | — (task 3.4) | — | Reconcile | ReadAtUse | — |
 | world commands (`player.teleport`) | ReadAtUse | — | — | — | — |
 | host and server commands | read the host's current version at each use | | | | |
 
 The engine reconciles the grid (it keeps the players' cells) and the base speeds (it keeps their speeds); `portals`
-reconciles its part because the clients keep the `gp` lists it sent. Who reconciles what, and what the clients are
+reconciles its part because the clients keep the `gp` lists it sent. *Task 3.4:* `portals` declared `MapGrid` for its
+destinations, but never read it: the engine checks a destination cell and picks a random one (`move_player`,
+`Request::ChangeMap`). The probe found it ("reader not exercised", §7) and the declaration went. Who reconciles what, and what the clients are
 sent, is §5.
 
 ### Declarations and views
@@ -336,7 +338,57 @@ exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and,
 - `remove_map(content, map)`: the map's document, the portals on it and into it, and the links to it; refused for the
   map of the start or the safe place.
 
-The probe world, the client model, the activity and the checks are task 3.4's.
+### The probe (`testkit::probe`, task 3.4)
+
+*Plan (D47, "The proof").* `testkit::probe::run(content, seed)` runs every **case** in a new probe world: one
+mutation per part (`probe::cases()`: `ContentPart::ALL` in order, so a new part is a new case), then **a map
+removed** with players on it (`remove_map` of the probe's other base map). Each case commits its change, then the
+rollback to the version before (the files back: a new version with the first one's digest), and checks both.
+
+- **The probe world** (`ProbeWorld`): the simulator with the server's systems and the world's commands (as
+  `server` registers them) and a pin system (`probe-pin`: it pins at `probe_pin`, reads every part of its pinned
+  version at `probe_read <key>` and lets go at `probe_unpin <key>`; its client keeps the key), on two channels of one
+  shard each. On channel 1: a player standing on the focus square, one walking across it (its target on the square,
+  the walk in flight at the commit), an invisible game master on it, one on the cell of the focus map's first portal
+  (the one the `Portals` mutation moves), one on the linked map (on the square when it shares the grid), one on
+  another base map (the first, in ID order, that is not the focus map, its link, nor the map of the start or the safe
+  place: the map-removal case removes it). On channel 2: one on the square and one, a mage, on the other map; the
+  others are of the focus class (swordsman). A player **between maps** at a commit does not exist in this runtime:
+  every map change runs whole within one message, so between two messages every player stands on a map; the
+  reconcilers skip one without a location all the same (§5). *Ours.*
+- **The client model** (`ClientModel`), per probe client, from what it was sent: its cell (`at`, its own `tp`, the
+  target of each walk it sends: a refused walk is answered with `tp`), its speed (its own `cond`), the client map it
+  draws (`at`), and the `gp` lines drawn on its map by portal ID, cleared by `mapclear` and by a map join (`at`).
+- **A stage** (the change, then the rollback): a read log is attached to every shard (a slot per declaration of the
+  registry) and the first client pins the version; the change set is prepared (`content::prepare`) and committed to
+  every shard (`Simulator::commit_content`, until every shard settled); then:
+  1. **the reconcilers**: per shard, the report is the new version's, settled, without faults or stale items, and
+     every reconciler of every changed part (the engine's, then the systems' from the registry) ran every item it
+     queued, one per open instance of a touched map as the dry run counted them before the commit (`Shard::impact`),
+     or one for the whole shard (the engine's base speed);
+  2. **the world**: no fault, no client disconnected (but by a channel move), every server-side checker passes
+     (`content.check`), and every client model agrees with the server and the version: its cell is the server's and
+     walkable, it draws its map's client map, its speed is its class's base speed (on the server too), the portals it
+     drew are its map's (each as the `gp` the version gives);
+  3. **the pin**: read after the commit, it reads the version it was taken on, then is let go;
+  4. **the standard activity**: every client walks to a walkable cell next to it, turns, sits down and stands up; is
+     teleported (`player.teleport`) onto an open portal of the focus map and takes it (`preq`) once the cooldown is
+     over; moves to the other channel (`channel.move`, entering there); then a character never saved enters (at the
+     start), and time advances past the save interval and the idle time;
+  5. **the readers**: every declared (reader, part) of a changed part read the new version at least once ("reader not
+     exercised" otherwise: the activity grows with the systems), no reader read another version after the commit but
+     through a pin, the pinned reader read every part at its pin's version, and no read went to a slot no declaration
+     names; then the world (2) again.
+- Every problem names its case and stage; `run` lists them all. `run_with` adds systems to the probe world, for the
+  probe's own tests.
+
+Where it runs: `crates/testkit/tests/cases/probe.rs` on the synthetic content (every pull request: rung 1), twice
+with one seed and equal reports, and against two systems it must catch (a declaration never read; a portal
+reconciler that clears the clients' map without drawing it again); on the full content in `NOSVIBE_FULL_CONTENT`
+(ignored; the nightly runs it). Live on rung 3 it is task 3.7's (`scenarios/content/probe.luau`).
+
+*Found by the probe (task 3.4):* `portals` declared `MapGrid: ReadAtUse` for its destinations and never read it (the
+engine checks a destination cell and picks a random one); the declaration went (§3).
 
 ## 8. Sources and the change log
 
