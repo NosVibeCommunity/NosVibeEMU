@@ -432,4 +432,6 @@ stats! {
     DodgePvpMelee = "dodge.pvp.melee", Pvp, false;
     /// Dodge against ranged attacks in PvP (shell).
     DodgePvpRanged = "dodge.pvp.ranged", Pvp, false;
+    /// Dodge against magic attacks in PvP (shell).
+    DodgePvpMagic = "dodge.pvp.magic", Pvp, false;
 }

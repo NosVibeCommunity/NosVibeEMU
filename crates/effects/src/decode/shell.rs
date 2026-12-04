@@ -185,8 +185,10 @@ pub const fn rule_of(option: ShellOption) -> LineRule {
         O::PvpDefencePct => dmg(B::TotalPvpTaken, V::Less, C::Pvp),
         O::PvpDodgeMelee => stat(S::DodgePvpMelee),
         O::PvpDodgeRanged => stat(S::DodgePvpRanged),
-        O::IgnoreMagicDamage => on(E::Defend, A::ModifyHit(B::PhysicalTakenMagic), V::Chance(-100), C::None),
-        O::DodgeAll => stat(S::DodgeGuaranteedChance),
+        // Client texts 2910 and 2911 say "in PvP"; the reference server's dodge check adds both to the PvP dodge
+        // chance only (magic attacks for 86, every attack for 87), beside the melee and ranged options above.
+        O::IgnoreMagicDamage => stat(S::DodgePvpMagic),
+        O::DodgeAll => pvp(S::DodgeGuaranteedChance),
         O::PvpProtectMp => rule(
             Meaning::Special(Sp::ProtectMp),
             V::Amount,

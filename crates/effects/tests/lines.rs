@@ -57,3 +57,28 @@ fn every_option_decodes() {
     assert_eq!(shell::decode_code(97, 1), Err(DecodeError::UnknownShellOption(97)));
     assert_eq!(cellon::decode_code(6, 1), Err(DecodeError::UnknownCellonOption(6)));
 }
+
+/// Shell options 86 and 87 dodge in PvP only (client texts 2910, 2911; the reference server's dodge check reads them
+/// in PvP only): 86 magic attacks, 87 every attack, each with the line's value as its chance.
+#[test]
+fn magic_and_all_dodge_shells_are_pvp() {
+    let magic = shell::decode(ShellOption::IgnoreMagicDamage, 7);
+    assert_eq!(
+        magic.effect().what,
+        EffectKind::Stat {
+            stat: StatId::DodgePvpMagic,
+            op: Op::Add,
+            value: Value::Flat(7)
+        }
+    );
+    let all = shell::decode(ShellOption::DodgeAll, 4);
+    assert_eq!(
+        all.effect().what,
+        EffectKind::Stat {
+            stat: StatId::DodgeGuaranteedChance,
+            op: Op::Add,
+            value: Value::Flat(4)
+        }
+    );
+    assert_eq!(all.effect().condition, Condition::Pvp);
+}
