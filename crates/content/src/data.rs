@@ -312,23 +312,11 @@ impl Data {
             address(&self.tattoo_effects),
             size_of::<TattooEffects>() + self.tattoo_effects.heap_bytes(),
         );
-        add(
-            address(&self.shells),
-            size_of::<Shells>() + self.shells.options().len() * 64,
-        );
-        add(address(&self.runes), size_of::<Runes>() + self.runes.runes().len() * 96);
-        add(
-            address(&self.cellons),
-            size_of::<Cellons>() + self.cellons.options().len() * 64,
-        );
-        add(
-            address(&self.tattoos),
-            size_of::<Tattoos>() + self.tattoos.designs().len() * 64,
-        );
-        add(
-            address(&self.classes),
-            size_of::<Classes>() + self.classes.all().len() * 64,
-        );
+        add(address(&self.shells), size_of::<Shells>() + self.shells.heap_bytes());
+        add(address(&self.runes), size_of::<Runes>() + self.runes.heap_bytes());
+        add(address(&self.cellons), size_of::<Cellons>() + self.cellons.heap_bytes());
+        add(address(&self.tattoos), size_of::<Tattoos>() + self.tattoos.heap_bytes());
+        add(address(&self.classes), size_of::<Classes>() + self.classes.heap_bytes());
     }
 
     /// The digest over the tables' digests, in a fixed order.
@@ -399,8 +387,10 @@ fn debug_digest(table: &dyn core::fmt::Debug) -> u64 {
 }
 
 /// The pieces of a large kind: each chunk once, and the table's chunk list.
-fn chunk_pieces<D: Definition>(table: &Arc<ChunkedTable<D>>, add: &mut dyn FnMut(usize, usize))
-where
+fn chunk_pieces<D: Definition + crate::chunk::HeapBytes>(
+    table: &Arc<ChunkedTable<D>>,
+    add: &mut dyn FnMut(usize, usize),
+) where
     D::Id: NumberedId,
 {
     add(address(table), size_of_val(table.chunks()));

@@ -738,6 +738,15 @@ pub const fn worn_side(slot: EquipSlot) -> WornSide {
     }
 }
 
+impl crate::chunk::HeapBytes for ItemDef {
+    fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.stats.classes)
+            + size_of_val(&*self.stats.effects)
+            + size_of_val(&*self.attributes.flags)
+            + crate::chunk::unknown_bytes(&self.attributes.unknown)
+    }
+}
+
 impl Definition for ItemDef {
     type Id = ItemVnum;
 

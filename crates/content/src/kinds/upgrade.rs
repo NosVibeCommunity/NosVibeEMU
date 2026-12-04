@@ -984,3 +984,68 @@ impl TattooEffects {
                 .sum::<usize>()
     }
 }
+
+impl Shells {
+    /// The bytes it holds on the heap: its options with their ranges, categories with their names and options, draws
+    /// with their lines and chances, and the index by grade.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.options)
+            + self
+                .options
+                .iter()
+                .map(|option| size_of_val(&*option.ranges))
+                .sum::<usize>()
+            + size_of_val(&*self.categories)
+            + self
+                .categories
+                .iter()
+                .map(|category| category.name.len() + size_of_val(&*category.options))
+                .sum::<usize>()
+            + size_of_val(&*self.draws)
+            + self
+                .draws
+                .iter()
+                .map(|draw| size_of_val(&*draw.lines) + size_of_val(&*draw.chances))
+                .sum::<usize>()
+            + size_of_val(&*self.by_grade)
+    }
+}
+
+impl Runes {
+    /// The bytes it holds on the heap: its runes with their tiers, the carving steps and its coverage counts.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.runes)
+            + self.runes.iter().map(|rune| size_of_val(&*rune.tiers)).sum::<usize>()
+            + size_of_val(&*self.levels)
+            + effects::ServerId::COUNT * size_of::<u32>()
+    }
+}
+
+impl Cellons {
+    /// The bytes it holds on the heap: its options and their ranges.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.options)
+            + self
+                .options
+                .iter()
+                .map(|option| size_of_val(&*option.ranges))
+                .sum::<usize>()
+    }
+}
+
+impl Tattoos {
+    /// The bytes it holds on the heap: its designs with their skills, and the index by skill.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.designs)
+            + self
+                .designs
+                .iter()
+                .map(|design| size_of_val(&*design.skills))
+                .sum::<usize>()
+            + size_of_val(&*self.by_skill)
+    }
+}

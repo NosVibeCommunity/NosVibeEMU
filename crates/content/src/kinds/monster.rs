@@ -320,6 +320,16 @@ impl MonsterDef {
     }
 }
 
+impl crate::chunk::HeapBytes for MonsterDef {
+    fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.skills)
+            + size_of_val(&*self.effects)
+            + size_of_val(&*self.ai)
+            + self.ai.iter().map(|(name, _)| name.len()).sum::<usize>()
+            + crate::chunk::unknown_bytes(&self.unknown)
+    }
+}
+
 impl Definition for MonsterDef {
     type Id = MonsterVnum;
 

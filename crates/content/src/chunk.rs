@@ -95,11 +95,37 @@ impl<D: Definition> Chunk<D> {
     pub const fn coverage(&self) -> &Coverage {
         &self.coverage
     }
+}
 
-    /// The heap bytes its definitions' slots hold (not what they point to).
+/// What a definition holds on the heap beyond its own size: its boxed lists and texts (the memory budgets,
+/// `docs/spec/toolkit/budgets.md`). Each large kind counts its own nested boxes.
+pub(crate) trait HeapBytes {
+    /// The bytes of its nested allocations.
+    fn heap_bytes(&self) -> usize;
+}
+
+impl<D: Definition + HeapBytes> Chunk<D>
+where
+    D::Id: NumberedId,
+{
+    /// The heap bytes the chunk holds: its rows and line numbers, each row's nested allocations, its path and its
+    /// coverage counts.
     pub fn heap_bytes(&self) -> usize {
-        self.rows.len() * (size_of::<D>() + size_of::<u32>()) + self.path.len()
+        size_of_val(&*self.rows)
+            + size_of_val(&*self.lines)
+            + self.rows.iter().map(HeapBytes::heap_bytes).sum::<usize>()
+            + self.path.len()
+            + effects::ServerId::COUNT * size_of::<u32>()
     }
+}
+
+/// The heap bytes of the client's unknown rows: the list, each row's name and values.
+pub(crate) fn unknown_bytes(unknown: &crate::kinds::item::Unknown) -> usize {
+    size_of_val(&**unknown)
+        + unknown
+            .iter()
+            .map(|(row, values)| row.len() + size_of_val(&**values))
+            .sum::<usize>()
 }
 
 /// The definitions of a large kind: its chunks in ID order. A lookup is two binary searches (the chunk by thousands,

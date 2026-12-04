@@ -419,6 +419,16 @@ impl SkillDef {
     }
 }
 
+impl crate::chunk::HeapBytes for SkillDef {
+    fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.description)
+            + size_of_val(&*self.combos)
+            + size_of_val(&*self.cells)
+            + size_of_val(&*self.effects)
+            + crate::chunk::unknown_bytes(&self.unknown)
+    }
+}
+
 impl Definition for SkillDef {
     type Id = SkillVnum;
 
