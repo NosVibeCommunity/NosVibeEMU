@@ -226,7 +226,7 @@ close the database).
 | Key | Default | Meaning |
 |---|---|---|
 | `server.name` | (required) | the name in the server list; no `:`, `^` or control character (a line end would split the server list's frame); with the channels it must keep the server list within 8 KiB ([`login.md`](login.md) §5) |
-| `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error. `debug` adds each login line (its password hash or launcher code hidden). `trace` adds the wire log (target `wire`): the first 64 raw bytes of each read, in hex; each client line after the handshake (during it only its number and length: its lines are the session key, the account and the password); each line sent on a channel, and the header of the login answer (the server list carries the session key) |
+| `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error. `debug` adds each login line (its password hash or launcher code hidden). `trace` adds the wire log (target `wire`): the size of each read (not its bytes: the ciphers are fixed or have 256 keys, so raw bytes would give the secrets away); each client line after the handshake (during it only its number and length: its lines are the session key, the account and the password; a line with a password, `Char_DEL`, only its header and length, `packets::carries_secret`); each line sent on a channel, and the header of the login answer (the server list carries the session key) |
 | `server.maintenance` | `false` | start in maintenance |
 | `server.client_version` | absent (any) | the pinned client build ([`login.md`](login.md) §4) |
 | `server.workers` | `4` | worker threads of the network runtime |

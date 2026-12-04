@@ -137,9 +137,9 @@ impl Link {
                 Err(RecvError::Closed)
             }
             Either::Right(Ok(Ok(n))) => {
-                // The raw (still encrypted) bytes, for checking the ciphers against a capture.
-                let shown = buf.get(..n.min(WIRE_RAW_SHOWN)).unwrap_or_default();
-                tracing::trace!(target: "wire", peer = %peer, bytes = n, raw = %Hex(shown), "read");
+                // The count only: the ciphers are fixed or have 256 keys, so raw bytes would give away the secrets
+                // the text log hides.
+                tracing::trace!(target: "wire", peer = %peer, bytes = n, "read");
                 Ok(n)
             }
             Either::Right(Ok(Err(e))) => Err(RecvError::Io(e.kind())),
@@ -179,18 +179,6 @@ impl Link {
         let outbox = &self.outbox.0;
         outbox.close();
         let _ = tokio::time::timeout(self.write_timeout, outbox.ended()).await;
-    }
-}
-
-/// The most raw bytes of one read the wire log shows.
-const WIRE_RAW_SHOWN: usize = 64;
-
-/// Bytes as hexadecimal pairs, for the wire log.
-struct Hex<'a>(&'a [u8]);
-
-impl std::fmt::Display for Hex<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.0.iter().try_for_each(|byte| write!(f, "{byte:02x}"))
     }
 }
 
@@ -329,9 +317,10 @@ pub struct ChannelConnection {
     encoding: Encoding,
     /// The number of the last packet read, to notice gaps.
     last_number: Option<u16>,
-    /// Whether the wire log shows the text of what the client sends: off during the handshake, whose lines are the
-    /// session key, the account and the password ([`ChannelConnection::log_text`]).
-    log_text: bool,
+    /// Whether the wire log shows the text of what the client sends, and which lines it must not show: `None` during
+    /// the handshake, whose lines are the session key, the account and the password
+    /// ([`ChannelConnection::log_text`]).
+    log_text: Option<fn(&str) -> bool>,
 }
 
 impl ChannelConnection {
@@ -358,14 +347,14 @@ impl ChannelConnection {
             scratch: String::new(),
             encoding: Encoding::default(),
             last_number: None,
-            log_text: false,
+            log_text: None,
         }
     }
 
-    /// Lets the wire log show the text of the client's packets from now on; called once the handshake, which carries
-    /// the password, is over.
-    pub fn log_text(&mut self) {
-        self.log_text = true;
+    /// Lets the wire log show the text of the client's packets from now on, except the lines whose header `secret`
+    /// accepts (only their header and length); called once the handshake, which carries the password, is over.
+    pub fn log_text(&mut self, secret: fn(&str) -> bool) {
+        self.log_text = Some(secret);
     }
 
     /// The peer's address.
@@ -423,10 +412,17 @@ impl ChannelConnection {
             }
         }
         self.last_number = Some(number);
-        if self.log_text {
-            tracing::trace!(target: "wire", peer = %self.link.peer, number, text, "recv");
-        } else {
-            tracing::trace!(target: "wire", peer = %self.link.peer, number, bytes = text.len(), "recv (handshake)");
+        if tracing::enabled!(target: "wire", tracing::Level::TRACE) {
+            let header = text.split(' ').next().unwrap_or_default();
+            match self.log_text {
+                Some(secret) if !secret(header) => {
+                    tracing::trace!(target: "wire", peer = %self.link.peer, number, text, "recv");
+                }
+                Some(_) => tracing::trace!(target: "wire", peer = %self.link.peer, number, header, bytes = text.len(),
+                    "recv (secret not shown)"),
+                None => tracing::trace!(target: "wire", peer = %self.link.peer, number, bytes = text.len(),
+                    "recv (handshake)"),
+            }
         }
         Ok(ClientPacket { number, text })
     }
