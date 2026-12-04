@@ -163,3 +163,42 @@ fn a_drawing_that_is_not_a_rectangle_of_cells_is_refused_with_its_place() {
     );
     assert_eq!(Grid::from_text(&".".repeat(32_768)), Err(TextGridError::TooLarge));
 }
+
+/// The per-row counts are made by counting bytes in blocks (255 at a time, the rows above and below OR-ed in): they
+/// agree with `is_walkable` and `is_open` asked cell by cell, whatever the flag bits besides bit 0, for sides around
+/// the block length and the narrowest grids (council P3A V5: the counts bound a random draw).
+#[test]
+fn the_walkable_and_open_counts_match_the_cells() {
+    // A fixed linear congruential sequence: about three cells in four walkable, other bits set at random.
+    let mut state = 0x2545_f491_u32;
+    let mut byte = move || {
+        state = state.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        let bits = (state >> 16) as u8;
+        if bits & 0x03 == 0 { bits | 1 } else { bits & !1 }
+    };
+    for (width, height) in [
+        (1, 1),
+        (2, 7),
+        (3, 3),
+        (7, 2),
+        (254, 4),
+        (255, 5),
+        (256, 3),
+        (300, 9),
+        (517, 6),
+    ] {
+        let cells: Vec<u8> = (0..usize::from(width) * usize::from(height)).map(|_| byte()).collect();
+        let grid = Grid::from_cells(width, height, cells.into_boxed_slice()).unwrap();
+        let all = || (0..height).flat_map(|y| (0..width).map(move |x| CellPos::new(x, y)));
+        let walkable: Vec<CellPos> = all().filter(|&cell| grid.is_walkable(cell)).collect();
+        let open: Vec<CellPos> = all().filter(|&cell| grid.is_open(cell)).collect();
+        assert_eq!(grid.walkable_cells() as usize, walkable.len(), "{width}×{height}");
+        assert_eq!(grid.open_cells() as usize, open.len(), "{width}×{height}");
+        for (n, &cell) in walkable.iter().enumerate() {
+            assert_eq!(grid.nth_walkable(u32::try_from(n).unwrap()), Some(cell));
+        }
+        for (n, &cell) in open.iter().enumerate() {
+            assert_eq!(grid.nth_open(u32::try_from(n).unwrap()), Some(cell));
+        }
+    }
+}
