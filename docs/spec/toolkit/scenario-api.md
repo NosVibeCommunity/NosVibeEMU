@@ -61,7 +61,7 @@ What `quick_login` and `login` return.
 - `Login = { slot: number?, channel: number? }`: Which stored character `login` plays and on which channel.
 - `Wait = { within_ms: number? }`: How long live mode waits for a packet (`expect`, default 5000) or watches for one (`expect_none`, default 1000). The simulator never waits: what the world sends without time passing has arrived when a call returns.
 - `Packet = { header: string, line: string, words: { string }, [string]: any }`: A packet the client received: its header, the whole line, its words after the header, and the named fields of its shape when it has one (below).
-- `Files = { [string]: string | false }`: Content files by their path in the content folder (`world.toml`, `maps/<name>.toml`, `portals/<name>.toml`, `content.toml`): the file's text, or `false` to remove it. A grid is a drawing, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row), for client map `n` (`content.overlay`, `docs/spec/content/reload.md` §8).
+- `Files = { [string]: string | false }`: Content files by their path in the content folder (`world.toml`, `maps/<name>.toml`, `portals/<name>.toml`, `content.toml`, and the game data: `items/<nn>.toml` and the like, `upgrades/<file>.toml`, `classes.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`): the file's text, or `false` to remove it. A grid is a drawing, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row), for client map `n` (`content.overlay`, `docs/spec/content/reload.md` §8).
 - `Json = any`: A command's JSON answer: `null` is `nil`, an array a sequence, an object a table (`docs/spec/toolkit/commands.md` §7 lists each command's).
 
 ## Packet shapes

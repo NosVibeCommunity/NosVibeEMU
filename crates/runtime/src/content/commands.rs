@@ -116,7 +116,9 @@ pub fn content_specs() -> [Spec; 6] {
             "content.overlay",
             &[],
             "Lays files over the content folder until cleared (development): `files` maps a path of the folder \
-             (content.toml, world.toml, maps/<name>.toml, portals/<name>.toml) to the file's text, or to null to hide \
+             (content.toml, world.toml, maps/<name>.toml, portals/<name>.toml, the game data: \
+             items|cards|skills|monsters/<nn>.toml, upgrades/<file>.toml, classes.toml, bcards.toml, \
+             texts/<lang>/<table>.txt) to the file's text, or to null to hide \
              the folder's file; grids/<n>.txt is a drawing of client map n's grid ('.' walkable, '#' blocked, one line \
              per row). Applies nothing: content.apply does. drop_plan=yes drops the staged plan as well. Answers the \
              overlay's paths, or the paths refused (then nothing changed).",
