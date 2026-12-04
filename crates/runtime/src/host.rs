@@ -225,6 +225,9 @@ pub(crate) struct Held {
     pub(crate) role: Role,
     /// Its `$` lines handed to the command front end and not answered yet (at most [`SESSION_LINES`]).
     lines: usize,
+    /// A line beyond [`SESSION_LINES`] was refused in this step: the further ones of the step are dropped without
+    /// another refusal, so one inbound burst stages one refusal, not one per line (council L6).
+    refused: bool,
     /// The channel it plays on.
     pub(crate) channel: ChannelId,
     /// Its client's codepage.
@@ -255,6 +258,8 @@ pub(crate) struct HostQueues {
     commands: Vec<(SessionId, Box<str>)>,
     /// Lines injected as if the session had sent them (`packets.inject`), read after its queue's.
     pub(crate) injected: Vec<(SessionId, Box<str>)>,
+    /// Sessions refused a `$` line in this step ([`Held::refused`]), cleared after the flush.
+    refused: Vec<SessionId>,
     /// Sessions disconnected in this step: nothing more is read from their inbound queues, which close with their
     /// output queues after the step's flush (`docs/spec/world/saves.md` §3). Closing the inbound queue earlier would
     /// let the lobby see the world's end (`WorldLink::is_closed`) and close the connection before the step's last
@@ -558,6 +563,11 @@ impl ShardHost {
             self.send_text(session, &packet);
         }
         self.queues.answers = answers;
+        for session in self.queues.refused.drain(..) {
+            if let Some(held) = self.sessions.get_mut(&session) {
+                held.refused = false;
+            }
+        }
         self.carry_out();
         // The step's output is in the queues: the connections the step ended may close now, both ways.
         let mut closing = std::mem::take(&mut self.queues.closing);
@@ -616,12 +626,22 @@ impl ShardHost {
         }
         let mut commands = std::mem::take(&mut self.queues.commands);
         for (session, line) in commands.drain(..) {
-            let Some(held) = self.sessions.get(&session).filter(|held| held.phase == Phase::InWorld) else {
+            let Some(held) = self
+                .sessions
+                .get_mut(&session)
+                .filter(|held| held.phase == Phase::InWorld)
+            else {
                 continue;
             };
             if held.lines >= SESSION_LINES {
-                // This session's lines only: the others keep their places in the front end's queue (council J2).
-                self.answer_game_line(session, &GameAnswer::Failed(TOO_MANY_LINES.into()));
+                // This session's lines only: the others keep their places in the front end's queue (council J2). One
+                // refusal per session and step: the rest of a burst is dropped before anything is encoded for it
+                // (council L6).
+                if !held.refused {
+                    held.refused = true;
+                    self.queues.refused.push(session);
+                    self.answer_game_line(session, &GameAnswer::Failed(TOO_MANY_LINES.into()));
+                }
                 continue;
             }
             let world = self.shard.world();
@@ -796,6 +816,7 @@ impl ShardHost {
                 phase: Phase::InWorld,
                 role,
                 lines: 0,
+                refused: false,
                 channel,
                 codepage: region.codepage(),
                 done: None,
@@ -1039,6 +1060,7 @@ impl ShardHost {
         self.queues.captures.clear();
         self.queues.injected.clear();
         self.queues.commands.clear();
+        self.queues.refused.clear();
         self.in_world.clear();
         self.replies.clear();
         self.answered.clear();

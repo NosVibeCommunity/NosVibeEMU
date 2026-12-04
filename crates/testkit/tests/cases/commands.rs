@@ -575,6 +575,28 @@ async fn a_sessions_burst_of_lines_takes_only_its_own_places_case(repos: Reposit
     admin.send("$nosuch").await.unwrap();
     let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
     assert_eq!((color, text.as_str()), (RED, "nosuch: no such command"));
+
+    // Council L6: a burst of lines beyond the session's places, in one write, is refused once per step, not once per
+    // line: the rest is dropped before a refusal is encoded for it.
+    for _ in 0..2 {
+        admin.send("$wait.packet adminHero nothing 1500").await.unwrap();
+    }
+    let burst = vec!["$nosuch"; 300];
+    admin.send_all(&burst).await.unwrap();
+    let mut refusals = 0;
+    let mut waits = 0;
+    while waits < 2 {
+        let (_, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
+        match text.as_str() {
+            TOO_MANY => refusals += 1,
+            "wait.packet: no such packet in time" => waits += 1,
+            other => panic!("{other}"),
+        }
+    }
+    assert!(
+        (1..=10).contains(&refusals),
+        "{refusals} refusals for a burst of 300 lines"
+    );
     world.stop().await;
 }
 
