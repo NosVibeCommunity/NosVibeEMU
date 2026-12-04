@@ -385,6 +385,8 @@ mod tests {
                 free_players: Vec::new(),
                 free_instances: Vec::new(),
                 timers: Vec::new(),
+                pins: Vec::new(),
+                next_pin: game_api::PinKey::new(1),
             },
             events: Vec::new(),
             truncated: false,
