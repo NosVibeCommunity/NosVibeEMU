@@ -13,6 +13,7 @@ use game_api::{Register, Registry, RegistryBuilder, RegistryErrors};
 pub const SYSTEMS: &[(&str, Register)] = &[
     (system_presence::NAME, system_presence::register),
     (system_movement::NAME, system_movement::register),
+    (system_portals::NAME, system_portals::register),
 ];
 
 /// The registry of every system, checked (the engine's own content declarations come first).

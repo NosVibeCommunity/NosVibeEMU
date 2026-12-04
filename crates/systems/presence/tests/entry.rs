@@ -6,8 +6,9 @@ use content::CellPos;
 use game_api::Role;
 use ids::Class;
 
-/// What a level-1 swordsman `Hero1` on (11, 6) of the town receives on entering, line by line.
-const HERO1_IN_TOWN: [&str; 10] = [
+/// What a level-1 swordsman `Hero1` on (11, 6) of the town receives on entering, line by line: the map join of
+/// presence, then the town's portals (the portals system).
+const HERO1_IN_TOWN: [&str; 12] = [
     "c_info Hero1 - -1 -1 - 1 0 0 0 0 1 0 0 0 0 0 0 0 0",
     "c_mode 1 1 0 0 0 0 100 0",
     "equip 0 0",
@@ -18,6 +19,8 @@ const HERO1_IN_TOWN: [&str; 10] = [
     "eq 1 0 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00",
     "c_map 0 1001 1",
     "sc 0 0 10 10 25 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0",
+    "gp 22 6 2 -1 1 0",
+    "gp 1 6 3 -1 2 0",
 ];
 
 #[test]

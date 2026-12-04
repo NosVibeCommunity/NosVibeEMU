@@ -23,3 +23,4 @@ workspace-hack.workspace = true
 # `testkit` reach them through `game::registry`.
 system-presence.workspace = true
 system-movement.workspace = true
+system-portals.workspace = true

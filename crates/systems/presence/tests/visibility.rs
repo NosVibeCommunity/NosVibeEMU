@@ -13,16 +13,16 @@ fn hero_in(n: u64, x: u16, y: u16, effect: u8) -> String {
     )
 }
 
-/// The lines after the map join's ten.
+/// The lines after the map join's ten and the town's two portals (`gp`, the portals system).
 fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<String> {
     let lines = sim.received(session).unwrap();
     assert_eq!(
-        headers(&lines)[..10],
+        headers(&lines)[..12],
         [
-            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc"
+            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "gp", "gp"
         ]
     );
-    lines[10..].to_vec()
+    lines[12..].to_vec()
 }
 
 #[test]
