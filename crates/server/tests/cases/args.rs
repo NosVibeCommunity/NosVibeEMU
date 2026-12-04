@@ -132,12 +132,28 @@ fn usage_errors_never_repeat_an_argument() {
     let secret = "hunter2-secret";
     let fixture = format!(r#"{{"account":"a","password":"{secret}"}}"#);
     let lines: [Vec<String>; 6] = [
-        vec!["control".into(), "fixture.apply".into(), fixture.clone(), "extra".into()],
-        vec!["control".into(), "fixture.apply".into(), "extra".into(), fixture.clone()],
+        vec![
+            "control".into(),
+            "fixture.apply".into(),
+            fixture.clone(),
+            "extra".into(),
+        ],
+        vec![
+            "control".into(),
+            "fixture.apply".into(),
+            "extra".into(),
+            fixture.clone(),
+        ],
         vec!["control".into(), "fixture.apply".into(), format!("-{fixture}")],
         vec![fixture.clone()],
         vec!["account".into(), "create".into(), "alice".into(), secret.into()],
-        vec!["account".into(), "create".into(), "alice".into(), "--role".into(), secret.into()],
+        vec![
+            "account".into(),
+            "create".into(),
+            "alice".into(),
+            "--role".into(),
+            secret.into(),
+        ],
     ];
     for line in lines {
         let error = parse_args(line.clone()).expect_err("a usage error").to_string();

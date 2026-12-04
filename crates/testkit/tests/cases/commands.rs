@@ -39,6 +39,11 @@ fn packets_are_captured_injected_and_waited_for() {
 }
 
 #[test]
+fn a_capture_keeps_only_what_reached_the_connection() {
+    on_memory(a_capture_keeps_only_what_reached_the_connection_case);
+}
+
+#[test]
 fn the_clock_is_frozen_advanced_and_resumed() {
     on_memory(the_clock_is_frozen_advanced_and_resumed_case);
 }
@@ -54,12 +59,18 @@ struct World {
 
 impl World {
     async fn start(repos: Repositories) -> Self {
+        Self::start_with(repos, |_| {}).await
+    }
+
+    /// The same, with the lobby's configuration changed by `adjust`.
+    async fn start_with(repos: Repositories, adjust: impl FnOnce(&mut lobby::LobbyConfig)) -> Self {
         let mut registry = game::builder();
         registry.add(runtime::WORLD_COMMANDS, runtime::register_world_commands);
         registry.add("test-commands", test_commands);
         let registry = Arc::new(registry.build().unwrap());
         let mut config = test_config();
         config.creation_cooldown = Duration::ZERO;
+        adjust(&mut config);
         let world = WorldServer::world_config(&config);
         let server = WorldServer::start(config, repos, Arc::clone(&registry), &world)
             .await
@@ -112,8 +123,39 @@ impl World {
 }
 
 /// `test.invisible <player>`: makes a player an invisible game master (the game master commands that set it are not
-/// built yet).
+/// built yet). `test.flood <player> <bytes>`: writes a `flood` line of that many bytes to the player in the step.
 fn test_commands(r: &mut Registrar<'_>) {
+    r.command(CommandSpec {
+        name: "test.flood",
+        aliases: &[],
+        summary: "writes a long line to a player",
+        params: const {
+            &[
+                Param::required("player", ParamKind::Player, "the character's name"),
+                Param::required("bytes", ParamKind::Integer, "the line's length"),
+            ]
+        },
+        access: Access {
+            role: GameRole::Administrator,
+            changes_state: false,
+        },
+        reach: Reach::Find,
+        handler: |ctx, call| {
+            let args = call.args();
+            let usage = |_| CommandError::Usage("test.flood <player> <bytes>");
+            let name = args.required("player").map_err(usage)?;
+            let bytes = args.required_number::<usize>("bytes").map_err(usage)?;
+            let key = ctx
+                .world()
+                .players()
+                .find(|(_, p)| p.name.eq_ignore_ascii_case(name))
+                .map(|(key, _)| key)
+                .ok_or(CommandError::NotFound("player"))?;
+            let line = format!("flood {}", "x".repeat(bytes));
+            ctx.send_text(key, &line);
+            Ok("true".into())
+        },
+    });
     r.command(CommandSpec {
         name: "test.invisible",
         aliases: &[],
@@ -456,6 +498,41 @@ async fn packets_are_captured_injected_and_waited_for_case(repos: Repositories) 
     assert_eq!(read["lines"][0]["line"], json!("$nosuch"), "{read}");
     assert!(!read.to_string().contains("hunter2"), "{read}");
     let last = read["last"].as_u64().unwrap();
+    // Council J4: a line is read once, by the header the handlers and the wire log read (separators before it
+    // skipped): a command after a separator is routed as a command and captured by its name only; any line the wire
+    // log hides (`Char_DEL` carries a password) is captured by its header only.
+    alice.send("Char_DEL 0 hunter3").await.unwrap();
+    alice
+        .send(r#" $fixture.apply {"account":"a","password":"hunter4"}"#)
+        .await
+        .unwrap();
+    alice.send("^$nosuch hunter5").await.unwrap();
+    // The front end runs lines at once: their answers may come in either order.
+    let mut answers = Vec::new();
+    for _ in 0..2 {
+        answers.push(answer_of(&alice.wait_for("say", CLOSE_WAIT).await.unwrap()));
+    }
+    answers.sort();
+    assert_eq!(
+        answers,
+        [
+            (RED, "fixture.apply: no such command".to_owned()),
+            (RED, "nosuch: no such command".to_owned())
+        ]
+    );
+    let read = world
+        .ok("packets.capture", json!({ "player": "aliceHero", "after": last }))
+        .await;
+    let sent: Vec<&str> = read["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|line| line["direction"] == "in")
+        .map(|line| line["line"].as_str().unwrap())
+        .collect();
+    assert_eq!(sent, ["Char_DEL", "$fixture.apply", "$nosuch"], "{read}");
+    assert!(!read.to_string().contains("hunter"), "{read}");
+    let last = read["last"].as_u64().unwrap();
 
     // A wait sees a packet sent after it started; with `after`, one already captured.
     let (waited, _) = both(
@@ -496,6 +573,50 @@ async fn packets_are_captured_injected_and_waited_for_case(repos: Repositories) 
         .ok("packets.capture", json!({ "player": "aliceHero", "action": "stop" }))
         .await;
     assert_eq!(stopped["stopped"], json!(true));
+    world.stop().await;
+}
+
+/// Council J1: output the connection's queue refused (it overflowed) is not captured and answers no `wait.packet`:
+/// the client never got it.
+async fn a_capture_keeps_only_what_reached_the_connection_case(repos: Repositories) {
+    const LIMIT: usize = 16 * 1024;
+    let world = World::start_with(repos, |config| config.limits.connection.output_limit = LIMIT).await;
+    let mut alice = world.enter("alice", Role::Player).await;
+    // A line that fits is delivered and captured.
+    world
+        .ok("packets.capture", json!({ "player": "aliceHero", "action": "start" }))
+        .await;
+    world
+        .ok("test.flood", json!({ "player": "aliceHero", "bytes": 10 }))
+        .await;
+    assert!(alice.wait_for("flood", CLOSE_WAIT).await.is_ok());
+    let read = world.ok("packets.capture", json!({ "player": "aliceHero" })).await;
+    let last = read["last"].as_u64().unwrap();
+    assert!(
+        read["lines"][last as usize - 1]["line"]
+            .as_str()
+            .unwrap()
+            .starts_with("flood "),
+        "{read}"
+    );
+    // One more than the queue takes: refused, and the connection ends.
+    let (waited, _) = both(
+        world.call(
+            "wait.packet",
+            json!({ "player": "aliceHero", "header": "flood", "timeout_ms": 30_000, "after": last }),
+        ),
+        async {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            world
+                .ok("test.flood", json!({ "player": "aliceHero", "bytes": 2 * LIMIT }))
+                .await
+        },
+    )
+    .await;
+    assert!(
+        matches!(waited, Err(CallError::Command(CommandError::Refused(_)))),
+        "{waited:?}"
+    );
     world.stop().await;
 }
 

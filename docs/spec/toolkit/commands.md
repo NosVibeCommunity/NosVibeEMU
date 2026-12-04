@@ -132,8 +132,11 @@ password); so does a `$` line's "too many arguments" (the word's position). *Her
 ## 6. The `$` line
 
 - A line from the client whose first word starts with `$` (and is longer than it) is a command, never a packet:
-  `runtime` takes it out of the session's inbound queue before the shard reads the batch and hands it to `control`.
-  *Reference server: the channel session routes such lines to its command handler.*
+  `runtime` takes it out of the session's inbound queue before the shard reads the batch and hands it to `control`,
+  from its first word on. The first word is the header the handlers and the wire log read (separators, ` ` and `^`,
+  before it skipped): the line is read once, and that one reading decides where it goes, what the wire log shows and
+  what a capture keeps (§8). *Reference server: the channel session routes such lines to its command handler; here
+  (council J4): a reading for the routing and another for the log let ` $fixture.apply ...` past both.*
 - Words are placed on the parameters by position: each word goes to the next parameter whose kind takes it, skipping
   optional parameters that do not (`$tp 1 3 1` is map 1, x 3, y 1); `name=value` names one. A `Player` parameter left
   out is the caller (`$tp 1 3 1` moves the caller). `^` stands for a space in `Text`. *Reference server: its teleport
@@ -184,13 +187,15 @@ world is a game master's work, packets, the log and fixtures an administrator's.
 ## 8. Packet captures
 
 - `packets.capture start` keeps a capture of the player's session on its shard thread: every line it sends (as read,
-  before the `$` diversion) and is sent, as text, each with a number from 1 and its direction. A command line is kept
-  as its first word only (`$fixture.apply`): its arguments may carry a secret. *Here; council G3.*
+  before the `$` diversion) and is sent, as text, each with a number from 1 and its direction. A line the wire log
+  hides (`packets::carries_secret`: a command line, `Char_DEL`) is kept as its header only (`$fixture.apply`): its
+  arguments may carry a secret. *Here; council G3, J4.*
 - A capture keeps the last 1024 lines and at most 256 KiB of text; older lines are dropped. `read` answers the lines
   above `after` (default 0) and the last number, so a reader misses nothing between two reads unless more than the
   buffer came. `stop` drops it. It ends with the session. *Here: bounded buffers (`AGENTS.md`).*
-- Output is read back from the bytes flushed to the connection, so it is exactly what the client gets, in order; a
-  session without a capture costs nothing. *Here.*
+- Output is read back from the bytes the connection's queue took, so it is exactly what the client gets, in order;
+  output the queue refused (it overflowed or closed: the connection is ending) is neither captured nor answers a
+  `wait.packet`. A session without a capture costs nothing. *Here; council G9, J1.*
 - `wait.packet` answers the first line **sent to** the player with this header above `after`; without `after`, above
   the last line captured when the wait starts (only packets from now on). It starts a capture when none runs. Timeout
   default 5000 ms, at most 60000; at most 16 waits per capture. *Here: a test step waits for a known answer without

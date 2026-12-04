@@ -50,6 +50,9 @@ const CHAT_LINES: usize = 20;
 /// the timers or hold the output back.
 pub(crate) const MESSAGE_BUDGET: usize = 1024;
 
+/// What separates the words of a client's line (`proto::Reader::channel_line`): what comes before its header.
+const SEPARATORS: [char; 2] = [' ', '^'];
+
 /// Work for a shard thread from a host command (`crate::commands`): it runs between two messages, with the host.
 pub(crate) type HostTask = Box<dyn FnOnce(&mut ShardHost) + Send>;
 
@@ -259,16 +262,21 @@ impl PacketQueues for HostQueues {
         } = self;
         let mut capture = captures.get_mut(&session);
         let mut route = |line: &str| {
-            // A `$` line goes to the command front end instead of a packet handler (reference server: channel
-            // session).
+            // One reading of the line, by the header the handlers and the wire log read (separators before it
+            // skipped), decides where it goes and what is kept of it: a line the wire log hides
+            // (`packets::carries_secret`) is never captured whole (council J4).
             let header = game_api::header_of(line);
-            let command = line.starts_with(packets::chat::COMMAND_PREFIX) && CommandLine::is_command(header);
             if let Some(capture) = capture.as_deref_mut() {
                 // A command's arguments may hold a secret (a fixture's password): only its name is kept.
-                capture.record(Direction::In, if command { header } else { line });
+                capture.record(
+                    Direction::In,
+                    if packets::carries_secret(header) { header } else { line },
+                );
             }
-            if command {
-                commands.push((session, line.into()));
+            // A `$` line goes to the command front end instead of a packet handler (reference server: channel
+            // session), from its first word on.
+            if CommandLine::is_command(header) {
+                commands.push((session, line.trim_start_matches(SEPARATORS).into()));
             } else {
                 batch.push(line);
             }
@@ -429,11 +437,13 @@ impl ShardHost {
         let captures = &mut self.queues.captures;
         let flushed = catch_unwind(AssertUnwindSafe(|| {
             self.shard.flush_output(&mut |flushed| {
-                if let Some(held) = sessions.get(&flushed.session) {
-                    // A closed queue is a connection that is ending: its exit follows.
-                    let _ = held.outbox.push(flushed.bytes);
-                }
-                if let Some(capture) = captures.get_mut(&flushed.session) {
+                // A closed or overflowing queue is a connection that is ending: its exit follows.
+                let pushed = sessions
+                    .get(&flushed.session)
+                    .is_some_and(|held| held.outbox.push(flushed.bytes).is_ok());
+                // Only what reached the connection's queue is captured (and answers a `wait.packet`): bytes the
+                // client never gets are not its output (council G9, J1).
+                if pushed && let Some(capture) = captures.get_mut(&flushed.session) {
                     capture.record_output(flushed.bytes);
                 }
             });
