@@ -20,6 +20,7 @@ mod cases {
     mod headless;
     mod launcher;
     mod login;
+    mod reload;
     mod replay;
     mod selection;
     mod sim;
