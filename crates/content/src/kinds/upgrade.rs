@@ -894,10 +894,14 @@ fn check_range([least, most]: [i32; 2], location: Location, problems: &mut Vec<P
     }
 }
 
-/// The weights of `count` options: as written, or all 1; a list of another length, or one with every weight 0, is
-/// refused.
+/// The weights of `count` options: as written, or all 1; no option, a list of another length, or one with every
+/// weight 0, is refused.
 fn weights(written: &[u32], count: usize, location: &Location, problems: &mut Vec<Problem>) -> Vec<u32> {
     if written.is_empty() {
+        if count == 0 {
+            // Nothing to draw from.
+            problems.push(Problem::new(location.clone(), Reason::NoDraw));
+        }
         return vec![1; count];
     }
     if written.len() != count {
@@ -914,4 +918,134 @@ fn weights(written: &[u32], count: usize, location: &Location, problems: &mut Ve
     let mut weights = written.to_vec();
     weights.resize(count, 0);
     weights
+}
+
+/// The effect slots of every tattoo skill decoded as a tattoo (`effects::Container::Tattoo`: passive while held, a
+/// proc by the slot's cast type; `docs/spec/combat/effects.md` §3.2), so the stat sheet reads a tattoo's effects as
+/// they act, not as a skill's per-cast effects. A derived index of the skills and the tattoo designs: rebuilt when
+/// either changes (`docs/spec/content/format.md` §2, `upgrades/tattoos.toml`).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct TattooEffects {
+    /// (skill, its slots as a tattoo), sorted by skill; a design's skill the content lacks has none.
+    skills: Box<[(SkillVnum, Box<[Slot]>)]>,
+}
+
+impl TattooEffects {
+    /// The slots of every skill of `tattoos` that `skill` finds, decoded as a tattoo and counted in `coverage`.
+    pub(crate) fn build<'s>(
+        tattoos: &Tattoos,
+        skill: impl Fn(SkillVnum) -> Option<&'s [Slot]>,
+        coverage: &mut Coverage,
+    ) -> Self {
+        let mut skills: Vec<(SkillVnum, Box<[Slot]>)> = Vec::new();
+        for &(id, _) in tattoos.by_skill.iter() {
+            // A skill two designs name is refused with the whole document; it is decoded once.
+            if skills.last().is_some_and(|(last, _)| *last == id) {
+                continue;
+            }
+            let Some(slots) = skill(id) else { continue };
+            let decoded: Box<[Slot]> = slots
+                .iter()
+                .filter_map(|slot| {
+                    let container = Container::Tattoo {
+                        cast: effects::CastType::from_code(slot.cast),
+                    };
+                    // The values are typed alike in every container: a slot its skill decoded decodes here too.
+                    let decoded = effects::decode(slot.raw, container).ok()?;
+                    coverage.count(slot.raw.server_id());
+                    Some(Slot { decoded, ..*slot })
+                })
+                .collect();
+            skills.push((id, decoded));
+        }
+        Self { skills: skills.into() }
+    }
+
+    /// A tattoo skill's slots, decoded as a tattoo; `None` for a skill no design names, or one the content lacks.
+    #[must_use]
+    pub fn get(&self, skill: SkillVnum) -> Option<&[Slot]> {
+        let index = self.skills.binary_search_by_key(&skill, |(id, _)| *id).ok()?;
+        self.skills.get(index).map(|(_, slots)| &**slots)
+    }
+
+    /// Every tattoo skill and its slots, by skill.
+    pub fn iter(&self) -> impl Iterator<Item = (SkillVnum, &[Slot])> {
+        self.skills.iter().map(|(skill, slots)| (*skill, &**slots))
+    }
+
+    /// The bytes it holds on the heap.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.skills)
+            + self
+                .skills
+                .iter()
+                .map(|(_, slots)| size_of_val(&**slots))
+                .sum::<usize>()
+    }
+}
+
+impl Shells {
+    /// The bytes it holds on the heap: its options with their ranges, categories with their names and options, draws
+    /// with their lines and chances, and the index by grade.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.options)
+            + self
+                .options
+                .iter()
+                .map(|option| size_of_val(&*option.ranges))
+                .sum::<usize>()
+            + size_of_val(&*self.categories)
+            + self
+                .categories
+                .iter()
+                .map(|category| category.name.len() + size_of_val(&*category.options))
+                .sum::<usize>()
+            + size_of_val(&*self.draws)
+            + self
+                .draws
+                .iter()
+                .map(|draw| size_of_val(&*draw.lines) + size_of_val(&*draw.chances))
+                .sum::<usize>()
+            + size_of_val(&*self.by_grade)
+    }
+}
+
+impl Runes {
+    /// The bytes it holds on the heap: its runes with their tiers, the carving steps and its coverage counts.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.runes)
+            + self.runes.iter().map(|rune| size_of_val(&*rune.tiers)).sum::<usize>()
+            + size_of_val(&*self.levels)
+            + effects::ServerId::COUNT * size_of::<u32>()
+    }
+}
+
+impl Cellons {
+    /// The bytes it holds on the heap: its options and their ranges.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.options)
+            + self
+                .options
+                .iter()
+                .map(|option| size_of_val(&*option.ranges))
+                .sum::<usize>()
+    }
+}
+
+impl Tattoos {
+    /// The bytes it holds on the heap: its designs with their skills, and the index by skill.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.designs)
+            + self
+                .designs
+                .iter()
+                .map(|design| size_of_val(&*design.skills))
+                .sum::<usize>()
+            + size_of_val(&*self.by_skill)
+    }
 }

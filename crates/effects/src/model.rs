@@ -139,6 +139,11 @@ pub enum Activation {
         /// The stored interval.
         every: u16,
     },
+    /// Every `ms` milliseconds while held, whatever interval the slot stores: an aura with its own cadence.
+    Every {
+        /// The cadence in milliseconds.
+        ms: u16,
+    },
     /// When an event fires.
     Trigger(TriggerEvent),
 }

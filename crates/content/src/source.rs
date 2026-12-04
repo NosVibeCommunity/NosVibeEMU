@@ -147,7 +147,8 @@ impl FileKind {
         let Some((folder, name)) = path.split_once('/') else {
             return Self::Other;
         };
-        if name.starts_with('.') {
+        // A hidden file or folder at any depth is not content, as a folder load does not list it.
+        if name.split('/').any(|part| part.starts_with('.')) {
             return Self::Other;
         }
         let nested = name.contains('/');
@@ -329,6 +330,7 @@ impl SourceFile {
                     thousand,
                     ContentKind::Item,
                     file.item,
+                    |doc| doc.id,
                     ItemDef::check,
                 )?)
             }
@@ -340,6 +342,7 @@ impl SourceFile {
                     thousand,
                     ContentKind::Card,
                     file.card,
+                    |doc| u32::from(doc.id),
                     CardDef::check,
                 )?)
             }
@@ -351,6 +354,7 @@ impl SourceFile {
                     thousand,
                     ContentKind::Skill,
                     file.skill,
+                    |doc| u32::from(doc.id),
                     SkillDef::check,
                 )?)
             }
@@ -366,6 +370,7 @@ impl SourceFile {
                     thousand,
                     ContentKind::Monster,
                     file.monster,
+                    |doc| doc.id,
                     MonsterDef::check,
                 )?)
             }
@@ -495,13 +500,15 @@ fn single<D: DeserializeOwned, T>(
 }
 
 /// The chunk of a file of a large kind: every entry checked alone, its ID once in the file and in the file's
-/// thousands (`format.md` §3: an ID twice, a row in the wrong thousands file).
+/// thousands (`format.md` §3: an ID twice, a row in the wrong thousands file). An ID counts as seen as written
+/// (`doc_id`), before its entry's check: a second entry of an ID whose first was refused is a duplicate too.
 fn chunk<Doc, D: Definition + fmt::Debug>(
     path: &str,
     text: &str,
     thousand: u32,
     kind: ContentKind,
     entries: Vec<Spanned<Doc>>,
+    doc_id: fn(&Doc) -> u32,
     check: fn(&Doc, &Location, &mut Coverage, &mut Vec<Problem>) -> Option<D>,
 ) -> Result<Arc<Chunk<D>>, Vec<Problem>>
 where
@@ -515,17 +522,19 @@ where
     for entry in entries {
         let Located { location, doc } = located(path, &mut lines, entry);
         let line = location.line.and_then(|line| u32::try_from(line).ok()).unwrap_or(0);
-        let Some(def) = check(&doc, &location, &mut coverage, &mut problems) else {
-            continue;
-        };
-        let id = def.id();
-        let number = id.number();
+        let number = doc_id(&doc);
         if !seen.insert(number) {
             problems.push(Problem::new(
                 location.field("id"),
                 Reason::Duplicate { kind, id: number },
             ));
-        } else if id.thousand() != thousand {
+            continue;
+        }
+        let Some(def) = check(&doc, &location, &mut coverage, &mut problems) else {
+            continue;
+        };
+        let id = def.id();
+        if id.thousand() != thousand {
             let reason = Reason::WrongFile {
                 id: number,
                 file: chunk_path(path.split_once('/').map_or(path, |(folder, _)| folder), id.thousand()),

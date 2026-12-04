@@ -156,8 +156,8 @@ fn table(out: &mut String) {
         "\n### The decode table\n\nOne row per server id. *Values*: what the first / second stored values are \
          (`-amount`: the amount as a decrease). *When*: `held` (passive while worn, running or held; for the cast on \
          a skill; on use for a consumable; by slot on a monster), `by container` (also by the slot's cast type and \
-         side on a worn item or tattoo, at the start or every interval on a buff card), or the event it always fires \
-         on; `+ cast` when the slot's cast type picks who the action lands on. A second effect of the same slot \
+         side on a worn item or tattoo, at the start or every interval on a buff card), `every 1.5 s` (an aura's own \
+         cadence while held, whatever the stored interval), or the event it always fires on; `+ cast` when the slot's cast type picks who the action lands on. A second effect of the same slot \
          follows `+`.\n\n\
          | Id | Fmt | Kind | Target | Values | When | Condition | Stacking | Verification |\n\
          |---|---:|---|---|---|---|---|---|---|\n",

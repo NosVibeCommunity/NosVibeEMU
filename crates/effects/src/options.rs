@@ -245,9 +245,9 @@ coded! {
         PvpDodgeMelee = 84, "pvp_dodge_melee";
         /// Armour: dodge ranged attacks in PvP.
         PvpDodgeRanged = 85, "pvp_dodge_ranged";
-        /// Armour: ignore magic damage, with a chance.
+        /// Armour: dodge magic attacks in PvP (client text 2910; the name is the reference data's).
         IgnoreMagicDamage = 86, "ignore_magic_damage";
-        /// Armour: dodge every attack, with a chance.
+        /// Armour: dodge every attack in PvP (client text 2911).
         DodgeAll = 87, "dodge_all";
         /// Armour: MP protected in PvP.
         PvpProtectMp = 88, "pvp_protect_mp";

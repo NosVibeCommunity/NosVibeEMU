@@ -1,6 +1,6 @@
 //! Simulators on the synthetic content with characters carrying items, and items to give them.
 
-use content::{CellPos, Content, ItemStats};
+use content::{CellPos, Content, ItemAttributes, ItemStats};
 use game_api::Role;
 use game_api::items::{ItemInstance, ItemPlace, ItemsSnapshot};
 use ids::{
@@ -52,13 +52,13 @@ pub fn content() -> Arc<Content> {
     Arc::clone(content)
 }
 
-/// An item's stats in the synthetic content.
-pub fn stats(item: ItemVnum) -> &'static ItemStats {
+/// An item's stats and attributes in the synthetic content.
+pub fn stats(item: ItemVnum) -> (&'static ItemStats, &'static ItemAttributes) {
     static CONTENT: OnceLock<Arc<Content>> = OnceLock::new();
     let content = CONTENT.get_or_init(content);
     content
         .item(item)
-        .map(content::ItemDef::stats)
+        .map(|def| (def.stats(), def.attributes()))
         .expect("a synthetic item")
 }
 

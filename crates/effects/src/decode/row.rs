@@ -181,7 +181,15 @@ pub enum When {
     ByContainer,
     /// On this event, whatever the container (the sub-type names its trigger).
     Trigger(TriggerEvent),
+    /// An aura: every [`AURA_MS`] while held (a worn item, a running buff, a tattoo, a rune), whatever interval the
+    /// slot stores; in any other container as [`When::Held`].
+    Aura,
 }
+
+/// The cadence of the area auras (104.2 damage, 104.5 cards): 1.5 s. Source: their client texts ("every 1.5
+/// seconds") and the reference server's card loader, which gives these four ids a tick period of 1.5 s whatever the
+/// stored interval (card 1482 stores none).
+pub const AURA_MS: u16 = 1_500;
 
 impl When {
     /// The stable name.
@@ -191,6 +199,7 @@ impl When {
             Self::Held => "held",
             Self::ByContainer => "by container",
             Self::Trigger(event) => event.name(),
+            Self::Aura => "every 1.5 s",
         }
     }
 }
@@ -232,16 +241,13 @@ impl Row {
     pub const fn activation(&self, container: Container) -> Activation {
         match self.when {
             When::Trigger(event) => Activation::Trigger(event),
-            When::Held => match container {
+            When::Aura => match container {
                 Container::Worn { .. } | Container::Card { .. } | Container::Tattoo { .. } | Container::Rune => {
-                    Activation::Passive
+                    Activation::Every { ms: AURA_MS }
                 }
-                Container::Consumable => Activation::OnApply,
-                Container::Skill { cast } | Container::SkillUpgrade { cast } => Activation::Cast(cast_target(cast)),
-                Container::MonsterBasic { slot, .. } => monster_basic(slot),
-                Container::MonsterCard { slot, .. } => monster_card(slot),
-                Container::MonsterMode { .. } => Activation::Trigger(TriggerEvent::ModeStart),
+                _ => Self::held(container),
             },
+            When::Held => Self::held(container),
             When::ByContainer => match container {
                 Container::Worn { cast, side } => worn(cast, side),
                 Container::Tattoo { cast } => worn(cast, WornSide::Passive),
@@ -254,6 +260,20 @@ impl Row {
                 Container::MonsterMode { .. } => Activation::Trigger(TriggerEvent::ModeStart),
                 Container::Rune => Activation::Passive,
             },
+        }
+    }
+
+    /// The activation of a row held in a container.
+    const fn held(container: Container) -> Activation {
+        match container {
+            Container::Worn { .. } | Container::Card { .. } | Container::Tattoo { .. } | Container::Rune => {
+                Activation::Passive
+            }
+            Container::Consumable => Activation::OnApply,
+            Container::Skill { cast } | Container::SkillUpgrade { cast } => Activation::Cast(cast_target(cast)),
+            Container::MonsterBasic { slot, .. } => monster_basic(slot),
+            Container::MonsterCard { slot, .. } => monster_card(slot),
+            Container::MonsterMode { .. } => Activation::Trigger(TriggerEvent::ModeStart),
         }
     }
 

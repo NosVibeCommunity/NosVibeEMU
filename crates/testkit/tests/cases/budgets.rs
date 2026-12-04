@@ -149,6 +149,31 @@ fn a_retained_version_shares_all_but_what_changed() {
     check("content_version_unshared_bytes", unshared as f64).unwrap();
 }
 
+/// A version kept beside the current one after one item changed costs one chunk (D58, D71): the items file of that
+/// item, its chunk (its definitions' nested lists counted) and the item table's chunk list; every other chunk, table
+/// and grid is shared (`docs/spec/toolkit/budgets.md` §8).
+#[test]
+fn a_retained_version_after_an_item_change_costs_one_chunk() {
+    let first = synthetic_content();
+    let items = std::str::from_utf8(first.source().file("items/00.toml").unwrap()).unwrap();
+    let edited = items.replacen("price = 55", "price = 56", 1);
+    assert_ne!(edited, items, "the sword's price is in items/00.toml");
+    let mut changes = content::ChangeSet::new();
+    changes.write("items/00.toml", edited.into_bytes());
+    let next = content::prepare(&first, changes).unwrap().into_content();
+    assert!(
+        next.items().shares_chunk(first.items(), 1),
+        "the other items file is shared"
+    );
+    let unshared = first.unshared_bytes(&next);
+    assert!(
+        unshared > 0 && unshared + first.grid_bytes() <= first.heap_bytes(),
+        "{unshared} of {}",
+        first.heap_bytes()
+    );
+    check("content_version_unshared_bytes_item", unshared as f64).unwrap();
+}
+
 /// The first walkable cell of a map, row by row.
 fn walkable_cell(content: &Content, map: MapId) -> CellPos {
     let grid = content.view::<runtime::HostReads>().grid(map).unwrap();

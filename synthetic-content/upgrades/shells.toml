@@ -3,17 +3,17 @@
 [[option]]
 id = 1
 text = 1
-ranges = { c = [80, 100], b = [120, 150] }
+ranges = { c = [11, 17], b = [21, 29] }
 
 [[option]]
 id = 9
 text = 2
-ranges = { c = [8, 10], b = [12, 20] }
+ranges = { c = [3, 5], b = [6, 9] }
 
 [[option]]
 id = 51
 text = 3
-ranges = { c = [50, 70] }
+ranges = { c = [13, 19] }
 
 [[category]]
 name = "c_weapon"

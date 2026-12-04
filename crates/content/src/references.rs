@@ -5,8 +5,10 @@
 //!
 //! The client's own data names texts its language files lack and monsters and cards its data lacks, so two of these
 //! are reported, not refused: the names and descriptions of items, cards, skills and monsters and the BCard templates'
-//! texts, and the definitions effect slots name ([`Gaps`]). A name a field holds by itself (a card on expiry, a
-//! monster's skill, a skill's base, a tattoo design's item and skills, an option's text) is refused.
+//! texts, and the definitions effect slots name ([`Gaps`]). A slot's missing definition is a gap only while the
+//! version the candidate is made from already had it, as often: a change that removes a definition a slot still names,
+//! or adds a slot naming one that does not exist, is refused (D67). A name a field holds by itself (a card on expiry,
+//! a monster's skill, a skill's base, a tattoo design's item and skills, an option's text) is refused.
 
 use crate::chunk::{Chunk, ChunkedTable, NumberedId};
 use crate::data::{Data, Gaps};
@@ -21,21 +23,23 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// Lists every reference of `data` to a definition or a `uk` text it does not hold: refused, or reported in the
-/// returned [`Gaps`].
-pub(crate) fn check(data: &Data, problems: &mut Vec<Problem>) -> Gaps {
+/// returned [`Gaps`]. `base` is the gaps of the version the candidate is made from (none for content read from
+/// scratch: a folder, content built in code): a slot's missing definition is refused unless `base` already had it,
+/// named by as many slots or more.
+pub(crate) fn check(data: &Data, base: Option<&Gaps>, problems: &mut Vec<Problem>) -> Gaps {
     let mut refs = Refs {
         data,
         problems,
         texts: BTreeMap::new(),
         definitions: BTreeMap::new(),
     };
-    each(&data.items, |item, _| {
+    each(&data.items, |item, at| {
         let attributes = item.attributes();
         refs.name(TextTable::Item, attributes.name);
         if let Some(description) = attributes.description {
             refs.name(TextTable::Item, description);
         }
-        refs.slots(item.stats().effects.iter());
+        refs.slots(item.stats().effects.iter(), at, "effects");
     });
     each(&data.cards, |card, at| {
         refs.name(TextTable::Card, card.name);
@@ -45,8 +49,8 @@ pub(crate) fn check(data: &Data, problems: &mut Vec<Problem>) -> Gaps {
         if let Some((expiry, _)) = card.on_expiry {
             refs.exists(Reference::Card(expiry), at("on_expiry.card"));
         }
-        refs.slots(card.effects.iter().map(|slot| &slot.effect));
-        refs.slots(card.side_effects.iter().map(|slot| &slot.effect));
+        refs.slots(card.effects.iter().map(|slot| &slot.effect), at, "effects");
+        refs.slots(card.side_effects.iter().map(|slot| &slot.effect), at, "side_effects");
     });
     each(&data.skills, |skill, at| {
         refs.name(TextTable::Skill, skill.name);
@@ -56,14 +60,14 @@ pub(crate) fn check(data: &Data, problems: &mut Vec<Problem>) -> Gaps {
         if let Some(base) = skill.upgrade_of {
             refs.exists(Reference::Skill(base), at("upgrade_of"));
         }
-        refs.slots(skill.effects.iter());
+        refs.slots(skill.effects.iter(), at, "effects");
     });
     each(&data.monsters, |monster, at| {
         refs.name(TextTable::Monster, monster.name);
         for skill in &monster.skills {
             refs.exists(Reference::Skill(skill.skill), at("skills"));
         }
-        refs.slots(monster.effects.iter().map(|effect| &effect.effect));
+        refs.slots(monster.effects.iter().map(|effect| &effect.effect), at, "effects");
     });
     for option in data.shells.options() {
         refs.text(
@@ -98,12 +102,24 @@ pub(crate) fn check(data: &Data, problems: &mut Vec<Problem>) -> Gaps {
         refs.name(TextTable::BCard, template.text);
         refs.name(TextTable::BCard, template.negative);
     }
+    let Refs {
+        texts,
+        definitions,
+        problems,
+        ..
+    } = refs;
+    if let Some(base) = base {
+        for (&(kind, id), (uses, location)) in &definitions {
+            if base.definition_uses(kind, id) < *uses {
+                problems.push(Problem::new(location.clone(), Reason::Unknown { kind, id }));
+            }
+        }
+    }
     Gaps {
-        texts: refs.texts.into_iter().collect(),
-        definitions: refs
-            .definitions
+        texts: texts.into_iter().collect(),
+        definitions: definitions
             .into_iter()
-            .map(|((kind, id), uses)| (kind, id, uses))
+            .map(|((kind, id), (uses, _))| (kind, id, uses))
             .collect(),
     }
 }
@@ -114,8 +130,8 @@ struct Refs<'a> {
     problems: &'a mut Vec<Problem>,
     /// Texts `uk` lacks that definitions name, with their uses.
     texts: BTreeMap<TextKey, u32>,
-    /// Definitions effect slots name that the candidate lacks, with their uses.
-    definitions: BTreeMap<(ContentKind, u32), u32>,
+    /// Definitions effect slots name that the candidate lacks, with their uses and the first slot naming each.
+    definitions: BTreeMap<(ContentKind, u32), (u32, Location)>,
 }
 
 impl Refs<'_> {
@@ -145,13 +161,19 @@ impl Refs<'_> {
         (!found).then_some((kind, id))
     }
 
-    /// Reports every definition a slot's decoded values name that the candidate does not hold (value formats 3, 4, 6
-    /// and 7 of the catalogue: a card, a monster, a skill; `effects::Decoded::references`).
-    fn slots<'s>(&mut self, slots: impl Iterator<Item = &'s Slot>) {
+    /// Lists every definition a slot's decoded values name that the candidate does not hold (value formats 3, 4, 6
+    /// and 7 of the catalogue: a card, a monster, a skill; `effects::Decoded::references`), with the first slot's
+    /// place (`at` the definition's `field`).
+    fn slots<'s>(
+        &mut self,
+        slots: impl Iterator<Item = &'s Slot>,
+        at: &dyn Fn(&'static str) -> Location,
+        field: &'static str,
+    ) {
         for slot in slots {
             for reference in slot.references() {
                 if let Some(missing) = self.missing(reference) {
-                    *self.definitions.entry(missing).or_default() += 1;
+                    self.definitions.entry(missing).or_insert_with(|| (0, at(field))).0 += 1;
                 }
             }
         }

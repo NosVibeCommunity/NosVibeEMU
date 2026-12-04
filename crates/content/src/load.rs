@@ -128,9 +128,15 @@ pub fn read_folder_with(
             read_file(root, path, entry, read, &mut files, &mut problems);
         }
     }
-    // Texts are one folder per language: each language folder's files are listed as the other folders' are.
+    // Texts are one folder per language: each language folder's files are listed as the other folders' are; a folder
+    // named for no language is refused, even empty (its texts would never be read).
     for (path, entry) in list_files(root, TEXTS_FOLDER, &mut problems) {
         if entry.as_ref().is_ok_and(fs::FileType::is_dir) {
+            let lang = path.rsplit('/').next().and_then(crate::kinds::text::Lang::from_code);
+            if lang.is_none() {
+                problems.push(Problem::new(Location::file(&path), Reason::UnexpectedFile));
+                continue;
+            }
             for (path, entry) in list_files(root, &path, &mut problems) {
                 read_file(root, path, entry, read, &mut files, &mut problems);
             }

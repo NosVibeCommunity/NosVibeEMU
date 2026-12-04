@@ -187,8 +187,9 @@ pub struct Report {
     pub templates: (usize, templates::Skipped),
     /// Per language: texts per table, rows the client skips, trailing carriage returns dropped.
     pub texts: Vec<LangReport>,
-    /// Languages without archives.
-    pub absent: Vec<Lang>,
+    /// The language archives the client folder lacks (`NSlangData_<code>.NOS`, `NScliData_<code>.NOS`), each reported:
+    /// the texts they would give are not written, and a re-import keeps the content's (council P4A).
+    pub missing: Vec<String>,
 }
 
 const KINDS: [&str; 4] = ["items", "cards", "skills", "monsters"];
@@ -229,9 +230,12 @@ impl fmt::Display for Report {
                 counts.join(", ")
             )?;
         }
-        if !self.absent.is_empty() {
-            let codes: Vec<&str> = self.absent.iter().map(|lang| lang.code()).collect();
-            writeln!(f, "no archives for: {}", codes.join(" "))?;
+        if !self.missing.is_empty() {
+            writeln!(
+                f,
+                "missing archives (the content's texts they would give are kept): {}",
+                self.missing.join(" ")
+            )?;
         }
         Ok(())
     }
@@ -406,35 +410,43 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
     }
     for lang in Lang::ALL {
         let code = texts::file_code(lang);
-        let names = [format!("NSlangData_{code}.NOS"), format!("NScliData_{code}.NOS")];
-        let mut found = Vec::new();
-        for name in &names {
-            match files.read(name) {
-                Ok(bytes) => found.push(bytes),
-                Err(error) => problems.push(format!("{name}: {error}")),
+        // Each archive on its own: one missing gives no texts of its tables, never fewer of the other's.
+        let mut archive = |name: String| match files.read(&name) {
+            Ok(Some(bytes)) => Some((name, bytes)),
+            Ok(None) => {
+                imported.report.missing.push(name);
+                None
             }
-        }
-        let [Some(lang_bytes), Some(cli_bytes)] = [found.first().cloned().flatten(), found.get(1).cloned().flatten()]
-        else {
-            imported.report.absent.push(lang);
-            continue;
+            Err(error) => {
+                problems.push(format!("{name}: {error}"));
+                None
+            }
         };
+        let lang_archive = archive(format!("NSlangData_{code}.NOS"));
+        let cli_archive = archive(format!("NScliData_{code}.NOS"));
+        if lang_archive.is_none() && cli_archive.is_none() {
+            continue;
+        }
         let mut counts = Vec::new();
         let (mut skipped, mut trimmed) = (0, 0);
         let mut tables = Vec::new();
-        match TextArchive::parse(&lang_bytes)
-            .map_err(|error| error.to_string())
-            .and_then(|archive| texts::language(&archive, lang))
-        {
-            Ok(read) => tables.extend(read),
-            Err(error) => problems.push(format!("{}: {error}", names[0])),
+        if let Some((name, bytes)) = lang_archive {
+            match TextArchive::parse(&bytes)
+                .map_err(|error| error.to_string())
+                .and_then(|archive| texts::language(&archive, lang))
+            {
+                Ok(read) => tables.extend(read),
+                Err(error) => problems.push(format!("{name}: {error}")),
+            }
         }
-        match TextArchive::parse(&cli_bytes)
-            .map_err(|error| error.to_string())
-            .and_then(|archive| texts::constant_strings(&archive, lang))
-        {
-            Ok(table) => tables.push((TextTable::Client, table)),
-            Err(error) => problems.push(format!("{}: {error}", names[1])),
+        if let Some((name, bytes)) = cli_archive {
+            match TextArchive::parse(&bytes)
+                .map_err(|error| error.to_string())
+                .and_then(|archive| texts::constant_strings(&archive, lang))
+            {
+                Ok(table) => tables.push((TextTable::Client, table)),
+                Err(error) => problems.push(format!("{name}: {error}")),
+            }
         }
         for (table, texts) in tables {
             counts.push((table, texts.texts.len()));
@@ -451,12 +463,13 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
     }
 }
 
-/// The folders and files `importer game-data` owns in a content folder: a re-import replaces them whole.
-pub const OWNED: [&str; 6] = [
+/// The folders and files `importer game-data` owns in a content folder: a re-import replaces them whole. The text
+/// files (`texts/<lang>/<table>.txt`) are replaced one by one, only those it writes: the texts of an archive the
+/// client folder lacks stay as they are.
+pub const OWNED: [&str; 5] = [
     content::ITEMS_FOLDER,
     content::CARDS_FOLDER,
     content::SKILLS_FOLDER,
     content::MONSTERS_FOLDER,
-    content::TEXTS_FOLDER,
     content::TEMPLATES_FILE,
 ];

@@ -470,7 +470,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::CleansingArmour)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -480,7 +480,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::CleansingArmour)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -490,7 +490,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Regeneration)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -500,7 +500,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Regeneration)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -510,7 +510,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Flame)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -520,7 +520,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Flame)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -530,7 +530,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Purity)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -540,7 +540,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Purity)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -550,7 +550,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Resistance)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -560,7 +560,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Resistance)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -570,7 +570,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Blood)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -580,7 +580,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Blood)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -590,7 +590,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Conversion)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -600,7 +600,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Conversion)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -610,7 +610,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Unyielding)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -620,7 +620,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Unyielding)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -630,7 +630,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Instinct)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -640,7 +640,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Instinct)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -650,7 +650,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Healing)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(
@@ -660,7 +660,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::RunePower(RunePower::Healing)),
         F::Chance,
-        F::None,
+        F::Card,
     )
     .on(E::Defend),
     r(118, 1, X1, 0, Meaning::State(F2::ArmourPierced), F::None, F::None).ok(),

@@ -23,17 +23,17 @@ effects = [{ bcard = "3.2", first = 5 }]
 [[skill]]
 id = 700
 name = 4
-cast_id = 40
+cast_id = 17
 effects = [{ bcard = "3.1", first = 10 }]
 
 [[skill]]
 id = 701
 name = 5
-cast_id = 40
+cast_id = 17
 effects = [{ bcard = "3.1", first = 20 }]
 
 [[skill]]
 id = 702
 name = 6
-cast_id = 41
+cast_id = 18
 effects = [{ bcard = "3.2", first = 15 }]

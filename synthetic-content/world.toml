@@ -8,8 +8,8 @@ x = 12
 y = 6
 radius = 2
 
-# What new characters get (decision D77), as the reference server's starting set: an adventurer wears a weapon, an
-# armour and a secondary weapon and carries ten of a material; a martial artist carries a tattoo design.
+# What new characters get (decision D77), an invented set of the real one's shape: an adventurer wears a weapon, an
+# armour and a secondary weapon and carries six of a material; a martial artist carries a tattoo design.
 [[start.items]]
 class = "adventurer"
 item = 1
@@ -28,7 +28,7 @@ worn = true
 [[start.items]]
 class = "adventurer"
 item = 1002
-amount = 10
+amount = 6
 
 [[start.items]]
 class = "martial_artist"

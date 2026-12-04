@@ -52,7 +52,7 @@ pub(super) static ROWS: [Row; 100] = [
     )
     .by_container(),
     r(61, 4, X1, 4, Meaning::Special(Sp::EndsAfterHits), F::Count, F::Card),
-    r(61, 4, X2, 4, Meaning::Special(Sp::EndsAfterHits), F::Count, F::Card).ok(),
+    r(61, 4, X2, 4, Meaning::Special(Sp::EndsAfterDamage), F::Amount, F::Card).ok(),
     r(
         61,
         5,
@@ -140,7 +140,7 @@ pub(super) static ROWS: [Row; 100] = [
     )
     .by_container(),
     r(62, 5, X1, 1, Meaning::Special(Sp::TargetEffectLevel), F::Level, F::None),
-    r(62, 5, X2, 1, Meaning::Special(Sp::TargetEffectLevel), F::Level, F::None),
+    r(62, 5, X2, 1, Meaning::Special(Sp::TargetDebuffLevel), F::Level, F::None),
     r(
         63,
         1,

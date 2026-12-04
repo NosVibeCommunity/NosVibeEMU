@@ -25,6 +25,7 @@ content::declare_reads!(
         WorldSettings: ReadAtUse,
         BaseSpeed: ReadAtUse,
         ItemStats: ReadAtUse,
+        ItemAttributes: ReadAtUse,
         Tattoos: ReadAtUse,
     }
 );

@@ -12,7 +12,7 @@ use crate::kinds::monster::MonsterDef;
 use crate::kinds::portal::PortalDef;
 use crate::kinds::skill::SkillDef;
 use crate::kinds::text::Texts;
-use crate::kinds::upgrade::{Cellons, Runes, Shells, Tattoos};
+use crate::kinds::upgrade::{Cellons, Runes, Shells, TattooEffects, Tattoos};
 use crate::kinds::world::WorldSettings;
 use crate::reload::ContentKind;
 use crate::source::Source;
@@ -150,6 +150,7 @@ impl Content {
                 classes: Arc::clone(&self.data.classes),
                 texts: Arc::clone(&self.data.texts),
                 coverage: Arc::clone(&self.data.coverage),
+                tattoo_effects: Arc::clone(&self.data.tattoo_effects),
                 gaps: Arc::clone(&self.data.gaps),
             },
             data_digests: self.data_digests,
@@ -295,6 +296,13 @@ impl Content {
     #[must_use]
     pub fn tattoos(&self) -> &Tattoos {
         &self.data.tattoos
+    }
+
+    /// The tattoo skills' effect slots decoded as tattoos (passive while held, procs by cast type): what the stat sheet
+    /// reads for a worn tattoo, rather than the skill's per-cast [`SkillDef::effects`].
+    #[must_use]
+    pub fn tattoo_effects(&self) -> &TattooEffects {
+        &self.data.tattoo_effects
     }
 
     /// The class constants (none when the content has no `classes.toml`).

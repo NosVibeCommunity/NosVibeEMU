@@ -86,7 +86,7 @@ local function world_file(speeds, cooldown_ms)
         "[[start.items]]",
         'class = "adventurer"',
         "item = 1002",
-        "amount = 10",
+        "amount = 6",
         "",
         "[[start.items]]",
         'class = "martial_artist"',

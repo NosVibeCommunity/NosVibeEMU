@@ -6,6 +6,7 @@ use crate::grid::Grid;
 use crate::index::PortalsOn;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::ClassStats;
+use crate::kinds::effect::Slot as EffectSlot;
 use crate::kinds::item::{ItemAttributes, ItemStats};
 use crate::kinds::map::{MapAttributesRef, MapDef};
 use crate::kinds::monster::MonsterDef;
@@ -176,6 +177,21 @@ macro_rules! data_accessors {
             listed!(Tattoos, $pinned);
             self.note(ContentPart::Tattoos);
             self.content.tattoos().design_of_skill(skill)
+        }
+
+        /// A tattoo skill's effect slots decoded as a tattoo: passive while held, procs by cast type and side
+        /// ([`ContentPart::Skills`] for the slots, [`ContentPart::Tattoos`] for which skills are tattoos); none for a
+        /// skill no design names.
+        #[must_use]
+        pub fn tattoo_effects(&self, skill: SkillVnum) -> Option<&'c [EffectSlot]>
+        where
+            R: $reads<parts::Skills> + $reads<parts::Tattoos>,
+        {
+            listed!(Skills, $pinned);
+            listed!(Tattoos, $pinned);
+            self.note(ContentPart::Skills);
+            self.note(ContentPart::Tattoos);
+            self.content.tattoo_effects().get(skill)
         }
 
         /// A class's base-stat constants ([`ContentPart::BaseStats`]); none when the content has no `classes.toml`.

@@ -73,7 +73,8 @@ trade.*
 ## 5. Reads and inert items (D67)
 
 The system declares `ItemStats`, `ItemAttributes` and `Runes`, every one **read at use**: it keeps nothing derived
-from content. A changed definition shows in the next packet that reads it (the next `e_info`, `inv`, `ivn`); nothing
+from content. An item's pocket, stack size, duration and uses are its `ItemAttributes` (`../content/format.md` §2);
+the equip rules' numbers and the `e_info` values its `ItemStats`. A changed definition shows in the next packet that reads it (the next `e_info`, `inv`, `ivn`); nothing
 is sent when it changes (`scenarios/items/definitions.luau`). What the stat sheet derives from worn items is the stats
 system's to reconcile (task 4.6). *Plan: the reload table.*
 

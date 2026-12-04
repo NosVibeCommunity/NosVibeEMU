@@ -63,8 +63,9 @@ client's sign and selects the negative meaning), and the cast type (format.md §
 
 - A slot is **exact** when writing it back (`4 × value + r`; a negative value as the client writes it: remainder 0, -3
   or -2) gives the stored values; otherwise its whole row is kept (`buff (not exact)` and the like).
-- A type `-1` holding values, a type or sub-type outside the client's table (`effects::BCardId`), or a value that does
-  not split is **unwritable**: the slot is left out and the row kept.
+- A type `0` or `-1` holding any other value (a sub-type, a value, a cast type; on a card, a chance or an interval),
+  a type or sub-type outside the client's table (`effects::BCardId`), or a value that does not split is
+  **unwritable**: the slot is left out and the row kept, so no value vanishes (council P4A).
 - Items, cards and skills write their slots as a list: a slot after an empty one keeps the row (the list cannot say
   where it was). Monsters write each slot with its number.
 
@@ -77,9 +78,9 @@ slot, `-1` as empty in its writers). Tests: `tests/gamedata.rs`.
 |---|---|
 | `VNUM` | 0 `id`, 1 `price` |
 | `NAME` | `name` (`zts<n>e`) |
-| `INDEX` | 0 the inventory tab → `pocket` (0 equipment, 1 main, 2 etc, 3 miniland; 4, 8 equipment, 9 main, 10 etc: kept), 1 the item type → `kind` (`pocket code × 10 + type`, `-1` a weapon), 2 `sub_kind`, 3 `slot` (wearable kinds; else kept when not 0), 4 `icon`, 5 `morph` |
+| `INDEX` | 0 the inventory tab → `pocket` (0 equipment, 1 main, 2 etc, 3 miniland; 4, 8 equipment, 9 main, 10 etc: kept), 1 the item type → `kind` (`pocket code × 10 + type`, `-1` a weapon), 2 `sub_kind`, 3 `slot` (wearable kinds; else kept when not 0), 4 `icon`, 5 `morph` (a special item of effect 305 takes its morph from `DATA` 2; an `INDEX` morph it replaces, other than -1 or 0, keeps the row) |
 | `TYPE` | 0 a weapon's `attack` (0 melee, 1 ranged, 2 magic), 1 the class mask → `classes` (1 adventurer, 2 swordsman, 4 archer, 8 mage, 16 martial artist) |
-| `FLAG` | 3 `cannot_sell`, 4 `cannot_drop`, 5 `cannot_trade`, 6 `miniland_actionable`, 7 `warehouse`, 8 `warn_on_use`, 9 `time_space_reward_box`, 10 `show_description_on_hover`, 12 `follow_mouse_on_use`, 13 `bound_when_equipped`, 14 `colorable`, 15/16 `sex` (female/male), 18 `play_sound_on_pickup`, 19 `price_in_reputation`, 20 `heroic`, 22 `limited` |
+| `FLAG` | 3 `cannot_sell`, 4 `cannot_drop`, 5 `cannot_trade`, 6 `miniland_actionable`, 7 `warehouse`, 8 `warn_on_use`, 9 `time_space_reward_box`, 10 `show_description_on_hover`, 12 `follow_mouse_on_use`, 13 `bound_when_equipped`, 14 `colorable`, 15/16 `sex` (female/male), 18 `play_sound_on_pickup`, 19 `price_in_reputation`, 20 `heroic`, 22 `limited` (each 0 or 1; any other value keeps the row) |
 | `DATA` | by kind and slot, below |
 | `BUFF` | five slots of (type, first, second, sub-type, cast) → `effects` |
 | `LINEDESC` | 0 the description's line count; the text line after it → `description` (a count other than 1 keeps the row) |
@@ -103,7 +104,7 @@ slot, `-1` as empty in its writers). Tests: `tests/gamedata.rs`.
 | magical | 0 effect; effect 99: 2 `level`, 3 value; else 2 value |
 | special | 0 effect; effect 305: 2 `morph`, 3 value; else 2 value |
 | upgrade, main, production, map, partner item, fish | 0 effect, 2 value → `usage` |
-| any miniland-pocket item | 0 points, 6 → `usage.value`, 7–8 width and height → `miniland` |
+| any miniland-pocket item | 0 points, 6 → `usage.value`, 7–8 width and height → `miniland` (a stored 0 is written 1: the client's one-cell side, as the reference server reads it) |
 | gloves and boots of the equipment pocket | 5 fire, 6 water, 7 light, 9 dark → `resistances` |
 
 What the reference server derives or overrides by item number is not imported (§13).
@@ -134,13 +135,14 @@ What the reference server derives or overrides by item number is not imported (�
 | `EFFECT` | 0 `icon`, 1 `cast_effect`, 2 `cast_animation`, 3 `hit_effect`, 4 `hit_animation` |
 | `TARGET` | 0 `target`, 1 `hit`, 2 `range`, 3 `area`, 4 `affects` |
 | `DATA` | 0 an upgrade's `upgrade_of`, a passive skill's `passive_bonus`; 1 `upgrade_type`; 4 `cast_time`; 5 `cooldown`; 8 `mp_cost`; 9 `dash_speed` |
-| `BASIC` | five rows of (slot, type, sub-type, first, second, cast) → `effects` (a row whose slot number is not its place keeps the rows) |
+| `BASIC` | five rows of (slot, type, sub-type, first, second, cast) → `effects` (a row whose slot number is not its place keeps the rows; a position past the sixth holding anything keeps them too) |
 | `FCOMBO` | 0 whether it uses combos, then five steps of (hit, animation, effect) → `combos` (trailing empty steps left out) |
 | `CELL` | 0–1 width and height (kept when set), cells 0–29 as (x, y, flag) → `cells` with `COST`'s cells 30–39 (trailing empty cells left out), 92 one more value (kept) |
 | `Z_DESC` | 0 the line count; the text lines after it → `description` (a count other than the keys' keeps the row) |
 
 *Source:* reference server (its skill codec and adapter; the client reads `COST`'s and `CELL`'s cells as one table of
-40). The five `BASIC` rows are read as one row `basic` (30 values) for `unknown`.
+40). The five `BASIC` rows are read as one row `basic` for `unknown`: each row padded to the widest of the five (at least
+6 values), so 30 values when no row is longer and nothing past a slot is dropped.
 
 ## 7. `monster.dat` → `monsters/<nn>.toml`
 
@@ -169,7 +171,9 @@ fields' names in `snake_case`; which ones Phase 5 reads, and their units, are it
 
 ## 8. Texts
 
-For each language of `content::Lang` (cz, de, es, fr, it, pl, tr, uk) whose archives exist:
+For each language of `content::Lang` (cz, de, es, fr, it, pl, tr, uk), each of its two archives that exists, on its
+own (a missing one is reported by name, `missing archives`, and the texts it would give are not written: the
+content's files for them stay as they are):
 
 - `NSlangData_<LANG>.NOS`: records `_code_<lang>_Item.txt`, `_Card`, `_Skill`, `_monster`, `_BCard` → `texts/<lang>/`
   `item.txt`, `card.txt`, `skill.txt`, `monster.txt`, `bcard.txt`. Rows are `zts<n>e\t<text>`.
@@ -181,6 +185,14 @@ For each language of `content::Lang` (cz, de, es, fr, it, pl, tr, uk) whose arch
 - A row without the separator or with a key the client does not read is skipped (counted); a key twice keeps its first
   text (the client's lookup finds the first); a text's trailing carriage return is dropped (counted: the text file
   cannot keep one at a line end). Texts are kept as written, markers included (`[n]`, `%s`).
+
+**A re-import** (`importer game-data`, council P4A) is assembled beside the content first, in a hidden folder inside
+it (`.import-staging`, removed afterwards): every file the import does not own is linked there (`gamedata::OWNED`:
+`items/`, `cards/`, `skills/`, `monsters/`, `bcards.toml`), the imported files are written over them, and the
+result is loaded and checked (`content::load`) with the destination's retained files (world, upgrades, classes,
+maps, the texts no archive replaces). Only a result the content accepts replaces anything: each owned folder and file
+is renamed into place, each imported text file renamed over the content's. A refused result or a failed write
+leaves the content as it was. *Ours.*
 
 ## 9. `BCard.dat` → `bcards.toml`
 
@@ -234,14 +246,16 @@ give one set or the other). Each item is in the client import.
 ## 12. The owner's client, imported (2026-12-05)
 
 `importer game-data` on the owner's `NostaleData` (8 languages), then `importer upgrades` on the reference
-configuration, then `classes.toml`; `importer check` accepts the result.
+configuration, then `classes.toml`; `importer check` accepts the result. Re-imported after the council's fixes
+(2026-12-05): 16 more card rows and 342 monster rows kept (empty-typed slots holding values: X10), miniland sides of 0
+written 1 (X20); nothing else changed.
 
 | Kind | Definitions | Effect slots | Kept in `unknown` (row: definitions) |
 |---|---|---|---|
 | items | 7,820 | 5,333 | `linedesc` 4,777, `index` 2,102, `flag` 1,684, `data` 1,112, `type` 243, `buff` 225 |
-| cards | 2,787 | 5,670 | `1st` 141, `effect` 66, `2st` 37 |
+| cards | 2,787 | 5,670 | `1st` 141, `effect` 66, `2st` 53 |
 | skills | 1,965 | 3,917 | `data` 1,412, `z_desc` 464, `basic` 231, `effect` 179, `cell` 155, `level` 5 |
-| monsters | 2,724 | 2,669 | `item` 2,724, `weapon` 2,684, `winfo` 864, `setting` 500, `race` 447, `etc` 429, `skill` 333, `petinfo` 279, `zskill` 13, `ainfo` 3 |
+| monsters | 2,724 | 2,669 | `item` 2,724, `weapon` 2,684, `winfo` 864, `setting` 500, `race` 447, `etc` 429, `skill` 333, `petinfo` 279, `basic` 246, `card` 52, `mode` 44, `zskill` 13, `ainfo` 3 |
 
 - **BCard templates:** 656 (3 sub-types without a text, 1 outside the table, 277 whose negative text is their text).
 - **Texts:** 248,500 in all; per language about 11,540 item, 4,190 card, 3,250 skill (tr 2,867), 2,798 monster, 1,398
@@ -249,7 +263,8 @@ configuration, then `classes.toml`; `importer check` accepts the result.
   dropped: 5–6 per language.
 - **Upgrades:** 80 shell options (codes 1–40, 42, 43, 51–88), 48 runes, 21 carving steps, 6 cellon options, 5 tattoo
   designs; classes 5.
-- **Coverage** (`importer check`): decoded 709 server ids (17,441 uses), dormant 23 (167), inert 5 (25: 27.51, 44.41,
+- **Coverage** (`importer check`): decoded 709 server ids (17,474 uses, the tattoo skills' slots counted again as
+  tattoos), dormant 23 (167), inert 5 (25: 27.51, 44.41,
   49.11, 49.21, 51.11), unknown 3 (4: 61.11, 63.21, 74.21).
 - **Texts report:** keys a language lacks, falling back to uk: cz 122, de 50, es 62, fr 54, it 64, pl 60, tr 449; 29
   texts whose `%s` count differs from uk's.
