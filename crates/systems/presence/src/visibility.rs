@@ -1,10 +1,10 @@
-//! Who sees whom on a map (`docs/spec/world/visibility.md`): the audience is the whole map instance (plan D19), and an
-//! invisible game master is in no one's view.
+//! Who sees whom on a map (`docs/spec/world/visibility.md`): the audience is the whole map instance and its linked
+//! instance (plan D19), and an invisible game master is in no one's view.
 
 use crate::character::{DEFAULT_SIZE, REPUTATION_ICON, gm_flag};
-use game_api::{Audience, Ctx, Event, Location, Player, PlayerKey};
+use game_api::{Audience, Ctx, Event, Location, MapInstanceId, Player, PlayerKey};
 use packets::entity::EntityRef;
-use packets::world::{ClientMap, EntityOut, MapLeft, PlayerIn, PlayerTag, UpgradeRarity, WornItems};
+use packets::world::{ClientMap, EntityOut, Invisibility, MapLeft, PlayerIn, PlayerTag, UpgradeRarity, WornItems};
 
 /// `in`'s entry effect field when the joiner is told of a player already there: `0`.
 ///
@@ -26,29 +26,46 @@ pub const fn is_seen(player: &Player) -> bool {
 }
 
 /// The map join slot of the players present: the joiner gets an `in` for each player already on the map that it may
-/// see, in the order they arrived.
+/// see, in the order they arrived, then for each player of the linked map's instance an `in` followed by a `cl` that
+/// draws it as invisible (`visibility.md` §1).
+///
+/// Source: reference server, map join (the players of the town and its sea twin: `in`, then the forced `cl`).
 pub fn send_players_present(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
     let Some(instance) = ctx.player(joiner).and_then(Player::instance) else {
         return;
     };
-    let present = ctx.world().instance(instance).map_or(0, |map| map.players().len());
-    // By index, not over a copy of the list: each `in` borrows its player's name from the world while it is sent.
-    for index in 0..present {
-        ctx.send_with(joiner, |world, out| {
-            let Some(&other) = world.instance(instance).and_then(|map| map.players().get(index)) else {
-                return;
+    let linked = ctx.world().linked_instance(instance);
+    for (heard, across) in [(Some(instance), false), (linked, true)] {
+        let Some(heard) = heard else {
+            continue;
+        };
+        let present = ctx.world().instance(heard).map_or(0, |map| map.players().len());
+        // By index, not over a copy of the list: each `in` borrows its player's name from the world while it is sent.
+        for index in 0..present {
+            let Some(&other) = ctx.world().instance(heard).and_then(|map| map.players().get(index)) else {
+                continue;
             };
             if other == joiner {
-                return;
+                continue;
             }
-            if let Some((player, at)) = visible(world.player(other)) {
-                out.packet(&player_in(player, at, PRESENT_TO_JOINER));
+            ctx.send_with(joiner, |world, out| {
+                if let Some((player, at)) = visible(world.player(other)) {
+                    out.packet(&player_in(player, at, PRESENT_TO_JOINER));
+                }
+            });
+            if across && let Some(player) = ctx.player(other).filter(|p| is_seen(p)) {
+                let mark = across_the_link(player);
+                ctx.send(joiner, &mark);
             }
-        });
+        }
     }
 }
 
-/// On [`Event::JoinedMap`]: every other player of the map gets the joiner's `in`, unless the joiner is invisible.
+/// On [`Event::JoinedMap`]: every other player of the map and of its linked instance gets the joiner's `in` (the
+/// linked instance's players then its `cl`, drawing it as invisible), unless the joiner is invisible.
+///
+/// Source: reference server, map join (the joiner's `in` to the map; to the players of the linked map `in` and the
+/// forced `cl`).
 pub fn announce_arrival(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::JoinedMap { player } = *event else {
         return;
@@ -61,6 +78,36 @@ pub fn announce_arrival(ctx: &mut Ctx<'_>, event: &Event) {
             out.packet(&player_in(joiner, at, JOINER_TO_PRESENT));
         }
     });
+    mark_across_the_link(ctx, instance, player);
+}
+
+/// Sends the players of `instance`'s linked instance the `cl` that draws `player` as invisible, unless the other
+/// players do not see it (an invisible game master). Called after its `in` went to the map.
+pub fn mark_across_the_link(ctx: &mut Ctx<'_>, instance: MapInstanceId, player: PlayerKey) {
+    let Some(linked) = ctx.world().linked_instance(instance) else {
+        return;
+    };
+    let Some(mark) = ctx.player(player).filter(|p| is_seen(p)).map(across_the_link) else {
+        return;
+    };
+    let present = ctx.world().instance(linked).map_or(0, |map| map.players().len());
+    for index in 0..present {
+        if let Some(&other) = ctx.world().instance(linked).and_then(|map| map.players().get(index)) {
+            ctx.send(other, &mark);
+        }
+    }
+}
+
+/// The `cl` a player of a linked map is shown with: drawn as invisible.
+///
+/// Source: reference server, the forced invisibility packet of the map join's linked maps.
+#[must_use]
+pub fn across_the_link(player: &Player) -> Invisibility {
+    Invisibility {
+        character: player.character(),
+        invisible: true,
+        gm_invisible: player.flags.invisible,
+    }
 }
 
 /// On [`Event::LeftMap`]: the leaver gets `c_map` (leaving) and `mapout`; every player left on the map gets its

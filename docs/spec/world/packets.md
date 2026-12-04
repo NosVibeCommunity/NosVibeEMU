@@ -213,6 +213,13 @@ monster's `in` never reads as a player's).
 
 `entity: EntityRef`.
 
+### `cl`: draw a player as invisible, S→C (`Invisibility`)
+
+`character: CharacterId` (`u64`), `invisible: bool`, `gm_invisible: bool`. Sent after the `in` of each player of a
+linked map, with `invisible` = 1 ([`visibility.md`](visibility.md) §1). *Golden line: `cl 42 1 0`, in the field order
+of the reference server's invisibility packet class (not produced by it); reference server: map join (the forced
+`cl` of the linked maps' players).*
+
 ### `mapout`: the player left its map, S→C (`MapLeft`)
 
 *Source: reference server, map leave event (sends `c_map 0 <name> 0`, then `mapout`, to the player who leaves);

@@ -233,8 +233,9 @@ systems must not stall the shard.*
    system code) would still unwind out of `handle`. The host (2.5) should decide whether to contain that too.
 5. **Packets from a player who stands nowhere** (between leave and join) reach handlers; handlers answer `NotNow`.
    Should the engine drop them instead?
-6. **Linked maps and instance maps** (time-spaces, raids) are not modelled: only base instances exist. Saves already
-   refuse non-base maps.
+6. **Instance maps** (time-spaces, raids) are not modelled: only base instances exist. Saves already refuse non-base
+   maps. *Settled for linked maps* (owner, 2026-12-04): a map setting (`linked`), read by the world's audience
+   function; only base instances are linked ([`visibility.md`](visibility.md) §1).
 7. *Settled:* **Slots that need an empty form** (the client may expect a packet even when there is nothing in it):
    none in Phase 2; slots without a system are left out ([`entry.md`](entry.md) §3), to be confirmed on the live rung
    (`entry.md` open question 1).

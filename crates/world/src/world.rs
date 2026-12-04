@@ -97,6 +97,9 @@ pub struct World {
     /// The base instance of each map of each channel: the one players walk into (instances of other kinds come with
     /// their phases).
     base: BTreeMap<(ChannelId, MapId), MapInstanceId>,
+    /// The linked maps, both ways (the content's `linked`): a map's base instance hears the linked map's base
+    /// instance on the same channel ([`World::linked_instance`]).
+    links: BTreeMap<MapId, MapId>,
     /// The active instances (players on them), in key order: what ticks, without a scan of the warm ones.
     active: Vec<MapInstanceId>,
     /// Sessions whose output became non-empty since the last flush, in that order.
@@ -276,6 +279,29 @@ impl World {
         self.base.get(&(channel, map)).copied()
     }
 
+    /// Sets the linked maps (the content's `linked`, both directions given), replacing the previous ones. The engine
+    /// calls it with the content it runs; the next broadcast reads them.
+    pub fn set_links(&mut self, links: impl IntoIterator<Item = (MapId, MapId)>) {
+        self.links.clear();
+        self.links.extend(links);
+    }
+
+    /// The instance whose players hear `instance`'s, and the other way round: when `instance` is the base instance of
+    /// a map linked to another, that map's base instance on the same channel, if it is open. Other instances (a
+    /// staging instance, later raids and time-spaces) have none.
+    ///
+    /// Source: owner, 2026-12-04 (the game's behaviour; `docs/spec/world/visibility.md` §1).
+    #[must_use]
+    pub fn linked_instance(&self, instance: MapInstanceId) -> Option<MapInstanceId> {
+        let found = self.instances.get(instance.0)?;
+        let (channel, map) = (found.channel(), found.map());
+        let linked = *self.links.get(&map)?;
+        if self.base.get(&(channel, map)) != Some(&instance) {
+            return None;
+        }
+        self.base.get(&(channel, linked)).copied()
+    }
+
     /// The active map instances (players on them), in a fixed order (by key).
     #[must_use]
     pub fn active_instances(&self) -> &[MapInstanceId] {
@@ -421,14 +447,18 @@ impl World {
         match audience {
             Audience::Player(key) => self.recipients.push(key),
             Audience::Map(instance) => {
-                if let Some(map_instance) = self.instances.get(instance.0) {
-                    self.recipients.extend_from_slice(map_instance.players());
+                for heard in [Some(instance), self.linked_instance(instance)].into_iter().flatten() {
+                    if let Some(map_instance) = self.instances.get(heard.0) {
+                        self.recipients.extend_from_slice(map_instance.players());
+                    }
                 }
             }
             Audience::MapExcept(instance, except) => {
-                if let Some(map_instance) = self.instances.get(instance.0) {
-                    let others = map_instance.players().iter().filter(|&&key| key != except);
-                    self.recipients.extend(others);
+                for heard in [Some(instance), self.linked_instance(instance)].into_iter().flatten() {
+                    if let Some(map_instance) = self.instances.get(heard.0) {
+                        let others = map_instance.players().iter().filter(|&&key| key != except);
+                        self.recipients.extend(others);
+                    }
                 }
             }
             Audience::Shard => self

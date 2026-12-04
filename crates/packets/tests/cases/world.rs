@@ -10,8 +10,8 @@ use ids::{CharacterId, Class, Gender, HairColor, HairStyle, ItemVnum, MapId, Por
 use packets::entity::EntityRef;
 use packets::world::{
     Appearance, CharacterInfo, CharacterMode, ClientMap, EntityOut, EquipmentList, EquippedItem, EquippedItems,
-    FamilyRef, Levels, MapArrival, MapLeft, PaddedUpgradeRarity, PlayerIn, PlayerTag, PortalOnMap, Statistics,
-    UpgradeRarity, Vitals, WornItems,
+    FamilyRef, Invisibility, Levels, MapArrival, MapLeft, PaddedUpgradeRarity, PlayerIn, PlayerTag, PortalOnMap,
+    Statistics, UpgradeRarity, Vitals, WornItems,
 };
 use proto::{DecodeErrorKind, Nullable, decode_line};
 
@@ -478,6 +478,20 @@ fn out_of_a_player() {
         },
         "out 1 42",
         EntityOut
+    );
+}
+
+/// Laid out as the reference server's invisibility packet class: character, invisible, game master invisible.
+#[test]
+fn cl_of_a_player_of_a_linked_map() {
+    wire!(
+        Invisibility {
+            character: ALICE,
+            invisible: true,
+            gm_invisible: false,
+        },
+        "cl 42 1 0",
+        Invisibility
     );
 }
 

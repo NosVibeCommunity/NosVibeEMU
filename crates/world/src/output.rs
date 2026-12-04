@@ -9,9 +9,10 @@ use proto::Codepage;
 pub enum Audience {
     /// One player.
     Player(PlayerKey),
-    /// Every player of a map instance (the audience of this phase, D19).
+    /// Every player of a map instance (the audience of this phase, D19), and of its linked instance
+    /// ([`crate::World::linked_instance`]: the base instance of the linked map on the same channel).
     Map(MapInstanceId),
-    /// Every player of a map instance but one (the one who acted).
+    /// Every player of a map instance and of its linked instance but one (the one who acted).
     MapExcept(MapInstanceId, PlayerKey),
     /// Every player of the shard.
     Shard,

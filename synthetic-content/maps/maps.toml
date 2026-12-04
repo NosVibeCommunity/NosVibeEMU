@@ -1,12 +1,13 @@
-# The four synthetic maps. Their grids are drawn in drawings/<id>.txt and stored in grids/<id>.bin.
+# The five synthetic maps. Their grids are drawn in drawings/<id>.txt and stored in grids/<id>.bin.
 # Name IDs and music numbers are made up.
 
-# A town with two portals, between pillars.
+# A town with two portals, between pillars. Linked to its twin, map 5: their players see each other.
 [[map]]
 id = 1
 name_id = 1001
 music = 1
 flags = ["base"]
+linked = 5
 
 # An open field with walls, a portal back to town and one to a random cell of the safe room.
 [[map]]
@@ -28,3 +29,13 @@ id = 4
 name_id = 1004
 music = 4
 flags = ["base"]
+
+# The town's twin (as the town and its sea twin), drawn on the town's grid and linked to it: the players of each map
+# see those of the other and their moves. No portals.
+[[map]]
+id = 5
+client_map = 1
+name_id = 1005
+music = 5
+flags = ["base"]
+linked = 1

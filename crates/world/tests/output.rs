@@ -189,3 +189,41 @@ fn a_buffer_grown_by_a_burst_shrinks_once_its_session_goes_quiet() {
         world.heap_bytes()
     );
 }
+
+/// Linked maps (`visibility.md` §1): a map broadcast on the town's base instance also reaches the base instance of
+/// its linked map on the same channel, and the other way round; not another channel's, not a staging instance's.
+#[test]
+fn a_map_broadcast_reaches_the_linked_maps_base_instance_on_the_same_channel() {
+    let mut world = World::new();
+    let (town_map, twin_map) = (MapId::new(1), MapId::new(5));
+    world.set_links([(town_map, twin_map), (twin_map, town_map)]);
+    let other_channel = ids::ChannelId::new(2);
+    let keys: [PlayerKey; 4] = core::array::from_fn(|i| {
+        world
+            .insert_player(player(u64::try_from(i).unwrap() + 1, Codepage::Windows1252))
+            .unwrap()
+    });
+    let (town, _) = world.open_base_instance(CHANNEL, town_map, GameTime::ZERO);
+    let (twin, _) = world.open_base_instance(CHANNEL, twin_map, GameTime::ZERO);
+    let (far_twin, _) = world.open_base_instance(other_channel, twin_map, GameTime::ZERO);
+    let staging = world.open_instance(CHANNEL, town_map, GameTime::ZERO);
+    for (key, instance) in keys.iter().zip([town, twin, far_twin, staging]) {
+        world.attach(*key, instance, CellPos::new(1, 1)).unwrap();
+    }
+    assert_eq!(world.linked_instance(town), Some(twin));
+    assert_eq!(world.linked_instance(twin), Some(town));
+    assert_eq!(world.linked_instance(staging), None, "only base instances are linked");
+
+    world.broadcast(Audience::Map(town), "mv 1 1 2 3 11");
+    world.broadcast(Audience::MapExcept(twin, keys[1]), "rest 1 2 1");
+    world.broadcast(Audience::Map(staging), "dir 1 4 3");
+    let got = flushed(&mut world);
+    assert_eq!(
+        got,
+        [
+            (1, vec!["mv 1 1 2 3 11".to_owned(), "rest 1 2 1".to_owned()], false),
+            (2, vec!["mv 1 1 2 3 11".to_owned()], false),
+            (4, vec!["dir 1 4 3".to_owned()], false),
+        ]
+    );
+}

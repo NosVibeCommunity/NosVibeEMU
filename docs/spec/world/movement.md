@@ -10,8 +10,10 @@ Sources are named per rule: **reference server** (the working server the owner p
 
 ## 1. Audiences
 
-As everywhere in this phase, "the map" is every player of the player's map instance (plan D19). An invisible game
-master is shown to nobody: nobody else receives its `mv`, `tp` or `rest` (§2.6, §3), and it does not turn (§4).
+As everywhere in this phase, "the map" is every player of the player's map instance (plan D19), and of its linked
+instance when the map is linked to another (the town and its sea twin: [`visibility.md`](visibility.md) §1; owner,
+2026-12-04), so `mv`, `tp`, `rest` and `dir` cross the link as they are broadcast on the map. An invisible game master
+is shown to nobody: nobody else receives its `mv`, `tp` or `rest` (§2.6, §3), and it does not turn (§4).
 
 ## 2. Walking
 
@@ -188,8 +190,6 @@ test of the binary (`crates/server/tests/cases/live.rs`) walks and is refused a 
    a rest"), but the real client works with it as it is and measured from the expected cell, walks sent on the way
    would be refused (§2.3). Ours does what the reference server does. To settle on the live rung: does a client that
    sits mid-walk and stands up get rubber-banded?
-2. **Linked maps.** The reference server also sends a walk's `mv` on the town (map 1) to everyone on its sea twin (map
-   228) and back (plan D19, open). Not done here; a `map` field if it is the game's.
 3. **The `walk` check value** is ignored, as the reference server does ([`packets.md`](packets.md) open question 16).
    Refusing a wrong one would catch an altered client; nothing says the real client always sends the right value.
 4. **Players who cannot move** (stunned, frozen in a battle), an open shop, an exchange, an action that kills on

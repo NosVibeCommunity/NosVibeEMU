@@ -6,11 +6,27 @@ receives is [`entry.md`](entry.md); the `in`, `out` and `mapout` packets are in 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
 **plan** (`docs/plan/phase-2.md`, decision number), **here** (a choice made in this task, with its reason).
 
-## 1. The audience is the map instance
+## 1. The audience is the map instance, and its linked instance
 
 Everyone on the same map instance sees everyone else on it, wherever they stand; nobody on another map, channel or
 shard is seen (*plan D19; reference server: map join and leave events broadcast to every session of the map
 instance*). There is no range rule and no spatial index in this phase.
+
+**Linked maps.** Two maps the content links (`linked`, [`../content/format.md`](../content/format.md): the town, map 1,
+and its sea twin, map 228, in the real data) hear each other: the audience of a map's base instance is its own players
+and those of the linked map's base instance **on the same channel** (`World::linked_instance`; a staging or later
+instance kind has none). Every map broadcast goes through that one function (`World::broadcast`, `Audience::Map` and
+`MapExcept`), so what a map is told crosses: the joiner's `in`, a leaver's `out`, `mv`, `tp`, `rest`, `dir`, a game
+master showing or hiding; chat will too (task 2.9). What goes to one player stays there: the joiner's own map join and
+its `gp`s (each map has its own portals), and later monsters' and NPCs' lines, which belong to their map (a system
+that must not cross sends to the instance's players itself; none in this phase). The joiner also gets the players of
+the linked instance (§2), each with a `cl` that draws it as invisible, and those players get the joiner's `in` with
+the same `cl`. Invisible game masters stay hidden across the link as on their own map (§4). *Owner, 2026-12-04: the
+game's behaviour, as a map setting. Reference server: map join (the players of maps 1 and 228 get each other's `in`
+and a forced `cl`, unless invisible), walk handler (`mv` to the other map), normal chat; hard-coded for that one pair.
+It sends no `out`, `tp`, `rest` or `dir` across, which leaves a player who left the other map standing in the
+client's view: ours sends every map broadcast across, as the owner asked (in and out, and the moves as broadcast on
+the map).*
 
 ## 2. Arriving
 
@@ -18,8 +34,8 @@ When a player joins a map instance (entering the world, changing maps, moved to 
 
 | Who | Receives | Source |
 |---|---|---|
-| the joiner | one `in` per player already on the instance that it may see, in the order they arrived, after its map join packets; entry effect field `0` | reference server: map join, "broadcast and receive join information" |
-| each player already there | the joiner's `in`, entry effect field `1`, unless the joiner is an invisible game master | same |
+| the joiner | one `in` per player already on the instance that it may see, in the order they arrived, after its map join packets; entry effect field `0`; then the same for the players of the linked instance (§1), each `in` followed by `cl <character> 1 <game master invisible>` | reference server: map join, "broadcast and receive join information" |
+| each player already there, and each player of the linked instance | the joiner's `in`, entry effect field `1`, unless the joiner is an invisible game master; the linked instance's players then its `cl <character> 1 0` | same |
 
 Each receiver gets these in the reference server's order: the joiner gets its own map join, then the others' `in`;
 each other player gets one `in`. The reference server interleaves the two directions per player present; per session
@@ -37,7 +53,7 @@ When a player leaves a map instance (changing maps, leaving the world):
 | Who | Receives | Source |
 |---|---|---|
 | the leaver | `c_map 0 <name> 0`, then `mapout` | reference server: map leave event |
-| each player left on the instance | `out 1 <character>`, unless the leaver is an invisible game master | same |
+| each player left on the instance, and each player of the linked instance (§1) | `out 1 <character>`, unless the leaver is an invisible game master | same; across the link: owner (§1) |
 
 A player whose map instance fails is moved with everyone of that instance; nobody is left there to tell.
 
@@ -67,13 +83,11 @@ invisible game masters out of every audience its handlers build; one rule, writt
 1. **The entry effect field.** The reference server sends `0` in the `in`s the joiner receives and `1` in the
    joiner's `in` the others receive; its packet definition comments the field as "0 when the in effect is shown".
    What the client draws with each is for the live rung.
-2. **Linked maps** (plan D19, owner): the reference server shows the players of the town and its sea twin to each
-   other (`in` both ways on joining either map). Not modelled; if it is game behaviour, it becomes a map field.
-3. **Hiding and showing: `cl`.** The reference server's `invisible` command also sends the game master a `cl` (its
-   character, invisible, game master invisible), which `packets` does not have yet; without it the client may not draw
+2. **Hiding and showing: `cl`.** The reference server's `invisible` command also sends the game master a `cl` (its
+   character, invisible, game master invisible), which this command does not send yet (`packets` has it now, §1); without it the client may not draw
    the game master as hidden to itself. To add with the game master commands, checked on the live rung. Its showing
    `in` also reaches the game master itself, as here; what the client does with its own `in` is unchecked.
-4. **What the reference server also sends with `in`.** Per player present: its family (`gidx`), its title (`tit`),
+3. **What the reference server also sends with `in`.** Per player present: its family (`gidx`), its title (`tit`),
    its constant effects, its shop, its mates' `in`. Each comes with its system.
-5. **Anonymous players on faction maps.** On Act 4 maps the reference server sends players of the other faction
+4. **Anonymous players on faction maps.** On Act 4 maps the reference server sends players of the other faction
    under a fixed name and without family; with the faction phase.
