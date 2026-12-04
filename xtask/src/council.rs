@@ -4,9 +4,6 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 pub const BASE: &str = "dev";
-/// Batch limit (D10): changed lines without generated files, fixtures and `Cargo.lock`. A batch is normally a whole
-/// system or a large part of one.
-pub const LIMIT: usize = 15_000;
 
 pub fn prepare(root: &Path, branch: Option<&str>) -> crate::Result<()> {
     let git = |args: &[&str]| crate::proc::git(root, args);
@@ -43,7 +40,8 @@ pub fn prepare(root: &Path, branch: Option<&str>) -> crate::Result<()> {
         "- Diff: git diff {range}\n\n```\n{}\n```\n",
         git(&["diff", "--stat", &range])?
     );
-    println!("- Changed lines without generated files, fixtures and Cargo.lock: {lines} (limit {LIMIT})");
+    // No limit: a batch is a whole system or phase part, whatever its size (owner, 2026-12-04).
+    println!("- Changed lines without generated files, fixtures and Cargo.lock: {lines}");
     match specs.as_slice() {
         [] => println!("- Specs touched: none"),
         specs => println!(
@@ -66,11 +64,6 @@ pub fn prepare(root: &Path, branch: Option<&str>) -> crate::Result<()> {
             ))
         }
     };
-    if lines > LIMIT {
-        return Err(format!(
-            "{lines} changed lines exceed the batch limit of {LIMIT} (D10): split the branch"
-        ));
-    }
     evidence_error.map_or(Ok(()), Err)
 }
 
