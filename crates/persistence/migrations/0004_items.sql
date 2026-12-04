@@ -37,12 +37,16 @@ CREATE INDEX items_vnum ON items (vnum);
 CREATE TABLE item_events (
     id            bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     at            timestamptz NOT NULL,
-    -- No foreign key: a destroyed item's row is gone, its events stay.
-    item_id       bigint      NOT NULL CHECK (item_id > 0),
+    -- No foreign key: a destroyed item's row is gone, its events stay. NULL for a tattoo change, which has no item.
+    item_id       bigint      CHECK (item_id > 0),
     character_id  bigint      NOT NULL REFERENCES characters (id),
-    kind          text        NOT NULL CHECK (kind IN ('created', 'destroyed', 'changed')),
+    -- `tattoo`: a tattoo slot changed (set, replaced or cleared); the slot and the tattoo before and after are in
+    -- `detail`.
+    kind          text        NOT NULL CHECK (kind IN ('created', 'destroyed', 'changed', 'tattoo')),
     -- What did it: `command <name> by <character>`, `client b_i`, `start`, `fixture`, ...
     source        text        NOT NULL,
+    -- For a tattoo change, the tattoo design's item (after the change, else before; 0 when the content no longer has
+    -- the design) and 1 when a tattoo is held after it, 0 when it was cleared.
     vnum          bigint      NOT NULL CHECK (vnum BETWEEN 0 AND 4294967295),
     amount        integer     NOT NULL CHECK (amount BETWEEN 0 AND 65535),
     detail        jsonb       CHECK (detail IS NULL OR jsonb_typeof(detail) = 'object'),
@@ -50,7 +54,9 @@ CREATE TABLE item_events (
     -- of a character's creation). A later snapshot may carry it again until one is stored; it is stored once.
     save_version  bigint      NOT NULL CHECK (save_version >= 0),
     seq           bigint      NOT NULL CHECK (seq >= 0),
-    CONSTRAINT item_events_key UNIQUE (character_id, save_version, seq)
+    CONSTRAINT item_events_key UNIQUE (character_id, save_version, seq),
+    -- An item's event names the item; a tattoo change names none.
+    CHECK ((item_id IS NULL) = (kind = 'tattoo'))
 );
 
 -- An item's history.
