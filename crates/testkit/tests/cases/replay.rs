@@ -285,3 +285,56 @@ async fn a_recording_of_the_runtime_replays_from_its_file_case(repos: Repositori
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// `record.stop` into a folder that cannot be made: every shard reports its error and keeps its recording (a new one
+/// is refused meanwhile); the next `record.stop`, once the folder can be made, writes them, whole, and they replay.
+#[test]
+fn a_recording_that_cannot_be_written_is_kept_for_the_next_stop() {
+    on_memory(a_recording_that_cannot_be_written_is_kept_for_the_next_stop_case);
+}
+
+async fn a_recording_that_cannot_be_written_is_kept_for_the_next_stop_case(repos: Repositories) {
+    let root = scratch_dir("unwritable");
+    std::fs::create_dir_all(&root).unwrap();
+    // A file where the folder should be.
+    let dir = root.join("recordings");
+    std::fs::write(&dir, "in the way").unwrap();
+    let world = World::start(repos, &dir).await;
+    world
+        .server
+        .server
+        .account_with("alice", "secret", Role::Player, AccountStatus::Active)
+        .await;
+    let started = world.ok("record.start", Value::Object(Map::new())).await;
+    let shards = started.as_array().unwrap().len();
+    assert!(shards >= 2, "{started}");
+    let mut alice = world.server.in_world("alice", "secret", 1).await.unwrap();
+    alice.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+
+    let failed = world.ok("record.stop", Value::Object(Map::new())).await;
+    let failed = failed.as_array().unwrap();
+    assert_eq!(failed.len(), shards, "every shard answers: {failed:?}");
+    for answer in failed {
+        assert!(answer["error"].is_string(), "{answer}");
+        assert_eq!(answer["kept"], json!(true), "{answer}");
+    }
+    let again = world.ok("record.start", json!({ "channel": 1 })).await;
+    assert_eq!(again[0]["recording"], json!(false), "{again}");
+
+    std::fs::remove_file(&dir).unwrap();
+    let written = world.ok("record.stop", Value::Object(Map::new())).await;
+    let files: Vec<PathBuf> = written
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|answer| PathBuf::from(answer["file"].as_str().unwrap_or_else(|| panic!("{written}"))))
+        .collect();
+    assert_eq!(files.len(), shards);
+    for file in &files {
+        replay_file(file, synthetic_content()).unwrap();
+    }
+    // Only the recordings: no temporary file is left.
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), shards);
+    drop(alice);
+    world.server.stop().await;
+    let _ = std::fs::remove_dir_all(root);
+}

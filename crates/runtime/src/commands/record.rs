@@ -8,6 +8,7 @@ use control::{Availability, CommandsBuilder};
 use game_api::{Access, Args, CommandError, Param, ParamKind, Role};
 use ids::ChannelId;
 use serde_json::{Value, json};
+use shard::Recording;
 use std::sync::Arc;
 
 const CHANNEL: Param = Param::optional("channel", ParamKind::Integer, "only the shard of this channel");
@@ -40,7 +41,8 @@ pub(crate) fn register_record(shared: &Arc<Shared>, commands: &mut CommandsBuild
             "record.stop",
             &[],
             "Stops the recordings of every shard (or the shard of `channel`) and writes each to a file in the \
-             recordings folder; answers the files. `testkit::replay` replays one in the simulator.",
+             recordings folder; answers each shard's file, or why it could not be written (the recording is then \
+             kept, and the next record.stop retries it). `scenario replay` replays a file in the simulator.",
             const { &[CHANNEL] },
             access,
             Availability::Always,
@@ -76,6 +78,13 @@ fn unavailable(error: RuntimeError) -> CommandError {
 impl ShardHost {
     /// Flushes the step and starts the shard's recording.
     fn start_recording(&mut self) -> Value {
+        if self.unwritten.is_some() {
+            return json!({
+                "shard": self.index,
+                "recording": false,
+                "refused": "a stopped recording waits to be written; record.stop retries it",
+            });
+        }
         self.flush_step();
         match self.shard.start_recording() {
             Ok(()) => {
@@ -89,6 +98,11 @@ impl ShardHost {
             }
             Err(error) => json!({ "shard": self.index, "recording": false, "refused": error.to_string() }),
         }
+    }
+
+    /// The recording to write: one whose file could not be written before, else the running one, stopped.
+    fn take_recording(&mut self) -> Option<Recording> {
+        self.unwritten.take().or_else(|| self.shard.stop_recording())
     }
 }
 
@@ -106,40 +120,63 @@ async fn record_start(shared: Arc<Shared>, args: String) -> Result<Value, Comman
     Ok(Value::Array(answers))
 }
 
+/// Stops each shard's recording and writes it; answers each shard's outcome. A shard whose file cannot be written
+/// keeps its recording for the next `record.stop`, and the others go on.
 async fn record_stop(shared: Arc<Shared>, args: String) -> Result<Value, CommandError> {
     let mut answers = Vec::new();
     for shard in shards(&shared, &args)? {
-        let recording = shared
-            .hub
-            .ask(shard, |host| host.shard.stop_recording())
-            .await
-            .map_err(unavailable)?;
+        let recording = match shared.hub.ask(shard, ShardHost::take_recording).await {
+            Ok(recording) => recording,
+            Err(error) => {
+                answers.push(json!({ "shard": shard, "error": unavailable(error).to_string() }));
+                continue;
+            }
+        };
         let Some(recording) = recording else {
             answers.push(json!({ "shard": shard, "recording": false }));
             continue;
         };
-        let (events, truncated) = (recording.events.len(), recording.truncated);
-        let dir = shared.recordings.clone();
-        let written = tokio::task::spawn_blocking(move || crate::record::write(&dir, &recording))
-            .await
-            .map_err(|_| CommandError::Refused("writing the recording failed"))?;
-        match written {
-            Ok(path) => {
-                tracing::info!(shard, path = %path.display(), events, truncated, "recording written");
-                answers.push(json!({
-                    "shard": shard,
-                    "file": path.display().to_string(),
-                    "events": events,
-                    "truncated": truncated,
-                }));
-            }
-            Err(error) => {
-                tracing::error!(shard, %error, "a recording could not be written");
-                return Err(CommandError::Refused(
-                    "the recording could not be written; the log says why",
-                ));
-            }
-        }
+        answers.push(write_or_keep(&shared, shard, recording).await);
     }
     Ok(Value::Array(answers))
+}
+
+/// Writes `recording` off the shard thread; when that fails, gives it back to its shard for a retry.
+async fn write_or_keep(shared: &Arc<Shared>, shard: usize, recording: Recording) -> Value {
+    let (events, truncated) = (recording.events.len(), recording.truncated);
+    let dir = shared.recordings.clone();
+    let written = tokio::task::spawn_blocking(move || {
+        let written = crate::record::write(&dir, &recording);
+        (written, recording)
+    })
+    .await;
+    let (error, recording) = match written {
+        Ok((Ok(path), _)) => {
+            tracing::info!(shard, path = %path.display(), events, truncated, "recording written");
+            return json!({
+                "shard": shard,
+                "file": path.display().to_string(),
+                "events": events,
+                "truncated": truncated,
+            });
+        }
+        Ok((Err(error), recording)) => (error.to_string(), recording),
+        // The writer panicked: the recording went with it.
+        Err(_) => {
+            tracing::error!(shard, "writing a recording panicked; the recording is lost");
+            return json!({ "shard": shard, "error": "writing the recording panicked; it is lost", "kept": false });
+        }
+    };
+    let kept = shared
+        .hub
+        .ask(shard, move |host| host.unwritten = Some(recording))
+        .await
+        .is_ok();
+    tracing::error!(shard, %error, kept, "a recording could not be written");
+    json!({
+        "shard": shard,
+        "error": format!("the recording could not be written: {error}"),
+        "events": events,
+        "kept": kept,
+    })
 }

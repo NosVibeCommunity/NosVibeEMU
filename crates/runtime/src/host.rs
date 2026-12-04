@@ -286,6 +286,9 @@ pub(crate) struct ShardHost {
     pub(crate) metrics: StepMetrics,
     /// Where a recording still running when the thread ends is written.
     recordings: std::path::PathBuf,
+    /// A stopped recording whose file could not be written, kept for the next `record.stop` to retry; while it waits
+    /// no new recording starts, so a shard holds at most one recording.
+    pub(crate) unwritten: Option<shard::Recording>,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -308,6 +311,7 @@ impl ShardHost {
             manual_now: GameTime::ZERO,
             metrics: StepMetrics::new(),
             recordings: std::path::PathBuf::from(crate::config::DEFAULT_RECORDINGS),
+            unwritten: None,
             poisoned: false,
             halted: false,
         }
@@ -880,12 +884,12 @@ impl ShardHost {
     /// The thread ends: exits still waiting for a final save complete now (the stop's deadline passed), so the lobby
     /// does not report them as dropped.
     fn finish(&mut self) {
-        if let Some(recording) = self.shard.stop_recording() {
+        for recording in [self.unwritten.take(), self.shard.stop_recording()].into_iter().flatten() {
             match crate::record::write(&self.recordings, &recording) {
                 Ok(path) => {
-                    tracing::info!(shard = self.index, path = %path.display(), "the running recording was written")
+                    tracing::info!(shard = self.index, path = %path.display(), "a recording was written as the shard ended");
                 }
-                Err(error) => tracing::error!(shard = self.index, %error, "the running recording was lost"),
+                Err(error) => tracing::error!(shard = self.index, %error, "a recording was lost: its file could not be written"),
             }
         }
         let waiting = self.sessions.values().filter(|held| held.done.is_some()).count();

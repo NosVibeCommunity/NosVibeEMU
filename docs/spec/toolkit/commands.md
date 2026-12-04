@@ -153,7 +153,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `metrics.reset` | | admin | W | | starts the step times and message counts again |
 | `memory` | | gm | | | resident size, the allocator's bytes per thread role, the content's grid bytes, each shard's world estimators (`budgets.md` §4) |
 | `record.start` | [`channel`] | admin | W | | starts the recorder of every shard, or of the channel's (`recorder.md` §5) |
-| `record.stop` | [`channel`] | admin | W | | stops them and writes each recording to a file; answers the files |
+| `record.stop` | [`channel`] | admin | W | | stops them and writes each recording to a file; answers per shard its file, or the error (the recording is then kept for the next `record.stop`) |
 | `content.status` | | gm | | | the content's version, folder, maps, portals and grid bytes; `reload: none` until live reload (Phase 3) |
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
