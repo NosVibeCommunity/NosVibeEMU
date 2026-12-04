@@ -282,20 +282,26 @@ impl ShardHost {
                     Phase::InWorld => ("in_world", None),
                     Phase::Left { final_save } => ("leaving", final_save),
                 };
+                // A leaving session's player is out of the world's table: the host's record says what it knew last
+                // (the final save took everything that changed, so nothing is dirty).
+                let save = player.map_or_else(
+                    || json!({ "version": held.saves.sent, "confirmed": held.saves.confirmed, "dirty": false }),
+                    |p| {
+                        let save = p.save();
+                        json!({ "version": save.version, "confirmed": save.confirmed, "dirty": save.dirty })
+                    },
+                );
                 json!({
                     "session": session.get(),
                     "shard": self.index,
                     "account": held.account.get(),
                     "character": held.character.get(),
-                    "name": player.map(|p| &*p.name),
+                    "name": &*held.name,
                     "channel": held.channel.get(),
                     "role": role_name(held.role),
                     "state": state,
                     "final_save": final_save,
-                    "save": player.map(|p| {
-                        let save = p.save();
-                        json!({ "version": save.version, "confirmed": save.confirmed, "dirty": save.dirty })
-                    }),
+                    "save": save,
                     "queued_bytes": held.outbox.queued(),
                     "captured": self.queues.captures.contains_key(&session),
                 })

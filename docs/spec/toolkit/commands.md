@@ -137,7 +137,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 
 | Command (aliases) | Parameters | Role | W | Dev | Answer |
 |---|---|---|---|---|---|
-| `sessions.list` (`sessions`) | | gm | | | the sessions the world holds, by shard: session, shard, account, character, name, channel, role, `in_world` or `leaving` (with the final save it waits for), the save state, bytes queued for the client, whether captured |
+| `sessions.list` (`sessions`) | | gm | | | the sessions the world holds, by shard: session, shard, account, character, name, channel, role, `in_world` or `leaving` (with the final save it waits for), the save state, bytes queued for the client, whether captured. A leaving session's player is out of the world: its name and save state (the highest version sent and confirmed; nothing dirty) are the host's record of the session, kept until the final save is answered (*here, council G14*) |
 | `players.list` (`players`) | | gm | | | every player: character, name, account, session, channel, map, x, y, level, class, role |
 | `player.inspect` (`inspect`) | `player` | gm | | | one player: the above, points, speed, direction, flags, the last walk, when it changed map, the save state |
 | `player.teleport` (`teleport`, `tp`) | `map` [`x` `y`] [`player`] | gm | W | | where it went. On its map: it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*). Another map: the engine's map change (`entry.md`), which picks a random walkable cell when none is given. The cell must be walkable; `x` without `y` is a usage error |

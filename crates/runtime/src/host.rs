@@ -183,6 +183,11 @@ pub(crate) enum Phase {
 #[derive(Debug)]
 pub(crate) struct Held {
     pub(crate) character: CharacterId,
+    /// The character's name: listed while the session leaves, when the player is out of the world's table.
+    pub(crate) name: Box<str>,
+    /// The highest save version sent for the session, and the highest the database confirmed: listed while the
+    /// session leaves (`sessions.list`), until its final save is answered.
+    pub(crate) saves: HeldSaves,
     /// The character's account and slot (where the save worker reads it again).
     pub(crate) account: AccountId,
     slot: CharacterSlot,
@@ -199,6 +204,15 @@ pub(crate) struct Held {
     done: Option<ExitCompletion>,
     /// The final save failed for good: the exit completes as unsaved, so a granted channel move is cancelled (D22).
     unsaved: bool,
+}
+
+/// What the host knows of a session's saves without its player (see [`Held::saves`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct HeldSaves {
+    /// The highest version sent to the save worker (the stored version at entry).
+    pub(crate) sent: u64,
+    /// The highest version the database confirmed (the stored version at entry).
+    pub(crate) confirmed: u64,
 }
 
 /// The sessions' inbound queues (the lobby's), as the shard reads them; the captures, and the `$` lines taken out of
@@ -616,6 +630,7 @@ impl ShardHost {
             inbound,
         } = entering;
         let character = record.id;
+        let stored = record.save_version;
         if self.shard.is_stopped() {
             // The stop overtook the entry (the gate saw the shard running): nothing will ever save or remove the
             // character here, so the session is let go at once. Its connection ends and its exit completes at once.
@@ -631,6 +646,11 @@ impl ShardHost {
             session,
             Held {
                 character,
+                name: record.name.clone(),
+                saves: HeldSaves {
+                    sent: stored,
+                    confirmed: stored,
+                },
                 account,
                 slot,
                 entered,
@@ -694,6 +714,9 @@ impl ShardHost {
         let Some(held) = self.sessions.get_mut(&answer.session) else {
             return;
         };
+        if answer.outcome == SaveOutcome::Durable {
+            held.saves.confirmed = held.saves.confirmed.max(answer.stored);
+        }
         if let Phase::Left {
             final_save: Some(version),
         } = held.phase
@@ -757,9 +780,10 @@ impl ShardHost {
                     tracing::error!(shard = self.index, %character, version, "a save of a character the host does not hold");
                     return;
                 };
-                let Some(held) = self.sessions.get(&session) else {
+                let Some(held) = self.sessions.get_mut(&session) else {
                     return;
                 };
+                held.saves.sent = held.saves.sent.max(version);
                 self.hub.saves.submit(SaveJob {
                     shard: self.index,
                     session,

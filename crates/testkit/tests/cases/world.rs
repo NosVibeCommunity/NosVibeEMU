@@ -87,6 +87,11 @@ mod host {
     }
 
     #[test]
+    fn a_leaving_session_is_listed_with_its_name_and_save_until_its_final_save() {
+        crate::support::on_memory(super::a_leaving_session_is_listed_with_its_name_and_save_until_its_final_save);
+    }
+
+    #[test]
     fn an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session() {
         crate::support::on_memory(super::an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session);
     }
@@ -985,6 +990,57 @@ async fn a_command_answer_waits_for_its_shards_flush(repos: Repositories) {
     drop(held);
     assert!(quick.await.unwrap().is_ok());
     assert!(hold.await.unwrap().is_ok());
+    server.stop().await;
+}
+
+/// Council G14: a session whose character left the world while its final save hangs is listed by `sessions.list`
+/// with its name and what the host knows of its saves, until the save is answered.
+async fn a_leaving_session_is_listed_with_its_name_and_save_until_its_final_save(repos: Repositories) {
+    let held = Arc::new(HeldSaves {
+        inner: Arc::clone(&repos.characters),
+        holding: AtomicBool::new(true),
+        gate: Semaphore::new(0),
+    });
+    let repos = Repositories {
+        accounts: Arc::clone(&repos.accounts),
+        characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
+    };
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(20);
+    let server = start_with(repos, config).await;
+    let control = host_commands(&server);
+    let sessions = || async {
+        let answer = control
+            .call_json("sessions.list", &serde_json::Map::new())
+            .await
+            .unwrap();
+        serde_json::from_str::<Vec<Value>>(&answer).unwrap()
+    };
+    server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    client.close().await;
+    players_until(&server, <[PlayerView]>::is_empty).await;
+
+    let listed = sessions().await;
+    let [leaving] = listed.as_slice() else {
+        panic!("{listed:?}")
+    };
+    assert_eq!(leaving["state"], "leaving");
+    assert_eq!(leaving["name"], "aliceHero");
+    assert_eq!(leaving["final_save"], 1);
+    assert_eq!(
+        leaving["save"],
+        serde_json::json!({ "version": 1, "confirmed": 0, "dirty": false })
+    );
+
+    held.holding.store(false, Ordering::Release);
+    held.gate.add_permits(1);
+    let deadline = Instant::now() + CLOSE_WAIT;
+    while !sessions().await.is_empty() {
+        assert!(Instant::now() < deadline, "the session ends with its final save");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
     server.stop().await;
 }
 
