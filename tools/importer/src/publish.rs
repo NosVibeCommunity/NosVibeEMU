@@ -75,7 +75,7 @@ fn stage(content: &Path, staging: &Path, files: &BTreeMap<String, Vec<u8>>, whol
 }
 
 /// Links every file under `top/relative` into `staging`, but `whole` and hidden entries (the repository's `.git`, the
-/// staging and backup folders).
+/// staging and backup folders). A symbolic link is refused.
 fn link_retained(top: &Path, staging: &Path, relative: &Path, whole: &[&str]) -> io::Result<()> {
     for entry in fs::read_dir(top.join(relative))? {
         let entry = entry?;
@@ -87,7 +87,16 @@ fn link_retained(top: &Path, staging: &Path, relative: &Path, whole: &[&str]) ->
         if under(&path.to_string_lossy().replace('\\', "/"), whole) {
             continue;
         }
-        if entry.file_type()?.is_dir() {
+        let kind = entry.file_type()?;
+        // A link would carry the staging's writes into the folder it points at (a linked `upgrades/`, say), before
+        // the result is checked: the importer does not follow links (review of PR #11).
+        if kind.is_symlink() {
+            return Err(io::Error::other(format!(
+                "{} is a symbolic link: the importer replaces files only in real folders; replace the link with the                  folder it points at",
+                top.join(&path).display()
+            )));
+        }
+        if kind.is_dir() {
             fs::create_dir_all(staging.join(&path))?;
             link_retained(top, staging, &path, whole)?;
         } else if fs::hard_link(top.join(&path), staging.join(&path)).is_err() {
