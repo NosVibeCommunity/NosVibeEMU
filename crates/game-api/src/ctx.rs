@@ -7,7 +7,7 @@ use crate::reconcile::EngineReads;
 use crate::registry::ENGINE;
 use crate::request::Request;
 use crate::timer::{Scheduled, SystemTimer, TimerEdits};
-use content::{CellPos, Content, Declared, PinnedView, ReadLog, View};
+use content::{CellPos, Content, Declared, MapAttributesRef, PinnedView, ReadLog, ReadsNow, View, parts};
 use core::any::TypeId;
 use core::fmt;
 use proto::Packet;
@@ -287,11 +287,21 @@ impl<'s> Ctx<'s> {
         self.world.move_player(key, cell).map_err(|_| MoveError::NotPlaced)
     }
 
-    /// The instance linked to `instance` (`World::linked_instance`, the links of the step's content version): whose
-    /// players hear `instance`'s.
+    /// The instance linked to `instance` (`World::linked_instance`): whose players hear `instance`'s. The link is a
+    /// map's attribute, read through the system's view (`R` declares `MapAttributes`, checked and noted as any read),
+    /// but while a commit's link reconcile waits the engine holds the link the clients still draw
+    /// (`docs/spec/content/reload.md` §5).
+    ///
+    /// # Panics
+    /// As [`Ctx::view`].
     #[must_use]
-    pub fn linked_instance(&self, instance: MapInstanceId) -> Option<MapInstanceId> {
-        self.world.linked_instance(self.content, instance)
+    pub fn linked_instance<R>(&self, instance: MapInstanceId) -> Option<MapInstanceId>
+    where
+        R: Declared + ReadsNow<parts::MapAttributes>,
+    {
+        let view = self.view::<R>();
+        self.world
+            .linked_instance_by(instance, |map| view.map(map).and_then(MapAttributesRef::linked))
     }
 
     /// Sends a packet to one player.
