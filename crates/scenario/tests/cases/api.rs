@@ -8,10 +8,11 @@ fn expect_reads_up_to_its_packet_and_the_rest_stays_unread() {
         r#"
         local ada = quick_login("ada")
         assert_eq(ada:expect("at").x, 12)
-        -- Everything before `at` was read with it: `c_info` is gone, `c_map` (after it) is still there.
+        -- Everything before `at` was read with it: `c_info` is gone, `c_map` (after it) is still there, up to the
+        -- town's portals (`gp`), the last of the map join.
         local rest = ada:received()
         assert_eq(rest[1].header, "cond")
-        assert_eq(rest[#rest].header, "sc")
+        assert_eq(rest[#rest].header, "gp")
         assert_eq(#ada:received(), 0, "received reads everything")
         "#,
     )
