@@ -258,6 +258,7 @@ impl StepBench {
     }
 
     fn finish_step(&mut self) {
+        self.shard.run_reconciles(self.now);
         self.shard.run_due_timers(self.now);
         self.shard.tick_active_maps(self.now);
         self.shard.flush_output(&mut |_| {});

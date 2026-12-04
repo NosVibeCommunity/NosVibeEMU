@@ -1,7 +1,7 @@
 //! The versions a server keeps (`docs/spec/content/reload.md` §1, decision D43): numbers, retention, pins, the staged
 //! dry run, rollback and the development overlay.
 
-use crate::support::{synthetic, synthetic_root};
+use crate::support::{base_speed, synthetic, synthetic_root};
 use content::reload::ContentKind;
 use content::{ChangeSet, Content, ContentVersion, Origin, PlanId, RollbackError, StageError, Versions};
 use ids::Class;
@@ -10,7 +10,7 @@ use std::sync::Arc;
 /// A change of a mage's base speed to `speed`.
 fn mage(content: &Content, speed: u8) -> ChangeSet {
     let world = String::from_utf8(content.source().file("world.toml").unwrap().to_vec()).unwrap();
-    let old = format!("mage = {}", content.world().base_speed(Class::Mage));
+    let old = format!("mage = {}", base_speed(content, Class::Mage));
     let mut changes = ChangeSet::new();
     changes.write(
         "world.toml",
@@ -144,7 +144,7 @@ fn the_overlay_lays_files_over_the_folder() {
     );
     let prepared = versions.prepare(changes).unwrap();
     versions.commit(prepared, Origin::Apply, 1).unwrap();
-    assert_eq!(versions.current().world().base_speed(Class::Mage), 12);
+    assert_eq!(base_speed(versions.current(), Class::Mage), 12);
     assert!(versions.changes_from(&folder).is_empty(), "the overlay is applied");
     assert_eq!(versions.overlay().len(), 2);
 

@@ -1,7 +1,7 @@
 //! A change set applied to a version (`docs/spec/content/reload.md` §1–2): only changed files are read, equal tables
 //! are shared, the diff names every part that changed and the maps it touches.
 
-use crate::support::synthetic;
+use crate::support::{client_map, grid, synthetic};
 use content::reload::{ContentKind, ContentPart};
 use content::{ChangeSet, Content, ContentVersion, Diff, Grid, Reason, Touched};
 use ids::{Class, MapId, PortalId};
@@ -110,19 +110,14 @@ fn a_changed_grid_changes_the_grid_of_every_map_drawn_on_it() {
     assert!(!next.shares_table_with(&base, ContentKind::Map));
     assert!(next.shares_table_with(&base, ContentKind::Portal));
     // Maps of one client map still share one grid, which holds the source file's bytes.
-    let (town, twin) = (next.map(MapId::new(1)).unwrap(), next.map(MapId::new(5)).unwrap());
-    assert!(town.shares_grid_with(twin));
+    let (town, twin) = (grid(next, 1), grid(next, 5));
+    assert!(std::ptr::eq(town, twin));
     assert_eq!(
-        town.grid().file().as_ptr(),
+        town.file().as_ptr(),
         next.source().file("grids/1.bin").unwrap().as_ptr()
     );
     // The other grids are the base's.
-    assert!(
-        next.map(MapId::new(2))
-            .unwrap()
-            .grid()
-            .shares_file_with(base.map(MapId::new(2)).unwrap().grid())
-    );
+    assert!(grid(next, 2).shares_file_with(grid(&base, 2)));
 }
 
 /// D36: a map drawn as another client map changes its grid part (the grid and the drawing), not its attributes.
@@ -133,10 +128,7 @@ fn a_changed_client_map_is_a_grid_change() {
     let diff = prepared.diff();
     assert_eq!(diff.parts().collect::<Vec<_>>(), [ContentPart::MapGrid]);
     assert_eq!(diff.map_grid().changed(), maps(&[2]));
-    assert_eq!(
-        prepared.content().map(MapId::new(2)).unwrap().client_map(),
-        MapId::new(6)
-    );
+    assert_eq!(client_map(prepared.content(), 2), MapId::new(6));
 }
 
 #[test]
@@ -180,7 +172,7 @@ fn added_and_removed_maps_are_grid_changes() {
     assert_eq!(prepared.diff().map_grid().added(), maps(&[9]));
     assert_eq!(prepared.diff().parts().collect::<Vec<_>>(), [ContentPart::MapGrid]);
     // Grid 6 was never read before: no map used it.
-    assert_eq!(prepared.content().map(MapId::new(9)).unwrap().grid().width(), 32);
+    assert_eq!(grid(prepared.content(), 9).width(), 32);
 
     let removed = content::probe::remove_map(&base, MapId::new(3)).unwrap();
     let prepared = content::prepare(&base, removed).unwrap();

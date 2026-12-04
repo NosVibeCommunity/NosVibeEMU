@@ -17,18 +17,24 @@ pub mod commands;
 pub mod placement;
 pub mod visibility;
 
-use content::reload::{ContentPart, ReloadPolicy};
 use game_api::{EventKind, MapJoinSlot, Registrar};
 
 /// The system's name in the registry.
 pub const NAME: &str = "presence";
 
+content::declare_reads!(
+    /// What presence reads, every part at use: it keeps nothing derived from content (`docs/plan/phase-3.md`, the
+    /// policy table). A name or music changed by a reload is seen at the player's next map join (owner, 2026-12-04).
+    pub struct Reads {
+        MapGrid: ReadAtUse,       // placements; the client map of `at`
+        MapAttributes: ReadAtUse, // the name of `c_map`, the music of `at`
+        WorldSettings: ReadAtUse, // the start point and the safe place
+    }
+);
+
 /// Registers presence: the content it reads, the placement, its map join slots and its event subscribers.
 pub fn register(r: &mut Registrar<'_>) {
-    // Every read is at use: presence keeps nothing derived from content (`docs/plan/phase-3.md`, the policy table).
-    r.reads(ContentPart::MapGrid, ReloadPolicy::ReadAtUse);
-    r.reads(ContentPart::MapAttributes, ReloadPolicy::ReadAtUse);
-    r.reads(ContentPart::WorldSettings, ReloadPolicy::ReadAtUse);
+    r.reads::<Reads>();
 
     r.placement(placement::place);
 

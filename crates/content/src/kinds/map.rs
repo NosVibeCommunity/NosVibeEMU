@@ -113,15 +113,16 @@ impl MapDef {
         self.id
     }
 
-    /// The client's map it is drawn as: the number `at` sends.
+    /// The client's map it is drawn as: the number `at` sends ([`crate::View::client_map`] outside the crate).
     #[must_use]
-    pub const fn client_map(&self) -> MapId {
+    pub(crate) const fn client_map(&self) -> MapId {
         self.client_map
     }
 
-    /// Its grid, shared with every map of the same client map.
+    /// Its grid, shared with every map of the same client map. Readers outside the crate reach it through a view
+    /// ([`crate::View::grid`]), which needs the grid part declared.
     #[must_use]
-    pub fn grid(&self) -> &Grid {
+    pub(crate) fn grid(&self) -> &Grid {
         &self.grid
     }
 
@@ -148,12 +149,6 @@ impl MapDef {
     #[must_use]
     pub const fn linked(&self) -> Option<MapId> {
         self.linked
-    }
-
-    /// Whether two maps walk on the same grid value (not only equal bytes).
-    #[must_use]
-    pub fn shares_grid_with(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.grid, &other.grid)
     }
 
     /// Whether the grid part is the same: the same client map, with the same cells.

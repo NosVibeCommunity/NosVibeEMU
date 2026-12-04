@@ -169,13 +169,25 @@ the walk's time and instruction count are nightly gates ([`../toolkit/budgets.md
 
 ## 7. Content
 
+Declared as `system_movement::Reads` and read through `ctx.view::<Reads>()` ([`../content/reload.md`](../content/reload.md)
+§3):
+
 | Part | Policy | Read for |
 |---|---|---|
-| `MapGrid` | `ReadAtUse` (movement keeps nothing; the engine reconciles the cells it keeps: a player on a cell that became blocked is moved) | the target's walkability, at every walk |
+| `MapGrid` | `ReadAtUse` (movement keeps nothing; the engine reconciles the cells it keeps) | the target's walkability, at every walk |
 | `WorldSettings` | `ReadAtUse` | the walk tolerances and the length of a cell, at every walk |
 
-The player's speed is the base speed of its class, set by the engine at entry (`runtime.md` §6, "Enter"); its
-reconcile (a new base speed sends `cond`) is the content kind's (`BaseSpeed`, Phase 3).
+**On a reload** ([`../content/reload.md`](../content/reload.md) §5, engine reconcilers):
+
+- A player whose cell is no longer walkable is put on the nearest walkable cell (at most 32 steps; else a random
+  position of the map), its walk in flight forgotten, and the map gets `tp` on its new cell (only the player, for an
+  invisible game master), as a refused walk sends it (§2.6). A player whose cell stays walkable keeps its cell and its
+  walk: the next `walk` is checked on the new grid, from where the server expects it.
+- The player's speed is the base speed of its class, set by the engine at entry (`runtime.md` §6, "Enter"). A new
+  base speed reaches every player of the class at the commit, for the whole shard at once, with a `cond` to the
+  player (if its speed changed and it stands on a map); the other players see it in its next `mv`. Phase 4's stat
+  sheets take this reconciler over.
+- New walk tolerances apply from the next `walk`.
 
 ## 8. Tests
 

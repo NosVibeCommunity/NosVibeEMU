@@ -207,9 +207,10 @@ impl WorldSettings {
         self.safe
     }
 
-    /// A class's speed before items and buffs; above zero.
+    /// A class's speed before items and buffs; above zero. Readers outside the crate reach it through a view
+    /// ([`crate::View::base_speed`]), which needs the base speeds declared.
     #[must_use]
-    pub fn base_speed(&self, class: Class) -> u8 {
+    pub(crate) fn base_speed(&self, class: Class) -> u8 {
         let speed = &self.base_speed;
         match class {
             Class::Adventurer => speed.adventurer,

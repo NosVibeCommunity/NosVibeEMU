@@ -95,6 +95,19 @@ Flags of Phase 2: `base`, a permanent map of the world (as opposed to an instanc
 saved only on a base map (*reference server: walk handler, which keeps the saved position only on a base map*). The
 reference server has many more flags (acts, factions, PvP, raid, ...); each comes with the phase that reads it.
 
+### On a reload
+
+A map's two parts change differently ([`../content/reload.md`](../content/reload.md) §2, §5; plan D36, D41):
+
+- **The grid part** (the client map it is drawn as, and that grid's cells; the maps that exist) is the engine's to
+  reconcile, because players stand on cells. A map removed: its players go to the safe place (a map change; no
+  `c_map` of the map left, the version has no name for it). Drawn as another client map: its players change map to
+  the same map, on their cell when still walkable (else the nearest walkable one), so the client loads the new map
+  from `at`. Cells blocked under players: those players are put on the nearest walkable cell, with `tp`. Every map
+  drawn on a changed grid is touched (the town and its twin share one).
+- **The attributes** (name, music, flags, `linked`) are read at use: a new name or music is seen at the player's next
+  map join (owner, 2026-12-04); a flag at the next save; a link at each broadcast. Nothing is sent at the commit.
+
 ## 4. Portals are server data
 
 The client has no portal data: a portal is a cell of a map leading to a cell of a map (or a random walkable cell of

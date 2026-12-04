@@ -11,13 +11,17 @@ mod config;
 mod dispatch;
 mod message;
 pub mod record;
+mod reload;
 mod sequence;
 mod shard;
 
 pub use config::{DEFAULT_TICK_MS, ShardConfig, assign_channels};
 pub use message::{
-    CharacterRecord, CommandCaller, CommandId, FaultReport, Inbound, NoPackets, Outbound, PacketBatch, PacketQueues,
-    SaveFailed, SaveSnapshot,
+    CharacterRecord, CommandCaller, CommandId, Commit, FaultReport, Inbound, NoPackets, Outbound, PacketBatch,
+    PacketQueues, SaveFailed, SaveSnapshot,
 };
 pub use record::{RECORDING_LIMIT, RecordError, Recording};
+pub use reload::{
+    Impact, InstanceImpact, PinInfo, RECONCILE_BUDGET, ReconcileCount, ReconcileReport, Violation, engine_reconcilers,
+};
 pub use shard::{Shard, ShardStats};

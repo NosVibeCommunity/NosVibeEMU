@@ -40,11 +40,9 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     }
 
     let target = CellPos::new(request.x, request.y);
-    let walkable = ctx
-        .content()
-        .map(at.map)
-        .is_some_and(|map| map.grid().is_walkable(target));
-    let rules = ctx.content().world().walk();
+    let view = ctx.view::<crate::Reads>();
+    let walkable = view.grid(at.map).is_some_and(|grid| grid.is_walkable(target));
+    let rules = view.world().walk();
     // Nothing in this phase keeps a player from moving (a stun, a frozen battle); the reference server's check for
     // it comes with the systems that set it (`movement.md`, open question 2).
     if !walkable || !WalkTolerance::new(rules, speed, false).allows(from, target) {

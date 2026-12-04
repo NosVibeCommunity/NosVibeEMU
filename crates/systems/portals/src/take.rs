@@ -33,8 +33,8 @@ pub const TOO_EARLY: &str = "You will be able to move shortly.";
 /// [`PacketError::Malformed`] when the line is not a `preq`; [`PacketError::NotNow`] for every refusal above.
 pub fn take_portal(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let _: TakePortal = game_api::decode(line)?;
-    let content = ctx.content();
-    let settings = content.world();
+    let view = ctx.view::<crate::Reads>();
+    let settings = view.world();
     let taker = ctx.player(player).ok_or(PacketError::NotNow)?;
     let at = taker.location().ok_or(PacketError::NotNow)?;
     if in_cooldown(taker, ctx.now(), settings.portal_cooldown_ms()) {
@@ -49,7 +49,7 @@ pub fn take_portal(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(
     if !is_alive(taker) {
         return Err(PacketError::NotNow);
     }
-    let portal = first_within_reach(content.portals_on(at.map), at.cell, settings.portal_reach())
+    let portal = first_within_reach(view.portals_on(at.map), at.cell, settings.portal_reach())
         .filter(|portal| may_take(portal.kind()) && !portal.is_disabled())
         .ok_or(PacketError::NotNow)?;
     match portal.destination() {

@@ -248,11 +248,12 @@ impl FixtureCharacter {
                 (start.map, start.cell)
             }
             (Some(map), Some(x), Some(y)) => {
-                let def = content
-                    .map(MapId::new(map))
+                let grid = content
+                    .view::<runtime::HostReads>()
+                    .grid(MapId::new(map))
                     .ok_or(invalid("a character's map does not exist"))?;
                 let cell = CellPos::new(x, y);
-                if !def.grid().is_walkable(cell) {
+                if !grid.is_walkable(cell) {
                     return Err(invalid("a character's cell is not walkable"));
                 }
                 (MapId::new(map), cell)

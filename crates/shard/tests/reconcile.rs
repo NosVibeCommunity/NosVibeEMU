@@ -43,6 +43,8 @@ fn a_rejoin_keeps_a_walkable_cell_and_runs_the_whole_map_change_on_the_same_inst
     h.take(2);
     h.take_outbound();
     let town = h.shard.world().base_instance(CHANNEL, TOWN).unwrap();
+    h.advance_to(5000);
+    let entered = map_changed_at(&h, 2);
 
     h.send(2, &["rejoin"]);
     // Off the map and on it again: the others see it leave and come back, it gets the map join again.
@@ -53,6 +55,15 @@ fn a_rejoin_keeps_a_walkable_cell_and_runs_the_whole_map_change_on_the_same_inst
     assert_eq!(h.shard.world().player(player).unwrap().instance(), Some(town));
     // A map change saves.
     assert_eq!(saves(&h.take_outbound()), [(2, TOWN.get(), (3, 2))]);
+    // A reload is not the player's action: its portal cooldown runs on from its own last map change.
+    assert_eq!(map_changed_at(&h, 2), entered);
+}
+
+/// When character `n` last changed maps.
+fn map_changed_at(h: &Harness, n: u64) -> world::GameTime {
+    let world = h.shard.world();
+    let player = world.player_by_character(ids::CharacterId::new(n)).unwrap();
+    world.player(player).unwrap().map_changed_at()
 }
 
 #[test]
@@ -101,9 +112,16 @@ fn a_rejoin_on_a_map_a_reload_removed_goes_to_the_safe_place() {
     h.take(2);
     h.take_outbound();
     reload(&mut h, content_variant(SAFE, TOWN_GRID, false), registry());
+    h.advance_to(5000);
+    let entered = map_changed_at(&h, 1);
 
     h.send(1, &["rejoin"]);
     assert_eq!(h.location(1), Some((SAFE, cell(1, 1))));
+    assert_eq!(
+        map_changed_at(&h, 1),
+        entered,
+        "no new portal cooldown at the safe place either"
+    );
     let player = h.shard.world().player_by_character(ids::CharacterId::new(1)).unwrap();
     assert_eq!(
         h.shard.world().player(player).unwrap().instance(),

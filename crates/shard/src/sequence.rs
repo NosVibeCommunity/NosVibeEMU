@@ -4,8 +4,8 @@
 use crate::dispatch::{Faulted, Scope};
 use crate::message::{CharacterRecord, Outbound, SaveSnapshot};
 use crate::shard::{EngineTimer, Shard, State};
-use content::{CellPos, Content, Place};
-use game_api::{Arrival, DisconnectReason, Event, Request};
+use content::{CellPos, Place, View};
+use game_api::{Arrival, DisconnectReason, EngineReads, Event, Request};
 use ids::{AccountId, ChannelId, MapId};
 use packets::world::MapClear;
 use proto::Codepage;
@@ -69,7 +69,7 @@ impl Shard {
             },
             hp: character.hp,
             mp: character.mp,
-            speed: self.env.content.world().base_speed(character.class),
+            speed: self.env.view().base_speed(character.class),
             save_version: character.save_version.max(save_floor),
         };
         let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
@@ -98,7 +98,7 @@ impl Shard {
             // A failed slot is reported and skipped: the player has no map yet, so there is nothing to drop.
             let _ = self.call(scope, |ctx| (contributor.function)(ctx, player));
         }
-        let joined = self.join(player, place.map, place.cell).is_ok();
+        let joined = self.join(player, place.map, place.cell, Cooldown::Restart).is_ok();
         // Not dirty only when it stands where the database holds it: a saved character (a new one has nothing stored
         // by the world yet) on its stored cell, read with no later save of an older session in between (a takeover's
         // floor above the stored version means the row may be behind the database). Where it stands is read after
@@ -132,22 +132,28 @@ impl Shard {
                 instance: None,
             };
             if let Ok(place) = self.call(scope, |ctx| (placement.function)(ctx, player, arrival))
-                && is_walkable(&self.env.content, place)
+                && is_walkable(self.env.view(), place)
             {
                 return place;
             }
         }
-        default_place(&self.env.content, &mut self.state.rng, arrival)
+        default_place(self.env.view(), &mut self.state.rng, arrival)
     }
 
     /// Puts a player that stands nowhere on the base instance of a map of its channel ([`Shard::join_instance`]).
-    pub(crate) fn join(&mut self, player: PlayerKey, map: MapId, cell: CellPos) -> Result<(), Faulted> {
+    pub(crate) fn join(
+        &mut self,
+        player: PlayerKey,
+        map: MapId,
+        cell: CellPos,
+        cooldown: Cooldown,
+    ) -> Result<(), Faulted> {
         let now = self.state.now;
         let Some(channel) = self.state.world.player(player).map(world::Player::channel) else {
             return Ok(());
         };
         let (instance, _) = self.state.world.open_base_instance(channel, map, now);
-        self.join_instance(player, instance, cell)
+        self.join_instance(player, instance, cell, cooldown)
     }
 
     /// Puts a player that stands nowhere on a map instance: it stands there, the map join slots are sent to it, then
@@ -157,13 +163,16 @@ impl Shard {
         player: PlayerKey,
         instance: world::MapInstanceId,
         cell: CellPos,
+        cooldown: Cooldown,
     ) -> Result<(), Faulted> {
         let now = self.state.now;
         if self.state.world.attach(player, instance, cell).is_err() {
             self.state.stats.stale_requests += 1;
             return Ok(());
         }
-        self.state.world.entered_map(player, now);
+        if cooldown == Cooldown::Restart {
+            self.state.world.entered_map(player, now);
+        }
         // The instance is in use again: its wind-down, if it had one, is not needed.
         if let Some(timer) = self.state.wind_downs.remove(&instance) {
             self.state.timers.cancel(timer);
@@ -188,7 +197,7 @@ impl Shard {
             return;
         };
         if let Some(epoch) = left.went_warm {
-            let idle = self.env.content.world().map_idle_seconds();
+            let idle = self.env.view().world().map_idle_seconds();
             let instance = left.location.instance;
             let timer = self
                 .state
@@ -205,17 +214,17 @@ impl Shard {
     }
 
     /// Moves a player to a map of its channel: off its map, onto the new one, then a save.
-    fn change_map(&mut self, player: PlayerKey, map: MapId, cell: Option<CellPos>) {
+    fn change_map(&mut self, player: PlayerKey, map: MapId, cell: Option<CellPos>, cooldown: Cooldown) {
         let located = self.state.world.player(player).is_some_and(|p| p.location().is_some());
-        let target = self.env.content.map(map).and_then(|definition| match cell {
-            Some(cell) => definition.grid().is_walkable(cell).then_some(cell),
-            None => random_open_cell(definition.grid(), &mut self.state.rng),
+        let target = self.env.view().grid(map).and_then(|grid| match cell {
+            Some(cell) => grid.is_walkable(cell).then_some(cell),
+            None => random_open_cell(grid, &mut self.state.rng),
         });
         let (true, Some(cell)) = (located, target) else {
             self.state.stats.stale_requests += 1;
             return;
         };
-        self.move_to(player, Destination::Base(map), cell);
+        self.move_to(player, Destination::Base(map), cell, cooldown);
     }
 
     /// Moves a player to its own map again, on the instance it stands on ([`Request::RejoinMap`]): on its cell when it
@@ -226,29 +235,32 @@ impl Shard {
     /// grid or client map changed is drawn anew only through a map change; the map change to one's own map exists
     /// (`player.teleport <map> <x> <y>`, reference server: a teleport with a map and a cell changes map, even to the
     /// same map). The same instance, not the base one: a player on a staging instance stays apart from the others.
+    ///
+    /// The portal cooldown does not start again, on its own map or at the safe place: a reload is not the player's
+    /// action (brain, 2026-12-04; a teleport and a portal start it).
     fn rejoin_map(&mut self, player: PlayerKey) {
         let Some(at) = self.state.world.player(player).and_then(Player::location) else {
             self.state.stats.stale_requests += 1;
             return;
         };
-        let content = &self.env.content;
-        let landing = content
-            .map(at.map)
-            .and_then(|map| landing_cell(map.grid(), at.cell, &mut self.state.rng));
+        let view = self.env.view();
+        let landing = view
+            .grid(at.map)
+            .and_then(|grid| landing_cell(grid, at.cell, &mut self.state.rng));
         if let Some(cell) = landing {
-            self.move_to(player, Destination::Instance(at.instance), cell);
+            self.move_to(player, Destination::Instance(at.instance), cell, Cooldown::Keep);
         } else {
-            let safe = content.world().safe();
-            self.change_map(player, safe.map, Some(safe.cell));
+            let safe = view.world().safe();
+            self.change_map(player, safe.map, Some(safe.cell), Cooldown::Keep);
         }
     }
 
     /// The end of every map change: off its map, onto the destination on `cell` (checked by the caller), then a save.
-    fn move_to(&mut self, player: PlayerKey, destination: Destination, cell: CellPos) {
+    fn move_to(&mut self, player: PlayerKey, destination: Destination, cell: CellPos, cooldown: Cooldown) {
         self.leave(player);
         let joined = match destination {
-            Destination::Base(map) => self.join(player, map, cell),
-            Destination::Instance(instance) => self.join_instance(player, instance, cell),
+            Destination::Base(map) => self.join(player, map, cell, cooldown),
+            Destination::Instance(instance) => self.join_instance(player, instance, cell, cooldown),
         };
         if joined.is_ok() {
             self.save(player);
@@ -318,11 +330,11 @@ impl Shard {
     /// Sends a snapshot of a player to be saved if its saved state changed and it stands on a base map; the version
     /// sent. The dirty flag clears now and is set again if the save fails ([`crate::Inbound::SaveDone`]).
     pub(crate) fn save(&mut self, player: PlayerKey) -> Option<u64> {
-        let content = &self.env.content;
+        let view = self.env.view();
         let saving = self.state.world.player(player)?;
         let location = saving.location()?;
         let character = saving.character();
-        let on_base_map = content.map(location.map).is_some_and(|map| map.flags().is_base());
+        let on_base_map = view.map(location.map).is_some_and(|map| map.flags().is_base());
         if !saving.save().dirty || !on_base_map {
             return None;
         }
@@ -351,7 +363,7 @@ impl Shard {
     /// Schedules a player's next periodic save: one interval from now, or for the first, a random point within the
     /// first interval, so the saves of players who entered together spread out (D28).
     pub(crate) fn schedule_periodic_save(&mut self, player: PlayerKey, first: bool) {
-        let interval = u64::from(self.env.content.world().save_interval_seconds()) * 1000;
+        let interval = u64::from(self.env.view().world().save_interval_seconds()) * 1000;
         let delay = if first {
             self.state.rng.between(1, interval.max(1))
         } else {
@@ -374,7 +386,7 @@ impl Shard {
     /// Runs a request a system made.
     pub(crate) fn perform(&mut self, request: Request) {
         match request {
-            Request::ChangeMap { player, map, cell } => self.change_map(player, map, cell),
+            Request::ChangeMap { player, map, cell } => self.change_map(player, map, cell, Cooldown::Restart),
             Request::RejoinMap { player } => self.rejoin_map(player),
             Request::RefreshEntities { instance } => self.refresh_entities(instance),
             Request::Save { player } => {
@@ -397,6 +409,16 @@ impl Shard {
     }
 }
 
+/// Whether a map join starts the player's portal cooldown again (`Player::map_changed_at`): the player's own map
+/// changes (entering the world, a portal, a teleport) do; a reload's rejoin does not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Cooldown {
+    /// It starts again.
+    Restart,
+    /// It runs on from the last map change.
+    Keep,
+}
+
 /// Where a map change puts a player.
 #[derive(Clone, Copy, Debug)]
 enum Destination {
@@ -406,26 +428,24 @@ enum Destination {
     Instance(MapInstanceId),
 }
 
-/// Whether `place` is a walkable cell of a map of `content`.
-fn is_walkable(content: &Content, place: Place) -> bool {
-    content
-        .map(place.map)
-        .is_some_and(|map| map.grid().is_walkable(place.cell))
+/// Whether `place` is a walkable cell of a map of the version.
+fn is_walkable(view: View<'_, EngineReads>, place: Place) -> bool {
+    view.grid(place.map).is_some_and(|grid| grid.is_walkable(place.cell))
 }
 
 /// The engine's placement: the stored cell when it is walkable; a random position of the stored map when it is not
 /// ([`random_open_cell`]; reference server, character load); the safe place when the map is gone or has no walkable
 /// cell.
-fn default_place(content: &Content, rng: &mut Rng, arrival: Arrival) -> Place {
-    let safe = content.world().safe();
-    let Some(map) = content.map(arrival.map) else {
+fn default_place(view: View<'_, EngineReads>, rng: &mut Rng, arrival: Arrival) -> Place {
+    let safe = view.world().safe();
+    let Some(grid) = view.grid(arrival.map) else {
         return safe;
     };
-    if map.grid().is_walkable(arrival.cell) {
+    if grid.is_walkable(arrival.cell) {
         return Place {
             map: arrival.map,
             cell: arrival.cell,
         };
     }
-    random_open_cell(map.grid(), rng).map_or(safe, |cell| Place { map: arrival.map, cell })
+    random_open_cell(grid, rng).map_or(safe, |cell| Place { map: arrival.map, cell })
 }
