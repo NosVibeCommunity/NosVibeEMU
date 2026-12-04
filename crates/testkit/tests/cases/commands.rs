@@ -72,11 +72,7 @@ impl World {
             Arc::clone(&control),
             server.runtime.game_commands(),
         ));
-        Self {
-            server,
-            control,
-            lines,
-        }
+        Self { server, control, lines }
     }
 
     /// `name`'s character in the world on channel 1 (`<name>Hero`), its map joined, its account with `role`.
