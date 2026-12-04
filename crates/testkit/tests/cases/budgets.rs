@@ -3,11 +3,11 @@
 //! it to `xtask mem --sim`. The test binary installs the counting allocator (`tests/main.rs`).
 
 use content::{CellFlags, CellPos, Content};
-use ids::{AccountId, ChannelId, CharacterId, MapId};
-use std::sync::Arc;
 use game_api::CharacterStats;
 use ids::Class;
+use ids::{AccountId, ChannelId, CharacterId, MapId};
 use rules::stats::{Holder, StatSheet};
+use std::sync::Arc;
 use testkit::budgets::{
     BENCH_MV, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, WEAR_SWAP, bench_character, check, report,
 };

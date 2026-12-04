@@ -44,6 +44,10 @@ fn the_schema_answer_names_its_version_and_every_stat() {
     let schema = api::schema();
     assert!(schema.starts_with(&format!("{{\"schema\":{}", api::SCHEMA)), "{schema}");
     for &stat in StatId::ALL {
-        assert!(schema.contains(&format!("\"name\":\"{}\"", stat.name())), "{}", stat.name());
+        assert!(
+            schema.contains(&format!("\"name\":\"{}\"", stat.name())),
+            "{}",
+            stat.name()
+        );
     }
 }

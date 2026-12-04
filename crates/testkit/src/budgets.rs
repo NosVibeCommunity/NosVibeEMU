@@ -14,8 +14,8 @@
 //!   the equip rules, the move, the item events, the sheet's rebuild and the packets (task 4.7, D71).
 
 use content::{CellPos, Content};
-use game_api::{Audience, Ctx, PacketError, Registrar, Registry, RegistryBuilder, RegistryErrors};
 use game_api::items::{ItemInstance, ItemPlace};
+use game_api::{Audience, Ctx, PacketError, Registrar, Registry, RegistryBuilder, RegistryErrors};
 use ids::{
     AccountId, ChannelId, CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle, ItemInstanceId, MapId, Pocket,
 };
@@ -210,7 +210,9 @@ impl StepBench {
             .map(|n| geared_character(&content, n, map, cell))
             .collect();
         let mut records = records.into_iter();
-        Self::with(content, players, move |_| records.next().expect("one record per player"))
+        Self::with(content, players, move |_| {
+            records.next().expect("one record per player")
+        })
     }
 
     /// A shard with `players` players made by `character` (from 1), entered and flushed, one save interval later.

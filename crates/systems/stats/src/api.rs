@@ -719,14 +719,20 @@ const END: &str = "<!-- END GENERATED: stats.schema -->";
 pub fn splice(document: &str, generated: &str) -> Option<String> {
     let start = document.find(BEGIN)? + BEGIN.len();
     let end = document.get(start..)?.find(END)? + start;
-    Some(format!("{}\n{}{}", document.get(..start)?, generated, document.get(end..)?))
+    Some(format!(
+        "{}\n{}{}",
+        document.get(..start)?,
+        generated,
+        document.get(end..)?
+    ))
 }
 
 /// The generated part of [`DOCUMENT`]: every stat, bucket and profile number of `stats.schema` with its group or
 /// stage, unit, dormant mark and description, so a rename is a visible change of the spec.
 #[must_use]
 pub fn schema_table() -> String {
-    let mut out = format!("Schema version {SCHEMA}.\n\n| Stat | Group | Unit | Dormant | Description |\n|---|---|---|---|---|\n");
+    let mut out =
+        format!("Schema version {SCHEMA}.\n\n| Stat | Group | Unit | Dormant | Description |\n|---|---|---|---|---|\n");
     for &stat in StatId::ALL {
         out.push_str(&format!(
             "| `{}` | {} | {} | {} | {} |\n",

@@ -19,7 +19,11 @@ fn a_hp_cellon_line_on_a_worn_ring_sends_stat_and_no_sc() {
 
 #[test]
 fn a_change_to_a_pocket_item_sends_no_window() {
-    let (mut sim, sessions) = entered(vec![hero(1, 10, vec![(ItemPlace::Pocket(Pocket::Equipment, 4), item(1, 30))])]);
+    let (mut sim, sessions) = entered(vec![hero(
+        1,
+        10,
+        vec![(ItemPlace::Pocket(Pocket::Equipment, 4), item(1, 30))],
+    )]);
     operator(&mut sim, "item.cellon", "slot=4 option=0 value=90 player=Hero1").unwrap();
     let lines = sim.received(sessions[0]).unwrap();
     for header in ["stat", "cond", "sc"] {

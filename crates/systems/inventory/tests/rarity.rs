@@ -41,7 +41,11 @@ fn an_armours_points_are_split_between_its_defences_and_dodge() {
         let mut rng = Rng::seeded(seed);
         let b = roll(stats(vnum::PLATE).0, 5, &mut rng);
         // ⌊(50 / 5 + 1) × 5⌋ = 55; dodge in ⌊250 / 75⌋ .. ⌊80 × 5 / 30⌋, magic in ⌊250 / 50⌋ .. ⌊75 × 5 / 25⌋.
-        assert_eq!(b.melee_defence + b.ranged_defence + b.magic_defence + b.dodge, 55, "{b:?}");
+        assert_eq!(
+            b.melee_defence + b.ranged_defence + b.magic_defence + b.dodge,
+            55,
+            "{b:?}"
+        );
         assert!((3..13).contains(&b.dodge), "{b:?}");
         assert!((5..15).contains(&b.magic_defence), "{b:?}");
     }
@@ -54,7 +58,12 @@ fn a_negative_rarity_takes_its_multiplier_off_and_other_items_roll_nothing() {
     assert_eq!((sword.min_damage, sword.max_damage, sword.hit_rate), (-20, -20, 0));
     let armour = roll(stats(vnum::ARMOR).0, -1, &mut rng);
     assert_eq!(
-        (armour.melee_defence, armour.ranged_defence, armour.magic_defence, armour.dodge),
+        (
+            armour.melee_defence,
+            armour.ranged_defence,
+            armour.magic_defence,
+            armour.dodge
+        ),
         (-10, -10, -10, 0)
     );
     assert_eq!(roll(stats(vnum::RING).0, 7, &mut rng), RarityBonus::NONE);

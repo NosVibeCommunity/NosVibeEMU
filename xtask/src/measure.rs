@@ -101,7 +101,12 @@ const DISPATCH: Run = Run {
         "test(=cases::budgets::bench_packet_dispatch) | test(=cases::budgets::bench_walk_dispatch) \
          | test(=cases::budgets::bench_equip_dispatch) | test(=cases::budgets::bench_stat_recompute)",
     ],
-    budgeted: &["packet_dispatch_ns", "walk_dispatch_ns", "equip_dispatch_ns", "stat_recompute_ns"],
+    budgeted: &[
+        "packet_dispatch_ns",
+        "walk_dispatch_ns",
+        "equip_dispatch_ns",
+        "stat_recompute_ns",
+    ],
 };
 
 const STEP: Run = Run {

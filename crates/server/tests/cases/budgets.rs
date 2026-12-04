@@ -534,7 +534,11 @@ fn memory() {
         let players = server.call("players.list", json!({}));
         assert_eq!(players.as_array().map(Vec::len), Some(BOTS), "{players}");
         let items = server.call("player.items", json!({ "player": "Bot000" }));
-        assert_eq!(items["items"][0]["vnum"].as_i64(), Some(vnum), "the bots wear the item: {items}");
+        assert_eq!(
+            items["items"][0]["vnum"].as_i64(),
+            Some(vnum),
+            "the bots wear the item: {items}"
+        );
         failures.extend(check_optimised("item_reload_one_ms", item_reload_one_ms(&server, &full, 5)).err());
         runtime.block_on(swarm.leave());
         drop(server);
