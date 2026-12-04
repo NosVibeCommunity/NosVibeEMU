@@ -4,7 +4,7 @@
 use ids::ChannelId;
 use lobby::{ChannelConfig, LobbyConfig};
 use net::RateLimit;
-use runtime::{ClockMode, RuntimeConfig};
+use runtime::{ClockMode, ContentConfig, RuntimeConfig};
 use serde::Deserialize;
 use std::fmt;
 use std::net::{Ipv4Addr, SocketAddr};
@@ -42,6 +42,9 @@ pub struct Config {
     /// The world (defaults when absent).
     #[serde(default)]
     pub world: WorldSection,
+    /// The content's live reload: watcher, versions kept, change log (defaults when absent).
+    #[serde(default)]
+    pub content: ContentSection,
     /// The operator's front ends (defaults when absent: MCP off).
     #[serde(default)]
     pub control: ControlSection,
@@ -222,6 +225,40 @@ pub struct WorldSection {
     /// (`docs/spec/toolkit/recorder.md`).
     pub recordings: PathBuf,
 }
+
+/// `[content]`: how the content folder (`world.content`) is watched, how many versions are kept and where changes are
+/// logged (`docs/spec/content/reload.md` §8, `docs/spec/world/saves.md` §1).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ContentSection {
+    /// Whether the folder is watched and its changes applied by themselves; development only (decision D45).
+    pub watch: bool,
+    /// How often the watcher looks at the folder, in milliseconds.
+    pub watch_ms: u32,
+    /// Versions kept, the current one included: what `content.rollback` can go back to.
+    pub retain: usize,
+    /// The change log's file (JSON lines); a relative path is read from the configuration file's folder.
+    pub log: PathBuf,
+}
+
+impl Default for ContentSection {
+    fn default() -> Self {
+        Self {
+            watch: false,
+            watch_ms: runtime::DEFAULT_WATCH_MS,
+            retain: content::Versions::DEFAULT_RETAIN,
+            log: PathBuf::from(runtime::DEFAULT_LOG),
+        }
+    }
+}
+
+/// The range of `content.watch_ms`: a look is a few hundred `stat` calls, so not much more often than ten times a
+/// second, and a watcher slower than a minute is no help.
+pub const WATCH_MS: std::ops::RangeInclusive<u32> = 100..=60_000;
+
+/// The range of `content.retain`: the current version at least; each kept version holds what it does not share with
+/// the others (a few kilobytes after a small change, the changed grids after a large one).
+pub const RETAIN: std::ops::RangeInclusive<usize> = 1..=64;
 
 /// `world.clock`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -414,6 +451,28 @@ impl Config {
                     .into(),
             );
         }
+        // The watcher applies whatever lands in the folder: production applies a checked-out release by command, after a
+        // dry run (decision D45; owner question 3 of docs/plan/phase-3.md).
+        if self.content.watch && self.server.mode == ServerMode::Production {
+            return invalid(
+                "content.watch is for development: set server.mode = \"development\", or apply releases with \
+                 content.apply"
+                    .into(),
+            );
+        }
+        if !WATCH_MS.contains(&self.content.watch_ms) {
+            return invalid(format!(
+                "content.watch_ms must be {} to {}",
+                WATCH_MS.start(),
+                WATCH_MS.end()
+            ));
+        }
+        if !RETAIN.contains(&self.content.retain) {
+            return invalid(format!("content.retain must be {} to {}", RETAIN.start(), RETAIN.end()));
+        }
+        if self.content.log.as_os_str().is_empty() {
+            return invalid("content.log must name a file".into());
+        }
         if self.database.max_connections == 0 {
             return invalid("database.max_connections must be at least 1".into());
         }
@@ -566,6 +625,19 @@ impl Config {
     #[must_use]
     pub fn content_path(&self, config_dir: &Path) -> PathBuf {
         config_dir.join(&self.world.content)
+    }
+
+    /// What the runtime is told of the content (`world.content` and `[content]`), paths read from `config_dir` when
+    /// relative.
+    #[must_use]
+    pub fn content(&self, config_dir: &Path) -> ContentConfig {
+        ContentConfig {
+            folder: Some(self.content_path(config_dir)),
+            watch: self.content.watch,
+            watch_ms: self.content.watch_ms,
+            retain: self.content.retain,
+            log: Some(config_dir.join(&self.content.log)),
+        }
     }
 }
 

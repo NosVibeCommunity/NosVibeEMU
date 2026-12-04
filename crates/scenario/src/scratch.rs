@@ -1,7 +1,8 @@
 //! A scratch dev server for the live rung: the `server` binary in development mode on a throwaway PostgreSQL
-//! database, the synthetic content, free loopback ports, MCP with a fresh token, a manual clock and login rates that
-//! let one address sign in many times in a row (every scenario signs in from 127.0.0.1); stopped as an
-//! operator stops it (SIGTERM), its database dropped afterwards. The binary's own live test starts one the same way
+//! database, the synthetic content (watched: `[content] watch`, its change log in the scratch folder), free loopback
+//! ports, MCP with a fresh token, a manual clock and login rates that let one address sign in many times in a row
+//! (every scenario signs in from 127.0.0.1); stopped as an operator stops it (SIGTERM), its database dropped
+//! afterwards. The binary's own live test starts one the same way
 //! (`crates/server/tests/cases/live.rs`).
 //!
 //! The child gets no `NOSVIBE_*` variable from the runner's environment (`testkit::server`, shared with every place
@@ -220,6 +221,7 @@ impl ScratchServer {
              [[channels]]\nid = 2\nbind = \"127.0.0.1:{second}\"\npublic_address = \"127.0.0.1\"\n\
              [database]\nurl = \"{url}\"\n\
              [world]\ncontent = \"{content}\"\nseed = 1\nclock = \"manual\"\n\
+             [content]\nwatch = true\n\
              [control]\nmcp_bind = \"127.0.0.1:{mcp}\"\n\
              [limits]\nconnection_burst = 1000\nconnection_refill_ms = 1\n\
              login_attempt_burst = 1000\nlogin_attempt_refill_ms = 1\n",
