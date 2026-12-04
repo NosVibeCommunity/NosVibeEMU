@@ -126,7 +126,10 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   into a `telemetry::Histogram` (log-linear buckets, 8 per power of two: a percentile is at most 12.5 % above the
   true value; recording allocates nothing).
 - `metrics` answers per shard thread since its start or `metrics.reset`; `memory` the allocator, resident size,
-  grids and world estimators (`commands.md` §7).
+  grids and world estimators (`commands.md` §7). `metrics` runs inside a step (a message of the inbox), so it
+  answers the step times and the shard's counters (packets, unknown packets, ...) as of one boundary, the end of the
+  last completed step: a step still running (its packets counted, its time not yet) never shows in one without the
+  other. *Here (council K11): the step gate reads both from one answer.*
 - **Swarm** (`testkit::swarm`): bots sign in with existing accounts, enter a channel, create a character when the
   account has none, enter the world and read everything; between `Swarm::enter` and `Swarm::leave`, `Swarm::act`
   makes each do what its `Behaviour` says once per period, spread over the period by bot number. `Idle` and `Walker`

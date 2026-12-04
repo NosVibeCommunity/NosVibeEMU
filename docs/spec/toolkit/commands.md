@@ -149,7 +149,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `wait.packet` | `player` `header` [`timeout_ms`] [`after`] | admin | | | §8 |
 | `time.freeze` | [`state`: `on`, `off`] | admin | W | Dev | §9 |
 | `time.advance` | `ms` | admin | W | Dev | §9 |
-| `metrics` | | gm | | | each shard thread since its start or the last reset: step times (count, min, p50, p90, p99, p99.9, max, mean, ns), inbox messages, the busiest step, the shard's counters, players, instances, pending timers (`budgets.md` §7) |
+| `metrics` | | gm | | | each shard thread since its start or the last reset: step times (count, min, p50, p90, p99, p99.9, max, mean, ns), inbox messages, the busiest step, the shard's counters (all as of the end of the last completed step), players, instances, pending timers (`budgets.md` §7) |
 | `metrics.reset` | | admin | W | | starts the step times and message counts again |
 | `memory` | | gm | | | resident size, the allocator's bytes per thread role, the content's grid bytes, each shard's world estimators (`budgets.md` §6, §7) |
 | `record.start` | [`channel`] | admin | W | | starts the recorder of every shard, or of the channel's (`recorder.md` §5) |

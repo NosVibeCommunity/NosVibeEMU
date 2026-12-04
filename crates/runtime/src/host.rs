@@ -416,7 +416,7 @@ impl ShardHost {
             if !self.poisoned && !self.halted {
                 self.end_step(self.time(step));
             }
-            self.metrics.step(started.elapsed(), handled);
+            self.metrics.step(started.elapsed(), handled, self.shard.stats());
         }
         self.finish();
     }

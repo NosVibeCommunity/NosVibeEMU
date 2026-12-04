@@ -21,8 +21,9 @@ pub(crate) fn register_metrics(shared: &Arc<Shared>, commands: &mut CommandsBuil
             "metrics",
             &[],
             "Each shard thread since its start or the last metrics.reset: step times (count, p50, p90, p99, p99.9, \
-             max, mean, in nanoseconds), inbox messages and the busiest step, the shard's counters (packets, unknown \
-             and refused packets, stale requests, faults, timers), its players, map instances and pending timers.",
+             max, mean, in nanoseconds), inbox messages and the busiest step, the shard's counters since its start \
+             (packets, unknown and refused packets, stale requests, faults, timers), all as of the end of the last \
+             completed step; its players, map instances and pending timers now.",
             &[],
             Access {
                 role: Role::GameMaster,
@@ -83,8 +84,10 @@ fn percentiles_json(p: Percentiles) -> Value {
 }
 
 impl ShardHost {
+    /// The step times and the shard's counters as of the same boundary, the end of the last completed step (this
+    /// command runs inside a step); players, instances and timers as they are now.
     fn metrics_json(&self) -> Value {
-        let stats = self.shard.stats();
+        let stats = self.metrics.completed;
         let world = self.shard.world();
         json!({
             "shard": self.index,
