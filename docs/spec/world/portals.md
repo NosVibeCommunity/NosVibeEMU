@@ -84,8 +84,11 @@ the policy is the reader's: [`../content/reload.md`](../content/reload.md) §3) 
 | Part | Read | Declared policy | On a reload |
 |---|---|---|---|
 | `Portals` | at every `preq` and map join | `Reconcile` | a `preq` and a map join read the version they run in; the clients keep the `gp` list their last map join sent, which the reconciler repairs (below) |
-| `MapGrid` | destinations, random cells | `ReadAtUse` | read at use; moving players off cells that became blocked is the engine's reconciler, which keeps the cells |
 | `WorldSettings` | `portal_cooldown_ms`, `portal_reach` | `ReadAtUse` | read at use |
+
+Not the grid: a destination's cell is checked, and a random one picked, by the engine when it moves the player
+(`ctx.move_player`, `Request::ChangeMap`), which reads the grid at use; moving players off cells that became blocked
+is the engine's reconciler. *Task 3.4: the probe found the earlier `MapGrid: ReadAtUse` declaration never read.*
 
 **The reconciler** (`reconcile::reconcile_portals`), on each open instance of a map whose portals changed (the maps a
 changed portal stood on, before and after):

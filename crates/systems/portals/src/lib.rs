@@ -28,10 +28,11 @@ pub const NAME: &str = "portals";
 
 content::declare_reads!(
     /// What portals reads. Which portals stand on a map and where they lead is read at every `preq` and map join; the
-    /// clients keep the `gp` list each map join sent, which [`reconcile`] repairs after a reload.
+    /// clients keep the `gp` list each map join sent, which [`reconcile`] repairs after a reload. Not the grid: the
+    /// engine checks a destination cell and picks a random one when it moves the player (the probe found that this
+    /// system never read it, `docs/spec/content/reload.md` §7).
     pub struct Reads {
         Portals: Reconcile,       // the portals of a map; the clients' `gp` lists
-        MapGrid: ReadAtUse,       // destinations: walkable cells and random open cells of the target map
         WorldSettings: ReadAtUse, // the portal reach and cooldown
     }
 );

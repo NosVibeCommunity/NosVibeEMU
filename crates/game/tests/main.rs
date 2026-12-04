@@ -29,7 +29,6 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_presence::NAME, "WorldSettings", "ReadAtUse"),
         (system_movement::NAME, "MapGrid", "ReadAtUse"),
         (system_movement::NAME, "WorldSettings", "ReadAtUse"),
-        (system_portals::NAME, "MapGrid", "ReadAtUse"),
         (system_portals::NAME, "Portals", "Reconcile"),
         (system_portals::NAME, "WorldSettings", "ReadAtUse"),
     ]
