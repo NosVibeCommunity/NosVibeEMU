@@ -19,7 +19,8 @@ use world::{PlayerKey, Role};
 pub struct Access {
     /// The lowest role of a player who may run it in game.
     pub role: Role,
-    /// Whether it changes the world (refused where only reading is allowed, such as MCP in production).
+    /// Whether it changes the world: shown to MCP clients (`readOnlyHint`). It restricts no front end: production
+    /// leaves out the development-only commands instead (decision D32, `docs/spec/toolkit/commands.md` §4).
     pub changes_state: bool,
 }
 
