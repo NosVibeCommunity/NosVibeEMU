@@ -1137,10 +1137,22 @@ impl ShardHost {
             && let Moving::AfterSave { channel, version } = held.moving
             && answer.version >= version
         {
-            held.moving = Moving::No;
             match answer.outcome {
-                SaveOutcome::Durable | SaveOutcome::Superseded => self.grant_move(answer.session, channel),
+                // Only a save that is written lets the move go (`docs/spec/world/channels.md` §1 step 3).
+                SaveOutcome::Durable => {
+                    held.moving = Moving::No;
+                    self.grant_move(answer.session, channel);
+                }
+                // A newer save replaced it before it was written (the worker answers that at once): the move waits
+                // for the newest save sent, which holds the state too and may still fail.
+                SaveOutcome::Superseded => {
+                    held.moving = Moving::AfterSave {
+                        channel,
+                        version: version.max(held.saves.sent),
+                    };
+                }
                 SaveOutcome::TakenOver | SaveOutcome::Failed => {
+                    held.moving = Moving::No;
                     tracing::warn!(session = %answer.session, character = %answer.character, %channel, version,
                         outcome = ?answer.outcome, "the save before a channel move was not written: the move is cancelled");
                 }

@@ -16,9 +16,12 @@ Sources are named per rule: **reference server** (the working server the owner p
 2. The engine saves the player at once if it changed since its last save; otherwise the move waits for the newest of
    its saves still unanswered, if any (`Outbound::ChannelMove { after_save }`). *Plan D22: the target channel must
    load what the world stored.*
-3. The host waits for that save's answer. *Durable* or *superseded* (a newer save of the same session is written in
-   its place): the move goes on. *Taken over* or *failed*: the move is cancelled, the player stays (logged). *Ours:
-   [`saves.md`](saves.md) §4, a save that is not written never lets a move go on.*
+3. The host waits until a save at or above that version is **durable**: then the move goes on. *Superseded* (a newer
+   save of the same session replaced it before it was written; the worker answers that at once, before the newer one
+   is written) is no answer for the move: it waits on, for the newest save sent then, which holds the state too and
+   may still fail. *Taken over* or *failed*: the move is cancelled, the player stays (logged). *Ours:
+   [`saves.md`](saves.md) §4, a save that is not written never lets a move go on (council B R1: a move granted on a
+   superseded save whose newer save then failed sent the client away with a ticket for a state never stored).*
 4. The host checks the target: a shard of this runtime owns it and still takes characters, and its address is
    published (§2). Otherwise the move is cancelled, the player stays (logged). *Ours.*
 5. The lobby grants the session a **cross-channel ticket** for the target (`SessionHandle::grant_channel_move`); a
