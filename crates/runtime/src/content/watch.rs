@@ -122,16 +122,22 @@ impl Quiet {
         self.pending = None;
     }
 
+    /// The reload asked for found the folder changed since the quiet look: the wait starts again from the next look.
+    pub(crate) fn moved(&mut self) {
+        self.pending = None;
+    }
+
     /// Whether a change is waiting for the folder to be quiet.
     pub(crate) const fn waiting(&self) -> bool {
         self.pending.is_some()
     }
 }
 
-/// What the watcher asks for: a reload (the content service's apply with [`content::Origin::Watch`]); the watcher waits
-/// for it before it looks again. If the watcher stops meanwhile, the future is dropped: what must finish runs in a
-/// task of its own.
-pub(crate) type ReloadFn = Arc<dyn Fn() -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
+/// What the watcher asks for: a reload of the folder as the quiet look saw it (the content service's apply with
+/// [`content::Origin::Watch`]); the watcher waits for it before it looks again. It answers whether it ended (applied,
+/// refused or unchanged), or found the folder changed since the look (`false`: the watcher waits for quiet again). If
+/// the watcher stops meanwhile, the future is dropped: what must finish runs in a task of its own.
+pub(crate) type ReloadFn = Arc<dyn Fn(Look) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
 
 /// The watcher's state, for `content.status`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -211,8 +217,12 @@ async fn run(folder: PathBuf, mut quiet: Quiet, status: Arc<Mutex<WatchStatus>>,
                             status.reloads += 1;
                             status.reloading = true;
                         });
-                        reload().await;
-                        quiet.reloaded(seen);
+                        if reload(seen).await {
+                            quiet.reloaded(seen);
+                        } else {
+                            tracing::info!(folder = %folder.display(), "the content folder changed during the reload: waiting for it to be quiet");
+                            quiet.moved();
+                        }
                         update(&|status| {
                             status.reloading = false;
                             status.waiting = false;
@@ -265,6 +275,19 @@ mod tests {
         quiet.reloaded(c);
         assert!(!quiet.waiting());
         assert_eq!(quiet.saw(at(start, 3900), c), Next::LookAfter(EVERY));
+    }
+
+    /// A reload that found the folder changed since its quiet look waits for quiet again, then reloads.
+    #[test]
+    fn a_reload_that_found_the_folder_moved_waits_for_quiet_again() {
+        let start = Instant::now();
+        let mut quiet = Quiet::new(EVERY, QUIET);
+        quiet.reloaded(Look(1));
+        assert_eq!(quiet.saw(at(start, 0), Look(2)), Next::LookAfter(QUIET));
+        assert_eq!(quiet.saw(at(start, 300), Look(2)), Next::Reload);
+        quiet.moved();
+        assert_eq!(quiet.saw(at(start, 1300), Look(3)), Next::LookAfter(QUIET));
+        assert_eq!(quiet.saw(at(start, 1600), Look(3)), Next::Reload);
     }
 
     #[test]
@@ -330,10 +353,11 @@ mod tests {
             .unwrap();
         let reloads = Arc::new(AtomicU64::new(0));
         let counted = Arc::clone(&reloads);
-        let reload: ReloadFn = Arc::new(move || {
+        let reload: ReloadFn = Arc::new(move |_| {
             let counted = Arc::clone(&counted);
             Box::pin(async move {
                 counted.fetch_add(1, Ordering::SeqCst);
+                true
             })
         });
         let watcher = Watcher::start(

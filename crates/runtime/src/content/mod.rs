@@ -69,7 +69,7 @@ impl ContentHost {
     }
 
     /// The versions, locked. Nothing panics while holding the lock, and nothing waits on another lock or on I/O: a
-    /// holder copies what it needs and lets go. (A rollback is prepared under it, on a blocking thread.)
+    /// holder copies what it needs and lets go (a rollback copies its two versions out and is prepared without it).
     pub(crate) fn versions(&self) -> MutexGuard<'_, Versions> {
         self.versions.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -104,31 +104,35 @@ pub(crate) fn start_watcher(shared: &Arc<Shared>, tokio: &tokio::runtime::Handle
     };
     let weak: Weak<Shared> = Arc::downgrade(shared);
     let spawner = tokio.clone();
-    let reload: ReloadFn = Arc::new(move || {
+    let reload: ReloadFn = Arc::new(move |quiet| {
         let weak = Weak::clone(&weak);
         let task = spawner.spawn(async move {
             let Some(shared) = weak.upgrade() else {
-                return;
+                return true;
             };
             let mut reloading = shared.content.reloading.lock().await;
             let asker = Asker {
                 origin: Origin::Watch,
                 caller: "watcher".into(),
             };
-            let (ended, answer) =
-                service::reload(&shared, &mut reloading, Wanted::Folder { full: false }, &asker, false).await;
+            // The folder as the quiet look saw it: looked at again now that the lock is taken (a manual reload may
+            // have held it while a checkout started), and after the rescan.
+            let wanted = Wanted::Folder {
+                full: false,
+                quiet: Some(quiet),
+            };
+            let (ended, answer) = service::reload(&shared, &mut reloading, wanted, &asker, false).await;
             match ended {
                 Ended::Applied => {
-                    tracing::info!(version = %answer["version"], "the watcher applied the folder's change")
+                    tracing::info!(version = %answer["version"], "the watcher applied the folder's change");
                 }
                 Ended::Refused => tracing::warn!(reason = %answer["reason"], problems = %answer["problems"],
                     "the watcher's reload was refused: nothing changed"),
-                Ended::Unchanged | Ended::Planned => {}
+                Ended::Unchanged | Ended::Planned | Ended::Moved => {}
             }
+            ended != Ended::Moved
         });
-        Box::pin(async move {
-            let _ = task.await;
-        })
+        Box::pin(async move { task.await.unwrap_or(true) })
     });
     let every = Duration::from_millis(shared.content.config.watch_ms.max(1).into());
     let watcher = Watcher::start(folder, every, QUIET, tokio, reload);

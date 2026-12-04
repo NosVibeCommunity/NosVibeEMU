@@ -36,7 +36,7 @@ use proto::{Codepage, Region};
 use shard::{
     CommandCaller, CommandId, Commit, Inbound, Outbound, PacketBatch, PacketQueues, ReconcileReport, Shard, ShardStats,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::net::SocketAddrV4;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
@@ -552,6 +552,9 @@ pub(crate) struct ShardHost {
     /// Commits taken whose completion waits until their reconcile work ran and its output was flushed, with how long
     /// the shard took to take each. At most the last one: a newer commit answers the older at once.
     committing: Vec<(oneshot::Sender<CommitRun>, Duration)>,
+    /// Envelopes taken from the inbox that wait, in order, behind a clock change that waits for a commit's reconcile
+    /// work to run at the time before it ([`ShardHost::reconcile_before_clock_change`]). Empty nearly always.
+    held: VecDeque<Envelope>,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -589,6 +592,7 @@ impl ShardHost {
             now: GameTime::ZERO,
             settling: Vec::new(),
             committing: Vec::new(),
+            held: VecDeque::new(),
             clock,
             poisoned: false,
             halted: false,
@@ -660,6 +664,7 @@ impl ShardHost {
                 self.end_step(self.now);
                 self.settle();
             }
+            self.release_held();
             self.metrics.step(started.elapsed(), handled, self.shard.stats());
         }
         self.finish();
@@ -1018,9 +1023,51 @@ impl ShardHost {
         ) {
             self.hub.taken(self.index);
         }
+        if !self.held.is_empty() {
+            // Behind a clock change that waits: in order.
+            self.held.push_back(envelope);
+            return;
+        }
+        if let Some(waits) = self.take(envelope) {
+            self.held.push_back(waits);
+        }
+    }
+
+    /// Handles the envelopes held behind a clock change once the reconcile work it waits for ran, in order; stops at
+    /// one that has to wait again.
+    fn release_held(&mut self) {
+        while let Some(envelope) = self.held.pop_front() {
+            if let Some(waits) = self.take(envelope) {
+                self.held.push_front(waits);
+                break;
+            }
+            if self.halted {
+                break;
+            }
+        }
+    }
+
+    /// Runs the reconcile work a commit queued, in batches of the step's budgets at the shard's time, each flushed,
+    /// before a clock change moves that time (reload.md §4): a commit followed by `time.advance` reconciles at the
+    /// time of the commit, and a timer due at the new time runs after the reconcile. Whether none is left (or the shard
+    /// is poisoned: nothing more runs). At most [`DRAIN_BATCHES`] batches at once: the clock change then waits, with
+    /// every envelope after it, until the rest ran in the next steps.
+    fn reconcile_before_clock_change(&mut self) -> bool {
+        for _ in 0..DRAIN_BATCHES {
+            if self.poisoned || self.halted || self.shard.reconciles_pending() == 0 {
+                break;
+            }
+            self.end_step(self.now);
+        }
+        self.settle();
+        self.poisoned || self.shard.reconciles_pending() == 0
+    }
+
+    /// Handles one envelope; gives it back when it has to wait (a clock change behind reconcile work).
+    fn take(&mut self, envelope: Envelope) -> Option<Envelope> {
         if self.poisoned {
             self.envelope_when_poisoned(envelope);
-            return;
+            return None;
         }
         let now = self.now;
         match envelope {
@@ -1073,6 +1120,12 @@ impl ShardHost {
             // ahead of the freeze stands where it was). What became due runs now, all of it, before the messages
             // queued after the change (an inspection sees it done) and so before a later change moves the time on.
             Envelope::ClockChange { reading, done } => {
+                if !self.reconcile_before_clock_change() {
+                    return Some(Envelope::ClockChange { reading, done });
+                }
+                if self.poisoned {
+                    return None;
+                }
                 self.reading = reading;
                 self.sample();
                 self.settling.extend(done);
@@ -1096,6 +1149,7 @@ impl ShardHost {
             }
             Envelope::Halt => self.halted = true,
         }
+        None
     }
 
     fn enter(&mut self, entering: Entering, now: GameTime) {

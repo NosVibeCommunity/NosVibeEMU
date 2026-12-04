@@ -2,11 +2,13 @@
 //! synthetic content in a scratch folder, the commands through the command set, and the commit's ordering, admission
 //! and settling seen from the shard threads.
 
-use super::service::CommitRefused;
-use crate::config::{ClockMode, RuntimeConfig};
+use super::service::{self, Asker, Candidate, CommitRefused, Ended, Reloading, Wanted};
+use super::watch;
+use crate::config::{ClockMode, ContentWaits, RuntimeConfig};
 use crate::host::{Envelope, ShardHost};
 use crate::hub::ShardState;
 use crate::runtime::Runtime;
+use content::CellPos;
 use content::{ChangeSet, Content, ContentVersion, Origin};
 use control::{CallError, CommandsBuilder, Control, Mode};
 use game_api::{Access, CommandError, CommandSpec, Reach, Registrar, RegistryBuilder, Role};
@@ -16,12 +18,14 @@ use persistence::{
     ReplaceCharactersError, Replaced, RepoFuture, Repositories, SaveCharacterError, Timestamp,
 };
 use serde_json::{Value, json};
-use shard::CommandCaller;
+use shard::record::Event;
+use shard::{CharacterRecord, CommandCaller, Inbound};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::Duration;
+use tokio::sync::Semaphore;
 use world::GameTime;
 
 const SYNTHETIC: &str = "../../synthetic-content";
@@ -106,11 +110,33 @@ fn bomb(r: &mut Registrar<'_>) {
     });
 }
 
+/// A hold on the saved-references query: it says when it starts, then waits for a permit.
+struct Gate {
+    started: std::sync::Mutex<mpsc::Sender<()>>,
+    proceed: Semaphore,
+}
+
+impl Gate {
+    fn new() -> (Arc<Self>, mpsc::Receiver<()>) {
+        let (started, starts) = mpsc::channel();
+        let gate = Self {
+            started: std::sync::Mutex::new(started),
+            proceed: Semaphore::new(0),
+        };
+        (Arc::new(gate), starts)
+    }
+
+    fn open(&self) {
+        self.proceed.add_permits(Semaphore::MAX_PERMITS / 2);
+    }
+}
+
 /// The characters' store, answering `count_on_maps` from a fixed list (the store's own query is `persistence`'s,
-/// tested there in both backends); the rest is the in-memory store's.
+/// tested there in both backends), held by a gate if given; the rest is the in-memory store's.
 struct Saved {
     inner: Arc<dyn CharacterRepository>,
     on: Vec<(MapId, u64)>,
+    gate: Option<Arc<Gate>>,
 }
 
 impl CharacterRepository for Saved {
@@ -151,7 +177,14 @@ impl CharacterRepository for Saved {
 
     fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>> {
         let counts = self.on.iter().copied().filter(|(map, _)| maps.contains(map)).collect();
-        Box::pin(std::future::ready(Ok(counts)))
+        let gate = self.gate.clone();
+        Box::pin(async move {
+            if let Some(gate) = gate {
+                let _ = gate.started.lock().unwrap().send(());
+                gate.proceed.acquire().await.unwrap().forget();
+            }
+            Ok(counts)
+        })
     }
 }
 
@@ -169,6 +202,15 @@ impl World {
     }
 
     fn start_with(name: &str, adjust: impl FnOnce(&mut RuntimeConfig), saved: Vec<(MapId, u64)>) -> Self {
+        Self::start_gated(name, adjust, saved, None)
+    }
+
+    fn start_gated(
+        name: &str,
+        adjust: impl FnOnce(&mut RuntimeConfig),
+        saved: Vec<(MapId, u64)>,
+        gate: Option<Arc<Gate>>,
+    ) -> Self {
         let tokio = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
@@ -189,6 +231,7 @@ impl World {
             characters: Arc::new(Saved {
                 inner: memory.characters,
                 on: saved,
+                gate,
             }),
         };
         let runtime = Runtime::start(
@@ -267,7 +310,66 @@ impl World {
     fn changes(&self) -> Vec<Value> {
         self.runtime().shared.content.log.recent()
     }
+
+    /// The staged plan's ID, as `content.status` shows it.
+    fn staged(&self) -> Value {
+        self.ok("content.status", json!({}))["plan"]["plan"].clone()
+    }
+
+    /// The change set that removes the corridor (map 3), written into the folder.
+    fn remove_corridor(&self) {
+        let removal = content::probe::remove_map(&self.runtime().shared.content.current(), CORRIDOR).unwrap();
+        self.folder.apply(&removal);
+    }
+
+    /// A character entering `shard` on `map` at `cell` (channel 1 or 2), without a connection: its instance opens.
+    fn enter(&self, shard: usize, id: u64, map: MapId, cell: CellPos) {
+        let channel = ChannelId::new(u8::try_from(shard).unwrap() + 1);
+        self.tokio
+            .block_on(self.runtime().shared.hub.ask(shard, move |host| {
+                let now = host.task_time();
+                let character = CharacterRecord {
+                    id: CharacterId::new(id),
+                    name: format!("probe{id}").into(),
+                    class: ids::Class::Adventurer,
+                    gender: ids::Gender::Male,
+                    hair_style: ids::HairStyle::A,
+                    hair_color: ids::HairColor::new(0),
+                    level: 1,
+                    job_level: 1,
+                    hero_level: 0,
+                    hp: 100,
+                    mp: 100,
+                    map,
+                    cell,
+                    save_version: 0,
+                };
+                host.handle(
+                    Inbound::Enter {
+                        session: world::SessionId::new(id),
+                        account: AccountId::new(id),
+                        role: world::Role::Player,
+                        character,
+                        save_floor: 0,
+                        channel,
+                        region: proto::Region::English,
+                    },
+                    now,
+                );
+            }))
+            .unwrap();
+    }
 }
+
+const CORRIDOR: MapId = MapId::new(3);
+
+/// Short waits, for the tests that wait them out.
+const SHORT: ContentWaits = ContentWaits {
+    impact: Duration::from_millis(200),
+    settle: Duration::from_millis(200),
+    saved: Duration::from_millis(200),
+    ask: Duration::from_millis(200),
+};
 
 impl Drop for World {
     fn drop(&mut self) {
@@ -371,7 +473,8 @@ fn a_commit_between_two_clock_changes_takes_effect_between_them() {
     let prepared = content::prepare(&shared.content.current(), changes).unwrap();
     let held = [world.stall(0), world.stall(1)];
     let first = shared.advance_clock(1000).unwrap();
-    let Ok(sent) = shared.commit_content(prepared, Origin::Apply, 0) else {
+    let candidate = Candidate::Prepared(Arc::new(prepared), ChangeSet::new());
+    let Ok(sent) = shared.commit_content(candidate, Origin::Apply, 0) else {
         panic!("the commit is admitted");
     };
     let second = shared.advance_clock(1000).unwrap();
@@ -565,10 +668,8 @@ fn a_second_reload_is_refused_as_busy() {
 /// many, as a warning, and the apply goes on.
 #[test]
 fn removing_a_map_warns_about_the_characters_saved_on_it() {
-    const CORRIDOR: MapId = MapId::new(3);
     let world = World::start_with("saved", |_| {}, vec![(CORRIDOR, 2), (MapId::new(2), 7)]);
-    let removal = content::probe::remove_map(&world.runtime().shared.content.current(), CORRIDOR).unwrap();
-    world.folder.apply(&removal);
+    world.remove_corridor();
     let plan = world.ok("content.plan", json!({}));
     assert_eq!(plan["result"], "planned", "{plan}");
     assert_eq!(plan["saved"], json!([{ "map": 3, "characters": 2 }]));
@@ -597,6 +698,7 @@ fn the_change_log_file_gets_a_line_per_change() {
     world.ok("content.apply", json!({}));
     world.folder.edit("portals/portals.toml", "to_map = 2", "to_map = 99");
     world.ok("content.apply", json!({}));
+    assert!(world.runtime().shared.content.log.flush(WAIT));
     let lines: Vec<Value> = fs::read_to_string(&log)
         .unwrap()
         .lines()
@@ -652,20 +754,444 @@ fn a_commit_is_refused_while_the_world_stops_or_when_stale() {
     let mut changes = ChangeSet::new();
     cooldown(&world, 2500);
     changes.write("world.toml", world.folder.read("world.toml").into_bytes());
-    let prepared = content::prepare(&current, changes.clone()).unwrap();
-    let again = content::prepare(&current, changes).unwrap();
+    let candidate = |content: &Content, changes: ChangeSet| {
+        Candidate::Prepared(Arc::new(content::prepare(content, changes).unwrap()), ChangeSet::new())
+    };
+    let prepared = candidate(&current, changes.clone());
+    let again = candidate(&current, changes);
     assert!(shared.commit_content(prepared, Origin::Apply, 0).is_ok());
     // Prepared against version 1, the current is 2.
     assert!(matches!(
         shared.commit_content(again, Origin::Apply, 0),
-        Err(CommitRefused::Stale(_))
+        Err((CommitRefused::Stale(_), Some(_)))
     ));
     assert_eq!(world.version(), 2);
     shared.hub.begin_stop();
-    let next = content::prepare(&shared.content.current(), ChangeSet::new()).unwrap();
+    let next = candidate(&shared.content.current(), ChangeSet::new());
     assert!(matches!(
         shared.commit_content(next, Origin::Apply, 0),
-        Err(CommitRefused::Stopping)
+        Err((CommitRefused::Stopping, Some(_)))
     ));
     assert_eq!(world.version(), 2);
+}
+
+/// Reload.md §6 (council P3B, U1): a staged plan commits what it showed, once: a refusal for a busy shard leaves it
+/// staged, and the same plan applies once the shard caught up.
+#[test]
+fn a_plan_refused_for_a_busy_shard_stays_staged_and_applies_on_retry() {
+    let world = World::start_with("plan-busy", |config| config.inbox_limit = 1, Vec::new());
+    cooldown(&world, 2500);
+    let plan = world.ok("content.plan", json!({}));
+    assert_eq!(plan["plan"], 1, "{plan}");
+    let held = world.stall(1);
+    world
+        .runtime()
+        .shared
+        .hub
+        .send_admitted(1, Envelope::Task(Box::new(|_| {})))
+        .unwrap();
+    let refused = world.ok("content.apply", json!({ "plan": 1 }));
+    assert_eq!(refused["result"], "refused", "{refused}");
+    assert!(refused["reason"].as_str().unwrap().contains("busy"), "{refused}");
+    assert_eq!(world.staged(), 1, "the plan stays staged");
+    // The refusal is logged with what was shown.
+    let changes = world.changes();
+    assert_eq!(changes[0]["files"][0]["path"], "world.toml");
+    assert_eq!(changes[0]["diff"]["world_settings"], true);
+    drop(held);
+    assert_eq!(world.shard_versions(), [1, 1]);
+    let applied = world.ok("content.apply", json!({ "plan": 1 }));
+    assert_eq!(applied["result"], "applied", "{applied}");
+    assert_eq!(applied["digest"], plan["digest"]);
+    assert_eq!(world.shard_versions(), [2, 2]);
+    assert_eq!(world.staged(), Value::Null);
+}
+
+/// U1, U5, U16: a shard that does not answer the dry run in time refuses the apply (nothing changes; the refusal is
+/// logged with the files and the diff), and the staged plan stays staged; a dry run it does not answer stages nothing.
+#[test]
+fn an_unanswered_dry_run_refuses_the_apply_and_keeps_the_plan() {
+    let world = World::start_with("unanswered", |config| config.content.waits = SHORT, Vec::new());
+    cooldown(&world, 2500);
+    let plan = world.ok("content.plan", json!({}));
+    assert_eq!(plan["plan"], 1, "{plan}");
+    let held = world.stall(1);
+    let refused = world.ok("content.apply", json!({ "plan": 1 }));
+    assert_eq!(refused["result"], "refused", "{refused}");
+    assert!(
+        refused["reason"].as_str().unwrap().contains("did not answer"),
+        "{refused}"
+    );
+    assert_eq!((world.version(), world.staged()), (1, json!(1)));
+    let changes = world.changes();
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0]["files"][0]["path"], "world.toml");
+    assert_eq!(changes[0]["diff"]["world_settings"], true);
+    // A dry run not answered stages nothing, and the staged plan stays.
+    let again = world.ok("content.plan", json!({}));
+    assert_eq!(
+        (again["result"].clone(), again["plan"].clone()),
+        (json!("planned"), Value::Null)
+    );
+    assert_eq!(again["impact"][1]["state"], "unanswered");
+    assert_eq!(world.staged(), 1);
+    // A folder apply not answered is refused the same way.
+    let folder = world.ok("content.apply", json!({}));
+    assert_eq!(folder["result"], "refused", "{folder}");
+    drop(held);
+    assert_eq!(world.shard_versions(), [1, 1]);
+    assert_eq!(world.ok("content.apply", json!({ "plan": 1 }))["result"], "applied");
+    assert_eq!(world.shard_versions(), [2, 2]);
+}
+
+/// U5: what the shards answered decides, not who holds the candidate: a shard that missed the dry run's deadline and
+/// answers while the saved references are counted does not let the apply through.
+#[test]
+fn a_shard_answering_after_the_deadline_does_not_let_the_apply_through() {
+    let (gate, started) = Gate::new();
+    let world = World::start_gated(
+        "late",
+        |config| config.content.waits = ContentWaits { saved: WAIT, ..SHORT },
+        Vec::new(),
+        Some(Arc::clone(&gate)),
+    );
+    world.remove_corridor();
+    let held = world.stall(1);
+    std::thread::scope(|scope| {
+        let apply = scope.spawn(|| world.ok("content.apply", json!({})));
+        started.recv_timeout(WAIT).unwrap();
+        // The shard answers now, during the saved references' query.
+        drop(held);
+        assert_eq!(world.shard_versions(), [1, 1]);
+        gate.open();
+        let answer = apply.join().unwrap();
+        assert_eq!(answer["result"], "refused", "{answer}");
+    });
+    assert_eq!(world.version(), 1);
+    assert_eq!(world.shard_versions(), [1, 1]);
+}
+
+/// U9: the saved references are counted within their wait: a database that does not answer gives `saved: null`
+/// with a warning, and the reload goes on (the reload's lock is not held for ever).
+#[test]
+fn a_database_that_does_not_answer_gives_no_saved_count_and_the_reload_goes_on() {
+    let (gate, _started) = Gate::new();
+    let world = World::start_gated(
+        "slow-db",
+        |config| config.content.waits = SHORT,
+        vec![(CORRIDOR, 2)],
+        Some(gate),
+    );
+    world.remove_corridor();
+    let answer = world.ok("content.apply", json!({}));
+    assert_eq!(answer["result"], "applied", "{answer}");
+    assert_eq!(answer["saved"], Value::Null);
+    let warnings = answer["warnings"].as_array().unwrap();
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w.as_str().unwrap().contains("could not be counted")),
+        "{answer}"
+    );
+    assert_eq!(world.shard_versions(), [2, 2]);
+}
+
+/// U16: a shard that does not settle within the wait is reported `unsettled`, with a warning; the commit stays, and
+/// the shard takes it once it catches up.
+#[test]
+fn a_shard_that_does_not_settle_in_time_is_reported_unsettled_and_the_commit_stays() {
+    let (gate, started) = Gate::new();
+    let world = World::start_gated(
+        "unsettled",
+        |config| config.content.waits = ContentWaits { saved: WAIT, ..SHORT },
+        Vec::new(),
+        Some(Arc::clone(&gate)),
+    );
+    world.remove_corridor();
+    let answer = std::thread::scope(|scope| {
+        let apply = scope.spawn(|| world.ok("content.apply", json!({})));
+        // The dry run was answered; shard 1 is held before the commit reaches it.
+        started.recv_timeout(WAIT).unwrap();
+        let held = world.stall(1);
+        gate.open();
+        let answer = apply.join().unwrap();
+        drop(held);
+        answer
+    });
+    assert_eq!(answer["result"], "applied", "{answer}");
+    assert_eq!(answer["shards"][0]["state"], "settled");
+    assert_eq!(answer["shards"][1]["state"], "unsettled");
+    assert!(
+        answer["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w.as_str().unwrap().starts_with("shard 1 did not settle")),
+        "{answer}"
+    );
+    assert_eq!(world.version(), 2);
+    assert_eq!(world.shard_versions(), [2, 2]);
+}
+
+/// U14 (with the shard's own drop of its queue, council P3A T12): a shard that stops with reconcile work queued
+/// answers its commit at once, as stopped, rather than leaving the service to wait for it.
+#[test]
+fn a_shard_that_stops_with_work_queued_answers_its_commit_at_once() {
+    let world = World::start("stops");
+    world.enter(0, 1, CORRIDOR, CellPos::new(10, 2));
+    let shared = &world.runtime().shared;
+    let removal = content::probe::remove_map(&shared.content.current(), CORRIDOR).unwrap();
+    let prepared = content::prepare(&shared.content.current(), removal).unwrap();
+    let held = world.stall(0);
+    let Ok(sent) = shared.commit_content(
+        Candidate::Prepared(Arc::new(prepared), ChangeSet::new()),
+        Origin::Apply,
+        0,
+    ) else {
+        panic!("the commit is admitted");
+    };
+    // The stop is taken in the same step as the commit, before its reconcile work ran.
+    shared.hub.send(0, Envelope::Message(Inbound::Shutdown)).unwrap();
+    drop(held);
+    let started = std::time::Instant::now();
+    let mut done = sent.done.into_iter();
+    let run = world.tokio.block_on(async {
+        tokio::time::timeout(WAIT, done.next().unwrap().unwrap())
+            .await
+            .unwrap()
+            .unwrap()
+    });
+    assert!(started.elapsed() < Duration::from_secs(2), "answered at once");
+    let report = run.report.unwrap();
+    assert_eq!(report.version, ContentVersion::new(2));
+    let queued: u64 = report.counts.iter().map(|count| count.queued).sum();
+    assert!(queued > 0, "{report:?}");
+    assert_eq!(report.stale, queued, "the items left were dropped as stale: {report:?}");
+    let pending = world
+        .tokio
+        .block_on(shared.hub.ask(0, |host| host.shard.reconciles_pending()))
+        .unwrap();
+    assert_eq!(pending, 0);
+}
+
+/// U13: a commit followed by a clock change: the commit's reconcile work runs at the time before the change, then the
+/// change; never at the new time.
+#[test]
+fn reconcile_work_runs_before_a_clock_change_at_the_old_time() {
+    let world = World::start("clock-order");
+    world.enter(0, 1, CORRIDOR, CellPos::new(10, 2));
+    let shared = &world.runtime().shared;
+    world
+        .tokio
+        .block_on(shared.hub.ask(0, |host| host.shard.start_recording()))
+        .unwrap()
+        .unwrap();
+    let removal = content::probe::remove_map(&shared.content.current(), CORRIDOR).unwrap();
+    let prepared = content::prepare(&shared.content.current(), removal).unwrap();
+    let held = world.stall(0);
+    let Ok(sent) = shared.commit_content(
+        Candidate::Prepared(Arc::new(prepared), ChangeSet::new()),
+        Origin::Apply,
+        0,
+    ) else {
+        panic!("the commit is admitted");
+    };
+    let advanced = shared.advance_clock(5000).unwrap();
+    drop(held);
+    world.tokio.block_on(async {
+        for done in sent.done.into_iter().flatten() {
+            tokio::time::timeout(WAIT, done).await.unwrap().unwrap();
+        }
+        assert_eq!(advanced.settled().await.unwrap(), GameTime::from_millis(5000));
+    });
+    let recording = world
+        .tokio
+        .block_on(shared.hub.ask(0, |host| host.shard.stop_recording()))
+        .unwrap()
+        .unwrap();
+    let reconciles: Vec<GameTime> = recording
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Reconciles { at } => Some(*at),
+            _ => None,
+        })
+        .collect();
+    assert!(!reconciles.is_empty(), "{:?}", recording.events);
+    assert!(
+        reconciles.iter().all(|&at| at == GameTime::ZERO),
+        "the reconcile ran at the commit's time: {reconciles:?}"
+    );
+}
+
+/// U2: the stop and its messages go under the lock commits take: a shutdown that starts while a commit is being
+/// sent waits for it, so every shard takes the commit before its stop.
+#[test]
+fn a_shutdown_waits_for_a_commit_being_sent() {
+    let mut world = World::start("stop-commit");
+    cooldown(&world, 2500);
+    let held = [world.stall(0), world.stall(1)];
+    let runtime = world.runtime.take().unwrap();
+    let shared = Arc::clone(&runtime.shared);
+    let changing = shared.global_change();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    let stopping = world.tokio.spawn(runtime.shutdown(deadline));
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(!shared.hub.stopping(), "the stop waits for the lock");
+    drop(changing);
+    // The stop begins once the lock is free; a commit asked after it is refused, nothing changes.
+    let deadline = std::time::Instant::now() + WAIT;
+    while !shared.hub.stopping() {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let mut changes = ChangeSet::new();
+    changes.write("world.toml", world.folder.read("world.toml").into_bytes());
+    let prepared = content::prepare(&shared.content.current(), changes).unwrap();
+    assert!(matches!(
+        shared.commit_content(
+            Candidate::Prepared(Arc::new(prepared), ChangeSet::new()),
+            Origin::Apply,
+            0
+        ),
+        Err((CommitRefused::Stopping, _))
+    ));
+    drop(held);
+    world.tokio.block_on(stopping).unwrap();
+    assert_eq!(shared.content.current().version().get(), 1);
+}
+
+/// U2: a commit sent before the stop reaches every shard ahead of the stop's message: each takes it (reports the new
+/// version), none ignores it while the host runs it.
+#[test]
+fn a_commit_sent_before_the_stop_is_taken_by_every_shard() {
+    let mut world = World::start("commit-stop");
+    world.enter(0, 1, CORRIDOR, CellPos::new(10, 2));
+    world.enter(1, 2, CORRIDOR, CellPos::new(10, 2));
+    let held = [world.stall(0), world.stall(1)];
+    let runtime = world.runtime.take().unwrap();
+    let shared = Arc::clone(&runtime.shared);
+    let removal = content::probe::remove_map(&shared.content.current(), CORRIDOR).unwrap();
+    let prepared = content::prepare(&shared.content.current(), removal).unwrap();
+    let Ok(sent) = shared.commit_content(
+        Candidate::Prepared(Arc::new(prepared), ChangeSet::new()),
+        Origin::Apply,
+        0,
+    ) else {
+        panic!("the commit is admitted");
+    };
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    let stopping = world.tokio.spawn(runtime.shutdown(deadline));
+    drop(held);
+    world.tokio.block_on(async {
+        for done in sent.done {
+            let run = tokio::time::timeout(WAIT, done.unwrap()).await.unwrap().unwrap();
+            assert_eq!(run.report.unwrap().version, ContentVersion::new(2));
+        }
+    });
+    world.tokio.block_on(stopping).unwrap();
+}
+
+/// U3: the watcher's reload reads the folder only as its quiet look saw it: a folder changed between that look and
+/// the lock (or during the rescan) is not read into a version; the watcher waits for quiet again.
+#[test]
+fn a_watcher_reload_of_a_folder_changed_since_its_quiet_look_reads_nothing() {
+    let world = World::start("moved");
+    let shared = &world.runtime().shared;
+    cooldown(&world, 2500);
+    let quiet = watch::look(&world.folder.0);
+    // A checkout starts while a manual reload holds the lock: one file of two is changed.
+    world
+        .folder
+        .edit("portals/portals.toml", "x = 22\ny = 6", "x = 21\ny = 6");
+    let asker = Asker {
+        origin: Origin::Watch,
+        caller: "watcher".into(),
+    };
+    let (ended, answer) = world.tokio.block_on(async {
+        let mut reloading = shared.content.reloading.lock().await;
+        let wanted = Wanted::Folder {
+            full: false,
+            quiet: Some(quiet),
+        };
+        service::reload(shared, &mut reloading, wanted, &asker, false).await
+    });
+    assert_eq!(ended, Ended::Moved, "{answer}");
+    assert_eq!(world.version(), 1);
+    assert!(world.changes().is_empty(), "nothing is logged");
+    // Quiet again: the whole change.
+    let quiet = watch::look(&world.folder.0);
+    let (ended, answer) = world.tokio.block_on(async {
+        let mut reloading = Reloading::default();
+        let wanted = Wanted::Folder {
+            full: false,
+            quiet: Some(quiet),
+        };
+        service::reload(shared, &mut reloading, wanted, &asker, false).await
+    });
+    assert_eq!(ended, Ended::Applied, "{answer}");
+    let files: Vec<_> = answer["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].clone())
+        .collect();
+    assert_eq!(files, [json!("portals/portals.toml"), json!("world.toml")]);
+}
+
+/// U4: a reload the watcher asks for applies the folder's changes only, with the overlay the current version holds:
+/// an overlay laid but not applied stays out of it (and the staged dry run of it stays what it showed), and
+/// `content.apply` applies it.
+#[test]
+fn a_watcher_reload_keeps_the_applied_overlay_not_the_one_laid() {
+    let world = World::start("watch-overlay");
+    let shared = &world.runtime().shared;
+    let text = world.folder.read("world.toml");
+    let line = text.lines().find(|line| line.starts_with("cooldown_ms")).unwrap();
+    let laid = json!({ "world.toml": text.replacen(line, "cooldown_ms = 2500", 1) });
+    let overlay = world.ok("content.overlay", json!({ "files": laid }));
+    assert_eq!(overlay["overlay"][0]["path"], "world.toml", "{overlay}");
+    let plan = world.ok("content.plan", json!({}));
+    assert_eq!(plan["plan"], 1, "{plan}");
+    let asker = Asker {
+        origin: Origin::Watch,
+        caller: "watcher".into(),
+    };
+    let watched = |world: &World| {
+        let quiet = watch::look(&world.folder.0);
+        world.tokio.block_on(async {
+            let mut reloading = shared.content.reloading.lock().await;
+            let wanted = Wanted::Folder {
+                full: false,
+                quiet: Some(quiet),
+            };
+            service::reload(shared, &mut reloading, wanted, &asker, false).await
+        })
+    };
+    // The watcher's first look: the folder did not change, the overlay laid is not applied.
+    let (ended, answer) = watched(&world);
+    assert_eq!(ended, Ended::Unchanged, "{answer}");
+    assert_eq!((world.version(), world.staged()), (1, json!(1)));
+    // A folder edit: the watcher applies it alone.
+    world
+        .folder
+        .edit("portals/portals.toml", "x = 22\ny = 6", "x = 21\ny = 6");
+    let (ended, answer) = watched(&world);
+    assert_eq!(ended, Ended::Applied, "{answer}");
+    assert_eq!(
+        answer["files"],
+        json!([{ "path": "portals/portals.toml", "bytes": world.folder.read("portals/portals.toml").len() }])
+    );
+    // content.apply applies the overlay laid; the watcher keeps it from then on.
+    let applied = world.ok("content.apply", json!({}));
+    assert_eq!(applied["files"][0]["path"], "world.toml", "{applied}");
+    world
+        .folder
+        .edit("portals/portals.toml", "x = 21\ny = 6", "x = 22\ny = 6");
+    let (ended, answer) = watched(&world);
+    assert_eq!(ended, Ended::Applied, "{answer}");
+    assert_eq!(answer["files"][0]["path"], "portals/portals.toml", "{answer}");
+    assert_eq!(answer["files"].as_array().unwrap().len(), 1);
+    let status = world.ok("content.status", json!({}));
+    assert_eq!(status["overlay_applied"], status["overlay"]);
 }

@@ -539,11 +539,18 @@ impl Runtime {
         // through the hub (the queue's sender) and the front end (the commands that hold the runtime). No shard holds
         // its inbox back for due work: the stop is in it. The content watcher asks for no more reloads, and a commit
         // is refused from now on.
-        self.shared.hub.begin_stop();
-        self.shared.content.stop_watcher();
-        for shard in 0..self.shared.hub.shards.len() {
-            let _ = self.shared.hub.send(shard, Envelope::Message(Inbound::Shutdown));
+        //
+        // The stop and its messages go under the global-change lock a commit is admitted and sent under: a commit
+        // either reached every shard before the stop, or sees the stop and is refused (none reaches a shard after
+        // its stop, which would ignore it while the host runs it).
+        {
+            let _changing = self.shared.global_change();
+            self.shared.hub.begin_stop();
+            for shard in 0..self.shared.hub.shards.len() {
+                let _ = self.shared.hub.send(shard, Envelope::Message(Inbound::Shutdown));
+            }
         }
+        self.shared.content.stop_watcher();
         let shards_late = self.wait_for_shards(ShardState::Stopped, deadline).await;
         let saves_drained = self.shared.hub.saves.drained(deadline).await;
         for shard in 0..self.shared.hub.shards.len() {
@@ -570,6 +577,9 @@ impl Runtime {
                 let _ = thread.join();
             }
         }
+        // The change log's last lines reach its file (its writer never holds a reload; here it gets a moment).
+        let shared = Arc::clone(&self.shared);
+        let _ = tokio::task::spawn_blocking(move || shared.content.log.flush(LOG_FLUSH)).await;
         let recordings_unfinished = self
             .shared
             .hub
@@ -652,13 +662,19 @@ fn admission_error(refused: Admission) -> RuntimeError {
     }
 }
 
+/// How long the stop waits for the change log's last lines to be written.
+const LOG_FLUSH: std::time::Duration = std::time::Duration::from_secs(2);
+
 impl Drop for Runtime {
     /// A runtime dropped without [`Runtime::shutdown`] (a test that ends early, an embedder) still ends its threads:
     /// they hold the hub that holds their inboxes, so they would otherwise wait for ever. It lets the `$` lines' queue
     /// go too: the front end's task waiting on it holds the hub through its commands, which holds the queue's sender
     /// (council J8), so on a tokio runtime that stays up it would otherwise wait for ever as well.
     fn drop(&mut self) {
-        self.shared.hub.begin_stop();
+        {
+            let _changing = self.shared.global_change();
+            self.shared.hub.begin_stop();
+        }
         self.shared.content.stop_watcher();
         for shard in 0..self.shared.hub.shards.len() {
             let _ = self.shared.hub.send(shard, Envelope::Halt);

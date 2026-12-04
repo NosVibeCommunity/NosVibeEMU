@@ -16,22 +16,18 @@ use super::log::{ChangeRecord, Outcome, Stages, origin_name, problems_json};
 use super::report;
 use super::source::{FolderScan, GitCommit, git_commit};
 use super::unix_ms;
+use super::watch::{self, Look};
 use crate::host::{CommitRun, Envelope};
 use crate::runtime::{RuntimeError, Shared};
-use content::{ChangeSet, Content, ContentVersion, Diff, Origin, PlanId, Prepared, Problem, RollbackError, StageError};
+use content::{
+    ChangeSet, Content, ContentVersion, Diff, Origin, PlanId, Prepared, Problem, RollbackError, StageError, Versions,
+};
 use ids::MapId;
 use serde_json::{Map, Value, json};
 use shard::{Commit, Impact};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::oneshot;
-
-/// How long the service waits for every shard to settle a commit (its reconcile work run and flushed) before it
-/// reports the shards that did not as `unsettled`: the commit stays, their work goes on.
-pub(crate) const SETTLE_WAIT: Duration = Duration::from_secs(10);
-
-/// How long the dry run waits for the shards' impacts before it reports those that did not answer.
-pub(crate) const IMPACT_WAIT: Duration = Duration::from_secs(10);
 
 /// What the service keeps between reloads, behind its lock.
 #[derive(Debug, Default)]
@@ -43,8 +39,10 @@ pub(crate) struct Reloading {
 /// What a reload works from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Wanted {
-    /// The folder rescanned (every file read when `full`), with the overlay on top.
-    Folder { full: bool },
+    /// The folder rescanned (every file read when `full`), with the overlay on top: the one laid, or for the
+    /// watcher the one the current version was made with. `quiet` is the watcher's quiet look: the folder must still
+    /// look so before and after the rescan, else nothing is read into a version (a checkout half-way).
+    Folder { full: bool, quiet: Option<Look> },
     /// The staged dry run with this ID: exactly what it showed.
     Staged(PlanId),
     /// An earlier version, retained or pinned.
@@ -71,6 +69,9 @@ pub(crate) enum Ended {
     Unchanged,
     /// Refused: nothing changed.
     Refused,
+    /// The folder changed since the watcher's quiet look: nothing was read into a version, nothing is logged; the
+    /// watcher waits for quiet again.
+    Moved,
 }
 
 /// A refusal before anything changed: why, and the content's problems when it was the content.
@@ -95,7 +96,7 @@ enum ShardImpact {
     Answered(Impact),
     Busy,
     Gone,
-    /// Not within [`IMPACT_WAIT`].
+    /// Not within the dry run's wait.
     Unanswered,
 }
 
@@ -106,8 +107,16 @@ enum Settled {
     Ran(CommitRun),
     /// It ended or was poisoned first, or its thread had ended when the commit was sent.
     Gone,
-    /// Not within [`SETTLE_WAIT`]: its work goes on.
+    /// Not within the settling's wait: its work goes on.
     Unsettled,
+}
+
+/// What a commit commits: a version prepared now, with the overlay it was made with, or the staged plan (taken only
+/// once the commit is admitted, so a refusal leaves it staged).
+#[derive(Debug)]
+pub(crate) enum Candidate {
+    Prepared(Arc<Prepared>, ChangeSet),
+    Staged(PlanId),
 }
 
 /// A commit sent to every shard: the new version, what changed, the files that changed it, and each shard's
@@ -129,34 +138,74 @@ pub(crate) enum CommitRefused {
     Busy,
     /// The runtime stops.
     Stopping,
-    /// The version was prepared against another than the current one.
+    /// The version was prepared against another than the current one, or the plan is not staged (any more).
     Stale(StageError),
+    /// The candidate is still shared (a shard holds its dry run).
+    Held,
 }
 
 impl Shared {
-    /// Commits a prepared version to the world (D39): under the lock clock changes take, a place in every running
-    /// shard's inbox (all or none), the host's version switched, then every shard sent the commit, so commits and
-    /// clock changes reach every shard in one order. Once sent it cannot fail: a shard that ended or is poisoned is
-    /// reported `gone`.
+    /// Commits a candidate to the world (D39): under the lock clock changes and the stop take, the stop and the
+    /// version checked, a place in every running shard's inbox (all or none), the candidate taken and the host's
+    /// version switched, then every shard sent the commit, so commits, clock changes and the stop reach every shard in
+    /// one order. Once sent it cannot fail: a shard that ended or is poisoned is reported `gone`.
     ///
     /// # Errors
-    /// [`CommitRefused`]: nothing changed, neither the host's version nor a shard.
+    /// [`CommitRefused`], with the candidate given back: nothing changed, neither the host's version, nor a shard, nor
+    /// the staged plan.
     pub(crate) fn commit_content(
         &self,
-        prepared: Prepared,
+        candidate: Candidate,
         origin: Origin,
         at_ms: u64,
-    ) -> Result<CommitSent, CommitRefused> {
+    ) -> Result<CommitSent, (CommitRefused, Option<Candidate>)> {
         let _changing = self.global_change();
         if self.hub.stopping() {
-            return Err(CommitRefused::Stopping);
+            return Err((CommitRefused::Stopping, Some(candidate)));
         }
-        self.admit_changes().map_err(|_| CommitRefused::Busy)?;
-        let committed = match self.content.versions().commit(prepared, origin, at_ms) {
+        // Only commits change the version, under this lock: checked now, it holds until the commit below.
+        let stale = {
+            let mut versions = self.content.versions();
+            match &candidate {
+                Candidate::Prepared(prepared, _) => {
+                    let current = versions.current().version();
+                    (prepared.base() != Some(current)).then_some(StageError::Stale {
+                        prepared_against: prepared.base(),
+                        current,
+                    })
+                }
+                Candidate::Staged(plan) => versions.staged_plan(*plan).err(),
+            }
+        };
+        if let Some(stale) = stale {
+            return Err((CommitRefused::Stale(stale), Some(candidate)));
+        }
+        if self.admit_changes().is_err() {
+            return Err((CommitRefused::Busy, Some(candidate)));
+        }
+        let committed = {
+            let mut versions = self.content.versions();
+            match candidate {
+                Candidate::Prepared(prepared, overlay) => match Arc::try_unwrap(prepared) {
+                    Ok(prepared) => versions.commit(prepared, origin, at_ms, overlay).map_err(|stale| {
+                        // Checked above: cannot happen.
+                        (CommitRefused::Stale(stale), None)
+                    }),
+                    Err(prepared) => Err((CommitRefused::Held, Some(Candidate::Prepared(prepared, overlay)))),
+                },
+                Candidate::Staged(plan) => versions
+                    .commit_staged(plan, origin, at_ms)
+                    .map_err(|error| match error {
+                        StageError::Held(_) => (CommitRefused::Held, Some(Candidate::Staged(plan))),
+                        other => (CommitRefused::Stale(other), Some(Candidate::Staged(plan))),
+                    }),
+            }
+        };
+        let committed = match committed {
             Ok(committed) => committed,
-            Err(stale) => {
+            Err((refused, candidate)) => {
                 self.release_changes(self.hub.shards.len());
-                return Err(CommitRefused::Stale(stale));
+                return Err((refused, candidate));
             }
         };
         let diff = Arc::new(committed.diff);
@@ -201,6 +250,7 @@ pub(crate) async fn reload(
     asker: &Asker,
     dry_run: bool,
 ) -> (Ended, Value) {
+    let waits = shared.content.config.waits;
     let previous = shared.content.current().version();
     let folder_commit = folder_commit(shared).await;
     let mut stages = Stages::default();
@@ -211,71 +261,95 @@ pub(crate) async fn reload(
         commit: folder_commit.as_ref(),
         dry_run,
     };
-    // 1. The candidate.
-    let prepared = match wanted {
-        Wanted::Folder { full } => {
+    // 1. The candidate: the version prepared, shared with the shards that are shown it, and the overlay it holds; or
+    // the staged plan's.
+    let (prepared, staged, overlay) = match wanted {
+        Wanted::Folder { full, quiet } => {
             let started = Instant::now();
-            let files = match read_folder(shared, reloading, full).await {
-                Ok(files) => files,
-                Err(refusal) => return run.refused(refusal, &ChangeSet::new(), None, stages).await,
+            // A reload the watcher asked for follows the folder only: it keeps the overlay the current version holds,
+            // never one laid since and not applied (D45; `content.apply` applies that one).
+            let overlay = {
+                let versions = shared.content.versions();
+                if asker.origin == Origin::Watch {
+                    versions.applied_overlay().clone()
+                } else {
+                    versions.overlay().clone()
+                }
+            };
+            let files = match read_folder(shared, reloading, full, &overlay, quiet).await {
+                Ok(Some(files)) => files,
+                Ok(None) => return run.moved(),
+                Err(refusal) => return run.refused(refusal, &ChangeSet::new(), None, stages),
             };
             if shared.content.config.folder.is_some() {
                 stages.read = Some(started.elapsed());
             }
-            let changes = shared.content.versions().changes_from(&files);
+            let current = shared.content.current();
+            let changes = Versions::changes_with(&current, &files, &overlay);
             if changes.is_empty() {
                 return run.unchanged();
             }
-            let current = shared.content.current();
             let logged = changes.clone();
             match tokio::task::spawn_blocking(move || content::prepare(&current, changes)).await {
-                Ok(Ok(prepared)) => prepared,
+                Ok(Ok(prepared)) => (Arc::new(prepared), None, overlay),
                 Ok(Err(refused)) => {
                     let refusal = Refusal {
                         reason: "the content is refused".into(),
                         problems: refused.problems().to_vec(),
                     };
-                    return run.refused(refusal, &logged, None, stages).await;
+                    return run.refused(refusal, &logged, None, stages);
                 }
                 Err(_) => {
                     let refusal = Refusal::because("preparing the content failed (a bug: see the log)");
-                    return run.refused(refusal, &logged, None, stages).await;
+                    return run.refused(refusal, &logged, None, stages);
                 }
             }
         }
         Wanted::Staged(plan) => {
-            let taken = shared.content.versions().take_staged(plan);
-            match taken {
-                Ok(prepared) => prepared,
+            let shown = shared.content.versions().staged_plan(plan);
+            match shown {
+                Ok(prepared) => (prepared, Some(plan), ChangeSet::new()),
                 Err(error) => {
-                    return run
-                        .refused(Refusal::because(error.to_string()), &ChangeSet::new(), None, stages)
-                        .await;
+                    return run.refused(Refusal::because(error.to_string()), &ChangeSet::new(), None, stages);
                 }
             }
         }
         Wanted::Rollback(to) => {
-            // The versions' lock is held while the rollback is prepared (on a blocking thread): `Versions` makes it
-            // from the target's own tables, which it shares.
-            let host = Arc::clone(shared);
-            match tokio::task::spawn_blocking(move || host.content.versions().prepare_rollback(to)).await {
-                Ok(Ok(prepared)) => prepared,
-                Ok(Err(RollbackError::NotRetained(version))) => {
+            // The versions' lock is held only to copy the current version and the target out; the rollback is
+            // prepared without it, on a blocking thread (`Rollback` shares the target's tables).
+            let rollback = shared.content.versions().rollback(to);
+            let rollback = match rollback {
+                Ok(rollback) => rollback,
+                Err(RollbackError::NotRetained(version)) => {
                     let refusal = Refusal::because(format!(
                         "version {version} is not retained: content.status lists those that are"
                     ));
-                    return run.refused(refusal, &ChangeSet::new(), None, stages).await;
+                    return run.refused(refusal, &ChangeSet::new(), None, stages);
                 }
-                Ok(Err(RollbackError::Refused(refused))) => {
+                Err(RollbackError::Refused(refused)) => {
                     let refusal = Refusal {
                         reason: "the version's files are refused".into(),
                         problems: refused.problems().to_vec(),
                     };
-                    return run.refused(refusal, &ChangeSet::new(), None, stages).await;
+                    return run.refused(refusal, &ChangeSet::new(), None, stages);
+                }
+            };
+            match tokio::task::spawn_blocking(move || (rollback.prepare(), rollback)).await {
+                Ok((Ok(prepared), rollback)) => (Arc::new(prepared), None, rollback.overlay().clone()),
+                Ok((Err(error), _)) => {
+                    let problems = match error {
+                        RollbackError::Refused(refused) => refused.problems().to_vec(),
+                        RollbackError::NotRetained(_) => Vec::new(),
+                    };
+                    let refusal = Refusal {
+                        reason: "the version's files are refused".into(),
+                        problems,
+                    };
+                    return run.refused(refusal, &ChangeSet::new(), None, stages);
                 }
                 Err(_) => {
                     let refusal = Refusal::because("preparing the rollback failed (a bug: see the log)");
-                    return run.refused(refusal, &ChangeSet::new(), None, stages).await;
+                    return run.refused(refusal, &ChangeSet::new(), None, stages);
                 }
             }
         }
@@ -290,9 +364,8 @@ pub(crate) async fn reload(
 
     // 2. The dry run.
     let started = Instant::now();
-    let prepared = Arc::new(prepared);
-    let impacts = impacts(shared, &prepared).await;
-    let saved = saved_references(shared, prepared.diff()).await;
+    let impacts = impacts(shared, &prepared, waits.impact).await;
+    let saved = saved_references(shared, prepared.diff(), waits.saved).await;
     stages.plan = Some(started.elapsed());
     let mut answer = Map::new();
     answer.insert("version".into(), json!(prepared.content().version().get()));
@@ -305,44 +378,67 @@ pub(crate) async fn reload(
     answer.insert("impact".into(), impacts_json(&impacts));
     let mut warnings = Vec::new();
     answer.insert("saved".into(), saved_json(&saved, &mut warnings));
-    let unanswered = impacts
+    let not_shown = impacts
         .iter()
         .filter(|impact| !matches!(impact, ShardImpact::Answered(_)))
         .count();
-    if unanswered > 0 {
+    if not_shown > 0 {
         warnings.push(format!(
-            "{unanswered} shard(s) did not answer the dry run: what the change touches there is not shown"
+            "{not_shown} shard(s) did not answer the dry run: what the change touches there is not shown"
         ));
     }
+    // What the shards' answers say decides, not who still holds the candidate (D54): a shard that did not answer in
+    // time may answer later, the change it was not shown is not committed nor staged.
+    let unanswered = impacts.iter().any(|impact| matches!(impact, ShardImpact::Unanswered));
 
     if dry_run {
-        let plan = Arc::into_inner(prepared).map(|prepared| shared.content.versions().stage(prepared));
-        if plan.is_none() {
-            warnings.push("the plan is not staged: a shard still holds its question; plan again".into());
-        }
+        let plan = if unanswered {
+            warnings.push("the plan is not staged: a shard did not answer its dry run in time; plan again".into());
+            None
+        } else {
+            Some(shared.content.versions().stage(prepared, overlay))
+        };
         answer.insert("result".into(), json!("planned"));
         answer.insert("plan".into(), json!(plan.map(PlanId::get)));
         answer.insert("warnings".into(), json!(warnings));
         answer.insert("timings_us".into(), timings_json(&stages, &[]));
         return (Ended::Planned, Value::Object(answer));
     }
-
-    // 3. The commit.
-    let Some(prepared) = Arc::into_inner(prepared) else {
-        // A shard that did not answer still holds the candidate in its inbox.
+    if unanswered {
         let refusal = Refusal::because("a shard did not answer the dry run in time: nothing changed; try again");
-        return run.refused(refusal, &ChangeSet::new(), None, stages).await;
+        return run.refused(refusal, prepared.changes(), Some(prepared.diff()), stages);
+    }
+
+    // 3. The commit. A staged plan is taken only once the commit is admitted: a refusal leaves it staged.
+    let candidate = match staged {
+        Some(plan) => {
+            let changes = prepared.changes().clone();
+            drop(prepared);
+            (Candidate::Staged(plan), changes)
+        }
+        None => {
+            let changes = prepared.changes().clone();
+            (Candidate::Prepared(prepared, overlay), changes)
+        }
     };
-    let changes = prepared.changes().clone();
-    let sent = match shared.commit_content(prepared, asker.origin, unix_ms()) {
+    let (candidate, changes) = candidate;
+    let sent = match shared.commit_content(candidate, asker.origin, unix_ms()) {
         Ok(sent) => sent,
-        Err(refused) => {
+        Err((refused, candidate)) => {
             let reason = match refused {
                 CommitRefused::Busy => "a shard is busy: nothing changed; try again".to_owned(),
                 CommitRefused::Stopping => "the world stops: nothing changed".to_owned(),
+                CommitRefused::Held => "a shard still looks at the dry run: nothing changed; try again".to_owned(),
                 CommitRefused::Stale(error) => error.to_string(),
             };
-            return run.refused(Refusal::because(reason), &changes, None, stages).await;
+            // The refusal names what was shown: the candidate, or the plan still staged.
+            let shown = match candidate {
+                Some(Candidate::Prepared(prepared, _)) => Some(prepared),
+                Some(Candidate::Staged(plan)) => shared.content.versions().staged_plan(plan).ok(),
+                None => None,
+            };
+            let diff = shown.as_deref().map(Prepared::diff);
+            return run.refused(Refusal::because(reason), &changes, diff, stages);
         }
     };
     if let Some(scan) = &mut reloading.scan {
@@ -353,7 +449,7 @@ pub(crate) async fn reload(
         diff = %sent.diff, "content committed");
 
     // 4. Settling.
-    let settled = settle(sent.done, sent.sent).await;
+    let settled = settle(sent.done, sent.sent, waits.settle).await;
     stages.commit = Some(sent.sent.elapsed());
     answer.insert("result".into(), json!("applied"));
     answer.insert("version".into(), json!(sent.content.version().get()));
@@ -363,8 +459,8 @@ pub(crate) async fn reload(
         match settled {
             Settled::Gone => warnings.push(format!("shard {shard} is gone: it did not take the commit")),
             Settled::Unsettled => warnings.push(format!(
-                "shard {shard} did not settle within {} s: its reconcile goes on",
-                SETTLE_WAIT.as_secs()
+                "shard {shard} did not settle within {} ms: its reconcile goes on",
+                waits.settle.as_millis()
             )),
             Settled::Ran(_) => {}
         }
@@ -392,7 +488,7 @@ pub(crate) async fn reload(
         diff: Some(&sent.diff),
         stages,
     };
-    log(shared, record.line()).await;
+    shared.content.log.append(record.line());
     (Ended::Applied, Value::Object(answer))
 }
 
@@ -412,14 +508,15 @@ impl Run<'_> {
         (Ended::Unchanged, answer)
     }
 
-    /// A refusal: nothing changed. Logged, unless it was a dry run (not a change).
-    async fn refused(
-        &self,
-        refusal: Refusal,
-        changes: &ChangeSet,
-        diff: Option<&Diff>,
-        stages: Stages,
-    ) -> (Ended, Value) {
+    /// The folder moved under the watcher: nothing happened, and nothing is logged.
+    fn moved(&self) -> (Ended, Value) {
+        let answer = json!({ "result": "moved", "version": self.previous.get() });
+        (Ended::Moved, answer)
+    }
+
+    /// A refusal: nothing changed. Logged with what was computed (the files, the diff), unless it was a dry run (not
+    /// a change).
+    fn refused(&self, refusal: Refusal, changes: &ChangeSet, diff: Option<&Diff>, stages: Stages) -> (Ended, Value) {
         if !self.dry_run {
             let record = ChangeRecord {
                 at_ms: unix_ms(),
@@ -435,7 +532,7 @@ impl Run<'_> {
                 diff,
                 stages,
             };
-            log(self.shared, record.line()).await;
+            self.shared.content.log.append(record.line());
         }
         let mut answer = Map::new();
         answer.insert("result".into(), json!("refused"));
@@ -447,13 +544,6 @@ impl Run<'_> {
     }
 }
 
-/// Appends a line to the change log, off the network runtime's workers. A line that cannot be written is logged and
-/// kept in memory (`log.rs`): the reload goes on.
-async fn log(shared: &Arc<Shared>, line: Value) {
-    let host = Arc::clone(shared);
-    let _ = tokio::task::spawn_blocking(move || host.content.log.append(line)).await;
-}
-
 /// The folder's git commit, read off the network runtime's workers; none without a folder.
 pub(crate) async fn folder_commit(shared: &Arc<Shared>) -> Option<GitCommit> {
     let folder = shared.content.config.folder.clone()?;
@@ -463,20 +553,35 @@ pub(crate) async fn folder_commit(shared: &Arc<Shared>) -> Option<GitCommit> {
         .flatten()
 }
 
-/// Every file of the folder, rescanned on a blocking thread (the start's files when the server has no folder).
-async fn read_folder(shared: &Arc<Shared>, reloading: &mut Reloading, full: bool) -> Result<ChangeSet, Refusal> {
+/// Every file of the folder with `overlay` on top (the grids its maps draw on read too), rescanned on a blocking
+/// thread (the start's files when the server has no folder). With the watcher's `quiet` look, the folder is looked at
+/// again before and after the rescan: `None` when it no longer looks so (it changed since, or during the rescan).
+async fn read_folder(
+    shared: &Arc<Shared>,
+    reloading: &mut Reloading,
+    full: bool,
+    overlay: &ChangeSet,
+    quiet: Option<Look>,
+) -> Result<Option<ChangeSet>, Refusal> {
     let Some(folder) = shared.content.config.folder.clone() else {
-        return Ok(shared.content.start_files().clone());
+        return Ok(Some(shared.content.start_files().clone()));
     };
-    let mut scan = reloading.scan.take().unwrap_or_else(|| FolderScan::new(folder));
+    let mut scan = reloading.scan.take().unwrap_or_else(|| FolderScan::new(folder.clone()));
     let current = shared.content.current();
-    // The grids the overlay's maps draw on are read too.
-    let over = shared.content.versions().overlay().clone();
+    let over = overlay.clone();
     let scanned = tokio::task::spawn_blocking(move || {
+        if quiet.is_some_and(|quiet| watch::look(&folder) != quiet) {
+            return (scan, None);
+        }
         let scanned = scan.scan(full, &over);
         // What did not change is the current version's allocation from now on.
         scan.share(current.source());
-        (scan, scanned)
+        // The rescan read the folder the quiet look saw only if it still looks so: a checkout that started meanwhile
+        // is not committed half-way.
+        if quiet.is_some_and(|quiet| watch::look(&folder) != quiet) {
+            return (scan, None);
+        }
+        (scan, Some(scanned))
     })
     .await;
     let Ok((scan, scanned)) = scanned else {
@@ -485,6 +590,9 @@ async fn read_folder(shared: &Arc<Shared>, reloading: &mut Reloading, full: bool
         ));
     };
     reloading.scan = Some(scan);
+    let Some(scanned) = scanned else {
+        return Ok(None);
+    };
     scanned
         .map(|scan| {
             tracing::debug!(
@@ -493,7 +601,7 @@ async fn read_folder(shared: &Arc<Shared>, reloading: &mut Reloading, full: bool
                 read_bytes = scan.read_bytes,
                 "the content folder was rescanned"
             );
-            scan.files
+            Some(scan.files)
         })
         .map_err(|refused| Refusal {
             reason: "the content folder is refused".into(),
@@ -501,9 +609,8 @@ async fn read_folder(shared: &Arc<Shared>, reloading: &mut Reloading, full: bool
         })
 }
 
-/// Asks every shard what the candidate would touch there (`Shard::impact`), all at once, waiting at most
-/// [`IMPACT_WAIT`].
-async fn impacts(shared: &Arc<Shared>, prepared: &Arc<Prepared>) -> Vec<ShardImpact> {
+/// Asks every shard what the candidate would touch there (`Shard::impact`), all at once, waiting at most `wait`.
+async fn impacts(shared: &Arc<Shared>, prepared: &Arc<Prepared>, wait: Duration) -> Vec<ShardImpact> {
     let asks: Vec<_> = (0..shared.hub.shards.len())
         .map(|shard| {
             let host = Arc::clone(shared);
@@ -517,7 +624,7 @@ async fn impacts(shared: &Arc<Shared>, prepared: &Arc<Prepared>) -> Vec<ShardImp
             })
         })
         .collect();
-    let deadline = tokio::time::Instant::now() + IMPACT_WAIT;
+    let deadline = tokio::time::Instant::now() + wait;
     let mut impacts = Vec::with_capacity(asks.len());
     for ask in asks {
         impacts.push(match tokio::time::timeout_at(deadline, ask).await {
@@ -531,23 +638,22 @@ async fn impacts(shared: &Arc<Shared>, prepared: &Arc<Prepared>) -> Vec<ShardImp
 }
 
 /// The characters saved on the maps the candidate removes (`CharacterRepository::count_on_maps`), or why they could
-/// not be read.
-async fn saved_references(shared: &Shared, diff: &Diff) -> Result<Vec<(MapId, u64)>, String> {
+/// not be read: at most `wait`, so a database that does not answer (a lock on the characters) does not hold the
+/// reload, and every later one behind its lock.
+async fn saved_references(shared: &Shared, diff: &Diff, wait: Duration) -> Result<Vec<(MapId, u64)>, String> {
     let removed = diff.map_grid().removed();
     if removed.is_empty() {
         return Ok(Vec::new());
     }
-    shared
-        .characters
-        .0
-        .count_on_maps(removed)
-        .await
-        .map_err(|error| error.to_string())
+    match tokio::time::timeout(wait, shared.characters.0.count_on_maps(removed)).await {
+        Ok(counted) => counted.map_err(|error| error.to_string()),
+        Err(_) => Err(format!("the database did not answer within {} ms", wait.as_millis())),
+    }
 }
 
-/// Waits for every shard's completion of a commit, at most until [`SETTLE_WAIT`] after it was sent.
-async fn settle(done: Vec<Option<oneshot::Receiver<CommitRun>>>, sent: Instant) -> Vec<Settled> {
-    let deadline = tokio::time::Instant::from_std(sent + SETTLE_WAIT);
+/// Waits for every shard's completion of a commit, at most until `wait` after it was sent.
+async fn settle(done: Vec<Option<oneshot::Receiver<CommitRun>>>, sent: Instant, wait: Duration) -> Vec<Settled> {
+    let deadline = tokio::time::Instant::from_std(sent + wait);
     let mut settled = Vec::with_capacity(done.len());
     for done in done {
         settled.push(match done {
