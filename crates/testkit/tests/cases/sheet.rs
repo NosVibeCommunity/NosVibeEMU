@@ -1,7 +1,8 @@
 //! The stat sheet's rebuild (`docs/spec/stats/sheet.md` §7): no allocation once warm and its time, on full synthetic
 //! gear worn through a real inventory; and, when the machine has the full content (`NOSVIBE_FULL_CONTENT`), the sheets
-//! of a few geared characters of every class are sane and every contribution has a text. The test binary installs the
-//! counting allocator (`tests/main.rs`).
+//! of a few geared characters of every class are sane and every contribution has a text, and the level-1 table of
+//! `docs/spec/world/entry.md` comes out of its class constants. The test binary installs the counting allocator
+//! (`tests/main.rs`).
 
 use content::{Content, Lang, ShellGrade};
 use ids::{CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, Rarity, RuneId, ShellOptionId, SkillVnum};
@@ -340,5 +341,80 @@ fn geared_characters_of_the_full_content_have_sane_sheets() {
                 sheet.unknown().len(),
             );
         }
+    }
+}
+
+/// The `sc` line of a sheet's window, as `presence` writes it.
+fn sc(sheet: &StatSheet) -> String {
+    let w = window(sheet);
+    let numbers = [
+        i32::from(w.main.kind),
+        i32::from(w.main.upgrade),
+        w.main.min,
+        w.main.max,
+        w.main.hit,
+        w.main.crit_chance,
+        w.main.crit_damage,
+        i32::from(w.secondary.kind),
+        i32::from(w.secondary.upgrade),
+        w.secondary.min,
+        w.secondary.max,
+        w.secondary.hit,
+        w.secondary.crit_chance,
+        w.secondary.crit_damage,
+        i32::from(w.armor_upgrade),
+        w.melee_defence,
+        w.melee_dodge,
+        w.ranged_defence,
+        w.ranged_dodge,
+        w.magic_defence,
+        w.resistances[0],
+        w.resistances[1],
+        w.resistances[2],
+        w.resistances[3],
+    ];
+    let mut line = String::from("sc");
+    for n in numbers {
+        line.push_str(&format!(" {n}"));
+    }
+    line
+}
+
+/// Evidence: `docs/spec/world/entry.md` §2, "`sc` before stat sheets" (plan D29): the golden lines of a level-1
+/// character of each class with nothing worn. The formula and the full content's `classes.toml` must give them
+/// unchanged. A fact of the real class constants, which only the content repository holds (the synthetic ones are
+/// invented), so it runs when the machine has the full content.
+#[test]
+fn the_level_1_table_of_world_entry_comes_out_of_the_full_content() {
+    let Some(content) = full_content() else {
+        println!("NOSVIBE_FULL_CONTENT is not set: the level-1 table was not checked");
+        return;
+    };
+    let expected = [
+        (
+            Class::Adventurer,
+            "sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0",
+        ),
+        (
+            Class::Swordsman,
+            "sc 0 0 10 10 25 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0",
+        ),
+        (
+            Class::Archer,
+            "sc 1 0 60 60 35 0 0 0 0 10 10 25 0 0 0 5 20 5 20 5 0 0 0 0",
+        ),
+        (
+            Class::Mage,
+            "sc 2 0 10 10 0 0 0 1 0 10 10 20 0 0 0 5 20 25 10 5 0 0 0 0",
+        ),
+        (
+            Class::MartialArtist,
+            "sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0",
+        ),
+    ];
+    let mut sheet = StatSheet::new();
+    for (class, line) in expected {
+        sheet.rebuild(Holder { class, level: 1 }, &Inventory::new(), &content);
+        assert_eq!(sc(&sheet), line, "{class:?}");
     }
 }

@@ -1,9 +1,10 @@
 //! The class and level base (`docs/spec/stats/sheet.md` §2; decision D63): the reference server's formula, evaluated
-//! by hand on the synthetic content's invented constants, and the level-1 table of `docs/spec/world/entry.md` §2
-//! reproduced on the full content (a fact of the real constants, which only the content repository holds).
+//! by hand on the synthetic content's invented constants. The level-1 table of `docs/spec/world/entry.md` §2 is a fact
+//! of the real constants, which only the content repository holds: testkit checks it on the full content
+//! (`crates/testkit/tests/cases/sheet.rs`).
 
-use crate::stats::support::{TestGear, full_content, sheet, sheet_on, synthetic};
-use content::{AttackKind, Content};
+use crate::stats::support::{TestGear, sheet, synthetic};
+use content::AttackKind;
 use ids::Class;
 use rules::stats::{BaseStats, HitKind, base, base_hp, base_mp, class_kinds, window};
 
@@ -14,78 +15,6 @@ const CLASSES: [Class; 5] = [
     Class::Mage,
     Class::MartialArtist,
 ];
-
-/// The `sc` line of a sheet's window on `content`, as `presence` writes it today.
-fn sc(content: &Content, class: Class, level: u8) -> String {
-    let w = window(&sheet_on(content, class, level, &TestGear::default()));
-    let numbers = [
-        i32::from(w.main.kind),
-        i32::from(w.main.upgrade),
-        w.main.min,
-        w.main.max,
-        w.main.hit,
-        w.main.crit_chance,
-        w.main.crit_damage,
-        i32::from(w.secondary.kind),
-        i32::from(w.secondary.upgrade),
-        w.secondary.min,
-        w.secondary.max,
-        w.secondary.hit,
-        w.secondary.crit_chance,
-        w.secondary.crit_damage,
-        i32::from(w.armor_upgrade),
-        w.melee_defence,
-        w.melee_dodge,
-        w.ranged_defence,
-        w.ranged_dodge,
-        w.magic_defence,
-        w.resistances[0],
-        w.resistances[1],
-        w.resistances[2],
-        w.resistances[3],
-    ];
-    let mut line = String::from("sc");
-    for n in numbers {
-        line.push_str(&format!(" {n}"));
-    }
-    line
-}
-
-/// Evidence: `docs/spec/world/entry.md` §2, "`sc` before stat sheets" (plan D29): the golden lines of a level-1
-/// character of each class with nothing worn. The formula and the full content's `classes.toml` must give them
-/// unchanged; it runs when the machine has the full content (`NOSVIBE_FULL_CONTENT`).
-#[test]
-fn the_level_1_table_of_world_entry_comes_out_of_the_formula() {
-    let Some(content) = full_content() else {
-        println!("NOSVIBE_FULL_CONTENT is not set: the level-1 table was not checked");
-        return;
-    };
-    let expected = [
-        (
-            Class::Adventurer,
-            "sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0",
-        ),
-        (
-            Class::Swordsman,
-            "sc 0 0 10 10 25 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0",
-        ),
-        (
-            Class::Archer,
-            "sc 1 0 60 60 35 0 0 0 0 10 10 25 0 0 0 5 20 5 20 5 0 0 0 0",
-        ),
-        (
-            Class::Mage,
-            "sc 2 0 10 10 0 0 0 1 0 10 10 20 0 0 0 5 20 25 10 5 0 0 0 0",
-        ),
-        (
-            Class::MartialArtist,
-            "sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0",
-        ),
-    ];
-    for (class, line) in expected {
-        assert_eq!(sc(content, class, 1), line, "{class:?}");
-    }
-}
 
 /// Reference server: a level-1 character has 221 HP and 60 MP whatever its class (the curves' level is 1 for every
 /// modifier at level 1), and its class's base speed (`world.toml`).

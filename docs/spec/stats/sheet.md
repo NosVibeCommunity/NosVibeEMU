@@ -95,8 +95,10 @@ let line = rules::stats::explain(&sheet.contributions()[i], &view, lang);  // AP
   the exact quotient used here. *Ours.*
 - Values (tests, `crates/rules/tests/stats/base.rs`): level 1, every class: 221 HP, 60 MP; a swordsman of level 80:
   attack 152/104/89, hit 119/208, defence 76/52/44, dodge 104/104, 12,646 HP, 2,272 MP; a mage of level 99: 9,256 MP.
-- **The level-1 table of `docs/spec/world/entry.md` §2 comes out of the formula unchanged** (test
-  `the_level_1_table_of_world_entry_comes_out_of_the_formula`): D29's table is the formula's first evidence.
+- **The level-1 table of `docs/spec/world/entry.md` §2 comes out of the formula unchanged** with the full content's
+  class constants (testkit's `the_level_1_table_of_world_entry_comes_out_of_the_full_content`, when
+  `NOSVIBE_FULL_CONTENT` names a checkout): D29's table is the formula's first evidence. The synthetic constants are
+  invented; `rules`' tests evaluate the formula by hand on them.
 - The base is recorded as contributions of `Source::Base`: attack, hit rate, defence and dodge as the stats
   `attack.flat.<kind>`, `hit.flat.<kind>`, `defence.flat.<kind>`, `dodge.flat.<kind>` (plan D64's example lists the
   base under `attack.flat.melee`); HP, MP and speed as the profile numbers `hp.base`, `mp.base`, `speed.base` (the
@@ -289,7 +291,8 @@ defence, morale and the range and boss cuts are pipeline constants, not sheet va
 `crates/rules/tests/stats/`: `base.rs` (the formula at hand-evaluated levels, the level-1 table, the class kinds),
 `sources.rs` (one per source and the inert cases), `stacking.rs` (one per stacking rule, the caps, determinism),
 `window.rs` (HP, MP, speed, what changed), `explain.rs` (templates, signs, levels, names, shells, our texts, the
-upgrade table). `crates/testkit/tests/cases/sheet.rs`: the allocation and time measurement, the full-content check.
+upgrade table). `crates/testkit/tests/cases/sheet.rs`: the allocation and time measurement, the full-content checks
+(sane geared sheets, the level-1 table).
 
 ## 9. Contract changes
 

@@ -15,17 +15,6 @@ pub fn synthetic() -> &'static Content {
     })
 }
 
-/// The full content's checkout, when the machine has one (`NOSVIBE_FULL_CONTENT`).
-pub fn full_content() -> Option<&'static Content> {
-    static CONTENT: OnceLock<Option<Content>> = OnceLock::new();
-    CONTENT
-        .get_or_init(|| {
-            let dir = std::env::var_os("NOSVIBE_FULL_CONTENT").filter(|dir| !dir.is_empty())?;
-            Some(content::load(Path::new(&dir)).unwrap_or_else(|e| panic!("the full content: {e}")))
-        })
-        .as_ref()
-}
-
 /// The synthetic content with `files` written over it (`items/02.toml` holds items 2000–2999).
 pub fn with(files: &[(&str, &str)]) -> Content {
     let mut changes = ChangeSet::new();
