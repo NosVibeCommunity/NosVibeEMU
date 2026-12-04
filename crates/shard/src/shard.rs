@@ -453,6 +453,7 @@ impl Shard {
         }
         if let Some(player) = self.state.world.player_by_session(session) {
             for line in batch.lines() {
+                let line = dialog_answer(line);
                 let Some(&entry) = self.env.registry.packet(game_api::header_of(line)) else {
                     self.state.stats.unknown_packets += 1;
                     continue;
@@ -552,5 +553,18 @@ impl Shard {
         }
         self.state.stopped = true;
         self.state.outbound.push(Outbound::Stopped);
+    }
+}
+
+/// The packet of a client line: a line whose first word starts with `#` is the answer to a dialog (`#preq^1`), read as
+/// the packet after the `#` (`preq^1`, whose `^` separates fields as a space does). Any other line is itself, and so
+/// is a `#` without a header right after it (`# preq`: the reference server finds no handler for an empty header).
+///
+/// Source: reference server, channel session (it drops the `#` of the header before it finds the handler, and reads
+/// `^` as a space in every line); `docs/spec/world/packets.md` §0.
+pub(crate) fn dialog_answer(line: &str) -> &str {
+    match line.trim_start_matches([' ', '^']).strip_prefix('#') {
+        Some(packet) if !packet.starts_with([' ', '^']) => packet,
+        _ => line,
     }
 }

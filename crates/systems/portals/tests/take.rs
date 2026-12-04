@@ -251,3 +251,15 @@ fn a_confirmed_preq_takes_the_portal_and_other_values_are_dropped() {
     assert_eq!(position(&sim, taker).0, FIELD);
     assert_eq!(headers(&mut sim, taker).first().map(String::as_str), Some("c_map"));
 }
+
+/// `packets.md` §0, `portals.md` §2: the client answers the portal dialog with `#preq^1`; the dispatcher reads it as
+/// `preq 1` (reference server: channel session drops the `#`, `^` separates the fields).
+#[test]
+fn the_dialog_answer_hash_preq_takes_the_portal() {
+    let mut sim = game(1);
+    let taker = place(&mut sim, 1, TOWN, (21, 6));
+    sim.advance(COOLDOWN).unwrap();
+    sim.send(taker, &["#preq^1"]).unwrap();
+    assert_eq!(position(&sim, taker).0, FIELD);
+    assert_eq!(refused(&sim), 0);
+}

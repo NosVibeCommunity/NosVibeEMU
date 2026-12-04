@@ -21,7 +21,9 @@ Sources are named per rule: **reference server** (the working server the owner p
 ## 2. Taking a portal: `preq`
 
 `preq [<confirmed>]` (C→S): take the portal the player stands on or next to. `confirmed` (`0`/`1`, missing = `0`) is
-read and not used: no portal of this phase asks the player to confirm (open question 3). A line that does not read
+read and not used: no portal of this phase asks the player to confirm (open question 3). The client's answer to a
+portal dialog, `#preq^1`, is the same packet: the dispatcher drops the `#` of every dialog answer
+([`packets.md`](packets.md) §0; owner, 2026-12-04: as the reference server reads it). A line that does not read
 (`preq 2`, `preq x`) is dropped without an answer and counted (`packets.md` open question 10).
 
 ### 2.1 The checks, in order
@@ -112,9 +114,6 @@ between steps. The map join sends one `gp` per portal (a handful per map).
    decide.
 3. **`confirmed`.** Read and ignored. The reference server passes it to portal types that ask first (raids); none of
    ours does.
-4. **`#preq^1`, the dialog form.** `packets.md` §0 says the dispatcher strips a leading `#` from dialog answers; the
-   shard's dispatcher does not do it yet, so `#preq^1` is an unknown header (counted, dropped). `preq 1` works. The
-   strip belongs to the dispatcher (`shard`), not to this system.
 5. **Disabled portals** (settles [`maps.md`](maps.md) open question 2 for now). The reference server never passes its
    files' disabled mark to the portals it creates, so it shows and takes every portal. Ours keeps the mark: `gp` sends
    it (the client draws the portal as disabled) and `preq` refuses it. The real portal data has none marked; whether
