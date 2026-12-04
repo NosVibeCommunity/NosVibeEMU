@@ -71,6 +71,10 @@ pub use world::{
     Role, TimerKey, Walk, World, random_open_cell, random_walkable_cell,
 };
 
+/// The items of the world (`docs/spec/items/instances.md`): instances, the inventory and its moves, item events, as
+/// the inventory system and the stats system name them.
+pub use world::items;
+
 use proto::{DecodeError, DecodeErrorKind, Packet, Reader};
 
 /// Reads a whole channel line (header first) as packet `P`, as the channel reads it: `^` separates fields like a
