@@ -179,13 +179,63 @@ fn check_timed(name: &str, value: f64) -> Result<(), String> {
     }
 }
 
-/// `text` with `disabled = true` added to its first portal (after the first `type` line): one portal changed.
+/// `text` with its first portal's `disabled` toggled: one portal changed, whether the content spells the field or
+/// not (`disabled = false` included). Read in the parsed document; the line is written in the portal's block (no TOML
+/// writer here), and the result is parsed again to check that it changed that field alone.
 fn first_portal_disabled(text: &str) -> String {
-    let at = text
-        .find("\ntype = ")
-        .and_then(|start| text[start + 1..].find('\n').map(|end| start + 1 + end))
-        .expect("a portal with a type");
-    format!("{}\ndisabled = true{}", &text[..at], &text[at..])
+    let first = |text: &str| -> toml::Table {
+        let document: toml::Table = toml::from_str(text).expect("a portals file");
+        document["portal"]
+            .as_array()
+            .and_then(|portals| portals.first())
+            .and_then(toml::Value::as_table)
+            .cloned()
+            .expect("a portal")
+    };
+    let mut portal = first(text);
+    let disabled = portal.get("disabled").and_then(toml::Value::as_bool).unwrap_or(false);
+    // The first portal's block: from its header to the next table header.
+    let start = text.find("[[portal]]").expect("a portal header");
+    let body = start + "[[portal]]".len();
+    let end = text[body..].find("\n[").map_or(text.len(), |next| body + next + 1);
+    let line = format!("disabled = {}", !disabled);
+    let block = &text[start..end];
+    let spelled = block.match_indices('\n').map(|(at, _)| at + 1).find(|&at| {
+        block[at..]
+            .trim_start()
+            .strip_prefix("disabled")
+            .is_some_and(|rest| rest.trim_start().starts_with('='))
+    });
+    let edited = match spelled {
+        Some(at) => {
+            let to = block[at..].find('\n').map_or(block.len(), |end| at + end);
+            format!("{}{}{}{}", &text[..start], &block[..at], line, &text[start + to..])
+        }
+        None => format!("{}\n{line}{}", &text[..body], &text[body..]),
+    };
+    portal.insert("disabled".into(), toml::Value::Boolean(!disabled));
+    assert_eq!(first(&edited), portal, "the first portal's disabled alone toggled");
+    edited
+}
+
+/// Council P3B r2 (W9): the benchmark's one-portal change toggles `disabled` however the content spells it.
+#[test]
+fn the_first_portal_is_toggled_whether_or_not_it_spells_disabled() {
+    let unspelled = "[[portal]]\nid = 1\nmap = 1\ntype = -1\n\n[[portal]]\nid = 2\nmap = 1\ntype = -1\n";
+    let disabled = |text: &str| -> Vec<bool> {
+        let document: toml::Table = toml::from_str(text).unwrap();
+        document["portal"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|portal| portal.get("disabled").and_then(toml::Value::as_bool).unwrap_or(false))
+            .collect()
+    };
+    let toggled = first_portal_disabled(unspelled);
+    assert_eq!(disabled(&toggled), [true, false]);
+    assert_eq!(disabled(&first_portal_disabled(&toggled)), [false, false]);
+    let spelled = "[[portal]]\nid = 1\ndisabled = false\ntype = -1\n[[portal]]\nid = 2\ndisabled = false\n";
+    assert_eq!(disabled(&first_portal_disabled(spelled)), [true, false]);
 }
 
 /// The portals' file of a content folder: the first of `portals/` in name order.
