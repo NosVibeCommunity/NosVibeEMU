@@ -2,12 +2,13 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 1
-//! content version=1 maps=4 portals=4 grid_bytes=1512
+//! nosvibe-recording 2
+//! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=-
-//! instance map=1 channel=1 base=1 warm_since=- players=0
-//! player session=1 account=1 role=player … cell=12,6
+//! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0
+//! player key=1#2 session=1 account=1 role=player … cell=12,6
+//! free players=0#3 instances=-
 //! timer save player=0 at=301200
 //! events
 //! @1250 packets session=1 lines=1
@@ -29,13 +30,15 @@ use core::fmt::{self, Write as _};
 use core::str::FromStr;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use proto::{Codepage, Region};
-use world::{Appearance, GameTime, Levels, PlayerFlags, Role, SaveState, SessionId, Walk};
+use world::{Appearance, GameTime, Levels, PlayerFlags, Role, SaveState, SessionId, SlabKey, Walk};
 
 /// The first word of a recording file.
 pub const MAGIC: &str = "nosvibe-recording";
 
 /// The version of the format this build writes and reads.
-pub const FORMAT_VERSION: u32 = 1;
+///
+/// 2: the tables' layout (each value's slot and generation, the free slots) and the content's digest.
+pub const FORMAT_VERSION: u32 = 2;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,10 +111,11 @@ impl Recording {
             maps,
             portals,
             grid_bytes,
+            digest,
         } = header.content;
         writeln!(
             out,
-            "content version={version} maps={maps} portals={portals} grid_bytes={grid_bytes}"
+            "content version={version} maps={maps} portals={portals} grid_bytes={grid_bytes} digest={digest:016x}"
         )?;
         writeln!(
             out,
@@ -131,7 +135,8 @@ impl Recording {
         for instance in &snapshot.instances {
             writeln!(
                 out,
-                "instance map={} channel={} base={} warm_since={} players={}",
+                "instance key={} map={} channel={} base={} warm_since={} players={}",
+                instance.key,
                 instance.map.get(),
                 instance.channel.get(),
                 u8::from(instance.base),
@@ -142,6 +147,12 @@ impl Recording {
         for player in &snapshot.players {
             write_player(out, player)?;
         }
+        writeln!(
+            out,
+            "free players={} instances={}",
+            slots(&snapshot.free_players),
+            slots(&snapshot.free_instances)
+        )?;
         for timer in &snapshot.timers {
             match *timer {
                 TimerState::Save { player, at } => writeln!(out, "timer save player={player} at={}", at.as_millis())?,
@@ -170,7 +181,8 @@ pub fn event_text(event: &Event) -> String {
 fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     write!(
         out,
-        "player session={} account={} role={} channel={} codepage={} character={} name=",
+        "player key={} session={} account={} role={} channel={} codepage={} character={} name=",
+        p.key,
         p.session.get(),
         p.account.get(),
         role_name(p.role),
@@ -343,6 +355,15 @@ fn list<T: fmt::Display>(items: impl Iterator<Item = T>) -> String {
     text
 }
 
+/// Table slots as `<slot>#<generation>,…`; `-` for none (an empty value would not read as a field).
+fn slots(keys: &[SlabKey]) -> String {
+    if keys.is_empty() {
+        "-".to_owned()
+    } else {
+        list(keys.iter())
+    }
+}
+
 fn optional(value: Option<u64>) -> String {
     value.map_or_else(|| "-".to_owned(), |v| v.to_string())
 }
@@ -401,6 +422,11 @@ fn escape_into(out: &mut String, text: &str, space: bool) {
             c => out.push(c),
         }
     }
+}
+
+fn slab_key(word: &str) -> Option<SlabKey> {
+    let (index, generation) = word.split_once('#')?;
+    Some(SlabKey::new(index.parse().ok()?, generation.parse().ok()?))
 }
 
 fn unescape(text: &str) -> Option<String> {
@@ -505,6 +531,22 @@ impl<'a> Fields<'a> {
             .collect()
     }
 
+    /// A table slot, `<slot>#<generation>`.
+    fn key(&self, key: &'static str) -> Result<SlabKey, FormatError> {
+        self.mapped(key, slab_key)
+    }
+
+    /// Table slots as [`slots`] writes them.
+    fn keys(&self, key: &'static str) -> Result<Vec<SlabKey>, FormatError> {
+        match self.raw(key)? {
+            "-" => Ok(Vec::new()),
+            raw => raw
+                .split(',')
+                .map(|word| slab_key(word).ok_or_else(|| self.error(FormatErrorKind::BadValue(key))))
+                .collect(),
+        }
+    }
+
     fn mapped<T>(&self, key: &'static str, map: impl FnOnce(&str) -> Option<T>) -> Result<T, FormatError> {
         map(self.raw(key)?).ok_or_else(|| self.error(FormatErrorKind::BadValue(key)))
     }
@@ -592,6 +634,7 @@ impl Recording {
             maps: f.num("maps")?,
             portals: f.num("portals")?,
             grid_bytes: f.num("grid_bytes")?,
+            digest: f.mapped("digest", |v| u64::from_str_radix(v, 16).ok())?,
         };
         let (n, rest) = lines.expect("shard")?;
         let f = Fields::new(n, rest);
@@ -637,12 +680,15 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
         next_tick: f.optional("next_tick")?.map(GameTime::from_millis),
         instances: Vec::new(),
         players: Vec::new(),
+        free_players: Vec::new(),
+        free_instances: Vec::new(),
         timers: Vec::new(),
     };
     while lines.peek_starts_with("instance") {
         let (n, rest) = lines.expect("instance")?;
         let f = Fields::new(n, rest);
         snapshot.instances.push(InstanceState {
+            key: f.key("key")?,
             map: MapId::new(f.num("map")?),
             channel: ChannelId::new(f.num("channel")?),
             base: f.flag("base")?,
@@ -654,6 +700,10 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
         let (n, rest) = lines.expect("player")?;
         snapshot.players.push(read_player(&Fields::new(n, rest))?);
     }
+    let (n, rest) = lines.expect("free")?;
+    let f = Fields::new(n, rest);
+    snapshot.free_players = f.keys("players")?;
+    snapshot.free_instances = f.keys("instances")?;
     while lines.peek_starts_with("timer") {
         let (n, rest) = lines.expect("timer")?;
         let (kind, rest) = rest.split_once(' ').unwrap_or((rest, ""));
@@ -708,6 +758,7 @@ fn read_player(f: &Fields<'_>) -> Result<PlayerState, FormatError> {
         _ => return Err(f.error(FormatErrorKind::BadValue("save"))),
     };
     Ok(PlayerState {
+        key: f.key("key")?,
         session: SessionId::new(f.num("session")?),
         account: AccountId::new(f.num("account")?),
         role: f.mapped("role", role_of)?,

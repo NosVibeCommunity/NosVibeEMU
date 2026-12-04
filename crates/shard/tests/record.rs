@@ -4,7 +4,7 @@ use crate::support::{CHANNEL, DUNGEON, FIELD, Harness, TOWN, cell, content, reco
 use content::Content;
 use ids::{CharacterId, MapId};
 use shard::record::{
-    Event, FormatErrorKind, MAGIC, RecordError, Recording, ReplayError, SnapshotError, TimerState, replay,
+    Event, FORMAT_VERSION, FormatErrorKind, MAGIC, RecordError, Recording, ReplayError, SnapshotError, TimerState, replay,
 };
 use shard::{CommandCaller, Inbound};
 use std::sync::Arc;
@@ -129,7 +129,7 @@ fn the_file_reads_back_as_written() {
     h.exit(9);
     let recording = stop(&mut h);
     let text = recording.to_text();
-    assert!(text.starts_with(&format!("{MAGIC} 1\n")), "{text}");
+    assert!(text.starts_with(&format!("{MAGIC} {FORMAT_VERSION}\n")), "{text}");
     assert!(text.ends_with("end truncated=0\n"));
     let read = Recording::from_text(&text).unwrap();
     assert_eq!(read, recording);
@@ -232,11 +232,14 @@ fn a_recording_is_refused_when_its_state_cannot_be_captured() {
 #[test]
 fn a_recording_stops_growing_at_its_limit_and_its_prefix_replays() {
     let mut h = Harness::standard();
-    h.shard.start_recording_with_limit(2_000).unwrap();
+    // Room for the list's first 16 slots and what their events own, not for the 32 it grows to next.
+    let limit = 24 * size_of::<Event>();
+    h.shard.start_recording_with_limit(limit).unwrap();
     busy(&mut h);
+    assert!(h.shard.recording_bytes().unwrap() <= limit);
     let recording = stop(&mut h);
     assert!(recording.truncated);
-    assert!(!recording.events.is_empty());
+    assert_eq!(recording.events.len(), 16);
     let text = recording.to_text();
     assert!(text.ends_with("end truncated=1\n"));
     replay(&recording, content(), registry()).unwrap();
@@ -282,6 +285,24 @@ fn other_content_is_refused() {
     ));
 }
 
+/// Content of the same size (the same maps, portals and grid bytes) with another definition is refused too: the
+/// stamp carries a digest of every definition.
+#[test]
+fn content_of_the_same_size_with_other_definitions_is_refused() {
+    let mut h = Harness::standard();
+    h.shard.start_recording().unwrap();
+    h.enter(1, TOWN, cell(2, 3));
+    let recording = stop(&mut h);
+    let other = crate::support::content_with_safe(DUNGEON);
+    assert_eq!(other.grid_bytes(), content().grid_bytes());
+    assert_eq!(other.maps().len(), content().maps().len());
+    assert!(matches!(
+        replay(&recording, other, registry()),
+        Err(ReplayError::Content { .. })
+    ));
+    replay(&recording, content(), registry()).unwrap();
+}
+
 #[test]
 fn a_damaged_file_names_its_line() {
     let mut h = Harness::standard();
@@ -291,8 +312,8 @@ fn a_damaged_file_names_its_line() {
 
     let error = Recording::from_text("hello\n").unwrap_err();
     assert_eq!((error.line, error.kind), (1, FormatErrorKind::NotARecording));
-    let error = Recording::from_text(&text.replacen(" 1\n", " 2\n", 1)).unwrap_err();
-    assert_eq!((error.line, error.kind), (1, FormatErrorKind::Version(2)));
+    let error = Recording::from_text(&text.replacen(" 2\n", " 1\n", 1)).unwrap_err();
+    assert_eq!((error.line, error.kind), (1, FormatErrorKind::Version(1)));
     let error = Recording::from_text(&text.replacen("seed=", "sead=", 1)).unwrap_err();
     assert_eq!((error.line, error.kind), (3, FormatErrorKind::Missing("seed")));
     let cut = &text[..text.len() - "end truncated=0\n".len()];

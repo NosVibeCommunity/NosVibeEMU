@@ -23,15 +23,24 @@ task, with its reason). The recorder has no client behaviour of its own; the ref
 - Not recorded: what the host sends itself (answers to `$` lines, `packets.inject out`): not the shard's output.
 - A recording starts from a **snapshot** (§2), so it can start at any time, not only at the shard's start. *Plan: "the
   snapshot of every player present at the start".*
-- Off, it costs one branch per call. On, it allocates (every event is kept, `Inbound` cloned, output decoded) up to
-  64 MiB of events (`RECORDING_LIMIT`); beyond, it stops growing and says `truncated=1`: its events are a prefix, and
-  the prefix replays. *Here: bounded memory (`AGENTS.md`).*
+- Off, it costs one branch per call. On, it allocates (every event is kept, `Inbound` cloned, output decoded). Its
+  memory is bounded: the events (their slots in the list, counted at the capacity the list would grow to, and every
+  byte they own: lines, names, arguments) take at most 64 MiB (`RECORDING_LIMIT`); beyond, it stops growing and says
+  `truncated=1`: its events are a prefix, and the prefix replays. Besides the events it holds the snapshot (a few
+  hundred bytes per player) and two scratch buffers as large as the largest packet read back (at most 256 KiB each,
+  the session output limit): nothing per session, since each flush hands it whole packets. So a recording costs at
+  most 64.5 MiB plus its snapshot, and the file is about half the events' memory. *Here: bounded memory (`AGENTS.md`);
+  a test floods a shard under a 1 MiB limit and counts what the recording thread kept.*
 
 ## 2. The snapshot
 
 What decides the shard's next outputs, captured between two steps:
 
 - the shard's time, its generator's state (xoshiro256\*\*, 4 words), the next tick;
+- the layout of the players and instances tables: each value's slot and generation, and the free slots in free-list
+  order. They decide the keys of later arrivals (a player entering takes the last freed slot; an instance opened takes
+  one at its next generation), the order of every walk over a table (`players.list`, the shutdown's saves, a broadcast
+  to the shard, fault eviction, the ticks) and the `instance <slot>#<generation>` that `maps.list` answers;
 - every map instance in table order: map, channel, base or not, warm since when, and its players **in arrival
   order** (the order of every broadcast);
 - every player in table order with every field of the world's `Player`: session, account, role, channel, codepage,
@@ -45,17 +54,22 @@ Refused (the command answers why): a stopped shard; a shard with **system timers
 handler function, which no file can name; Phase 2 has none); output not flushed or messages not taken by the host
 (`record.start` flushes the step first, so this happens only to a host that does not).
 
-`Shard::restore` rebuilds a shard from a snapshot without sending anything: instances opened, players inserted and
-attached in arrival order, save states set after the attach, timers scheduled in order. Map instance and player keys
-differ from the live ones; nothing on the wire carries them.
+`Shard::restore` rebuilds a shard from a snapshot without sending anything: both tables laid out as recorded
+(`World::prepare_layout`), instances opened and players inserted into their recorded slots, players attached in arrival
+order, save states set after the attach, timers scheduled in order. The keys are the live ones: `maps.list` names
+instances by them, so a restore that renumbered them would diverge. *Here.*
 
 ## 3. Replay
 
 `shard::record::replay(recording, content, registry)`, and `testkit::replay::replay_file(path, content)` with the
 server's systems (`game::builder` plus the world's commands, as the server registers them):
 
-1. The content must have the recording's stamp (version, maps, portals, grid bytes); else refused. *Here: the version
-   alone is always 1 before live reload (Phase 3).*
+1. The content must have the recording's stamp (version, maps, portals, grid bytes and the content's digest); else
+   refused. The digest (`Content::digest`, 64-bit FNV-1a) covers every map (ID, client map, name, music, flags, its
+   grid's size and cells), every portal and the world settings, computed once per content version when first asked
+   for: an edit that keeps every size is refused too. *Here: the version alone is always 1 before live reload
+   (Phase 3); the digest reads the definitions' debug text, so like the `<` lines it ties a recording to a build
+   (open question 1).*
 2. The shard is restored and records itself; its snapshot must equal the recorded one (a check of the restore).
 3. Each recorded event drives it as the host did: messages at their times (with their recorded lines), timers and
    ticks where they ran, a flush where the host flushed, the host's take of messages where it took them.
@@ -67,19 +81,20 @@ server's systems (`game::builder` plus the world's commands, as the server regis
 folder it is given (default `synthetic-content/`) and exits 0 when the replay did what the recording says, 1 with the
 divergence printed when it differs, 2 when it could not run (no file, a malformed file, other content).
 
-## 4. File format (version 1)
+## 4. File format (version 2)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 1
-content version=1 maps=4 portals=4 grid_bytes=1512
+nosvibe-recording 2
+content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=-
-instance map=1 channel=1 base=1 warm_since=- players=0,1
-player session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0 hair_style=0
-  hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0 last_walk=-
-  map_changed_at=0 save=1,1,1,1,0 cell=11,6                                   (one line in the file)
+instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1
+player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
+  hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
+  last_walk=- map_changed_at=0 save=1,1,1,1,0 cell=11,6                       (one line in the file)
+free players=1#1 instances=1#1
 timer save player=0 at=301200
 events
 @1250 packets session=1 lines=1
@@ -96,7 +111,8 @@ end truncated=0
 - Fields are `key=value`. In a value `\` is `\\`, a space `\s`, a line break `\n`, a carriage return `\r`, any other
   control character `\u{hex}`. The rest of a `|` (packet line), `>` (output: session, then the packet) or `<` line
   keeps its spaces and escapes the rest alike.
-- `-` is "none" (`next_tick`, `warm_since`, `last_walk`, `cell`). `last_walk` is `from_x,from_y,to_x,to_y,at`; `save`
+- `-` is "none" (`next_tick`, `warm_since`, `last_walk`, `cell`, an empty free list). A table slot is
+  `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is `from_x,from_y,to_x,to_y,at`; `save`
   is `version,sent,answered,confirmed,dirty`. Roles: `player`, `moderator`, `trial-gm`, `gm`, `admin`. Codepages by
   number; regions by their wire number.
 - Messages: `enter` (the session, account, role, save floor, channel, region and the stored character), `packets`
@@ -112,11 +128,20 @@ end truncated=0
 | Command | Parameters | Role | What it does |
 |---|---|---|---|
 | `record.start` | [`channel`] | admin | flushes each shard's step and starts its recorder (every shard, or the channel's); answers per shard `recording`, its time and players, or why it refused |
-| `record.stop` | [`channel`] | admin | stops them and writes each recording to `world.recordings` (default `recordings`, relative to the configuration file; created when missing) as `recording-<unix ms>-shard<n>.nvrec`, never over an existing file; answers each file, its events, whether truncated |
+| `record.stop` | [`channel`] | admin | stops them and writes each recording to `world.recordings` (default `recordings`, relative to the configuration file; created when missing) as `recording-<unix ms>-shard<n>.nvrec`; answers per shard its file, events and whether truncated, or the error |
 
 - Available in production too (D32): a recording made where the bug happened is the point. Changes state (writes a
   file). *Here.*
-- A recording still running when the server stops is written when its shard thread ends, and logged.
+- A file is written whole or not at all: into a hidden temporary file (`.<name>.part`) of the folder, synced to the
+  disk, then linked under its name, which is never one already taken: a name taken (two stops in the same
+  millisecond) gets a number, `recording-<unix ms>-shard<n>-<k>.nvrec`. On an error the temporary file is removed.
+  *Here: a partial file under a recording's name would replay as a damaged or shorter recording.*
+- Each shard is stopped and written in turn, and each answers its own outcome: one shard's failure (a full disk, a
+  folder that cannot be made) does not stop the others. A recording whose file could not be written is **kept** by its
+  shard; `record.start` refuses there while it waits ("a stopped recording waits to be written"), so a shard holds at
+  most one recording; the next `record.stop` retries it. *Here: a stop must not lose what was recorded.*
+- A recording still running, or kept unwritten, when the server stops is written when its shard thread ends, and
+  logged.
 
 ## 6. Open questions
 

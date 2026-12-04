@@ -3,8 +3,10 @@
 //!
 //! It holds what decides the shard's next outputs: the time, the generator, every map instance (map, channel, base or
 //! not, warm since when) with its players in arrival order (the order of every broadcast), every player in table
-//! order with all it carries, and the engine's timers in firing order (periodic saves, wind-downs). It refuses a shard
-//! whose systems have timers pending: a system timer holds a handler, which no file can name (none exist in Phase 2).
+//! order with all it carries, the layout of both tables (each value's slot and generation, the free slots in
+//! free-list order: the keys of later arrivals, the order of every table walk, and the `instance <slot>#<generation>`
+//! of `maps.list`), and the engine's timers in firing order (periodic saves, wind-downs). It refuses a shard whose
+//! systems have timers pending: a system timer holds a handler, which no file can name (none exist in Phase 2).
 
 use crate::config::ShardConfig;
 use crate::shard::{EngineTimer, Shard};
@@ -16,7 +18,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use world::{
     Appearance, GameTime, Levels, Lifecycle, MapInstanceId, NewPlayer, Player, PlayerFlags, PlayerKey, Rng, Role,
-    SaveState, SessionId, Walk, WorldError,
+    SaveState, SessionId, SlabKey, SlabLayoutError, Walk, WorldError,
 };
 
 /// A shard between two messages (see the module documentation).
@@ -32,6 +34,10 @@ pub struct Snapshot {
     pub instances: Vec<InstanceState>,
     /// Its players, in table order.
     pub players: Vec<PlayerState>,
+    /// The players table's free slots, in free-list order (the next arrival takes the last).
+    pub free_players: Vec<SlabKey>,
+    /// The instances table's free slots, in free-list order.
+    pub free_instances: Vec<SlabKey>,
     /// The engine's timers, in firing order.
     pub timers: Vec<TimerState>,
 }
@@ -39,6 +45,8 @@ pub struct Snapshot {
 /// A map instance of a [`Snapshot`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstanceState {
+    /// Its slot and generation in the instances table.
+    pub key: SlabKey,
     /// Its map.
     pub map: MapId,
     /// Its channel.
@@ -54,6 +62,8 @@ pub struct InstanceState {
 /// A player of a [`Snapshot`]: every field of the world's [`Player`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlayerState {
+    /// Its slot and generation in the players table.
+    pub key: SlabKey,
     /// Its session.
     pub session: SessionId,
     /// Its account.
@@ -144,6 +154,8 @@ pub enum RestoreError {
     Inconsistent(&'static str),
     /// The world refused a player (two with one session or character).
     World(WorldError),
+    /// The tables' layout contradicts itself.
+    Layout(SlabLayoutError),
 }
 
 impl core::fmt::Display for RestoreError {
@@ -151,6 +163,7 @@ impl core::fmt::Display for RestoreError {
         match self {
             Self::Inconsistent(what) => write!(f, "the snapshot is inconsistent: {what}"),
             Self::World(error) => write!(f, "the snapshot does not restore: {error}"),
+            Self::Layout(error) => write!(f, "the snapshot's table layout does not restore: {error}"),
         }
     }
 }
@@ -190,6 +203,7 @@ impl Shard {
         let instances = world
             .instances()
             .map(|(id, instance)| InstanceState {
+                key: id.slab_key(),
                 map: instance.map(),
                 channel: instance.channel(),
                 base: world.base_instance(instance.channel(), instance.map()) == Some(id),
@@ -206,7 +220,8 @@ impl Shard {
             .collect();
         let players = world
             .players()
-            .map(|(_, player)| PlayerState {
+            .map(|(key, player)| PlayerState {
+                key: key.slab_key(),
                 session: player.session(),
                 account: player.account(),
                 role: player.role(),
@@ -249,6 +264,8 @@ impl Shard {
             next_tick: state.next_tick,
             instances,
             players,
+            free_players: world.free_player_slots(),
+            free_instances: world.free_instance_slots(),
             timers,
         })
     }
@@ -269,6 +286,17 @@ impl Shard {
         state.now = snapshot.now;
         state.rng = Rng::from_state(snapshot.rng);
         state.next_tick = snapshot.next_tick;
+        let player_keys: Vec<SlabKey> = snapshot.players.iter().map(|player| player.key).collect();
+        let instance_keys: Vec<SlabKey> = snapshot.instances.iter().map(|instance| instance.key).collect();
+        state
+            .world
+            .prepare_layout(
+                &player_keys,
+                &snapshot.free_players,
+                &instance_keys,
+                &snapshot.free_instances,
+            )
+            .map_err(RestoreError::Layout)?;
 
         let mut instances = Vec::with_capacity(snapshot.instances.len());
         for instance in &snapshot.instances {
@@ -282,6 +310,9 @@ impl Shard {
             } else {
                 state.world.open_instance(instance.channel, instance.map, since)
             };
+            if id.slab_key() != instance.key {
+                return Err(RestoreError::Inconsistent("an instance did not get its recorded slot"));
+            }
             instances.push(id);
         }
         let mut players = Vec::with_capacity(snapshot.players.len());
@@ -305,6 +336,9 @@ impl Shard {
             player.flags = saved.flags;
             player.last_walk = saved.last_walk;
             let key = state.world.insert_player(player)?;
+            if key.slab_key() != saved.key {
+                return Err(RestoreError::Inconsistent("a player did not get its recorded slot"));
+            }
             state.world.entered_map(key, saved.map_changed_at);
             players.push(key);
         }

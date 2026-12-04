@@ -3,6 +3,7 @@
 
 use crate::support::{CLOSE_WAIT, on_memory};
 use content::{CellPos, Content};
+use testkit::budgets::{BENCH_MV, StepBench};
 use control::{CommandsBuilder, Control, Mode};
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use persistence::{AccountStatus, Repositories, Role};
@@ -74,6 +75,84 @@ fn a_simulator_recording_replays() {
     // Through the file too.
     let read = Recording::from_text(&recording.to_text()).unwrap();
     replay(&read, content).unwrap();
+}
+
+/// A recording started on a shard whose tables have holes (a player left, an instance wound down) replays the same
+/// keys: a new player takes the freed slot, a new instance the freed slot at its next generation, and the replies
+/// that name them, the table walks (`players.list`, the shutdown's saves) and the broadcasts match.
+#[test]
+fn a_recording_restores_the_tables_layout() {
+    let content: Arc<Content> = synthetic_content();
+    let registry = Arc::new(testkit::replay::server_registry().unwrap());
+    let mut sim = Simulator::new(Arc::clone(&content), registry, &SimConfig::default());
+    for n in 1..=3 {
+        sim.store_mut()
+            .insert(character(n, 1, 10 + u16::try_from(n).unwrap(), 6));
+    }
+    for n in 4..=6 {
+        sim.store_mut().insert(character(n, 2, 3, 10));
+    }
+    let _one = sim.enter(login(1)).unwrap();
+    let two = sim.enter(login(2)).unwrap();
+    let _three = sim.enter(login(3)).unwrap();
+    let four = sim.enter(login(4)).unwrap();
+    // A hole in the players table, and the field's instance wound down: its slot is free at generation 1.
+    sim.disconnect(two).unwrap();
+    sim.disconnect(four).unwrap();
+    sim.advance(400_000).unwrap();
+    let operator = shard::CommandCaller::Operator;
+    let maps = sim.command(CH1, "maps.list", "", operator).unwrap().unwrap();
+    assert!(!maps.contains("\"map\":2"), "{maps}");
+
+    sim.start_recording(CH1).unwrap().unwrap();
+    let recording_start = sim.shard_of(CH1).unwrap().now();
+    let _five = sim.enter(login(5)).unwrap();
+    let _six = sim.enter(login(6)).unwrap();
+    let maps = sim.command(CH1, "maps.list", "", operator).unwrap().unwrap();
+    assert!(maps.contains("#1"), "the field's instance reuses a slot: {maps}");
+    let _ = sim.command(CH1, "players.list", "", operator).unwrap().unwrap();
+    sim.shutdown().unwrap();
+    let recording = sim.stop_recording(CH1).unwrap().unwrap();
+    assert_eq!(recording.snapshot.now, recording_start);
+    assert!(!recording.snapshot.free_players.is_empty());
+    assert!(!recording.snapshot.free_instances.is_empty());
+
+    let read = Recording::from_text(&recording.to_text()).unwrap();
+    assert_eq!(read, recording);
+    replay(&read, content).unwrap();
+}
+
+/// The recorder's memory stays within its limit under a flood of output: its events (slots and what they own) are
+/// counted against the limit, and it keeps nothing per session. Measured with the counting allocator on the thread
+/// that drives the shard.
+#[test]
+fn a_recording_stays_within_its_memory_limit() {
+    const LIMIT: usize = 1024 * 1024;
+    let mut bench = StepBench::new(synthetic_content(), 10, MapId::new(1), CellPos::new(12, 6)).unwrap();
+    let a = format!("{BENCH_MV} 13 6 1 11");
+    let b = format!("{BENCH_MV} 12 6 1 11");
+    // Warm: the bench's own buffers.
+    for n in 0..200 {
+        bench.send(1 + n % 10, &[if n % 20 < 10 { &a } else { &b }]);
+    }
+    assert!(telemetry::installed());
+    let before = telemetry::thread_counters();
+    bench.shard_mut().start_recording_with_limit(LIMIT).unwrap();
+    for n in 0..20_000 {
+        bench.send(1 + n % 10, &[if n % 20 < 10 { &a } else { &b }]);
+    }
+    let kept = bench.shard().recording_bytes().unwrap();
+    let used = telemetry::thread_counters().since(before);
+    let live = used.allocated_bytes - used.freed_bytes;
+    let recording = bench.shard_mut().stop_recording().unwrap();
+    assert!(recording.truncated, "the flood fills the limit");
+    assert!(kept <= LIMIT, "{kept} bytes counted");
+    assert!(kept > LIMIT * 3 / 4, "{kept} bytes counted: the limit is used");
+    // Beyond the events: the snapshot of 10 players and the scratch space of one packet.
+    assert!(
+        live <= (LIMIT + 64 * 1024) as u64,
+        "{live} bytes held by the recorder for a limit of {LIMIT}"
+    );
 }
 
 /// The world with the server's systems and commands, recording into `recordings`.
@@ -205,3 +284,4 @@ async fn a_recording_of_the_runtime_replays_from_its_file_case(repos: Repositori
     world.server.stop().await;
     let _ = std::fs::remove_dir_all(dir);
 }
+

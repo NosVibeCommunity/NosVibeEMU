@@ -224,6 +224,11 @@ impl StepBench {
         &self.shard
     }
 
+    /// The shard, to change (a test starts a recording on it).
+    pub const fn shard_mut(&mut self) -> &mut Shard {
+        &mut self.shard
+    }
+
     /// How many players it holds.
     #[must_use]
     pub const fn players(&self) -> usize {

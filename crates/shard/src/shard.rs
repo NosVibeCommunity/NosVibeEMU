@@ -329,13 +329,10 @@ impl Shard {
             recorder,
             ..
         } = &mut self.state;
-        // While recording, each session's bytes are kept to be read back once the flush is done.
-        let mut recorded: Option<Vec<(SessionId, Vec<u8>)>> = None;
         if let Some(recorder) = recorder
             && world.has_output()
         {
             recorder.push(Event::Flush);
-            recorded = Some(Vec::new());
         }
         world.flush(&mut |flushed| {
             if flushed.overflowed {
@@ -344,20 +341,13 @@ impl Shard {
                     reason: game_api::DisconnectReason::OutputOverflow,
                 });
             }
-            if let Some(recorded) = &mut recorded {
-                recorded.push((flushed.session, flushed.bytes.to_vec()));
+            // While recording, each session's packets are read back as its client reads them, before the host has
+            // them: the flushed bytes are whole packets, so nothing is kept between two flushes.
+            if let Some(recorder) = recorder {
+                recorder.output(flushed.session, flushed.codepage, flushed.bytes);
             }
             sink(flushed);
         });
-        if let (Some(recorder), Some(recorded)) = (recorder, recorded) {
-            for (session, bytes) in recorded {
-                let codepage = world
-                    .player_by_session(session)
-                    .and_then(|key| world.player(key))
-                    .map_or(proto::Codepage::Windows1252, world::Player::codepage);
-                recorder.output(session, codepage, &bytes);
-            }
-        }
     }
 
     /// What the host does after the step, in order.
@@ -371,8 +361,8 @@ impl Shard {
         outbound.drain(..)
     }
 
-    /// Starts a recording from the shard's state now (`docs/spec/toolkit/recorder.md`), kept in memory up to
-    /// [`RECORDING_LIMIT`] bytes. Call it between two steps, after the host flushed the output and took the shard's
+    /// Starts a recording from the shard's state now (`docs/spec/toolkit/recorder.md`), its events kept in memory up
+    /// to [`RECORDING_LIMIT`] bytes. Call it between two steps, after the host flushed the output and took the shard's
     /// messages.
     ///
     /// # Errors
@@ -404,6 +394,12 @@ impl Shard {
     /// Ends the recording that runs, if any, and hands it over.
     pub fn stop_recording(&mut self) -> Option<Recording> {
         self.state.recorder.take().map(|recorder| recorder.finish())
+    }
+
+    /// The bytes of memory the running recording's events take, which its limit bounds; `None` when none runs.
+    #[must_use]
+    pub fn recording_bytes(&self) -> Option<usize> {
+        self.state.recorder.as_ref().map(|recorder| recorder.kept_bytes())
     }
 
     /// How many events the running recording holds; `None` when none runs.
