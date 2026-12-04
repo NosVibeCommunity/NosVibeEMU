@@ -66,6 +66,18 @@ fn the_hp_and_mp_curves_follow_the_reference_server_at_their_edges() {
     assert_eq!(base_hp(11, 3), base_hp(14, 0));
 }
 
+/// Y9: the curves never overflow, whatever the modifier (content validation bounds it; the formula saturates).
+#[test]
+fn the_curves_saturate_at_extreme_modifiers() {
+    assert_eq!(base_hp(255, i32::MAX), i32::MAX);
+    assert_eq!(base_mp(255, i32::MAX), i32::MAX);
+    // A modifier of −10 holds the curve level at 1 at every level.
+    assert_eq!((base_hp(255, -10), base_mp(255, -10)), (221, 60));
+    assert!(base_hp(255, i32::MIN) > 0, "x² dominates");
+    // The content's highest modifier at the highest level stays far inside.
+    assert!(base_hp(255, 100) < i32::MAX / 100);
+}
+
 /// Reference server: which damage and hit rate each class's two weapons read.
 #[test]
 fn each_class_reads_its_own_attack_kinds() {

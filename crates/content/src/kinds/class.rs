@@ -83,6 +83,13 @@ pub struct ClassStats {
     pub mp: i32,
 }
 
+/// The growth per level a class may have, in tenths per level (the reference server's are 0 to 8).
+pub const GROWTH: [i32; 2] = [0, 100];
+/// What a class may add to an attack, hit rate, defence or dodge (the reference server's are 0 to 50).
+pub const ADDED: [i32; 2] = [-10_000, 10_000];
+/// The HP and MP curve modifiers a class may have (the reference server's are 0 to 8).
+pub const CURVE: [i32; 2] = [0, 100];
+
 /// Every class's constants, in class order: empty when the content has no `classes.toml`, else one per class.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Classes {
@@ -116,6 +123,50 @@ impl Classes {
                 problems.push(Problem::new(location.field("class"), reason));
                 continue;
             }
+            // Bounded so the base-stat formula stays far inside its numbers at any level (council P4B, Y9).
+            let mut bounded = |field: &'static str, value: i32, [least, most]: [i32; 2]| {
+                if !(least..=most).contains(&value) {
+                    let reason = Reason::OutOfRange {
+                        value: i64::from(value),
+                        least: i64::from(least),
+                        most: i64::from(most),
+                    };
+                    problems.push(Problem::new(location.field(field), reason));
+                }
+            };
+            for (fields, kinds, range) in [
+                (
+                    ["class.growth.melee", "class.growth.ranged", "class.growth.magic"],
+                    entry.growth,
+                    GROWTH,
+                ),
+                (
+                    ["class.attack.melee", "class.attack.ranged", "class.attack.magic"],
+                    entry.attack,
+                    ADDED,
+                ),
+                (
+                    ["class.hit_rate.melee", "class.hit_rate.ranged", "class.hit_rate.magic"],
+                    entry.hit_rate,
+                    ADDED,
+                ),
+                (
+                    ["class.defence.melee", "class.defence.ranged", "class.defence.magic"],
+                    entry.defence,
+                    ADDED,
+                ),
+                (
+                    ["class.dodge.melee", "class.dodge.ranged", "class.dodge.magic"],
+                    entry.dodge,
+                    ADDED,
+                ),
+            ] {
+                for (field, value) in fields.into_iter().zip([kinds.melee, kinds.ranged, kinds.magic]) {
+                    bounded(field, value, range);
+                }
+            }
+            bounded("class.hp", entry.hp, CURVE);
+            bounded("class.mp", entry.mp, CURVE);
             classes.push(ClassStats {
                 class,
                 growth: entry.growth,

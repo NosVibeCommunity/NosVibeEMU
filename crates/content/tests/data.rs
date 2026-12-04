@@ -713,6 +713,41 @@ fn upgrades_and_classes_are_whole() {
             .any(|problem| problem.3 == Reason::MissingClass(Class::Mage)),
         "{class:?}"
     );
+    // Y9: class constants are bounded, so the base-stat formula cannot overflow at any level.
+    let attack = refused(
+        &content,
+        "classes.toml",
+        "attack = { ranged = 35 }",
+        "attack = { melee = 2147483647 }",
+    );
+    assert_eq!(
+        attack
+            .iter()
+            .map(|problem| (problem.2, problem.3.clone()))
+            .collect::<Vec<_>>(),
+        [(
+            Some("class.attack.melee"),
+            Reason::OutOfRange {
+                value: 2_147_483_647,
+                least: -10_000,
+                most: 10_000
+            }
+        )]
+    );
+    let growth = refused(
+        &content,
+        "classes.toml",
+        "growth = { melee = 7, ranged = 3 }",
+        "growth = { melee = 101 }",
+    );
+    assert!(
+        growth
+            .iter()
+            .any(|problem| matches!(problem.3, Reason::OutOfRange { value: 101, .. })),
+        "{growth:?}"
+    );
+    let curve = refused(&content, "classes.toml", "hp = 6", "hp = -1");
+    assert!(curve.iter().any(|problem| problem.2 == Some("class.hp")), "{curve:?}");
 }
 
 /// `format.md` §3, texts: a definition's text missing in `uk` is refused; another language falls back to `uk` and is

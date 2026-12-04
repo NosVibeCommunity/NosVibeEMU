@@ -231,6 +231,15 @@ pub enum Reason {
     MissingClass(Class),
     /// A chance in percent outside 1–100.
     Chance(u32),
+    /// A number outside the range the server takes for it.
+    OutOfRange {
+        /// The number written.
+        value: i64,
+        /// The least taken.
+        least: i64,
+        /// The most taken.
+        most: i64,
+    },
 }
 
 impl fmt::Display for Reason {
@@ -318,6 +327,7 @@ impl fmt::Display for Reason {
             Self::Weights { weights, options } => write!(f, "{weights} weights for {options} options"),
             Self::MissingClass(class) => write!(f, "the constants of class {} are missing", crate::class_name(*class)),
             Self::Chance(chance) => write!(f, "a chance of {chance} %; a chance is 1 to 100"),
+            Self::OutOfRange { value, least, most } => write!(f, "{value} is outside {least} to {most}"),
         }
     }
 }

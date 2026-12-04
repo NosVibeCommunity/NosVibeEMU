@@ -33,58 +33,66 @@ pub struct BaseStats {
 /// class's own values ([`ClassStats::attack`], ...) are added to each. HP and MP: [`base_hp`], [`base_mp`].
 #[must_use]
 pub fn base(level: u8, constants: &ClassStats) -> BaseStats {
-    let grow = |rate: i32| i32::from(level) + 9 + (i32::from(level) - 1).saturating_mul(rate).div_euclid(10);
+    // Widened, then saturated into the sheet's numbers: content validation bounds the constants, and the formula
+    // never overflows whatever they are (council P4B, Y9).
+    let grow = |rate: i32| i64::from(level) + 9 + (i64::from(level) - 1).saturating_mul(i64::from(rate)).div_euclid(10);
+    let add = |value: i64, constant: i32| saturate(value.saturating_add(i64::from(constant)));
     let growth = constants.growth;
     let (melee, ranged, magic) = (grow(growth.melee), grow(growth.ranged), grow(growth.magic));
     BaseStats {
         attack: [
-            melee + constants.attack.melee,
-            ranged + constants.attack.ranged,
-            magic + constants.attack.magic,
+            add(melee, constants.attack.melee),
+            add(ranged, constants.attack.ranged),
+            add(magic, constants.attack.magic),
         ],
         hit: [
-            ranged + constants.hit_rate.melee,
-            ranged * 2 + constants.hit_rate.ranged,
+            add(ranged, constants.hit_rate.melee),
+            add(ranged.saturating_mul(2), constants.hit_rate.ranged),
         ],
         defence: [
-            melee.div_euclid(2) + constants.defence.melee,
-            ranged.div_euclid(2) + constants.defence.ranged,
-            magic.div_euclid(2) + constants.defence.magic,
+            add(melee.div_euclid(2), constants.defence.melee),
+            add(ranged.div_euclid(2), constants.defence.ranged),
+            add(magic.div_euclid(2), constants.defence.magic),
         ],
-        dodge: [ranged + constants.dodge.melee, ranged + constants.dodge.ranged],
+        dodge: [add(ranged, constants.dodge.melee), add(ranged, constants.dodge.ranged)],
         hp: base_hp(level, constants.hp),
         mp: base_mp(level, constants.mp),
     }
+}
+
+/// A wide number in the sheet's range.
+fn saturate(value: i64) -> i32 {
+    i32::try_from(value).unwrap_or(if value < 0 { i32::MIN } else { i32::MAX })
 }
 
 /// The level the HP and MP curves read: `level + ⌊(level − 1) × modifier / 10⌋`.
 ///
 /// The reference server divides by `10 / modifier` in decimal arithmetic; for every modifier the content uses (0, 1,
 /// 2, 3, 5, 8) that is this exact quotient.
-fn curve_level(level: u8, modifier: i32) -> i64 {
-    let level = i64::from(level);
-    level + (level - 1).saturating_mul(i64::from(modifier)).div_euclid(10)
+fn curve_level(level: u8, modifier: i32) -> i128 {
+    let level = i128::from(level);
+    level + ((level - 1) * i128::from(modifier)).div_euclid(10)
 }
 
 /// Maximum HP at a level with the class's HP modifier: `⌊x² / 2 + 15.5 x + 205⌋` of the curve level `x` (the human
-/// race's curve).
+/// race's curve), saturated into the sheet's numbers.
 #[must_use]
 pub fn base_hp(level: u8, modifier: i32) -> i32 {
     let x = curve_level(level, modifier);
     let hp = (x * x + 31 * x + 410).div_euclid(2);
-    i32::try_from(hp).unwrap_or(i32::MAX)
+    i32::try_from(hp).unwrap_or(if hp < 0 { i32::MIN } else { i32::MAX })
 }
 
 /// Maximum MP at a level with the class's MP modifier: `⌊9.25 x + 50.75⌋ + (k + 1) × 2 × (m + 1 + 2k)` of the curve
 /// level `x`, with `k = ⌊(x − 6) / 4⌋` and `m` the reference server's remainder of `x − 2` by 4 (for a negative
-/// number, `|(x − 4) rem 4|`) (the human race's curve).
+/// number, `|(x − 4) rem 4|`) (the human race's curve), saturated into the sheet's numbers.
 #[must_use]
 pub fn base_mp(level: u8, modifier: i32) -> i32 {
     let x = curve_level(level, modifier);
     let k = (x - 6).div_euclid(4);
     let m = if x - 2 >= 0 { (x - 2) % 4 } else { ((x - 4) % 4).abs() };
     let mp = (37 * x + 203).div_euclid(4) + (k + 1) * 2 * (m + 1 + 2 * k);
-    i32::try_from(mp).unwrap_or(i32::MAX)
+    i32::try_from(mp).unwrap_or(if mp < 0 { i32::MIN } else { i32::MAX })
 }
 
 /// Which hit rate an attack uses.
