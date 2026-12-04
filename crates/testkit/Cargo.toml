@@ -33,6 +33,8 @@ workspace-hack.workspace = true
 tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
+# The test binary installs the counting allocator (the allocation budgets, `docs/spec/toolkit/budgets.md`).
+telemetry.workspace = true
 # The commands' cases drive the command front end and read its JSON answers (`docs/spec/toolkit/commands.md`).
 control.workspace = true
 serde_json = { version = "1", default-features = false, features = ["std"] }

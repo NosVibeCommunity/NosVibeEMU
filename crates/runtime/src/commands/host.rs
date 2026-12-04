@@ -178,7 +178,7 @@ pub(crate) fn register_host(shared: &Arc<Shared>, commands: &mut CommandsBuilder
     );
 }
 
-const fn spec(
+pub(super) const fn spec(
     name: &'static str,
     aliases: &'static [&'static str],
     summary: &'static str,
@@ -197,7 +197,7 @@ const fn spec(
 }
 
 /// Registers a host command whose handler is an async function of the shared state and its keyed arguments.
-fn host<F, Fut>(commands: &mut CommandsBuilder, shared: &Arc<Shared>, spec: HostSpec, run: F)
+pub(super) fn host<F, Fut>(commands: &mut CommandsBuilder, shared: &Arc<Shared>, spec: HostSpec, run: F)
 where
     F: Fn(Arc<Shared>, String) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = Result<Value, CommandError>> + Send + 'static,
@@ -218,7 +218,7 @@ fn unavailable(error: RuntimeError) -> CommandError {
 }
 
 /// Runs `task` on every shard thread, in shard order.
-async fn on_every_shard<T: Send + 'static>(
+pub(super) async fn on_every_shard<T: Send + 'static>(
     shared: &Shared,
     task: impl Fn(&mut ShardHost) -> T + Clone + Send + 'static,
 ) -> Result<Vec<T>, CommandError> {

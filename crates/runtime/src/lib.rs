@@ -13,6 +13,7 @@ mod config;
 mod convert;
 mod host;
 mod hub;
+mod metrics;
 mod runtime;
 pub mod saves;
 

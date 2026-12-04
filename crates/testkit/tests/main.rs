@@ -4,6 +4,10 @@
 
 mod support;
 
+/// The counting allocator, for the allocation budgets (`cases::budgets`) and the `memory` command's counters.
+#[global_allocator]
+static ALLOCATOR: telemetry::CountingAllocator = telemetry::CountingAllocator::new();
+
 mod cases {
     mod channel;
     mod characters;

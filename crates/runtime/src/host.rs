@@ -13,6 +13,7 @@ use crate::capture::{Capture, Direction};
 use crate::clock::Clock;
 use crate::convert;
 use crate::hub::{Hub, ShardState};
+use crate::metrics::StepMetrics;
 use crate::saves::{SaveAnswer, SaveJob, SaveOutcome};
 use content::CellPos;
 use control::GameAnswer;
@@ -31,6 +32,7 @@ use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::time::Instant;
 use tokio::sync::oneshot;
 use world::{GameTime, Role, SessionId};
 
@@ -280,6 +282,8 @@ pub(crate) struct ShardHost {
     outbound: Vec<Outbound>,
     /// On the manual clock, the time of the last wake handled: the time of everything that follows it in the inbox.
     manual_now: GameTime,
+    /// How long its steps take (`metrics`).
+    pub(crate) metrics: StepMetrics,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -300,6 +304,7 @@ impl ShardHost {
             next_command: 1,
             outbound: Vec::new(),
             manual_now: GameTime::ZERO,
+            metrics: StepMetrics::new(),
             poisoned: false,
             halted: false,
         }
@@ -317,6 +322,7 @@ impl ShardHost {
     /// The thread's loop, until [`Envelope::Halt`] (or every sender is gone).
     pub(crate) fn run(mut self) {
         tracing::debug!(shard = self.index, channels = ?self.shard.config().channels, "shard started");
+        telemetry::set_thread_role(telemetry::ThreadRole::Shard);
         while !self.halted {
             let now = self.time(self.clock.now());
             let deadline = if self.poisoned {
@@ -335,22 +341,30 @@ impl ShardHost {
                     Err(RecvTimeoutError::Disconnected) => break,
                 },
             };
+            // The step starts once there is something to do: the wait is not part of it.
+            let started = Instant::now();
             let step = self.clock.now();
+            let mut handled = 0;
             if let Some(envelope) = first {
                 self.envelope(envelope, self.time(step));
+                handled += 1;
             }
             for _ in 1..MESSAGE_BUDGET {
                 if self.halted {
                     break;
                 }
                 match self.inbox.try_recv() {
-                    Ok(envelope) => self.envelope(envelope, self.time(step)),
+                    Ok(envelope) => {
+                        self.envelope(envelope, self.time(step));
+                        handled += 1;
+                    }
                     Err(_) => break,
                 }
             }
             if !self.poisoned && !self.halted {
                 self.end_step(self.time(step));
             }
+            self.metrics.step(started.elapsed(), handled);
         }
         self.finish();
     }

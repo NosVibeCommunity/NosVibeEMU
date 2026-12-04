@@ -270,9 +270,11 @@ impl Runtime {
         Arc::clone(&self.shared) as Arc<dyn control::Dispatch>
     }
 
-    /// Adds the host's commands (sessions, packets, the clock, maps: `docs/spec/toolkit/commands.md`).
+    /// Adds the host's commands (sessions, packets, the clock, maps: `docs/spec/toolkit/commands.md`; step times
+    /// and memory: `docs/spec/toolkit/budgets.md`).
     pub fn register_commands(&self, commands: &mut control::CommandsBuilder) {
         crate::commands::register_host(&self.shared, commands);
+        crate::commands::register_metrics(&self.shared, commands);
     }
 
     /// From now on, hands every `$` line of a player to the returned queue, for the in-game front end
