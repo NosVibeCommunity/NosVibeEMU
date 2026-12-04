@@ -326,8 +326,10 @@ impl SimContent {
                         json!({ "shard": index, "state": "unsettled" })
                     }
                     Some(report) if report.version == version => {
+                        let places = shard.map(|shard| answers::places(report, shard.world())).unwrap_or_default();
                         let mut value = json!({ "shard": index, "state": "settled" });
-                        if let (Value::Object(detail), Value::Object(value)) = (answers::reconciled(report), &mut value)
+                        if let (Value::Object(detail), Value::Object(value)) =
+                            (answers::reconciled(report, &places), &mut value)
                         {
                             value.extend(detail);
                         }

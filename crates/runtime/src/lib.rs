@@ -38,7 +38,7 @@ pub use content::{DEFAULT_LOG, DEFAULT_WATCH_MS};
 pub mod content_answers {
     pub use crate::content::commands::CONTENT_BUSY;
     pub use crate::content::log::{KEPT, origin_name, problems_json};
-    pub use crate::content::report::{diff, files, impact, part_key, pin, readers, reconciled};
+    pub use crate::content::report::{diff, files, impact, part_key, pin, places, readers, reconciled};
     pub use crate::content::service::hex;
     pub use crate::content::source::{apply_overlay, overlay_changes, overlay_paths};
 }

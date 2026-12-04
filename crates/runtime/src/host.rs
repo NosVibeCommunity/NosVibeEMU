@@ -189,6 +189,8 @@ pub(crate) struct CommitRun {
     pub(crate) step: Duration,
     /// What the commit's reconcile did; `None` when the shard reconciled nothing yet (it is stopped).
     pub(crate) report: Option<ReconcileReport>,
+    /// The map and channel of each item that ran (`content_answers::places`).
+    pub(crate) places: Vec<Option<(MapId, ChannelId)>>,
 }
 
 /// A character entering, with the host's end of its session.
@@ -730,10 +732,15 @@ impl ShardHost {
     /// Answers the commits taken with what the shard's reconcile did so far.
     fn answer_commits(&mut self) {
         let report = self.shard.reconcile_report().cloned();
+        let places = report
+            .as_ref()
+            .map(|report| crate::content::report::places(report, self.shard.world()))
+            .unwrap_or_default();
         for (done, step) in self.committing.drain(..) {
             let _ = done.send(CommitRun {
                 step,
                 report: report.clone(),
+                places: places.clone(),
             });
         }
     }

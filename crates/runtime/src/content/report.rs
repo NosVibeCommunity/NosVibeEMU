@@ -7,10 +7,11 @@
 use content::reload::{ContentPart, ReloadPolicy};
 use content::{ChangeSet, Changes, Diff, Touched};
 use game_api::{ENGINE, Registry};
-use ids::{MapId, PortalId};
+use ids::{ChannelId, MapId, PortalId};
 use serde_json::{Map, Value, json};
 use shard::{Impact, PinInfo, ReconcileReport};
 use std::time::Duration;
+use world::World;
 
 /// A duration in microseconds, for `timings_us`.
 pub(crate) fn micros(time: Duration) -> u64 {
@@ -164,9 +165,25 @@ pub fn impact(impact: &Impact) -> Value {
     })
 }
 
+/// Where each item of a reconcile ran (parallel to [`ReconcileReport::ran`]): its instance's map and channel, looked up
+/// in the shard's world when the report is taken; none for a reconciler of the whole shard or an instance dropped
+/// since. An instance's key is the shard's own (another server numbers them otherwise), so answers show its map and
+/// channel.
+pub fn places(report: &ReconcileReport, world: &World) -> Vec<Option<(MapId, ChannelId)>> {
+    report
+        .ran
+        .iter()
+        .map(|run| {
+            run.instance
+                .and_then(|instance| world.instance(instance))
+                .map(|open| (open.map(), open.channel()))
+        })
+        .collect()
+}
+
 /// What a shard's reconcile did with a commit (`Shard::reconcile_report`): per (system, part) the items queued and
-/// run, stale items, faults.
-pub fn reconciled(report: &ReconcileReport) -> Value {
+/// run, each item that ran with its instance's map and channel (`places`, from [`places`]), stale items, faults.
+pub fn reconciled(report: &ReconcileReport, places: &[Option<(MapId, ChannelId)>]) -> Value {
     let counts: Vec<Value> = report
         .counts
         .iter()
@@ -179,8 +196,22 @@ pub fn reconciled(report: &ReconcileReport) -> Value {
             })
         })
         .collect();
+    let runs: Vec<Value> = report
+        .ran
+        .iter()
+        .enumerate()
+        .map(|(index, run)| {
+            let mut value = json!({ "system": run.system, "part": part_key(run.part) });
+            if let (Some((map, channel)), Value::Object(value)) = (places.get(index).copied().flatten(), &mut value) {
+                value.insert("map".into(), json!(map.get()));
+                value.insert("channel".into(), json!(channel.get()));
+            }
+            value
+        })
+        .collect();
     json!({
         "items": counts,
+        "runs": runs,
         "stale": report.stale,
         "faults": report.faults,
         "at_ms": report.at.as_millis(),
