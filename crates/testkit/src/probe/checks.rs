@@ -9,6 +9,7 @@ use game_api::ENGINE;
 use packets::world::PortalOnMap;
 use shard::{ReconcileCount, ReconcileScope};
 use std::collections::{BTreeMap, BTreeSet};
+use world::MapInstanceId;
 
 /// Attaches a new read log to every shard, with a slot for every declaration of the registry.
 pub fn attach_logs(world: &mut ProbeWorld) {
@@ -20,31 +21,38 @@ pub fn attach_logs(world: &mut ProbeWorld) {
     }
 }
 
-/// Per shard, how many open instances each part's change touches before the commit: the items a per-instance
+/// Per shard, the open instances each part's change touches before the commit, in key order: the items a per-instance
 /// reconciler of the part is due (`Shard::impact`).
-pub fn expected_items(world: &ProbeWorld, next: &Content, diff: &Diff) -> Vec<BTreeMap<ContentPart, u64>> {
+pub fn expected_items(
+    world: &ProbeWorld,
+    next: &Content,
+    diff: &Diff,
+) -> Vec<BTreeMap<ContentPart, Vec<MapInstanceId>>> {
     world
         .sim
         .impact(next, diff)
         .into_iter()
         .map(|impact| {
-            let mut items = BTreeMap::new();
+            let mut items: BTreeMap<ContentPart, Vec<MapInstanceId>> = BTreeMap::new();
             for instance in &impact.instances {
                 for &part in &instance.parts {
-                    *items.entry(part).or_insert(0) += 1;
+                    items.entry(part).or_default().push(instance.instance);
                 }
+            }
+            for instances in items.values_mut() {
+                instances.sort_unstable();
             }
             items
         })
         .collect()
 }
 
-/// Every reconciler of a changed part ran on every instance it was due on (a reconciler of the whole shard, once),
-/// every item ran, none faulted or found its instance gone; the work summed over the shards.
+/// Every reconciler of a changed part ran on every instance it was due on, once (a reconciler of the whole shard,
+/// once), every item ran, none faulted or found its instance gone; the work summed over the shards.
 pub fn reconciles(
     world: &ProbeWorld,
     diff: &Diff,
-    expected: &[BTreeMap<ContentPart, u64>],
+    expected: &[BTreeMap<ContentPart, Vec<MapInstanceId>>],
     problem: &mut dyn FnMut(String),
 ) -> Vec<(&'static str, ContentPart, u64)> {
     let version = world.current.version();
@@ -75,14 +83,23 @@ pub fn reconciles(
                 .filter(|r| r.part == part)
                 .map(|r| (r.system, r.part, ReconcileScope::Instances));
             for (system, part, scope) in engine.chain(systems) {
-                let instances = due.and_then(|due| due.get(&part)).copied().unwrap_or(0);
+                let instances = due.and_then(|due| due.get(&part)).map_or(&[][..], Vec::as_slice);
                 let Some(count) = report.counts.iter().find(|c| c.system == system && c.part == part) else {
                     problem(format!(
                         "shard {index}: the {system} reconciler of {part:?} did not run"
                     ));
                     continue;
                 };
-                for found in count_problems(count, scope, instances) {
+                let ran: Vec<Option<MapInstanceId>> = report
+                    .ran
+                    .iter()
+                    .filter(|run| run.system == system && run.part == part)
+                    .map(|run| run.instance)
+                    .collect();
+                let found = count_problems(count, scope, instances.len() as u64)
+                    .into_iter()
+                    .chain(item_problems(system, part, scope, instances, &ran));
+                for found in found {
                     problem(format!("shard {index}: {found}"));
                 }
                 *summed.entry((system, part)).or_insert(0) += count.ran;
@@ -119,6 +136,50 @@ pub fn count_problems(count: &ReconcileCount, scope: ReconcileScope, instances: 
     if queued != due {
         problems.push(format!(
             "the {system} reconciler of {part:?} queued {queued} items, {due} were due ({scope:?})"
+        ));
+    }
+    problems
+}
+
+/// What is wrong with the instances one reconciler's items ran on (`ran`, from the report): a reconciler of the whole
+/// shard ran once, on no instance; any other ran once on each instance it was `due` on (in key order, as the dry run
+/// found them) and on no other. Equal counts do not prove it: an item run twice on one instance and none on another
+/// add up the same (council P3A).
+#[must_use]
+pub fn item_problems(
+    system: &str,
+    part: ContentPart,
+    scope: ReconcileScope,
+    due: &[MapInstanceId],
+    ran: &[Option<MapInstanceId>],
+) -> Vec<String> {
+    let mut problems = Vec::new();
+    if scope == ReconcileScope::Shard {
+        if ran != [None] {
+            problems.push(format!(
+                "the {system} reconciler of {part:?} ran on {ran:?}, once for the whole shard was due"
+            ));
+        }
+        return problems;
+    }
+    let mut seen: BTreeMap<Option<MapInstanceId>, u32> = BTreeMap::new();
+    for &instance in ran {
+        *seen.entry(instance).or_insert(0) += 1;
+    }
+    for &instance in due {
+        match seen.remove(&Some(instance)) {
+            None => problems.push(format!(
+                "the {system} reconciler of {part:?} did not run on {instance:?}, a touched open instance"
+            )),
+            Some(1) => {}
+            Some(times) => problems.push(format!(
+                "the {system} reconciler of {part:?} ran {times} times on {instance:?}"
+            )),
+        }
+    }
+    for (instance, times) in seen {
+        problems.push(format!(
+            "the {system} reconciler of {part:?} ran {times} times on {instance:?}, which it was not due on"
         ));
     }
     problems

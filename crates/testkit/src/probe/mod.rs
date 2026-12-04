@@ -22,7 +22,7 @@ mod checks;
 mod model;
 mod world;
 
-pub use checks::count_problems;
+pub use checks::{count_problems, item_problems};
 pub use model::ClientModel;
 pub use world::{CHANNELS, PIN_SYSTEM, PinReads, ProbeWorld, registry};
 

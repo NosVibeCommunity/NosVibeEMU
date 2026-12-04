@@ -263,10 +263,10 @@ sent, is §5.
   three would need each reconciler to know about the third.*
 - `Shard::reconciles_pending` (the host answers the commit's `done` once it is 0 and the output is flushed) and
   `Shard::reconcile_report`: the version and the previous one, when it was taken, per (system, part) the items queued
-  and run, stale items, and the faults while the items ran: the reconcilers' and those of what they asked (a map
+  and run, each item run with its instance (`ran`), stale items, and the faults while the items ran: the reconcilers' and those of what they asked (a map
   join's, an entity refresh's).
-- **The dry run's part** (`Shard::impact(candidate, diff)`, read-only): the open instances of touched maps with their
-  players and the parts touching each (`Portals` among them means a new `gp` list), the players on maps the version
+- **The dry run's part** (`Shard::impact(candidate, diff)`, read-only): the open instances of touched maps (their
+  keys) with their players and the parts touching each (`Portals` among them means a new `gp` list), the players on maps the version
   removes, on maps drawn as another client map, on cells it blocks, the players whose speed changes, and the pins of
   older versions. It takes the candidate version as well as the diff (*ours: whether a cell becomes blocked is read on
   the new grid; the plan's `impact(&Diff)` could not say*).
@@ -396,8 +396,9 @@ rollback to the version before (the files back: a new version with the first one
   every shard (`Simulator::commit_content`, until every shard settled); then:
   1. **the reconcilers**: per shard, the report is the new version's, settled, without faults or stale items, and
      every reconciler of every changed part (the engine's, then the systems' from the registry) ran every item it
-     queued, one per open instance of a touched map as the dry run counted them before the commit (`Shard::impact`),
-     or one for the whole shard (the engine's base speed);
+     queued, once on each open instance of a touched map the dry run found before the commit (`Shard::impact`, by
+     instance key: an item run twice on one instance and never on another counts the same, council P3A) and on no
+     other, or once for the whole shard (the engine's base speed);
   2. **the world**: no fault, no client disconnected (but by a channel move), every server-side checker passes
      (`content.check`), and every client model agrees with the server and the version: its cell is the server's and
      walkable, it draws its map's client map, its speed is its class's base speed (on the server too), the portals it
