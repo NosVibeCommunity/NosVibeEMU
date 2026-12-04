@@ -166,6 +166,13 @@ PostgreSQL database (`persistence::scratch`, as the tests), the synthetic conten
 loopback ports, a fresh token, the manual clock, generous login rates; stopped with SIGTERM, its database dropped.
 *Plan 2.11 ("live against a scratch dev server, as Phase 1's live test starts one").*
 
+- Its secrets are the runner's only: the MCP token is 32 bytes of the operating system's random generator in hex
+  (`lobby::random::hex_token`), given to the server in its environment; the configuration (`server.toml`, whose
+  database URL may carry a password) is written in a new folder of the temporary directory with a random part in its
+  name, created with mode 0700, the file created with mode 0600 before anything is written. No message shows the
+  administration URL with its credentials (`persistence::scratch::shown_admin_url`). *Here: another user of the
+  machine could otherwise read the password or guess the token and drive the scratch server.*
+
 - The server gets none of the runner's `NOSVIBE_*` variables: the scratch database's URL and the token are set
   explicitly. Every place that starts the binary does it through one helper (`testkit::server`): this runner, the
   server's live tests and the budget measurements (`xtask mem`, `xtask bench`). The scratch database's URL is the

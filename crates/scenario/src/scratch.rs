@@ -58,6 +58,32 @@ fn fresh_token() -> Result<Token, String> {
     Token::new(&text).map_err(|_| "the scratch token is refused".to_owned())
 }
 
+/// Creates the folder `dir` (not its parents), readable only by this user (mode 0700 on Unix): it holds the server's
+/// configuration, whose database URL may carry a password. A folder already there is refused (someone else may have
+/// made it).
+///
+/// # Errors
+/// The operating system's error.
+pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(dir)
+}
+
+/// Writes `text` to the new file `path`, readable only by this user (mode 0600 on Unix, set when the file is created,
+/// before anything is written). A file already there is refused.
+///
+/// # Errors
+/// The operating system's error.
+pub fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    std::io::Write::write_all(&mut options.open(path)?, text.as_bytes())
+}
+
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -77,7 +103,13 @@ impl ScratchServer {
         let database = runtime
             .block_on(ScratchDatabase::create())
             .map_err(|e| format!("the scratch database ({}): {e}", shown_admin_url()))?;
-        let dir = std::env::temp_dir().join(format!("nosvibe-scenario-{}", std::process::id()));
+        // A random part in the name: nobody can make the folder first and so read what the runner writes there.
+        let unique = lobby::random::hex_token().map_err(|e| format!("a name for the scratch folder: {e}"))?;
+        let dir = std::env::temp_dir().join(format!(
+            "nosvibe-scenario-{}-{}",
+            std::process::id(),
+            unique.get(..16).unwrap_or_default()
+        ));
         let started = Self::spawn(binary, content, &dir, database.url());
         let (child, login, mcp, token, log) = match started {
             Ok(started) => started,
@@ -112,7 +144,7 @@ impl ScratchServer {
         url: &str,
     ) -> Result<(Child, SocketAddr, SocketAddr, Token, Arc<Mutex<VecDeque<String>>>), String> {
         let (login, first, second, mcp) = (free_port()?, free_port()?, free_port()?, free_port()?);
-        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        create_private_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let config = dir.join("server.toml");
         let text = format!(
             "[server]\nname = \"Scenarios\"\nlog = \"info\"\nmode = \"development\"\n\
@@ -126,7 +158,7 @@ impl ScratchServer {
              login_attempt_burst = 1000\nlogin_attempt_refill_ms = 1\n",
             content = content.display(),
         );
-        std::fs::write(&config, text).map_err(|e| format!("{}: {e}", config.display()))?;
+        write_private(&config, &text).map_err(|e| format!("{}: {e}", config.display()))?;
         let token = fresh_token()?;
         let mut child = server_command(binary, &config, &token, url, std::env::vars_os().map(|(name, _)| name))
             .stdin(Stdio::null())

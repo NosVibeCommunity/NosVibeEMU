@@ -1,7 +1,7 @@
 //! The scratch dev server's command (`docs/spec/toolkit/scenarios.md` §5): nothing the runner's environment says about
 //! the server reaches it.
 
-use scenario::scratch::{DATABASE_URL_VAR, TOKEN_VAR, server_command};
+use scenario::scratch::{DATABASE_URL_VAR, TOKEN_VAR, create_private_dir, server_command, write_private};
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -34,4 +34,25 @@ fn an_inherited_override_does_not_reach_the_scratch_server() {
     assert_eq!(value("NOSVIBE_SOMETHING_LATER"), Some(None), "removed");
     assert_eq!(value("PATH"), None, "inherited as is");
     assert_eq!(value("HOME"), None, "inherited as is");
+}
+
+/// The scratch folder and its configuration (the database URL, maybe with a password) are this user's only, from
+/// the moment they exist; neither is taken over when it is already there.
+#[cfg(unix)]
+#[test]
+fn the_scratch_folder_and_configuration_are_private() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("scenario-private-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    create_private_dir(&dir).unwrap();
+    let config = dir.join("server.toml");
+    write_private(&config, "[database]\nurl = \"postgres://u:secret@db/x\"\n").unwrap();
+    let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    let modes = (mode(&dir), mode(&config));
+    let again = (create_private_dir(&dir).is_err(), write_private(&config, "x").is_err());
+    let text = std::fs::read_to_string(&config).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(modes, (0o700, 0o600));
+    assert_eq!(again, (true, true), "an existing folder or file is refused");
+    assert!(text.contains("secret"), "the first text stays");
 }
