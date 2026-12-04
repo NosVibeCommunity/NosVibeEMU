@@ -147,7 +147,7 @@ impl Listener {
     /// [`Shutdown::cancel`](crate::Shutdown::cancel) drops wherever it waits.
     pub fn serve_login(self, context: ListenerContext, handler: LoginHandler) -> JoinHandle<()> {
         tokio::spawn(self.accept_loop(context, move |stream, peer, context, held| {
-            let (outbox, reader) = start(stream, &context.settings);
+            let (outbox, reader) = start(stream, peer, &context.settings);
             let cancel = context.shutdown.clone();
             let connection = LoginConnection::new(peer, reader, outbox, context.shutdown, &context.settings, held);
             tokio::spawn(cancellable(handler(connection), cancel));
@@ -158,7 +158,7 @@ impl Listener {
     /// [`Shutdown::cancel`](crate::Shutdown::cancel) drops wherever it waits.
     pub fn serve_channel(self, context: ListenerContext, handler: ChannelHandler) -> JoinHandle<()> {
         tokio::spawn(self.accept_loop(context, move |stream, peer, context, held| {
-            let (outbox, reader) = start(stream, &context.settings);
+            let (outbox, reader) = start(stream, peer, &context.settings);
             let cancel = context.shutdown.clone();
             let connection = ChannelConnection::new(peer, reader, outbox, context.shutdown, &context.settings, held);
             tokio::spawn(cancellable(handler(connection), cancel));
@@ -217,9 +217,13 @@ async fn cancellable(handler: impl Future<Output = ()>, mut shutdown: ShutdownSi
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
 
 /// Splits the socket and starts the writer task of its output queue.
-fn start(stream: TcpStream, settings: &ConnectionSettings) -> (Outbox, tokio::net::tcp::OwnedReadHalf) {
+fn start(
+    stream: TcpStream,
+    peer: SocketAddr,
+    settings: &ConnectionSettings,
+) -> (Outbox, tokio::net::tcp::OwnedReadHalf) {
     let (reader, writer) = stream.into_split();
-    let outbox = Outbox::new(settings.output_limit);
+    let outbox = Outbox::new(settings.output_limit, peer);
     tokio::spawn(outbox.clone().write_to(writer, settings.write_timeout));
     (outbox, reader)
 }

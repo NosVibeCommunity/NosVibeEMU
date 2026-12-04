@@ -103,6 +103,8 @@ pub(crate) async fn serve(shared: Arc<Shared>, channel: ChannelId, mut connectio
         Err(_) => return end_handshake(connection, channel, &Ended::Recv(RecvError::TimedOut)).await,
     };
     tracing::info!(%peer, %channel, account = %account.id, "on the character screen");
+    // The handshake's lines (the session key, the account, the password) are behind: what follows may be logged.
+    connection.log_text();
     let mut screen = Screen {
         shared: &shared,
         claim,

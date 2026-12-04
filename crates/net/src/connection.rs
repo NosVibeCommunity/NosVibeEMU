@@ -122,6 +122,7 @@ impl Link {
             return Err(RecvError::Shutdown);
         }
         let Self {
+            peer,
             reader,
             outbox,
             shutdown,
@@ -131,8 +132,16 @@ impl Link {
         let stop = race(shutdown.started(), outbox.0.ended());
         // The stop first: when the output ended and bytes are ready at once, the connection ends.
         match race(stop, read).await {
-            Either::Right(Ok(Ok(0))) => Err(RecvError::Closed),
-            Either::Right(Ok(Ok(n))) => Ok(n),
+            Either::Right(Ok(Ok(0))) => {
+                tracing::trace!(target: "wire", peer = %peer, "read: the client closed the connection");
+                Err(RecvError::Closed)
+            }
+            Either::Right(Ok(Ok(n))) => {
+                // The raw (still encrypted) bytes, for checking the ciphers against a capture.
+                let shown = buf.get(..n.min(WIRE_RAW_SHOWN)).unwrap_or_default();
+                tracing::trace!(target: "wire", peer = %peer, bytes = n, raw = %Hex(shown), "read");
+                Ok(n)
+            }
             Either::Right(Ok(Err(e))) => Err(RecvError::Io(e.kind())),
             Either::Right(Err(_)) => Err(RecvError::TimedOut),
             Either::Left(Either::Left(())) => Err(RecvError::Shutdown),
@@ -170,6 +179,18 @@ impl Link {
         let outbox = &self.outbox.0;
         outbox.close();
         let _ = tokio::time::timeout(self.write_timeout, outbox.ended()).await;
+    }
+}
+
+/// The most raw bytes of one read the wire log shows.
+const WIRE_RAW_SHOWN: usize = 64;
+
+/// Bytes as hexadecimal pairs, for the wire log.
+struct Hex<'a>(&'a [u8]);
+
+impl std::fmt::Display for Hex<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.iter().try_for_each(|byte| write!(f, "{byte:02x}"))
     }
 }
 
@@ -264,6 +285,8 @@ impl LoginConnection {
     /// [`Closed`] when the output is closed or overflows.
     pub fn send<'p, P: Packet<'p>>(&mut self, packet: &P) -> Result<(), Closed> {
         let bytes = self.encoding.encode(packet, self.codepage);
+        // The header only: the server list carries the session key.
+        tracing::trace!(target: "wire", peer = %self.link.peer, header = P::HEADER, bytes = bytes.len(), "send");
         self.link
             .outbox
             .0
@@ -306,6 +329,9 @@ pub struct ChannelConnection {
     encoding: Encoding,
     /// The number of the last packet read, to notice gaps.
     last_number: Option<u16>,
+    /// Whether the wire log shows the text of what the client sends: off during the handshake, whose lines are the
+    /// session key, the account and the password ([`ChannelConnection::log_text`]).
+    log_text: bool,
 }
 
 impl ChannelConnection {
@@ -332,7 +358,14 @@ impl ChannelConnection {
             scratch: String::new(),
             encoding: Encoding::default(),
             last_number: None,
+            log_text: false,
         }
+    }
+
+    /// Lets the wire log show the text of the client's packets from now on; called once the handshake, which carries
+    /// the password, is over.
+    pub fn log_text(&mut self) {
+        self.log_text = true;
     }
 
     /// The peer's address.
@@ -390,6 +423,11 @@ impl ChannelConnection {
             }
         }
         self.last_number = Some(number);
+        if self.log_text {
+            tracing::trace!(target: "wire", peer = %self.link.peer, number, text, "recv");
+        } else {
+            tracing::trace!(target: "wire", peer = %self.link.peer, number, bytes = text.len(), "recv (handshake)");
+        }
         Ok(ClientPacket { number, text })
     }
 

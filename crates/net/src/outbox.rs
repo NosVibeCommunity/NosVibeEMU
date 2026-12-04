@@ -11,6 +11,7 @@
 //! timeout disconnects it too.
 
 use crate::race::{Either, race};
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
@@ -64,6 +65,8 @@ struct Shared {
     /// Wakes whoever waits for the writer to end.
     ended: Notify,
     limit: usize,
+    /// The client's address, for the wire log.
+    peer: SocketAddr,
 }
 
 #[derive(Debug)]
@@ -88,8 +91,8 @@ enum Status {
 }
 
 impl Outbox {
-    /// A queue holding at most `limit` bytes not yet written.
-    pub(crate) fn new(limit: usize) -> Self {
+    /// A queue holding at most `limit` bytes not yet written, for the client at `peer`.
+    pub(crate) fn new(limit: usize, peer: SocketAddr) -> Self {
         Self {
             shared: Arc::new(Shared {
                 state: Mutex::new(State {
@@ -102,6 +105,7 @@ impl Outbox {
                 aborted: Notify::new(),
                 ended: Notify::new(),
                 limit,
+                peer,
             }),
         }
     }
@@ -153,6 +157,7 @@ impl Outbox {
     /// [`Closed`] when the queue is closed, or when the bytes would take the queue and the batch being written past
     /// the limit: that closes the queue, the writer ends at once and the connection is dropped.
     pub fn push(&self, bytes: &[u8]) -> Result<(), Closed> {
+        tracing::trace!(target: "wire", peer = %self.shared.peer, bytes = bytes.len(), "send (encoded)");
         self.push_with(bytes.len(), |pending| pending.extend_from_slice(bytes))
     }
 
@@ -162,6 +167,8 @@ impl Outbox {
     /// # Errors
     /// As [`Outbox::push`].
     pub fn push_channel_packet(&self, text: &[u8]) -> Result<(), Closed> {
+        // Server lines carry no secret on a channel. The text is built only when the wire log is on.
+        tracing::trace!(target: "wire", peer = %self.shared.peer, text = %String::from_utf8_lossy(text), "send");
         self.push_with(channel_packet_len(text.len()), |pending| {
             proto::channel::encode_server_packet(text, pending);
         })

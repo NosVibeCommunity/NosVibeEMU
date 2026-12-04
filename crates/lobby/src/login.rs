@@ -73,12 +73,17 @@ pub(crate) async fn serve(shared: Arc<Shared>, mut connection: LoginConnection) 
     let line = match connection.recv(deadline).await {
         // One short line per connection: copied so the connection is free to answer.
         Ok(line) => line.to_owned(),
-        Err(RecvError::Closed | RecvError::Shutdown) => return,
+        Err(RecvError::Shutdown) => return,
+        Err(RecvError::Closed) => {
+            tracing::debug!(%peer, "login connection closed by the client before its packet");
+            return;
+        }
         Err(error) => {
             tracing::debug!(%peer, ?error, "login connection ended before its packet");
             return;
         }
     };
+    tracing::debug!(%peer, line = %Redacted(&line), "login packet");
     let answer = tokio::time::timeout_at(deadline, answer(&shared, &mut connection, peer.ip(), &line, deadline)).await;
     match answer {
         Ok(Ok(())) => {}
@@ -90,6 +95,28 @@ pub(crate) async fn serve(shared: Arc<Shared>, mut connection: LoginConnection) 
     }
     // Bounded by the write timeout.
     connection.finish().await;
+}
+
+/// A login line for the log, its secret replaced: the password hash of `NoS0575`, the launcher code of `NoS0577`; of any
+/// other line only the header is shown.
+struct Redacted<'a>(&'a str);
+
+impl std::fmt::Display for Redacted<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut fields = self.0.split(' ');
+        let header = fields.next().unwrap_or_default();
+        let secret = match header {
+            "NoS0575" => 2,
+            "NoS0577" => 0,
+            _ => return write!(f, "{header} (not a login packet, {} bytes)", self.0.len()),
+        };
+        f.write_str(header)?;
+        for (i, field) in fields.enumerate() {
+            let shown = if i == secret { "<hidden>" } else { field };
+            write!(f, " {shown}")?;
+        }
+        Ok(())
+    }
 }
 
 /// Signs in with `line` and queues the answer; `Err` when the output is closed.
@@ -430,4 +457,25 @@ fn database(error: persistence::RepoError) -> LoginRefusal {
 fn credential(error: persistence::CredentialError) -> LoginRefusal {
     tracing::error!(%error, "login: credential check failed");
     LoginRefusal::UnhandledError
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Redacted;
+
+    #[test]
+    fn a_logged_login_line_hides_its_secret() {
+        assert_eq!(
+            Redacted("NoS0575 4031 admin 3a9f NONE 0039b8 0 0.9.3.3207 0 c0ff").to_string(),
+            "NoS0575 4031 admin <hidden> NONE 0039b8 0 0.9.3.3207 0 c0ff"
+        );
+        assert_eq!(
+            Redacted("NoS0577 61626364 NONE 1f").to_string(),
+            "NoS0577 <hidden> NONE 1f"
+        );
+        assert_eq!(
+            Redacted("hello secret").to_string(),
+            "hello (not a login packet, 12 bytes)"
+        );
+    }
 }
