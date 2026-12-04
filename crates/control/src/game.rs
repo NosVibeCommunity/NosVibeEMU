@@ -53,9 +53,36 @@ pub async fn serve_game_lines(control: Arc<Control>, mut lines: mpsc::Receiver<G
 }
 
 /// An answer cut into chat lines of at most `width` characters, at most `max_lines` of them (the last says how much
-/// was left out). The chat shows one line per `say`.
+/// was left out). The chat shows one line per `say`. An answer that is a JSON array of strings (`stats.show`) is
+/// those lines, each cut the same way; any other answer is its text.
 #[must_use]
 pub fn chat_lines(text: &str, width: usize, max_lines: usize) -> Vec<String> {
+    let lines: Option<Vec<String>> = match serde_json::from_str::<serde_json::Value>(text) {
+        Ok(serde_json::Value::Array(items)) if !items.is_empty() => items
+            .into_iter()
+            .map(|item| match item {
+                serde_json::Value::String(line) => Some(line),
+                _ => None,
+            })
+            .collect(),
+        _ => None,
+    };
+    let Some(lines) = lines else {
+        return cut(text, width, max_lines);
+    };
+    let mut out = Vec::new();
+    for line in &lines {
+        let room = max_lines.saturating_sub(out.len());
+        if room == 0 {
+            break;
+        }
+        out.extend(cut(line, width, room));
+    }
+    out
+}
+
+/// One text cut into lines of at most `width` characters, at most `max_lines` of them.
+fn cut(text: &str, width: usize, max_lines: usize) -> Vec<String> {
     let width = width.max(1);
     let mut lines = Vec::new();
     let mut rest = text.trim();
