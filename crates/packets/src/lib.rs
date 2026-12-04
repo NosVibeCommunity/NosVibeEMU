@@ -16,10 +16,12 @@ pub mod movement;
 pub mod ui;
 pub mod world;
 
-/// Whether a client line with this header carries a secret (a password) after the handshake: a log shows only its
-/// header and length. The handshake's own lines (session key, account, password) are never shown.
+/// Whether a client line with this header may carry a secret (a password) after the handshake: a log shows only its
+/// header and length. The handshake's own lines (session key, account, password) are never shown. A command line
+/// (`$<command> ...`, [`chat::CommandLine`]) is one: its arguments may hold anything (a fixture's password), so only the
+/// command's name is shown.
 #[must_use]
 pub fn carries_secret(header: &str) -> bool {
     use proto::Packet as _;
-    header == character_screen::DeleteCharacter::HEADER
+    header == character_screen::DeleteCharacter::HEADER || chat::CommandLine::is_command(header)
 }

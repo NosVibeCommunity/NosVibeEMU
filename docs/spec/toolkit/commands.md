@@ -167,7 +167,8 @@ world is a game master's work, packets, the log and fixtures an administrator's.
 ## 8. Packet captures
 
 - `packets.capture start` keeps a capture of the player's session on its shard thread: every line it sends (as read,
-  before the `$` diversion) and is sent, as text, each with a number from 1 and its direction. *Here.*
+  before the `$` diversion) and is sent, as text, each with a number from 1 and its direction. A command line is kept
+  as its first word only (`$fixture.apply`): its arguments may carry a secret. *Here; council G3.*
 - A capture keeps the last 1024 lines and at most 256 KiB of text; older lines are dropped. `read` answers the lines
   above `after` (default 0) and the last number, so a reader misses nothing between two reads unless more than the
   buffer came. `stop` drops it. It ends with the session. *Here: bounded buffers (`AGENTS.md`).*
@@ -221,7 +222,8 @@ clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The 
   (`CharacterRepository::replace_characters`, `data.md`): a name another character keeps, or an account created in
   the meantime, refuses the whole fixture and nothing changes. *Here (council G1).*
 - The fixture is never logged (it carries a password): the front ends log the command's name and caller, never its
-  arguments. *Here.*
+  arguments; a `$` line's arguments are in neither the wire log (`sessions.md` §8, `server.log = "trace"`) nor a
+  packet capture (§8). *Here; council G3.*
 
 ## 11. The log
 

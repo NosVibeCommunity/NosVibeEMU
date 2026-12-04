@@ -259,12 +259,15 @@ impl PacketQueues for HostQueues {
         } = self;
         let mut capture = captures.get_mut(&session);
         let mut route = |line: &str| {
-            if let Some(capture) = capture.as_deref_mut() {
-                capture.record(Direction::In, line);
-            }
             // A `$` line goes to the command front end instead of a packet handler (reference server: channel
             // session).
-            if line.starts_with(packets::chat::COMMAND_PREFIX) && CommandLine::is_command(game_api::header_of(line)) {
+            let header = game_api::header_of(line);
+            let command = line.starts_with(packets::chat::COMMAND_PREFIX) && CommandLine::is_command(header);
+            if let Some(capture) = capture.as_deref_mut() {
+                // A command's arguments may hold a secret (a fixture's password): only its name is kept.
+                capture.record(Direction::In, if command { header } else { line });
+            }
+            if command {
                 commands.push((session, line.into()));
             } else {
                 batch.push(line);

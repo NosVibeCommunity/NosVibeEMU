@@ -421,6 +421,20 @@ async fn packets_are_captured_injected_and_waited_for_case(repos: Repositories) 
             .unwrap()
             .is_empty()
     );
+    // Council G3: a command line's arguments are never captured (a fixture's carry a password): its name only.
+    world
+        .ok(
+            "packets.inject",
+            json!({ "player": "aliceHero", "direction": "in", "line": "$nosuch hunter2^and more" }),
+        )
+        .await;
+    alice.wait_for("say", CLOSE_WAIT).await.unwrap();
+    let read = world
+        .ok("packets.capture", json!({ "player": "aliceHero", "after": last }))
+        .await;
+    assert_eq!(read["lines"][0]["line"], json!("$nosuch"), "{read}");
+    assert!(!read.to_string().contains("hunter2"), "{read}");
+    let last = read["last"].as_u64().unwrap();
 
     // A wait sees a packet sent after it started; with `after`, one already captured.
     let (waited, _) = both(
