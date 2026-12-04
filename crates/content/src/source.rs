@@ -394,6 +394,11 @@ impl ChangeSet {
         self
     }
 
+    /// Takes back the change of a path: it does not change any more.
+    pub(crate) fn forget(&mut self, path: &str) {
+        self.files.remove(path);
+    }
+
     /// Every change, owned.
     pub(crate) fn into_entries(self) -> impl Iterator<Item = (Arc<str>, Option<Arc<[u8]>>)> {
         self.files.into_iter()
@@ -438,14 +443,18 @@ impl ChangeSet {
 
     /// Taking this change set as every file a folder holds (its writes; a removal means the file is not there), what
     /// differs from `source`: the files added or with other bytes, and a removal for every file of `source` not here.
+    /// A removal of a path that is not a relative path inside the folder, or of a file of the wrong kind in one of its
+    /// folders, is kept, so [`crate::prepare`] refuses it as it refuses such a write.
     #[must_use]
     pub fn relative_to(&self, source: &Source) -> Self {
         let mut changes = Self::new();
         for (path, bytes) in &self.files {
-            if let Some(bytes) = bytes
-                && source.file(path).is_none_or(|old| !same_bytes(old, bytes))
-            {
-                changes.files.insert(Arc::clone(path), Some(Arc::clone(bytes)));
+            let keep = match bytes {
+                Some(bytes) => source.file(path).is_none_or(|old| !same_bytes(old, bytes)),
+                None => matches!(FileKind::of(path), FileKind::Bad | FileKind::Unexpected),
+            };
+            if keep {
+                changes.files.insert(Arc::clone(path), bytes.clone());
             }
         }
         for path in source.files.keys() {

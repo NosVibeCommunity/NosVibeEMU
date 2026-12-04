@@ -130,7 +130,7 @@ fn open_cell(view: View<'_, ProbeReads>, map: MapId) -> Option<CellPos> {
 impl ProbeWorld {
     /// The probe world on `content` with the systems of [`registry`]`(extra)`, seeded with `seed`: on channel 1 a player standing on the focus square, one
     /// walking across it, an invisible game master on it, one on the cell of the focus map's first portal, one on
-    /// the linked map (when the focus map has one) and one on another base map; on channel 2 one on the square and
+    /// the focus map's link partner (its linked map, or the one the attributes' mutation links it to: `content::probe::link_partner`) and one on another base map; on channel 2 one on the square and
     /// one on the other map (a mage, the others are of the focus class).
     ///
     /// # Errors
@@ -152,7 +152,8 @@ impl ProbeWorld {
         let view = View::<ProbeReads>::new(&content);
         let safe = view.world().safe().map;
         let start = view.world().start().map;
-        let linked = view.map(focus.map).and_then(content::MapDef::linked);
+        // The focus map's linked map, or the map the attributes' mutation links it to: a player stands there.
+        let linked = content::probe::link_partner(&content, &focus);
         let away = content
             .maps()
             .iter()
@@ -511,7 +512,20 @@ impl ProbeWorld {
         Some((at.map, at.cell, player.character()))
     }
 
-    /// The server's player of client `index`.
+    /// The shard of the client `index`'s channel now.
+    #[must_use]
+    pub fn shard_of(&self, index: usize) -> Option<&shard::Shard> {
+        self.sim.shard_of(self.clients.get(index)?.channel)
+    }
+
+    /// The character of the client `index`.
+    #[must_use]
+    pub fn character(&self, index: usize) -> Option<CharacterId> {
+        self.clients.get(index).map(|client| client.character)
+    }
+
+    /// The player of the client `index`, on the shard of its channel now.
+    #[must_use]
     pub fn player(&self, index: usize) -> Option<&game_api::Player> {
         let client = self.clients.get(index)?;
         let shard = self.sim.shard_of(client.channel)?;

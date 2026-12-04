@@ -220,7 +220,8 @@ impl StepBench {
         }
         // Past one save interval: every player's first periodic save fired and was scheduled again, so the timers'
         // tables reached their steady size (the first freed timer slot grows the free list once).
-        let interval = u64::from(bench.shard.content().world().save_interval_seconds()) * 1000;
+        let world = bench.shard.content().view::<runtime::HostReads>().world();
+        let interval = u64::from(world.save_interval_seconds()) * 1000;
         bench.now = bench.now.plus_millis(interval + 1);
         bench.finish_step();
         Ok(bench)

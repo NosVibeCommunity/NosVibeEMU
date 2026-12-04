@@ -184,3 +184,48 @@ fn the_search_reaches_the_farthest_cells_a_grid_can_have() {
         None
     );
 }
+
+/// Council P3A: a grid counts its walkable and open cells row by row when it is made, so a random cell drawn by number
+/// reads one row, and a grid with none answers at once, however large.
+#[test]
+fn a_grids_walkable_and_open_cells_are_counted_and_drawn_by_number() {
+    let grid = Grid::from_text(
+        ".#.#..#..\n\
+         #.#.#...#\n\
+         .#.#....#\n\
+         #.#.#...#\n\
+         .#.#.#.#.",
+    )
+    .unwrap();
+    let walkable: Vec<CellPos> = (0..grid.height())
+        .flat_map(|y| (0..grid.width()).map(move |x| CellPos::new(x, y)))
+        .filter(|&cell| grid.is_walkable(cell))
+        .collect();
+    assert_eq!(grid.walkable_cells() as usize, walkable.len());
+    for (n, &cell) in walkable.iter().enumerate() {
+        assert_eq!(grid.nth_walkable(u32::try_from(n).unwrap()), Some(cell));
+    }
+    assert_eq!(grid.nth_walkable(grid.walkable_cells()), None);
+    assert_eq!(grid.open_cells(), 1);
+    assert_eq!(grid.nth_open(0), Some(CellPos::new(6, 2)));
+    assert!(walkable.iter().all(|&cell| grid.is_open(cell) == open(&grid, cell)));
+
+    // 2048 × 2048 cells, all blocked: no walkable cell, known at once (testkit's reload tests time a whole step).
+    let blocked = Grid::from_cells(2048, 2048, vec![1; 2048 * 2048].into_boxed_slice()).unwrap();
+    assert_eq!((blocked.walkable_cells(), blocked.open_cells()), (0, 0));
+    let mut rng = Rng::seeded(1);
+    assert_eq!(landing_cell(&blocked, CellPos::new(1024, 1024), &mut rng), None);
+    assert_eq!(random_open_cell(&blocked, &mut rng), None);
+    // One walkable cell in the last corner, far from where the search starts: drawn by number.
+    let mut cells = vec![1; 2048 * 2048];
+    cells[2048 * 2048 - 1] = 0;
+    let sparse = Grid::from_cells(2048, 2048, cells.into_boxed_slice()).unwrap();
+    assert_eq!(sparse.nth_walkable(0), Some(CellPos::new(2047, 2047)));
+    for seed in 0..10 {
+        let mut rng = Rng::seeded(seed);
+        assert_eq!(
+            landing_cell(&sparse, CellPos::new(0, 0), &mut rng),
+            Some(CellPos::new(2047, 2047))
+        );
+    }
+}

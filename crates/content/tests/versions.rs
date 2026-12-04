@@ -296,3 +296,59 @@ fn a_rollback_shares_the_targets_grid_bytes_with_its_tables() {
     assert_eq!(back.unshared_bytes(&first), first.unshared_bytes(&first));
     assert_eq!(back.heap_bytes(), first.heap_bytes());
 }
+
+/// An overlay's removal of a path outside the folder, or of a file of the wrong kind in one of its folders, reaches
+/// `prepare` through `changes_from` and is refused as a write of it is (council P3A r2).
+#[test]
+fn an_overlay_removal_of_a_bad_path_is_refused() {
+    let folder = content::read_folder(&synthetic_root()).unwrap();
+    for (bad, reason) in [
+        ("../secret", content::Reason::BadPath),
+        ("maps/sub/a.toml", content::Reason::UnexpectedFile),
+    ] {
+        let mut versions = Versions::new(synthetic(), Origin::Start, 0, 8);
+        let mut hidden = ChangeSet::new();
+        hidden.remove(bad);
+        versions.add_overlay(&hidden);
+        let changes = versions.changes_from(&folder);
+        assert_eq!(changes.get(bad), Some(None), "{bad}");
+        let refused = versions.prepare(changes).unwrap_err();
+        assert_eq!(refused.problems()[0].reason, reason, "{bad}");
+    }
+}
+
+/// A prepared version commits only against the version it was prepared from, not another store's version of the same
+/// number: staged (shown or committed), committed directly, or a rollback (council P3A r2).
+#[test]
+fn a_version_prepared_in_another_store_does_not_commit() {
+    let mut mine = Versions::new(synthetic(), Origin::Start, 0, 8);
+    let mut theirs = Versions::new(synthetic(), Origin::Start, 0, 8);
+    // Their version 2 has other content than mine: the same number, another base.
+    commit(&mut theirs, 9, 1);
+    commit(&mut mine, 12, 1);
+    let prepared = theirs.prepare(mage(theirs.current(), 11)).unwrap();
+    assert_eq!(prepared.base(), Some(ContentVersion::new(2)));
+    let plan = mine.stage(Arc::new(prepared), ChangeSet::new());
+    assert!(mine.staged().is_none());
+    assert!(matches!(mine.staged_plan(plan), Err(StageError::Stale { .. })));
+    let prepared = theirs.prepare(mage(theirs.current(), 11)).unwrap();
+    let plan = mine.stage(Arc::new(prepared), ChangeSet::new());
+    assert!(matches!(
+        mine.commit_staged(plan, Origin::Apply, 2),
+        Err(StageError::Stale { .. })
+    ));
+    let prepared = theirs.prepare(mage(theirs.current(), 11)).unwrap();
+    assert!(matches!(
+        mine.commit(prepared, Origin::Apply, 2, ChangeSet::new()),
+        Err(StageError::Stale { .. })
+    ));
+    let rollback = theirs.rollback(ContentVersion::new(1)).unwrap().prepare().unwrap();
+    assert!(matches!(
+        mine.commit(rollback, Origin::Rollback { to: ContentVersion::new(1) }, 2, ChangeSet::new()),
+        Err(StageError::Stale { .. })
+    ));
+    assert_eq!(base_speed(mine.current(), Class::Mage), 12);
+    // Prepared against the same store's own version, it commits.
+    let prepared = mine.prepare(mage(mine.current(), 11)).unwrap();
+    mine.commit(prepared, Origin::Apply, 3, ChangeSet::new()).unwrap();
+}

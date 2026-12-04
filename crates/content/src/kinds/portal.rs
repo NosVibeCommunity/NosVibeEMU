@@ -129,6 +129,12 @@ impl PortalDef {
     }
 }
 
+impl crate::table::Same for PortalDef {
+    fn same(&self, other: &Self) -> bool {
+        self == other
+    }
+}
+
 impl Definition for PortalDef {
     type Id = PortalId;
 

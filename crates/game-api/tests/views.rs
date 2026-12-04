@@ -331,3 +331,60 @@ fn debug_text_names_versions_and_never_shows_content() {
     let map_text = format!("{:?}", content.map(TOWN).unwrap());
     assert!(map_text.contains("4242") && !map_text.contains("grid"), "{map_text}");
 }
+
+content::declare_reads!(
+    struct Linker {
+        MapAttributes: ReadAtUse,
+    }
+);
+
+/// Council P3A r2: a system resolves a link through its view: its declaration must list the map attributes (the bound
+/// of `Ctx::linked_instance`), must be the one it registered, and the read is noted; a link the engine holds wins.
+#[test]
+fn a_system_resolves_a_link_through_its_view() {
+    let base = |id: u16, linked: u16| MapDoc {
+        flags: vec![MapFlag::Base],
+        linked: Some(linked),
+        ..MapDoc::new(id, 1000 + u32::from(id), 1)
+    };
+    let content = Arc::new(
+        ContentBuilder::new(content::testing::world_doc(1, (0, 0)))
+            .grid(1, Grid::from_text("..").unwrap())
+            .grid(2, Grid::from_text("..").unwrap())
+            .map(base(1, 2))
+            .map(base(2, 1))
+            .build()
+            .unwrap(),
+    );
+    let reads = [content::reload::ReadDeclaration {
+        part: content::reload::ContentPart::MapAttributes,
+        policy: content::reload::ReloadPolicy::ReadAtUse,
+    }];
+    let log = ReadLog::new(reads.iter().map(|declaration| ("linker", declaration)));
+    let mut lent = Lent::new();
+    let channel = ids::ChannelId::new(1);
+    let (town, _) = lent.world.open_base_instance(channel, TOWN, GameTime::ZERO);
+    let (twin, _) = lent.world.open_base_instance(channel, MapId::new(2), GameTime::ZERO);
+    let linked = lent.run("linker", reader::<Linker>(), &content, Some(&log), 0, |ctx| {
+        ctx.linked_instance::<Linker>(town)
+    });
+    assert_eq!(linked, Some(twin));
+    assert_eq!(log.records().map(|r| r.reads).collect::<Vec<_>>(), [1]);
+
+    // Not the declaration the system registered: refused, as a view of it is.
+    let refused = catch_unwind(AssertUnwindSafe(|| {
+        lent.run("walker", reader::<Reads>(), &content, None, 0, |ctx| {
+            ctx.linked_instance::<Linker>(town)
+        })
+    }));
+    assert!(refused.is_err());
+
+    // While the engine holds the links of the version before a commit, those count.
+    lent.world.hold_links(vec![(TOWN, None), (MapId::new(2), None)]);
+    let held = lent.run("linker", reader::<Linker>(), &content, None, 0, |ctx| {
+        ctx.linked_instance::<Linker>(town)
+    });
+    assert_eq!(held, None);
+    lent.world.release_links();
+    assert_eq!(lent.world.linked_instance(&content, twin), Some(town));
+}

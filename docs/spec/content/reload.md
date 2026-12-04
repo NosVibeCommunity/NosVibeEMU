@@ -35,7 +35,12 @@ Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference serv
 - **A grid holds its file's bytes** and reads its cells from offset 4, so a client map's cells are in memory once,
   shared by the source, every map drawn on it and every version that did not change it. A folder's grid file is read
   only when a map of the candidate draws on it (a grid no map uses is listed, never read, `format.md` §1); a change
-  set that draws a map on a grid the version does not hold carries the grid's file.
+  set that draws a map on a grid the version does not hold carries the grid's file. A version holds the grid files its
+  maps draw on and no other: prepare leaves out a grid file no map uses any more (its removal is in the change set
+  of the files that changed), as a folder's load never reads one, so a version's files are the same whether it was
+  loaded or reached by changes, and the change set between two versions (a rollback's, a recording's) carries every
+  grid the second uses that the first does not hold (*ours, council P3A*: a recording started after a client map
+  changed replays its rollback from the folder it started on).
 - **A change set** (`content::ChangeSet`) is whole files: path → new bytes, or removed. It is atomic across kinds. It
   comes from a folder (`read_folder` gives every file but the grids no map of the folder uses; `read_folder_under`
   takes the overlay's maps into account too; `ChangeSet::relative_to` keeps what differs from a version and removes
@@ -99,11 +104,14 @@ retained) while something still holds it (a pin), and is forgotten when nothing 
   `commit_staged(plan, origin, at_ms)` takes it only then, and commits it: a plan still shared is `Held` and stays
   staged, one prepared against another version is `Stale` (dropped), an unknown or replaced one `Unknown`;
   `drop_staged()` drops it (a test's reset). *Ours (council P3B, U1): a refusal before the commit leaves the plan
-  staged.*
+  staged.* A prepared version knows its base by number, digest and identity (the version itself, not one of the same
+  number in another store or made again with other content): `staged()`, `staged_plan`, `commit_staged` and `commit`
+  check all three. *Ours, council P3A.*
 - **rollbacks**: `rollback(k)` copies out the current version, `k` and the overlay `k` was made with (three `Arc`s);
   `Rollback::prepare` makes the change set from the current source to `k`'s, prepares it, then replaces every table
   equal to `k`'s by `k`'s own: the new version has a new number, `k`'s digest and `k`'s tables, and is prepared
-  without holding the store. `k` must be retained or pinned (`NotRetained`).
+  without holding the store; its base is the copied current version, so a commit after another one landed is
+  `Stale`. `k` must be retained or pinned (`NotRetained`).
 - `commit(prepared, origin, at_ms, overlay)` makes a prepared version, made with `overlay`, current when it was
   prepared against the current one (else `Stale`, and nothing changes), retains the previous one and drops the staged
   plan. The caller gives the time; `Versions` reads no clock and no file, so the host and the simulator share it.
@@ -155,14 +163,15 @@ Policies after the port (plan, policy table; `crates/game/tests/main.rs` checks 
 
 | Reader | `MapGrid` | `MapAttributes` | `Portals` | `WorldSettings` | `BaseSpeed` |
 |---|---|---|---|---|---|
-| engine (`shard`) | Reconcile | ReadAtUse | — | ReadAtUse | Reconcile |
+| engine (`shard`) | Reconcile | Reconcile | — | ReadAtUse | Reconcile |
 | `presence` | ReadAtUse | ReadAtUse | — | ReadAtUse | — |
 | `movement` | ReadAtUse | — | — | ReadAtUse | — |
 | `portals` | — (task 3.4) | — | Reconcile | ReadAtUse | — |
 | world commands (`player.teleport`) | ReadAtUse | — | — | — | — |
 | host and server commands | read the host's current version at each use | | | | |
 
-The engine reconciles the grid (it keeps the players' cells) and the base speeds (it keeps their speeds); `portals`
+The engine reconciles the grid (it keeps the players' cells), the links (the clients draw players across them,
+*council P3A*) and the base speeds (it keeps their speeds); `portals`
 reconciles its part because the clients keep the `gp` lists it sent. *Task 3.4:* `portals` declared `MapGrid` for its
 destinations, but never read it: the engine checks a destination cell and picks a random one (`move_player`,
 `Request::ChangeMap`). The probe found it ("reader not exercised", §7) and the declaration went. Who reconciles what, and what the clients are
@@ -189,14 +198,18 @@ sent, is §5.
   | Accessor | Part |
   |---|---|
   | `grid(map)`, `client_map(map)` | `MapGrid` |
-  | `map(map)` (name, music, flags, `linked`) | `MapAttributes` |
+  | `map(map)` (`MapAttributesRef`: name, music, flags, `linked`) | `MapAttributes` |
   | `portals_on(map)`, `portal(id)` | `Portals` |
-  | `world()` (all but the base speeds) | `WorldSettings` |
+  | `world()` (`WorldSettingsRef`: all but the base speeds) | `WorldSettings` |
   | `base_speed(class)` | `BaseSpeed` |
 
   Each accessor also checks at compile time that the part is in `R::READS` with a matching policy, so a `ReadsNow`
   implemented by hand (outside the macro) cannot widen the reads either: what the reader registers is what it can
-  read. `PinnedView<'c, R>` is the same over a pinned version, with the `ReadsPinned` bounds. Both are `Copy`, borrow
+  read. What an accessor gives carries its part alone, in what it compares as well as what it shows: two
+  `MapAttributesRef`s are equal when the attributes are, whatever the grid, two `WorldSettingsRef`s when the settings
+  but the base speeds are; `MapDef` and `WorldSettings` compare whole only inside `content` (prepare, the diff), so a
+  reader comparing two versions' values sees no change of a part it did not declare (*council P3A*).
+  `PinnedView<'c, R>` is the same over a pinned version, with the `ReadsPinned` bounds. Both are `Copy`, borrow
   the version for one step and allocate nothing. `crates/content/tests/views.rs` compiles an undeclared read, reads
   at the wrong policy, a part declared twice, an unknown policy and a hand-written declaration, and checks that each
   is refused (D38).
@@ -216,8 +229,10 @@ sent, is §5.
   the context (a handler loops over a map's portals and sends through the context). A view of another type panics,
   contained as a fault of the system's code like any other: a second declaration a crate makes but does not register
   cannot widen its reads. `Ctx::content` is gone; the context keeps the version for the engine's calls on a system's
-  behalf (`move_player`'s walkable check, through the engine's own view; `broadcast`'s linked map).
-- **The engine** declares `game_api::EngineReads` (`MapGrid: Reconcile, MapAttributes: ReadAtUse, WorldSettings:
+  behalf (`move_player`'s walkable check, through the engine's own view; `broadcast`'s linked map). A system resolves
+  a link through its own view: `Ctx::linked_instance::<R>(instance)` needs `R` to declare `MapAttributes` and notes
+  the read (*council P3A*).
+- **The engine** declares `game_api::EngineReads` (`MapGrid: Reconcile, MapAttributes: Reconcile, WorldSettings:
   ReadAtUse, BaseSpeed: Reconcile`) and reads through it everywhere in `shard` (entry, placement, map changes, saves,
   timers, faults). `world` functions that take the version (`linked_instance`, `broadcast`) are called only by the
   engine and count as its reads.
@@ -261,10 +276,10 @@ sent, is §5.
   three would need each reconciler to know about the third.*
 - `Shard::reconciles_pending` (the host answers the commit's `done` once it is 0 and the output is flushed) and
   `Shard::reconcile_report`: the version and the previous one, when it was taken, per (system, part) the items queued
-  and run, stale items, and the faults while the items ran: the reconcilers' and those of what they asked (a map
+  and run, each item run with its instance (`ran`), stale items, and the faults while the items ran: the reconcilers' and those of what they asked (a map
   join's, an entity refresh's).
-- **The dry run's part** (`Shard::impact(candidate, diff)`, read-only): the open instances of touched maps with their
-  players and the parts touching each (`Portals` among them means a new `gp` list), the players on maps the version
+- **The dry run's part** (`Shard::impact(candidate, diff)`, read-only): the open instances of touched maps (their
+  keys) with their players and the parts touching each (`Portals` among them means a new `gp` list), the players on maps the version
   removes, on maps drawn as another client map, on cells it blocks, the players whose speed changes, and the pins of
   older versions. It takes the candidate version as well as the diff (*ours: whether a cell becomes blocked is read on
   the new grid; the plan's `impact(&Diff)` could not say*).
@@ -328,7 +343,8 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 | `MapGrid`, map removed | engine | every player: `RejoinMap`, which, the map being gone, is the map change to the safe place (out on the old map, the join of the safe map's own instance, a save); the instance winds down empty | `mapout` (no `c_map`: the version has no name for the map left), the safe map's join | plan |
 | `MapGrid`, client map changed | engine | every player: `RejoinMap`, the map change to the same map on the same instance, on its cell when still walkable, else the nearest walkable cell (32 steps), else a random position of the map; a map with no walkable cell sends it to the safe place | the map change: the client loads the new client map from `at` | plan (D36, D41) |
 | `MapGrid`, cells changed | engine | every player whose cell is not walkable any more: the nearest walkable cell (`world::landing_cell`: at most 32 steps, then a random position of the map; a map with no walkable cell left: `RejoinMap` to the safe place), its walk in flight forgotten; the others keep their cell and walk | `tp` to the map (the linked map hears it), to the player alone for an invisible game master | plan; `tp` as a refused walk and a teleport on the map send it |
-| `MapAttributes` | none (`ReadAtUse`) | name and music: seen at the player's next map join; flags: at the next save; `linked`: at each broadcast | none | owner question 1 (2026-12-04) |
+| `MapAttributes`, a link changed (added, removed, moved; a linked map added or removed) | engine, once for the whole shard | from the commit until this item runs, every broadcast and every join reads the links of the version before (`World::hold_links`: what the clients draw); then the links are let go, and on each channel, for each pair of open base instances a link joined and no longer joins, each side's players get the `out` of the other's; for each pair a link now joins, `Event::Linked`: presence draws each side to the other | `out` both ways; `in` (effect shown, field `0`) and `cl <character> 1 <gm>` both ways; never of an invisible game master | ours, council P3A (D41: the clients draw players across a link, state derived from `linked`); the `in` and `cl` as a join across a link sends them (reference server, `visibility.md` §1) |
+| `MapAttributes`, name, music, flags | none (read at use) | name and music: seen at the player's next map join; flags: at the next save | none | owner question 1 (2026-12-04) |
 | `Portals` | `portals` | a portal that stood on the map is gone (removed, or moved to another map or cell): `RefreshEntities` (`mapclear` to the instance, then each player's entity slots: the portals' `gp`s); otherwise each portal added there or changed gets its `gp`; nothing for an instance without players | `mapclear` and `gp`s, or `gp`s, to the instance alone | reference server (its portal spawn and lock send `gp`, its portal removal its map clear) |
 | `WorldSettings` | none (`ReadAtUse`) | the start and safe places at their next use; reach and cooldown at the next `preq`; walk tolerances at the next `walk`; idle time and save interval: timers already scheduled keep their deadline, the next ones use the new value | none | plan |
 | `BaseSpeed` | engine | once for the whole shard: every player of a class whose base speed changed gets it (no other speed source before Phase 4's sheets, which take this reconciler over) | `cond` to the player, if its speed changed and it stands on a map; the others see the speed in its next `mv` | plan, `movement.md` §7 |
@@ -338,9 +354,11 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 - **A rejoin whose instance is gone** after its leave (a `LeftMap` subscriber's fault dropped it) joins the map's base
   instance on the same cell, else the safe place, with the cooldown kept; a map change whose join places nobody
   disconnects the player (`Fault`): a connected player never stands on no map (*ours, council P3A*).
-- **The link the commit removed** (the linked map or the link itself gone): a player a reconcile moves off its map is
-  told gone (`out`) to the players of the instance linked under the version before, who drew it, as well as to its
-  map; a fault's recovery during the reconcile does the same (*ours, council P3A*; `visibility.md` §3).
+- **The links are held until reconciled** (*ours, council P3A*; `visibility.md` §3): between a commit that changes a
+  link and its link item, a player who leaves its map (an exit, a portal, a rejoin, a fault's evacuation) is told
+  gone across the link the clients still draw, and a player who joins is drawn across it only: the link item then
+  repairs every pair at once, in one run, so no client draws a player across a link it is not told about, nor keeps
+  one across a link it no longer has.
 - **The base speed is reconciled for the whole shard at once**, not per instance (*ours, amends D40*): a player that
   took a portal from an instance whose item had not run yet to one whose item had run would keep its old speed. The
   grid and the portals have no such hole: a join reads the new version (cells, `gp`s), and an item that runs on an
@@ -348,7 +366,8 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 - Players between two maps are skipped by the per-instance reconcilers; their next join reads the new version. The
   speed reconciler sets their speed and sends no `cond` (their join does).
 - **Checkers.** Engine grid: every placed player stands on a map the version defines, on a walkable cell. Engine
-  speed: every player's speed is its class's base speed. Portals: none.
+  speed: every player's speed is its class's base speed. Engine links and portals: none (the clients' state; the
+  probe's client model checks the players and portals each client draws).
 - **Tests.** `crates/testkit/tests/cases/reload.rs`, the game's systems on the synthetic content, one test per row:
   cells blocked under a standing player, a walker's target, an invisible game master and the linked twin's player
   (the nearest cells, `tp` to the map and to the game master alone, the others kept); the corridor removed with two
@@ -362,8 +381,13 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
   checkers before and after the reconcile, a pin across a commit, recordings across commits (format 5), and (council
   P3A) a rejoin whose instance a `LeftMap` fault dropped, a removed map under more players than one settle runs, a
   fault of an entity refresh a reconciler asked, the recovery from a reconciler's fault without the previous version,
-  a shard that stops with work queued; `crates/testkit/tests/cases/reload.rs` also removes the linked twin under its
-  players (the town hears them leave). `crates/game-api/tests`:
+  a shard that stops with work queued, (council P3A r2) an exit between a commit that removes the twin or its link and
+  the link reconcile (heard across the old link), a link removed and added (`out` both ways, `Linked` once per pair,
+  an invisible game master never shown); `crates/testkit/tests/cases/reload.rs` also removes the linked twin under its
+  players (the town hears them leave), removes the town's link and adds it back (the `out`s, then the `in`s and
+  `cl`s, both ways), and blocks a large map whole under a step's worth of players (one step, timed: a game crate's
+  tests read no clock).
+  `crates/game-api/tests`:
   the registry's refusals, a view of an unregistered declaration, read tracking, pins and their undoing.
 
 ## 6. Commands and the report
@@ -454,7 +478,10 @@ exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and,
     every cell its portals, the destinations into it and the world places use is walkable), when there is one; when
     the version holds no such grid (a grid no map uses is not read), that first map drawn on a copy of its own grid
     under the first client map number with no grid file and no map (the copy shares the bytes);
-  - `MapAttributes`: the focus map's music;
+  - `MapAttributes`: the focus map's music, and its link (`probe::link_partner`): taken out on both sides when the
+    focus map has one, else made with the first base map, in ID order, with no link that is not the focus map nor
+    the map of the start or the safe place (the change and its rollback remove and add a link, or add and remove
+    it);
   - `Portals`: on the focus map, one portal added (the next ID, on the first free walkable cell outside the square,
     to a random cell of the focus map), the first moved to the next free cell, one disabled or enabled and one
     removed (the second and third; with two portals the first is also the flipped one, with one nothing is removed);
@@ -475,7 +502,7 @@ rollback to the version before (the files back: a new version with the first one
   version at `probe_read <key>` and lets go at `probe_unpin <key>`; its client keeps the key), on two channels of one
   shard each. On channel 1: a player standing on the focus square, one walking across it (its target on the square,
   the walk in flight at the commit), an invisible game master on it, one on the cell of the focus map's first portal
-  (the one the `Portals` mutation moves), one on the linked map (on the square when it shares the grid), one on
+  (the one the `Portals` mutation moves), one on the link partner (on the square when it shares the grid), one on
   another base map (the first, in ID order, that is not the focus map, its link, nor the map of the start or the safe
   place: the map-removal case removes it). On channel 2: one on the square and one, a mage, on the other map; the
   others are of the focus class (swordsman). A player **between maps** at a commit does not exist in this runtime:
@@ -483,18 +510,22 @@ rollback to the version before (the files back: a new version with the first one
   reconcilers skip one without a location all the same (§5). *Ours.*
 - **The client model** (`ClientModel`), per probe client, from what it was sent: its cell (`at`, its own `tp`, the
   target of each walk it sends: a refused walk is answered with `tp`), its speed (its own `cond`), the client map it
-  draws (`at`), and the `gp` lines drawn on its map by portal ID, cleared by `mapclear` and by a map join (`at`).
+  draws (`at`), the `gp` lines drawn on its map by portal ID, cleared by `mapclear` and by a map join (`at`), and
+  the players drawn (`in 1` until `out 1`, cleared by a map join; `mapclear` keeps them: open question 2).
 - **A stage** (the change, then the rollback): a read log is attached to every shard (a slot per declaration of the
   registry) and the first client pins the version; the change set is prepared (`content::prepare`) and committed to
   every shard (`Simulator::commit_content`, until every shard settled); then:
   1. **the reconcilers**: per shard, the report is the new version's, settled, without faults or stale items, and
      every reconciler of every changed part (the engine's, then the systems' from the registry) ran every item it
-     queued, one per open instance of a touched map as the dry run counted them before the commit (`Shard::impact`),
-     or one for the whole shard (the engine's base speed);
+     queued, once on each open instance of a touched map the dry run found before the commit (`Shard::impact`, by
+     instance key: an item run twice on one instance and never on another counts the same, council P3A) and on no
+     other, or once for the whole shard (the engine's base speed);
   2. **the world**: no fault, no client disconnected (but by a channel move), every server-side checker passes
      (`content.check`), and every client model agrees with the server and the version: its cell is the server's and
      walkable, it draws its map's client map, its speed is its class's base speed (on the server too), the portals it
-     drew are its map's (each as the `gp` the version gives);
+     drew are its map's (each as the `gp` the version gives), the players it draws are those the server shows it:
+     every other player of its instance and of the instance linked to it, but invisible game masters (*council
+     P3A*);
   3. **the pin**: read after the commit, it reads the version it was taken on, then is let go;
   4. **the standard activity**: every client walks to a walkable cell next to it, turns, sits down and stands up; is
      teleported (`player.teleport`) onto an open portal of the focus map and takes it (`preq`) once the cooldown is

@@ -143,13 +143,52 @@ fn the_reconcile_counts_are_checked_against_each_reconcilers_scope() {
     );
     assert!(count_problems(&count(ContentPart::MapGrid, 2, 2), ReconcileScope::Instances, 2).is_empty());
     assert!(count_problems(&count(ContentPart::BaseSpeed, 1, 1), ReconcileScope::Shard, 3).is_empty());
-    // The engine's base speed is the shard's own; its grid is per instance.
+    // The engine's links and base speed are the shard's own; its grid is per instance.
     let scopes: Vec<_> = shard::engine_reconcilers().collect();
     assert_eq!(
         scopes,
         [
             (ContentPart::MapGrid, ReconcileScope::Instances),
+            (ContentPart::MapAttributes, ReconcileScope::Shard),
             (ContentPart::BaseSpeed, ReconcileScope::Shard)
         ]
     );
+}
+
+/// The probe checks which instances each reconciler ran on, not only how many: an item run twice on one instance and
+/// none on another touched one adds up the same (council P3A r2).
+#[test]
+fn the_reconcile_items_are_checked_instance_by_instance() {
+    use content::reload::ContentPart;
+    use shard::ReconcileScope;
+    use testkit::probe::item_problems;
+    let mut world = world::World::new();
+    let channel = ids::ChannelId::new(1);
+    let (town, _) = world.open_base_instance(channel, ids::MapId::new(1), world::GameTime::ZERO);
+    let (field, _) = world.open_base_instance(channel, ids::MapId::new(2), world::GameTime::ZERO);
+    let check = |ran: &[Option<world::MapInstanceId>]| {
+        item_problems(
+            "portals",
+            ContentPart::Portals,
+            ReconcileScope::Instances,
+            &[town, field],
+            ran,
+        )
+    };
+    assert!(check(&[Some(town), Some(field)]).is_empty());
+    assert!(check(&[Some(field), Some(town)]).is_empty(), "in any order");
+    // Twice on the town (an item dispatched twice), never on the warm field: the counts are right, the items not.
+    let twice = check(&[Some(town), Some(town)]);
+    assert_eq!(twice.len(), 2, "{twice:?}");
+    assert!(twice.iter().any(|p| p.contains("ran 2 times")), "{twice:?}");
+    assert!(twice.iter().any(|p| p.contains("did not run on")), "{twice:?}");
+    // On an instance it was not due on.
+    assert_eq!(check(&[Some(town), Some(field), None]).len(), 1);
+    // A reconciler of the whole shard runs once, on no instance.
+    let speed = |ran: &[Option<world::MapInstanceId>]| {
+        item_problems("engine", ContentPart::BaseSpeed, ReconcileScope::Shard, &[town], ran)
+    };
+    assert!(speed(&[None]).is_empty());
+    assert_eq!(speed(&[Some(town)]).len(), 1);
+    assert_eq!(speed(&[None, None]).len(), 1);
 }

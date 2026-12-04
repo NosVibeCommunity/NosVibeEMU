@@ -40,11 +40,11 @@ pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
 pub use index::PortalsOn;
 pub use kinds::format::{FORMAT, FormatDoc};
-pub use kinds::map::{MapDef, MapDoc, MapFlag, MapFlags};
+pub use kinds::map::{MapAttributesRef, MapDef, MapDoc, MapFlag, MapFlags};
 pub use kinds::portal::{Destination, PortalDef, PortalDoc};
 pub use kinds::world::{
     BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartPoint, WalkDoc, WalkRules,
-    WorldDoc, WorldSettings,
+    WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use load::{load, load_version, read_folder, read_folder_under, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};

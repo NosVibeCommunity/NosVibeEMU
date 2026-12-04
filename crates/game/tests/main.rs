@@ -21,7 +21,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
     declared.sort_unstable();
     let mut expected: Vec<(&str, String, String)> = [
         (game_api::ENGINE, "MapGrid", "Reconcile"),
-        (game_api::ENGINE, "MapAttributes", "ReadAtUse"),
+        (game_api::ENGINE, "MapAttributes", "Reconcile"),
         (game_api::ENGINE, "WorldSettings", "ReadAtUse"),
         (game_api::ENGINE, "BaseSpeed", "Reconcile"),
         (system_presence::NAME, "MapGrid", "ReadAtUse"),

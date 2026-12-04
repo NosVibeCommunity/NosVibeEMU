@@ -53,19 +53,40 @@ pub fn content_variant(safe: MapId, town: &str, field: bool) -> Arc<Content> {
 
 /// [`content_variant`] with world settings changed by `world`.
 pub fn content_with(safe: MapId, town: &str, field: bool, world: impl FnOnce(&mut content::WorldDoc)) -> Arc<Content> {
-    content_built(safe, town, field, 1, world)
+    content_built(safe, town, field, Twin::Linked(1), world)
 }
 
 /// [`content`] with the twin drawn as client map `twin`.
 pub fn content_with_twin_on(twin: u16) -> Arc<Content> {
-    content_built(SAFE, TOWN_GRID, true, twin, |_| {})
+    content_built(SAFE, TOWN_GRID, true, Twin::Linked(twin), |_| {})
+}
+
+/// [`content`] with the twin, not linked to the town.
+pub fn content_with_twin_unlinked() -> Arc<Content> {
+    content_built(SAFE, TOWN_GRID, true, Twin::Unlinked, |_| {})
+}
+
+/// [`content`] without the twin: the town is linked to nothing.
+pub fn content_without_twin() -> Arc<Content> {
+    content_built(SAFE, TOWN_GRID, true, Twin::None, |_| {})
+}
+
+/// The twin of the town in a content set.
+#[derive(Clone, Copy)]
+enum Twin {
+    /// Drawn as this client map, linked to the town.
+    Linked(u16),
+    /// On the town's grid, not linked.
+    Unlinked,
+    /// No twin.
+    None,
 }
 
 fn content_built(
     safe: MapId,
     town: &str,
     field: bool,
-    twin: u16,
+    twin: Twin,
     world: impl FnOnce(&mut content::WorldDoc),
 ) -> Arc<Content> {
     let base = |id: u16| MapDoc {
@@ -80,17 +101,28 @@ fn content_built(
         .grid(5, Grid::from_text("...\n...").unwrap())
         .grid(6, Grid::from_text("...\n...").unwrap())
         .map(MapDoc {
-            linked: Some(TWIN.get()),
+            linked: matches!(twin, Twin::Linked(_)).then_some(TWIN.get()),
             ..base(1)
         })
         .map(base(3))
         .map(base(5))
-        .map(MapDoc::new(6, 1006, 6))
-        .map(MapDoc {
-            client_map: Some(twin),
-            linked: Some(TOWN.get()),
-            ..base(7)
-        });
+        .map(MapDoc::new(6, 1006, 6));
+    match twin {
+        Twin::Linked(client_map) => {
+            builder = builder.map(MapDoc {
+                client_map: Some(client_map),
+                linked: Some(TOWN.get()),
+                ..base(7)
+            });
+        }
+        Twin::Unlinked => {
+            builder = builder.map(MapDoc {
+                client_map: Some(1),
+                ..base(7)
+            });
+        }
+        Twin::None => {}
+    }
     if field {
         builder = builder
             .grid(2, Grid::from_text("........\n........").unwrap())
@@ -652,7 +684,7 @@ impl Harness {
         }
     }
 
-    fn finish_step(&mut self) {
+    pub fn finish_step(&mut self) {
         self.shard.run_reconciles(self.now);
         let received = &mut self.received;
         self.shard.flush_output(&mut |flushed| {

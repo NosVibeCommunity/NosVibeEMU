@@ -72,7 +72,8 @@ pub enum StageError {
     Unknown(PlanId),
     /// The plan is still held elsewhere (a shard that has not answered its dry run yet): it stays staged.
     Held(PlanId),
-    /// It was prepared against another version than the current one: prepare it again.
+    /// It was prepared against another version than the current one (another number, or the same number of another
+    /// store or another content): prepare it again.
     Stale {
         /// The version it was prepared against (none: from scratch).
         prepared_against: Option<ContentVersion>,
@@ -86,6 +87,14 @@ impl fmt::Display for StageError {
         match self {
             Self::Unknown(plan) => write!(f, "there is no staged plan {plan}"),
             Self::Held(plan) => write!(f, "plan {plan} is still being shown to a shard; try again"),
+            Self::Stale {
+                prepared_against: Some(against),
+                current,
+            } if against == current => write!(
+                f,
+                "prepared against another version {against} than the current one (another store's, or other \
+                 content): plan again"
+            ),
             Self::Stale {
                 prepared_against: Some(against),
                 current,
@@ -412,7 +421,7 @@ impl Versions {
     pub fn staged(&self) -> Option<(PlanId, &Prepared)> {
         self.staged
             .as_ref()
-            .filter(|staged| staged.prepared.base() == Some(self.current.content.version()))
+            .filter(|staged| staged.prepared.prepared_from(&self.current.content))
             .map(|staged| (staged.plan, &*staged.prepared))
     }
 
@@ -499,7 +508,7 @@ impl Versions {
 
     fn check_base(&self, prepared: &Prepared) -> Result<(), StageError> {
         let current = self.current.content.version();
-        if prepared.base() == Some(current) {
+        if prepared.prepared_from(&self.current.content) {
             Ok(())
         } else {
             Err(StageError::Stale {

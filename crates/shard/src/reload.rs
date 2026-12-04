@@ -7,7 +7,7 @@ use crate::message::Commit;
 use crate::shard::Shard;
 use content::reload::{ContentPart, ReloadPolicy};
 use content::{Content, ContentVersion, Declared, Diff, ReadLog, Touched, View};
-use game_api::{Ctx, EngineReads, PinKey, Reconciler, Request};
+use game_api::{Ctx, EngineReads, Event, PinKey, Reconciler, Request};
 use ids::{ChannelId, CharacterId, MapId};
 use packets::entity::EntityRef;
 use packets::movement::{Condition, Teleported};
@@ -41,6 +41,8 @@ enum EngineRun {
     Instance(Reconciler),
     /// The whole shard, once.
     Shard(ShardReconciler),
+    /// The whole shard, once, as engine code (it releases what the engine holds): the links.
+    Links,
 }
 
 /// One of the engine's reconcilers (`docs/spec/content/reload.md` §5).
@@ -48,21 +50,28 @@ enum EngineRun {
 struct EngineReconciler {
     part: ContentPart,
     run: EngineRun,
-    check: game_api::Checker,
+    /// Its checker; none when the state it repairs is the clients' (the probe checks it through its client model).
+    check: Option<game_api::Checker>,
 }
 
 /// The engine's reconcilers, in the order they run (before the systems'): the grid (players on a removed map, a map
-/// drawn as another client map, a cell no longer walkable) and the base speeds.
-const ENGINE_RECONCILERS: [EngineReconciler; 2] = [
+/// drawn as another client map, a cell no longer walkable), the links (who the clients draw across a link) and the
+/// base speeds.
+const ENGINE_RECONCILERS: [EngineReconciler; 3] = [
     EngineReconciler {
         part: ContentPart::MapGrid,
         run: EngineRun::Players(reconcile_grid),
-        check: check_grid,
+        check: Some(check_grid),
+    },
+    EngineReconciler {
+        part: ContentPart::MapAttributes,
+        run: EngineRun::Links,
+        check: None,
     },
     EngineReconciler {
         part: ContentPart::BaseSpeed,
         run: EngineRun::Shard(reconcile_speed),
-        check: check_speed,
+        check: Some(check_speed),
     },
 ];
 
@@ -85,7 +94,7 @@ const _: () = {
         );
         i += 1;
     }
-    assert!(ENGINE_RECONCILERS.len() == 2);
+    assert!(ENGINE_RECONCILERS.len() == 3);
 };
 
 /// What one reconciler's items are queued for in a commit.
@@ -102,7 +111,7 @@ pub enum ReconcileScope {
 pub fn engine_reconcilers() -> impl Iterator<Item = (ContentPart, ReconcileScope)> {
     ENGINE_RECONCILERS.into_iter().map(|reconciler| {
         let scope = match reconciler.run {
-            EngineRun::Shard(_) => ReconcileScope::Shard,
+            EngineRun::Shard(_) | EngineRun::Links => ReconcileScope::Shard,
             EngineRun::Players(_) | EngineRun::Instance(_) => ReconcileScope::Instances,
         };
         (reconciler.part, scope)
@@ -146,6 +155,9 @@ pub struct ReconcileReport {
     pub at: GameTime,
     /// Per (reconciler, part), in the order they run: the items queued and run.
     pub counts: Vec<ReconcileCount>,
+    /// Every item that ran, in the order it finished: whose and on which instance (the probe checks which instances
+    /// each reconciler ran on, not only how many).
+    pub ran: Vec<ReconcileRun>,
     /// Items whose instance was gone when their turn came (dropped by a fault, wound down), and items the shard dropped
     /// when it stopped.
     pub stale: u64,
@@ -173,6 +185,17 @@ pub struct ReconcileCount {
     pub queued: u64,
     /// Items run (faulted ones included).
     pub ran: u64,
+}
+
+/// One item of a commit's reconcile that ran ([`ReconcileReport::ran`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReconcileRun {
+    /// The reconciler's system ([`game_api::ENGINE`] for the engine's).
+    pub system: &'static str,
+    /// The part.
+    pub part: ContentPart,
+    /// The open instance it ran on; none for a reconciler of the whole shard.
+    pub instance: Option<MapInstanceId>,
 }
 
 /// The reconcile work of the last commit.
@@ -227,6 +250,8 @@ pub struct Impact {
 /// An open instance a commit touches.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstanceImpact {
+    /// The instance.
+    pub instance: MapInstanceId,
     /// Its map.
     pub map: MapId,
     /// Its channel.
@@ -269,11 +294,19 @@ impl Shard {
         while self.run_reconcile_item() {}
         let Commit { content, diff } = commit;
         let previous = core::mem::replace(&mut self.env.content, content);
+        // Until the link reconcile runs, the clients draw the links of the version before: hold them.
+        let held = if diff.maps(ContentPart::MapAttributes) == Touched::None {
+            Vec::new()
+        } else {
+            changed_links(&previous, &self.env.content, &diff)
+        };
+        self.state.world.hold_links(held);
         let mut report = ReconcileReport {
             version: self.env.content.version(),
             previous: previous.version(),
             at: self.state.now,
             counts: Vec::new(),
+            ran: Vec::new(),
             stale: 0,
             faults: 0,
         };
@@ -282,7 +315,7 @@ impl Shard {
                 Which::Engine(index),
                 ENGINE,
                 r.part,
-                matches!(r.run, EngineRun::Shard(_)),
+                matches!(r.run, EngineRun::Shard(_) | EngineRun::Links),
             )
         });
         let systems = self
@@ -419,6 +452,10 @@ impl Shard {
                 let _ = self.call_seeing(scope, true, |ctx| reconcile(ctx, &diff));
                 true
             }
+            (EngineRun::Links, _) => {
+                self.reconcile_links();
+                true
+            }
             (EngineRun::Players(_) | EngineRun::Instance(_), None) => true,
         };
         self.settle();
@@ -469,6 +506,11 @@ impl Shard {
                 Finish::Ran => {
                     if let Some(count) = report.counts.get_mut(item.count) {
                         count.ran += 1;
+                        report.ran.push(ReconcileRun {
+                            system: count.system,
+                            part: count.part,
+                            instance: item.instance,
+                        });
                     }
                 }
                 Finish::Stale => report.stale += 1,
@@ -486,6 +528,7 @@ impl Shard {
         }
         reconciling.items.clear();
         reconciling.cursor = None;
+        self.state.world.release_links();
         self.release_finished_reconcile();
     }
 
@@ -499,6 +542,47 @@ impl Shard {
         }
     }
 
+    /// The engine's link reconcile, once for the whole shard (D41, council P3A): what the clients draw across links
+    /// follows the version now. The links held since the commit ([`world::World::hold_links`]) are let go; then, on
+    /// each channel, for each pair of open base instances of maps a link joined and no longer joins, each side's
+    /// players are told that the other's left (`out`), and for each pair a link now joins, [`Event::Linked`] is raised
+    /// so each side is drawn to the other (`in` with the link's `cl`, by presence). Invisible game masters are never
+    /// shown. All in one run of the queue: between the commit and here every broadcast and join read the held links.
+    ///
+    /// Source: here; the reference server joins its town and sea twin at each map join, both ways
+    /// (`docs/spec/world/visibility.md` §1), which is what a new link sends at once.
+    fn reconcile_links(&mut self) {
+        let held = self.state.world.release_links();
+        let view = self.env.view();
+        let is_held = |map: MapId| held.binary_search_by_key(&map, |&(held, _)| held).is_ok();
+        // Each pair once: from the lower map, unless the other side is not held (cannot happen: links are mutual).
+        let once = |map: MapId, other: MapId| map < other || !is_held(other);
+        let mut gone = Vec::new();
+        let mut made = Vec::new();
+        for &(map, before) in &held {
+            let now = view.map(map).and_then(content::MapAttributesRef::linked);
+            for &channel in &self.env.config.channels {
+                let Some(here) = self.state.world.base_instance(channel, map) else {
+                    continue;
+                };
+                let instance = |other: MapId| self.state.world.base_instance(channel, other);
+                if let Some(there) = before.filter(|&other| once(map, other)).and_then(instance) {
+                    gone.push((here, there));
+                }
+                if let Some(there) = now.filter(|&other| once(map, other)).and_then(instance) {
+                    made.push((here, there));
+                }
+            }
+        }
+        for (here, there) in gone {
+            self.tell_all_out(here, there);
+            self.tell_all_out(there, here);
+        }
+        for (instance, linked) in made {
+            let _ = self.raise(Event::Linked { instance, linked });
+        }
+    }
+
     /// What committing `content` (whose difference from the version the shard runs on is `diff`) would touch here:
     /// the open instances of touched maps and their players, the players it moves (on removed maps, on maps drawn as
     /// another client map, on cells it blocks), the players whose speed it changes, and the pins of older versions.
@@ -508,11 +592,12 @@ impl Shard {
         let before = View::<EngineReads>::new(&self.env.content);
         let after = View::<EngineReads>::new(content);
         let mut impact = Impact::default();
-        for (_, open) in self.state.world.instances() {
+        for (instance, open) in self.state.world.instances() {
             let map = open.map();
             let parts: Vec<ContentPart> = diff.parts().filter(|&part| touches(diff.maps(part), map)).collect();
             if !parts.is_empty() {
                 impact.instances.push(InstanceImpact {
+                    instance,
                     map,
                     channel: open.channel(),
                     players: open.players().len(),
@@ -552,7 +637,7 @@ impl Shard {
     /// systems' in registry order (`content.check`, the probe). A checker that panics is reported as a fault and as a
     /// violation.
     pub fn check_content(&mut self) -> Vec<Violation> {
-        let engine = ENGINE_RECONCILERS.iter().map(|r| (ENGINE, r.part, Some(r.check)));
+        let engine = ENGINE_RECONCILERS.iter().map(|r| (ENGINE, r.part, r.check));
         let systems = self
             .env
             .registry
@@ -606,6 +691,29 @@ impl Shard {
     pub fn detach_read_log(&mut self) -> Option<ReadLog> {
         self.env.read_log.take().map(|log| *log)
     }
+}
+
+/// The maps whose link differs between two versions (a link added, removed or moved, a linked map added or removed),
+/// each with the map it was linked to in `before`, by map.
+fn changed_links(before: &Content, after: &Content, diff: &Diff) -> Vec<(MapId, Option<MapId>)> {
+    let (before, after) = (View::<EngineReads>::new(before), View::<EngineReads>::new(after));
+    let grid = diff.map_grid();
+    let maps = diff
+        .map_attributes()
+        .changed()
+        .iter()
+        .chain(grid.added())
+        .chain(grid.removed());
+    let mut links: Vec<(MapId, Option<MapId>)> = maps
+        .filter_map(|&map| {
+            let linked = |view: View<'_, EngineReads>| view.map(map).and_then(content::MapAttributesRef::linked);
+            let old = linked(before);
+            (old != linked(after)).then_some((map, old))
+        })
+        .collect();
+    links.sort_unstable();
+    links.dedup();
+    links
 }
 
 /// The engine's grid reconciler, on one open instance of a map whose grid part changed (D41), for the players it is

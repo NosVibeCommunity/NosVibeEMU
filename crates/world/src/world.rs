@@ -97,6 +97,9 @@ pub struct World {
     /// The base instance of each map of each channel: the one players walk into (instances of other kinds come with
     /// their phases).
     base: BTreeMap<(ChannelId, MapId), MapInstanceId>,
+    /// The links the clients still draw while a commit's link reconcile waits ([`World::hold_links`]): each map whose
+    /// link the commit changed, with the map it was linked to before; by map. Empty otherwise.
+    held_links: Vec<(MapId, Option<MapId>)>,
     /// The active instances (players on them), in key order: what ticks, without a scan of the warm ones.
     active: Vec<MapInstanceId>,
     /// Sessions whose output became non-empty since the last flush, in that order.
@@ -279,18 +282,54 @@ impl World {
     /// The instance whose players hear `instance`'s, and the other way round: when `instance` is the base instance of
     /// a map that `content` links to another (`MapDef::linked`), that map's base instance on the same channel, if it is
     /// open. Other instances (a staging instance, later raids and time-spaces) have none. The link is read from the
-    /// content at each call, nothing of it is kept (`MapAttributes` is `ReadAtUse`): one look-up in the maps table.
+    /// content at each call (one look-up in the maps table), but while a commit's link reconcile waits a map whose
+    /// link it changed keeps the link of the version before ([`World::hold_links`]): what the clients draw. The
+    /// engine's read (its broadcasts); a system resolves a link through its view (`Ctx::linked_instance`).
     ///
     /// Source: owner, 2026-12-04 (the game's behaviour; `docs/spec/world/visibility.md` §1).
     #[must_use]
     pub fn linked_instance(&self, content: &Content, instance: MapInstanceId) -> Option<MapInstanceId> {
+        self.linked_instance_by(instance, |map| content.map(map)?.linked())
+    }
+
+    /// [`World::linked_instance`] with the link of a map given by `linked` (a reader's view), unless it is held.
+    pub fn linked_instance_by(
+        &self,
+        instance: MapInstanceId,
+        linked: impl FnOnce(MapId) -> Option<MapId>,
+    ) -> Option<MapInstanceId> {
         let found = self.instances.get(instance.0)?;
         let (channel, map) = (found.channel(), found.map());
-        let linked = content.map(map)?.linked()?;
         if self.base.get(&(channel, map)) != Some(&instance) {
             return None;
         }
+        let linked = match self.held_links.binary_search_by_key(&map, |&(held, _)| held) {
+            Ok(index) => self.held_links.get(index).and_then(|&(_, before)| before),
+            Err(_) => linked(map),
+        }?;
         self.base.get(&(channel, linked)).copied()
+    }
+
+    /// Holds the links of the version before a commit for the maps whose link it changed (each with the map it was
+    /// linked to, or none), until [`World::release_links`]: until the engine's link reconcile runs, every broadcast
+    /// and every join reads the links the clients still draw, so nobody is told of a player across a link it does not
+    /// draw, nor misses a departure across one it draws (`docs/spec/content/reload.md` §5).
+    pub fn hold_links(&mut self, mut links: Vec<(MapId, Option<MapId>)>) {
+        links.sort_unstable_by_key(|&(map, _)| map);
+        links.dedup_by_key(|&mut (map, _)| map);
+        self.held_links = links;
+    }
+
+    /// Lets the held links go ([`World::hold_links`]): the content's links count from now on. The links that were
+    /// held, by map.
+    pub fn release_links(&mut self) -> Vec<(MapId, Option<MapId>)> {
+        core::mem::take(&mut self.held_links)
+    }
+
+    /// The links held ([`World::hold_links`]), by map.
+    #[must_use]
+    pub fn held_links(&self) -> &[(MapId, Option<MapId>)] {
+        &self.held_links
     }
 
     /// The active map instances (players on them), in a fixed order (by key).
@@ -589,7 +628,8 @@ impl World {
             * (self.by_session.len() * size_of::<(SessionId, PlayerKey)>()
                 + self.by_character.len() * size_of::<(CharacterId, PlayerKey)>()
                 + self.base.len() * size_of::<((ChannelId, MapId), MapInstanceId)>())
-            + self.active.capacity() * size_of::<MapInstanceId>();
+            + self.active.capacity() * size_of::<MapInstanceId>()
+            + self.held_links.capacity() * size_of::<(MapId, Option<MapId>)>();
         let scratch = (self.pending.capacity() + self.oversized.capacity() + self.recipients.capacity())
             * size_of::<PlayerKey>()
             + self.stage.touched.capacity() * size_of::<(PlayerKey, usize, bool)>()

@@ -9,12 +9,20 @@ pub trait Definition {
     fn id(&self) -> Self::Id;
 }
 
+/// Whether two definitions are the same in every field, every part of the content they belong to. Crate-private: a
+/// definition spans several parts (a map's grid and its attributes), and a reader outside the crate compares only the
+/// part a view gives it (`docs/spec/content/reload.md` §3).
+pub(crate) trait Same {
+    /// Whether every field is equal.
+    fn same(&self, other: &Self) -> bool;
+}
+
 /// The definitions of one kind, sorted by ID, every ID once. A lookup is a binary search; iteration is in ID order, so
 /// everything that walks a table is deterministic.
 ///
 /// Immutable and not `Clone`: a content version holds each table in an `Arc`, and a later version whose table is equal
-/// (every definition equal, [`PartialEq`]) shares the same one.
-#[derive(Debug, PartialEq, Eq)]
+/// (every definition the same) shares the same one.
+#[derive(Debug)]
 pub struct Table<D> {
     rows: Box<[D]>,
 }
@@ -70,6 +78,13 @@ impl<D: Definition> Table<D> {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.rows.is_empty()
+    }
+}
+
+impl<D: Same> Same for Table<D> {
+    /// Whether both hold the same definitions.
+    fn same(&self, other: &Self) -> bool {
+        self.rows.len() == other.rows.len() && self.rows.iter().zip(&other.rows).all(|(a, b)| a.same(b))
     }
 }
 

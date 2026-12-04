@@ -613,3 +613,44 @@ fn a_recording_across_two_reloads_and_a_rollback_replays_with_one_folder() {
     ));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Council P3A r2: a version holds the grids its maps use, as a folder load does. A recording started after the field
+/// was drawn on another grid, then rolled back, replays from the folder of the version it started on: the rollback's
+/// change set carries the field's former grid, which that folder's load does not read.
+#[test]
+fn a_rollback_of_a_client_map_change_replays_from_the_folder_the_recording_started_on() {
+    let first = synthetic_content();
+    let mut sim = Simulator::with_game(Arc::clone(&first), SimConfig::default()).unwrap();
+    sim.store_mut().insert(character(1, 2, 3, 3));
+    sim.store_mut().insert(character(2, 1, 11, 6));
+    let _one = sim.enter(login(1)).unwrap();
+    let two = sim.enter(login(2)).unwrap();
+    sim.advance(5_000).unwrap();
+
+    // The field drawn on a copy of its grid under another number: no map draws on grid 2 any more.
+    let focus = content::probe::focus(&first, Class::Swordsman).unwrap();
+    let redraw = content::probe::mutation(content::reload::ContentPart::MapGrid, &first, &focus).unwrap();
+    let second = reload(&mut sim, &first, redraw);
+    assert!(
+        second.source().file("grids/2.bin").is_none(),
+        "an unused grid is not kept"
+    );
+    sim.advance(1_000).unwrap();
+    sim.start_recording(CH1).unwrap().unwrap();
+    let back = content::ChangeSet::between(second.source(), first.source());
+    assert!(back.get("grids/2.bin").is_some(), "the rollback carries the grid back");
+    let third = reload(&mut sim, &second, back);
+    assert_eq!(third.digest(), first.digest());
+    sim.send(two, &["walk 12 6 0 14"]).unwrap();
+    sim.advance(5_000).unwrap();
+    let recording = sim.stop_recording(CH1).unwrap().unwrap();
+
+    let dir = scratch_dir("redrawn");
+    let folder = dir.join("version-2");
+    write_folder(&second, &folder);
+    assert!(!folder.join("grids/2.bin").exists());
+    let path = dir.join("redrawn.nvrec");
+    std::fs::write(&path, recording.to_text()).unwrap();
+    replay_file(&path, &folder).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -122,6 +122,7 @@ impl Shard {
             Event::EnteredWorld { player } | Event::JoinedMap { player } | Event::LeavingWorld { player } => {
                 self.state.world.player(player).and_then(Player::instance)
             }
+            Event::Linked { instance, .. } => Some(instance),
         };
         for index in 0..self.env.registry.subscribers(kind).len() {
             let Some(&subscriber) = self.env.registry.subscribers(kind).get(index) else {
@@ -226,43 +227,30 @@ impl Shard {
 impl Shard {
     /// Tells the players of `instance`'s linked instance that each player of `instance` they see left (`out`), before
     /// the instance is dropped: nobody stays drawn on the twin map after a fault moved the players away
-    /// (`docs/spec/world/visibility.md` §3; council B R3). While a commit's reconcile runs, the players of the instance
-    /// linked under the version before it hear them too, when the commit removed that link. An invisible game master
-    /// was never shown there. Engine code, so no system runs during the recovery.
+    /// (`docs/spec/world/visibility.md` §3; council B R3). While a commit's link reconcile waits, the link is the one
+    /// the clients still draw (`World::hold_links`). An invisible game master was never shown there. Engine code, so
+    /// no system runs during the recovery.
     fn depart_across_the_link(&mut self, instance: MapInstanceId) {
-        let linked = self.state.world.linked_instance(&self.env.content, instance);
-        for heard in [linked, self.old_link(instance)].into_iter().flatten() {
-            let count = self.state.world.instance(instance).map_or(0, |map| map.players().len());
-            for index in 0..count {
-                let Some(&player) = self
-                    .state
-                    .world
-                    .instance(instance)
-                    .and_then(|map| map.players().get(index))
-                else {
-                    continue;
-                };
-                self.tell_out(heard, player);
-            }
-        }
+        let Some(heard) = self.state.world.linked_instance(&self.env.content, instance) else {
+            return;
+        };
+        self.tell_all_out(instance, heard);
     }
 
-    /// Tells the players of the instance linked to `instance` under the version before the last commit that `player`
-    /// left (`out`), when the commit removed that link (the linked map or the link itself is gone): they saw it, and
-    /// the departure's own `out` goes to the link of the version now. Only while the commit's reconcile runs: its
-    /// map changes are the ones that move players off a link the clients still draw.
-    pub(crate) fn depart_across_an_old_link(&mut self, instance: MapInstanceId, player: PlayerKey) {
-        if let Some(heard) = self.old_link(instance) {
+    /// Tells the players of `heard` that each player of `instance` left (`out`), but an invisible game master.
+    pub(crate) fn tell_all_out(&mut self, instance: MapInstanceId, heard: MapInstanceId) {
+        let count = self.state.world.instance(instance).map_or(0, |map| map.players().len());
+        for index in 0..count {
+            let Some(&player) = self
+                .state
+                .world
+                .instance(instance)
+                .and_then(|map| map.players().get(index))
+            else {
+                continue;
+            };
             self.tell_out(heard, player);
         }
-    }
-
-    /// The instance linked to `instance` under the version before the last commit, while its reconcile runs, when the
-    /// version now does not link them.
-    fn old_link(&self, instance: MapInstanceId) -> Option<MapInstanceId> {
-        let previous = self.state.reconciling.previous.as_deref()?;
-        let old = self.state.world.linked_instance(previous, instance)?;
-        (self.state.world.linked_instance(&self.env.content, instance) != Some(old)).then_some(old)
     }
 
     /// Sends `instance`'s players the `out` of `player`, unless it is an invisible game master (never shown).

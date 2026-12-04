@@ -13,6 +13,7 @@ use crate::index::{IndexDecl, PortalsByMap};
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::reload::ContentKind;
 use crate::source::{ChangeSet, FORMAT_FILE, FileKind, Parsed, Source, SourceFile, grid_path, rank, same_bytes};
+use crate::table::Same;
 use crate::version::{Content, ContentVersion, Parts};
 use ids::MapId;
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,9 +26,29 @@ use std::time::{Duration, Instant};
 pub struct Prepared {
     content: Content,
     diff: Diff,
-    base: Option<ContentVersion>,
+    base: Option<Base>,
     changes: ChangeSet,
     timings: Timings,
+}
+
+/// The version a [`Prepared`] was made from, as it can be told from another: its number, its digest and where it
+/// lives. Two stores both have a version 1; the same number in another store, or a version made again with other
+/// content, is another base (council P3A r2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Base {
+    version: ContentVersion,
+    digest: u64,
+    address: usize,
+}
+
+impl Base {
+    fn of(content: &Content) -> Self {
+        Self {
+            version: content.version(),
+            digest: content.digest(),
+            address: core::ptr::from_ref(content).addr(),
+        }
+    }
 }
 
 /// How long each stage of [`prepare`] took. The only part of a [`Prepared`] that is not deterministic: reports show
@@ -58,7 +79,17 @@ impl Prepared {
     /// The version it was made from; none for content read from scratch (a folder at start, content built in code).
     #[must_use]
     pub const fn base(&self) -> Option<ContentVersion> {
-        self.base
+        match self.base {
+            Some(base) => Some(base.version),
+            None => None,
+        }
+    }
+
+    /// Whether it was made from `content` itself: the same version of the same store, not only one of the same
+    /// number (what [`crate::Versions`] checks before it stages or commits it).
+    #[must_use]
+    pub fn prepared_from(&self, content: &Content) -> bool {
+        self.base == Some(Base::of(content))
     }
 
     /// The files whose bytes changed: what a recording keeps of the change.
@@ -167,9 +198,10 @@ pub(crate) fn prepare_as(
     if refused_world {
         sources.world = WorldSlot::Refused;
     }
-    read_grids(&files, &mut sources);
+    let used = read_grids(&files, &mut sources);
     let parsed = Instant::now();
     let tables = assemble(sources)?;
+    drop_unused_grids(&mut files, &used, base, &mut effective);
     let validated = Instant::now();
     let content = share(base, tables, Source::from_files(files), version);
     let diff = Diff::of(
@@ -180,7 +212,7 @@ pub(crate) fn prepare_as(
     Ok(Prepared {
         content,
         diff,
-        base: base.map(Content::version),
+        base: base.map(Base::of),
         changes: effective,
         timings: Timings {
             parse: parsed.duration_since(started),
@@ -209,15 +241,15 @@ fn check_format(
     Ok(())
 }
 
-/// The grid of every client map a map uses, read now if no earlier version needed it. A missing grid is left out
-/// (the assembly reports it on the map); a refused one is reported here once, on its file.
-fn read_grids<'a>(files: &'a BTreeMap<Arc<str>, Arc<SourceFile>>, sources: &mut Sources<'a>) {
+/// The grid of every client map a map uses, read now if no earlier version needed it; those client maps. A missing
+/// grid is left out (the assembly reports it on the map); a refused one is reported here once, on its file.
+fn read_grids<'a>(files: &'a BTreeMap<Arc<str>, Arc<SourceFile>>, sources: &mut Sources<'a>) -> BTreeSet<MapId> {
     let used: BTreeSet<MapId> = sources
         .maps
         .iter()
         .map(|map| MapId::new(map.doc.client_map.unwrap_or(map.doc.id)))
         .collect();
-    for client_map in used {
+    for &client_map in &used {
         let path = grid_path(client_map);
         let Some(grid) = files.get(path.as_str()).and_then(|file| file.grid()) else {
             continue;
@@ -233,6 +265,34 @@ fn read_grids<'a>(files: &'a BTreeMap<Arc<str>, Arc<SourceFile>>, sources: &mut 
         };
         sources.grids.insert(client_map, slot);
     }
+    used
+}
+
+/// Takes the grid files no map of the version uses out of its files, as a folder load never reads them
+/// (`format.md` §1): a version holds the grids its maps use, whether it was loaded or reached by changes, so the
+/// change set between two versions carries every grid the second uses and the first does not hold (a recording's
+/// replay starts from the folder; council P3A). `effective` then removes what the base held and forgets what the
+/// change set wrote.
+fn drop_unused_grids(
+    files: &mut BTreeMap<Arc<str>, Arc<SourceFile>>,
+    used: &BTreeSet<MapId>,
+    base: Option<&Content>,
+    effective: &mut ChangeSet,
+) {
+    files.retain(|path, _| {
+        let FileKind::Grid(client_map) = FileKind::of(path) else {
+            return true;
+        };
+        if used.contains(&client_map) {
+            return true;
+        }
+        if base.is_some_and(|base| base.source().file(path).is_some()) {
+            effective.remove(Arc::clone(path));
+        } else {
+            effective.forget(path);
+        }
+        false
+    });
 }
 
 /// The version of the checked tables: each table equal to `base`'s is `base`'s (with its digest), the others are
@@ -240,21 +300,21 @@ fn read_grids<'a>(files: &'a BTreeMap<Arc<str>, Arc<SourceFile>>, sources: &mut 
 fn share(base: Option<&Content>, tables: Tables, source: Source, version: ContentVersion) -> Content {
     let Tables { maps, portals, world } = tables;
     let (maps, maps_digest) = match base {
-        Some(base) if **base.maps_arc() == maps => (Arc::clone(base.maps_arc()), base.digests().maps),
+        Some(base) if base.maps_arc().same(&maps) => (Arc::clone(base.maps_arc()), base.digests().maps),
         _ => {
             let digest = digest::maps(&maps);
             (Arc::new(maps), digest)
         }
     };
     let (portals, portals_digest) = match base {
-        Some(base) if **base.portals_arc() == portals => (Arc::clone(base.portals_arc()), base.digests().portals),
+        Some(base) if base.portals_arc().same(&portals) => (Arc::clone(base.portals_arc()), base.digests().portals),
         _ => {
             let digest = digest::portals(&portals);
             (Arc::new(portals), digest)
         }
     };
     let (world, world_digest) = match base {
-        Some(base) if **base.world_arc() == world => (Arc::clone(base.world_arc()), base.digests().world),
+        Some(base) if base.world_arc().same(&world) => (Arc::clone(base.world_arc()), base.digests().world),
         _ => {
             let digest = digest::world(&world);
             (Arc::new(world), digest)

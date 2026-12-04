@@ -283,7 +283,7 @@ fn new_character(
         }
         start.stats.job_level = job_level;
     }
-    let world_start = content.world().start();
+    let world_start = content.view::<runtime::HostReads>().world().start();
     let position = match (character.map, character.x, character.y) {
         (None, None, None) => Position {
             map: world_start.map,

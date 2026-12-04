@@ -41,7 +41,7 @@ pub fn send_players_present(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
     let Some(instance) = ctx.player(joiner).and_then(Player::instance) else {
         return;
     };
-    let linked = ctx.linked_instance(instance);
+    let linked = ctx.linked_instance::<crate::Reads>(instance);
     for (heard, across) in [(Some(instance), false), (linked, true)] {
         let Some(heard) = heard else {
             continue;
@@ -87,7 +87,7 @@ pub fn announce_arrival(ctx: &mut Ctx<'_>, event: &Event) {
             out.packet(&player_in(joiner, at, JOINER_TO_PRESENT));
         }
     });
-    if let Some(linked) = ctx.linked_instance(instance) {
+    if let Some(linked) = ctx.linked_instance::<crate::Reads>(instance) {
         ctx.broadcast_with(Audience::Instance(linked), |world, out| {
             if let Some((joiner, at)) = visible(world.player(player)) {
                 out.packet(&player_in(joiner, at, ACROSS_THE_LINK));
@@ -100,13 +100,42 @@ pub fn announce_arrival(ctx: &mut Ctx<'_>, event: &Event) {
 /// Sends the players of `instance`'s linked instance the `cl` that draws `player` as invisible, unless the other
 /// players do not see it (an invisible game master): written once for all of them. Called after its `in` went across.
 pub fn mark_across_the_link(ctx: &mut Ctx<'_>, instance: MapInstanceId, player: PlayerKey) {
-    let Some(linked) = ctx.linked_instance(instance) else {
+    let Some(linked) = ctx.linked_instance::<crate::Reads>(instance) else {
         return;
     };
     let Some(mark) = ctx.player(player).filter(|p| is_seen(p)).map(across_the_link) else {
         return;
     };
     ctx.broadcast(Audience::Instance(linked), &mark);
+}
+
+/// On [`Event::Linked`] (a commit linked two open instances' maps, `docs/spec/content/reload.md` §5): each side's
+/// players are drawn to the other's as a join across the link draws them: every player of one instance that others
+/// see gets an `in` (effect shown, field `0`) then its `cl` to every player of the other, both ways.
+///
+/// Source: reference server, map join (its branch for the town and its sea twin: each side gets the other's `in`
+/// with the effect shown, then the forced `cl`), which is what the new link would have sent at each join.
+pub fn draw_across_a_new_link(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::Linked { instance, linked } = *event else {
+        return;
+    };
+    for (from, to) in [(instance, linked), (linked, instance)] {
+        let present = ctx.world().instance(from).map_or(0, |map| map.players().len());
+        // By index, not over a copy of the list: each `in` borrows its player's name from the world while it is sent.
+        for index in 0..present {
+            let Some(&player) = ctx.world().instance(from).and_then(|map| map.players().get(index)) else {
+                continue;
+            };
+            ctx.broadcast_with(Audience::Instance(to), |world, out| {
+                if let Some((shown, at)) = visible(world.player(player)) {
+                    out.packet(&player_in(shown, at, ACROSS_THE_LINK));
+                }
+            });
+            if let Some(mark) = ctx.player(player).filter(|p| is_seen(p)).map(across_the_link) {
+                ctx.broadcast(Audience::Instance(to), &mark);
+            }
+        }
+    }
 }
 
 /// The `cl` a player of a linked map is shown with: drawn as invisible.

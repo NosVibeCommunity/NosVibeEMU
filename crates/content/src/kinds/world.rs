@@ -148,8 +148,8 @@ pub struct WalkRules {
 ///
 /// Two parts of the content (`docs/spec/content/reload.md` §2): the base speeds
 /// ([`crate::reload::ContentPart::BaseSpeed`]) and every other setting
-/// ([`crate::reload::ContentPart::WorldSettings`]).
-#[derive(PartialEq, Eq)]
+/// ([`crate::reload::ContentPart::WorldSettings`]). Compared whole inside the crate only: a reader outside compares the
+/// part a view gives it ([`WorldSettingsRef`]).
 pub struct WorldSettings {
     start: StartPoint,
     safe: Place,
@@ -173,6 +173,81 @@ impl core::fmt::Debug for WorldSettings {
             .field("map_idle_seconds", &self.map_idle_seconds)
             .field("save_interval_seconds", &self.save_interval_seconds)
             .finish_non_exhaustive()
+    }
+}
+
+impl crate::table::Same for WorldSettings {
+    fn same(&self, other: &Self) -> bool {
+        self.same_but_base_speed(other) && self.base_speed == other.base_speed
+    }
+}
+
+/// The world settings but the base speeds ([`crate::reload::ContentPart::WorldSettings`]), as a view gives them
+/// ([`crate::View::world`]): two compare equal when those settings are, whatever the base speeds, and its debug text
+/// shows nothing else. Borrowed from the version for one step.
+#[derive(Clone, Copy)]
+pub struct WorldSettingsRef<'c>(&'c WorldSettings);
+
+impl<'c> WorldSettingsRef<'c> {
+    pub(crate) const fn new(world: &'c WorldSettings) -> Self {
+        Self(world)
+    }
+
+    /// Where new characters appear.
+    #[must_use]
+    pub const fn start(self) -> StartPoint {
+        self.0.start
+    }
+
+    /// Where players go when their map is lost (a removed map, a map instance that failed).
+    #[must_use]
+    pub const fn safe(self) -> Place {
+        self.0.safe
+    }
+
+    /// The walk tolerances.
+    #[must_use]
+    pub const fn walk(self) -> WalkRules {
+        self.0.walk
+    }
+
+    /// How long after a map change a portal may be taken again, in milliseconds.
+    #[must_use]
+    pub const fn portal_cooldown_ms(self) -> u32 {
+        self.0.portal_cooldown_ms
+    }
+
+    /// How far from a portal, in cells on each axis, a player may take it.
+    #[must_use]
+    pub const fn portal_reach(self) -> u8 {
+        self.0.portal_reach
+    }
+
+    /// How long a map instance stays after its last player left, in seconds.
+    #[must_use]
+    pub const fn map_idle_seconds(self) -> u32 {
+        self.0.map_idle_seconds
+    }
+
+    /// How often a player in the world is saved, in seconds; above zero.
+    #[must_use]
+    pub const fn save_interval_seconds(self) -> u32 {
+        self.0.save_interval_seconds
+    }
+}
+
+impl PartialEq for WorldSettingsRef<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.same_but_base_speed(other.0)
+    }
+}
+
+impl Eq for WorldSettingsRef<'_> {}
+
+impl core::fmt::Debug for WorldSettingsRef<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        // The settings' own debug text leaves the base speeds out.
+        self.0.fmt(f)
     }
 }
 
