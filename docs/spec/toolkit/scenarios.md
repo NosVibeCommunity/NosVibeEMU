@@ -152,5 +152,6 @@ when a rung fails or could not run. Exit status of `scenario run`: 0 all passed,
 3. **Live seed.** A live server keeps its own seed, so a scenario that depends on a random cell (a teleport without
    a cell, a new character's start) can differ between the modes; scenarios name their cells. Whether `setup` should
    be able to set a dev server's seed (a command) is open.
-4. **Production servers.** Live mode needs `fixture.apply` and `time.*`, which exist only in development mode; a
-   read-only live mode (scripts that only enter and watch) against a production server is not built.
+4. **Production servers.** Live mode needs `fixture.apply` and `time.*`, which a production server does not register
+   (commands §4, decision D32), so a run against one stops at the start. A mode for production (scripts that only
+   enter with existing accounts and watch, the clock left running) is not built.

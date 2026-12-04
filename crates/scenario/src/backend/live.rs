@@ -39,8 +39,8 @@ impl LiveServer {
     /// Connects to the server whose login listens on `login` and MCP on `mcp` (with `token`), and freezes its clock.
     ///
     /// # Errors
-    /// [`Error`] when MCP does not answer or the clock cannot be frozen (a production server: commands that change
-    /// the world are refused there).
+    /// [`Error`] when MCP does not answer or the clock cannot be frozen (a production server: `time.*` and
+    /// `fixture.apply` exist in development mode only, decision D32).
     pub fn connect(login: SocketAddr, mcp: SocketAddr, token: Token) -> Result<Self, Error> {
         let mcp = McpClient::new(mcp, token, MCP_TIMEOUT);
         // Advancing by nothing works on a frozen clock and is refused on a running one: it tells which this is.
