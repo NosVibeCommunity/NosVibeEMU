@@ -1,7 +1,6 @@
-# Portals: `gp`, `preq` and `player.teleport`
+# Portals: `gp` and `preq`
 
-How a player sees the portals of its map, takes one, and how a game master or an operator puts a player on a map.
-Code: `crates/systems/portals` (`listing`, `take`, `teleport`, `commands`), the reach arithmetic in `crates/rules`
+How a player sees the portals of its map and takes one. Code: `crates/systems/portals` (`listing`, `take`, `teleport`), the reach arithmetic in `crates/rules`
 (`position`, shared with movement). The packets (`gp`, `preq`, `tp`) and their fields are in
 [`packets.md`](packets.md) §1–2; the map change itself (out on the old map, the map join on the new one, a save) is the
 engine's ([`runtime.md`](runtime.md) §5); portals as content are [`maps.md`](maps.md) §4; moving a player to another
@@ -65,27 +64,17 @@ accepted (ours).
 
 ## 3. `player.teleport`
 
-`player.teleport player=<name> map=<id> [x=<x> y=<y>]`, keyed words in any order, answered with one JSON object:
-`{"player":"<name>","character":<id>,"map":<id>,"x":<x>,"y":<y>}`. *Reference server: its teleport commands (to a
-map's random position, to a cell of the current map, to a cell of a map), for game masters and above.*
-
-| Rule | Source |
-|---|---|
-| Game master and above; it changes state. A game master in game may leave `player` out to move itself; an operator must name it | reference server: teleport commands (game master authority); plan 2.8 |
-| `player` is a character's name on the channel's shard, matched without case | ours: names are unique without case ([`../characters/selection.md`](../characters/selection.md) §2) |
-| With `x` and `y`: that cell, which must be walkable (`Refused("the cell is not walkable")`, also outside the grid). Without both: a random open cell of the map (`Refused("the map has no walkable cell")` when it has none). One of the two alone is a usage error | reference server: teleport commands; ours for the refusals |
-| The move is §2.2's: `tp` on the player's own map, a map change (with its save) onto another | reference server: teleport commands (on the map, or through the map change) |
-| Errors: `NotFound("player")`, `NotFound("map")`, `Usage("player=<name> map=<id> [x=<x> y=<y>]")` for a missing or unreadable number, `Forbidden` below game master | ours |
-
-The arguments are read by the system itself (a private keyed reader); task 2.10's front ends hand the same text to
-every command and bring a shared reader (open question 6).
+The world's command (`runtime`'s world commands, [`../toolkit/commands.md`](../toolkit/commands.md) §7): its three
+forms, its arguments and answers are there. Portals do not register a teleport of their own; a same-map portal uses
+portals' own move on a map (`teleport::on_map`), whose `tp` rule (to the map, or to an invisible game master only) is
+the same as the command's `<x> <y>` form.
 
 ## 4. Content and reload
 
 | Part | Read | Policy |
 |---|---|---|
 | `Portals` | at every `preq` and map join | read at use: a reload changes what the next `preq` or map join sees; players already on a map keep the `gp`s they got until they join a map again |
-| `MapGrid` | destinations, random cells, `player.teleport` | read at use |
+| `MapGrid` | destinations, random cells | read at use |
 | `WorldSettings` | `portal_cooldown_ms`, `portal_reach` | read at use |
 
 Live state holds no portal: a player holds only its map and cell, and the time of its last map change.
@@ -105,10 +94,12 @@ between steps. The map join sends one `gp` per portal (a handful per map).
   destination (an open cell, the same for the same seed: `run_twice`); a portal to its own map (`tp` to the map, no
   save, the cooldown unchanged); an invisible game master's `tp` to itself only; a raid portal hiding one behind it,
   a disabled portal, a shop teleport; the disabled mark in `gp`; malformed and confirmed `preq`;
-  `player.teleport` to another map, on the same map, to a random cell, every refusal, a game master moving itself
-  and another, a player forbidden.
+  with the server's systems, the world's `player.teleport` to another map, to a cell of the same map (`tp`), with
+  the same map and a cell (a map change), to a random cell, every refusal, a game master moving itself and another,
+  a player forbidden.
+- `crates/testkit/tests/cases/replay.rs`: a recording with walks, a rest, a portal, a teleport and a channel move
+  replays ([`../toolkit/recorder.md`](../toolkit/recorder.md)).
 - `crates/systems/presence/tests`: the town's map join now ends with its two `gp`s.
-- `crates/testkit/tests/cases/channel_move.rs`: `player.teleport` over TCP on the real runtime (`tp`).
 
 ## 7. Open questions
 
@@ -128,9 +119,6 @@ between steps. The map join sends one `gp` per portal (a handful per map).
    files' disabled mark to the portals it creates, so it shows and takes every portal. Ours keeps the mark: `gp` sends
    it (the client draws the portal as disabled) and `preq` refuses it. The real portal data has none marked; whether
    the mark should be dropped is the owner's.
-6. **Keyed arguments.** `player.teleport` and `channel.move` read `name=value` words themselves; task 2.10 brings
-   `CommandSpec` parameters and a shared reader. Merging the two means moving these commands onto it (same names,
-   same answers).
 7. **The `gp` destination** (settles [`packets.md`](packets.md) open question 7). The reference server sends the
    destination's server map number (or an override its portal files carry for some maps, custom: not copied). Ours
    sends the destination `MapId`; a copy of a map (an instance) keeps its `MapId`, so no client number is needed.

@@ -39,7 +39,7 @@ Sources are named per rule: **reference server** (the working server the owner p
 
 The reference server saves on the disconnect, after `mz`; ours saves before it and waits (step 2–3), so the target
 never loads an older state. The move answers its caller before it is carried out: the command's answer says the move
-was asked for, not that it happened (open question 3).
+was asked for, not that it happened (open question 2).
 
 ## 2. What the host checks
 
@@ -54,15 +54,16 @@ was asked for, not that it happened (open question 3).
 
 ## 3. `channel.move`
 
-`channel.move player=<name> channel=<id>`, keyed words in any order, answered with one JSON object:
+`channel.move <channel> [<player>]`: declared parameters, so MCP, `server control` and the `$` line all take it
+([`../toolkit/commands.md`](../toolkit/commands.md) §2, §7); reach `Find`. Answered with one JSON object:
 `{"player":"<name>","character":<id>,"channel":<id>}`.
 
 | Rule | Source |
 |---|---|
-| Game master and above; it changes state. A game master in game may leave `player` out to move itself; an operator must name it | plan 2.8; the reference server's channel change command is an administrator's (open question 1) |
-| `player` is a character's name on the channel's shard, matched without case | ours, as `player.teleport` ([`portals.md`](portals.md) §3) |
-| Refused: the player's own channel (`Refused("the player is on that channel already")`), a player on no map (`Refused("the player stands on no map")`). `NotFound("player")`; `Usage("player=<name> channel=<id>")` for a missing or unreadable channel (above 255 included) | ours |
-| Whether the channel exists and takes players is the host's (§2): the system does not know the realm. A move to a channel the host refuses is answered, then cancelled with a warning in the log | ours (open question 3) |
+| Game masters and above; it changes state. In game, `player` left out is the caller (`$channel.move 2`); over MCP and `server control` it is required | owner, 2026-12-04 (plan 2.8); the reference server's channel change command is an administrator's |
+| `player` is a character's name, matched without case; checked first, so a shard without the player answers `NotFound` whatever the other arguments (`Reach::Find`) | ours, as `player.teleport` |
+| Refused: the player's own channel (`Refused("the player is on that channel already")`), a player on no map (`Refused("the player stands on no map")`). `NotFound("player")`; `Usage("channel.move <channel> [<player>]")` for a missing or unreadable channel (above 255 included) | ours |
+| Whether the channel exists and takes players is the host's (§2): the system does not know the realm. A move to a channel the host refuses is answered, then cancelled with a warning in the log | ours (open question 2) |
 
 ## 4. The client's own channel menu
 
@@ -70,7 +71,7 @@ The client has a channel menu in game. What it sends is **not known here**: the 
 a client-initiated channel change (its client-side `mz` packet class exists, with no handler; its channel change
 event is raised only by an administrator command and by its Act 4 travel: going there, coming back, and a character
 loaded on an Act 4 map), so it expects nothing from that menu. The live check is
-the owner's (open question 2): with the real client on a dev server, open the menu, pick another channel and record
+the owner's (open question 1): with the real client on a dev server, open the menu, pick another channel and record
 the line it sends (the wire log at `trace`, target `wire`). If the menu sends a packet, a handler for it raises
 `Request::MoveChannel` like `channel.move` and must then check the target's capacity
 ([`sessions.md`](../connection/sessions.md) open question 10). If the menu goes back to the server list instead, no
@@ -89,11 +90,9 @@ handler is needed.
 
 ## 6. Open questions
 
-1. **Who may move a player.** The reference server's channel change command needs its administrator authority; the
-   plan gives `channel.move` to game masters. Kept at game master (the plan); the owner decides.
-2. **The client's channel menu** (§4): what it sends, if anything. Live check by the owner.
-3. **The answer before the outcome.** `channel.move` answers when the move is asked for; a cancelled move (a save not
+1. **The client's channel menu** (§4): what it sends, if anything. Live check by the owner.
+2. **The answer before the outcome.** `channel.move` answers when the move is asked for; a cancelled move (a save not
    written, a target refused) is only in the log. A command that waits for the outcome needs the host to answer it
    later (task 2.10's front ends could poll the session).
-4. **Moves between realms or to Act 4.** Out of scope: every channel of this server is one realm. The reference
+3. **Moves between realms or to Act 4.** Out of scope: every channel of this server is one realm. The reference
    server's Act 4 travel (`it 1`/`it 2`, its own channel type) is custom to its Act 4 and not copied (D31).

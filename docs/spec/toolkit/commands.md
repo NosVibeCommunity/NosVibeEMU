@@ -30,8 +30,13 @@ owner's host commands. A name or alias given twice is a start error. *Here.*
 (`recorder.md` §5): their state is the host's (the shard threads' step times, the allocator, the recorders). *Task
 2.12.*
 
-Not built yet, and not stubbed: `chat.shout`, `channel.move` (tasks 2.8, 2.9). Each registers in the crate that owns
-its state, like the others. *Plan 2.10.*
+`channel.move` is `portals`' (task 2.8): the system of moves between maps and channels asks the engine for the move
+(`Request::MoveChannel`); the host carries it out ([`channels.md`](../world/channels.md)). `player.teleport` has one
+owner, the world's commands: portals keep their own move on a map for same-map portals, not a second command. *Here
+(batch B's merge): one command per name.*
+
+Not built yet, and not stubbed: `chat.shout` (task 2.9). It registers in the crate that owns its state, like the
+others. *Plan 2.10.*
 
 ## 2. A command's declaration
 
@@ -181,6 +186,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `player.inspect` (`inspect`) | `player` | gm | | | one player: the above, points, speed, direction, flags, the last walk, when it changed map, the save state |
 | `player.teleport` (`teleport`, `tp`) | [`map`] [`x` `y`] [`player`] | gm | W | | where it ends up: map, x, y, whether it changed map. Three forms, after the reference server's teleport module: `<map>`: the map change (`entry.md`) to a random open cell of the map; `<map> <x> <y>`: the map change to that cell, **even on its own map** (*reference server: `tp` with a map and a cell changes map*); `<x> <y>`: on its own map, it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*), or only the player when it is an invisible game master (`visibility.md` §4, council G20). `map` and `x` without `y` are the `<x> <y>` form (the `$` line places `$tp 3 1` so). The destination is settled before the map change is asked for (a random cell drawn by the command, council G7), and the answer is written once the change ran in that step (`Ctx::answer_when_settled`, `runtime.md` §4): where the player stands then. A player that is not where it was sent (a fault while it joins the map moved it to the safe place, `runtime.md` §6; the change did not happen) makes the answer an error (*here, council J7*): map, cell **and instance**, the map's base instance on the player's channel, since recovery puts it on a staging instance of the safe map at the safe cell, which is where a teleport to the safe place asks to go (*council L3*). The cell must be walkable (else refused); a map that does not exist is refused (`no such map`); any other mix of arguments is a usage error |
 | `player.invisible` (`invisible`) | [`state`: `on`, `off`] [`player`] | gm | W | | the game master and whether it is invisible now (`visibility.md` §4); without `state`, the other; a player who is not a game master is refused. Registered by `presence` |
+| `channel.move` | `channel` [`player`] | gm | W | | the player, its character and the target channel, once the move is asked for: the engine saves the player, then the host grants the cross-channel ticket, sends `mz` and `it` and ends the connection ([`channels.md`](../world/channels.md) §3). Registered by `portals`. Game masters (*owner, 2026-12-04*) |
 | `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when) |
 | `map.inspect` | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances |
 | `packets.capture` (`capture`) | `player` [`action`: `start`, `read`, `stop`] [`after`] | admin | | | §8 |
