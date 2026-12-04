@@ -491,3 +491,62 @@ fn a_call_with_a_cancellation_flag_ends_soon_after_it_is_set() {
         Err(ClientError::Io(e)) if e.kind() == std::io::ErrorKind::Interrupted
     ));
 }
+
+/// Sets `flag` after `after`, from another thread.
+fn cancel_after(flag: &'static std::sync::atomic::AtomicBool, after: Duration) {
+    std::thread::spawn(move || {
+        std::thread::sleep(after);
+        flag.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+}
+
+#[test]
+fn a_cancelled_call_ends_soon_while_it_reads_a_body_without_length() {
+    static CANCELLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    // A server that answers a head without `Content-Length` (the body runs to the end of the connection), one byte of
+    // it, then stalls: the client is reading to the end when the flag is set.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = [0; 4096];
+        let _ = stream.read(&mut request);
+        let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n{");
+        std::thread::sleep(Duration::from_secs(30));
+    });
+    let client = McpClient::new(addr, token(), Duration::from_secs(20)).cancelled_by(&CANCELLED);
+    cancel_after(&CANCELLED, Duration::from_millis(300));
+    let started = std::time::Instant::now();
+    let error = client.call("players.list", Map::new()).unwrap_err();
+    let took = started.elapsed();
+    assert!(
+        matches!(&error, ClientError::Io(e) if e.kind() == std::io::ErrorKind::Interrupted),
+        "{error}"
+    );
+    assert!(took < Duration::from_secs(2), "the call took {took:?}");
+}
+
+#[test]
+fn a_cancelled_call_ends_soon_while_it_writes_to_a_server_that_does_not_read() {
+    static CANCELLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    // A server that accepts and never reads: a request of 32 MiB fills the sockets' buffers and the write waits.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        std::thread::sleep(Duration::from_secs(30));
+        drop(stream);
+    });
+    let mut arguments = Map::new();
+    arguments.insert("padding".to_owned(), json!("x".repeat(32 * 1024 * 1024)));
+    let client = McpClient::new(addr, token(), Duration::from_secs(20)).cancelled_by(&CANCELLED);
+    cancel_after(&CANCELLED, Duration::from_millis(300));
+    let started = std::time::Instant::now();
+    let error = client.call("players.list", arguments).unwrap_err();
+    let took = started.elapsed();
+    assert!(
+        matches!(&error, ClientError::Io(e) if e.kind() == std::io::ErrorKind::Interrupted),
+        "{error}"
+    );
+    assert!(took < Duration::from_secs(2), "the call took {took:?}");
+}

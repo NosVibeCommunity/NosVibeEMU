@@ -120,8 +120,17 @@ impl McpClient {
         }
     }
 
-    /// One JSON-RPC request; its `result`.
+    /// One JSON-RPC request; its `result`. A cancelled wait inside it ([`Cancelled`]) becomes the documented
+    /// [`io::ErrorKind::Interrupted`].
     fn request(&self, method: &str, params: Value) -> Result<Value, ClientError> {
+        self.exchange(method, params).map_err(|error| match error {
+            ClientError::Io(error) if Cancelled::is(&error) => ClientError::Io(io::ErrorKind::Interrupted.into()),
+            other => other,
+        })
+    }
+
+    /// [`request`](Self::request), whose cancellation is still a [`Cancelled`] error.
+    fn exchange(&self, method: &str, params: Value) -> Result<Value, ClientError> {
         let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }).to_string();
         let deadline = Instant::now() + self.timeout;
         if self.cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
@@ -166,9 +175,35 @@ fn left(deadline: Instant) -> io::Result<Duration> {
     }
 }
 
+/// The error of a wait cut by the cancellation flag. Its kind is [`io::ErrorKind::Other`], not
+/// [`io::ErrorKind::Interrupted`]: `write_all` and `read_to_end` retry an interrupted call, so they would spin on the
+/// set flag until the deadline.
+#[derive(Debug)]
+struct Cancelled;
+
+impl Cancelled {
+    /// A new cancellation error.
+    fn error() -> io::Error {
+        io::Error::other(Self)
+    }
+
+    /// Whether `error` is a cancellation.
+    fn is(error: &io::Error) -> bool {
+        error.get_ref().is_some_and(|inner| inner.is::<Self>())
+    }
+}
+
+impl fmt::Display for Cancelled {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("cancelled")
+    }
+}
+
+impl std::error::Error for Cancelled {}
+
 /// A connection whose every read and write ends by one deadline: each waits at most what is left of it. With a
-/// cancellation flag, a wait is cut in slices of [`CANCEL_POLL`] and ends with [`io::ErrorKind::Interrupted`] once
-/// the flag is set (a slice that ends without data moved nothing, so the next one goes on where it stopped).
+/// cancellation flag, a wait is cut in slices of [`CANCEL_POLL`] and ends with [`Cancelled`] once the flag is set (a
+/// slice that ends without data moved nothing, so the next one goes on where it stopped).
 struct Bounded {
     stream: TcpStream,
     deadline: Instant,
@@ -176,11 +211,11 @@ struct Bounded {
 }
 
 impl Bounded {
-    /// How long the next wait may take; [`io::ErrorKind::Interrupted`] once the flag is set.
+    /// How long the next wait may take; [`Cancelled`] once the flag is set.
     fn slice(&self) -> io::Result<Duration> {
         let left = left(self.deadline)?;
         match self.cancel {
-            Some(flag) if flag.load(Ordering::SeqCst) => Err(io::ErrorKind::Interrupted.into()),
+            Some(flag) if flag.load(Ordering::SeqCst) => Err(Cancelled::error()),
             Some(_) => Ok(left.min(CANCEL_POLL)),
             None => Ok(left),
         }
