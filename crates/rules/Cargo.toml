@@ -16,6 +16,10 @@ path = "tests/main.rs"
 workspace = true
 
 [dependencies]
-# Cells and the world settings' walk rules (`position`).
+# Cells and the world settings' walk rules (`position`); the definitions the stat sheet reads (`stats`).
 content.workspace = true
+# The effect model the stat sheet folds (`stats`).
+effects.workspace = true
+# Classes, slots and the typed IDs of a sheet's sources (`stats`).
+ids.workspace = true
 workspace-hack.workspace = true

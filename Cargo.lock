@@ -1049,6 +1049,8 @@ name = "rules"
 version = "0.0.0"
 dependencies = [
  "content",
+ "effects",
+ "ids",
  "workspace-hack",
 ]
 
@@ -1592,6 +1594,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "rules",
  "runtime",
  "serde_json",
  "shard",
@@ -1944,6 +1947,7 @@ dependencies = [
  "content",
  "ids",
  "proto",
+ "rules",
  "smallvec",
  "workspace-hack",
 ]
