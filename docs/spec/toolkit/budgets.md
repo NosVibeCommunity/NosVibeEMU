@@ -24,7 +24,7 @@ movement (task 2.13).
 | `inbound_packet_allocations` (per packet) | 0 | 0 | 0 | counting allocator around shard steps (§3) | every pull request |
 | `mv_broadcast_allocations` (per broadcast to 9) | 0 | 0 | 0 | the same, `mv` from the bench system (§3) | every pull request |
 | `walk_allocations` (per `walk`) | 0 | 0 | 0 | the same, movement's `walk`: accepted (`cond`, `mv` to 9) and refused (`cond`, `tp` to 10) (§3) | every pull request |
-| `player_entity_bytes` | 1024 | 176 | 264 | `World::player_bytes` | every pull request |
+| `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4) | 408 | `World::player_bytes` | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128 | 1692 | `World::instance_bytes` | every pull request |
 | `cold_map_bytes` | 0 beyond the grid | 0 | 0 | `World::heap_bytes` of a shard nobody visited | every pull request |
 | `idle_out_residue_bytes` | back to baseline | 0 | 0 | §5 | every pull request |
@@ -51,6 +51,10 @@ Phase 4 adds per-session state. The extra channel's RSS is a few pages, below wh
 measured 0, against a budget of 1.5 × 63 KB): the × 1.5 rule would gate on noise, so its budget is the plan's ceiling,
 5 MiB, until a measurement is stable, and the allocator's bytes per extra channel are reported beside it
 (`extra_channel_heap_bytes`, reported only). *Here: a gate that fails on a page more is not a gate.*
+The player's entity grew by its inventory box (task 4.4, D62: boxed on `Player`): a bench player carries no item,
+so the 96 bytes added (176 to 272, measured) are the box and the empty inventory (its item list, tattoos and
+events); each item held adds its place and instance to the list, and its lines when it has any. Budget 408 (× 1.5 of
+272, D33).
 The full content's start time is gated at the plan's ceiling, 2000 ms, not at × 1.5 of its one reading (155 ms): it
 reads 779 grids from the disk, and a night when the machine is loaded must not fail it. *Owner, D33: the budgets are
 regression alarms, not targets; the start time is reported beside the ceiling.*

@@ -9,7 +9,7 @@
     "inbound_packet_allocations": 0,
     "mv_broadcast_allocations": 0,
     "walk_allocations": 0,
-    "player_entity_bytes": 264,
+    "player_entity_bytes": 408,
     "map_instance_bytes": 1692,
     "cold_map_bytes": 0,
     "idle_out_residue_bytes": 0,
