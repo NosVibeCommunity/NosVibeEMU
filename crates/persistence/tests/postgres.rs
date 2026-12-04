@@ -157,6 +157,28 @@ fn a_shown_url_carries_no_credentials() {
             "postgres:///postgres?host=/run&port=5433#frag",
         ),
         ("postgres://db/x?password=s3cret", "postgres://db/x"),
+        // A percent-encoded name is the same parameter to the URL reader, in any case.
+        (
+            "postgres://db/x?pass%77ord=s3cret&sslmode=disable",
+            "postgres://db/x?sslmode=disable",
+        ),
+        ("postgres://db/x?%50ASSWORD=s3cret", "postgres://db/x"),
+        ("postgres://db/x?%70%61%73%73%77%6F%72%64=s3cret#f", "postgres://db/x#f"),
+        // Every repeat goes, and a parameter that only looks alike stays.
+        (
+            "postgres://db/x?password=a&port=5433&password=b&passwords=c&password",
+            "postgres://db/x?port=5433&passwords=c",
+        ),
+        // User info with an encoded `@` and a `#` in a fragment after a password.
+        (
+            "postgres://u%40x:p%40ss@db/x?password=s#password=t",
+            "postgres://db/x#password=t",
+        ),
+        // A URL that does not parse (a bad port) is not shown.
+        (
+            "postgres://u:s3cret@db:notaport/x",
+            "the URL in NOSVIBE_TEST_DATABASE_URL",
+        ),
         ("host=db password=s3cret", "the URL in NOSVIBE_TEST_DATABASE_URL"),
     ];
     for (url, shown) in cases {

@@ -37,40 +37,33 @@ pub fn shown_admin_url() -> String {
     without_credentials(&admin_url())
 }
 
-/// `url` without what may be a secret: its user info (`user:password@`) and every `password` parameter. Text that
-/// is not a URL (no `://`) is not shown at all: `"the URL in NOSVIBE_TEST_DATABASE_URL"` stands for it.
+/// `url` without what may be a secret: its user info (`user:password@`) and every `password` parameter, whose name
+/// is compared percent-decoded and case-insensitively (`pass%77ord` is one too, as PostgreSQL's URL reader decodes
+/// it). Text that does not parse as a URL is not shown at all: `"the URL in NOSVIBE_TEST_DATABASE_URL"` stands for
+/// it.
 #[must_use]
 pub fn without_credentials(url: &str) -> String {
-    let Some((scheme, rest)) = url.split_once("://") else {
-        return format!("the URL in {ADMIN_URL_VAR}");
+    let hidden = || format!("the URL in {ADMIN_URL_VAR}");
+    let Ok(mut parsed) = url::Url::parse(url) else {
+        return hidden();
     };
-    // The authority ends at the first `/`, `?` or `#`; its user info at its last `@`.
-    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    let (authority, tail) = rest.split_at(authority_end);
-    let host = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
-    let (path, query_and_fragment) = tail.split_at(tail.find('?').unwrap_or(tail.len()));
-    let mut shown = format!("{scheme}://{host}{path}");
-    if let Some(query_and_fragment) = query_and_fragment.strip_prefix('?') {
-        let (query, fragment) = query_and_fragment
-            .split_once('#')
-            .map_or((query_and_fragment, None), |(query, fragment)| (query, Some(fragment)));
+    let has_user_info = !parsed.username().is_empty() || parsed.password().is_some();
+    if has_user_info && (parsed.set_password(None).is_err() || parsed.set_username("").is_err()) {
+        return hidden();
+    }
+    if let Some(query) = parsed.query() {
         let kept: Vec<&str> = query
             .split('&')
             .filter(|pair| {
-                let key = pair.split_once('=').map_or(*pair, |(key, _)| key);
-                !key.eq_ignore_ascii_case("password")
+                url::form_urlencoded::parse(pair.as_bytes())
+                    .next()
+                    .is_none_or(|(name, _)| !name.eq_ignore_ascii_case("password"))
             })
             .collect();
-        if !kept.is_empty() {
-            shown.push('?');
-            shown.push_str(&kept.join("&"));
-        }
-        if let Some(fragment) = fragment {
-            shown.push('#');
-            shown.push_str(fragment);
-        }
+        let kept = kept.join("&");
+        parsed.set_query((!kept.is_empty()).then_some(kept.as_str()));
     }
-    shown
+    parsed.into()
 }
 
 /// The URL of the database `name` on the server the administration URL `admin` reaches, for another process (a
