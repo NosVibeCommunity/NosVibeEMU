@@ -497,7 +497,7 @@ Before a pull request is opened:
    performance, memory and live-reload compliance. No angles, no rotation (owner decision, 2026-12-03).
 3. **Structured output:** findings with severity (blocker / major / minor), file and line, a concrete failure scenario
    and a suggested fix, plus a score from 1 to 10 against a written rubric ("would merge into `dev` as is").
-4. **Gate:** open the pull request when the **average score is at least 8**, or after the third round.
+4. **Gate:** open the pull request when the **average score is at least 8**, or after the second round (owner, 2026-12-04).
 5. **Rounds:** the implementer fixes or answers each finding with evidence. Each new round uses **fresh** reviewers
    who get the previous findings and answers. At most 2 rounds (owner, 2026-12-04).
 6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each Greptile review
