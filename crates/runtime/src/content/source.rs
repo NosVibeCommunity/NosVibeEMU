@@ -157,7 +157,7 @@ const DRAWING_EXTENSION: &str = "txt";
 /// # Errors
 ///
 /// Every path refused, with why (`<path>: <reason>`), in path order; nothing is taken then.
-pub(crate) fn overlay_changes(files: &Value) -> Result<ChangeSet, Vec<String>> {
+pub fn overlay_changes(files: &Value) -> Result<ChangeSet, Vec<String>> {
     let Value::Object(files) = files else {
         return Err(vec!["files must be a JSON object of path → text or null".to_owned()]);
     };
@@ -282,9 +282,16 @@ pub(crate) fn overlay(versions: &mut Versions, args: &str) -> Result<Value, Comm
         .map(serde_json::from_str::<Value>)
         .transpose()
         .map_err(|_| CommandError::Usage(USAGE))?;
-    let changes = match files.as_ref().map(overlay_changes).transpose() {
+    Ok(apply_overlay(versions, clear, files.as_ref()))
+}
+
+/// `content.overlay`'s work once its arguments are read: clears the overlay when `clear`, then lays `files` (path →
+/// text or `null`, as [`overlay_changes`] reads them) over it; the answer, `{overlay}` or `{refused, overlay}`. A
+/// refused path changes nothing, the clear included. The simulator of the scenario runner answers the command with it.
+pub fn apply_overlay(versions: &mut Versions, clear: bool, files: Option<&Value>) -> Value {
+    let changes = match files.map(overlay_changes).transpose() {
         Ok(changes) => changes,
-        Err(refused) => return Ok(json!({ "refused": refused, "overlay": overlay_paths(versions.overlay()) })),
+        Err(refused) => return json!({ "refused": refused, "overlay": overlay_paths(versions.overlay()) }),
     };
     if clear {
         versions.clear_overlay();
@@ -292,11 +299,11 @@ pub(crate) fn overlay(versions: &mut Versions, args: &str) -> Result<Value, Comm
     if let Some(changes) = changes {
         versions.add_overlay(&changes);
     }
-    Ok(json!({ "overlay": overlay_paths(versions.overlay()) }))
+    json!({ "overlay": overlay_paths(versions.overlay()) })
 }
 
 /// The overlay's paths, in order: each with the length of its bytes, or removed.
-fn overlay_paths(overlay: &ChangeSet) -> Value {
+pub fn overlay_paths(overlay: &ChangeSet) -> Value {
     overlay
         .iter()
         .map(|(path, bytes)| match bytes {

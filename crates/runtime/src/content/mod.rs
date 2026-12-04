@@ -3,9 +3,9 @@
 //! report; [`commands`]: `content.*`), where change sets come from ([`source`]: the folder rescan, the development
 //! overlay, the folder's git commit; [`watch`]: the development watcher), and the change log ([`log`]).
 
-mod commands;
+pub(crate) mod commands;
 pub(crate) mod log;
-mod report;
+pub(crate) mod report;
 pub(crate) mod service;
 #[cfg(test)]
 mod service_tests;

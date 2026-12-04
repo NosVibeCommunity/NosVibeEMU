@@ -17,7 +17,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 /// How many lines the log keeps in memory.
-pub(crate) const KEPT: usize = 64;
+pub const KEPT: usize = 64;
 
 /// The default `[content] log`, relative to the configuration file's folder.
 pub const DEFAULT_LOG: &str = "content-changes.jsonl";
@@ -140,7 +140,7 @@ impl ChangeRecord<'_> {
 }
 
 /// An origin's name in the log and the answers, with the version a rollback brings back.
-pub(crate) fn origin_name(origin: Origin) -> (&'static str, Option<u64>) {
+pub fn origin_name(origin: Origin) -> (&'static str, Option<u64>) {
     match origin {
         Origin::Start => ("start", None),
         Origin::Apply => ("apply", None),
@@ -151,7 +151,7 @@ pub(crate) fn origin_name(origin: Origin) -> (&'static str, Option<u64>) {
 }
 
 /// The content's problems: each with its file, line, field and reason.
-pub(crate) fn problems_json(problems: &[Problem]) -> Value {
+pub fn problems_json(problems: &[Problem]) -> Value {
     problems
         .iter()
         .map(|problem| {

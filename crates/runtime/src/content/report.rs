@@ -18,7 +18,7 @@ pub(crate) fn micros(time: Duration) -> u64 {
 }
 
 /// The files of a change set, in path order: each with the length of its new bytes, or removed.
-pub(crate) fn files(changes: &ChangeSet) -> Value {
+pub fn files(changes: &ChangeSet) -> Value {
     changes
         .iter()
         .map(|(path, bytes)| match bytes {
@@ -29,7 +29,7 @@ pub(crate) fn files(changes: &ChangeSet) -> Value {
 }
 
 /// A part's name as a JSON key: `map_grid`, `map_attributes`, `portals`, `world_settings`, `base_speed`.
-pub(crate) fn part_key(part: ContentPart) -> String {
+pub fn part_key(part: ContentPart) -> String {
     part.name().replace(' ', "_")
 }
 
@@ -80,7 +80,7 @@ fn touched(touched: Touched<'_>) -> Value {
 }
 
 /// The diff: the parts that changed, each with its IDs and the maps it touches (`reload.md` §2), and its text.
-pub(crate) fn diff(diff: &Diff) -> Value {
+pub fn diff(diff: &Diff) -> Value {
     let mut parts = Map::new();
     for part in diff.parts() {
         let mut value = match part {
@@ -107,7 +107,7 @@ pub(crate) fn diff(diff: &Diff) -> Value {
 
 /// Who reads each changed part and under which policy, and who reconciles it, in the order they run (the engine's
 /// first): the plan's "readers and reconcilers of each changed part".
-pub(crate) fn readers(registry: &Registry, diff: &Diff) -> Value {
+pub fn readers(registry: &Registry, diff: &Diff) -> Value {
     diff.parts()
         .map(|part| {
             let readers: Vec<Value> = registry
@@ -129,7 +129,7 @@ pub(crate) fn readers(registry: &Registry, diff: &Diff) -> Value {
 }
 
 /// A pin, as `content.status` and the dry run show it.
-pub(crate) fn pin(pin: &PinInfo) -> Value {
+pub fn pin(pin: &PinInfo) -> Value {
     json!({
         "key": pin.key.get(),
         "system": pin.system,
@@ -139,7 +139,7 @@ pub(crate) fn pin(pin: &PinInfo) -> Value {
 }
 
 /// A shard's part of the dry run (`Shard::impact`).
-pub(crate) fn impact(impact: &Impact) -> Value {
+pub fn impact(impact: &Impact) -> Value {
     let characters = |list: &[ids::CharacterId]| -> Value { list.iter().map(|c| Value::from(c.get())).collect() };
     let instances: Vec<Value> = impact
         .instances
@@ -166,7 +166,7 @@ pub(crate) fn impact(impact: &Impact) -> Value {
 
 /// What a shard's reconcile did with a commit (`Shard::reconcile_report`): per (system, part) the items queued and
 /// run, stale items, faults.
-pub(crate) fn reconciled(report: &ReconcileReport) -> Value {
+pub fn reconciled(report: &ReconcileReport) -> Value {
     let counts: Vec<Value> = report
         .counts
         .iter()

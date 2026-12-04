@@ -561,7 +561,7 @@ async fn settle(done: Vec<Option<oneshot::Receiver<CommitRun>>>, sent: Instant) 
 }
 
 /// A digest as 16 hex digits.
-pub(crate) fn hex(digest: u64) -> String {
+pub fn hex(digest: u64) -> String {
     format!("{digest:016x}")
 }
 

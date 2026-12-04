@@ -18,6 +18,10 @@ use std::sync::Arc;
 /// Who registers these commands.
 const OWNER: &str = "runtime";
 
+/// What `content.plan`, `content.apply` and `content.rollback` answer while another reload runs: worth a retry once it
+/// is done (the watcher's reload, another operator's).
+pub const CONTENT_BUSY: &str = "another content change is running; try again once it is done";
+
 /// How many of the change log's last lines `content.status` shows.
 const STATUS_CHANGES: usize = 8;
 
@@ -173,9 +177,7 @@ async fn reload(shared: Arc<Shared>, call: HostCall, mode: Mode) -> Result<Value
         }
     };
     let Ok(mut reloading) = shared.content.reloading.try_lock() else {
-        return Err(CommandError::Refused(
-            "another content change is running; try again once it is done",
-        ));
+        return Err(CommandError::Refused(CONTENT_BUSY));
     };
     let asker = Asker {
         origin,
