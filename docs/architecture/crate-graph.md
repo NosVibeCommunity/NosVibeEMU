@@ -35,7 +35,7 @@ task 0.1 for the owner to confirm or change.
 | `runtime` | `ids`, `proto`, `packets`, `content`, `world`, `game-api`, `shard`, `lobby`, `net`, `persistence`, `control` | D17 (the host: shard threads, the clock, saves; `telemetry` joins when it exists) |
 | `server` | every library crate above (the systems through `game`) | D17 |
 | `testkit` | every library crate above (the systems through `game`) | D17 |
-| `scenario` | `testkit`, `control`, `runtime`, `game`, `game-api`, `persistence`, `packets`, `proto`, `content`, `ids` | D17 (the Luau runner on `testkit`'s simulator and headless client; `mlua` stays out of every other crate) |
+| `scenario` | `testkit`, `control`, `runtime`, `game`, `game-api`, `lobby`, `persistence`, `packets`, `proto`, `content`, `ids` | D17 (the Luau runner on `testkit`'s simulator and headless client; `mlua` stays out of every other crate) |
 | `tools/damage-lab` | `rules`, `effects`, `content`, `ids` | plan (§8.5: a CLI over `rules`) + proposal for the rest |
 | `tools/importer` | `content`, `effects`, `ids` | proposal |
 | `xtask` | nothing (the task runner reads the workspace through `cargo metadata`) | proposal |

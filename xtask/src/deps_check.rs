@@ -109,6 +109,7 @@ pub const EDGES: &[(&str, Allowed)] = &[
             "runtime",
             "game",
             "game-api",
+            "lobby",
             "persistence",
             "packets",
             "proto",
