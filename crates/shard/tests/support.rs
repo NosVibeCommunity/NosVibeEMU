@@ -53,6 +53,21 @@ pub fn content_variant(safe: MapId, town: &str, field: bool) -> Arc<Content> {
 
 /// [`content_variant`] with world settings changed by `world`.
 pub fn content_with(safe: MapId, town: &str, field: bool, world: impl FnOnce(&mut content::WorldDoc)) -> Arc<Content> {
+    content_built(safe, town, field, 1, world)
+}
+
+/// [`content`] with the twin drawn as client map `twin`.
+pub fn content_with_twin_on(twin: u16) -> Arc<Content> {
+    content_built(SAFE, TOWN_GRID, true, twin, |_| {})
+}
+
+fn content_built(
+    safe: MapId,
+    town: &str,
+    field: bool,
+    twin: u16,
+    world: impl FnOnce(&mut content::WorldDoc),
+) -> Arc<Content> {
     let base = |id: u16| MapDoc {
         flags: vec![MapFlag::Base],
         ..MapDoc::new(id, 1000 + u32::from(id), u32::from(id))
@@ -72,7 +87,7 @@ pub fn content_with(safe: MapId, town: &str, field: bool, world: impl FnOnce(&mu
         .map(base(5))
         .map(MapDoc::new(6, 1006, 6))
         .map(MapDoc {
-            client_map: Some(1),
+            client_map: Some(twin),
             linked: Some(TOWN.get()),
             ..base(7)
         });
@@ -108,7 +123,7 @@ std::thread_local! {
 
 /// Draws a portal (`gp <map>`) and an NPC (`npc <map>`) for each joiner, and a map object (`obj`, not an entity
 /// slot). Its NPC slot panics in the town while [`ENTITIES_BREAK`] is set.
-fn drawn(r: &mut Registrar<'_>) {
+pub fn drawn(r: &mut Registrar<'_>) {
     r.map_join(MapJoinSlot::Entities, |ctx, player| {
         let map = ctx
             .player(player)

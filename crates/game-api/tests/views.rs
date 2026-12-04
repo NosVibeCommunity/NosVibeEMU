@@ -238,3 +238,96 @@ fn restored_pins_keep_their_keys_and_the_next_key_goes_on() {
     empty.resume_at(game_api::PinKey::new(9));
     assert_eq!(empty.next_key().get(), 9);
 }
+
+#[test]
+fn a_pin_made_and_let_go_in_a_failed_call_is_not_brought_back() {
+    let content = content("..");
+    let mut lent = Lent::new();
+    let kept = lent.run("buffs", reader::<Reads>(), &content, None, 0, |ctx| ctx.pin());
+    lent.pins.commit();
+
+    // Pinned and let go in one call that fails: nothing to bring back.
+    lent.run("buffs", reader::<Reads>(), &content, None, 0, |ctx| {
+        let key = ctx.pin();
+        assert!(ctx.unpin(key));
+    });
+    lent.pins.rollback();
+    let keys: Vec<_> = lent.pins.iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, [kept], "the pin made and let go leaks no version");
+
+    // Pinned in a call that fails: let go.
+    lent.run("buffs", reader::<Reads>(), &content, None, 0, |ctx| {
+        let _ = ctx.pin();
+    });
+    lent.pins.rollback();
+    let keys: Vec<_> = lent.pins.iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, [kept]);
+    assert_eq!(
+        Arc::strong_count(&content),
+        2,
+        "the version is held by the kept pin alone"
+    );
+}
+
+#[test]
+fn pins_by_default_number_from_one() {
+    assert_eq!(Pins::default().next_key(), Pins::new().next_key());
+}
+
+content::declare_reads!(
+    struct Settings {
+        WorldSettings: ReadAtUse,
+    }
+);
+
+#[test]
+fn debug_text_names_versions_and_never_shows_content() {
+    let content = Arc::new(
+        ContentBuilder::new({
+            let mut world = content::testing::world_doc(1, (0, 0));
+            world.base_speed.archer = 97;
+            world
+        })
+        .grid(1, Grid::from_text("..").unwrap())
+        .map(MapDoc {
+            flags: vec![MapFlag::Base],
+            ..MapDoc::new(1, 4242, 1)
+        })
+        .build()
+        .unwrap(),
+    );
+    let mut lent = Lent::new();
+    let _ = lent.run("buffs", reader::<Reads>(), &content, None, 0, |ctx| ctx.pin());
+    let (ctx_text, world_text) = lent.run("buffs", reader::<Settings>(), &content, None, 0, |ctx| {
+        (format!("{ctx:?}"), format!("{:?}", ctx.view::<Settings>().world()))
+    });
+    let pins_text = format!("{:?}", lent.pins);
+    let content_text = format!("{content:?}");
+    for text in [&ctx_text, &pins_text, &content_text] {
+        for leak in [
+            "Grid",
+            "MapDef",
+            "WorldSettings",
+            "base_speed",
+            "source",
+            "maps",
+            "portals",
+        ] {
+            assert!(!text.contains(leak), "{leak} in {text}");
+        }
+    }
+    for text in [&ctx_text, &pins_text] {
+        for leak in ["4242", "97"] {
+            assert!(!text.contains(leak), "{leak} in {text}");
+        }
+    }
+    assert!(ctx_text.contains("version"), "{ctx_text}");
+    // A view of the world settings shows no base speed: another part.
+    assert!(
+        !world_text.contains("base_speed") && !world_text.contains("97"),
+        "{world_text}"
+    );
+    // A map's attributes show no grid.
+    let map_text = format!("{:?}", content.map(TOWN).unwrap());
+    assert!(map_text.contains("4242") && !map_text.contains("grid"), "{map_text}");
+}

@@ -33,11 +33,13 @@ Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference serv
   parsed documents, the same grid. *Ours (D35): a change set between any two versions is a comparison of two maps of
   `Arc`s.*
 - **A grid holds its file's bytes** and reads its cells from offset 4, so a client map's cells are in memory once,
-  shared by the source, every map drawn on it and every version that did not change it. A grid file is read the first
-  time a map uses it (a grid no map uses is never read, `format.md` §1), then kept read.
+  shared by the source, every map drawn on it and every version that did not change it. A folder's grid file is read
+  only when a map of the candidate draws on it (a grid no map uses is listed, never read, `format.md` §1); a change
+  set that draws a map on a grid the version does not hold carries the grid's file.
 - **A change set** (`content::ChangeSet`) is whole files: path → new bytes, or removed. It is atomic across kinds. It
-  comes from a folder (`read_folder` gives every file; `ChangeSet::relative_to` keeps what differs from a version and
-  removes what the folder no longer has), from files sent to the server (the development overlay, §8), or from a
+  comes from a folder (`read_folder` gives every file but the grids no map of the folder uses; `read_folder_under`
+  takes the overlay's maps into account too; `ChangeSet::relative_to` keeps what differs from a version and removes
+  what the folder no longer has), from files sent to the server (the development overlay, §8), or from a
   rollback (`ChangeSet::between` two sources; the target's bytes are shared, not copied). `ChangeSet::layer` lays one
   over another (the overlay over the folder).
 
@@ -45,9 +47,9 @@ Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference serv
 
 `content::prepare(current, changes) -> Result<Prepared, Refused>`:
 
-1. Each changed path is classified (`format.md` §1). A path that is not content is ignored; a path that is not a
-   relative path inside the folder (empty, absolute, `.` or `..`, a backslash, an empty part) is refused (`BadPath`);
-   a file of the wrong kind in `maps/`, `portals/` or `grids/` is refused (`UnexpectedFile`). A write of the bytes the
+1. Each changed path, written or removed, is classified (`format.md` §1). A path that is not content is ignored; a
+   path that is not a relative path inside the folder (empty, absolute, `.` or `..`, a backslash, an empty part) is
+   refused (`BadPath`); a file of the wrong kind in `maps/`, `portals/` or `grids/` is refused (`UnexpectedFile`). A write of the bytes the
    version already has changes nothing; a removal of a file it does not have changes nothing.
 2. Only the changed files are read. The format comes first: when `content.toml` is missing or names another format, that
    one problem is the refusal (`format.md` §1).
@@ -218,8 +220,9 @@ sent, is §5.
   when `view.grid` gives the same reference.) *Plan (D38).*
 - **Read tracking.** A shard with a `ReadLog` attached (`Shard::attach_read_log`, made from `Registry::reads`) notes
   every read of every view it builds, the engine's under `engine`; without one, a view costs one branch.
-- The view of the version before a commit (`Ctx::previous_view::<R>()`) exists only while a reconciler of that commit
-  runs (§5); its reads are not noted: they repair live state, they do not use the old version.
+- The view of the version before a commit (`Ctx::previous_view::<R>()`) exists only in a reconciler's own context
+  while it runs (§5): not in what it asks, nor in the recovery from its fault; its reads are not noted: they repair
+  live state, they do not use the old version.
 
 ## 4. The commit
 
@@ -234,17 +237,23 @@ sent, is §5.
 - **The reconcile queue** (D40): one item per (reconciler, open instance of a map the part's change touches,
   `Diff::maps`), the engine's reconcilers first, then the systems' in registry order; instances in key order. The
   engine's base-speed reconciler is one item for the whole shard (§5). Open instances are active and warm ones alike.
-- **Each step**, after the inbox and before the timers, the shard runs at most `RECONCILE_BUDGET` (256) items
-  (`Shard::run_reconciles`): each in its instance's fault scope (`during: "reconcile"`: a panic drops the instance and
-  moves its players to the safe place, as any handler's; the queue goes on), each followed by what it asked (map
-  changes, entity refreshes, their events). An item whose instance is gone when its turn comes (a fault dropped it, it
-  wound down) is counted as stale and skipped. While items wait, `next_deadline` is now: the host does not sleep.
+- **Each step**, after the inbox and before the timers, the shard runs at most `RECONCILE_BUDGET` (256) runs of its
+  items (`Shard::run_reconciles`): each in its instance's fault scope (`during: "reconcile"`: a panic drops the
+  instance and moves its players to the safe place, as any handler's; the queue goes on), each followed by what it
+  asked (map changes, entity refreshes, their events), settled on its own. An item is one run, but the engine's grid
+  reconciler's: it works through the players that stood on the instance when it first ran, at most 64 a run and up to
+  the first one whose map it changes, so each run's map change fits the settle budget and an instance of any size is
+  repaired whole, over as many runs and steps as it needs (*ours, council P3A*). An item whose instance is gone when
+  its turn comes (a fault dropped it, it wound down) is counted as stale and skipped; one whose instance a fault drops
+  during its work is done. While items wait, `next_deadline` is now: the host does not sleep. A shard that stops
+  drops the items left (counted as stale) and the version before the commit: `reconciles_pending` is 0.
 - **A commit before the last one's work is done** runs that work first, at once and without the budget, then switches:
   each commit is reconciled against the version just before it. *Ours: a reconciler compares two versions; mixing
   three would need each reconciler to know about the third.*
 - `Shard::reconciles_pending` (the host answers the commit's `done` once it is 0 and the output is flushed) and
   `Shard::reconcile_report`: the version and the previous one, when it was taken, per (system, part) the items queued
-  and run, stale items, faults.
+  and run, stale items, and the faults while the items ran: the reconcilers' and those of what they asked (a map
+  join's, an entity refresh's).
 - **The dry run's part** (`Shard::impact(candidate, diff)`, read-only): the open instances of touched maps with their
   players and the parts touching each (`Portals` among them means a new `gp` list), the players on maps the version
   removes, on maps drawn as another client map, on cells it blocks, the players whose speed changes, and the pins of
@@ -313,6 +322,12 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 
 - **The rejoin keeps the portal cooldown** (brain, 2026-12-04): a reload is not the player's action, so neither the
   rejoin nor its fallback to the safe place starts the cooldown again; a teleport and a portal do.
+- **A rejoin whose instance is gone** after its leave (a `LeftMap` subscriber's fault dropped it) joins the map's base
+  instance on the same cell, else the safe place, with the cooldown kept; a map change whose join places nobody
+  disconnects the player (`Fault`): a connected player never stands on no map (*ours, council P3A*).
+- **The link the commit removed** (the linked map or the link itself gone): a player a reconcile moves off its map is
+  told gone (`out`) to the players of the instance linked under the version before, who drew it, as well as to its
+  map; a fault's recovery during the reconcile does the same (*ours, council P3A*; `visibility.md` §3).
 - **The base speed is reconciled for the whole shard at once**, not per instance (*ours, amends D40*): a player that
   took a portal from an instance whose item had not run yet to one whose item had run would keep its old speed. The
   grid and the portals have no such hole: a join reads the new version (cells, `gp`s), and an item that runs on an
@@ -331,7 +346,11 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
   sent; the new music at the next join, the new cooldown at the next `preq`); every probe mutation and its undoing
   run twice with equal transcripts. `crates/shard/tests/commit.rs`: the queue's order, the budget over two steps
   and the shard kept awake, a commit before the last one's work is done, a reconciler that panics, the dry run, the
-  checkers before and after the reconcile, a pin across a commit, recordings across commits (format 5). `crates/game-api/tests`:
+  checkers before and after the reconcile, a pin across a commit, recordings across commits (format 5), and (council
+  P3A) a rejoin whose instance a `LeftMap` fault dropped, a removed map under more players than one settle runs, a
+  fault of an entity refresh a reconciler asked, the recovery from a reconciler's fault without the previous version,
+  a shard that stops with work queued; `crates/testkit/tests/cases/reload.rs` also removes the linked twin under its
+  players (the town hears them leave). `crates/game-api/tests`:
   the registry's refusals, a view of an unregistered declaration, read tracking, pins and their undoing.
 
 ## 6. Commands and the report
@@ -410,7 +429,9 @@ exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and,
 - `mutation(part, content, focus)`, an exhaustive `match` (a new part does not compile without its mutation):
   - `MapGrid`: the square blocked on the focus map's grid, and another map drawn on another grid of the same size
     (`probe::client_map_swap`: the first map, in ID order, not on the focus grid, and the first such grid on which
-    every cell its portals, the destinations into it and the world places use is walkable), when there is one;
+    every cell its portals, the destinations into it and the world places use is walkable), when there is one; when
+    the version holds no such grid (a grid no map uses is not read), that first map drawn on a copy of its own grid
+    under the first client map number with no grid file and no map (the copy shares the bytes);
   - `MapAttributes`: the focus map's music;
   - `Portals`: on the focus map, one portal added (the next ID, on the first free walkable cell outside the square,
     to a random cell of the focus map), the first moved to the next free cell, one disabled or enabled and one
@@ -502,6 +523,7 @@ holds, which `Versions::changes_from` lays the overlay over and compares with th
 | Rule | Source |
 |---|---|
 | The folder is listed as at start (`content::read_folder_with`: the same entries count, the same are refused, §1) | ours: one set of folder rules |
+| Only the grids a map draws on are read: the folder's maps with the applied overlay on top (§1); a grid no map uses is listed, never read, and not in the result; a grid a change newly draws on is read by the rescan that sees the change | ours (council P3A, T8) |
 | A file whose length and modification time are those it had when the rescan last read it is not read again: its bytes are the ones read then. Any other file is read; read bytes equal to the ones it had keep the earlier allocation | plan (D45: "length and time, then bytes") |
 | `full` reads every file | plan |
 | A file modified less than **2 s** before the scan that read it is read again by the next scan, whatever its length and time | ours: a coarse file system clock (2 s on FAT, 1 s on some network file systems) lets a second write in the same tick keep both; a version control index treats such files the same way ("racily clean") |
@@ -534,7 +556,7 @@ network runtime looks at the folder every `[content] watch_ms` (default 1000 ms)
 
 | Rule | Source |
 |---|---|
-| A **look** lists the folder as the rescan does and reads each content file's length and modification time, no bytes: a hash of every path, length and time (or of the refusal, when the folder cannot be listed). Files that are not content (a `README`, `drawings/`, hidden names such as an editor's swap file) are not looked at | plan (D45: polling, no dependency) |
+| A **look** lists the folder as the rescan does and reads each content file's length and modification time (every grid file's too: a look reads no map, so it cannot tell which grids are used), no bytes: a hash of every path, length and time (or of the refusal, when the folder cannot be listed). Files that are not content (a `README`, `drawings/`, hidden names such as an editor's swap file) are not looked at | plan (D45: polling, no dependency) |
 | A look that differs from the one of the last reload starts a wait: the watcher looks again every 300 ms until it sees the same look 300 ms after it first saw it (another look starts the wait again), then asks for a reload (`content.apply`, origin `watch`, caller `watcher`) and waits for it to end | plan ("once it is quiet for 300 ms"); ours for the rule: an editor saving several files or a checkout is one reload |
 | A change undone before the quiet time reloads nothing | ours |
 | A refused reload is not asked again until the folder changes again | ours: no loop of refusals |
@@ -588,6 +610,6 @@ configuration file's folder; its folder is made when needed), and the last **64*
 
 1. *Settled* (owner, 2026-12-04): **a changed name or music on a live map** is seen at the player's next map change.
 2. **What the client does with a reload's packets** (the live rung, with the owner): whether `mapclear` also clears
-   the players drawn on the map ([`../world/packets.md`](../world/packets.md) open question 16); whether a `gp` for a
+   the players drawn on the map ([`../world/packets.md`](../world/packets.md) open question 17); whether a `gp` for a
    portal already drawn redraws it in place (a changed type or disabled mark); whether the map change to one's own
    map (`RejoinMap`) draws the new client map without a flicker the player would notice.

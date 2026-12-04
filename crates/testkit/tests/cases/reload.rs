@@ -255,17 +255,17 @@ fn a_map_drawn_as_another_client_map_is_joined_again_where_its_players_stand() {
     let town = place(&mut sim, 3, TOWN, (3, 2));
     quiet(&mut sim, &[open, walled, town]);
 
+    // Grid 6, which no map used, is not in the version: the change carries it.
     let current = synthetic();
-    commit(
-        &mut sim,
+    let mut changes = edit(
         &current,
-        edit(
-            &current,
-            "maps/maps.toml",
-            "id = 5\nclient_map = 1",
-            "id = 5\nclient_map = 6",
-        ),
+        "maps/maps.toml",
+        "id = 5\nclient_map = 1",
+        "id = 5\nclient_map = 6",
     );
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content");
+    changes.write("grids/6.bin", std::fs::read(root.join("grids/6.bin")).unwrap());
+    commit(&mut sim, &current, changes);
 
     assert_eq!(position(&sim, open), (TWIN, (12, 6)));
     assert_eq!(position(&sim, walled), (TWIN, (8, 3)));
@@ -423,4 +423,30 @@ fn a_reload_runs_the_same_twice() {
     })
     .unwrap();
     assert!(!transcript.render().is_empty());
+}
+
+#[test]
+fn the_players_of_a_removed_linked_map_leave_the_view_of_its_survivor() {
+    let mut sim = game();
+    let town = place(&mut sim, 1, TOWN, (12, 6));
+    let twin = place(&mut sim, 2, TWIN, (10, 6));
+    let master = place_as(&mut sim, 3, TWIN, (12, 10), Role::GameMaster);
+    sim.command(
+        CH1,
+        "player.invisible",
+        "state=on player=Hero3",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
+    quiet(&mut sim, &[town, twin, master]);
+
+    // The twin goes, and with it the town's link: the town still draws the twin's players.
+    let current = synthetic();
+    commit(&mut sim, &current, probe::remove_map(&current, TWIN).unwrap());
+
+    assert_eq!(position(&sim, twin).0, SAFE_ROOM);
+    // The twin's player leaves the town's view; the invisible game master was never in it.
+    assert_eq!(sim.received(town).unwrap(), ["out 1 2"]);
+    assert!(sim.check_content().is_empty());
 }

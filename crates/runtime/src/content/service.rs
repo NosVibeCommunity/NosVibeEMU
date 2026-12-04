@@ -470,8 +470,10 @@ async fn read_folder(shared: &Arc<Shared>, reloading: &mut Reloading, full: bool
     };
     let mut scan = reloading.scan.take().unwrap_or_else(|| FolderScan::new(folder));
     let current = shared.content.current();
+    // The grids the overlay's maps draw on are read too.
+    let over = shared.content.versions().overlay().clone();
     let scanned = tokio::task::spawn_blocking(move || {
-        let scanned = scan.scan(full);
+        let scanned = scan.scan(full, &over);
         // What did not change is the current version's allocation from now on.
         scan.share(current.source());
         (scan, scanned)

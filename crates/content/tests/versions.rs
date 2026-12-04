@@ -132,7 +132,7 @@ fn the_overlay_lays_files_over_the_folder() {
     assert!(versions.changes_from(&folder).is_empty());
     versions.add_overlay(&mage(versions.current(), 12));
     let mut hidden = ChangeSet::new();
-    hidden.remove("grids/6.bin");
+    hidden.remove("portals/portals.toml");
     versions.add_overlay(&hidden);
     let changes = versions.changes_from(&folder);
     assert_eq!(
@@ -140,7 +140,7 @@ fn the_overlay_lays_files_over_the_folder() {
             .iter()
             .map(|(path, bytes)| (path, bytes.is_some()))
             .collect::<Vec<_>>(),
-        [("grids/6.bin", false), ("world.toml", true)]
+        [("portals/portals.toml", false), ("world.toml", true)]
     );
     let prepared = versions.prepare(changes).unwrap();
     versions.commit(prepared, Origin::Apply, 1).unwrap();
@@ -152,7 +152,7 @@ fn the_overlay_lays_files_over_the_folder() {
     let back = versions.changes_from(&folder);
     assert_eq!(
         back.iter().map(|(path, _)| path).collect::<Vec<_>>(),
-        ["grids/6.bin", "world.toml"]
+        ["portals/portals.toml", "world.toml"]
     );
     let prepared = versions.prepare(back).unwrap();
     let committed = versions.commit(prepared, Origin::Apply, 2).unwrap();
@@ -160,4 +160,71 @@ fn the_overlay_lays_files_over_the_folder() {
         committed.content.digest(),
         versions.get(ContentVersion::FIRST).unwrap().digest()
     );
+}
+
+/// A grid no map of the folder uses is not read (`format.md` §1); a map the overlay draws on it reads it.
+#[test]
+fn only_the_grids_the_candidates_maps_use_are_read() {
+    let folder = content::read_folder(&synthetic_root()).unwrap();
+    assert!(folder.get("grids/6.bin").is_none(), "no map uses grid 6");
+    assert!(folder.get("grids/2.bin").is_some());
+    let versions = Versions::new(synthetic(), Origin::Start, 0, 8);
+    assert!(versions.current().source().file("grids/6.bin").is_none());
+
+    // The overlay draws the field on grid 6: the candidate's maps use it, so it is read.
+    let maps = String::from_utf8(folder.get("maps/maps.toml").unwrap().unwrap().to_vec()).unwrap();
+    let mut overlay = ChangeSet::new();
+    overlay.write(
+        "maps/maps.toml",
+        maps.replace("id = 2\n", "id = 2\nclient_map = 6\n").into_bytes(),
+    );
+    let under = content::read_folder_under(&synthetic_root(), &overlay).unwrap();
+    assert!(under.get("grids/6.bin").is_some());
+    let mut versions = versions;
+    versions.add_overlay(&overlay);
+    let prepared = versions.prepare(versions.changes_from(&under)).unwrap();
+    assert!(prepared.content().source().file("grids/6.bin").is_some());
+}
+
+/// A rollback shares the target's files with its tables: a grid's bytes are one allocation (council P3A).
+#[test]
+fn a_rollback_shares_the_targets_grid_bytes_with_its_tables() {
+    let mut versions = Versions::new(synthetic(), Origin::Start, 0, 8);
+    let first = Arc::clone(versions.current());
+    let original = first.source().file("grids/1.bin").unwrap().to_vec();
+    // The town's grid changed, then restored with fresh bytes and a portal edited.
+    let mut blocked = original.clone();
+    blocked[content::Grid::HEADER_LEN] |= content::CellFlags::NOT_WALKABLE;
+    let mut changes = ChangeSet::new();
+    changes.write("grids/1.bin", blocked);
+    let prepared = versions.prepare(changes).unwrap();
+    versions.commit(prepared, Origin::Apply, 1).unwrap();
+    let portals = String::from_utf8(first.source().file("portals/portals.toml").unwrap().to_vec()).unwrap();
+    let mut changes = ChangeSet::new();
+    changes.write("grids/1.bin", original).write(
+        "portals/portals.toml",
+        portals.replacen("x = 22\ny = 6", "x = 21\ny = 6", 1).into_bytes(),
+    );
+    let prepared = versions.prepare(changes).unwrap();
+    versions.commit(prepared, Origin::Apply, 2).unwrap();
+
+    let prepared = versions.prepare_rollback(ContentVersion::FIRST).unwrap();
+    let back = versions
+        .commit(
+            prepared,
+            Origin::Rollback {
+                to: ContentVersion::FIRST,
+            },
+            3,
+        )
+        .unwrap()
+        .content;
+    assert!(back.shares_table_with(&first, ContentKind::Map));
+    assert!(Arc::ptr_eq(
+        back.source().file("grids/1.bin").unwrap(),
+        first.source().file("grids/1.bin").unwrap()
+    ));
+    // Nothing of it is its own but the map of its files: the memory estimate sees one allocation per grid.
+    assert_eq!(back.unshared_bytes(&first), first.unshared_bytes(&first));
+    assert_eq!(back.heap_bytes(), first.heap_bytes());
 }

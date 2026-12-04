@@ -19,14 +19,25 @@ use world::{Audience, GameTime, MapInstance, MapInstanceId, Player, PlayerKey, l
 /// spreads over steps rather than holding one.
 pub const RECONCILE_BUDGET: usize = 256;
 
+/// The most players one run of a player-by-player reconciler looks at (one unit of [`RECONCILE_BUDGET`]).
+const PLAYER_BATCH: usize = 64;
+
 /// A reconciler of the engine that repairs the whole shard at once: its state is per player, and a player may move
 /// between instances before a per-instance item reached it.
 type ShardReconciler = for<'s> fn(&mut Ctx<'s>, &Diff);
 
-/// What an engine reconciler runs on.
+/// A reconciler of the engine that works through an instance's players, as they stood when its item first ran: it
+/// handles the players it is given, in order, and returns after the first one it asks to change maps; how many it
+/// handled. Each run is settled on its own, so a map change's events and requests always fit the settle budget, and
+/// an instance of any size is repaired whole, over as many runs (and steps) as it needs.
+type PlayerReconciler = for<'s> fn(&mut Ctx<'s>, &Diff, MapInstanceId, &[PlayerKey]) -> usize;
+
+/// What a reconciler runs on.
 #[derive(Clone, Copy, Debug)]
 enum EngineRun {
-    /// Each open instance of a touched map.
+    /// Each open instance of a touched map, player by player.
+    Players(PlayerReconciler),
+    /// Each open instance of a touched map, at once (the systems').
     Instance(Reconciler),
     /// The whole shard, once.
     Shard(ShardReconciler),
@@ -45,7 +56,7 @@ struct EngineReconciler {
 const ENGINE_RECONCILERS: [EngineReconciler; 2] = [
     EngineReconciler {
         part: ContentPart::MapGrid,
-        run: EngineRun::Instance(reconcile_grid),
+        run: EngineRun::Players(reconcile_grid),
         check: check_grid,
     },
     EngineReconciler {
@@ -77,9 +88,34 @@ const _: () = {
     assert!(ENGINE_RECONCILERS.len() == 2);
 };
 
-/// The parts the engine reconciles itself, in the order its reconcilers run (the systems' are in the registry).
-pub fn engine_reconcilers() -> impl Iterator<Item = ContentPart> {
-    ENGINE_RECONCILERS.into_iter().map(|reconciler| reconciler.part)
+/// What one reconciler's items are queued for in a commit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReconcileScope {
+    /// One item per open instance of a map the part's change touches.
+    Instances,
+    /// One item for the whole shard.
+    Shard,
+}
+
+/// The parts the engine reconciles itself, in the order its reconcilers run (the systems' are in the registry, each
+/// [`ReconcileScope::Instances`]), with what each queues items for.
+pub fn engine_reconcilers() -> impl Iterator<Item = (ContentPart, ReconcileScope)> {
+    ENGINE_RECONCILERS.into_iter().map(|reconciler| {
+        let scope = match reconciler.run {
+            EngineRun::Shard(_) => ReconcileScope::Shard,
+            EngineRun::Players(_) | EngineRun::Instance(_) => ReconcileScope::Instances,
+        };
+        (reconciler.part, scope)
+    })
+}
+
+/// How an item left the queue.
+#[derive(Clone, Copy, Debug)]
+enum Finish {
+    /// It ran (whole).
+    Ran,
+    /// Its instance was gone before it ran.
+    Stale,
 }
 
 /// Whose reconciler an item runs.
@@ -91,7 +127,7 @@ enum Which {
     System(usize),
 }
 
-/// One unit of reconcile work: a reconciler on an instance (or the whole shard), and the count it adds to.
+/// One item of reconcile work: a reconciler on an instance (or the whole shard), and the count it adds to.
 #[derive(Clone, Copy, Debug)]
 struct Item {
     which: Which,
@@ -110,9 +146,11 @@ pub struct ReconcileReport {
     pub at: GameTime,
     /// Per (reconciler, part), in the order they run: the items queued and run.
     pub counts: Vec<ReconcileCount>,
-    /// Items whose instance was gone when their turn came (dropped by a fault, wound down).
+    /// Items whose instance was gone when their turn came (dropped by a fault, wound down), and items the shard dropped
+    /// when it stopped.
     pub stale: u64,
-    /// Items whose reconciler panicked (contained: its instance was dropped and its players moved to safety).
+    /// Faults while the items ran: their reconcilers' (contained: the instance was dropped and its players moved to
+    /// safety) and those of what they asked (map changes, entity refreshes, their events).
     pub faults: u64,
 }
 
@@ -144,9 +182,11 @@ pub(crate) struct Reconciling {
     diff: Option<Arc<Diff>>,
     /// The version before the commit, for [`Ctx::previous_view`] while an item runs.
     pub(crate) previous: Option<Arc<Content>>,
-    /// Whether a reconciler runs now: the only time a context gets the previous version.
-    pub(crate) running: bool,
     report: Option<ReconcileReport>,
+    /// The players the item at the front of the queue works through ([`PlayerReconciler`]), from `cursor` on; `cursor`
+    /// is `None` until it first runs.
+    players: Vec<PlayerKey>,
+    cursor: Option<usize>,
 }
 
 impl Reconciling {
@@ -284,20 +324,24 @@ impl Shard {
                 ran: 0,
             });
         }
+        let mut players = core::mem::take(&mut self.state.reconciling.players);
+        players.clear();
         self.state.reconciling = Reconciling {
             items,
             diff: Some(diff),
             previous: Some(previous),
-            running: false,
             report: Some(report),
+            players,
+            cursor: None,
         };
         self.release_finished_reconcile();
     }
 
-    /// Runs at most [`RECONCILE_BUDGET`] items of the reconcile queue at `now`, each under its instance's fault scope
-    /// (a panic poisons the instance as any handler's does: its players go to the safe place; the reconcile goes on),
-    /// each followed by what it asked (map changes, entity refreshes). The host calls it after the inbox, before the
-    /// timers; a stopped shard runs none.
+    /// Runs at most [`RECONCILE_BUDGET`] runs of the reconcile queue's items at `now` (an item is one run, but the
+    /// engine's grid reconciler, which runs once per [`PLAYER_BATCH`] players or map change), each under its instance's
+    /// fault scope (a panic poisons the instance as any handler's does: its players go to the safe place; the
+    /// reconcile goes on), each followed by what it asked (map changes, entity refreshes). The host calls it after the
+    /// inbox, before the timers; a stopped shard runs none.
     pub fn run_reconciles(&mut self, now: GameTime) {
         self.advance(now);
         if self.state.stopped {
@@ -327,9 +371,9 @@ impl Shard {
         self.state.reconciling.report.as_ref()
     }
 
-    /// Runs the next reconcile item; whether there was one.
+    /// Runs the next reconcile item, or the next run of the one under way; whether there was one.
     fn run_reconcile_item(&mut self) -> bool {
-        let Some(item) = self.state.reconciling.items.pop_front() else {
+        let Some(&item) = self.state.reconciling.items.front() else {
             return false;
         };
         let Some(diff) = self.state.reconciling.diff.clone() else {
@@ -338,21 +382,22 @@ impl Shard {
         if let Some(instance) = item.instance
             && self.state.world.instance(instance).is_none()
         {
-            if let Some(report) = &mut self.state.reconciling.report {
-                report.stale += 1;
-            }
-            self.release_finished_reconcile();
+            // Gone before the item's first run: stale. Gone during its work (a fault of what it asked): done.
+            let started = self.state.reconciling.cursor.is_some();
+            self.finish_reconcile_item(item, if started { Finish::Ran } else { Finish::Stale });
             return true;
         }
         let (system, run) = match item.which {
             Which::Engine(index) => {
                 let Some(reconciler) = ENGINE_RECONCILERS.get(index) else {
+                    self.finish_reconcile_item(item, Finish::Ran);
                     return true;
                 };
                 (ENGINE, reconciler.run)
             }
             Which::System(index) => {
                 let Some(reconciler) = self.env.registry.reconcilers().get(index) else {
+                    self.finish_reconcile_item(item, Finish::Ran);
                     return true;
                 };
                 (reconciler.system, EngineRun::Instance(reconciler.reconcile))
@@ -363,22 +408,85 @@ impl Shard {
             during: "reconcile",
             instance: item.instance,
         };
-        self.state.reconciling.running = true;
-        let outcome = match (run, item.instance) {
-            (EngineRun::Instance(reconcile), Some(instance)) => self.call(scope, |ctx| reconcile(ctx, &diff, instance)),
-            (EngineRun::Shard(reconcile), _) => self.call(scope, |ctx| reconcile(ctx, &diff)),
-            (EngineRun::Instance(_), None) => Ok(()),
-        };
-        self.state.reconciling.running = false;
-        if let Some(report) = &mut self.state.reconciling.report {
-            if let Some(count) = report.counts.get_mut(item.count) {
-                count.ran += 1;
+        let faults = self.state.stats.faults;
+        let done = match (run, item.instance) {
+            (EngineRun::Players(reconcile), Some(instance)) => self.run_players(scope, reconcile, &diff, instance),
+            (EngineRun::Instance(reconcile), Some(instance)) => {
+                let _ = self.call_seeing(scope, true, |ctx| reconcile(ctx, &diff, instance));
+                true
             }
-            report.faults += u64::from(outcome.is_err());
-        }
+            (EngineRun::Shard(reconcile), _) => {
+                let _ = self.call_seeing(scope, true, |ctx| reconcile(ctx, &diff));
+                true
+            }
+            (EngineRun::Players(_) | EngineRun::Instance(_), None) => true,
+        };
         self.settle();
-        self.release_finished_reconcile();
+        // Every fault of the run counts: the reconciler's and those of what it asked (a map join, an entity refresh).
+        let faulted = self.state.stats.faults - faults;
+        if let Some(report) = &mut self.state.reconciling.report {
+            report.faults += faulted;
+        }
+        if done {
+            self.finish_reconcile_item(item, Finish::Ran);
+        }
         true
+    }
+
+    /// One run of a player-by-player reconciler on `instance`: the next [`PLAYER_BATCH`] players of those that stood on
+    /// it when the item first ran, up to the first it asks to change maps. Whether the item is done.
+    fn run_players(&mut self, scope: Scope, reconcile: PlayerReconciler, diff: &Diff, instance: MapInstanceId) -> bool {
+        let reconciling = &mut self.state.reconciling;
+        let mut players = core::mem::take(&mut reconciling.players);
+        let from = match reconciling.cursor {
+            Some(from) => from,
+            None => {
+                players.clear();
+                if let Some(open) = self.state.world.instance(instance) {
+                    players.extend_from_slice(open.players());
+                }
+                0
+            }
+        };
+        let to = players.len().min(from + PLAYER_BATCH);
+        let batch = players.get(from..to).unwrap_or_default();
+        let outcome = self.call_seeing(scope, true, |ctx| reconcile(ctx, diff, instance, batch));
+        // At least one player a run: the queue always moves on.
+        let next = from + outcome.map_or(0, |handled| handled.min(to - from)).max(1);
+        let done = outcome.is_err() || next >= players.len();
+        self.state.reconciling.players = players;
+        self.state.reconciling.cursor = (!done).then_some(next);
+        done
+    }
+
+    /// Takes the item at the front of the queue off it, counted as run or stale.
+    fn finish_reconcile_item(&mut self, item: Item, finish: Finish) {
+        let reconciling = &mut self.state.reconciling;
+        reconciling.items.pop_front();
+        reconciling.cursor = None;
+        if let Some(report) = &mut reconciling.report {
+            match finish {
+                Finish::Ran => {
+                    if let Some(count) = report.counts.get_mut(item.count) {
+                        count.ran += 1;
+                    }
+                }
+                Finish::Stale => report.stale += 1,
+            }
+        }
+        self.release_finished_reconcile();
+    }
+
+    /// A stopped shard drops the work left (counted as stale) and lets go of the previous version: nothing will run
+    /// it, and the commit's `done` must not wait for it.
+    pub(crate) fn drop_reconciles(&mut self) {
+        let reconciling = &mut self.state.reconciling;
+        if let Some(report) = &mut reconciling.report {
+            report.stale += reconciling.items.len() as u64;
+        }
+        reconciling.items.clear();
+        reconciling.cursor = None;
+        self.release_finished_reconcile();
     }
 
     /// Lets go of the previous version and the diff once the queue is empty: nothing reads them any more.
@@ -387,6 +495,7 @@ impl Shard {
         if reconciling.items.is_empty() {
             reconciling.diff = None;
             reconciling.previous = None;
+            reconciling.players.clear();
         }
     }
 
@@ -499,48 +608,49 @@ impl Shard {
     }
 }
 
-/// The engine's grid reconciler, on one open instance of a map whose grid part changed (D41): every player of a map
-/// the version removed, or now drawn as another client map, has its map changed to itself (`RejoinMap`: on a removed
-/// map, to the safe place; the client loads the map again); every other player whose cell is no longer walkable is
-/// put on the nearest walkable cell (at most 32 steps away, else a random position of the map: `world::landing_cell`;
-/// a map with no walkable cell left sends it to the safe place), its walk in flight forgotten, and the map sees it
-/// there (`tp`; an invisible game master's to itself only). The others keep their cell and walk.
+/// The engine's grid reconciler, on one open instance of a map whose grid part changed (D41), for the players it is
+/// given ([`PlayerReconciler`]): every player of a map the version removed, or now drawn as another client map, has
+/// its map changed to itself (`RejoinMap`: on a removed map, to the safe place; the client loads the map again); every
+/// other player whose cell is no longer walkable is put on the nearest walkable cell (at most 32 steps away, else a
+/// random position of the map: `world::landing_cell`; a map with no walkable cell left sends it to the safe place),
+/// its walk in flight forgotten, and the map sees it there (`tp`; an invisible game master's to itself only). The
+/// others keep their cell and walk. A player no longer on the instance joined its map since, on the new version: it
+/// is skipped.
 ///
 /// Source: here (`docs/plan/phase-3.md`, "Every kind and what a reload does to it"); `tp` as a refused walk and a
 /// teleport on the map send it (`movement.md` §2.6, `portals.md` §3).
-fn reconcile_grid(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId) {
+fn reconcile_grid(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId, players: &[PlayerKey]) -> usize {
     let Some(map) = ctx.world().instance(instance).map(MapInstance::map) else {
-        return;
+        return players.len();
     };
     let now = ctx.view::<EngineReads>();
     let Some(before) = ctx.previous_view::<EngineReads>() else {
-        return;
+        return players.len();
     };
     let grid = now.grid(map).filter(|_| now.client_map(map) == before.client_map(map));
-    // A request runs after the reconciler and a move keeps the instance's players, so the list stays as it is.
-    for index in 0.. {
-        let Some(player) = ctx
-            .world()
-            .instance(instance)
-            .and_then(|open| open.players().get(index).copied())
+    for (index, &player) in players.iter().enumerate() {
+        let Some(at) = ctx
+            .player(player)
+            .and_then(Player::location)
+            .filter(|at| at.instance == instance)
         else {
-            break;
-        };
-        let Some(grid) = grid else {
-            ctx.request(Request::RejoinMap { player });
             continue;
         };
-        let Some(at) = ctx.player(player).and_then(Player::location) else {
-            continue;
+        let landing = match grid {
+            None => None,
+            Some(grid) if grid.is_walkable(at.cell) => continue,
+            Some(grid) => landing_cell(grid, at.cell, ctx.rng()),
         };
-        if grid.is_walkable(at.cell) {
-            continue;
-        }
-        match landing_cell(grid, at.cell, ctx.rng()) {
+        match landing {
             Some(cell) => put_on_cell(ctx, player, cell),
-            None => ctx.request(Request::RejoinMap { player }),
+            None => {
+                // The map change runs after this run, settled on its own.
+                ctx.request(Request::RejoinMap { player });
+                return index + 1;
+            }
         }
     }
+    players.len()
 }
 
 /// Puts a player on another cell of its map at once: its walk in flight ends, and the map sees it there (`tp`; an

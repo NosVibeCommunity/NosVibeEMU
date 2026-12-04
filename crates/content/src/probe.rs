@@ -132,6 +132,15 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
             }
             edits.raw.write(path, bytes);
             if let Some((swapped, client_map)) = client_map_swap(content, focus) {
+                let new_grid = grid_path(client_map);
+                if content.source().file(&new_grid).is_none()
+                    && let Some(own) = content
+                        .map(swapped)
+                        .and_then(|map| content.source().file(&grid_path(map.client_map())))
+                {
+                    // A copy of its own grid under the new number, sharing the bytes.
+                    edits.raw.write(new_grid, Arc::clone(own));
+                }
                 let entry = edits.entry(MAPS_FOLDER, "map", u32::from(swapped.get()))?;
                 entry.insert("client_map".into(), toml::Value::Integer(i64::from(client_map.get())));
             }
@@ -167,8 +176,11 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
 }
 
 /// The map whose client map [`mutation`] of [`ContentPart::MapGrid`] changes, and its new client map: the first map
-/// (in ID order) not drawn on the focus map's grid, with another grid file of the same size, not the focus map's, on
-/// which every cell the map's portals, the destinations into it and the world places use is walkable.
+/// (in ID order) not drawn on the focus map's grid, with another grid file of the version of the same size, not the
+/// focus map's, on which every cell the map's portals, the destinations into it and the world places use is walkable;
+/// when the version has no such grid for any map (a grid no map uses is not read, `format.md` §1), the first such map
+/// drawn on a copy of its own grid under the first client map number that has no grid file and no map
+/// ([`mutation`] writes the copy).
 #[must_use]
 pub fn client_map_swap(content: &Content, focus: &Focus) -> Option<(MapId, MapId)> {
     let focus_client_map = content.map(focus.map)?.client_map();
@@ -185,22 +197,30 @@ pub fn client_map_swap(content: &Content, focus: &Focus) -> Option<(MapId, MapId
             Some((client_map, grid))
         })
         .collect();
-    content
+    let mut candidates = content
         .maps()
         .iter()
-        .filter(|map| map.id() != focus.map && map.client_map() != focus_client_map)
-        .find_map(|map| {
-            let pinned = pinned_on_map(content, map.id());
-            grids
-                .iter()
-                .find(|(client_map, grid)| {
-                    *client_map != map.client_map()
-                        && *client_map != focus_client_map
-                        && (grid.width(), grid.height()) == (map.grid().width(), map.grid().height())
-                        && pinned.iter().all(|cell| grid.is_walkable(*cell))
-                })
-                .map(|(client_map, _)| (map.id(), *client_map))
-        })
+        .filter(|map| map.id() != focus.map && map.client_map() != focus_client_map);
+    let other_grid = candidates.clone().find_map(|map| {
+        let pinned = pinned_on_map(content, map.id());
+        grids
+            .iter()
+            .find(|(client_map, grid)| {
+                *client_map != map.client_map()
+                    && *client_map != focus_client_map
+                    && (grid.width(), grid.height()) == (map.grid().width(), map.grid().height())
+                    && pinned.iter().all(|cell| grid.is_walkable(*cell))
+            })
+            .map(|(client_map, _)| (map.id(), *client_map))
+    });
+    other_grid.or_else(|| {
+        let map = candidates.next()?;
+        let free = (1..=u16::MAX).map(MapId::new).find(|&number| {
+            content.source().file(&grid_path(number)).is_none()
+                && content.maps().iter().all(|other| other.client_map() != number)
+        })?;
+        Some((map.id(), free))
+    })
 }
 
 /// The change set that removes a map: its document, the portals on it and into it, and the links to it.

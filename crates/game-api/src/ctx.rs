@@ -26,7 +26,8 @@ use world::{Audience, GameTime, MapInstanceId, Player, PlayerKey, Rng, TimerKey,
 /// only what is its to change: a player's row ([`Ctx::player_mut`]), its cell on its map ([`Ctx::move_player`]),
 /// output, events and its own timers. Putting players in or out of the world or a map, map instances and the flush
 /// are the engine's ([`Ctx::request`]); a handler never reaches them.
-#[derive(Debug)]
+///
+/// Its debug text names the system, the time and the versions, never what they hold: content is read through a view.
 pub struct Ctx<'s> {
     system: &'static str,
     now: GameTime,
@@ -42,6 +43,17 @@ pub struct Ctx<'s> {
     queue: &'s mut Queue,
     text: &'s mut String,
     settled: &'s mut Option<SettledAnswer>,
+}
+
+impl fmt::Debug for Ctx<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Ctx")
+            .field("system", &self.system)
+            .field("now", &self.now)
+            .field("version", &self.content.version())
+            .field("previous", &self.previous.map(Content::version))
+            .finish_non_exhaustive()
+    }
 }
 
 /// The parts the engine lends a [`Ctx`].

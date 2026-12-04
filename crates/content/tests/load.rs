@@ -242,14 +242,30 @@ fn a_subfolder_of_a_content_folder_is_refused_when_read() {
         problems(&refused),
         [("portals/nested".to_owned(), None, None, Reason::UnexpectedFile)]
     );
+    // Named as a grid no map uses: not read, still refused.
+    let scratch = base("grid-folder");
+    scratch.write("grids/7.bin/x", "");
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert_eq!(
+        problems(&refused),
+        [("grids/7.bin".to_owned(), None, None, Reason::UnexpectedFile)]
+    );
 }
 
 #[test]
 fn only_the_grids_of_defined_maps_are_read() {
     let scratch = base("unused-grids");
-    // Not a grid, but no map uses client map 2: never read.
+    // Not a grid, but no map uses client map 2: never read, not in the version.
     scratch.write("grids/2.bin", b"broken");
-    assert!(content::load(scratch.root()).is_ok());
+    let loaded = content::load(scratch.root()).unwrap();
+    assert!(loaded.source().file("grids/2.bin").is_none());
+    assert!(loaded.source().file("grids/1.bin").is_some());
+    assert!(
+        content::read_folder(scratch.root())
+            .unwrap()
+            .get("grids/2.bin")
+            .is_none()
+    );
     // A map on client map 2: its grid is read and refused once, without a second problem for the map.
     scratch.write(
         "maps/two.toml",
@@ -337,24 +353,36 @@ fn content_of_another_format_is_one_problem() {
     );
 }
 
-/// `read_folder_with` reads the files `read_folder` reads, in its order, through the reader it is given; the reader's
-/// error is the file's problem, and `NotFound` for a root file means the file is not there.
+/// `read_folder_with` reads the files `read_folder_under` reads, in its order, through the reader it is given, and
+/// lists the grids no map uses without reading them; the grids a map draws on are those of the bytes the reader
+/// answers, with the overlay on top. The reader's error is the file's problem, and `NotFound` for a root file means
+/// the file is not there.
 #[test]
 fn a_folder_read_with_another_reader_asks_it_for_each_file_in_order() {
     let scratch = base("reader");
     scratch
         .write("portals/a.toml", "")
         .write("README.md", "not content")
-        .write("maps/.hidden.toml", "skipped");
+        .write("maps/.hidden.toml", "skipped")
+        .write("grids/2.bin", room())
+        .write("grids/3.bin", room());
+    let relative = |path: &std::path::Path| path.strip_prefix(scratch.root()).unwrap().display().to_string();
     let mut asked = Vec::new();
-    let files = content::read_folder_with(scratch.root(), &mut |path| {
-        let relative = path.strip_prefix(scratch.root()).unwrap().to_owned();
-        asked.push(relative.display().to_string());
-        if relative.as_os_str() == "world.toml" {
-            return Err(ErrorKind::NotFound.into());
-        }
-        Ok(std::sync::Arc::from(&b"x"[..]))
-    })
+    let mut listed = Vec::new();
+    let mut over = content::ChangeSet::new();
+    over.write("maps/two.toml", ONE_MAP.replace("id = 1", "id = 2").into_bytes());
+    let files = content::read_folder_with(
+        scratch.root(),
+        &over,
+        &mut |path| {
+            asked.push(relative(path));
+            if path.ends_with("world.toml") {
+                return Err(ErrorKind::NotFound.into());
+            }
+            std::fs::read(path).map(std::sync::Arc::from)
+        },
+        &mut |path| listed.push(relative(path)),
+    )
     .unwrap();
     assert_eq!(
         asked,
@@ -363,29 +391,28 @@ fn a_folder_read_with_another_reader_asks_it_for_each_file_in_order() {
             "world.toml",
             "maps/one.toml",
             "portals/a.toml",
-            "grids/1.bin"
+            "grids/1.bin",
+            "grids/2.bin"
         ]
     );
-    let paths: Vec<_> = files
-        .iter()
-        .map(|(path, bytes)| (path, bytes.map(|b| b.len())))
-        .collect();
+    assert_eq!(listed, ["grids/3.bin"], "a grid no map uses is listed, not read");
+    let paths: Vec<_> = files.iter().map(|(path, _)| path).collect();
     assert_eq!(
         paths,
-        [
-            ("content.toml", Some(1)),
-            ("grids/1.bin", Some(1)),
-            ("maps/one.toml", Some(1)),
-            ("portals/a.toml", Some(1)),
-        ]
+        ["content.toml", "grids/1.bin", "grids/2.bin", "maps/one.toml", "portals/a.toml"]
     );
-    let refused = content::read_folder_with(scratch.root(), &mut |path| {
-        if path.ends_with("maps/one.toml") {
-            Err(ErrorKind::PermissionDenied.into())
-        } else {
-            std::fs::read(path).map(std::sync::Arc::from)
-        }
-    })
+    let refused = content::read_folder_with(
+        scratch.root(),
+        &content::ChangeSet::new(),
+        &mut |path| {
+            if path.ends_with("maps/one.toml") {
+                Err(ErrorKind::PermissionDenied.into())
+            } else {
+                std::fs::read(path).map(std::sync::Arc::from)
+            }
+        },
+        &mut |_| {},
+    )
     .unwrap_err();
     assert_eq!(
         problems(&refused),

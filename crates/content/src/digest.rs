@@ -4,7 +4,7 @@
 
 use crate::kinds::map::MapDef;
 use crate::kinds::portal::PortalDef;
-use crate::kinds::world::WorldSettings;
+use crate::kinds::world::{AllSettings, WorldSettings};
 use crate::table::Table;
 use core::fmt::{self, Write as _};
 use ids::MapId;
@@ -46,10 +46,10 @@ pub(crate) fn portals(portals: &Table<PortalDef>) -> u64 {
     digest.finish()
 }
 
-/// The digest of the world settings: their debug text.
+/// The digest of the world settings: the text of every setting, the base speeds included.
 pub(crate) fn world(world: &WorldSettings) -> u64 {
     let mut digest = Fnv1a::new();
-    let _ = write!(digest, "world {world:?}");
+    let _ = write!(digest, "world {:?}", AllSettings(world));
     digest.finish()
 }
 

@@ -82,8 +82,9 @@ impl MapFlags {
 /// Its fields form two parts of the content (`docs/spec/content/reload.md` §2, decision D36): the grid part
 /// ([`crate::reload::ContentPart::MapGrid`]: the client map and its grid) and the attributes
 /// ([`crate::reload::ContentPart::MapAttributes`]: name, music, flags, linked map). Two definitions are equal when both
-/// parts are; a grid compares by its cells, not by where they are stored.
-#[derive(Debug, PartialEq, Eq)]
+/// parts are; a grid compares by its cells, not by where they are stored. Its debug text shows its attributes only:
+/// the grid part is read through a view that declares it.
+#[derive(PartialEq, Eq)]
 pub struct MapDef {
     id: MapId,
     client_map: MapId,
@@ -92,6 +93,18 @@ pub struct MapDef {
     music: u32,
     flags: MapFlags,
     linked: Option<MapId>,
+}
+
+impl core::fmt::Debug for MapDef {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("MapDef")
+            .field("id", &self.id)
+            .field("name_id", &self.name_id)
+            .field("music", &self.music)
+            .field("flags", &self.flags)
+            .field("linked", &self.linked)
+            .finish_non_exhaustive()
+    }
 }
 
 impl MapDef {

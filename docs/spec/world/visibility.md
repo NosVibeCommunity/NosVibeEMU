@@ -63,6 +63,12 @@ players of its linked instance saw them: each gets the `out` of every evacuee it
 master) before the instance is dropped, sent by the engine itself so that no system runs during the recovery
 (`crates/shard`, `dispatch`). *Here (council B R3): otherwise the twin's clients keep drawing players who are gone.*
 
+A content commit can remove a link (the linked map, or `linked` itself) while players stand on both maps: the link of
+the new version no longer reaches the players who drew them. While the commit's reconcile runs, a player it moves off
+its map (`RejoinMap`), and every evacuee of a fault, is also told gone (`out`) to the players of the instance linked
+under the version before the commit, by the engine. *Here (council P3A): otherwise the survivor's clients keep
+drawing the players of the removed twin.*
+
 ## 4. Invisible game masters
 
 A game master can be invisible (`PlayerFlags::invisible`), set by the command `player.invisible [on|off] [<player>]`

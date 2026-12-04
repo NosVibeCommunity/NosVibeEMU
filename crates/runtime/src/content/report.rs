@@ -115,7 +115,7 @@ pub fn readers(registry: &Registry, diff: &Diff) -> Value {
                 .map(|(system, policy)| json!({ "system": system, "policy": policy_name(policy) }))
                 .collect();
             let engine = shard::engine_reconcilers()
-                .filter(|&reconciled| reconciled == part)
+                .filter(|&(reconciled, _)| reconciled == part)
                 .map(|_| ENGINE);
             let systems = registry
                 .reconcilers()

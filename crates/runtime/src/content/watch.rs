@@ -7,6 +7,7 @@
 //! read. What the reload does (rescan, prepare, commit) is the content service's; the watcher only decides when.
 
 use std::collections::hash_map::DefaultHasher;
+use std::cell::RefCell;
 use std::fs;
 use std::future::Future;
 use std::hash::{Hash, Hasher};
@@ -31,15 +32,29 @@ pub(crate) struct Look(u64);
 
 /// Looks at the folder: blocking (a `stat` per file).
 pub(crate) fn look(folder: &Path) -> Look {
-    let mut hasher = DefaultHasher::new();
     let empty: Arc<[u8]> = Arc::from(&[][..]);
-    let listed = content::read_folder_with(folder, &mut |path| {
+    // Every file's metadata, the grids no map uses included (the look reads no map, so it cannot tell them apart).
+    let hasher = RefCell::new(DefaultHasher::new());
+    let stat = |path: &Path| -> std::io::Result<()> {
         let meta = fs::metadata(path)?;
-        path.hash(&mut hasher);
-        meta.len().hash(&mut hasher);
-        meta.modified().ok().hash(&mut hasher);
-        Ok(Arc::clone(&empty))
-    });
+        let mut hasher = hasher.borrow_mut();
+        path.hash(&mut *hasher);
+        meta.len().hash(&mut *hasher);
+        meta.modified().ok().hash(&mut *hasher);
+        Ok(())
+    };
+    let listed = content::read_folder_with(
+        folder,
+        &content::ChangeSet::new(),
+        &mut |path| stat(path).map(|()| Arc::clone(&empty)),
+        &mut |path| {
+            // A grid that vanished between the listing and the look: hashed as missing.
+            if stat(path).is_err() {
+                path.hash(&mut *hasher.borrow_mut());
+            }
+        },
+    );
+    let mut hasher = hasher.into_inner();
     if let Err(refused) = listed {
         refused.to_string().hash(&mut hasher);
     }

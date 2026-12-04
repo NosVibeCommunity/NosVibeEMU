@@ -312,6 +312,18 @@ impl Source {
         &self.files
     }
 
+    /// Whether both hold the same paths with the same bytes.
+    pub(crate) fn same_files(&self, other: &Self) -> bool {
+        self.files.len() == other.files.len()
+            && self
+                .files
+                .iter()
+                .zip(&other.files)
+                .all(|((path, file), (other_path, other_file))| {
+                    path == other_path && same_bytes(&file.bytes, &other_file.bytes)
+                })
+    }
+
     /// How many files.
     #[must_use]
     pub fn len(&self) -> usize {

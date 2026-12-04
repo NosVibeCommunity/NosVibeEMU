@@ -71,16 +71,24 @@ pub fn random_open_cell(grid: &Grid, rng: &mut Rng) -> Option<CellPos> {
 /// cell, not anywhere on the map. Walls are crossed on purpose: a player never walks there, it is put there.
 #[must_use]
 pub fn nearest_walkable_cell(grid: &Grid, from: CellPos, max: u16) -> Option<CellPos> {
-    let (fx, fy) = (i32::from(from.x), i32::from(from.y));
-    for ring in 0..=i32::from(max) {
+    // In `i64`: a squared distance of two `u16` differences does not fit an `i32`.
+    let (fx, fy) = (i64::from(from.x), i64::from(from.y));
+    let (width, height) = (i64::from(grid.width()), i64::from(grid.height()));
+    for ring in 0..=i64::from(max) {
         // (squared straight-line distance, cell); cells are read row by row, column by column, so the first of two at
         // the same distance is the one of the lower row, then column.
-        let mut best: Option<(i32, CellPos)> = None;
-        for dy in -ring..=ring {
+        let mut best: Option<(i64, CellPos)> = None;
+        // Only the ring's rows and columns inside the grid: a cell outside it is not walkable.
+        let (left, right) = ((-ring).max(-fx), ring.min(width - 1 - fx));
+        for dy in (-ring).max(-fy)..=ring.min(height - 1 - fy) {
             // On the ring's top and bottom rows every column; on the rows between, only the two edge columns.
-            let step = if dy.abs() == ring { 1 } else { 2 * ring };
-            let mut dx = -ring;
-            while dx <= ring {
+            let (step, first) = if dy.abs() == ring {
+                (1, left)
+            } else {
+                (2 * ring, if left > -ring { ring } else { -ring })
+            };
+            let mut dx = first;
+            while dx <= right {
                 if let (Ok(x), Ok(y)) = (u16::try_from(fx + dx), u16::try_from(fy + dy)) {
                     let cell = CellPos::new(x, y);
                     let distance = dx * dx + dy * dy;

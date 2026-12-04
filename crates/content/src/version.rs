@@ -51,8 +51,7 @@ impl fmt::Display for ContentVersion {
 /// the derived indexes, each table and index in an `Arc` that a later version shares when it is equal
 /// ([`crate::prepare`]). Everything in it is checked ([`crate::Problem`] lists what is refused), immutable and not
 /// `Clone`: code reads definitions by borrowing them for one step (through a [`crate::View`]) and keeps only their
-/// IDs.
-#[derive(Debug)]
+/// IDs. Its debug text is its number and digest: what it holds is read through a view.
 pub struct Content {
     version: ContentVersion,
     source: Source,
@@ -74,6 +73,15 @@ pub(crate) struct Parts {
     pub world: Arc<WorldSettings>,
     pub portals_by_map: Arc<PortalsByMap>,
     pub digests: TableDigests,
+}
+
+impl fmt::Debug for Content {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Content")
+            .field("version", &self.version)
+            .field("digest", &format_args!("{:016x}", self.digest))
+            .finish_non_exhaustive()
+    }
 }
 
 impl Content {
@@ -230,8 +238,13 @@ impl Content {
         pieces
     }
 
-    /// Takes `other`'s table wherever it is equal to this version's (and an index whose inputs are all shared then).
+    /// Takes `other`'s table wherever it is equal to this version's (and an index whose inputs are all shared then),
+    /// and `other`'s files when this version has the same ones (a rollback): the files and the tables then hold the
+    /// same allocations, a grid's bytes included.
     pub(crate) fn share_tables_of(&mut self, other: &Self) {
+        if self.source.same_files(&other.source) {
+            self.source = Source::from_files(other.source.entries().clone());
+        }
         if *self.maps == *other.maps {
             self.maps = Arc::clone(&other.maps);
             self.digests.maps = other.digests.maps;
