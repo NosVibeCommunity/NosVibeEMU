@@ -198,9 +198,10 @@ pub(crate) fn prepare_as(
     if refused_world {
         sources.world = WorldSlot::Refused;
     }
-    read_grids(&files, &mut sources);
+    let used = read_grids(&files, &mut sources);
     let parsed = Instant::now();
     let tables = assemble(sources)?;
+    drop_unused_grids(&mut files, &used, base, &mut effective);
     let validated = Instant::now();
     let content = share(base, tables, Source::from_files(files), version);
     let diff = Diff::of(
@@ -240,15 +241,15 @@ fn check_format(
     Ok(())
 }
 
-/// The grid of every client map a map uses, read now if no earlier version needed it. A missing grid is left out
-/// (the assembly reports it on the map); a refused one is reported here once, on its file.
-fn read_grids<'a>(files: &'a BTreeMap<Arc<str>, Arc<SourceFile>>, sources: &mut Sources<'a>) {
+/// The grid of every client map a map uses, read now if no earlier version needed it; those client maps. A missing
+/// grid is left out (the assembly reports it on the map); a refused one is reported here once, on its file.
+fn read_grids<'a>(files: &'a BTreeMap<Arc<str>, Arc<SourceFile>>, sources: &mut Sources<'a>) -> BTreeSet<MapId> {
     let used: BTreeSet<MapId> = sources
         .maps
         .iter()
         .map(|map| MapId::new(map.doc.client_map.unwrap_or(map.doc.id)))
         .collect();
-    for client_map in used {
+    for &client_map in &used {
         let path = grid_path(client_map);
         let Some(grid) = files.get(path.as_str()).and_then(|file| file.grid()) else {
             continue;
@@ -264,6 +265,34 @@ fn read_grids<'a>(files: &'a BTreeMap<Arc<str>, Arc<SourceFile>>, sources: &mut 
         };
         sources.grids.insert(client_map, slot);
     }
+    used
+}
+
+/// Takes the grid files no map of the version uses out of its files, as a folder load never reads them
+/// (`format.md` §1): a version holds the grids its maps use, whether it was loaded or reached by changes, so the
+/// change set between two versions carries every grid the second uses and the first does not hold (a recording's
+/// replay starts from the folder; council P3A). `effective` then removes what the base held and forgets what the
+/// change set wrote.
+fn drop_unused_grids(
+    files: &mut BTreeMap<Arc<str>, Arc<SourceFile>>,
+    used: &BTreeSet<MapId>,
+    base: Option<&Content>,
+    effective: &mut ChangeSet,
+) {
+    files.retain(|path, _| {
+        let FileKind::Grid(client_map) = FileKind::of(path) else {
+            return true;
+        };
+        if used.contains(&client_map) {
+            return true;
+        }
+        if base.is_some_and(|base| base.source().file(path).is_some()) {
+            effective.remove(Arc::clone(path));
+        } else {
+            effective.forget(path);
+        }
+        false
+    });
 }
 
 /// The version of the checked tables: each table equal to `base`'s is `base`'s (with its digest), the others are

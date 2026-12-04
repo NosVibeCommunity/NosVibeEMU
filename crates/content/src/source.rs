@@ -383,6 +383,11 @@ impl ChangeSet {
         self
     }
 
+    /// Takes back the change of a path: it does not change any more.
+    pub(crate) fn forget(&mut self, path: &str) {
+        self.files.remove(path);
+    }
+
     /// Every change, owned.
     pub(crate) fn into_entries(self) -> impl Iterator<Item = (Arc<str>, Option<Arc<[u8]>>)> {
         self.files.into_iter()

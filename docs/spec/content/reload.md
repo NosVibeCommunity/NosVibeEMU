@@ -35,7 +35,12 @@ Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference serv
 - **A grid holds its file's bytes** and reads its cells from offset 4, so a client map's cells are in memory once,
   shared by the source, every map drawn on it and every version that did not change it. A folder's grid file is read
   only when a map of the candidate draws on it (a grid no map uses is listed, never read, `format.md` §1); a change
-  set that draws a map on a grid the version does not hold carries the grid's file.
+  set that draws a map on a grid the version does not hold carries the grid's file. A version holds the grid files its
+  maps draw on and no other: prepare leaves out a grid file no map uses any more (its removal is in the change set
+  of the files that changed), as a folder's load never reads one, so a version's files are the same whether it was
+  loaded or reached by changes, and the change set between two versions (a rollback's, a recording's) carries every
+  grid the second uses that the first does not hold (*ours, council P3A*: a recording started after a client map
+  changed replays its rollback from the folder it started on).
 - **A change set** (`content::ChangeSet`) is whole files: path → new bytes, or removed. It is atomic across kinds. It
   comes from a folder (`read_folder` gives every file but the grids no map of the folder uses; `read_folder_under`
   takes the overlay's maps into account too; `ChangeSet::relative_to` keeps what differs from a version and removes
