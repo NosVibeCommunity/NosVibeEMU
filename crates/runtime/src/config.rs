@@ -100,6 +100,38 @@ pub struct ContentConfig {
     pub retain: usize,
     /// The change log's file; none keeps the last changes in memory only.
     pub log: Option<PathBuf>,
+    /// How long the content service waits for the shards and the database ([`ContentWaits::DEFAULT`]; shorter in
+    /// tests). Not in the configuration file.
+    pub waits: ContentWaits,
+}
+
+/// How long the content service waits (`docs/spec/content/reload.md` §6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ContentWaits {
+    /// For every shard's answer to the dry run: an apply a shard did not answer is refused.
+    pub impact: Duration,
+    /// For every shard to settle a commit: one that did not is reported `unsettled`, the commit stays.
+    pub settle: Duration,
+    /// For the characters saved on the maps a change removes: none counted is a warning.
+    pub saved: Duration,
+    /// For every shard's answer to `content.check` and to the pins `content.status` lists.
+    pub ask: Duration,
+}
+
+impl ContentWaits {
+    /// 10 s for the dry run and the settling, 3 s for the saved characters, 5 s for a check or the pins.
+    pub const DEFAULT: Self = Self {
+        impact: Duration::from_secs(10),
+        settle: Duration::from_secs(10),
+        saved: Duration::from_secs(3),
+        ask: Duration::from_secs(5),
+    };
+}
+
+impl Default for ContentWaits {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
 }
 
 impl Default for ContentConfig {
@@ -111,6 +143,7 @@ impl Default for ContentConfig {
             watch_ms: crate::content::DEFAULT_WATCH_MS,
             retain: content::Versions::DEFAULT_RETAIN,
             log: None,
+            waits: ContentWaits::DEFAULT,
         }
     }
 }

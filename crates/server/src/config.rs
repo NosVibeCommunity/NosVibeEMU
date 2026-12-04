@@ -637,6 +637,7 @@ impl Config {
             watch_ms: self.content.watch_ms,
             retain: self.content.retain,
             log: Some(config_dir.join(&self.content.log)),
+            ..ContentConfig::default()
         }
     }
 }
