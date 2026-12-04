@@ -123,6 +123,31 @@ impl Live {
     fn memory(&self) -> Value {
         self.call("memory", Value::Object(Map::new()))
     }
+
+    /// The idle server's resident size and the allocator's live bytes, each the median of five readings 200 ms apart
+    /// from one second after the start: one reading moves by pages from one moment to the next.
+    fn settled(&self) -> (f64, f64) {
+        std::thread::sleep(Duration::from_secs(1));
+        let mut rss = Vec::with_capacity(READINGS);
+        let mut heap = Vec::with_capacity(READINGS);
+        for n in 0..READINGS {
+            if n > 0 {
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            let memory = self.memory();
+            rss.push(number(&memory["resident_bytes"]));
+            heap.push(number(&memory["allocator"]["live_bytes"]));
+        }
+        (median(rss), median(heap))
+    }
+}
+
+/// Readings of an idle server's memory.
+const READINGS: usize = 5;
+
+fn median(mut values: Vec<f64>) -> f64 {
+    values.sort_by(f64::total_cmp);
+    values.get(values.len() / 2).copied().unwrap_or(0.0)
 }
 
 fn number(value: &Value) -> f64 {
@@ -148,8 +173,7 @@ fn memory() {
 
     let one = Live::start(&runtime, &url, 1, "one");
     failures.extend(check("start_ms", one.started_in.as_millis() as f64).err());
-    std::thread::sleep(Duration::from_secs(1));
-    let idle = number(&one.memory()["resident_bytes"]);
+    let (idle, idle_heap) = one.settled();
     failures.extend(check("idle_server_rss_bytes", idle).err());
 
     // One bot first: what the first session warms once (tables, the map instance) is not a session's cost.
@@ -176,11 +200,13 @@ fn memory() {
     });
     drop(one);
 
+    // Two channels more (and a second shard thread): what each costs, against the plan's ceiling. A channel costs a
+    // few pages, below what one reading resolves: the allocator's bytes are reported beside it.
     let three = Live::start(&runtime, &url, 3, "three");
-    std::thread::sleep(Duration::from_secs(1));
-    let three_rss = number(&three.memory()["resident_bytes"]);
+    let (three_rss, three_heap) = three.settled();
     let extra = ((three_rss - idle) / 2.0).max(0.0).round();
     failures.extend(check("extra_channel_rss_bytes", extra).err());
+    report("extra_channel_heap_bytes", ((three_heap - idle_heap) / 2.0).round());
     drop(three);
     runtime.block_on(scratch.drop_database()).unwrap();
     assert!(failures.is_empty(), "{failures:#?}");
@@ -188,9 +214,15 @@ fn memory() {
 
 /// Shard step p99 with 100 bots on one map, each acting twice a second (plan §11). Without the movement system the
 /// walks are inbound packets no system handles; with batch B they are checked walks broadcast as `mv`.
+///
+/// The number counts only under the planned load: every bot is in the world when it is sampled, the swarm sent at
+/// least 90 % of the planned actions, and the shard handled all of them before the sample (a swarm that fell behind
+/// would measure p99 under a lighter load).
 #[test]
 #[ignore = "starts the server binary; run optimised with `xtask bench`"]
 fn step() {
+    const PERIOD: Duration = Duration::from_millis(500);
+    const ACTING: Duration = Duration::from_secs(10);
     let runtime = tokio();
     let scratch = runtime.block_on(ScratchDatabase::create()).unwrap();
     let url = database_url(scratch.name());
@@ -209,17 +241,47 @@ fn step() {
         b: (13, 6),
         speed,
     };
-    runtime.block_on(swarm.act(Arc::new(walker), Duration::from_millis(500), Duration::from_secs(10)));
-    let metrics = live.call("metrics", Value::Object(Map::new()));
-    let report_ = runtime.block_on(swarm.leave());
-    assert_eq!(report_.lost, 0, "{report_:?}");
+    let handled = |metrics: &Value| {
+        let shard = &metrics["shards"][0];
+        number(&shard["packets"]) + number(&shard["unknown_packets"])
+    };
+    // The shard's packet counters run since its start: what the bots' entries sent is the baseline.
+    let baseline = handled(&live.call("metrics", Value::Object(Map::new())));
+    runtime.block_on(swarm.act(Arc::new(walker), PERIOD, ACTING));
+    let sent = swarm.report();
+    let planned = BOTS as f64 * ACTING.as_secs_f64() / PERIOD.as_secs_f64();
+    report("swarm_actions", sent.actions as f64);
+    report("swarm_actions_planned", planned);
+    assert!(
+        sent.actions as f64 >= planned * 0.9,
+        "the swarm fell behind: {} actions of {planned} planned",
+        sent.actions
+    );
+    assert_eq!(sent.lost, 0, "{sent:?}");
+
+    // Sampled once the shard handled every action the swarm sent (it may still be working through the last ones).
+    let handled = |metrics: &Value| handled(metrics) - baseline;
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let metrics = loop {
+        let metrics = live.call("metrics", Value::Object(Map::new()));
+        if handled(&metrics) >= sent.actions as f64 || Instant::now() > deadline {
+            break metrics;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
     let shard = &metrics["shards"][0];
+    assert!(
+        handled(&metrics) >= sent.actions as f64,
+        "the shard handled {} of {} actions: {metrics}",
+        handled(&metrics),
+        sent.actions
+    );
+    assert_eq!(number(&shard["players"]), BOTS as f64, "every bot in the world: {metrics}");
+    let left = runtime.block_on(swarm.leave());
+    assert_eq!(left.lost, 0, "{left:?}");
     let steps = &shard["steps"];
     report("step_count", number(&steps["count"]));
     report("step_p50_ns", number(&steps["p50_ns"]));
-    report("swarm_actions", report_.actions as f64);
-    let handled = number(&shard["packets"]) + number(&shard["unknown_packets"]);
-    assert!(handled >= report_.actions as f64 * 0.9, "{metrics} {report_:?}");
     drop(live);
     runtime.block_on(scratch.drop_database()).unwrap();
     check("step_p99_ns", number(&steps["p99_ns"])).unwrap();
