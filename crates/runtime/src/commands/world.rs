@@ -271,20 +271,24 @@ fn teleported(ctx: &Ctx<'_>, asked: &str) -> Result<String, CommandError> {
     );
     let asked: Value = serde_json::from_str(asked).map_err(|_| FAILED)?;
     let character = asked["character"].as_u64().map(CharacterId::new).ok_or(FAILED)?;
-    let at = ctx
+    let player = ctx
         .world()
         .player_by_character(character)
         .and_then(|key| ctx.player(key))
-        .ok_or(CommandError::Refused("the player left the world during the map change"))?
-        .location()
-        .ok_or(FAILED)?;
+        .ok_or(CommandError::Refused("the player left the world during the map change"))?;
+    let at = player.location().ok_or(FAILED)?;
     let sent = (asked["map"].as_u64(), asked["x"].as_u64(), asked["y"].as_u64());
-    if sent
-        != (
-            Some(at.map.get().into()),
-            Some(at.cell.x.into()),
-            Some(at.cell.y.into()),
-        )
+    // The instance too (council L3): the map change joins the map's base instance on the player's channel, and fault
+    // recovery puts the player on a staging instance of the safe map, at the safe cell. A teleport to the safe place
+    // whose join failed ends on the same map and cell as asked, on another instance.
+    let on_base = ctx.world().base_instance(player.channel(), at.map) == Some(at.instance);
+    if !on_base
+        || sent
+            != (
+                Some(at.map.get().into()),
+                Some(at.cell.x.into()),
+                Some(at.cell.y.into()),
+            )
     {
         return Err(FAILED);
     }

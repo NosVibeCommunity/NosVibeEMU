@@ -139,6 +139,10 @@ impl World {
 /// player to the safe place (`runtime.md` §6, "Faults").
 static BROKEN_FIELD: AtomicBool = AtomicBool::new(false);
 
+/// While set, joining the safe room's (map 4) base instance breaks, and only it: fault recovery puts the player on a
+/// staging instance of the safe room, at the safe cell, which joins (council L3).
+static BROKEN_SAFE_BASE: AtomicBool = AtomicBool::new(false);
+
 /// `test.invisible <player>`: makes a player an invisible game master (the game master commands that set it are not
 /// built yet). `test.flood <player> <bytes>`: writes a `flood` line of that many bytes to the player in the step.
 fn test_commands(r: &mut Registrar<'_>) {
@@ -151,6 +155,15 @@ fn test_commands(r: &mut Registrar<'_>) {
         assert!(
             !(on_field && BROKEN_FIELD.load(Ordering::Relaxed)),
             "the field's join broke"
+        );
+        let on_safe_base = ctx.player(player).is_some_and(|p| {
+            p.location().is_some_and(|at| {
+                at.map.get() == 4 && ctx.world().base_instance(p.channel(), at.map) == Some(at.instance)
+            })
+        });
+        assert!(
+            !(on_safe_base && BROKEN_SAFE_BASE.load(Ordering::Relaxed)),
+            "the safe room's join broke"
         );
     });
     r.command(CommandSpec {
@@ -392,6 +405,27 @@ async fn a_teleport_moves_the_player_on_its_map_and_to_another_case(repos: Repos
         (&json!(4), &json!(3), &json!(3))
     );
     BROKEN_FIELD.store(false, Ordering::Relaxed);
+
+    // Council L3: a teleport to the safe place itself whose join of the base instance fails: recovery puts the player
+    // on the same map and cell, on a staging instance. The answer is the failure, not the place asked for.
+    world
+        .ok(
+            "player.teleport",
+            json!({ "player": "aliceHero", "map": 1, "x": 3, "y": 1 }),
+        )
+        .await;
+    BROKEN_SAFE_BASE.store(true, Ordering::Relaxed);
+    let failed = teleport(json!({ "player": "aliceHero", "map": 4, "x": 3, "y": 3 })).await;
+    BROKEN_SAFE_BASE.store(false, Ordering::Relaxed);
+    assert!(
+        matches!(failed, Err(CallError::Command(CommandError::Refused(_)))),
+        "{failed:?}"
+    );
+    let players = world.ok("players.list", no_args()).await;
+    assert_eq!(
+        (&players[0]["map"], &players[0]["x"], &players[0]["y"]),
+        (&json!(4), &json!(3), &json!(3))
+    );
     world.stop().await;
 }
 
