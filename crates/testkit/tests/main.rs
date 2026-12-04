@@ -6,6 +6,7 @@ mod support;
 
 mod cases {
     mod channel;
+    mod channel_move;
     mod characters;
     mod concurrency;
     mod failures;

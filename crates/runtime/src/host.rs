@@ -16,14 +16,16 @@ use crate::saves::{SaveAnswer, SaveJob, SaveOutcome};
 use content::CellPos;
 use game_api::CommandError;
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
-use lobby::{ExitCompletion, InboundBatch, InboundReceiver};
+use lobby::{ExitCompletion, InboundBatch, InboundReceiver, SessionHandle};
 use net::Outbox;
+use packets::channel::{ChannelMove, ChannelTravel, Travel};
 use persistence::CharacterStats;
 use proto::Region;
 use shard::{
     CharacterRecord, CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardStats,
 };
 use std::collections::HashMap;
+use std::net::SocketAddrV4;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -79,6 +81,8 @@ pub(crate) struct Entering {
     pub(crate) entered: CharacterStats,
     pub(crate) outbox: Outbox,
     pub(crate) inbound: InboundReceiver,
+    /// The lobby's session, for a channel move.
+    pub(crate) handle: SessionHandle,
 }
 
 /// A player of a shard, as an inspection shows it.
@@ -126,6 +130,17 @@ enum Phase {
     Left { final_save: Option<u64> },
 }
 
+/// A channel move the shard asked for, on its way (`docs/spec/world/channels.md` §2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Moving {
+    /// None.
+    No,
+    /// The move waits for the answer to this save; a save not written cancels it.
+    AfterSave { channel: ChannelId, version: u64 },
+    /// The lobby granted it: `mz` and `it` go out after this step's flush, then the connection closes.
+    Granted { address: SocketAddrV4 },
+}
+
 /// The host's record of a session on its shard.
 #[derive(Debug)]
 struct Held {
@@ -140,6 +155,9 @@ struct Held {
     done: Option<ExitCompletion>,
     /// The final save failed for good: the exit completes as unsaved, so a granted channel move is cancelled (D22).
     unsaved: bool,
+    /// The lobby's session, for a channel move.
+    handle: SessionHandle,
+    moving: Moving,
 }
 
 /// The sessions' inbound queues (the lobby's), as the shard reads them.
@@ -297,7 +315,11 @@ impl ShardHost {
         // The step's output is in the queues: the connections the step ended may close now, both ways.
         let mut closing = std::mem::take(&mut self.queues.closing);
         for session in closing.drain(..) {
-            if let Some(held) = self.sessions.get(&session) {
+            if let Some(held) = self.sessions.get_mut(&session) {
+                if let Moving::Granted { address } = held.moving {
+                    held.moving = Moving::No;
+                    send_move(&held.outbox, address, held.slot);
+                }
                 held.outbox.close();
             }
             self.queues.close(session);
@@ -381,6 +403,7 @@ impl ShardHost {
             entered,
             outbox,
             inbound,
+            handle,
         } = entering;
         let character = record.id;
         if self.shard.is_stopped() {
@@ -405,6 +428,8 @@ impl ShardHost {
                 phase: Phase::InWorld,
                 done: None,
                 unsaved: false,
+                handle,
+                moving: Moving::No,
             },
         );
         tracing::info!(shard = self.index, %session, %account, %character, %channel, "character entered the world");
@@ -468,6 +493,19 @@ impl ShardHost {
                 },
                 now,
             );
+        }
+        if let Some(held) = self.sessions.get_mut(&answer.session)
+            && let Moving::AfterSave { channel, version } = held.moving
+            && answer.version >= version
+        {
+            held.moving = Moving::No;
+            match answer.outcome {
+                SaveOutcome::Durable | SaveOutcome::Superseded => self.grant_move(answer.session, channel),
+                SaveOutcome::TakenOver | SaveOutcome::Failed => {
+                    tracing::warn!(session = %answer.session, character = %answer.character, %channel, version,
+                        outcome = ?answer.outcome, "the save before a channel move was not written: the move is cancelled");
+                }
+            }
         }
         let Some(held) = self.sessions.get_mut(&answer.session) else {
             return;
@@ -569,10 +607,11 @@ impl ShardHost {
                 tracing::info!(shard = self.index, %session, %character, ?final_save, "character left the world");
                 self.let_go(session, final_save);
             }
-            Outbound::ChannelMove { session, channel, .. } => {
-                // The move itself (ticket, `mz`, `it`, the end of the connection) is task 2.8's.
-                tracing::warn!(shard = self.index, %session, %channel, "channel moves are not carried out yet");
-            }
+            Outbound::ChannelMove {
+                session,
+                channel,
+                after_save,
+            } => self.move_channel(session, channel, after_save),
             Outbound::Reply { id, result } => {
                 if let Some(reply) = self.replies.remove(&id) {
                     let _ = reply.send(result);
@@ -585,6 +624,50 @@ impl ShardHost {
             }
             Outbound::Stopped => self.hub.set_state(self.index, ShardState::Stopped),
         }
+    }
+
+    /// The shard asks to move a session to `channel` once `after_save` is written (`docs/spec/world/channels.md` §2):
+    /// a channel no shard owns or with no address for `mz` refuses the move at once; otherwise it waits for the save.
+    fn move_channel(&mut self, session: SessionId, channel: ChannelId, after_save: Option<u64>) {
+        let Some(held) = self.sessions.get_mut(&session) else {
+            return;
+        };
+        if held.phase != Phase::InWorld || held.moving != Moving::No || self.queues.closing.contains(&session) {
+            tracing::warn!(shard = self.index, %session, %channel, "the session is leaving or moving already: the move is dropped");
+            return;
+        }
+        if self.hub.shard_of(channel).is_none() || self.hub.address(channel).is_none() {
+            tracing::warn!(shard = self.index, %session, %channel,
+                "no shard owns the channel, or its address is not published: the move is refused");
+            return;
+        }
+        match after_save {
+            Some(version) => held.moving = Moving::AfterSave { channel, version },
+            None => self.grant_move(session, channel),
+        }
+    }
+
+    /// The save before a move is written (or there was none): the lobby grants the session a ticket for `channel`, and
+    /// the connection ends after this step's output with `mz` and `it`. A target that stopped taking characters, or a
+    /// session the lobby no longer has in the world, cancels the move; the player stays.
+    fn grant_move(&mut self, session: SessionId, channel: ChannelId) {
+        let Some(held) = self.sessions.get_mut(&session) else {
+            return;
+        };
+        if held.phase != Phase::InWorld || self.queues.closing.contains(&session) {
+            return;
+        }
+        let Some(address) = self.hub.address(channel).filter(|_| self.hub.takes_characters(channel)) else {
+            tracing::warn!(shard = self.index, %session, %channel, "the channel takes no characters: the move is cancelled");
+            return;
+        };
+        if let Err(error) = held.handle.grant_channel_move(channel) {
+            tracing::warn!(shard = self.index, %session, %channel, %error, "the lobby refused the move: it is cancelled");
+            return;
+        }
+        tracing::info!(shard = self.index, %session, character = %held.character, %channel, "the character moves channel");
+        held.moving = Moving::Granted { address };
+        self.queues.closing.push(session);
     }
 
     /// The shard let go of a session's character (it left, or was refused): its queue closes, the character's
@@ -693,4 +776,30 @@ impl ShardHost {
         self.hub.set_state(self.index, ShardState::Ended);
         tracing::debug!(shard = self.index, "shard ended");
     }
+}
+
+/// Sends a granted channel move: where to reconnect (`mz`, with the slot the client names in `DAC`), then how to show
+/// it (`it 3`, as the reference server's channel change event; `docs/spec/world/channels.md` §2). A closed queue is a
+/// connection that ended already: its exit follows, and the move the client never heard of waits until its ticket
+/// expires.
+fn send_move(outbox: &Outbox, address: SocketAddrV4, slot: CharacterSlot) {
+    let ip = address.ip().to_string();
+    let mut line = String::new();
+    proto::encode_into(
+        &ChannelMove {
+            address: &ip,
+            port: address.port(),
+            slot,
+        },
+        &mut line,
+    );
+    let _ = outbox.push_channel_packet(line.as_bytes());
+    line.clear();
+    proto::encode_into(
+        &ChannelTravel {
+            mode: Travel::ToPortAlveus,
+        },
+        &mut line,
+    );
+    let _ = outbox.push_channel_packet(line.as_bytes());
 }

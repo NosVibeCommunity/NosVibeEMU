@@ -212,6 +212,14 @@ pub async fn run(config: &Config, config_dir: &Path) -> Result<std::time::Instan
             return Err(failed("binding the ports")(&error));
         }
     };
+    // Where a channel move sends the client (`mz`): each channel's public address and bound port.
+    let lobby_config = config.lobby();
+    world.publish_channels(
+        lobby_config
+            .channels
+            .iter()
+            .filter_map(|channel| Some((channel.id, lobby.channel_addr(channel.id)?))),
+    );
     stop_signal().await;
     tracing::info!("stopping");
     let deadline = stop(config, lobby, world).await;

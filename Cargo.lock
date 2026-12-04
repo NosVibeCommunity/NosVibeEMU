@@ -958,6 +958,7 @@ dependencies = [
  "ids",
  "lobby",
  "net",
+ "packets",
  "persistence",
  "proto",
  "shard",

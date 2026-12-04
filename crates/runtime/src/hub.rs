@@ -8,6 +8,7 @@ use ids::{ChannelId, CharacterId};
 use lobby::{ExitCompletion, LinkId, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
 use shard::Inbound;
 use std::collections::HashMap;
+use std::net::SocketAddrV4;
 use std::sync::atomic::{AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -89,6 +90,9 @@ pub(crate) struct Hub {
     pub(crate) shards: Vec<ShardLink>,
     shard_of: HashMap<ChannelId, usize>,
     presences: Mutex<HashMap<CharacterId, Presence>>,
+    /// Where each channel takes the clients a channel move sends there (`mz`), once the lobby listens
+    /// ([`crate::Runtime::publish_channels`]).
+    addresses: Mutex<HashMap<ChannelId, SocketAddrV4>>,
     pub(crate) saves: SaveWorker,
     next_session: AtomicU64,
     /// Woken when a shard's state changes.
@@ -101,6 +105,7 @@ impl Hub {
             shards,
             shard_of,
             presences: Mutex::new(HashMap::new()),
+            addresses: Mutex::new(HashMap::new()),
             saves,
             next_session: AtomicU64::new(1),
             changed: Notify::new(),
@@ -147,6 +152,31 @@ impl Hub {
         if let Some(link) = self.shards.get(shard) {
             link.release_place();
         }
+    }
+
+    /// Records where `channel` takes clients.
+    pub(crate) fn publish(&self, channel: ChannelId, address: SocketAddrV4) {
+        // Nothing panics while holding the lock.
+        self.addresses
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(channel, address);
+    }
+
+    /// Where `channel` takes clients, if the lobby published it.
+    pub(crate) fn address(&self, channel: ChannelId) -> Option<SocketAddrV4> {
+        self.addresses
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&channel)
+            .copied()
+    }
+
+    /// Whether the shard of `channel` takes characters.
+    pub(crate) fn takes_characters(&self, channel: ChannelId) -> bool {
+        self.shard_of(channel)
+            .and_then(|shard| self.shards.get(shard))
+            .is_some_and(|link| link.state() == ShardState::Running)
     }
 
     fn presences(&self) -> MutexGuard<'_, HashMap<CharacterId, Presence>> {
@@ -262,6 +292,7 @@ impl WorldGate for Gate {
             entered: entry.character.stats,
             outbox: entry.outbox,
             inbound,
+            handle: entry.session,
         };
         if let Err(error) = link.inbox.send(Envelope::Enter(Box::new(entering))) {
             // The thread ended between the state check and here (the stop): its place is given back.
