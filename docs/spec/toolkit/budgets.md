@@ -32,7 +32,7 @@ build for the live and timed ones, the synthetic content.
 | `extra_channel_rss_bytes` | 5242880 | 63488; then 0 | 5242880 (ceiling) | `VmRSS` with 3 channels minus 1, halved, medians of 5 readings (§6) | nightly (`xtask mem`) |
 | `start_ms` | 2000 | 51 | 77 | spawn to the login port accepting | nightly (`xtask mem`) |
 | `full_content_idle_server_rss_bytes` (1 channel, every map) | 125829120 | 21729280 | 32593920 | as `idle_server_rss_bytes`, on the full content (§2) | nightly (`xtask mem`) |
-| `full_content_start_ms` (every map) | 2000 | 103 | 155 | as `start_ms`, on the full content (§2) | nightly (`xtask mem`) |
+| `full_content_start_ms` (every map) | 2000 | 103 | 2000 (ceiling, D33) | as `start_ms`, on the full content (§2) | nightly (`xtask mem`) |
 | `packet_dispatch_ns` | 2000 | 325 | 488 | wall time of one walk-shaped packet through the shard (§4) | nightly (`xtask bench`) |
 | `packet_dispatch_instructions` | ~27000 (§4) | 4429 | 6644 | callgrind's instruction count of the same packet (§4) | nightly (`xtask bench`) |
 | `step_p99_ns` (100 bots, 2 actions/s each) | 2000000 | 57343 | 86015 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
@@ -43,6 +43,9 @@ Phase 4 adds per-session state. The extra channel's RSS is a few pages, below wh
 measured 0, against a budget of 1.5 × 63 KB): the × 1.5 rule would gate on noise, so its budget is the plan's ceiling,
 5 MiB, until a measurement is stable, and the allocator's bytes per extra channel are reported beside it
 (`extra_channel_heap_bytes`, reported only). *Here: a gate that fails on a page more is not a gate.*
+The full content's start time is gated at the plan's ceiling, 2000 ms, not at × 1.5 of its one reading (155 ms): it
+reads 779 grids from the disk, and a night when the machine is loaded must not fail it. *Owner, D33: the budgets are
+regression alarms, not targets; the start time is reported beside the ceiling.*
 
 ## 2. What runs where
 

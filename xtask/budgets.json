@@ -13,7 +13,7 @@
     "cold_map_bytes": 0,
     "idle_out_residue_bytes": 0,
     "start_ms": 77,
-    "full_content_start_ms": 155,
+    "full_content_start_ms": 2000,
     "full_content_idle_server_rss_bytes": 32593920,
     "idle_server_rss_bytes": 14413824,
     "extra_channel_rss_bytes": 5242880,
