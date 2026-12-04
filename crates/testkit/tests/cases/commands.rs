@@ -4,7 +4,7 @@
 
 use crate::support::{CLOSE_WAIT, both, on_memory};
 use control::{CallError, CommandsBuilder, Control, Mode};
-use game_api::CommandError;
+use game_api::{Access, CommandError, CommandSpec, Param, ParamKind, Reach, Registrar, Role as GameRole};
 use packets::world::map::MapArrival;
 use persistence::{AccountStatus, Repositories, Role};
 use serde_json::{Map, Value, json};
@@ -21,6 +21,11 @@ fn the_operator_sees_the_world() {
 #[test]
 fn a_teleport_moves_the_player_on_its_map_and_to_another() {
     on_memory(a_teleport_moves_the_player_on_its_map_and_to_another_case);
+}
+
+#[test]
+fn an_invisible_game_master_teleports_unseen() {
+    on_memory(an_invisible_game_master_teleports_unseen_case);
 }
 
 #[test]
@@ -49,6 +54,7 @@ impl World {
     async fn start(repos: Repositories) -> Self {
         let mut registry = game::builder();
         registry.add(runtime::WORLD_COMMANDS, runtime::register_world_commands);
+        registry.add("test-commands", test_commands);
         let registry = Arc::new(registry.build().unwrap());
         let mut config = test_config();
         config.creation_cooldown = Duration::ZERO;
@@ -95,6 +101,38 @@ impl World {
     async fn stop(self) {
         self.server.stop().await;
     }
+}
+
+/// `test.invisible <player>`: makes a player an invisible game master (the game master commands that set it are not
+/// built yet).
+fn test_commands(r: &mut Registrar<'_>) {
+    r.command(CommandSpec {
+        name: "test.invisible",
+        aliases: &[],
+        summary: "makes a player invisible",
+        params: const { &[Param::required("player", ParamKind::Player, "the character's name")] },
+        access: Access {
+            role: GameRole::Administrator,
+            changes_state: true,
+        },
+        reach: Reach::Find,
+        handler: |ctx, call| {
+            let args = call.args();
+            let name = args
+                .required("player")
+                .map_err(|_| CommandError::Usage("test.invisible <player>"))?;
+            let key = ctx
+                .world()
+                .players()
+                .find(|(_, p)| p.name.eq_ignore_ascii_case(name))
+                .map(|(key, _)| key)
+                .ok_or(CommandError::NotFound("player"))?;
+            if let Some(player) = ctx.player_mut(key) {
+                player.flags.invisible = true;
+            }
+            Ok("true".into())
+        },
+    });
 }
 
 fn no_args() -> Value {
@@ -178,39 +216,69 @@ async fn the_operator_sees_the_world_case(repos: Repositories) {
 async fn a_teleport_moves_the_player_on_its_map_and_to_another_case(repos: Repositories) {
     let world = World::start(repos).await;
     let mut alice = world.enter("alice", Role::Player).await;
+    let teleport = |args: Value| world.call("player.teleport", args);
 
-    // Its own map: `tp` to the map (reference server: teleport on a map).
+    // `<x> <y>`: on its own map, `tp` to the map (reference server: teleport on a map).
     let moved = world
-        .ok(
-            "player.teleport",
-            json!({ "player": "aliceHero", "map": 1, "x": 3, "y": 1 }),
-        )
+        .ok("player.teleport", json!({ "player": "aliceHero", "x": 3, "y": 1 }))
         .await;
-    assert_eq!(moved["changed_map"], json!(false));
+    assert_eq!(
+        moved,
+        json!({ "player": "aliceHero", "map": 1, "x": 3, "y": 1, "changed_map": false })
+    );
     let tp = alice.wait_for("tp", CLOSE_WAIT).await.unwrap();
     assert!(tp.ends_with(" 3 1 0"), "{tp}");
     let players = world.ok("players.list", no_args()).await;
     assert_eq!((&players[0]["x"], &players[0]["y"]), (&json!(3), &json!(1)));
+    // `map` and `x` without `y`: the `$tp <x> <y>` form, placed on them by position.
+    let moved = world
+        .ok("player.teleport", json!({ "player": "aliceHero", "map": 1, "x": 3 }))
+        .await;
+    assert_eq!(
+        (&moved["x"], &moved["y"], &moved["changed_map"]),
+        (&json!(1), &json!(3), &json!(false))
+    );
+    assert!(alice.wait_for("tp", CLOSE_WAIT).await.unwrap().ends_with(" 1 3 0"));
 
     // A wall: refused, nothing moves.
     assert!(matches!(
-        world
-            .call(
-                "player.teleport",
-                json!({ "player": "aliceHero", "map": 1, "x": 0, "y": 0 })
-            )
-            .await,
+        teleport(json!({ "player": "aliceHero", "x": 0, "y": 0 })).await,
         Err(CallError::Command(CommandError::Refused(_)))
     ));
-    // x without y.
+    // No destination, or y without x.
+    for args in [
+        json!({ "player": "aliceHero" }),
+        json!({ "player": "aliceHero", "map": 1, "y": 3 }),
+    ] {
+        assert!(matches!(
+            teleport(args).await,
+            Err(CallError::Command(CommandError::Usage(_)))
+        ));
+    }
+    // Council G19: a map that does not exist is the player's shard's answer, not "player not found" (the other
+    // shard's).
     assert!(matches!(
-        world
-            .call("player.teleport", json!({ "player": "aliceHero", "map": 1, "x": 3 }))
-            .await,
-        Err(CallError::Command(CommandError::Usage(_)))
+        teleport(json!({ "player": "aliceHero", "map": 999 })).await,
+        Err(CallError::Command(CommandError::Refused("no such map")))
+    ));
+    assert!(matches!(
+        teleport(json!({ "player": "nobody", "map": 1 })).await,
+        Err(CallError::Command(CommandError::NotFound("player")))
     ));
 
-    // Another map: the map change, with the map join.
+    // `<map> <x> <y>`: the map change, with the map join, even to its own map (reference server: `tp` with a map
+    // and a cell).
+    let moved = world
+        .ok(
+            "player.teleport",
+            json!({ "player": "aliceHero", "map": 1, "x": 5, "y": 1 }),
+        )
+        .await;
+    assert_eq!(moved["changed_map"], json!(true));
+    let at: MapArrival = client::decode(&alice.wait_for("at", CLOSE_WAIT).await.unwrap()).unwrap();
+    assert_eq!((at.map.get(), at.x, at.y), (1, 5, 1));
+
+    // Another map.
     let moved = world
         .ok(
             "player.teleport",
@@ -220,6 +288,39 @@ async fn a_teleport_moves_the_player_on_its_map_and_to_another_case(repos: Repos
     assert_eq!(moved["changed_map"], json!(true));
     let at: MapArrival = client::decode(&alice.wait_for("at", CLOSE_WAIT).await.unwrap()).unwrap();
     assert_eq!((at.map.get(), at.x, at.y), (2, 3, 10));
+
+    // Council G7: `<map>` alone: a random cell, settled before the map change, is where the answer says the player is.
+    let moved = world
+        .ok("player.teleport", json!({ "player": "aliceHero", "map": 1 }))
+        .await;
+    assert_eq!(moved["changed_map"], json!(true));
+    let at: MapArrival = client::decode(&alice.wait_for("at", CLOSE_WAIT).await.unwrap()).unwrap();
+    assert_eq!(
+        (json!(at.map.get()), json!(at.x), json!(at.y)),
+        (moved["map"].clone(), moved["x"].clone(), moved["y"].clone())
+    );
+    world.stop().await;
+}
+
+/// Council G20, `visibility.md` §4: an invisible game master's teleport on its map is sent to it only. Bob's next
+/// `tp` is his own, not the game master's.
+async fn an_invisible_game_master_teleports_unseen_case(repos: Repositories) {
+    let world = World::start(repos).await;
+    let mut gm = world.enter("gm", Role::GameMaster).await;
+    let mut bob = world.enter("bob", Role::Player).await;
+    world.ok("test.invisible", json!({ "player": "gmHero" })).await;
+    world
+        .ok("player.teleport", json!({ "player": "gmHero", "x": 3, "y": 1 }))
+        .await;
+    assert!(gm.wait_for("tp", CLOSE_WAIT).await.unwrap().ends_with(" 3 1 0"));
+    world
+        .ok("player.teleport", json!({ "player": "bobHero", "x": 5, "y": 1 }))
+        .await;
+    let tp = bob.wait_for("tp", CLOSE_WAIT).await.unwrap();
+    assert!(
+        tp.ends_with(" 5 1 0"),
+        "bob does not see the invisible game master: {tp}"
+    );
     world.stop().await;
 }
 
@@ -237,13 +338,13 @@ async fn a_game_master_runs_commands_in_game_and_a_player_gets_nothing_case(repo
         "{text}"
     );
 
-    // Words by position; the player left out is the caller (`$tp <map> <x> <y>`, reference server: teleport).
-    gm.send("$tp 1 3 1").await.unwrap();
+    // Words by position; the player left out is the caller (`$tp <x> <y>`, reference server: teleport).
+    gm.send("$tp 3 1").await.unwrap();
     assert!(gm.wait_for("tp", CLOSE_WAIT).await.unwrap().ends_with(" 3 1 0"));
     let (color, _) = answer_of(&gm.wait_for("say", CLOSE_WAIT).await.unwrap());
     assert_eq!(color, GREEN);
     // Another player by name, last.
-    gm.send("$tp 1 5 1 bobHero").await.unwrap();
+    gm.send("$tp 5 1 bobHero").await.unwrap();
     // (Bob saw the game master's own `tp` first: the map sees every teleport on it.)
     let tp = loop {
         let tp = bob.wait_for("tp", CLOSE_WAIT).await.unwrap();
@@ -331,10 +432,7 @@ async fn packets_are_captured_injected_and_waited_for_case(repos: Repositories) 
             // Sent once the wait is in place: the capture's numbering shows it.
             tokio::time::sleep(Duration::from_millis(50)).await;
             world
-                .ok(
-                    "player.teleport",
-                    json!({ "player": "aliceHero", "map": 1, "x": 3, "y": 1 }),
-                )
+                .ok("player.teleport", json!({ "player": "aliceHero", "x": 3, "y": 1 }))
                 .await
         },
     )

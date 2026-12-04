@@ -43,7 +43,9 @@ Not built yet, and not stubbed: `chat.shout`, `channel.move` (tasks 2.8, 2.9), `
   changes state. **Availability** (host commands): always, or development only (§4).
 - **Reach** (shard commands): `Every` (every shard answers a JSON list; the lists are joined in shard order; any
   shard's error is the answer) or `Find` (the first shard that answers `Ok` wins; else the first error that is not
-  `NotFound`; else `NotFound`). *Here: a player is on one shard; a list is the sum of the shards'.*
+  `NotFound`; else `NotFound`). A `Find` command answers `NotFound` only for its target's absence (the player), checked
+  first; anything else it cannot find (a map) is another error, so the target's shard's answer is not taken for the
+  other shards' "player not found". *Here: a player is on one shard; a list is the sum of the shards'; council G19.*
 
 Arguments reach a handler in one keyed form, whatever the front end: `name=value` words separated by one space, then,
 for a `Text` or `Json` parameter, a line break and `name=value` with the rest (`game_api::Args`). Every answer is one
@@ -121,7 +123,8 @@ lists the commands. It waits up to 75 s (the longest `wait.*` wait and some). *P
 - Words are placed on the parameters by position: each word goes to the next parameter whose kind takes it, skipping
   optional parameters that do not (`$tp 1 3 1` is map 1, x 3, y 1); `name=value` names one. A `Player` parameter left
   out is the caller (`$tp 1 3 1` moves the caller). `^` stands for a space in `Text`. *Reference server: its teleport
-  module's `$tp <map> [<x> <y>]` moves the caller; here: positional placement for the same lines.*
+  module's `$tp <map>`, `$tp <x> <y>` and `$tp <map> <x> <y>` move the caller; here: positional placement for the same
+  lines (`$tp 3 1` places 3 on `map` and 1 on `x`, which the teleport reads as `<x> <y>`, §7).*
 - A player below the command's role gets **nothing**; an unknown command gets a red line. *Reference server: the
   command handler's failed role check sends nothing, so a player does not learn which commands exist.*
 - The answer comes back as `say 1 <character> <colour> <text>` lines to the caller only: colour 12 (green) for an
@@ -140,7 +143,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `sessions.list` (`sessions`) | | gm | | | the sessions the world holds, by shard: session, shard, account, character, name, channel, role, `in_world` or `leaving` (with the final save it waits for), the save state, bytes queued for the client, whether captured. A leaving session's player is out of the world: its name and save state (the highest version sent and confirmed; nothing dirty) are the host's record of the session, kept until the final save is answered (*here, council G14*) |
 | `players.list` (`players`) | | gm | | | every player: character, name, account, session, channel, map, x, y, level, class, role |
 | `player.inspect` (`inspect`) | `player` | gm | | | one player: the above, points, speed, direction, flags, the last walk, when it changed map, the save state |
-| `player.teleport` (`teleport`, `tp`) | `map` [`x` `y`] [`player`] | gm | W | | where it went. On its map: it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*). Another map: the engine's map change (`entry.md`), which picks a random walkable cell when none is given. The cell must be walkable; `x` without `y` is a usage error |
+| `player.teleport` (`teleport`, `tp`) | [`map`] [`x` `y`] [`player`] | gm | W | | where it ends up: map, x, y, whether it changed map. Three forms, after the reference server's teleport module: `<map>`: the map change (`entry.md`) to a random open cell of the map; `<map> <x> <y>`: the map change to that cell, **even on its own map** (*reference server: `tp` with a map and a cell changes map*); `<x> <y>`: on its own map, it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*), or only the player when it is an invisible game master (`visibility.md` §4, council G20). `map` and `x` without `y` are the `<x> <y>` form (the `$` line places `$tp 3 1` so). The destination is settled before the map change is asked for (a random cell drawn by the command, council G7), so the answer is where the player is once the change ran (a fault while it joins the map moves it to the safe place, `runtime.md`). The cell must be walkable (else refused); a map that does not exist is refused (`no such map`); any other mix of arguments is a usage error |
 | `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when) |
 | `map.inspect` | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances |
 | `packets.capture` (`capture`) | `player` [`action`: `start`, `read`, `stop`] [`after`] | admin | | | §8 |
