@@ -10,7 +10,7 @@ use packets::login::LoginRefusal;
 use persistence::{
     Account, AccountRepository, Ban, Character, CharacterRepository, CharacterSnapshot, CreateAccountError,
     CreateCharacterError, LauncherCodeDigest, LoginName, NewAccount, NewBan, NewCharacter, NewLauncherToken,
-    RepoFuture, Repositories, SaveCharacterError, Timestamp,
+    ReplaceAccount, ReplaceCharactersError, Replaced, RepoFuture, Repositories, SaveCharacterError, Timestamp,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -208,6 +208,18 @@ impl CharacterRepository for Stalling {
 
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
         self.inner.characters.save_character(snapshot, version)
+    }
+
+    fn replace_characters(
+        &self,
+        account: ReplaceAccount,
+        characters: Vec<NewCharacter>,
+        save_version: u64,
+        now: Timestamp,
+    ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
+        self.inner
+            .characters
+            .replace_characters(account, characters, save_version, now)
     }
 }
 

@@ -16,8 +16,8 @@ use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
 use lobby::LobbyConfig;
 use packets::world::map::{ClientMap, MapArrival};
 use persistence::{
-    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, RepoFuture, Repositories,
-    SaveCharacterError, Timestamp,
+    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, ReplaceAccount,
+    ReplaceCharactersError, Replaced, RepoFuture, Repositories, SaveCharacterError, Timestamp,
 };
 use runtime::{PlayerView, RuntimeConfig, RuntimeError, ShardView};
 use serde_json::Value;
@@ -531,6 +531,16 @@ impl CharacterRepository for HeldSaves {
             }
             self.inner.save_character(snapshot, version).await
         })
+    }
+
+    fn replace_characters(
+        &self,
+        account: ReplaceAccount,
+        characters: Vec<NewCharacter>,
+        save_version: u64,
+        now: Timestamp,
+    ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
+        self.inner.replace_characters(account, characters, save_version, now)
     }
 }
 
