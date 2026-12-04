@@ -72,8 +72,11 @@ because only the shards know where a player is, and a shard answers `NotFound` i
 
 A shard sends its answer after the flush of the step the command ran in, so the answer (in the chat or over MCP)
 never overtakes the command's effect on that shard's players, a channel move's `mz` and `it` included (they go out
-with that flush; a move that waits for its player's own chat answers holds the step's other answers until it goes,
-[`../world/channels.md`](../world/channels.md) §1 step 6). The step's chat answers to `$` lines (a "too many
+with that flush). No answer is held longer: a front-end call waits for every shard's answer, so a shard that held
+one for its own work could wait on another shard doing the same (council B S1). The one exception runs the other way:
+a move asked for by the player's own `$` line waits for that line's chat answer, which follows the shards' answers,
+and goes after it ([`../world/channels.md`](../world/channels.md) §1 step 6); for this, the player's shard runs the
+line's command with the line's number (`PlayerCaller::line`). The step's chat answers to `$` lines (a "too many
 commands" refusal) join the connections' queues with that flush, before any answer of the step is released. *Here
 (council G8, L7): a `tp` of a player on another shard than the caller's; an injected `$` line refused at once.*
 

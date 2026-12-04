@@ -484,6 +484,7 @@ impl Runtime {
             name: name.into(),
             args: args.into(),
             caller,
+            line: None,
             reply,
         };
         self.shared

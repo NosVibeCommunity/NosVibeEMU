@@ -24,23 +24,28 @@ use tokio::sync::oneshot;
 impl Dispatch for Shared {
     fn every_shard<'a>(&'a self, name: &'a str, args: &'a str, caller: &'a Caller) -> ShardAnswers<'a> {
         Box::pin(async move {
-            // The player's own shard runs it for the player; the front end checked its role for the others.
+            // The player's own shard runs it for the player, with the line's number (a channel move it asks for
+            // waits for that line's answer); the front end checked its role for the others.
             let own = match caller {
-                Caller::Player(player) => self.hub.shard_of(player.channel).map(|shard| (shard, player.session)),
+                Caller::Player(player) => self
+                    .hub
+                    .shard_of(player.channel)
+                    .map(|shard| (shard, player.session, player.line)),
                 Caller::Operator => None,
             };
             // Sent to every shard first, then awaited: the shards run it side by side.
             let mut pending = Vec::with_capacity(self.hub.shards.len());
             for shard in 0..self.hub.shards.len() {
-                let caller = match own {
-                    Some((own, session)) if own == shard => CommandCaller::Session(session),
-                    _ => CommandCaller::Operator,
+                let (caller, line) = match own {
+                    Some((own, session, line)) if own == shard => (CommandCaller::Session(session), Some(line)),
+                    _ => (CommandCaller::Operator, None),
                 };
                 let (reply, answer) = oneshot::channel();
                 let envelope = Envelope::Command {
                     name: name.into(),
                     args: args.into(),
                     caller,
+                    line,
                     reply,
                 };
                 pending.push(match self.hub.send_admitted(shard, envelope) {

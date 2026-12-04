@@ -232,10 +232,11 @@ impl SimBackend {
 
     /// Runs the `$` lines the shards took out since the last call, in order, and sends each answer to its client.
     fn run_command_lines(&mut self) -> Result<(), Error> {
+        // The simulator knows the line that runs ([`Simulator::begin_line`]): the number only fills the caller.
+        let mut line_number = 0;
         for (session, line) in self.sim().take_command_lines() {
             let Some(client) = self.clients.iter().find(|client| client.session == session).copied() else {
-                // No client of the script: nothing to answer, but the line's place is given back.
-                self.sim().answer_line(session, &[])?;
+                // No client of the script: nothing runs or is answered.
                 continue;
             };
             let role = self
@@ -248,12 +249,15 @@ impl SimBackend {
                 .store()
                 .get(client.character)
                 .map_or_else(|| "".into(), |character| character.name.clone());
+            line_number += 1;
             let caller = PlayerCaller {
                 session,
                 channel: client.channel,
                 role,
                 name,
+                line: line_number,
             };
+            self.sim().begin_line(session);
             *self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner) = self.sim.take();
             let answer = run_now(self.control.game_line(caller, &line));
             self.sim = self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner).take();

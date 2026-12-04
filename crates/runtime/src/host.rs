@@ -95,11 +95,14 @@ pub(crate) enum Envelope {
     Exit { session: SessionId, done: ExitCompletion },
     /// The save worker answered.
     Saved(SaveAnswer),
-    /// A command, answered on `reply`.
+    /// A command, answered on `reply`. `line` is the number of the caller's `$` line it runs for
+    /// ([`control::PlayerCaller::line`]), on the player's own shard: a channel move it asks for waits for that line's
+    /// chat answer.
     Command {
         name: Box<str>,
         args: Box<str>,
         caller: CommandCaller,
+        line: Option<u64>,
         reply: oneshot::Sender<Result<String, CommandError>>,
     },
     /// A view of the shard, answered on the sender.
@@ -107,9 +110,11 @@ pub(crate) enum Envelope {
     /// A host command's work on this shard (admitted like a command).
     Task(HostTask),
     /// The answer to a `$` line of a session, for its chat; the line's place among the session's waiting lines is
-    /// free again. `done` is an injected line's completion, completed after the flush that writes the answer.
+    /// free again. `line` is the line's number ([`control::PlayerCaller::line`]); `done` is an injected line's
+    /// completion, completed after the flush that writes the answer.
     GameAnswer {
         session: SessionId,
+        line: u64,
         answer: GameAnswer,
         done: Option<LineDone>,
     },
@@ -229,11 +234,16 @@ pub(crate) enum Phase {
 enum Moving {
     /// None.
     No,
-    /// The move waits for the answer to this save; a save not written cancels it.
-    AfterSave { channel: ChannelId, version: u64 },
-    /// The lobby granted it: `mz` and `it` go out after this step's flush (or, while the player waits for the
-    /// answers of its own `$` lines, after the flush that writes the last of them), then the connection closes.
-    Granted { address: SocketAddrV4 },
+    /// The move waits for the answer to this save; a save not written cancels it. `line` is the player's own `$`
+    /// line that asked for it, until that line is answered.
+    AfterSave {
+        channel: ChannelId,
+        version: u64,
+        line: Option<u64>,
+    },
+    /// The lobby granted it: `mz` and `it` go out after this step's flush (or, while the player's own `$` line that
+    /// asked for it is not answered, after the flush that writes its answer), then the connection closes.
+    Granted { address: SocketAddrV4, line: Option<u64> },
 }
 
 /// The host's record of a session on its shard.
@@ -425,6 +435,7 @@ struct PendingLine {
     hub: Arc<Hub>,
     shard: usize,
     session: SessionId,
+    line: u64,
     answer: Option<GameAnswer>,
     done: Option<LineDone>,
 }
@@ -443,6 +454,7 @@ impl Drop for PendingLine {
             self.shard,
             Envelope::GameAnswer {
                 session: self.session,
+                line: self.line,
                 answer,
                 done: self.done.take(),
             },
@@ -478,13 +490,16 @@ pub(crate) struct ShardHost {
     /// The session of each character the shard holds (or is putting in the world).
     in_world: HashMap<CharacterId, SessionId>,
     pub(crate) queues: HostQueues,
-    /// Where each command's answer goes, with the session whose `$` line it runs for on this shard, if any.
-    replies: HashMap<CommandId, (CommandReply, Option<SessionId>)>,
+    replies: HashMap<CommandId, CommandReply>,
     /// Commands answered, sent after the step's flush: the answer must not overtake the command's effect on this
-    /// shard's connections (a `tp` on another shard than the caller's, a channel move's `mz`). While a move waits for
-    /// its player's chat answers ([`ShardHost::flush_step`]), only the answers of that player's own lines go; the
-    /// others wait for the move's packets.
-    answered: Vec<(CommandReply, Result<String, CommandError>, Option<SessionId>)>,
+    /// shard's connections (a `tp` on another shard than the caller's, a channel move's `mz`). Never held longer: a
+    /// shard's answer may be what another shard's move waits for (council B S1).
+    answered: Vec<(CommandReply, Result<String, CommandError>)>,
+    /// The session and number of the `$` line whose command the shard runs now, if it runs one for a player on its
+    /// own shard: a channel move it asks for that player waits for that line's answer.
+    running_line: Option<(SessionId, u64)>,
+    /// The number of the next `$` line handed to the command front end.
+    next_line: u64,
     /// Injected lines' completions, sent with the step's command answers (after the moves' packets).
     line_dones: Vec<(LineDone, bool)>,
     /// Host tasks' answers sent after the step's flush, likewise (an injected line's effect).
@@ -532,6 +547,8 @@ impl ShardHost {
             queues: HostQueues::default(),
             replies: HashMap::new(),
             answered: Vec::new(),
+            running_line: None,
+            next_line: 1,
             line_dones: Vec::new(),
             flushed_answers: Vec::new(),
             next_command: 1,
@@ -735,19 +752,17 @@ impl ShardHost {
         }
         self.carry_out();
         // The step's output is in the queues: the connections the step ended may close now, both ways, a granted
-        // channel move's `mz` and `it` last. A move whose player still waits for the answers of its own `$` lines
-        // (`$channel.move 2`) waits for them: its chat answer reaches the client before `mz`
+        // channel move's `mz` and `it` last. A move asked for by its player's own `$` line (`$channel.move 2`) waits
+        // for that line's answer, and for nothing else: its chat answer reaches the client before `mz`
         // (`docs/spec/world/channels.md` §1 step 6).
         let mut closing = std::mem::take(&mut self.queues.closing);
-        let mut waiting = false;
         closing.retain(|&session| {
             let Some(held) = self.sessions.get_mut(&session) else {
                 self.queues.close(session);
                 return false;
             };
-            if let Moving::Granted { address } = held.moving {
-                if held.phase == Phase::InWorld && held.lines > 0 {
-                    waiting = true;
+            if let Moving::Granted { address, line } = held.moving {
+                if held.phase == Phase::InWorld && line.is_some() {
                     return true;
                 }
                 held.moving = Moving::No;
@@ -766,17 +781,8 @@ impl ShardHost {
         });
         self.queues.closing = closing;
         // The step's output and its moves are in the connections' queues: its answers may go now.
-        if waiting {
-            let closing = &self.queues.closing;
-            for (reply, result, _) in self.answered.extract_if(.., |(_, _, session)| {
-                session.is_some_and(|session| closing.contains(&session))
-            }) {
-                let _ = reply.send(result);
-            }
-        } else {
-            for (reply, result, _) in self.answered.drain(..) {
-                let _ = reply.send(result);
-            }
+        for (reply, result) in self.answered.drain(..) {
+            let _ = reply.send(result);
         }
         for (done, answered) in self.line_dones.drain(..) {
             let _ = done.send(answered);
@@ -861,11 +867,15 @@ impl ShardHost {
             else {
                 continue;
             };
+            // Numbered on the shard: a channel move the line asks for its player waits for this line's answer.
+            let number = self.next_line;
+            self.next_line += 1;
             let caller = control::PlayerCaller {
                 session,
                 channel: held.channel,
                 role: held.role,
                 name,
+                line: number,
             };
             // Counted until its answer comes back to this thread ([`Envelope::GameAnswer`]), which the reply sends
             // when it is called, or dropped unanswered (a front end that ended), so a place is never lost.
@@ -876,6 +886,7 @@ impl ShardHost {
                 hub: Arc::clone(&self.hub),
                 shard: self.index,
                 session,
+                line: number,
                 answer: None,
                 done,
             };
@@ -962,24 +973,40 @@ impl ShardHost {
                 name,
                 args,
                 caller,
+                line,
                 reply,
             } => {
                 let id = CommandId(self.next_command);
                 self.next_command += 1;
-                let session = match caller {
-                    CommandCaller::Session(session) => Some(session),
+                self.replies.insert(id, reply);
+                self.running_line = match caller {
+                    CommandCaller::Session(session) => line.map(|line| (session, line)),
                     CommandCaller::Operator => None,
                 };
-                self.replies.insert(id, (reply, session));
                 self.handle(Inbound::Command { id, name, args, caller }, now);
+                self.running_line = None;
             }
             Envelope::Inspect(reply) => {
                 let _ = reply.send(self.view());
             }
             Envelope::Task(task) => task(self),
-            Envelope::GameAnswer { session, answer, done } => {
+            Envelope::GameAnswer {
+                session,
+                line,
+                answer,
+                done,
+            } => {
                 if let Some(held) = self.sessions.get_mut(&session) {
                     held.lines = held.lines.saturating_sub(1);
+                    // The move this line asked for waits no longer: it goes after the flush that writes the answer.
+                    match &mut held.moving {
+                        Moving::AfterSave { line: waits, .. } | Moving::Granted { line: waits, .. }
+                            if *waits == Some(line) =>
+                        {
+                            *waits = None;
+                        }
+                        _ => {}
+                    }
                 }
                 self.answer_game_line(session, &answer, done);
             }
@@ -1184,14 +1211,14 @@ impl ShardHost {
             );
         }
         if let Some(held) = self.sessions.get_mut(&answer.session)
-            && let Moving::AfterSave { channel, version } = held.moving
+            && let Moving::AfterSave { channel, version, line } = held.moving
             && answer.version >= version
         {
             match answer.outcome {
                 // Only a save that is written lets the move go (`docs/spec/world/channels.md` §1 step 3).
                 SaveOutcome::Durable => {
                     held.moving = Moving::No;
-                    self.grant_move(answer.session, channel);
+                    self.grant_move(answer.session, channel, line);
                 }
                 // A newer save replaced it before it was written (the worker answers that at once): the move waits
                 // for the newest save sent, which holds the state too and may still fail.
@@ -1199,6 +1226,7 @@ impl ShardHost {
                     held.moving = Moving::AfterSave {
                         channel,
                         version: version.max(held.saves.sent),
+                        line,
                     };
                 }
                 SaveOutcome::TakenOver | SaveOutcome::Failed => {
@@ -1318,9 +1346,9 @@ impl ShardHost {
                 after_save,
             } => self.move_channel(session, channel, after_save),
             Outbound::Reply { id, result } => {
-                if let Some((reply, session)) = self.replies.remove(&id) {
+                if let Some(reply) = self.replies.remove(&id) {
                     // Sent after the step's flush.
-                    self.answered.push((reply, result, session));
+                    self.answered.push((reply, result));
                 }
             }
             Outbound::Fault(report) => {
@@ -1347,16 +1375,23 @@ impl ShardHost {
                 "no shard owns the channel, or its address is not published: the move is refused");
             return;
         }
+        // Asked for by the player's own `$` line: the move waits for that line's answer too (not for its other lines,
+        // nor for anything that could wait for the move).
+        let line = self
+            .running_line
+            .filter(|&(caller, _)| caller == session)
+            .map(|(_, line)| line);
         match after_save {
-            Some(version) => held.moving = Moving::AfterSave { channel, version },
-            None => self.grant_move(session, channel),
+            Some(version) => held.moving = Moving::AfterSave { channel, version, line },
+            None => self.grant_move(session, channel, line),
         }
     }
 
     /// The save before a move is written (or there was none): the lobby grants the session a ticket for `channel`, and
-    /// the connection ends after this step's output with `mz` and `it`. A target that stopped taking characters, or a
-    /// session the lobby no longer has in the world, cancels the move; the player stays.
-    fn grant_move(&mut self, session: SessionId, channel: ChannelId) {
+    /// the connection ends after this step's output with `mz` and `it` (or, while `line`, the player's own line that
+    /// asked for the move, is not answered, after the flush that writes its answer). A target that stopped taking
+    /// characters, or a session the lobby no longer has in the world, cancels the move; the player stays.
+    fn grant_move(&mut self, session: SessionId, channel: ChannelId, line: Option<u64>) {
         let Some(held) = self.sessions.get_mut(&session) else {
             return;
         };
@@ -1372,7 +1407,7 @@ impl ShardHost {
             return;
         }
         tracing::info!(shard = self.index, %session, character = %held.character, %channel, "the character moves channel");
-        held.moving = Moving::Granted { address };
+        held.moving = Moving::Granted { address, line };
         self.queues.closing.push(session);
     }
 

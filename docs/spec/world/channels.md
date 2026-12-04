@@ -32,12 +32,18 @@ Sources are named per rule: **reference server** (the working server the owner p
    `mz <address> <port> <slot>` (the target's address, the character's slot) and `it 3`, then closes the connection
    both ways, as for a disconnect ([`saves.md`](saves.md) §3). `mz` and `it` go through the same path as the host's
    other packets, so a packet capture and `wait.packet` see them ([`../toolkit/commands.md`](../toolkit/commands.md)
-   §8). A command's answer (MCP, `server control`) is released only after them (`commands.md` §3). A player that waits
-   for the answers of its own `$` lines (`$channel.move 2`) gets them first: the move waits until the last of them is
-   written in its chat (inbound lines are no longer read meanwhile), so the game master reads the move's answer before
-   `mz`; while it waits, the shard's other command answers wait with it, and those of the player's own lines go.
-   *Reference server: channel change event (`mz`, then `it`, then a forced disconnect); its command handler answers
-   before the event runs. Ours for the order of the answers (council B R6).*
+   §8). A command's answer (MCP, `server control`) is released only after them (`commands.md` §3). A move asked for
+   by the player's own `$` line (`$channel.move 2`, or with its own name) waits for that one line's chat answer: the
+   shard numbers each `$` line it hands to the command front end, the command runs on the player's shard with that
+   number, and the move goes after the flush that writes that line's answer, so the game master reads it before `mz`
+   (inbound lines are no longer read meanwhile). Nothing else waits for the move, and the move waits for nothing else:
+   the shards' command answers are never held for it (the line's answer needs every shard's answer: holding one
+   could make two moves wait for each other, council B S1), and the player's other `$` lines are not waited for (one
+   may wait for a front-end slot, or for a packet, for up to a minute); their answers, coming after the connection
+   closed, are dropped (an injected line's completion says unanswered). A move asked for by anyone else (an operator,
+   another player's line) waits for no line. *Reference server: channel change event (`mz`, then `it`, then a forced
+   disconnect); its command handler answers before the event runs. Ours for the order of the answers (council B R6,
+   S1).*
 7. The connection's end reaches the shard as an exit: the player leaves its map (`out` to the others), its final save
    (nothing new, unless it changed after step 2) is written, and the exit completes. An exit completed *unsaved*
    cancels the ticket and ends the session ([`sessions.md`](../connection/sessions.md) §1).
@@ -98,7 +104,9 @@ handler is needed.
   move wait for the newer one, which granted sends `mz` (the target loads its state) and refused cancels the move.
 - `crates/testkit/tests/cases/commands.rs`: a move with no save to wait for is seen by `wait.packet` (`it`) before
   `channel.move` answers; a game master's own `$channel.move 2` reads its chat answer, then `mz` and `it`, then the
-  connection ends.
+  connection ends; game masters on two shards moving each to the other's channel at once both move; a move goes
+  while its player's next line waits for a front-end slot behind other waits, and while its player's own
+  `$wait.packet` runs, which holds no other command's answer either (council B S1).
 - `crates/testkit/tests/cases/handover.rs`: the lobby's side (ticket, `DAC`, the races).
 - `crates/testkit/tests/cases/replay.rs`: a recording with a channel move (and walks, a portal) replays
   ([`../toolkit/recorder.md`](../toolkit/recorder.md)).
