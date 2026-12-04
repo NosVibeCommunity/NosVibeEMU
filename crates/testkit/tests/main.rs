@@ -15,6 +15,7 @@ mod cases {
     mod characters;
     mod commands;
     mod concurrency;
+    mod content_live;
     mod failures;
     mod handover;
     mod headless;
