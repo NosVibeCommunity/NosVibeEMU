@@ -93,9 +93,13 @@ old snapshot is still dropped); a takeover during the refresh read (dropped).
 
 **Entering with what was written.** The lobby reads the character's row at `select`; an older session's save can land
 between that read and `game_start`. The claim returns, besides the highest version the worker took (the new
-session's save floor, §5), the last state the worker wrote when its version is above the row the session read; the
-character then enters with that state and version instead of the row (its placement, the stored progress a save
-writes back, and its clean flag follow from it). The worker remembers a character for **10 minutes**
+session's save floor, §5), the newest state the worker knows when its version is above the row the session read: the
+last state it wrote, the one it is writing (the store may hold it already: a claim can fall between the store's
+commit and the worker's record of it), or the older session's waiting snapshot the claim drops (§5). The character
+enters with that state instead of the row (its placement and the stored progress a save writes back follow from it).
+A written state also gives its version, so the character is clean when it stands where that state put it; a state
+still being written or dropped keeps the version the session read, so the character is dirty and its session writes
+that state itself (the write in flight may fail, a dropped one never happens). *Ours; council round 3.* The worker remembers a character for **10 minutes**
 (`SavePolicy::remember`) after its last session let go and its saves were answered, then forgets it: its memory is
 bounded by the characters online and those that left within that time. *Ours.* A selection that waits longer than
 that before `game_start` enters with the row it read; the store still holds the newer state, and the session's first
@@ -113,7 +117,7 @@ directly, every `saves.interval_seconds` (content, 300 in the synthetic set), sp
 |---|---|
 | When the connection of a session in the world ends, the lobby's `leave` reaches the shard (`Exit`); the shard saves, takes the player off its map and removes it (`Left { final_save }`). The lobby's `ExitCompletion` is completed once the final save is answered (durable or superseded: `complete`; taken over or failed: `complete_unsaved`, logged, the last changes are lost, §4), or at once when there was nothing to save. The lines the connection sent before it ended are handled before the exit (the shard drains the sealed inbound queue first), so the final save holds them. An exit completed as unsaved (a failed final save, a poisoned or gone shard, the stop's deadline) cancels a granted channel move: the target channel would load what was not stored (sessions.md §3.1) | plan D22 |
 | The lobby bounds its wait (`timeouts.leave_seconds`, 30 s); a later completion changes nothing there | sessions.md §1 |
-| **Takeover** (sessions open question 7). The session that holds a character *claims* it with the save worker. When a new session enters with a character an older session still holds (its exit not done: the shard has not let go, or its final save still waits or retries, and the lobby's wait lapsed, so the account signed in again), the older session is superseded: if it still stands in the world it is removed at once (its output aborted, its inbound queue closed), its waiting and later snapshots are dropped (*taken over*, §4: its exit completes as unsaved), and the new session's save versions start above the highest version the worker took for the character. A write of the old session already in flight may still land; it carries a lower version, so whichever order the two land in, the store's version rule keeps the newer state (plan §9). The takeover happens only once the entry has its place in the shard's inbox (§2) | ours: answers sessions open question 7 |
+| **Takeover** (sessions open question 7). The session that holds a character *claims* it with the save worker. When a new session enters with a character an older session still holds (its exit not done: the shard has not let go, or its final save still waits or retries, and the lobby's wait lapsed, so the account signed in again), the older session is superseded: if it still stands in the world it is removed at once (its output aborted, its inbound queue closed), its waiting and later snapshots are dropped (*taken over*, §4: its exit completes as unsaved), the new session enters with the newest of those states and saves it itself (§4, "Entering with what was written"), and the new session's save versions start above the highest version the worker took for the character. A write of the old session already in flight may still land; it carries a lower version, so whichever order the two land in, the store's version rule keeps the newer state (plan §9). The takeover happens only once the entry has its place in the shard's inbox (§2) | ours: answers sessions open question 7 |
 | The character enters with its stored version (0 still means never saved, so a new character whose first save is still in flight is placed as new) and, separately, the highest version the worker took as its save floor; the shard numbers its saves above both | ours |
 | A character whose session let go and whose saves are all answered is forgotten by the worker after `SavePolicy::remember` (10 minutes, §4) | ours |
 
@@ -174,3 +178,9 @@ exits anyway).
 5. **Engine panics.** A poisoned shard ends every session of its channels. Restarting the shard from the saved state
    (a new `Shard` on the same channels) would keep the channel open; worth it once the recorder (2.12) can show what
    caused the panic.
+6. **A takeover refused by a shard that poisons.** The claim, and with it the drop of the older session's waiting
+   snapshot, happens once the entry has its place in the target shard's inbox (§2). If a message ahead of it then
+   poisons that shard, the entry is refused there and the older session's last state, which the new session was to
+   carry, is lost with the shard's other unsaved changes. Two faults at once (a slow database and an engine panic);
+   claiming only when the shard takes the entry would close it, at the cost of moving the takeover onto the shard
+   thread. Revisit with task 2.8, which reworks the hand-over for channel moves.

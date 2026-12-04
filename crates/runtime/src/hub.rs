@@ -238,11 +238,15 @@ impl WorldGate for Gate {
         let claimed = hub.saves.claim(character, session, entry.character.save_version);
         // An older session's save landed after the lobby read the row: the character enters as that save stored it,
         // not as the row was read (`docs/spec/world/saves.md` §4).
+        // A save still being written hands over its state but not its version: the session keeps the version it read,
+        // so it is dirty and writes that state itself (the write in flight may fail).
         if let Some(newer) = claimed.newer {
-            tracing::info!(%character, %session, read = entry.character.save_version, stored = newer.version,
-                "the character was saved after it was read: it enters as saved");
+            tracing::info!(%character, %session, read = entry.character.save_version, newer = newer.version,
+                stored = claimed.newer_stored, "the character was saved after it was read: it enters as saved");
             entry.character.stats = newer.snapshot.stats;
-            entry.character.save_version = newer.version;
+            if claimed.newer_stored {
+                entry.character.save_version = newer.version;
+            }
         }
         // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
         // session's saves still in flight took); the floor numbers this session's saves above all of them.
