@@ -369,7 +369,6 @@ mod tests {
         assert_eq!(value["text"], prepared.diff().to_string());
     }
 
-    /// Each changed part names its readers with their policies and its reconcilers, the engine's first.
     #[test]
     fn the_status_reports_the_game_data_the_coverage_and_the_texts() {
         let content = synthetic();
@@ -385,6 +384,7 @@ mod tests {
         assert_eq!(texts["absent"].as_array().unwrap().len(), 6);
     }
 
+    /// Each changed part names its readers with their policies and its reconcilers, the engine's first.
     #[test]
     fn the_readers_and_reconcilers_of_each_changed_part() {
         let registry = game_api::RegistryBuilder::new().build().unwrap();
