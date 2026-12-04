@@ -598,9 +598,12 @@ async fn a_sessions_burst_of_lines_takes_only_its_own_places_case(repos: Reposit
             other => panic!("{other}"),
         }
     }
+    // At most one refusal per shard step: how many steps the burst spans depends on how the socket splits it and on
+    // the machine's load (27 on a loaded CI runner), but never one refusal per line.
     assert!(
-        (1..=10).contains(&refusals),
-        "{refusals} refusals for a burst of 300 lines"
+        (1..=burst.len() / 3).contains(&refusals),
+        "{refusals} refusals for a burst of {} lines",
+        burst.len()
     );
     world.stop().await;
 }
