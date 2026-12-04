@@ -2,7 +2,7 @@
 //! content of every kind, files read into chunks (D58), every validation rule, the texts and their report, the diff
 //! of each new part, the views.
 
-use crate::support::{problems, synthetic};
+use crate::support::{problems, synthetic, synthetic_root};
 use content::effects::{BCardId, Reference, Sign, Verification};
 use content::reload::{ContentKind, ContentPart};
 use content::{ChangeSet, Content, Lang, Reason, ShellGrade};
@@ -532,6 +532,13 @@ fn texts_fall_back_to_uk_and_report_what_differs() {
     assert_eq!(report.fallbacks, [(Lang::De, 4)]);
     assert_eq!(report.absent.len(), 6);
     assert!(report.placeholders.is_empty());
+    // The texts' heap holds at least every text file's bytes (`content_text_bytes`).
+    let files: u64 = ["uk", "de"]
+        .iter()
+        .flat_map(|lang| std::fs::read_dir(synthetic_root().join("texts").join(lang)).unwrap())
+        .map(|entry| entry.unwrap().metadata().unwrap().len())
+        .sum();
+    assert!(content.texts().heap_bytes() as u64 > files);
 
     // A name uk lacks is reported, not refused: the client's own items name texts its language files lack.
     let missing = edited(&content, "texts/uk/item.txt", "5\tStraw Hat\n", "").unwrap();

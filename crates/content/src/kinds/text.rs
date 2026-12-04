@@ -163,6 +163,11 @@ impl TextChunk {
     pub(crate) fn heap_bytes(&self) -> usize {
         size_of_val(&*self.index)
     }
+
+    /// The bytes of its file's text.
+    pub(crate) fn text_bytes(&self) -> usize {
+        self.bytes.len()
+    }
 }
 
 /// The length of the key of a line (the digits before the tab).
@@ -374,6 +379,19 @@ impl Texts {
 
     pub(crate) const fn digest(&self) -> u64 {
         self.digest
+    }
+
+    /// An estimate of the heap bytes the texts keep alive: every file's text (shared with the version's files), the
+    /// indexes of their keys and the BCard templates (`content_text_bytes`, `docs/spec/toolkit/budgets.md`).
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.files)
+            + size_of_val(self.templates.all())
+            + self
+                .files
+                .iter()
+                .map(|(_, chunk)| size_of::<TextChunk>() + chunk.text_bytes() + chunk.heap_bytes())
+                .sum::<usize>()
     }
 
     pub(crate) fn files(&self) -> &[TextFile] {
