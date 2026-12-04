@@ -23,5 +23,5 @@ mod shutdown_tests;
 pub use clock::Clock;
 pub use commands::{MAX_ADVANCE_MS, UNSETTLED, WORLD_COMMANDS, register_world_commands};
 pub use config::{ClockMode, DEFAULT_INBOX_LIMIT, DEFAULT_RECORDINGS, RuntimeConfig, SavePolicy, default_shards};
-pub use host::{PlayerView, ShardView, answer_packets, command_line};
+pub use host::{PlayerView, ShardView, answer_packets, channel_move_packets, command_line};
 pub use runtime::{ContentReader, RECORDING_BUDGET, Runtime, RuntimeError, SessionsReader, Stopped};

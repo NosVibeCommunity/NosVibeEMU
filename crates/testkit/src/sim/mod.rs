@@ -29,13 +29,14 @@ pub use world::{Role, SessionId};
 use client::FakeSession;
 use content::Content;
 use game_api::{CommandError, Registry, RegistryErrors};
-use ids::{AccountId, ChannelId, CharacterId};
+use ids::{AccountId, ChannelId, CharacterId, CharacterSlot};
 use proto::FrameError;
 use shard::{
     CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardConfig, assign_channels,
 };
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
+use std::net::{Ipv4Addr, SocketAddrV4};
 use std::sync::Arc;
 use world::GameTime;
 
@@ -150,6 +151,13 @@ pub enum HostEvent {
         /// The channel.
         channel: ChannelId,
     },
+    /// A channel move was granted: the client got `mz` and `it`, and its connection ended.
+    Moved {
+        /// The session.
+        session: SessionId,
+        /// The channel it is sent to.
+        channel: ChannelId,
+    },
     /// A fault was contained.
     Fault(FaultReport),
 }
@@ -190,6 +198,18 @@ struct SimShard {
     inbox: VecDeque<Inbound>,
 }
 
+/// The port of channel 1 in the addresses the simulator publishes for `mz` ([`Simulator::channel_address`]); channel
+/// `n` listens on this plus `n - 1`. Made up: no simulated channel listens.
+pub const CHANNEL_PORT_BASE: u16 = 4001;
+
+/// A session's part the lobby knows, kept for its channel move.
+#[derive(Clone, Copy, Debug)]
+struct Held {
+    character: CharacterId,
+    slot: CharacterSlot,
+    channel: ChannelId,
+}
+
 /// How many rounds one step may take before it stops: rounds go on while shards produce messages for each other
 /// (exits after disconnects, save answers), which ends unless a system loops.
 const ROUNDS: u32 = 64;
@@ -205,6 +225,11 @@ pub struct Simulator {
     shards: Vec<SimShard>,
     shard_of: BTreeMap<ChannelId, usize>,
     sessions: BTreeMap<SessionId, (usize, FakeSession)>,
+    held: BTreeMap<SessionId, Held>,
+    /// Channel moves waiting for a save: the target and the save's version.
+    moves: BTreeMap<SessionId, (ChannelId, u64)>,
+    /// Channel moves granted: where each session was sent.
+    moved: BTreeMap<SessionId, ChannelId>,
     queues: Queues,
     store: SimStore,
     pending_saves: Vec<(usize, CharacterId, shard::SaveSnapshot, u64)>,
@@ -245,6 +270,9 @@ impl Simulator {
             shards,
             shard_of,
             sessions: BTreeMap::new(),
+            held: BTreeMap::new(),
+            moves: BTreeMap::new(),
+            moved: BTreeMap::new(),
             queues: Queues::default(),
             store: SimStore::new(),
             pending_saves: Vec::new(),
@@ -335,11 +363,19 @@ impl Simulator {
     }
 
     /// A client enters the world with a stored character (the lobby's hand-over), and the simulator steps. Its
-    /// session numbers count from 1 in the order clients enter.
+    /// session numbers count from 1 in the order clients enter. The character is the account's in slot 0.
     ///
     /// # Errors
     /// [`SimError::NoSuchCharacter`], [`SimError::NoSuchChannel`].
     pub fn enter(&mut self, login: Login) -> Result<SessionId, SimError> {
+        self.enter_from(login, CharacterSlot::new(0))
+    }
+
+    /// [`Simulator::enter`] with the character of `slot` of its account: the slot a channel move names in `mz`.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchCharacter`], [`SimError::NoSuchChannel`].
+    pub fn enter_from(&mut self, login: Login, slot: CharacterSlot) -> Result<SessionId, SimError> {
         let character: CharacterRecord = self
             .store
             .get(login.character)
@@ -355,6 +391,14 @@ impl Simulator {
         let first_number = u16::try_from(session.get() * 1000 % 60_000).unwrap_or(0);
         let fake = FakeSession::new(login.region.codepage(), first_number);
         self.sessions.insert(session, (index, fake));
+        self.held.insert(
+            session,
+            Held {
+                character: login.character,
+                slot,
+                channel: login.channel,
+            },
+        );
         self.push(
             index,
             Inbound::Enter {
@@ -426,18 +470,31 @@ impl Simulator {
     /// # Errors
     /// [`SimError::NoSuchClient`], [`SimError::Codec`].
     pub fn send_from_host(&mut self, session: SessionId, text: &str) -> Result<(), SimError> {
-        let now = self.now;
         let (_, fake) = self.sessions.get_mut(&session).ok_or(SimError::NoSuchClient(session))?;
         if fake.closed {
             return Ok(());
         }
         let mut bytes = Vec::new();
         fake.encode_from_server(text, &mut bytes);
-        let transcript = &mut self.transcript;
+        let (now, transcript) = (self.now, &mut self.transcript);
         fake.receive(&bytes, &mut |text| {
             transcript.push(now, session, Direction::Received, text)
         })?;
         Ok(())
+    }
+
+    /// The address the simulator publishes for `channel` (the host's `Runtime::publish_channels`): `127.0.0.1` on
+    /// [`CHANNEL_PORT_BASE`] plus the channel's number less one. `mz` carries it.
+    #[must_use]
+    pub fn channel_address(channel: ChannelId) -> SocketAddrV4 {
+        let port = CHANNEL_PORT_BASE.saturating_add(u16::from(channel.get()).saturating_sub(1));
+        SocketAddrV4::new(Ipv4Addr::LOCALHOST, port)
+    }
+
+    /// The channel a session was sent to by a granted channel move, if any.
+    #[must_use]
+    pub fn moved_to(&self, session: SessionId) -> Option<ChannelId> {
+        self.moved.get(&session).copied()
     }
 
     /// The shard (from 0) that owns `channel`.
@@ -683,8 +740,13 @@ impl Simulator {
                 character,
                 final_save,
             }),
-            Outbound::ChannelMove { session, channel, .. } => {
+            Outbound::ChannelMove {
+                session,
+                channel,
+                after_save,
+            } => {
                 self.events.push(HostEvent::ChannelMove { session, channel });
+                self.move_channel(session, channel, after_save);
             }
             Outbound::Reply { id, result } => {
                 self.replies.insert(id.0, result);
@@ -703,7 +765,46 @@ impl Simulator {
         }
     }
 
-    /// Applies the saves of the last round to the store and answers the shards.
+    /// The shard asks to move a session to `channel` once `after_save` is answered, as the host does
+    /// (`docs/spec/world/channels.md` §1-2): a session closed or moving already, or a channel no shard owns, takes no
+    /// move; otherwise it waits for the save, or is granted at once.
+    fn move_channel(&mut self, session: SessionId, channel: ChannelId, after_save: Option<u64>) {
+        let moving = self.moves.contains_key(&session) || self.moved.contains_key(&session);
+        if self.is_closed(session) || moving || !self.shard_of.contains_key(&channel) {
+            return;
+        }
+        match after_save {
+            Some(version) => {
+                self.moves.insert(session, (channel, version));
+            }
+            None => self.grant_move(session, channel),
+        }
+    }
+
+    /// A granted move: the lobby's ticket refuses the session's own channel; otherwise the client gets `mz` with the
+    /// channel's address and its slot, then `it 3`, and its connection ends, which the world hears as an exit.
+    fn grant_move(&mut self, session: SessionId, channel: ChannelId) {
+        let Some(held) = self.held.get(&session).copied() else {
+            return;
+        };
+        if self.is_closed(session) || held.channel == channel {
+            return;
+        }
+        let Some(&(index, _)) = self.sessions.get(&session) else {
+            return;
+        };
+        for line in runtime::channel_move_packets(Self::channel_address(channel), held.slot) {
+            // A client that cannot read it fails at its next call, as any line the world sends.
+            let _ = self.send_from_host(session, &line);
+        }
+        self.moved.insert(session, channel);
+        self.events.push(HostEvent::Moved { session, channel });
+        self.close(session, "moved to another channel");
+        self.push(index, Inbound::Exit { session });
+    }
+
+    /// Applies the saves of the last round to the store and answers the shards; a channel move waiting for one of them
+    /// goes on when it is written, and is cancelled when it is not.
     fn apply_saves(&mut self) {
         for (index, character, snapshot, version) in core::mem::take(&mut self.pending_saves) {
             let applied = self.store.save(character, snapshot, version).is_ok();
@@ -712,6 +813,20 @@ impl Simulator {
                 version,
                 applied,
             });
+            let waiting: Vec<(SessionId, ChannelId)> = self
+                .moves
+                .iter()
+                .filter(|(session, (_, after))| {
+                    *after <= version && self.held.get(session).is_some_and(|held| held.character == character)
+                })
+                .map(|(&session, &(channel, _))| (session, channel))
+                .collect();
+            for (session, channel) in waiting {
+                self.moves.remove(&session);
+                if applied {
+                    self.grant_move(session, channel);
+                }
+            }
             let result = if applied { Ok(version) } else { Err(shard::SaveFailed) };
             self.push(
                 index,

@@ -1447,28 +1447,35 @@ impl ShardHost {
     }
 }
 
-/// Sends a granted channel move: where to reconnect (`mz`, with the slot the client names in `DAC`), then how to show
-/// it (`it 3`, as the reference server's channel change event; `docs/spec/world/channels.md` §2). A closed queue is a
-/// connection that ended already: its exit follows, and the move the client never heard of waits until its ticket
-/// expires.
+/// Sends a granted channel move ([`channel_move_packets`]). A closed queue is a connection that ended already: its
+/// exit follows, and the move the client never heard of waits until its ticket expires.
 fn send_move(outbox: &Outbox, address: SocketAddrV4, slot: CharacterSlot) {
+    for line in channel_move_packets(address, slot) {
+        let _ = outbox.push_channel_packet(line.as_bytes());
+    }
+}
+
+/// The two packets of a granted channel move: where to reconnect (`mz`, with the slot the client names in `DAC`),
+/// then how to show it (`it 3`, as the reference server's channel change event; `docs/spec/world/channels.md` §2).
+/// The simulator sends the same.
+#[must_use]
+pub fn channel_move_packets(address: SocketAddrV4, slot: CharacterSlot) -> [String; 2] {
     let ip = address.ip().to_string();
-    let mut line = String::new();
+    let mut moved = String::new();
     proto::encode_into(
         &ChannelMove {
             address: &ip,
             port: address.port(),
             slot,
         },
-        &mut line,
+        &mut moved,
     );
-    let _ = outbox.push_channel_packet(line.as_bytes());
-    line.clear();
+    let mut travel = String::new();
     proto::encode_into(
         &ChannelTravel {
             mode: Travel::ToPortAlveus,
         },
-        &mut line,
+        &mut travel,
     );
-    let _ = outbox.push_channel_packet(line.as_bytes());
+    [moved, travel]
 }
