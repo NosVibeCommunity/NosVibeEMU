@@ -100,7 +100,7 @@ reference server has many more flags (acts, factions, PvP, raid, ...); each come
 The client has no portal data: a portal is a cell of a map leading to a cell of a map (or a random walkable cell of
 it), with a type the client draws it by and a disabled mark, all sent in `gp` (*reference server: portal object,
 map instance portal loading, `gp` generation*). Where the content's portals come from is decision D21 (owner):
-converted from the reference server's files by `importer portals`, or written by hand from observation
+converted once from the reference server's files by `importer portals`, then ours and edited by hand
 ([`../content/format.md`](../content/format.md) §6).
 
 Rules the content checks now, for the portal system of task 2.8:
@@ -112,7 +112,21 @@ Rules the content checks now, for the portal system of task 2.8:
 - A player takes a portal within `reach` cells on each axis (1, *reference server: portal request handler*) and not
   before `cooldown_ms` after the last map change (2000 ms; 5000 on its Act 4 channels, not in this phase).
 
-## 5. Open questions
+## 5. The start point
+
+New characters appear around the start point of the world settings (`[start]`: map, cell, radius;
+[`../content/format.md`](../content/format.md) §2). Presence places them ([`entry.md`](entry.md) §1):
+
+- The offset is drawn on each axis in **`[-radius, radius]`**, every value equally likely, from the shard's seeded
+  generator. *Settled here.* The reference server draws it in `[-radius, radius - 1]` (*character creation: its random
+  number call takes `radius, -radius`, sorts them, and the generator's upper bound is exclusive*), one cell short on the
+  right and the bottom. The call asks for a symmetric range, the exclusive bound is an artefact of the generator's API,
+  the client never sees the offset, and the content field means "cells around the centre on each axis"; ours is
+  symmetric. With radius 0 the character starts on the centre, as in the reference server.
+- When the drawn cell is not walkable, or falls outside the grid, the character starts on the centre (*reference
+  server: character creation*), which the content guarantees walkable (*plan, "Map data and content"*).
+
+## 6. Open questions
 
 1. **Portal source cells on real data.** The plan requires the portal's own cell to be walkable. Whether every portal
    of the game stands on a walkable cell of its grid is unknown until real grids and portals are loaded together; if
@@ -128,3 +142,5 @@ Rules the content checks now, for the portal system of task 2.8:
 5. **Direct indexing flag.** The byte at `0x14` lets the client index the table by ID; the importer does not need it
    and ignores it. No known archive breaks the "first row wins" rule, but the client's direct index would find row
    `id` rather than the first row with `id` if both existed.
+6. *Settled:* **the start offset** ([`../content/format.md`](../content/format.md) open question 5): symmetric,
+   `[-radius, radius]` (§5).

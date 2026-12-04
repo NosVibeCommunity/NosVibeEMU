@@ -1,7 +1,6 @@
 //! The command line: `run`, and the operator's commands that need no running server.
 
 use crate::config::Config;
-use crate::world::StubWorld;
 use lobby::{DEFAULT_CODE_LIFETIME, Lobby, Stopped, issue_launcher_code};
 use persistence::{
     AccountStatus, ClientPasswordDigest, CredentialHasher, Database, DatabaseConfig, HasherConfig, LoginName,
@@ -9,7 +8,7 @@ use persistence::{
 };
 use std::fmt;
 use std::io::IsTerminal;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// The configuration file read when `--config` is not given.
@@ -178,38 +177,86 @@ fn hasher() -> Result<CredentialHasher, Failed> {
     CredentialHasher::new(HasherConfig::RECOMMENDED).map_err(|e| failed("password hasher")(&e))
 }
 
-/// Runs the server until Ctrl-C (or SIGTERM on Unix), then stops it gracefully. Returns the stop's deadline (its start
-/// plus the shutdown time), which also bounds the runtime's teardown: work still on the blocking pool (a password
-/// hash) must not keep the process alive past it.
+/// Runs the server until Ctrl-C (or SIGTERM on Unix), then stops it gracefully. `config_dir` is the configuration
+/// file's folder (a relative `world.content` is read from it). Returns the stop's deadline (its start plus the
+/// shutdown time), which also bounds the runtime's teardown: work still on the blocking pool (a password hash) must not
+/// keep the process alive past it.
 ///
 /// # Errors
-/// [`Failed`] when the database or a port is not available.
-pub async fn run(config: &Config) -> Result<std::time::Instant, Failed> {
+/// [`Failed`] when the content, the database or a port is not available.
+pub async fn run(config: &Config, config_dir: &Path) -> Result<std::time::Instant, Failed> {
+    let content_path = config.content_path(config_dir);
+    let content = load_content(content_path.clone()).await?;
+    tracing::info!(path = %content_path.display(), version = %content.version(), "content loaded");
+    let registry = game::registry().map_err(|e| failed("registering the systems")(&e))?;
     let database = database(config).await?;
     tracing::info!(migration = Database::latest_migration(), "database ready");
-    let lobby = Lobby::start(
-        config.lobby(),
-        database.repositories(),
-        hasher()?,
-        Arc::new(StubWorld::default()),
+    let repos = database.repositories();
+    let world = runtime::Runtime::start(
+        &config.runtime(fresh_seed()),
+        Arc::new(content),
+        Arc::new(registry),
+        &repos,
+        tokio::runtime::Handle::current(),
     )
-    .await
-    .map_err(|e| failed("binding the ports")(&e))?;
+    .map_err(|e| failed("starting the world")(&e))?;
+    if world.clock_mode() == runtime::ClockMode::Manual {
+        tracing::warn!("the world's clock is manual: time moves only when told to (development only)");
+    }
+    let lobby = match Lobby::start(config.lobby(), repos, hasher()?, world.gate()).await {
+        Ok(lobby) => lobby,
+        Err(error) => {
+            world
+                .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
+                .await;
+            return Err(failed("binding the ports")(&error));
+        }
+    };
     stop_signal().await;
     tracing::info!("stopping");
-    // The whole stop fits the shutdown time: four fifths for the connections (cancelled when they overrun), the rest
-    // for the database pool, which waits for its connections to come back, and for the runtime's teardown (`main`).
-    let grace = config.shutdown_grace();
-    let deadline = tokio::time::Instant::now() + grace;
-    match lobby.stop(grace.saturating_mul(4) / 5).await {
-        Stopped::Drained => {}
-        Stopped::Cancelled(n) => tracing::warn!(connections = n, "connections cancelled after the grace period"),
-        Stopped::Stuck(n) => tracing::error!(connections = n, "connections did not end even when cancelled"),
-    }
+    let deadline = stop(config, lobby, world).await;
     if tokio::time::timeout_at(deadline, database.close()).await.is_err() {
         tracing::error!("the database pool did not close in time");
     }
     Ok(deadline.into_std())
+}
+
+/// Stops the lobby, then the world, within the shutdown time (`docs/spec/connection/sessions.md` §7): three fifths
+/// for the connections (the lobby cancels those still running after three quarters of it), one fifth for the world's
+/// final saves, one fifth for the database pool (the caller). One deadline, taken now, bounds every step; returns the
+/// end of the whole stop.
+async fn stop(config: &Config, lobby: lobby::RunningLobby, world: runtime::Runtime) -> tokio::time::Instant {
+    let start = tokio::time::Instant::now();
+    let grace = config.shutdown_grace();
+    let fifth = grace / 5;
+    match lobby.stop(fifth.saturating_mul(3)).await {
+        Stopped::Drained => {}
+        Stopped::Cancelled(n) => tracing::warn!(connections = n, "connections cancelled after the grace period"),
+        Stopped::Stuck(n) => tracing::error!(connections = n, "connections did not end even when cancelled"),
+    }
+    let stopped = world.shutdown(start + fifth.saturating_mul(4)).await;
+    if !stopped.saves_drained || stopped.shards_late > 0 {
+        tracing::error!(?stopped, "the world did not save everyone in time");
+    }
+    start + grace
+}
+
+/// Loads the content folder off the async threads (it reads and checks every file).
+async fn load_content(path: PathBuf) -> Result<content::Content, Failed> {
+    let shown = path.display().to_string();
+    tokio::task::spawn_blocking(move || content::load(&path))
+        .await
+        .map_err(|e| failed("loading the content")(&e))?
+        .map_err(|e| Failed(format!("loading the content from {shown}: {e}")))
+}
+
+/// A seed for a world whose configuration sets none: from the clock, logged at the start so a run can be replayed.
+fn fresh_seed() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            u64::try_from(since.as_nanos() & u128::from(u64::MAX)).unwrap_or(0)
+        })
 }
 
 /// Waits for Ctrl-C, or SIGTERM on Unix.

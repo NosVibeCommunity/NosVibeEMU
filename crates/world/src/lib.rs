@@ -1,4 +1,33 @@
-//! The live world: maps and their lifecycle, shards, timers, the spatial index, pathfinding, typed entity
-//! tables and the reconcile framework used after a content change.
+//! The live world of one shard: map instances and their lifecycle, the players table, timers, [`GameTime`], the
+//! seeded generator, per-session output buffers and audiences, and estimators of what they cost in memory
+//! (`docs/spec/world/runtime.md`).
 //!
-//! Deterministic: time and randomness come from the context.
+//! Data and operations, no dispatch: the `shard` crate decides what happens when, systems (through `game-api`) what it
+//! means. Deterministic (`AGENTS.md` §1.6): time and randomness come from outside ([`GameTime`], [`Rng`]), every
+//! collection has a fixed order, and nothing here reads a clock, a file or the network.
+//!
+//! Later phases add the spatial index (Phase 4, behind the one position-change function of [`World`]), the other
+//! entity tables, pathfinding scratch space and the reconcile framework.
+
+mod cells;
+mod instance;
+mod output;
+mod player;
+mod rng;
+mod slab;
+mod time;
+mod timers;
+mod world;
+
+pub use cells::{random_open_cell, random_walkable_cell};
+pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
+pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
+pub use player::{
+    Appearance, Levels, Location, NewPlayer, Player, PlayerFlags, PlayerKey, Role, START_DIRECTION, SaveState,
+    SessionId, Walk,
+};
+pub use rng::Rng;
+pub use slab::{Slab, SlabKey};
+pub use time::GameTime;
+pub use timers::{TimerKey, Timers};
+pub use world::{Joined, Left, World, WorldError};

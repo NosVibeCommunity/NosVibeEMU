@@ -1,10 +1,11 @@
-//! `importer portals`: the reference server's portal files converted to portal documents (decision D21 in
-//! `docs/plan/phase-2.md`, open: whether its data may be used is the owner's call; the converter exists either way).
+//! `importer portals`: the reference server's portal files converted to portal documents, once (decision D21 in
+//! `docs/plan/phase-2.md`: the converted file is ours from then on and is edited by hand).
 //!
 //! Source: reference server, portal import file and portal object (the folder `map_portals/`, every `.yaml` or
 //! `.yml` file under it, keys in `snake_case`), its import extensions (portal to DTO) and the map instance's portal
 //! loading. The fields and their defaults are those of its portal object: a missing `type` is `0`, a missing
-//! `is_disabled` is `false`. Map and cell fields are required here (a missing one is `0` there, which no map uses).
+//! `is_disabled` is `false`, a missing cell coordinate is `0` (its files leave out values that are `0`: the stairs of
+//! a dungeon's floors stand on row 0). Map numbers are required here: a missing one is `0` there, which no map is.
 
 pub mod yaml;
 
@@ -225,11 +226,11 @@ fn portal(file: &str, item: &Item, dropped: &mut Vec<Dropped>) -> Result<Portal,
     let map_number = (0, i64::from(u16::MAX));
     let cell = (0, i64::from(i16::MAX));
     let map = int("source_map_id", map_number.0, map_number.1, None);
-    let x = int("source_map_x", cell.0, cell.1, None);
-    let y = int("source_map_y", cell.0, cell.1, None);
+    let x = int("source_map_x", cell.0, cell.1, Some(0));
+    let y = int("source_map_y", cell.0, cell.1, Some(0));
     let to_map = int("destination_map_id", map_number.0, map_number.1, None);
-    let to_x = int("destination_map_x", -1, cell.1, None);
-    let to_y = int("destination_map_y", -1, cell.1, None);
+    let to_x = int("destination_map_x", -1, cell.1, Some(0));
+    let to_y = int("destination_map_y", -1, cell.1, Some(0));
     let kind = int("type", i64::from(i8::MIN), i64::from(i8::MAX), Some(0));
     let disabled = match item.fields.iter().find(|field| field.key == "is_disabled") {
         None => Some(false),
@@ -300,8 +301,8 @@ fn boolean(text: &str) -> Option<bool> {
 #[must_use]
 pub fn to_toml(converted: &Converted) -> String {
     let mut out = String::from(
-        "# Converted by `importer portals` from the reference server's portal files (decision D21).\n\
-         # Convert again rather than editing: the IDs are numbered in file order.\n",
+        "# Converted once by `importer portals` from the reference server's portal files (decision D21).\n\
+         # Edited by hand from then on: keep every portal's ID, give a new portal the next free one.\n",
     );
     for portal in &converted.portals {
         // Writing into a `String` cannot fail.

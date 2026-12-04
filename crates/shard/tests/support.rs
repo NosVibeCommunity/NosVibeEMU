@@ -1,0 +1,519 @@
+//! A small content set, a test system that speaks stand-in packets, and a harness that drives one shard.
+//!
+//! The packets here are stand-ins (plain text lines), not the game's: `packets` gets the real ones (task 2.3).
+
+use content::{CellPos, Content, ContentBuilder, Grid, MapDoc, MapFlag};
+use game_api::{
+    Access, CommandCall, CommandError, CommandSpec, Ctx, Event, EventKind, MapJoinSlot, PacketError, Registrar,
+    Registry, RegistryBuilder, Request, SystemTimer, TimerTarget, WorldEntrySlot,
+};
+use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use proto::Region;
+use proto::channel::ChannelDecoder;
+use shard::{
+    CharacterRecord, CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardConfig,
+};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use world::{Audience, GameTime, PlayerKey, Role, SessionId};
+
+pub const CHANNEL: ChannelId = ChannelId::new(1);
+pub const TOWN: MapId = MapId::new(1);
+pub const FIELD: MapId = MapId::new(2);
+pub const SAFE: MapId = MapId::new(3);
+/// A map whose join sequence breaks (the probe panics there).
+pub const DUNGEON: MapId = MapId::new(5);
+/// Not a base map: nothing is saved there.
+pub const CAVE: MapId = MapId::new(6);
+
+pub const fn cell(x: u16, y: u16) -> CellPos {
+    CellPos::new(x, y)
+}
+
+/// Four maps; the safe place is (1, 1) of the safe room; idle 300 s, saves every 300 s.
+pub fn content() -> Arc<Content> {
+    content_with_safe(SAFE)
+}
+
+/// The same maps with another safe map.
+pub fn content_with_safe(safe: MapId) -> Arc<Content> {
+    let base = |id: u16| MapDoc {
+        flags: vec![MapFlag::Base],
+        ..MapDoc::new(id, 1000 + u32::from(id), u32::from(id))
+    };
+    let content = ContentBuilder::new(content::testing::world_doc(safe.get(), (1, 1)))
+        // The town: (2, 1) is blocked.
+        .grid(1, Grid::from_text("......\n..#...\n......\n......").unwrap())
+        .grid(2, Grid::from_text("........\n........").unwrap())
+        .grid(3, Grid::from_text("...\n...\n...").unwrap())
+        .grid(5, Grid::from_text("...\n...").unwrap())
+        .grid(6, Grid::from_text("...\n...").unwrap())
+        .map(base(1))
+        .map(base(2))
+        .map(base(3))
+        .map(base(5))
+        .map(MapDoc::new(6, 1006, 6))
+        .build()
+        .unwrap();
+    Arc::new(content)
+}
+
+/// The registry of the test systems.
+pub fn registry() -> Arc<Registry> {
+    let mut builder = RegistryBuilder::new();
+    builder.add("probe", probe);
+    Arc::new(builder.build().unwrap())
+}
+
+/// A system that speaks stand-in packets, in the shapes later systems will have.
+pub fn probe(r: &mut Registrar<'_>) {
+    // Registered out of order on purpose: the slot order decides what is sent first.
+    r.map_join(MapJoinSlot::At, send_at);
+    r.map_join(MapJoinSlot::CharacterInfo, send_info);
+    r.world_entry(WorldEntrySlot::Gold, |ctx, player| ctx.send_text(player, "gold 0"));
+    r.on(EventKind::JoinedMap, joined);
+    r.on(EventKind::LeftMap, left);
+    r.packet("walk", walk);
+    r.packet("go", go);
+    r.packet("boom", boom);
+    r.packet("later", later);
+    r.packet("echo", echo);
+    r.packet("spin", spin);
+    r.packet("doomed", doomed);
+    r.packet("pin", pin);
+    r.packet("unpin-boom", |ctx, _, _| {
+        let key = PINNED.with(std::cell::Cell::get).expect("a pinned timer");
+        assert!(ctx.cancel(key));
+        panic!("unpinned");
+    });
+    r.packet("time-bomb", |ctx, player, _| {
+        ctx.schedule(
+            10,
+            SystemTimer {
+                handler: |_, _, _| panic!("the timer went off"),
+                target: TimerTarget::Player(player),
+                data: 0,
+            },
+        );
+        Ok(())
+    });
+    r.packet("burst", |ctx, player, line| {
+        // `burst <n>`: `n` requests at once (each is one settle step).
+        let n: u32 = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        for _ in 0..n {
+            ctx.request(Request::Save { player });
+        }
+        Ok(())
+    });
+    r.packet("hop", |ctx, player, line| {
+        let channel = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        ctx.request(Request::MoveChannel {
+            player,
+            channel: ChannelId::new(channel),
+        });
+        Ok(())
+    });
+    r.on(EventKind::EnteredWorld, |ctx, event| {
+        // `spin` loops: each EnteredWorld it emits raises another.
+        if let Event::EnteredWorld { player } = *event
+            && ctx.player(player).is_some_and(|p| p.flags.sitting)
+        {
+            ctx.emit(Event::EnteredWorld { player });
+        }
+    });
+    r.command(CommandSpec {
+        name: "players.count",
+        summary: "how many players the shard has",
+        access: Access {
+            role: Role::GameMaster,
+            changes_state: false,
+        },
+        handler: count,
+    });
+    r.command(CommandSpec {
+        name: "crash",
+        summary: "panics",
+        access: Access {
+            role: Role::Player,
+            changes_state: true,
+        },
+        handler: |_, _| panic!("the command crashed"),
+    });
+}
+
+fn name(ctx: &Ctx<'_>, player: PlayerKey) -> u64 {
+    ctx.player(player).map_or(0, |p| p.character().get())
+}
+
+fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    let text = format!("c_info {}", name(ctx, player));
+    ctx.send_text(player, &text);
+}
+
+fn send_at(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    let location = ctx.player(player).and_then(|p| p.location()).unwrap();
+    // Joining the dungeon fails while the probe is armed: a map whose join sequence breaks.
+    assert!(location.map != DUNGEON, "the dungeon's join broke");
+    let text = format!("at {} {} {}", location.map.get(), location.cell.x, location.cell.y);
+    ctx.send_text(player, &text);
+}
+
+fn joined(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::JoinedMap { player } = *event else { return };
+    let instance = ctx.player(player).and_then(|p| p.instance()).unwrap();
+    let me = name(ctx, player);
+    ctx.broadcast_text(Audience::MapExcept(instance, player), &format!("in {me}"));
+    let others: Vec<u64> = ctx
+        .world()
+        .instance(instance)
+        .unwrap()
+        .players()
+        .iter()
+        .filter(|&&other| other != player)
+        .map(|&other| name(ctx, other))
+        .collect();
+    for other in others {
+        ctx.send_text(player, &format!("in {other}"));
+    }
+}
+
+fn left(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::LeftMap { player, from } = *event else {
+        return;
+    };
+    let me = name(ctx, player);
+    ctx.broadcast_text(Audience::Map(from.instance), &format!("out {me}"));
+}
+
+/// `walk <x> <y>`: moves on the map and tells the others.
+fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let mut words = line.split(' ').skip(1).map(str::parse::<u16>);
+    let (Some(Ok(x)), Some(Ok(y))) = (words.next(), words.next()) else {
+        return Err(PacketError::NotNow);
+    };
+    let location = ctx
+        .player(player)
+        .and_then(|p| p.location())
+        .ok_or(PacketError::NotNow)?;
+    ctx.move_player(player, cell(x, y)).map_err(|_| PacketError::NotNow)?;
+    let me = name(ctx, player);
+    ctx.broadcast_text(
+        Audience::MapExcept(location.instance, player),
+        &format!("mv {me} {x} {y}"),
+    );
+    Ok(())
+}
+
+/// `go <map> [<x> <y>]`: asks for a map change.
+fn go(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let numbers: Vec<u16> = line.split(' ').skip(1).filter_map(|w| w.parse().ok()).collect();
+    let (map, cell) = match numbers[..] {
+        [map] => (map, None),
+        [map, x, y] => (map, Some(cell(x, y))),
+        _ => return Err(PacketError::NotNow),
+    };
+    ctx.request(Request::ChangeMap {
+        player,
+        map: MapId::new(map),
+        cell,
+    });
+    Ok(())
+}
+
+/// `boom`: asks for a map change, then panics: the request must not run.
+fn boom(ctx: &mut Ctx<'_>, player: PlayerKey, _: &str) -> Result<(), PacketError> {
+    ctx.request(Request::ChangeMap {
+        player,
+        map: FIELD,
+        cell: None,
+    });
+    panic!("boom");
+}
+
+/// `later <ms>`: says `ding` to the player `<ms>` milliseconds later.
+fn later(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let delay = line
+        .split(' ')
+        .nth(1)
+        .and_then(|w| w.parse().ok())
+        .ok_or(PacketError::NotNow)?;
+    ctx.schedule(
+        delay,
+        SystemTimer {
+            handler: |ctx, target, data| {
+                if let TimerTarget::Player(player) = target
+                    && ctx.player(player).is_some()
+                {
+                    ctx.send_text(player, &format!("ding {data}"));
+                }
+            },
+            target: TimerTarget::Player(player),
+            data: delay,
+        },
+    );
+    Ok(())
+}
+
+std::thread_local! {
+    /// The timer `pin` scheduled last.
+    static PINNED: std::cell::Cell<Option<world::TimerKey>> = const { std::cell::Cell::new(None) };
+}
+
+/// `ding <data>` to the player the timer is about, if it is still there.
+fn ding(ctx: &mut Ctx<'_>, target: TimerTarget, data: u64) {
+    if let TimerTarget::Player(player) = target
+        && ctx.player(player).is_some()
+    {
+        ctx.send_text(player, &format!("ding {data}"));
+    }
+}
+
+/// `doomed`: says so, schedules a `ding 7` in 10 ms, then panics: neither must happen.
+fn doomed(ctx: &mut Ctx<'_>, player: PlayerKey, _: &str) -> Result<(), PacketError> {
+    ctx.send_text(player, "doomed");
+    ctx.schedule(
+        10,
+        SystemTimer {
+            handler: ding,
+            target: TimerTarget::Player(player),
+            data: 7,
+        },
+    );
+    panic!("doomed");
+}
+
+/// `pin <ms>`: a `ding <ms>` in `<ms>` milliseconds, its key kept for `unpin-boom`.
+fn pin(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let delay = line
+        .split(' ')
+        .nth(1)
+        .and_then(|w| w.parse().ok())
+        .ok_or(PacketError::NotNow)?;
+    let key = ctx.schedule(
+        delay,
+        SystemTimer {
+            handler: ding,
+            target: TimerTarget::Player(player),
+            data: delay,
+        },
+    );
+    PINNED.with(|pinned| pinned.set(Some(key)));
+    Ok(())
+}
+
+/// `echo <text>`: the typed send path (a hand-written stand-in packet).
+fn echo(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let echoed: Echo<'_> = game_api::decode(line)?;
+    ctx.send(player, &echoed);
+    Ok(())
+}
+
+/// `spin`: starts an endless chain of events.
+fn spin(ctx: &mut Ctx<'_>, player: PlayerKey, _: &str) -> Result<(), PacketError> {
+    if let Some(p) = ctx.player_mut(player) {
+        p.flags.sitting = true;
+    }
+    ctx.emit(Event::EnteredWorld { player });
+    Ok(())
+}
+
+fn count(ctx: &mut Ctx<'_>, _: CommandCall<'_>) -> Result<String, CommandError> {
+    Ok(ctx.world().player_count().to_string())
+}
+
+/// A stand-in packet: `echo` and the rest of the line.
+#[derive(Debug)]
+pub struct Echo<'a>(&'a str);
+
+impl<'a> proto::Fields<'a> for Echo<'a> {
+    fn encode_fields(&self, w: &mut proto::Writer<'_>) {
+        w.push_str(self.0);
+    }
+
+    fn decode_fields(r: &mut proto::Reader<'a>) -> Result<Self, proto::DecodeError> {
+        Ok(Self(r.rest().unwrap_or_default()))
+    }
+}
+
+impl<'a> proto::Packet<'a> for Echo<'a> {
+    const HEADER: &'static str = "echo";
+}
+
+/// A character stored on `map`, `cell`.
+pub fn record(n: u64, map: MapId, at: CellPos) -> CharacterRecord {
+    CharacterRecord {
+        id: CharacterId::new(n),
+        name: format!("C{n}").into(),
+        class: Class::Archer,
+        gender: Gender::Female,
+        hair_style: HairStyle::new(1),
+        hair_color: HairColor::new(2),
+        level: 10,
+        job_level: 5,
+        hero_level: 0,
+        hp: 500,
+        mp: 300,
+        map,
+        cell: at,
+        save_version: 3,
+    }
+}
+
+/// Lines sessions queued, as the host's inbound queues hold them.
+#[derive(Debug, Default)]
+pub struct Queues(BTreeMap<SessionId, PacketBatch>);
+
+impl PacketQueues for Queues {
+    fn take(&mut self, session: SessionId, batch: &mut PacketBatch) {
+        if let Some(queued) = self.0.get_mut(&session) {
+            core::mem::swap(queued, batch);
+        }
+    }
+}
+
+/// One shard driven by hand, its output decoded per session.
+pub struct Harness {
+    pub shard: Shard,
+    pub queues: Queues,
+    pub now: GameTime,
+    /// Every line each session received, in order.
+    pub received: BTreeMap<u64, Vec<String>>,
+    /// Every outbound message, in order.
+    pub outbound: Vec<Outbound>,
+}
+
+impl Harness {
+    pub fn new(content: Arc<Content>, registry: Arc<Registry>, seed: u64) -> Self {
+        let config = ShardConfig {
+            index: 0,
+            channels: vec![CHANNEL],
+            seed,
+            tick_ms: 100,
+        };
+        Self {
+            shard: Shard::new(config, content, registry),
+            queues: Queues::default(),
+            now: GameTime::ZERO,
+            received: BTreeMap::new(),
+            outbound: Vec::new(),
+        }
+    }
+
+    pub fn standard() -> Self {
+        Self::new(content(), registry(), 7)
+    }
+
+    pub fn handle(&mut self, message: Inbound) {
+        self.shard.handle(message, self.now, &mut self.queues);
+        self.finish_step();
+    }
+
+    /// Character `n` enters on session `n` as a player.
+    pub fn enter(&mut self, n: u64, map: MapId, at: CellPos) {
+        self.enter_as(n, Role::Player, record(n, map, at));
+    }
+
+    pub fn enter_as(&mut self, n: u64, role: Role, character: CharacterRecord) {
+        self.enter_above(n, role, character, 0);
+    }
+
+    /// Character `n` enters, its save versions numbered above `save_floor` (a takeover).
+    pub fn enter_above(&mut self, n: u64, role: Role, character: CharacterRecord, save_floor: u64) {
+        self.handle(Inbound::Enter {
+            session: SessionId::new(n),
+            account: AccountId::new(n),
+            role,
+            character,
+            save_floor,
+            channel: CHANNEL,
+            region: Region::English,
+        });
+    }
+
+    /// Session `n` sends `lines`.
+    pub fn send(&mut self, n: u64, lines: &[&str]) {
+        let batch = self.queues.0.entry(SessionId::new(n)).or_default();
+        for line in lines {
+            batch.push(line);
+        }
+        self.handle(Inbound::Packets {
+            session: SessionId::new(n),
+        });
+    }
+
+    pub fn exit(&mut self, n: u64) {
+        self.handle(Inbound::Exit {
+            session: SessionId::new(n),
+        });
+    }
+
+    pub fn command(&mut self, name: &str, args: &str, caller: CommandCaller) -> Result<String, CommandError> {
+        self.handle(Inbound::Command {
+            id: CommandId(1),
+            name: name.into(),
+            args: args.into(),
+            caller,
+        });
+        self.outbound
+            .iter()
+            .rev()
+            .find_map(|message| match message {
+                Outbound::Reply { result, .. } => Some(result.clone()),
+                _ => None,
+            })
+            .unwrap()
+    }
+
+    /// Moves the clock to `ms` and runs what is due.
+    pub fn advance_to(&mut self, ms: u64) {
+        self.now = GameTime::from_millis(ms);
+        self.shard.run_due_timers(self.now);
+        self.shard.tick_active_maps(self.now);
+        self.finish_step();
+    }
+
+    fn finish_step(&mut self) {
+        let received = &mut self.received;
+        self.shard.flush_output(&mut |flushed| {
+            let mut decoder = ChannelDecoder::from_server(1 << 20);
+            decoder.feed(flushed.bytes).unwrap();
+            let lines = received.entry(flushed.session.get()).or_default();
+            while let Some(packet) = decoder.next_packet().unwrap() {
+                let mut text = String::new();
+                proto::Codepage::Windows1252.decode_into(packet, &mut text);
+                lines.push(text);
+            }
+        });
+        self.outbound.extend(self.shard.drain_outbound());
+    }
+
+    /// What session `n` received since the last call.
+    pub fn take(&mut self, n: u64) -> Vec<String> {
+        self.received.remove(&n).unwrap_or_default()
+    }
+
+    /// The outbound messages since the last call.
+    pub fn take_outbound(&mut self) -> Vec<Outbound> {
+        core::mem::take(&mut self.outbound)
+    }
+
+    /// Where character `n` stands.
+    pub fn location(&self, n: u64) -> Option<(MapId, CellPos)> {
+        let world = self.shard.world();
+        let player = world.player_by_character(CharacterId::new(n))?;
+        world.player(player)?.location().map(|l| (l.map, l.cell))
+    }
+}
+
+/// Owned lines, for comparisons.
+pub fn lines(lines: &[&str]) -> Vec<String> {
+    lines.iter().map(|&line| line.to_owned()).collect()
+}

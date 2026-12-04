@@ -1,12 +1,13 @@
 [workspace]
 resolver = "3"
 # The crates under `crates/` are listed by name: a `crates/*` glob would also match the `crates/systems` folder,
-# which is not a crate, and excluding that folder would exclude the systems too. Systems and tools use globs, so a
-# new system crate needs no edit here.
+# which is not a crate, and excluding that folder would exclude the systems too. Tools and systems use a glob, so a
+# new system needs no edit here (only a line in `game`).
 members = [
     "crates/content",
     "crates/control",
     "crates/effects",
+    "crates/game",
     "crates/game-api",
     "crates/ids",
     "crates/lobby",
@@ -16,11 +17,13 @@ members = [
     "crates/proto",
     "crates/proto-derive",
     "crates/rules",
+    "crates/runtime",
     "crates/server",
+    "crates/shard",
+    "crates/systems/*",
     "crates/testkit",
     "crates/workspace-hack",
     "crates/world",
-    "crates/systems/*",
     "tools/*",
     "xtask",
 ]
@@ -38,6 +41,7 @@ publish = false
 content = { path = "crates/content" }
 control = { path = "crates/control" }
 effects = { path = "crates/effects" }
+game = { path = "crates/game" }
 game-api = { path = "crates/game-api" }
 ids = { path = "crates/ids" }
 lobby = { path = "crates/lobby" }
@@ -47,9 +51,11 @@ persistence = { path = "crates/persistence" }
 proto = { path = "crates/proto" }
 proto-derive = { path = "crates/proto-derive" }
 rules = { path = "crates/rules" }
+runtime = { path = "crates/runtime" }
+shard = { path = "crates/shard" }
+system-presence = { path = "crates/systems/presence" }
 testkit = { path = "crates/testkit" }
 world = { path = "crates/world" }
-system-canary = { path = "crates/systems/canary" }
 # Feature unification (`cargo hakari`); every member depends on it, added by `cargo hakari manage-deps`.
 workspace-hack = { path = "crates/workspace-hack" }
 

@@ -62,7 +62,8 @@ handler, the part that sends the join information*):
 | 15 | entities on the map, then one `gp` per portal | `gp` yes | monsters and NPCs later |
 | 16 | `in` for each player already there, to the newcomer; the newcomer's `in` to each of them | yes | *reference server: the broadcast and receive part of the same handler* |
 
-Leaving a map, the others receive `out 1 <id>` (*reference server: map leave event*). What the client needs on its
+Leaving a map, the leaver receives `c_map 0 <name> 0` and `mapout`, the others `out 1 <id>` (*reference server: map
+leave event*). What the client needs on its
 first entry besides these (skills, friends, gold, quick slots, ...) is open question 6.
 
 ### `c_info`: the player's own character, S→C (`CharacterInfo`)
@@ -190,7 +191,7 @@ monster's `in` never reads as a player's).
 | # | Field | Type | # | Field | Type |
 |---|---|---|---|---|---|
 | 1 | `kind` | `PlayerTag` (`1`) | 21 | `fairy_morph` | `u32` |
-| 2 | `name` | `&str` | 22 | `no_entry_effect` | `bool`: `0` for a player who just arrived, `1` for one already there |
+| 2 | `name` | `&str` | 22 | `no_entry_effect` | `bool`: `0` in the `in`s a newcomer receives of those present, `1` in the newcomer's `in` those present receive ([`visibility.md`](visibility.md) §2) |
 | 3 | `unknown_2` | `&str`, always `-` | 23 | `morph` | `u32` |
 | 4 | `character` | `CharacterId` | 24 | `main_weapon` | `UpgradeRarity` (compact) |
 | 5, 6 | `x`, `y` | `u16` | 25 | `armor` | `UpgradeRarity` (compact) |
@@ -211,6 +212,14 @@ monster's `in` never reads as a player's).
 *Source: reference server, `out` generator and map leave event. Golden line: `out 1 42`.*
 
 `entity: EntityRef`.
+
+### `mapout`: the player left its map, S→C (`MapLeft`)
+
+*Source: reference server, map leave event (sends `c_map 0 <name> 0`, then `mapout`, to the player who leaves);
+client notes, the `mapout` handler (resets the map state and hides the world interface until the next `at`). Golden
+line: `mapout`.*
+
+No fields.
 
 ## 2. Moving
 

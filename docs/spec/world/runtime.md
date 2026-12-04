@@ -1,0 +1,239 @@
+# The world runtime: engine and simulator
+
+The deterministic core every map, player and system runs in, as built in task 2.4. Code: `crates/world` (tables,
+instances, timers, time, randomness, output), `crates/game-api` (what systems see), `crates/shard` (the shard core),
+`crates/game` (the registry of every system), `crates/testkit/src/sim` (the simulator). The host with real threads and
+the real clock is `runtime` (task 2.5); the entry sequence as the client sees it is `entry.md` (task 2.6).
+
+Sources are named per rule: **plan** (`docs/plan/phase-2.md`, decision number), **reference server** (the working
+server the owner provides; handler named in prose), **here** (a choice made in this task, with its reason).
+
+## 1. Crates
+
+| Crate | Holds | Source |
+|---|---|---|
+| `world` | players table, map instances and their lifecycle, `Timers`, `GameTime`, `Rng`, output buffers and audiences, `heap_bytes` estimators | plan D17 |
+| `game-api` | `Ctx`, events, requests, timers of systems, entry slots, packet handlers by header, commands, content declarations | plan D17 |
+| `shard` | inbox messages, dispatch, the step, engine timers, ticks, map changes, saves, fault containment | plan D17 |
+| `game` | `SYSTEMS` (every system: `presence` so far) and `registry()` | plan D17 |
+| `testkit::sim` | shards on one thread, virtual clock, fake sessions through the real codec, `SimStore`, transcripts, `run_twice` | plan 2.4 |
+
+All five but `testkit` are strict (`docs/architecture/crate-graph.md`): no clock, no threads, no I/O, no hash order.
+`world` gains one external dependency, `smallvec` (players of an instance inline up to 8), and may depend on `proto`
+(output buffers hold packets already framed for the wire). `systems/canary` is gone (plan D5); `xtask buildtime`
+measures `incremental_system`: a one-line change in the first system crate, or in `game` while there is none.
+
+## 2. Tables and lifecycle (`world`)
+
+- **Players** live in a slab with generational keys (`PlayerKey`): a key of a removed player never finds the player
+  that reuses its slot. Lookups by `SessionId` and `CharacterId` are `BTreeMap`s. A character already in the world is
+  refused (`WorldError::Duplicate`); the shard answers `Refused { Duplicate }`. *Here: a stale key must fail loudly,
+  not reach another player.*
+- **Location** is private to `Player` and changes only through `World` (`attach`, `move_player`, `detach`). Every
+  change sets the save's dirty flag, so no system can move a player without it being saved. *Here.*
+- **Map instances.** One base instance per `(channel, map)`, created on first join. Lifecycle:
+  `Cold` (no instance) → `Active` (players on it) → `Warm` (empty, kept) → `Cold`. When the last player leaves, the
+  instance turns warm with a new epoch and the shard schedules a wind-down timer `map_idle_seconds` later (content,
+  world settings); the timer drops the instance only if it is still warm in the same epoch. A player who comes back
+  in between makes it active again and the old timer does nothing. Fault recovery opens a **staging instance** of the safe map that is not
+  its base instance (§6, "Faults"); it winds down like any other once its players leave. *Plan, "Maps": warm maps keep monsters and drops
+  for a while; the reference server keeps base maps for ever, which is what a long idle time gives.*
+- **Timers** are a binary heap ordered by `(deadline, sequence)`: equal deadlines run in scheduling order. Cancelling
+  is lazy; the heap is rebuilt when stale entries outnumber live ones by more than 64. *Here: determinism needs a
+  total order.*
+- **Time** is `GameTime`, milliseconds since the shard started, given by the host (real clock) or the simulator
+  (virtual clock). Game crates never read a clock.
+- **Randomness** is `Rng` (xoshiro256**, seeded through SplitMix64; `below` is Lemire's unbiased method). Each shard
+  gets `Rng::for_shard(seed, index)`. Test vectors in `crates/world/tests/rng.rs` were computed independently.
+- **Random walkable cell**: 64 random draws, then a scan from a random index; `None` when the map has no walkable
+  cell. *Here: the scan bounds the loop.*
+- **Random position** (`random_open_cell`): the same search for a cell whose 3×3 neighbourhood is walkable (a cell
+  outside the grid counts as blocked); a random walkable cell when no cell has that room. *Reference server: a map's
+  random position draws among the cells it can "walk around" (the cell and its eight neighbours walkable); on a map
+  with none its draw fails, the fallback is ours.* Placement and a map change without a cell use it.
+
+## 3. Output
+
+- A packet goes to an `Audience`: one player, a map instance, a map instance except one player, or the whole shard.
+- A broadcast is encoded **once per codepage** used by the audience (once for all when it is ASCII), framed with
+  `proto::channel::encode_server_packet`, then copied into each session's buffer in the audience's order (a map's
+  players in arrival order), whatever their codepages. *Plan, "Output": no per-recipient encoding; here for the order:
+  the flush order follows who got output first, so it must not depend on the clients' languages.*
+- Each session buffer holds at most `OUTPUT_LIMIT` (256 KiB). A packet that does not fit is dropped and the flush
+  reports `overflowed`; the shard then disconnects the session with `OutputOverflow`. After a quiet step a buffer
+  shrinks back to `OUTPUT_KEEP` (4 KiB). *Here: a client that does not read must not grow the shard's memory.*
+- `flush` hands each session's bytes to the host in the order the sessions first got output this step.
+
+## 4. What systems see (`game-api`)
+
+- **Registration.** `RegistryBuilder::add(name, register)` per system; `register` gets a `Registrar` and declares:
+  content it reads with a reload policy, packet handlers by header, world entry and map join slot contributors, event
+  subscribers, ticks, commands, and at most one placement rule. Handlers are plain `fn` pointers (no generics across
+  crates, `AGENTS.md` §6). `build` refuses every conflict at once (`RegistryErrors`): two systems with one name, a
+  header taken twice or not a header, a slot filled twice, a command name taken twice or malformed, two placement
+  rules, one content kind read with two policies. The engine (`"engine"`) declares the kinds it reads itself
+  (`ENGINE_READS`).
+- **`Ctx`** gives the time, content, the world to read, a player's row to change (`player_mut`: direction, flags,
+  last walk, ...), a move to another cell of the player's map (`move_player`: walkable cells only; it marks the
+  player for saving), the shard's `Rng`, `send`/`broadcast` of packets or text, `emit` of events, `request` of engine
+  actions, and `schedule`/`cancel` of system timers (each timer carries the system that scheduled it). **Systems
+  ask, the engine does:** no handler gets the world mutably, so putting players in or out of the world or a map,
+  opening, evicting or winding down map instances, and the flush stay the engine's. *Plan D17; here: a system that
+  could attach or remove players directly would bypass the sequences of §6 (saves, events, fault scopes).* Through
+  `player_mut` a handler changes the systems' state of the row only (its public fields: name, looks, levels, points,
+  speed, direction, flags, last walk). The engine's part is private and read through getters: the identity
+  (character, account, session, role, channel, codepage), which the world indexes and the host routes by, the save
+  state, which the save and exit sequences keep, and the time it last entered a map; the engine changes them through
+  `World` (`save_state_mut`, `entered_map`), which no handler reaches. *Ours: a handler that changed the session
+  would break the session index and the exit; settles open question 10.*
+- **Events**: `EnteredWorld`, `JoinedMap`, `LeftMap { from }`, `LeavingWorld`. Subscribers run in registration order.
+- **Requests**: `ChangeMap { map, cell }`, `Save`, `Disconnect { reason }`, `MoveChannel { channel }`. Systems ask;
+  the engine does, so map changes and saves follow one sequence.
+- **Packet handlers** get the line after the header; `decode::<P>` reads it with the real codec. `Err(Malformed)` and
+  `Err(NotNow)` are counted and otherwise ignored. *Reference server: its packet handlers drop packets they cannot
+  parse or that do not apply now, without an answer.* An unknown header is counted and ignored the same way.
+- **Commands** have a name, a summary, an `Access { role, changes_state }` and a handler that returns the answer as
+  text or a `CommandError`. A player below the role gets `Forbidden`; the operator (console, MCP) passes every check.
+
+## 5. Entry slots (plan D27)
+
+Two fixed lists of slots, sent in the reference server's order whatever order systems registered in. A slot no
+system fills sends nothing.
+
+- **World entry** (once per login, before the first map join): skill list, time-space records, reputation, passive
+  effects, titles, view range, inventory extensions, static bonuses, miniland, faction, chat notice, companions,
+  inventory, gold, rankings, specialist points, family, quick list. *Reference server: character load event handler
+  (the packets it sends before the initial map join).*
+- **Map join** (to the joiner, on every map change): character info, character mode, equipment, level, stats, `at`,
+  family id, condition, title, equipment look, map name, stat sheet, time-space progress, fairy, mini-pet, constant
+  effects, zoom, party, act 6, map objects, portals, entities, players. *Reference server: join map event handler
+  (what it sends the joiner).*
+
+Which slots are filled in Phase 2, and why the others are left out rather than sent empty, is in
+[`entry.md`](entry.md) §2–3.
+
+## 6. The shard (`shard`)
+
+### Messages
+
+Inbound: `Enter { session, account, role, character, save_floor, channel, region }`, `Packets { session }` (lines are taken from
+the host's per-session queue, `PacketQueues`), `Exit { session }`, `Command { id, name, args, caller }`,
+`SaveDone { character, version, result }`, `Shutdown`. Outbound: `Save { character, snapshot, version }`,
+`Refused`, `Disconnect`, `Left { final_save }`, `ChannelMove { after_save }`, `Reply`, `Fault`, `Stopped`.
+*Plan, "Shards and messages".*
+
+### The step
+
+The host calls, in order: `handle` for each message (with the time), `run_due_timers` (engine and system timers in
+deadline order, the engine's first on a tie), `tick_active_maps` every `tick_ms` (default 100; only active instances,
+which the world keeps in a list in key order, each checked again before every handler since an earlier tick may have
+emptied or dropped it; only when some system has a tick handler; a shard that fell behind skips missed ticks instead
+of running a burst), `flush_output`, `drain_outbound`. `next_deadline` tells it when to wake. One message's handlers, then everything they queued (events first, then requests, in order) runs before the next message. *Plan,
+"Shards and messages".*
+
+Budgets: at most 4096 events and requests settle per message and 4096 timers fire per step; the rest is dropped (a
+settle overrun) or left for the next step (timers), and a settle overrun is reported as a fault. *Here: a loop between
+systems must not stall the shard.*
+
+### Sequences
+
+- **Enter.** A channel the shard does not own → `Refused { WrongShard }`; a character already in → `Refused
+  { Duplicate }`. Otherwise: the player is added with the base speed of its class (content), placed, sent the world
+  entry slots, joins its map, `EnteredWorld` is raised (also when the join failed but fault recovery put it on the
+  safe place: it stands on a map either way), and its first periodic save is scheduled. Its save versions are
+  numbered above the stored version and above `save_floor` (the versions an older session of the character still
+  had in flight, saves.md §5).
+- **Placement.** A placement system may choose the cell (`Arrival { map, cell, never_saved }`). Without one, or when
+  its choice is not a walkable cell: the stored cell if walkable; else a random position of the stored map; else
+  the safe place (content, world settings). *Reference server: character load event handler (a blocked stored cell
+  becomes a random walkable cell of the map).* `never_saved` is the stored version being 0, never the floor: a new
+  character whose first save is still in flight at a takeover starts around the start point again. A player that
+  stands where it was saved once its map join is done (judged after the join: a join handler may move it) is not dirty, but only a saved character (a new one is saved by its first periodic save even
+  on its creation cell) whose row was read with no newer version in flight (`save_floor` not above the stored
+  version: otherwise the database may hold a later place than the row).
+- **Join.** Open the base instance, attach, reset the map-change time and the last walk, run the map join slots,
+  raise `JoinedMap`.
+- **Leave.** Detach; a warm instance gets its wind-down timer; raise `LeftMap { from }`.
+- **Change map** (request). A missing map, a blocked cell or a player who stands nowhere is counted as stale and
+  ignored. No cell means a random position. Leave, join, then save.
+- **Exit.** Cancel the player's periodic save timer, save while still on the map, leave, raise `LeavingWorld`,
+  remove, send `Left { final_save }`: the version of that save, or, when there was nothing new to save, the newest
+  save still unanswered (a map change's or a periodic save in flight holds the last change, so the leave waits for
+  it; D22, saves.md §5). *Reference
+  server: character save on disconnect handler (leave groups and activities, then save).*
+- **Move channel** (request). Save, then `ChannelMove { after_save }` (that save, or the newest one unanswered); the
+  host moves the session.
+
+### Saves (plan D28)
+
+- A save is sent only when the player is dirty and stands on a **base** map; the snapshot is the map and cell. The
+  version goes up by one per save, and the store refuses a version that is not newer. *Here: a save from an instance
+  map would put the character back into a map that is gone.*
+- The dirty flag clears when the save is sent; `SaveDone` with an error sets it again, so the next save retries.
+  The shard tracks the highest version sent and the highest answered (durable, replaced or failed alike), so a
+  failed save never leaves a leave waiting. `SaveDone` Ok carries the version the state is stored under: above the
+  one sent when the host's worker had to write it over an older session's later save (saves.md §5); the next save
+  is numbered above it.
+- Periodic saves: every `save_interval_seconds` (content); the first at a random point within the first interval so
+  that players who entered together do not save together. *Reference server: its character manager saves every 60 s
+  by default; the spread is a choice here.*
+- A map change and the exit save at once.
+
+### Faults
+
+- Every call of system code runs under `catch_unwind` with the map instance it concerns as its scope. What the call
+  does through `Ctx` is staged until it returns: events and requests it queued, timers it scheduled or cancelled,
+  output it wrote. On a panic all of that is dropped (changes it made to a player's row stay), a `Fault` report goes
+  out (system, what it was doing, message, map and channel, players moved), the instance is dropped, and its players
+  join a fresh instance of the safe place opened for them alone (not the safe map's base instance: the players
+  already there never share a failure of the recovery). A fault in a system timer is reported under the system that
+  scheduled it.
+- A fault while players are being moved to safety (the fresh instance failed) disconnects the evacuees on it with
+  `Fault`, and the evacuees not moved yet are disconnected instead of being sent into it, so recovery always ends and
+  touches no one else. *Here.*
+- A fault with no map instance (world entry slot, placement, a command, a timer without one) is reported; the call's
+  effect is lost and nothing else changes. A failed world entry slot is skipped.
+- `Shutdown` disconnects every player (`Shutdown`) and exits it (with its final save), then sends `Stopped`; later
+  messages are ignored except `SaveDone`. A stopped shard runs no timer and no tick and has no deadline, so nothing
+  wakes it (the wind-down timers of the maps its players left stay unfired).
+*Plan, "Faults": one bad map must not take the shard down.*
+
+## 7. The simulator (`testkit::sim`)
+
+- Every shard of the configuration runs on the test's thread; channels are assigned to shards round-robin, as the
+  host does. Time is virtual: `advance(ms)` runs every timer and tick due on the way, in deadline order.
+- Each client is a `FakeSession`: lines go through the real client encoder (packet numbers, session cipher) and the
+  server's channel decoder; output goes through the client's decoder in the client's codepage (from its region).
+  Text a codepage cannot hold arrives as `?`, as on a real client. A line the server's decoder refuses ends the
+  connection, as on the wire: the lines of the batch accepted before it reach the world, then the client closes and
+  its exit follows, and `send` returns the codec error.
+- Saves go to `SimStore`, an in-memory store with the version rule; `SaveDone` comes back the next step. A test can
+  carry the store into a new simulator to check a restart.
+- `Transcript` records every line in and out with the virtual time and session; `render` gives
+  `[    s.mmm] #n > text`. `run_twice(make, scenario)` runs a scenario on two fresh simulators and returns the first
+  line where the transcripts differ.
+- `Simulator::with_game` runs the registry of `game`, so the simulator runs the real systems (plan D17).
+
+## 8. Open questions
+
+1. **Tracing in strict crates.** Faults and stale requests are counted in `ShardStats` and reported as messages; no
+   `tracing` call happens inside the shard. Should the host log them, or should strict crates get `tracing`?
+2. **Command answers** are plain text. Task 2.10 (MCP, CLI) may want structured answers (JSON); the handler type would
+   then change in `game-api`.
+3. **Saves in the simulator** use `SimStore`, not `persistence`. After task 2.2 the simulator could save through the
+   memory backend of `persistence`, at the cost of an edge from `testkit` that it already has.
+4. *Settled* ([`saves.md`](saves.md) §6: such a panic poisons its shard). **No catch-all around a whole message.** Each system call is contained; a panic inside the engine itself (not in
+   system code) would still unwind out of `handle`. The host (2.5) should decide whether to contain that too.
+5. **Packets from a player who stands nowhere** (between leave and join) reach handlers; handlers answer `NotNow`.
+   Should the engine drop them instead?
+6. **Linked maps and instance maps** (time-spaces, raids) are not modelled: only base instances exist. Saves already
+   refuse non-base maps.
+7. *Settled:* **Slots that need an empty form** (the client may expect a packet even when there is nothing in it):
+   none in Phase 2; slots without a system are left out ([`entry.md`](entry.md) §3), to be confirmed on the live rung
+   (`entry.md` open question 1).
+8. *Settled:* **`crates/systems/*` workspace glob.** Cargo refuses a glob that matches nothing, so the members list
+   had no systems glob until the first system crate (`presence`, task 2.6) added it back.
+9. **The `runtime` row** of the crate graph was added here, ahead of the crate (task 2.5), with the edges of D17
+   except `telemetry`, which joins when that crate exists.
+10. *Settled:* **Identity fields through `player_mut`.** The engine's fields of `Player` are private with getters
+    (§4), so a handler cannot change them.

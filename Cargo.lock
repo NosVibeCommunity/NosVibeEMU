@@ -377,10 +377,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "game"
+version = "0.0.0"
+dependencies = [
+ "game-api",
+ "system-presence",
+ "workspace-hack",
+]
+
+[[package]]
 name = "game-api"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "ids",
+ "proto",
  "workspace-hack",
+ "world",
 ]
 
 [[package]]
@@ -934,6 +947,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "runtime"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "lobby",
+ "net",
+ "persistence",
+ "proto",
+ "shard",
+ "tokio",
+ "tracing",
+ "workspace-hack",
+ "world",
+]
+
+[[package]]
 name = "rustix"
 version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1017,6 +1048,7 @@ dependencies = [
  "content",
  "control",
  "effects",
+ "game",
  "game-api",
  "ids",
  "lobby",
@@ -1025,9 +1057,10 @@ dependencies = [
  "persistence",
  "proto",
  "rules",
+ "runtime",
  "rustix",
  "serde",
- "system-canary",
+ "shard",
  "testkit",
  "tokio",
  "toml",
@@ -1057,6 +1090,18 @@ dependencies = [
  "cfg-if",
  "cpufeatures",
  "digest",
+]
+
+[[package]]
+name = "shard"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "proto",
+ "workspace-hack",
+ "world",
 ]
 
 [[package]]
@@ -1329,10 +1374,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "system-canary"
+name = "system-presence"
 version = "0.0.0"
 dependencies = [
+ "content",
  "game-api",
+ "ids",
+ "packets",
+ "testkit",
  "workspace-hack",
 ]
 
@@ -1340,14 +1389,20 @@ dependencies = [
 name = "testkit"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "game",
+ "game-api",
  "ids",
  "lobby",
  "net",
  "packets",
  "persistence",
  "proto",
+ "runtime",
+ "shard",
  "tokio",
  "workspace-hack",
+ "world",
 ]
 
 [[package]]
@@ -1676,6 +1731,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "serde_core",
+ "smallvec",
  "syn 3.0.10",
  "tokio",
  "tracing",
@@ -1685,6 +1741,10 @@ dependencies = [
 name = "world"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "ids",
+ "proto",
+ "smallvec",
  "workspace-hack",
 ]
 

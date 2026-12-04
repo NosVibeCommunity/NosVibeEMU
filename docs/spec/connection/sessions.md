@@ -33,12 +33,12 @@ completes the exit after the character's final save.
 | A session not in the world (handshake, character screen) ends with its connection | reference server: channel close disconnects the session |
 | A session in the world is `Leaving` from the end of its connection until the world completes its exit (`ExitCompletion::complete`: the final save is durable, had nothing to store, or a newer save superseded it) | reference server: the disconnect saves the character before it tells its session service (save on disconnect); D22 |
 | A final save that failed for good is completed as unsaved (`ExitCompletion::complete_unsaved`); a completion the world drops (a panic in `leave` before the save, a bug) counts as unsaved, with an error in the log. Either way the session ends, and a channel move granted is cancelled, logged as an error: the target channel would load what the save did not store | D22 (the move waits for the final save); ours |
-| The wait for the world is bounded: **30 s** after the connection ended (`timeouts.leave`), the session counts as gone, and is forgotten then with an error in the log by the lobby's watch over leaving sessions (`Sessions::expire_leaving`: one task per lobby, waiting for the next bound only; the bounds are queued in deadline order, whatever order two connections that end at once take the lock in), also when no completion and no login comes; a later completion changes nothing, whether a login came in between or not (it carries the issuance, `Ticket`, and finds the wait lapsed: the session is forgotten, never revived as `Moving`) | ours (D22: "or a bounded wait passes, logged as an error") |
+| The wait for the world is bounded: **30 s** after the connection ended (`timeouts.leave_seconds`), the session counts as gone, and is forgotten then with an error in the log by the lobby's watch over leaving sessions (`Sessions::expire_leaving`: one task per lobby, waiting for the next bound only; the bounds are queued in deadline order, whatever order two connections that end at once take the lock in), also when no completion and no login comes; a later completion changes nothing, whether a login came in between or not (it carries the issuance, `Ticket`, and finds the wait lapsed: the session is forgotten, never revived as `Moving`) | ours (D22: "or a bounded wait passes, logged as an error") |
 | A login of a `Leaving` account waits until the exit completes or the wait lapses, within the login's own deadline (no answer when that passes first), then goes on as usual | D22 |
 | A login of an account in the world, `Leaving` or `Moving` is refused with `failc 4` | reference server: session creation fails in every state but the server list and disconnected (cross-channel authentication included) |
 
 The world's side (the save, its retries, what happens to a character still held when the wait lapses) is the runtime's
-(`docs/spec/world/saves.md`).
+([`../world/saves.md`](../world/saves.md) §4–5).
 
 ## 2. One session per account
 
@@ -148,7 +148,7 @@ step 10 on ends the session with the connection, as after any claim (§3); befor
 | One client packet | 8 KiB (`ConnectionSettings::frame_limit`) | close | game: the client's send buffer (client notes) |
 | Output queued plus the batch being written, per connection | 256 KiB (`output_limit`) | close at once, also while a write waits on the socket (a slow reader); no packet is read after it, not even one already received | ours |
 | One write to the socket | 10 s (`write_timeout`) | close | ours |
-| Packet lines queued for the world, per session in the world: each line's bytes plus 4 | 32 KiB (`limits.inbound`) | close (a flood) | ours (D30) |
+| Packet lines queued for the world, per session in the world: each line's bytes (decoded, UTF-8) plus 4 | 32 KiB (`limits.inbound_bytes`) | close (a flood) | ours (D30) |
 
 The output queue (`net::Outbox`) is shared with the world after `game_start`: the world pushes packets, the
 connection's writer task writes them. The exact bound: the bytes queued plus the bytes of the batch the writer is
@@ -201,18 +201,22 @@ time).
 ## 7. Shutdown
 
 On Ctrl-C or SIGTERM the server stops accepting and ends every connection (a session in the world sends its
-`WorldExit`). The whole stop takes at most **10 s** (`timeouts.shutdown_seconds`), split as follows
-(`server::commands::run` and the binary's `main`, `RunningLobby::stop`, `net::Shutdown::cancel`); one deadline, taken
-when the stop starts, bounds every step:
+`WorldExit`), then stops the world, which saves everyone, then closes the database. The whole stop takes at most
+**10 s** (`timeouts.shutdown_seconds`), split as follows (`server::commands::run` and the binary's `main`,
+`RunningLobby::stop`, `net::Shutdown::cancel`, `runtime::Runtime::shutdown`); one deadline, taken when the stop starts,
+bounds every step:
 
 | Share | What |
 |---|---|
-| 3/5 | connections end on their own: reads end at once, queued output is flushed |
-| 1/5 | connections still running (waiting on a query, a password hash, a write) are cancelled where they wait; their clean-up ends their sessions and tells the world |
+| 9/20 | connections end on their own: reads end at once, queued output is flushed; each in-world session's exit reaches its shard, which saves the character |
+| 3/20 | connections still running (waiting on a query, a password hash, a write) are cancelled where they wait; their clean-up ends their sessions and tells the world |
+| 1/5 | the world stops: every shard saves and removes the characters still in it, the save worker writes every save it holds, the shard threads end ([`../world/saves.md`](../world/saves.md) §7) |
 | 1/5 | the database pool closes; it is abandoned if it does not close in time |
 | what is left | the runtime is torn down (`Runtime::shutdown_timeout`): work still on its blocking pool, such as a password hash of a cancelled connection, is abandoned at the deadline instead of keeping the process alive |
 
-Source: ours.
+The world's share comes after the connections' because their exits carry most of the final saves: by then the saves
+run while the lobby still drains. Source: ours (plan 2.5: stop accepting, end connections, save everyone, stop shards,
+close the database).
 
 ## 8. Configuration
 
@@ -222,7 +226,7 @@ Source: ours.
 | Key | Default | Meaning |
 |---|---|---|
 | `server.name` | (required) | the name in the server list; no `:`, `^` or control character (a line end would split the server list's frame); with the channels it must keep the server list within 8 KiB ([`login.md`](login.md) §5) |
-| `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error |
+| `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error. `debug` adds each login line (its password hash or launcher code hidden). `trace` adds the wire log (target `wire`): the size of each read (not its bytes: the ciphers are fixed or have 256 keys, so raw bytes would give the secrets away); each client line after the handshake (during it only its number and length: its lines are the session key, the account and the password; a line with a password, `Char_DEL`, only its header and length, `packets::carries_secret`); each line sent on a channel, and the header of the login answer (the server list carries the session key) |
 | `server.maintenance` | `false` | start in maintenance |
 | `server.client_version` | absent (any) | the pinned client build ([`login.md`](login.md) §4) |
 | `server.workers` | `4` | worker threads of the network runtime |
@@ -231,12 +235,13 @@ Source: ours.
 | `database.url`, `max_connections` | pool `8` | PostgreSQL; the environment variable `NOSVIBE_DATABASE_URL` overrides the URL; the pool needs at least 1 connection |
 | `timeouts.*_seconds` | 30, 30, 60, 240, 10 | login, handshake, idle, session key, shutdown; each 1 to 86400 (one day) |
 | `limits.*` | §6 | connection and attempt limits |
+| `timeouts.leave_seconds` | 30 | how long a leaving session waits for the world's final save (§1); 1 to 86400 like the other timeouts |
+| `limits.inbound_bytes` | 32768 | packet lines waiting for the world per session (§5); at least one longest packet as the queue counts it, its decoded UTF-8 text: up to three bytes per byte of the 8 KiB frame (a Windows-125x upper-half character is three bytes in UTF-8), so 3 × 8192 + 4 = 24580; at most 1 MiB |
 | `characters.creation_cooldown_seconds`, `forbidden_names` | 1200, none | [`selection.md`](../characters/selection.md) §2 |
+| `world.content`, `shards`, `seed`, `clock` | `content`, one shard per channel up to 2, a new seed, `real` | [`../world/saves.md`](../world/saves.md) §1; the world's game values (map idle time, save interval, safe place) are content, not keys here |
 
-Two lobby settings of Phase 2 have defaults but no key yet (the `[world]` composition of task 2.5 adds them):
-`timeouts.leave` (30 s, §1) and `limits.inbound` (32 KiB, §5).
-
-At start the server applies the migrations not applied yet. Operator commands: `server account create <name>
+At start the server loads the content (refusing to start with the problems found), registers the systems
+(`game::registry`), applies the migrations not applied yet, starts the world, then the lobby. Operator commands: `server account create <name>
 [--role player|moderator|trial-gm|gm|admin]` (password from standard input: piped as one line, or typed on the terminal
 of standard input, whose echo and signal keys are turned off and line mode turned on (also on a terminal a program left
 in character mode), a carriage return read as a line end (a terminal left raw sends one for Enter), *before* the prompt `password: ` is printed on standard error, all restored however the read ends; Ctrl-C ends the line and the command; Ctrl-D ends the command too, after some input as well (the line is refused, never read on: a second read would wait with echo off); a line over 1024 bytes is refused and its rest discarded from the terminal's input, so no shell runs it; outside Unix a terminal is refused),
@@ -264,10 +269,13 @@ cargo nextest run -p server --run-ignored only
 ```
 
 It creates a scratch database, an account (`server account create`) and a launcher code (`server token issue`),
-starts `server run`, checks that an old client version is refused, signs in with the code, enters the channel with the
-launcher placeholder, creates a character, selects it, sends `game_start`, checks that the stub world logged the
-entry of that character (`world (stub): character entered`, on the server's standard error) and that the connection
-stays open.
+starts `server run` on the synthetic content, checks that an old client version is refused, signs in with the code,
+enters the channel with the launcher placeholder, creates a character, selects it, sends `game_start`, checks that the
+world logged the entry (`character entered the world`), that the character arrives on a map (`at` on map 1, then
+`c_map`) and that the connection stays open. With the client still in the world it then stops the server with SIGTERM
+(the stop's exit must log a final save before `world stopped`, the connection must end, and the process exit
+cleanly), starts it again, enters again and checks that `at` names the same map and cell (the
+stop saved the position). The map join needs a system that fills the `at` and `c_map` slots (task 2.6).
 
 Against a server already running (for example with `dev.toml`):
 
@@ -287,8 +295,7 @@ What only the real client can check: that it accepts the `NsTeST` and `clist` li
 unknown in [`packets.md`](packets.md)), the code page of non-ASCII names and texts, the version text of the pinned
 build ([`login.md`](login.md) open questions 1–2), the launcher login end to end (it needs a program that serves the
 client's sign-in pipe, [`login.md`](login.md) §3.2 and §7), the region check of the server
-list, and what the client does while the stub world sends nothing after `game_start` (the stub drops every packet line
-it is forwarded and completes every exit at once).
+list, and that the entry sequence draws the character and the map ([`../world/entry.md`](../world/entry.md), task 2.6).
 
 ## 10. Open questions
 
@@ -303,10 +310,11 @@ it is forwarded and completes every exit at once).
 6. **Password field length.** The longest password the client's login form takes is not known; ours allows 128
    characters (§8). If the client takes fewer, the accounts with longer passwords cannot sign in and the limit should
    follow it. Only the real client shows it.
-7. **Leave bound.** 30 s for the world's final save (§1) is ours; it should cover a save with its retries on a
-   healthy database. When it lapses, the account may sign in again while the world may still hold the character: the
-   runtime must not let a stale save overwrite the newer one (the save version, plan §9) and must replace the old
-   presence (task 2.5).
+7. **Leave bound.** 30 s for the world's final save (§1) is ours; it covers a save with its retries (about 7 s of
+   waits, [`../world/saves.md`](../world/saves.md) §4) on a healthy database. *Settled for what happens when it
+   lapses:* the new session takes the character over, the old session's later saves are dropped and the new session's
+   versions start above them; while the old session's shard still runs and has not handled its exit, the entry is
+   refused instead, since the final state exists only there ([`../world/saves.md`](../world/saves.md) §5).
 8. **Inbound limit.** 32 KiB of lines per session (§5) is ours. What the real client sends in its largest burst (after
    entering a map, while walking fast) is not measured yet; the live rung should check it stays far below.
 9. **`failc` on a channel connection.** The reference server answers refused cross-channel handshakes with `failc`

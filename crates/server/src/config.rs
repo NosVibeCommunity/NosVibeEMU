@@ -4,9 +4,11 @@
 use ids::ChannelId;
 use lobby::{ChannelConfig, LobbyConfig};
 use net::RateLimit;
+use runtime::{ClockMode, RuntimeConfig};
 use serde::Deserialize;
 use std::fmt;
 use std::net::{Ipv4Addr, SocketAddr};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// The environment variable that overrides `database.url`, so a password need not sit in the file.
@@ -34,6 +36,9 @@ pub struct Config {
     /// The character screen (defaults when absent).
     #[serde(default)]
     pub characters: CharactersSection,
+    /// The world (defaults when absent).
+    #[serde(default)]
+    pub world: WorldSection,
 }
 
 /// `[server]`.
@@ -104,6 +109,8 @@ pub struct TimeoutsSection {
     pub session_key_seconds: u64,
     /// How long the stop waits for connections to end.
     pub shutdown_seconds: u64,
+    /// How long a session whose connection ended waits for the world's final save of its character.
+    pub leave_seconds: u64,
 }
 
 /// `[limits]`.
@@ -120,6 +127,9 @@ pub struct LimitsSection {
     pub login_attempt_burst: u32,
     /// Milliseconds after which an address may try one more.
     pub login_attempt_refill_ms: u64,
+    /// Bytes of packet lines a session in the world may have waiting for its shard (each line costs its length plus
+    /// [`lobby::LINE_COST`]).
+    pub inbound_bytes: usize,
 }
 
 /// `[characters]`.
@@ -130,6 +140,43 @@ pub struct CharactersSection {
     pub creation_cooldown_seconds: u64,
     /// Words a player's new character name must not contain.
     pub forbidden_names: Vec<String>,
+}
+
+/// `[world]`: the operational settings of the world. Its tunable game values (how long a map stays warm, how often
+/// players are saved, the safe place) are content (`world.toml`), not configuration (`docs/spec/world/saves.md` §1).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct WorldSection {
+    /// The content folder; a relative path is read from the configuration file's folder.
+    pub content: PathBuf,
+    /// Shard threads; absent: one per channel, at most two.
+    pub shards: Option<usize>,
+    /// The seed of the shards' generators; absent: a new one at each start (logged).
+    pub seed: Option<u64>,
+    /// `real`, or `manual` (time moves only when told to: development and agents).
+    pub clock: ClockSetting,
+}
+
+/// `world.clock`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ClockSetting {
+    /// The machine's clock.
+    #[default]
+    Real,
+    /// Moves only when told to.
+    Manual,
+}
+
+impl Default for WorldSection {
+    fn default() -> Self {
+        Self {
+            content: PathBuf::from("content"),
+            shards: None,
+            seed: None,
+            clock: ClockSetting::Real,
+        }
+    }
 }
 
 fn default_log() -> String {
@@ -157,6 +204,7 @@ impl Default for TimeoutsSection {
             idle_seconds: lobby.idle.as_secs(),
             session_key_seconds: 240,
             shutdown_seconds: 10,
+            leave_seconds: lobby.leave.as_secs(),
         }
     }
 }
@@ -170,6 +218,7 @@ impl Default for LimitsSection {
             connection_refill_ms: millis(lobby.connection_rate.refill),
             login_attempt_burst: lobby.login_attempts.burst,
             login_attempt_refill_ms: millis(lobby.login_attempts.refill),
+            inbound_bytes: lobby.inbound,
         }
     }
 }
@@ -186,6 +235,17 @@ impl Default for CharactersSection {
 /// The range of every `timeouts.*_seconds`: a zero timeout would refuse everything, and a deadline far beyond a day
 /// is a mistake (and could overflow the clock).
 const TIMEOUT_SECONDS: std::ops::RangeInclusive<u64> = 1..=86_400;
+
+/// The most bytes of decoded text (UTF-8) one byte of a client's packed frame can stand for. A literal chunk holds 126
+/// codepage bytes in 127 frame bytes, and an upper-half character of a Windows-125x codepage (`€`, `ł`, `ж`, ...) is
+/// up to three bytes in UTF-8 (they are all in the Basic Multilingual Plane); a nibble chunk holds two ASCII
+/// characters per byte. The inbound queue charges a line's decoded bytes (`lobby::InboundSender::push`), so its limit
+/// is sized for this worst case (`docs/spec/connection/sessions.md` §8).
+const UTF8_BYTES_PER_FRAME_BYTE: usize = 3;
+
+/// The largest `limits.inbound_bytes`: far above any burst a client sends, and a bound on what a flooding session
+/// can make the server hold (twice this, the queue's two buffers).
+pub const MAX_INBOUND_BYTES: usize = 1024 * 1024;
 
 fn millis(duration: Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
@@ -235,6 +295,7 @@ impl Config {
             ("idle_seconds", t.idle_seconds),
             ("session_key_seconds", t.session_key_seconds),
             ("shutdown_seconds", t.shutdown_seconds),
+            ("leave_seconds", t.leave_seconds),
         ] {
             if !TIMEOUT_SECONDS.contains(&seconds) {
                 return invalid(format!("timeouts.{key} must be 1 to 86400 (one day)"));
@@ -256,6 +317,23 @@ impl Config {
             if channel.capacity == 0 {
                 return invalid(format!("channel {} has no capacity", channel.id));
             }
+        }
+        // At least one longest packet must fit as the queue counts it (its decoded text), or the client's largest
+        // packet would count as a flood.
+        let smallest_inbound =
+            UTF8_BYTES_PER_FRAME_BYTE * net::ConnectionSettings::default().frame_limit + lobby::LINE_COST;
+        if !(smallest_inbound..=MAX_INBOUND_BYTES).contains(&self.limits.inbound_bytes) {
+            return invalid(format!(
+                "limits.inbound_bytes must be {smallest_inbound} (one longest packet) to {MAX_INBOUND_BYTES}"
+            ));
+        }
+        if let Some(shards) = self.world.shards
+            && (shards == 0 || shards > self.channels.len().max(1))
+        {
+            return invalid(format!(
+                "world.shards must be 1 to the number of channels ({}): a shard owns whole channels",
+                self.channels.len().max(1)
+            ));
         }
         if self.database.max_connections == 0 {
             return invalid("database.max_connections must be at least 1".into());
@@ -307,6 +385,7 @@ impl Config {
         lobby.timeouts.login = Duration::from_secs(self.timeouts.login_seconds);
         lobby.timeouts.handshake = Duration::from_secs(self.timeouts.handshake_seconds);
         lobby.timeouts.idle = Duration::from_secs(self.timeouts.idle_seconds);
+        lobby.timeouts.leave = Duration::from_secs(self.timeouts.leave_seconds);
         lobby.session_key_lifetime = Duration::from_secs(self.timeouts.session_key_seconds);
         lobby.limits.connections_per_address = self.limits.connections_per_address;
         lobby.limits.connection_rate = RateLimit {
@@ -317,6 +396,7 @@ impl Config {
             burst: self.limits.login_attempt_burst,
             refill: Duration::from_millis(self.limits.login_attempt_refill_ms),
         };
+        lobby.limits.inbound = self.limits.inbound_bytes;
         lobby.creation_cooldown = Duration::from_secs(self.characters.creation_cooldown_seconds);
         lobby.forbidden_names = self
             .characters
@@ -325,6 +405,30 @@ impl Config {
             .map(|word| word.to_ascii_lowercase())
             .collect();
         lobby
+    }
+}
+
+impl Config {
+    /// What the world's runtime is told; `seed` is used when the file sets none.
+    #[must_use]
+    pub fn runtime(&self, seed: u64) -> RuntimeConfig {
+        let channels = self.channels.iter().map(|c| ChannelId::new(c.id)).collect();
+        let mut config = RuntimeConfig::new(channels);
+        if let Some(shards) = self.world.shards {
+            config.shards = shards;
+        }
+        config.seed = self.world.seed.unwrap_or(seed);
+        config.clock = match self.world.clock {
+            ClockSetting::Real => ClockMode::Real,
+            ClockSetting::Manual => ClockMode::Manual,
+        };
+        config
+    }
+
+    /// The content folder: `world.content`, read from `config_dir` when relative.
+    #[must_use]
+    pub fn content_path(&self, config_dir: &Path) -> PathBuf {
+        config_dir.join(&self.world.content)
     }
 }
 

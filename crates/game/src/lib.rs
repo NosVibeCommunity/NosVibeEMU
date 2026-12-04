@@ -1,0 +1,25 @@
+//! The game: every system, in one list (decision D17 in `docs/plan/phase-2.md`). `server` and `testkit` both build
+//! their shards on [`registry`], so the simulator runs the same systems as the server.
+//!
+//! Adding a system: a normal dependency in `Cargo.toml` and one line in [`SYSTEMS`]; `xtask deps-check` fails when a
+//! system of the workspace is not a dependency here. The order of the list is the order of event subscribers and
+//! ticks.
+
+use game_api::{Register, Registry, RegistryBuilder, RegistryErrors};
+
+/// Every system, by name, with its registration function, in the order they run.
+///
+/// Phase 2's systems join in tasks 2.6–2.9 (`presence`, `movement`, `portals`, `chat`).
+pub const SYSTEMS: &[(&str, Register)] = &[(system_presence::NAME, system_presence::register)];
+
+/// The registry of every system, checked (the engine's own content declarations come first).
+///
+/// # Errors
+/// [`RegistryErrors`] when two systems claim the same packet, slot, command or placement (a bug in a system).
+pub fn registry() -> Result<Registry, RegistryErrors> {
+    let mut builder = RegistryBuilder::new();
+    for &(name, register) in SYSTEMS {
+        builder.add(name, register);
+    }
+    builder.build()
+}

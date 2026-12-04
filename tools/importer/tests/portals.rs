@@ -65,6 +65,16 @@ fn portals_are_converted_with_the_reference_servers_defaults() {
     assert!(converted.dropped.is_empty());
 }
 
+/// Reference server: its portal files leave out values that are 0, and a missing coordinate is 0 (the stairs of a
+/// dungeon's floors stand on row 0).
+#[test]
+fn a_missing_cell_coordinate_is_zero() {
+    let text = "portals:\n- {source_map_id: 16, source_map_x: 57, destination_map_id: 15, destination_map_y: 24}\n";
+    let converted = portals::convert(vec![file("portals_16.yaml", text)]).unwrap();
+    let portal = &converted.portals[0];
+    assert_eq!((portal.cell, portal.to_cell), ((57, 0), Some((0, 24))));
+}
+
 #[test]
 fn portals_are_numbered_over_files_in_path_order() {
     let one = "portals:\n- {source_map_id: 1, source_map_x: 1, source_map_y: 1, destination_map_id: 2, destination_map_x: 1, destination_map_y: 1}\n";
@@ -100,7 +110,7 @@ fn every_wrong_field_of_every_file_is_listed_and_nothing_is_converted() {
 portals:
 - source_map_id: 70000
   source_map_x: -2
-  destination_map_id: 1
+  destination_map_id:
   destination_map_x: -1
   destination_map_y: 3
   type: 200
@@ -120,7 +130,7 @@ portals:
             field_error("bad.yaml", 9, "colour", FieldError::Unknown),
             field_error("bad.yaml", 2, "source_map_id", FieldError::OutOfRange),
             field_error("bad.yaml", 3, "source_map_x", FieldError::OutOfRange),
-            field_error("bad.yaml", 2, "source_map_y", FieldError::Missing),
+            field_error("bad.yaml", 4, "destination_map_id", FieldError::Missing),
             field_error("bad.yaml", 7, "type", FieldError::OutOfRange),
             field_error("bad.yaml", 8, "is_disabled", FieldError::NotABoolean),
             field_error("bad.yaml", 2, "destination_map_x", FieldError::HalfRandom),

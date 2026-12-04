@@ -122,6 +122,7 @@ impl Link {
             return Err(RecvError::Shutdown);
         }
         let Self {
+            peer,
             reader,
             outbox,
             shutdown,
@@ -131,8 +132,16 @@ impl Link {
         let stop = race(shutdown.started(), outbox.0.ended());
         // The stop first: when the output ended and bytes are ready at once, the connection ends.
         match race(stop, read).await {
-            Either::Right(Ok(Ok(0))) => Err(RecvError::Closed),
-            Either::Right(Ok(Ok(n))) => Ok(n),
+            Either::Right(Ok(Ok(0))) => {
+                tracing::trace!(target: "wire", peer = %peer, "read: the client closed the connection");
+                Err(RecvError::Closed)
+            }
+            Either::Right(Ok(Ok(n))) => {
+                // The count only: the ciphers are fixed or have 256 keys, so raw bytes would give away the secrets
+                // the text log hides.
+                tracing::trace!(target: "wire", peer = %peer, bytes = n, "read");
+                Ok(n)
+            }
             Either::Right(Ok(Err(e))) => Err(RecvError::Io(e.kind())),
             Either::Right(Err(_)) => Err(RecvError::TimedOut),
             Either::Left(Either::Left(())) => Err(RecvError::Shutdown),
@@ -264,6 +273,8 @@ impl LoginConnection {
     /// [`Closed`] when the output is closed or overflows.
     pub fn send<'p, P: Packet<'p>>(&mut self, packet: &P) -> Result<(), Closed> {
         let bytes = self.encoding.encode(packet, self.codepage);
+        // The header only: the server list carries the session key.
+        tracing::trace!(target: "wire", peer = %self.link.peer, header = P::HEADER, bytes = bytes.len(), "send");
         self.link
             .outbox
             .0
@@ -306,6 +317,10 @@ pub struct ChannelConnection {
     encoding: Encoding,
     /// The number of the last packet read, to notice gaps.
     last_number: Option<u16>,
+    /// Whether the wire log shows the text of what the client sends, and which lines it must not show: `None` during
+    /// the handshake, whose lines are the session key, the account and the password
+    /// ([`ChannelConnection::log_text`]).
+    log_text: Option<fn(&str) -> bool>,
 }
 
 impl ChannelConnection {
@@ -332,7 +347,14 @@ impl ChannelConnection {
             scratch: String::new(),
             encoding: Encoding::default(),
             last_number: None,
+            log_text: None,
         }
+    }
+
+    /// Lets the wire log show the text of the client's packets from now on, except the lines whose header `secret`
+    /// accepts (only their header and length); called once the handshake, which carries the password, is over.
+    pub fn log_text(&mut self, secret: fn(&str) -> bool) {
+        self.log_text = Some(secret);
     }
 
     /// The peer's address.
@@ -390,6 +412,18 @@ impl ChannelConnection {
             }
         }
         self.last_number = Some(number);
+        if tracing::enabled!(target: "wire", tracing::Level::TRACE) {
+            let header = line_header(text);
+            match self.log_text {
+                Some(secret) if !secret(header) => {
+                    tracing::trace!(target: "wire", peer = %self.link.peer, number, text, "recv");
+                }
+                Some(_) => tracing::trace!(target: "wire", peer = %self.link.peer, number, header, bytes = text.len(),
+                    "recv (secret not shown)"),
+                None => tracing::trace!(target: "wire", peer = %self.link.peer, number, bytes = text.len(),
+                    "recv (handshake)"),
+            }
+        }
         Ok(ClientPacket { number, text })
     }
 
@@ -442,5 +476,29 @@ impl ChannelConnection {
     /// Sends what is queued and closes the connection.
     pub async fn finish(self) {
         self.link.finish().await;
+    }
+}
+
+/// The header of a client line as the handlers read it (separators `' '` and `'^'`, leading ones skipped), so a line
+/// the lobby takes for a secret one is never shown whole in the wire log.
+fn line_header(text: &str) -> &str {
+    proto::Reader::channel_line(text).next_token().unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::line_header;
+
+    #[test]
+    fn the_logged_header_is_the_one_the_handlers_read() {
+        for line in [
+            "Char_DEL 0 secret",
+            "Char_DEL^0^secret",
+            " Char_DEL 0 secret",
+            "^Char_DEL 0 secret",
+        ] {
+            assert_eq!(line_header(line), "Char_DEL", "{line:?}");
+        }
+        assert_eq!(line_header(""), "");
     }
 }

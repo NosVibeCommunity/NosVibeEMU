@@ -1,0 +1,634 @@
+//! The deterministic simulator (plan §10.2.3, `docs/spec/world/runtime.md`, "Simulator"): every shard of the
+//! configured channels on one thread, a virtual clock, generators seeded from the test, an in-memory character store
+//! whose saves apply when the simulator steps them, and fake sessions that go through the real channel codec.
+//!
+//! Everything a client sends and receives goes into a [`Transcript`]; [`run_twice`] runs a scenario on two
+//! simulators built alike and fails at the first line where their transcripts differ.
+//!
+//! ```
+//! use testkit::sim::{SimConfig, Simulator};
+//! # let content = std::sync::Arc::new(content::load(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../synthetic-content"))).unwrap());
+//! let mut sim = Simulator::with_game(content, SimConfig::default()).unwrap();
+//! assert_eq!(sim.now().as_millis(), 0);
+//! sim.advance(60_000); // a minute in no time
+//! ```
+
+mod client;
+mod store;
+mod transcript;
+
+pub use store::{SaveRefused, SimStore};
+pub use transcript::{Direction, Divergence, Entry, Transcript};
+
+/// Types of the simulator's API from crates a test may not depend on (a system's tests depend on `testkit`, not on
+/// `shard` or `world`: `docs/architecture/crate-graph.md`).
+pub use proto::Region;
+pub use shard::{CharacterRecord, CommandCaller};
+pub use world::{Role, SessionId};
+
+use client::FakeSession;
+use content::Content;
+use game_api::{CommandError, Registry, RegistryErrors};
+use ids::{AccountId, ChannelId, CharacterId};
+use proto::FrameError;
+use shard::{
+    CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardConfig, assign_channels,
+};
+use std::collections::{BTreeMap, VecDeque};
+use std::fmt;
+use std::sync::Arc;
+use world::GameTime;
+
+/// How a simulator is laid out.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SimConfig {
+    /// The channels, dealt round-robin over the shards (D18).
+    pub channels: Vec<ChannelId>,
+    /// How many shards.
+    pub shards: usize,
+    /// The world's seed.
+    pub seed: u64,
+    /// The tick of active map instances, in milliseconds.
+    pub tick_ms: u32,
+}
+
+impl Default for SimConfig {
+    /// One channel on one shard, seed 1.
+    fn default() -> Self {
+        Self {
+            channels: vec![ChannelId::new(1)],
+            shards: 1,
+            seed: 1,
+            tick_ms: shard::DEFAULT_TICK_MS,
+        }
+    }
+}
+
+/// Why the simulator refused a call.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SimError {
+    /// No client has this session.
+    NoSuchClient(SessionId),
+    /// The client's connection is closed.
+    Closed(SessionId),
+    /// No shard owns this channel.
+    NoSuchChannel(ChannelId),
+    /// The store has no such character.
+    NoSuchCharacter(CharacterId),
+    /// The codec refused bytes (a bug in the codec or the world's output).
+    Codec(FrameError),
+    /// The shard did not answer a command.
+    NoReply,
+}
+
+impl fmt::Display for SimError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoSuchClient(session) => write!(f, "no client has {session}"),
+            Self::Closed(session) => write!(f, "the connection of {session} is closed"),
+            Self::NoSuchChannel(channel) => write!(f, "no shard owns channel {channel}"),
+            Self::NoSuchCharacter(id) => write!(f, "the store has no character {id}"),
+            Self::Codec(error) => write!(f, "the codec refused bytes: {error:?}"),
+            Self::NoReply => f.write_str("the shard did not answer the command"),
+        }
+    }
+}
+
+impl std::error::Error for SimError {}
+
+impl From<FrameError> for SimError {
+    fn from(error: FrameError) -> Self {
+        Self::Codec(error)
+    }
+}
+
+/// A client entering the world: an account playing a stored character on a channel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Login {
+    /// The account.
+    pub account: AccountId,
+    /// What the account may do.
+    pub role: Role,
+    /// The character, from the store.
+    pub character: CharacterId,
+    /// The channel.
+    pub channel: ChannelId,
+    /// The client's region (its codepage).
+    pub region: Region,
+}
+
+/// Something the shards asked the host to do that is not a client's packet: what tests check besides transcripts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HostEvent {
+    /// A save was applied to the store, or refused by the version rule.
+    Saved {
+        /// The character.
+        character: CharacterId,
+        /// The version.
+        version: u64,
+        /// Whether the store took it.
+        applied: bool,
+    },
+    /// A character left the world.
+    Left {
+        /// The session.
+        session: SessionId,
+        /// The character.
+        character: CharacterId,
+        /// Its final save's version, if any.
+        final_save: Option<u64>,
+    },
+    /// A session was asked to move to another channel.
+    ChannelMove {
+        /// The session.
+        session: SessionId,
+        /// The channel.
+        channel: ChannelId,
+    },
+    /// A fault was contained.
+    Fault(FaultReport),
+}
+
+/// The sessions' inbound queues.
+#[derive(Debug, Default)]
+struct Queues(BTreeMap<SessionId, PacketBatch>);
+
+impl PacketQueues for Queues {
+    fn take(&mut self, session: SessionId, batch: &mut PacketBatch) {
+        if let Some(queued) = self.0.get_mut(&session) {
+            core::mem::swap(queued, batch);
+        }
+    }
+}
+
+#[derive(Debug)]
+struct SimShard {
+    shard: Shard,
+    inbox: VecDeque<Inbound>,
+}
+
+/// How many rounds one step may take before it stops: rounds go on while shards produce messages for each other
+/// (exits after disconnects, save answers), which ends unless a system loops.
+const ROUNDS: u32 = 64;
+
+/// Every shard of the configured channels on one thread, on a virtual clock (see the module documentation).
+#[derive(Debug)]
+pub struct Simulator {
+    now: GameTime,
+    shards: Vec<SimShard>,
+    shard_of: BTreeMap<ChannelId, usize>,
+    sessions: BTreeMap<SessionId, (usize, FakeSession)>,
+    queues: Queues,
+    store: SimStore,
+    pending_saves: Vec<(usize, CharacterId, shard::SaveSnapshot, u64)>,
+    transcript: Transcript,
+    events: Vec<HostEvent>,
+    replies: BTreeMap<u64, Result<String, CommandError>>,
+    next_session: u64,
+    next_command: u64,
+}
+
+impl Simulator {
+    /// A simulator of `config` running the systems of `registry`.
+    #[must_use]
+    pub fn new(content: Arc<Content>, registry: Arc<Registry>, config: &SimConfig) -> Self {
+        let assigned = assign_channels(&config.channels, config.shards);
+        let mut shard_of = BTreeMap::new();
+        let shards = assigned
+            .into_iter()
+            .zip(0u16..)
+            .map(|(channels, index)| {
+                for &channel in &channels {
+                    shard_of.insert(channel, usize::from(index));
+                }
+                let shard_config = ShardConfig {
+                    index,
+                    channels,
+                    seed: config.seed,
+                    tick_ms: config.tick_ms,
+                };
+                SimShard {
+                    shard: Shard::new(shard_config, Arc::clone(&content), Arc::clone(&registry)),
+                    inbox: VecDeque::new(),
+                }
+            })
+            .collect();
+        Self {
+            now: GameTime::ZERO,
+            shards,
+            shard_of,
+            sessions: BTreeMap::new(),
+            queues: Queues::default(),
+            store: SimStore::new(),
+            pending_saves: Vec::new(),
+            transcript: Transcript::default(),
+            events: Vec::new(),
+            replies: BTreeMap::new(),
+            next_session: 1,
+            next_command: 1,
+        }
+    }
+
+    /// A simulator running the game's systems (`game::registry`), as the server does.
+    ///
+    /// # Errors
+    /// [`RegistryErrors`] when the systems' registrations conflict.
+    pub fn with_game(content: Arc<Content>, config: SimConfig) -> Result<Self, RegistryErrors> {
+        Ok(Self::new(content, Arc::new(game::registry()?), &config))
+    }
+
+    /// The virtual time.
+    #[must_use]
+    pub const fn now(&self) -> GameTime {
+        self.now
+    }
+
+    /// The character store.
+    #[must_use]
+    pub const fn store(&self) -> &SimStore {
+        &self.store
+    }
+
+    /// The character store, to add characters or carry it to another simulator.
+    pub fn store_mut(&mut self) -> &mut SimStore {
+        &mut self.store
+    }
+
+    /// A shard, to inspect its world.
+    #[must_use]
+    pub fn shard(&self, index: usize) -> Option<&Shard> {
+        self.shards.get(index).map(|s| &s.shard)
+    }
+
+    /// The shard of a channel.
+    #[must_use]
+    pub fn shard_of(&self, channel: ChannelId) -> Option<&Shard> {
+        self.shard(*self.shard_of.get(&channel)?)
+    }
+
+    /// The transcript so far.
+    #[must_use]
+    pub const fn transcript(&self) -> &Transcript {
+        &self.transcript
+    }
+
+    /// What the shards asked of the host so far.
+    #[must_use]
+    pub fn events(&self) -> &[HostEvent] {
+        &self.events
+    }
+
+    /// Faults contained so far.
+    pub fn faults(&self) -> impl Iterator<Item = &FaultReport> {
+        self.events.iter().filter_map(|event| match event {
+            HostEvent::Fault(report) => Some(report),
+            _ => None,
+        })
+    }
+
+    /// A client enters the world with a stored character (the lobby's hand-over), and the simulator steps. Its
+    /// session numbers count from 1 in the order clients enter.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchCharacter`], [`SimError::NoSuchChannel`].
+    pub fn enter(&mut self, login: Login) -> Result<SessionId, SimError> {
+        let character: CharacterRecord = self
+            .store
+            .get(login.character)
+            .cloned()
+            .ok_or(SimError::NoSuchCharacter(login.character))?;
+        let index = *self
+            .shard_of
+            .get(&login.channel)
+            .ok_or(SimError::NoSuchChannel(login.channel))?;
+        let session = SessionId::new(self.next_session);
+        self.next_session += 1;
+        // The client's first packet number is random in the game; here it depends on the session only.
+        let first_number = u16::try_from(session.get() * 1000 % 60_000).unwrap_or(0);
+        let fake = FakeSession::new(login.region.codepage(), first_number);
+        self.sessions.insert(session, (index, fake));
+        self.push(
+            index,
+            Inbound::Enter {
+                session,
+                account: login.account,
+                role: login.role,
+                character,
+                save_floor: 0,
+                channel: login.channel,
+                region: login.region,
+            },
+        );
+        self.step()?;
+        Ok(session)
+    }
+
+    /// A client sends packet lines; the simulator steps once they are all queued.
+    ///
+    /// A line the server's codec refuses ends the connection, as on the wire: the lines accepted before it still
+    /// reach the world, then the client is closed and its exit queued, and the simulator steps before the error is
+    /// returned.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchClient`], [`SimError::Closed`], [`SimError::Codec`].
+    pub fn send(&mut self, session: SessionId, lines: &[&str]) -> Result<(), SimError> {
+        let now = self.now;
+        let (index, fake) = self.sessions.get_mut(&session).ok_or(SimError::NoSuchClient(session))?;
+        if fake.closed {
+            return Err(SimError::Closed(session));
+        }
+        let index = *index;
+        let batch = self.queues.0.entry(session).or_default();
+        let was_empty = batch.is_empty();
+        let transcript = &mut self.transcript;
+        let mut refused = None;
+        for line in lines {
+            transcript.push(now, session, Direction::Sent, line);
+            if let Err(error) = fake.client_to_server(line, &mut |text| batch.push(text)) {
+                refused = Some(error);
+                break;
+            }
+        }
+        if refused.is_some() {
+            fake.closed = true;
+        }
+        if was_empty && !batch.is_empty() {
+            self.push(index, Inbound::Packets { session });
+        }
+        if let Some(error) = refused {
+            self.transcript
+                .push(now, session, Direction::Closed, "the codec refused a line");
+            self.push(index, Inbound::Exit { session });
+            self.step()?;
+            return Err(SimError::Codec(error));
+        }
+        self.step()
+    }
+
+    /// A client's connection ends (the lobby reports the exit); the simulator steps.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchClient`].
+    pub fn disconnect(&mut self, session: SessionId) -> Result<(), SimError> {
+        let (index, fake) = self.sessions.get_mut(&session).ok_or(SimError::NoSuchClient(session))?;
+        let index = *index;
+        if !fake.closed {
+            fake.closed = true;
+            self.transcript
+                .push(self.now, session, Direction::Closed, "client left");
+            self.push(index, Inbound::Exit { session });
+        }
+        self.step()
+    }
+
+    /// Runs a command on the shard of `channel` and returns its answer.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchChannel`], or [`SimError::NoReply`] if the shard is stopped.
+    pub fn command(
+        &mut self,
+        channel: ChannelId,
+        name: &str,
+        args: &str,
+        caller: CommandCaller,
+    ) -> Result<Result<String, CommandError>, SimError> {
+        let index = *self.shard_of.get(&channel).ok_or(SimError::NoSuchChannel(channel))?;
+        let id = self.next_command;
+        self.next_command += 1;
+        self.push(
+            index,
+            Inbound::Command {
+                id: CommandId(id),
+                name: name.into(),
+                args: args.into(),
+                caller,
+            },
+        );
+        self.step()?;
+        self.replies.remove(&id).ok_or(SimError::NoReply)
+    }
+
+    /// The packets a client received since the last call, oldest first.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchClient`].
+    pub fn received(&mut self, session: SessionId) -> Result<Vec<String>, SimError> {
+        let (_, fake) = self.sessions.get_mut(&session).ok_or(SimError::NoSuchClient(session))?;
+        Ok(fake.inbox.drain(..).collect())
+    }
+
+    /// Whether a client's connection is closed (it left, or the world disconnected it).
+    #[must_use]
+    pub fn is_closed(&self, session: SessionId) -> bool {
+        self.sessions.get(&session).is_none_or(|(_, fake)| fake.closed)
+    }
+
+    /// Moves the virtual clock forward by `ms`, stopping at every deadline on the way (timers, ticks), so everything
+    /// due fires at its own time.
+    ///
+    /// # Errors
+    /// [`SimError::Codec`].
+    pub fn advance(&mut self, ms: u64) -> Result<(), SimError> {
+        let target = self.now.plus_millis(ms);
+        // Steps at one time in a row: timers due now that one step's budget left over. A system that schedules
+        // itself at zero delay forever would never let time move; it is stopped here.
+        let mut stuck = 0;
+        loop {
+            self.step()?;
+            let next = self.shards.iter_mut().filter_map(|s| s.shard.next_deadline()).min();
+            match next {
+                Some(next) if next > target => break,
+                Some(next) if next > self.now => {
+                    self.now = next;
+                    stuck = 0;
+                }
+                Some(_) if stuck < ROUNDS => stuck += 1,
+                _ => break,
+            }
+        }
+        self.now = target;
+        self.step()
+    }
+
+    /// Stops every shard (each saves and lets go of its players), then applies the last saves.
+    ///
+    /// # Errors
+    /// [`SimError::Codec`].
+    pub fn shutdown(&mut self) -> Result<(), SimError> {
+        for index in 0..self.shards.len() {
+            self.push(index, Inbound::Shutdown);
+        }
+        self.step()
+    }
+
+    /// Runs the shards at the current time until nothing is left to do: inbox messages, due timers and ticks, then
+    /// the output and the host's part (saves applied to the store and answered, disconnects turned into exits).
+    ///
+    /// # Errors
+    /// [`SimError::Codec`] when a client cannot read what the world sent.
+    pub fn step(&mut self) -> Result<(), SimError> {
+        for _ in 0..ROUNDS {
+            self.apply_saves();
+            let mut busy = false;
+            for index in 0..self.shards.len() {
+                busy |= self.run_shard(index)?;
+            }
+            if !busy && self.pending_saves.is_empty() {
+                return Ok(());
+            }
+        }
+        Ok(())
+    }
+
+    fn push(&mut self, index: usize, message: Inbound) {
+        if let Some(shard) = self.shards.get_mut(index) {
+            shard.inbox.push_back(message);
+        }
+    }
+
+    /// One round of one shard; whether it had anything to do.
+    fn run_shard(&mut self, index: usize) -> Result<bool, SimError> {
+        let now = self.now;
+        let Some(sim_shard) = self.shards.get_mut(index) else {
+            return Ok(false);
+        };
+        let mut busy = !sim_shard.inbox.is_empty();
+        while let Some(message) = sim_shard.inbox.pop_front() {
+            sim_shard.shard.handle(message, now, &mut self.queues);
+        }
+        sim_shard.shard.run_due_timers(now);
+        sim_shard.shard.tick_active_maps(now);
+
+        let sessions = &mut self.sessions;
+        let transcript = &mut self.transcript;
+        let mut failure = None;
+        sim_shard.shard.flush_output(&mut |flushed| {
+            busy = true;
+            let Some((_, fake)) = sessions.get_mut(&flushed.session) else {
+                return;
+            };
+            if fake.closed {
+                return;
+            }
+            let session = flushed.session;
+            let seen = &mut |text: &str| transcript.push(now, session, Direction::Received, text);
+            if let Err(error) = fake.receive(flushed.bytes, seen) {
+                failure = Some(error);
+            }
+        });
+        if let Some(error) = failure {
+            return Err(error.into());
+        }
+        let outbound: Vec<Outbound> = sim_shard.shard.drain_outbound().collect();
+        busy |= !outbound.is_empty();
+        for message in outbound {
+            self.host(index, message);
+        }
+        Ok(busy)
+    }
+
+    /// The host's part of an outbound message.
+    fn host(&mut self, index: usize, message: Outbound) {
+        match message {
+            Outbound::Save {
+                character,
+                snapshot,
+                version,
+            } => self.pending_saves.push((index, character, snapshot, version)),
+            Outbound::Refused { session, .. } => self.close(session, "refused"),
+            Outbound::Disconnect { session, .. } => {
+                // The connection ends; the lobby reports the exit to the world.
+                if !self.is_closed(session) {
+                    self.close(session, "disconnected by the world");
+                    self.push(index, Inbound::Exit { session });
+                }
+            }
+            Outbound::Left {
+                session,
+                character,
+                final_save,
+            } => self.events.push(HostEvent::Left {
+                session,
+                character,
+                final_save,
+            }),
+            Outbound::ChannelMove { session, channel, .. } => {
+                self.events.push(HostEvent::ChannelMove { session, channel });
+            }
+            Outbound::Reply { id, result } => {
+                self.replies.insert(id.0, result);
+            }
+            Outbound::Fault(report) => self.events.push(HostEvent::Fault(report)),
+            Outbound::Stopped => {}
+        }
+    }
+
+    fn close(&mut self, session: SessionId, why: &str) {
+        if let Some((_, fake)) = self.sessions.get_mut(&session)
+            && !fake.closed
+        {
+            fake.closed = true;
+            self.transcript.push(self.now, session, Direction::Closed, why);
+        }
+    }
+
+    /// Applies the saves of the last round to the store and answers the shards.
+    fn apply_saves(&mut self) {
+        for (index, character, snapshot, version) in core::mem::take(&mut self.pending_saves) {
+            let applied = self.store.save(character, snapshot, version).is_ok();
+            self.events.push(HostEvent::Saved {
+                character,
+                version,
+                applied,
+            });
+            let result = if applied { Ok(version) } else { Err(shard::SaveFailed) };
+            self.push(
+                index,
+                Inbound::SaveDone {
+                    character,
+                    version,
+                    result,
+                },
+            );
+        }
+    }
+}
+
+/// Runs `scenario` on two simulators made by `make` and compares their transcripts (plan §15.5: every scenario runs
+/// twice and the transcripts must be equal). Returns the first one.
+///
+/// # Errors
+/// The [`Divergence`] between the two runs, or the simulator's error.
+pub fn run_twice(
+    make: impl Fn() -> Simulator,
+    scenario: impl Fn(&mut Simulator) -> Result<(), SimError>,
+) -> Result<Transcript, RunTwiceError> {
+    let mut first = make();
+    scenario(&mut first).map_err(RunTwiceError::Sim)?;
+    let mut second = make();
+    scenario(&mut second).map_err(RunTwiceError::Sim)?;
+    match first.transcript().divergence(second.transcript()) {
+        None => Ok(first.transcript),
+        Some(divergence) => Err(RunTwiceError::Diverged(divergence)),
+    }
+}
+
+/// Why [`run_twice`] failed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RunTwiceError {
+    /// A run failed.
+    Sim(SimError),
+    /// The two runs differ.
+    Diverged(Divergence),
+}
+
+impl fmt::Display for RunTwiceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Sim(error) => error.fmt(f),
+            Self::Diverged(divergence) => divergence.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for RunTwiceError {}

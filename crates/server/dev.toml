@@ -35,6 +35,8 @@ handshake_seconds = 30
 idle_seconds = 60
 session_key_seconds = 240
 shutdown_seconds = 10
+# How long a session whose connection ended waits for the world's final save of its character.
+leave_seconds = 30
 
 [limits]
 connections_per_address = 16
@@ -42,7 +44,22 @@ connection_burst = 20
 connection_refill_ms = 500
 login_attempt_burst = 10
 login_attempt_refill_ms = 6000
+# Packet lines a session in the world may have waiting for its shard (each line: its bytes plus 4); more is a flood.
+inbound_bytes = 32768
 
 [characters]
 creation_cooldown_seconds = 1200
 forbidden_names = []
+
+# The world (docs/spec/world/saves.md). Its game values (map idle time, save interval, safe place) are content
+# (world.toml in the content folder), not configuration.
+[world]
+# The content folder, read from this file's folder when relative: the synthetic set of this repository. Point it at
+# a NosVibeEMU-content checkout for the real maps.
+content = "../../synthetic-content"
+# Shard threads (default: one per channel, at most two).
+shards = 2
+# The seed of the shards' generators (default: a new one at each start, logged).
+seed = 1
+# `real`, or `manual`: time moves only when told to (agents and tests).
+clock = "real"

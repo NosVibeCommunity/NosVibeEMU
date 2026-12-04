@@ -1,0 +1,340 @@
+//! The engine's sequences: entering the world, joining and leaving maps, changing maps, saving, leaving the world,
+//! and the requests systems make (`docs/spec/world/runtime.md`, "Sequences").
+
+use crate::dispatch::{Faulted, Scope};
+use crate::message::{CharacterRecord, Outbound, SaveSnapshot};
+use crate::shard::{EngineTimer, Shard};
+use content::{CellPos, Content, Place};
+use game_api::{Arrival, DisconnectReason, Event, Request};
+use ids::{AccountId, ChannelId, MapId};
+use proto::Codepage;
+use world::{Appearance, Levels, NewPlayer, Player, PlayerKey, Rng, Role, SessionId, random_open_cell};
+
+/// A character entering, as [`crate::Inbound::Enter`] gives it.
+#[derive(Debug)]
+pub(crate) struct Entering {
+    pub(crate) session: SessionId,
+    pub(crate) account: AccountId,
+    pub(crate) role: Role,
+    pub(crate) character: CharacterRecord,
+    pub(crate) save_floor: u64,
+    pub(crate) channel: ChannelId,
+    pub(crate) codepage: Codepage,
+}
+
+impl Shard {
+    /// Entering the world: the player is added, placed, sent the world entry slots, then joins its map.
+    ///
+    /// Source: reference server, character load (a stored cell that is blocked becomes a random walkable cell of the
+    /// map; the world entry packets, then the join of the last base map).
+    pub(crate) fn enter(&mut self, entering: Entering) {
+        let Entering {
+            session,
+            account,
+            role,
+            character,
+            save_floor,
+            channel,
+            codepage,
+        } = entering;
+        if !self.env.config.channels.contains(&channel) {
+            self.state.outbound.push(Outbound::Refused {
+                session,
+                reason: DisconnectReason::WrongShard,
+            });
+            return;
+        }
+        let new = NewPlayer {
+            character: character.id,
+            account,
+            session,
+            role,
+            channel,
+            codepage,
+            name: character.name,
+            appearance: Appearance {
+                class: character.class,
+                gender: character.gender,
+                hair_style: character.hair_style,
+                hair_color: character.hair_color,
+            },
+            levels: Levels {
+                level: character.level,
+                job: character.job_level,
+                hero: character.hero_level,
+            },
+            hp: character.hp,
+            mp: character.mp,
+            speed: self.env.content.world().base_speed(character.class),
+            save_version: character.save_version.max(save_floor),
+        };
+        let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
+            self.state.outbound.push(Outbound::Refused {
+                session,
+                reason: DisconnectReason::Duplicate,
+            });
+            return;
+        };
+        let arrival = Arrival {
+            map: character.map,
+            cell: character.cell,
+            never_saved: character.save_version == 0,
+        };
+        let place = self.place(player, arrival);
+
+        for index in 0..self.env.registry.world_entry().len() {
+            let Some(&(_, contributor)) = self.env.registry.world_entry().get(index) else {
+                break;
+            };
+            let scope = Scope {
+                system: contributor.system,
+                during: "world entry",
+                instance: None,
+            };
+            // A failed slot is reported and skipped: the player has no map yet, so there is nothing to drop.
+            let _ = self.call(scope, |ctx| (contributor.function)(ctx, player));
+        }
+        let joined = self.join(player, place.map, place.cell).is_ok();
+        // Not dirty only when it stands where the database holds it: a saved character (a new one has nothing stored
+        // by the world yet) on its stored cell, read with no later save of an older session in between (a takeover's
+        // floor above the stored version means the row may be behind the database). Where it stands is read after
+        // the join: a join handler may have moved it from the placement.
+        let stands = self.state.world.player(player).and_then(world::Player::location);
+        let as_stored = character.save_version > 0
+            && save_floor <= character.save_version
+            && stands.is_some_and(|at| at.map == character.map && at.cell == character.cell);
+        if joined
+            && as_stored
+            && let Some(save) = self.state.world.save_state_mut(player)
+        {
+            save.dirty = false;
+        }
+        // A join that failed may still have landed it in safety (fault recovery): it is in the world all the same.
+        if self.state.world.player(player).is_some_and(|p| p.location().is_some()) {
+            let _ = self.raise(Event::EnteredWorld { player });
+        }
+        if self.state.world.player(player).is_some() {
+            self.schedule_periodic_save(player, true);
+        }
+    }
+
+    /// Where an entering player stands: the placement system's choice, or the engine's rule, and the safe place when
+    /// neither gives a walkable cell of an existing map.
+    fn place(&mut self, player: PlayerKey, arrival: Arrival) -> Place {
+        if let Some(placement) = self.env.registry.placement() {
+            let scope = Scope {
+                system: placement.system,
+                during: "placement",
+                instance: None,
+            };
+            if let Ok(place) = self.call(scope, |ctx| (placement.function)(ctx, player, arrival))
+                && is_walkable(&self.env.content, place)
+            {
+                return place;
+            }
+        }
+        default_place(&self.env.content, &mut self.state.rng, arrival)
+    }
+
+    /// Puts a player that stands nowhere on the base instance of a map of its channel ([`Shard::join_instance`]).
+    pub(crate) fn join(&mut self, player: PlayerKey, map: MapId, cell: CellPos) -> Result<(), Faulted> {
+        let now = self.state.now;
+        let Some(channel) = self.state.world.player(player).map(world::Player::channel) else {
+            return Ok(());
+        };
+        let (instance, _) = self.state.world.open_base_instance(channel, map, now);
+        self.join_instance(player, instance, cell)
+    }
+
+    /// Puts a player that stands nowhere on a map instance: it stands there, the map join slots are sent to it, then
+    /// `JoinedMap` is raised. A fault on the way moves it (and everyone of that instance) to the safe place.
+    pub(crate) fn join_instance(
+        &mut self,
+        player: PlayerKey,
+        instance: world::MapInstanceId,
+        cell: CellPos,
+    ) -> Result<(), Faulted> {
+        let now = self.state.now;
+        if self.state.world.attach(player, instance, cell).is_err() {
+            self.state.stats.stale_requests += 1;
+            return Ok(());
+        }
+        self.state.world.entered_map(player, now);
+        // The instance is in use again: its wind-down, if it had one, is not needed.
+        if let Some(timer) = self.state.wind_downs.remove(&instance) {
+            self.state.timers.cancel(timer);
+        }
+        if let Some(joined) = self.state.world.player_mut(player) {
+            joined.last_walk = None;
+        }
+        for index in 0..self.env.registry.map_join().len() {
+            let Some(&(_, contributor)) = self.env.registry.map_join().get(index) else {
+                break;
+            };
+            let scope = Scope::instance(contributor.system, "map join", instance);
+            self.call(scope, |ctx| (contributor.function)(ctx, player))?;
+        }
+        self.raise(Event::JoinedMap { player })
+    }
+
+    /// Takes a player off its map: a warm instance gets its wind-down timer, then `LeftMap` is raised.
+    pub(crate) fn leave(&mut self, player: PlayerKey) {
+        let now = self.state.now;
+        let Ok(left) = self.state.world.detach(player, now) else {
+            return;
+        };
+        if let Some(epoch) = left.went_warm {
+            let idle = self.env.content.world().map_idle_seconds();
+            let instance = left.location.instance;
+            let timer = self
+                .state
+                .timers
+                .schedule(now.plus_seconds(idle), EngineTimer::WindDown { instance, epoch });
+            if let Some(old) = self.state.wind_downs.insert(instance, timer) {
+                self.state.timers.cancel(old);
+            }
+        }
+        let _ = self.raise(Event::LeftMap {
+            player,
+            from: left.location,
+        });
+    }
+
+    /// Moves a player to a map of its channel: off its map, onto the new one, then a save.
+    fn change_map(&mut self, player: PlayerKey, map: MapId, cell: Option<CellPos>) {
+        let located = self.state.world.player(player).is_some_and(|p| p.location().is_some());
+        let target = self.env.content.map(map).and_then(|definition| match cell {
+            Some(cell) => definition.grid().is_walkable(cell).then_some(cell),
+            None => random_open_cell(definition.grid(), &mut self.state.rng),
+        });
+        let (true, Some(cell)) = (located, target) else {
+            self.state.stats.stale_requests += 1;
+            return;
+        };
+        self.leave(player);
+        if self.join(player, map, cell).is_ok() {
+            self.save(player);
+        }
+    }
+
+    /// Leaving the world: its periodic save is cancelled, a final save while it still stands on its map, off the map,
+    /// `LeavingWorld`, then out of the players table.
+    pub(crate) fn exit(&mut self, player: PlayerKey) {
+        if let Some(timer) = self.state.save_timers.remove(&player) {
+            self.state.timers.cancel(timer);
+        }
+        let final_save = self.save(player).or_else(|| self.outstanding(player));
+        self.leave(player);
+        let _ = self.raise(Event::LeavingWorld { player });
+        if let Ok((left, _)) = self.state.world.remove_player(player, self.state.now) {
+            self.state.outbound.push(Outbound::Left {
+                session: left.session(),
+                character: left.character(),
+                final_save,
+            });
+        }
+    }
+
+    /// Sends a snapshot of a player to be saved if its saved state changed and it stands on a base map; the version
+    /// sent. The dirty flag clears now and is set again if the save fails ([`crate::Inbound::SaveDone`]).
+    pub(crate) fn save(&mut self, player: PlayerKey) -> Option<u64> {
+        let content = &self.env.content;
+        let saving = self.state.world.player(player)?;
+        let location = saving.location()?;
+        let character = saving.character();
+        let on_base_map = content.map(location.map).is_some_and(|map| map.flags().is_base());
+        if !saving.save().dirty || !on_base_map {
+            return None;
+        }
+        let save = self.state.world.save_state_mut(player)?;
+        save.version += 1;
+        save.sent = save.version;
+        save.dirty = false;
+        let version = save.version;
+        self.state.outbound.push(Outbound::Save {
+            character,
+            snapshot: SaveSnapshot {
+                map: location.map,
+                cell: location.cell,
+            },
+            version,
+        });
+        Some(version)
+    }
+
+    /// The newest save of a player sent and not answered yet: a leave or a channel move with nothing new to save
+    /// still waits for it (D22: an earlier save may be the one that holds the last change).
+    fn outstanding(&self, player: PlayerKey) -> Option<u64> {
+        self.state.world.player(player).and_then(|p| p.save().outstanding())
+    }
+
+    /// Schedules a player's next periodic save: one interval from now, or for the first, a random point within the
+    /// first interval, so the saves of players who entered together spread out (D28).
+    pub(crate) fn schedule_periodic_save(&mut self, player: PlayerKey, first: bool) {
+        let interval = u64::from(self.env.content.world().save_interval_seconds()) * 1000;
+        let delay = if first {
+            self.state.rng.between(1, interval.max(1))
+        } else {
+            interval
+        };
+        let at = self.state.now.plus_millis(delay);
+        let key = self.state.timers.schedule(at, EngineTimer::Save { player });
+        if let Some(earlier) = self.state.save_timers.insert(player, key) {
+            self.state.timers.cancel(earlier);
+        }
+    }
+
+    /// Ends a player's connection.
+    pub(crate) fn disconnect(&mut self, player: PlayerKey, reason: DisconnectReason) {
+        if let Some(session) = self.state.world.player(player).map(world::Player::session) {
+            self.state.outbound.push(Outbound::Disconnect { session, reason });
+        }
+    }
+
+    /// Runs a request a system made.
+    pub(crate) fn perform(&mut self, request: Request) {
+        match request {
+            Request::ChangeMap { player, map, cell } => self.change_map(player, map, cell),
+            Request::Save { player } => {
+                self.save(player);
+            }
+            Request::Disconnect { player, reason } => self.disconnect(player, reason),
+            Request::MoveChannel { player, channel } => {
+                let Some(session) = self.state.world.player(player).map(world::Player::session) else {
+                    self.state.stats.stale_requests += 1;
+                    return;
+                };
+                let after_save = self.save(player).or_else(|| self.outstanding(player));
+                self.state.outbound.push(Outbound::ChannelMove {
+                    session,
+                    channel,
+                    after_save,
+                });
+            }
+        }
+    }
+}
+
+/// Whether `place` is a walkable cell of a map of `content`.
+fn is_walkable(content: &Content, place: Place) -> bool {
+    content
+        .map(place.map)
+        .is_some_and(|map| map.grid().is_walkable(place.cell))
+}
+
+/// The engine's placement: the stored cell when it is walkable; a random position of the stored map when it is not
+/// ([`random_open_cell`]; reference server, character load); the safe place when the map is gone or has no walkable
+/// cell.
+fn default_place(content: &Content, rng: &mut Rng, arrival: Arrival) -> Place {
+    let safe = content.world().safe();
+    let Some(map) = content.map(arrival.map) else {
+        return safe;
+    };
+    if map.grid().is_walkable(arrival.cell) {
+        return Place {
+            map: arrival.map,
+            cell: arrival.cell,
+        };
+    }
+    random_open_cell(map.grid(), rng).map_or(safe, |cell| Place { map: arrival.map, cell })
+}

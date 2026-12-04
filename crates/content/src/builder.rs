@@ -13,11 +13,13 @@ use std::sync::Arc;
 /// Builds a [`Content`] from documents and grids given in code.
 ///
 /// ```
-/// use content::{ContentBuilder, Grid, MapDoc, WorldDoc};
+/// use content::{ContentBuilder, Grid, MapDoc, MapFlag, WorldDoc};
 /// # fn world() -> WorldDoc { content::testing::world_doc(1, (1, 1)) }
+/// // The start and the safe place are on map 1, which must be a base map.
+/// let town = MapDoc { flags: vec![MapFlag::Base], ..MapDoc::new(1, 1, 1) };
 /// let content = ContentBuilder::new(world())
 ///     .grid(1, Grid::from_text("...\n...\n...").unwrap())
-///     .map(MapDoc::new(1, 1, 1))
+///     .map(town)
 ///     .build()
 ///     .unwrap();
 /// assert_eq!(content.maps().len(), 1);

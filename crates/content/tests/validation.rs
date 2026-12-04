@@ -1,7 +1,7 @@
 //! What a content version refuses (`docs/spec/content/format.md`, "Validation"), through the builder: the same
 //! checks run on a directory.
 
-use crate::support::{ROOM, portal, reasons, two_rooms};
+use crate::support::{ROOM, base_map, portal, reasons, two_rooms};
 use content::reload::ContentKind;
 use content::{CellPos, ContentBuilder, ContentVersion, Destination, Grid, Location, MapDoc, MapFlag, Reason, testing};
 use ids::{Class, MapId, PortalId, PortalType};
@@ -222,7 +222,7 @@ fn the_world_settings_point_at_walkable_cells_and_hold_no_zero_period() {
     world.portals.cooldown_ms = 0;
     let refused = ContentBuilder::new(world)
         .grid(1, Grid::from_text(ROOM).unwrap())
-        .map(MapDoc::new(1, 1, 1))
+        .map(base_map(1, 1, 1))
         .build()
         .unwrap_err();
     let fields: Vec<_> = refused
@@ -246,6 +246,39 @@ fn the_world_settings_point_at_walkable_cells_and_hold_no_zero_period() {
             (Some("saves.interval_seconds"), Reason::Zero),
         ]
     );
+}
+
+/// Positions are saved only on base maps (`docs/spec/world/saves.md`): a start or a safe place elsewhere would lose
+/// every character put there.
+#[test]
+fn the_start_and_the_safe_place_are_on_base_maps() {
+    let mut world = testing::world_doc(2, (1, 1));
+    world.safe.map = 1;
+    let refused = ContentBuilder::new(world)
+        .grid(1, Grid::from_text(ROOM).unwrap())
+        .grid(2, Grid::from_text(ROOM).unwrap())
+        .map(base_map(1, 101, 1))
+        .map(MapDoc::new(2, 102, 2))
+        .build()
+        .unwrap_err();
+    let fields: Vec<_> = refused
+        .problems()
+        .iter()
+        .map(|p| (p.location.field, p.reason.clone()))
+        .collect();
+    assert_eq!(fields, [(Some("start.map"), Reason::NotBase(MapId::new(2)))]);
+    assert!(refused.to_string().contains("map 2 is not a base map"));
+
+    let mut world = testing::world_doc(1, (1, 1));
+    world.safe.map = 2;
+    let refused = ContentBuilder::new(world)
+        .grid(1, Grid::from_text(ROOM).unwrap())
+        .grid(2, Grid::from_text(ROOM).unwrap())
+        .map(base_map(1, 101, 1))
+        .map(MapDoc::new(2, 102, 2))
+        .build()
+        .unwrap_err();
+    assert_eq!(reasons(&refused), [Reason::NotBase(MapId::new(2))]);
 }
 
 /// Source: reference server, battle entity algorithms, speed by class.

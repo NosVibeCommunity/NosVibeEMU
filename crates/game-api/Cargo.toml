@@ -5,9 +5,20 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+# One integration-test binary (AGENTS.md §5).
+autotests = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
+content.workspace = true
+ids.workspace = true
+# Handlers read and write packets through `proto`'s traits (D17: `game-api` gains `proto`).
+proto.workspace = true
+world.workspace = true
 workspace-hack.workspace = true

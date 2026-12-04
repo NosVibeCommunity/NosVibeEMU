@@ -15,8 +15,7 @@ At the end of Phase 2, the real client, pinned to one build, can:
 - walk, with the server checking every step against the map's grid, the character's speed and the time since the last
   step, and putting the client back where it was (`tp`) when a step is refused;
 - take a portal to another map, with the map change every other player on both maps sees;
-- talk to the map (`say`); a game master shouts to everyone (`$shout`), teleports (`$teleport`) and moves a player to
-  another channel (`mz`);
+- as a game master, teleport (`$teleport`) and move a player to another channel (`mz`);
 - log out and come back where it left, after a restart too (position saved write-behind).
 
 Agents get what plan §10.2 promises for this phase: a deterministic simulator running the real game code with virtual
@@ -33,13 +32,12 @@ The reference server (`AGENTS.md` §1.1; its path is in each brief), for wire be
 disagree on design, the plan wins. Read in it, per task: the character load and the initial map join (what is sent
 after `game_start`, in which order), the map join and map leave events, the walk handler and its expected-position
 check, the map grid and its cell flags, the portal request handler and the portal trigger event, the portal import
-files, the say handler and the normal chat event, the channel change event and the cross-channel authentication of
+files, the channel change event and the cross-channel authentication of
 its session service, the broadcast rules (map-wide by default, a range rule for a few effects), and what it saves on
 logout and map change. Each task writes the part of the spec it implements, with the source of every rule:
 
 - `docs/spec/world/`: the runtime as the client sees it (entry sequence, maps and grids, visibility, movement,
   portals, channels, saves), `packets.md` for every packet of the phase.
-- `docs/spec/chat/`: say, shout, limits.
 - `docs/spec/content/`: the file format and the kinds of this phase.
 - `docs/spec/toolkit/`: simulator, scenarios (with the Luau API), MCP commands, recorder, budgets and how they are
   measured.
@@ -70,7 +68,7 @@ Findings that shape this plan (details in the tasks):
 | `game-api` | strict | `Ctx` (what a handler sees), events, registration (packet handlers by header, entry contributors, commands, content declarations); gains `proto` |
 | `shard` *(new)* | strict | the deterministic shard core: typed inbox messages, dispatch, timers and ticks, map changes, fault containment |
 | `game` *(new)* | strict | lists every system and builds the registry: `server` and `testkit` both call it (answers crate-graph open question 1) |
-| `systems/presence`, `movement`, `portals`, `chat` *(new)* | strict | the game systems of this phase; `systems/canary` goes (D5) |
+| `systems/presence`, `movement`, `portals` *(new)* | strict | the game systems of this phase; `systems/canary` goes (D5) |
 | `runtime` *(new)* | relaxed | shard threads, inbound queues, the `WorldGate` implementation, output flush to `net::Outbox`, write-behind saves, the clock |
 | `control` | relaxed | command front ends (MCP, CLI, in-game `$`), dispatch through a trait `runtime` implements |
 | `telemetry` *(new)* | relaxed, `unsafe` allowed | counting allocator, per-thread-role byte counters, histograms (plan §5: "low-level telemetry") |
@@ -166,8 +164,7 @@ loop:
   the fields are what this phase settles.
 - **Where it comes from.** Grids: `tools/importer maps` reads `NStcData.NOS` from the user's own client and writes the
   grids into `NosVibeEMU-content` (zlib entries: `miniz_oxide`). Portals: the reference server's portal files,
-  converted by `tools/importer portals`, if the owner allows its data to be used (D21, owner); otherwise written by
-  hand from observation. Settings: hand-written with the reference server's values as defaults and sources.
+  converted once by `tools/importer portals`, then ours and edited by hand (D21, owner). Settings: hand-written with the reference server's values as defaults and sources.
 - **Synthetic content** (`synthetic-content/` in this repository, no game data): four small maps drawn as text
   (`.` walkable, `#` blocked; converted to the binary form by a helper, both committed, a test keeps them equal): an
   open field with walls, a town with two portals, a corridor for walk checks, a safe map; portals linking them; the
@@ -215,13 +212,13 @@ loop:
 - **MCP** (2.10): inside the server, on `127.0.0.1` with a token from the configuration; dev mode all commands,
   production read-only by default. Front ends from one registry: MCP tools, `server control <command> [json]`, and
   `$command` in game for game masters. First commands: `sessions.list`, `players.list`, `player.inspect`,
-  `player.teleport`, `maps.list`, `map.inspect`, `chat.shout`, `channel.move`, `fixture.apply` (dev),
+  `player.teleport`, `maps.list`, `map.inspect`, `channel.move`, `fixture.apply` (dev),
   `packets.capture`, `packets.inject`, `wait.packet`, `wait.log`, `time.freeze`, `time.advance` (dev clock),
   `record.start`, `record.stop`, `metrics`, `memory`, `content.status`. Systems register their own commands.
 - **Recorder** (2.12): at the shard inbox, so a recording is a total order: content version, the snapshot of every
   player present at the start, then each message with its `GameTime`. `scenario replay <file>` runs it in the
   simulator; an in-game bug becomes a failing test.
-- **Swarm** (2.12): N headless bots that log in, walk and talk on a live server, for latency and memory.
+- **Swarm** (2.12): N headless bots that log in and walk on a live server, for latency and memory.
 
 New dependencies (licences in the D4 allowlist; each in its own commit, flagged; build time measured with `xtask
 buildtime`, budgets re-tuned by decision 0002's rule if needed):
@@ -242,12 +239,12 @@ recorded in `xtask/budgets.json` and re-tuned at the end of every phase.
 
 | Budget | Ceiling | Measured by | Runs |
 |---|---|---|---|
-| No allocation per `walk`, `say`, `mv` broadcast or inbound packet after warm-up | 0 | `telemetry`'s counting allocator around simulator steps | every pull request (`nextest`) |
+| No allocation per `walk`, `mv` broadcast or inbound packet after warm-up | 0 | `telemetry`'s counting allocator around simulator steps | every pull request (`nextest`) |
 | Player entity, map instance without monsters, cold map | ≤ 1 KB; ≤ 16 KB; 0 beyond the shared grid | `heap_bytes()` estimators on `world` structures, in the simulator (deterministic) | every pull request (`xtask mem --sim`) |
 | Idle in-world session (queues, decoder, entity) | ≤ 32 KB | allocator delta over 100 bots, live | nightly (`xtask mem`) |
 | Idle server, 1 channel; each extra idle channel | ≤ 120 MB; ≤ 5 MB (plan) | RSS from `/proc`, synthetic content per pull request, full content nightly | nightly |
 | Maps idle out | back to the idle baseline after `map_idle_seconds` | bots warm 20 maps, leave, virtual time advances | every pull request (simulator) |
-| Client packet, parse and dispatch | ≤ 2 µs (plan) | instruction count of the `walk` and `say` paths | nightly (`xtask bench`) |
+| Client packet, parse and dispatch | ≤ 2 µs (plan) | instruction count of the `walk` path | nightly (`xtask bench`) |
 | Shard step p99, 100 bots walking twice a second on one map | ≤ 2 ms | `telemetry` histogram of step time, read through MCP `metrics` | nightly (`xtask bench`, swarm) |
 | Server start to accepting connections | ≤ 2 s (plan) | live start, synthetic and full content | nightly |
 
@@ -317,7 +314,7 @@ effort. Every task writes its spec part and keeps `docs/architecture/crate-graph
 - **Delivers:** `runtime` (shard threads, inboxes and inbound queues, `WorldGate` v2, flush to `Outbox`, the save
   worker, disconnects, the clock with a manual mode for dev, the shutdown order: stop accepting, end connections, save
   everyone, stop shards, close the database). `server`: composition through `game`, the `[world]` section (content
-  path, shards, seed, safe map, idle and save intervals, clock mode). `testkit`: the headless client in the world, a
+  path, shards, seed, clock mode; the safe map and the idle and save intervals stay in content, `docs/spec/world/saves.md` §1). `testkit`: the headless client in the world, a
   harness with the real runtime, integration tests over TCP with PostgreSQL and the memory backend; the live test of
   the binary reaches a map.
 - **Owns:** `crates/runtime`, `crates/server`, `crates/testkit/src/{client.rs,harness.rs}`, `docs/spec/world/saves.md`,
@@ -337,7 +334,7 @@ effort. Every task writes its spec part and keeps `docs/architecture/crate-graph
 - **Depends on:** 2.3, 2.4.
 - **Branch:** `feature/world-presence-system`.
 
-### Batch B: movement, portals, channels, chat (`feature/world-movement`)
+### Batch B: movement, portals, channels (`feature/world-movement`)
 
 #### 2.7 Movement (`systems/movement`)
 
@@ -360,21 +357,17 @@ effort. Every task writes its spec part and keeps `docs/architecture/crate-graph
 - **Depends on:** 2.7 (shares the position rules).
 - **Branch:** `feature/world-portals`.
 
-#### 2.9 Chat (`systems/chat`)
+#### 2.9 Chat: moved out of Phase 2
 
-- **Delivers:** `say` to the map except the speaker (length limit, empty lines dropped, invisible game masters silent,
-  reference server), `chat.shout` (a game master's line as `msg` and `say` to every session of every channel, through a
-  realm broadcast the runtime fans out to every shard; reference server: admin shout event). Spec: `docs/spec/chat/`.
-- **Owns:** `crates/systems/chat`, that spec.
-- **Branch:** `feature/world-chat`.
+The owner took chat out of this phase (D31); it returns with the social systems of plan §14 phase 7.
 
 #### 2.13 The phase's scenario suite
 
-- **Delivers:** after batch C is in `dev` and merged into `feature/world-movement`: the simulator tests of 2.6–2.9
-  as Luau scenarios under `scenarios/world/` and `scenarios/chat/` with golden transcripts, all green in both modes;
+- **Delivers:** after batch C is in `dev` and merged into `feature/world-movement`: the simulator tests of 2.6–2.8
+  as Luau scenarios under `scenarios/world/` with golden transcripts, all green in both modes;
   the evidence block with both scenario rungs.
-- **Owns:** `scenarios/world/`, `scenarios/chat/`.
-- **Depends on:** 2.6–2.9, and batch C merged into `dev`.
+- **Owns:** `scenarios/world/`.
+- **Depends on:** 2.6–2.8, and batch C merged into `dev`.
 - **Branch:** `feature/world-scenarios`.
 
 ### Batch C: agent toolkit (`feature/world-toolkit`)
@@ -422,7 +415,7 @@ At most two compiling agents at once (the two build slots).
 | D | batch A: `xtask verify`, council, pull request, Greptile, merge into `dev` |
 | E | 2.7 movement (batch B) ∥ 2.10 MCP (batch C) |
 | F | 2.8 portals and channels ∥ 2.11 scenarios |
-| G | 2.9 chat ∥ 2.12 recorder, swarm, budgets |
+| G | 2.12 recorder, swarm, budgets |
 | H | batch C: verify, council, pull request, merge |
 | I | 2.13 scenario suite on batch B; batch B: verify, council, pull request, merge; then the Phase 2 dossier |
 
@@ -434,13 +427,13 @@ A1 = 2.1–2.4 (content, engine and simulator, tested in the simulator), A2 = 2.
 - `cargo xtask verify` passes on each batch branch with rungs 1–4, and CI is green on Blacksmith.
 - Every scenario under `scenarios/` passes twice in the simulator with equal transcripts, and once live against a dev
   server (PostgreSQL).
-- The headless client enters the world, sees a second client appear, walk, talk and leave, takes a portal, is refused
+- The headless client enters the world, sees a second client appear, walk and leave, takes a portal, is refused
   an impossible walk (`tp`), is moved to another channel, and finds itself at the saved place after a server restart.
 - A recording made on a live server replays in the simulator with the same transcript.
 - The budgets of this phase pass; their numbers are in `xtask/budgets.json` and the dossier.
-- The spec in `docs/spec/world/`, `docs/spec/chat/`, `docs/spec/content/` and `docs/spec/toolkit/` lists every packet,
+- The spec in `docs/spec/world/`, `docs/spec/content/` and `docs/spec/toolkit/` lists every packet,
   rule and open question with its source.
-- The owner walks, talks, takes portals and changes channel with the real client (the live rung, in the `dev → main`
+- The owner walks, takes portals and changes channel with the real client (the live rung, in the `dev → main`
   review), and confirms the entry sequence draws the character and the map.
 
 ## Phase 1 open questions settled or moved
@@ -459,12 +452,12 @@ A1 = 2.1–2.4 (content, engine and simulator, tested in the simulator), A2 = 2.
 
 | # | Question | Answer |
 |---|---|---|
-| D16 | How is Phase 2 cut? | Three batches, each a pull request that makes sense alone: A world runtime and entering a map, B movement, portals, channels and chat, C the agent toolkit. A first; then B and C side by side (one compiling agent each); C merges first, so B lands with its scenarios in Luau (2.13). *Brain proposal, for the owner's `dev → main` review.* |
+| D16 | How is Phase 2 cut? | Three batches, each a pull request that makes sense alone: A world runtime and entering a map, B movement, portals and channels (chat left the phase: D31), C the agent toolkit. A first; then B and C side by side (one compiling agent each); C merges first, so B lands with its scenarios in Luau (2.13). *Brain proposal, for the owner's `dev → main` review.* |
 | D17 | Crates of the runtime | New `shard` (strict engine), `runtime` (relaxed host), `game` (lists every system; `server` and `testkit` use it, so the simulator runs the real systems), `telemetry` (allocator, `unsafe` allowed), `scenario` (keeps `mlua` out of `testkit`); `game-api` gains `proto`; command registration in `game-api`, front ends in `control`; `systems/canary` removed. Reason: game crates stay deterministic and free of threads, the simulator and the host drive one core, a change to a system rebuilds only it, `game` and the binaries. Replaces "only `server` lists every system" (plan §5). *Brain proposal (contract: crate graph).* |
 | D18 | Which maps does a shard own? | Every map instance of the channels assigned to it, channels round-robin over `world.shards` (default `min(channels, 2)`). Map changes stay in one thread; a channel change is a reconnect (`mz`), as in the game. Cross-shard transfer waits for instances (Phase 9). Reason: at 200 players a shard per one or two channels is far inside the 2 ms step budget, and nothing in this phase needs a transfer. *Brain proposal.* |
 | D19 | Visibility and the spatial index | The audience is the map instance, as on the wire (reference server); invisible game masters are filtered. The spatial index comes in Phase 4 with its first consumer; every position change goes through one function so it slots in. Linked maps (the town and its sea twin hear each other) are an open question for the owner: game behaviour or the reference server's addition? If game, a `map` field, not code. *Brain proposal.* |
 | D20 | Content file format before Phase 3 | TOML documents and the client's grid bytes; fixtures in TOML too (replaces "fixtures in YAML", plan §10.2: `toml` is already in the tree and every file people edit is TOML; the serde YAML crates are unmaintained or young forks). Phase 3 may change the format; the fields are settled here. *Brain proposal.* |
-| D21 | Where portals come from | **Owner decision needed.** Proposal: convert the reference server's portal files with `tools/importer portals` (its data is the owner's, like its code under D12), so `NosVibeEMU-content`'s rule 5 ("never from another emulator's data files") needs the same exception. Without it: hand-written portals from observation, starting with the maps the owner tests. The reference server's data is not on the agent machine; the owner provides it. |
+| D21 | Where portals come from | **Owner, 2026-12-04:** the owner provided the reference server's portal files and asked for our own data rather than its YAML. They are converted once with `tools/importer portals` into `NosVibeEMU-content/portals/`, which is the source from then on and is edited by hand; the YAML is not read again (the content repository's rule 5 has this exception). A missing coordinate in those files is 0 (they leave out zeros). Portals the content check refuses (18 of 492: maps the client does not have, unwalkable cells) are removed, the other IDs kept. |
 | D22 | A re-login or channel move before the last save is durable | The session stays *leaving* until the world's final save answers; a login of the account waits for it (bounded); a channel move saves before `mz`. Reason: the next channel or login loads the character from the database. *Brain proposal.* |
 | D23 | MCP implementation | Hand-written MCP over HTTP on `127.0.0.1` (JSON-RPC, JSON answers, a token), on `serde_json` and `httparse`; command names dotted, MCP tool names with `_` where a client refuses dots. Rejected: `rmcp` (proc-macros, `schemars`, framework). *Brain proposal (contract: dependencies).* |
 | D24 | Luau runtime | `mlua` with `luau` and `vendored`, no macros, only in `scenario`. Its C++ build is measured in 2.11 and the budgets re-tuned by decision 0002's rule. *Brain proposal (contract: dependency).* |
@@ -474,6 +467,7 @@ A1 = 2.1–2.4 (content, engine and simulator, tested in the simulator), A2 = 2.
 | D28 | What is saved, when | Position on base maps; on map change, periodically (spread), on exit, before a channel move, at shutdown; one save in flight per character, newest snapshot wins, version rule of plan §9. *Brain proposal.* |
 | D29 | Stats in `stat`, `lev`, `sc` before Phase 4 | Stored HP and MP as both current and maximum, other values the reference server's for a level-1 character of the class without items; listed as an open question in `entry.md` until stat sheets exist. *Brain proposal.* |
 | D30 | Where packets enter the world | The lobby's connection task keeps reading; lines go into a per-session bounded double buffer (the mirror of `net::Outbox`), the shard is woken on empty → non-empty; a full buffer disconnects. Reason: no allocation per packet, a flood bound per session, one wake per burst. *Brain proposal.* |
+| D31 | Chat in Phase 2 | **Owner, 2026-12-04:** out of this phase; it returns with the social systems (plan §14, phase 7). The reference server's chat is custom, and ours must behave as the official servers do, so its chat code and rules are not a source for this system: the spec comes from the official game's behaviour. The `say` and `msg` packets of task 2.3 stay. |
 
-Open for the owner beyond D21: whether the client's own channel menu needs server support (checked on the live rung,
+Open for the owner: whether the client's own channel menu needs server support (checked on the live rung,
 2.8); linked maps (D19); whether MCP may run read-only in production at all, or only in dev.

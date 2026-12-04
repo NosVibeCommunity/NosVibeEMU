@@ -10,6 +10,7 @@ publish.workspace = true
 content.workspace = true
 control.workspace = true
 effects.workspace = true
+game.workspace = true
 game-api.workspace = true
 ids.workspace = true
 lobby.workspace = true
@@ -18,10 +19,9 @@ packets.workspace = true
 persistence.workspace = true
 proto.workspace = true
 rules.workspace = true
+runtime.workspace = true
+shard.workspace = true
 world.workspace = true
-
-# Systems. This is the only crate that lists every system.
-system-canary.workspace = true
 
 workspace-hack.workspace = true
 

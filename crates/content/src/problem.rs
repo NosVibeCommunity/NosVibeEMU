@@ -109,6 +109,9 @@ pub enum Reason {
     HalfDestination,
     /// A value that must be above zero is zero.
     Zero,
+    /// The start or the safe place is on a map without the `base` flag, where positions are not saved: a character
+    /// put there would come back to its previous saved place, or a new one would never be saved.
+    NotBase(MapId),
 }
 
 impl fmt::Display for Reason {
@@ -128,6 +131,10 @@ impl fmt::Display for Reason {
                 f.write_str("a destination has both to_x and to_y, or neither (a random walkable cell)")
             }
             Self::Zero => f.write_str("must be above zero"),
+            Self::NotBase(map) => write!(
+                f,
+                "map {map} is not a base map (flag `base`): positions there are not saved"
+            ),
         }
     }
 }

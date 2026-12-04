@@ -1,0 +1,713 @@
+//! The save worker (`docs/spec/world/saves.md` §3–4): one write per character at a time, the newest snapshot wins,
+//! retries, and a newer session's claim that keeps an older session's late saves from overwriting its own.
+
+use ids::{AccountId, CharacterId, CharacterSlot, MapId};
+use persistence::{
+    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, Position, RepoError,
+    RepoFuture, SaveCharacterError, StartingValues,
+};
+use runtime::SavePolicy;
+use runtime::saves::{Claimed, SaveAnswer, SaveJob, SaveOutcome, SaveWorker, Written};
+use std::collections::{HashMap, VecDeque};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::Semaphore;
+use world::SessionId;
+
+const HERO: CharacterId = CharacterId::new(7);
+const OLD: SessionId = SessionId::new(1);
+const NEW: SessionId = SessionId::new(2);
+const THIRD: SessionId = SessionId::new(3);
+
+/// How a scripted write ends.
+#[derive(Clone, Copy, Debug)]
+enum Fail {
+    /// A failure of the database (a stand-in: `DatabaseError` cannot be made outside `persistence`; the worker
+    /// retries every repository error but an unstorable value and a corrupt row).
+    Passing,
+    /// A value that does not fit its column.
+    Unstorable,
+}
+
+#[derive(Default)]
+struct Stored {
+    /// Version and column of each character, with the version rule of `save_character`.
+    rows: HashMap<CharacterId, (u64, u16)>,
+    /// Every write attempted: version and column, in order.
+    attempts: Vec<(u64, u16)>,
+    /// How the next writes end (they succeed once the script is empty).
+    script: VecDeque<Fail>,
+    /// Writes started, held or not.
+    started: usize,
+    /// Reads of the character's row.
+    reads: usize,
+}
+
+/// A character store whose writes can be held (a write waits for a permit of `gate`; a read, for one of `reads`) and
+/// made to fail.
+struct FakeStore {
+    stored: Mutex<Stored>,
+    gate: Semaphore,
+    read_gate: Semaphore,
+}
+
+impl FakeStore {
+    fn new(open: bool) -> Arc<Self> {
+        let store = Self {
+            stored: Mutex::new(Stored::default()),
+            gate: Semaphore::new(if open { Semaphore::MAX_PERMITS } else { 0 }),
+            read_gate: Semaphore::new(Semaphore::MAX_PERMITS),
+        };
+        store.stored.lock().unwrap().rows.insert(HERO, (0, 0));
+        Arc::new(store)
+    }
+
+    fn row(&self) -> (u64, u16) {
+        self.stored.lock().unwrap().rows[&HERO]
+    }
+
+    fn attempts(&self) -> Vec<(u64, u16)> {
+        self.stored.lock().unwrap().attempts.clone()
+    }
+
+    fn fail_next(&self, fails: &[Fail]) {
+        self.stored.lock().unwrap().script.extend(fails);
+    }
+}
+
+impl CharacterRepository for FakeStore {
+    fn list_characters(&self, _: AccountId) -> RepoFuture<'_, Vec<Character>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn character_in_slot(&self, account: AccountId, slot: CharacterSlot) -> RepoFuture<'_, Option<Character>> {
+        Box::pin(async move {
+            self.stored.lock().unwrap().reads += 1;
+            self.read_gate.acquire().await.unwrap().forget();
+            let row = self.stored.lock().unwrap().rows.get(&HERO).copied();
+            Ok(row.map(|(version, x)| {
+                let starting = StartingValues::adventurer();
+                let mut stats = starting.stats;
+                stats.position.x = x;
+                Character {
+                    id: HERO,
+                    account,
+                    slot,
+                    name: persistence::CharacterName::new("Hero").unwrap(),
+                    class: ids::Class::Adventurer,
+                    gender: ids::Gender::Male,
+                    hair_style: ids::HairStyle::new(0),
+                    hair_color: ids::HairColor::new(0),
+                    stats,
+                    save_version: version,
+                }
+            }))
+        })
+    }
+
+    fn create_character(&self, _: NewCharacter) -> RepoFuture<'_, Character, CreateCharacterError> {
+        Box::pin(async { Err(CreateCharacterError::from(RepoError::UnknownAccount)) })
+    }
+
+    fn delete_character(
+        &self,
+        _: AccountId,
+        _: CharacterSlot,
+        _: persistence::Timestamp,
+    ) -> RepoFuture<'_, Option<CharacterId>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
+        Box::pin(async move {
+            self.stored.lock().unwrap().started += 1;
+            self.gate.acquire().await.unwrap().forget();
+            let x = snapshot.stats.position.x;
+            let mut stored = self.stored.lock().unwrap();
+            stored.attempts.push((version, x));
+            match stored.script.pop_front() {
+                Some(Fail::Passing) => return Err(RepoError::LauncherCodeTaken.into()),
+                Some(Fail::Unstorable) => {
+                    return Err(RepoError::Unstorable {
+                        column: "characters.gold",
+                    }
+                    .into());
+                }
+                None => {}
+            }
+            let Some(row) = stored.rows.get_mut(&snapshot.id) else {
+                return Err(SaveCharacterError::UnknownCharacter);
+            };
+            if version <= row.0 {
+                return Err(SaveCharacterError::Stale);
+            }
+            *row = (version, x);
+            Ok(())
+        })
+    }
+}
+
+/// A worker on a fake store, its answers collected.
+struct Bench {
+    store: Arc<FakeStore>,
+    worker: SaveWorker,
+    answers: Arc<Mutex<Vec<SaveAnswer>>>,
+}
+
+fn bench(runtime: &tokio::runtime::Runtime, open: bool, policy: SavePolicy) -> Bench {
+    let store = FakeStore::new(open);
+    let answers = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&answers);
+    let worker = SaveWorker::new(
+        Arc::clone(&store) as Arc<dyn CharacterRepository>,
+        policy,
+        runtime.handle().clone(),
+        Arc::new(move |answer| sink.lock().unwrap().push(answer)),
+    );
+    Bench { store, worker, answers }
+}
+
+/// Retries without waiting long; a character is forgotten as soon as its saves are answered.
+const FAST: SavePolicy = SavePolicy {
+    attempts: 4,
+    first_backoff: Duration::from_millis(1),
+    max_backoff: Duration::from_millis(4),
+    remember: Duration::ZERO,
+};
+
+/// `FAST`, remembering a character for a minute after its last save.
+const REMEMBER: SavePolicy = SavePolicy {
+    remember: Duration::from_secs(60),
+    ..FAST
+};
+
+/// A retry wait long enough for something to happen during it.
+const SLOW: SavePolicy = SavePolicy {
+    attempts: 4,
+    first_backoff: Duration::from_millis(200),
+    max_backoff: Duration::from_millis(200),
+    remember: Duration::ZERO,
+};
+
+fn runtime() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_time()
+        .build()
+        .unwrap()
+}
+
+/// A snapshot of the hero standing in column `x`, from `session`, version `version`.
+fn job(session: SessionId, version: u64, x: u16) -> SaveJob {
+    let mut stats = StartingValues::adventurer().stats;
+    stats.position = Position {
+        map: MapId::new(1),
+        x,
+        y: 1,
+    };
+    SaveJob {
+        shard: 0,
+        session,
+        account: AccountId::new(1),
+        slot: CharacterSlot::new(0),
+        version,
+        snapshot: CharacterSnapshot { id: HERO, stats },
+    }
+}
+
+impl Bench {
+    /// The answers so far, as (version, outcome).
+    fn answers(&self) -> Vec<(u64, SaveOutcome)> {
+        self.answers
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|a| (a.version, a.outcome))
+            .collect()
+    }
+
+    /// Waits until nothing is written or waits.
+    fn drain(&self, runtime: &tokio::runtime::Runtime) {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+        assert!(
+            runtime.block_on(self.worker.drained(deadline)),
+            "the worker did not drain"
+        );
+    }
+
+    /// Waits until `n` writes were attempted.
+    fn attempted(&self, n: usize) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while self.store.attempts().len() < n {
+            assert!(std::time::Instant::now() < deadline, "{:?}", self.store.attempts());
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    /// Waits until `n` writes started (held or not).
+    fn started(&self, n: usize) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while self.store.stored.lock().unwrap().started < n {
+            assert!(std::time::Instant::now() < deadline, "no write started");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    /// The answers so far, as (version, stored, outcome).
+    fn answers_stored(&self) -> Vec<(u64, u64, SaveOutcome)> {
+        self.answers
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|a| (a.version, a.stored, a.outcome))
+            .collect()
+    }
+
+    /// Lets one held write through.
+    fn release_one(&self) {
+        self.store.gate.add_permits(1);
+    }
+}
+
+#[test]
+fn a_save_is_written_and_answered() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 1, 10));
+    b.drain(&rt);
+    assert_eq!(b.store.row(), (1, 10));
+    assert_eq!(b.answers(), [(1, SaveOutcome::Durable)]);
+}
+
+/// Plan, "Persistence": at most one save per character at a time, a newer snapshot replacing a queued one.
+#[test]
+fn one_write_at_a_time_and_the_newest_waiting_snapshot_wins() {
+    let rt = runtime();
+    let b = bench(&rt, false, FAST);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 1, 10));
+    b.started(1);
+    b.worker.submit(job(OLD, 2, 20));
+    b.worker.submit(job(OLD, 3, 30));
+    // Version 2 never waited alone long enough to be written.
+    assert_eq!(b.answers(), [(2, SaveOutcome::Superseded)]);
+    b.release_one();
+    b.attempted(1);
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(1, 10), (3, 30)]);
+    assert_eq!(b.store.row(), (3, 30));
+    assert_eq!(
+        b.answers(),
+        [
+            (2, SaveOutcome::Superseded),
+            (1, SaveOutcome::Durable),
+            (3, SaveOutcome::Durable)
+        ]
+    );
+}
+
+#[test]
+fn a_failing_write_is_retried() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.fail_next(&[Fail::Passing, Fail::Passing]);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 1, 10));
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(1, 10); 3]);
+    assert_eq!(b.answers(), [(1, SaveOutcome::Durable)]);
+}
+
+#[test]
+fn a_write_failing_every_attempt_fails() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.fail_next(&[Fail::Passing; 4]);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 1, 10));
+    b.drain(&rt);
+    assert_eq!(b.store.attempts().len(), 4, "FAST allows 4 attempts");
+    assert_eq!(b.store.row(), (0, 0));
+    assert_eq!(b.answers(), [(1, SaveOutcome::Failed)]);
+}
+
+#[test]
+fn a_value_that_does_not_fit_is_not_retried() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.fail_next(&[Fail::Unstorable]);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 1, 10));
+    b.drain(&rt);
+    assert_eq!(b.store.attempts().len(), 1);
+    assert_eq!(b.answers(), [(1, SaveOutcome::Failed)]);
+}
+
+#[test]
+fn a_newer_snapshot_replaces_one_being_retried() {
+    let rt = runtime();
+    // A long backoff, so the newer snapshot arrives during the wait.
+    let b = bench(&rt, true, SLOW);
+    b.store.fail_next(&[Fail::Passing]);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 1, 10));
+    b.attempted(1);
+    b.worker.submit(job(OLD, 2, 20));
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(1, 10), (2, 20)]);
+    assert_eq!(b.store.row(), (2, 20));
+    assert_eq!(b.answers(), [(1, SaveOutcome::Superseded), (2, SaveOutcome::Durable)]);
+}
+
+/// The lobby read the row at version 1 while an older session's save was still being written; that save landed
+/// (version 5) and the worker forgot the older session before this one claimed the character, so this session numbers
+/// from 1. Its save is refused as stale, yet it is the newest state there is: the worker reads the stored version
+/// again under the claim and writes the snapshot above it, and says so.
+#[test]
+fn an_owners_save_refused_as_stale_is_written_over_the_older_sessions_save() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    assert_eq!(b.worker.claim(HERO, NEW, 1).floor, 0, "the older session is forgotten");
+    b.worker.submit(job(NEW, 2, 10));
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(2, 10), (6, 10)]);
+    assert_eq!(b.store.row(), (6, 10));
+    assert_eq!(
+        b.answers_stored(),
+        [(2, 6, SaveOutcome::Durable)],
+        "durable, stored under 6: the session numbers above it"
+    );
+}
+
+/// Council E1: the same race, when the session's save is its final one and its session let go (the exit releases the
+/// claim in the step that submits the final save). It is still the latest claim's newest state: written above the
+/// stored version, never answered as stored without being written.
+#[test]
+fn a_stale_final_save_of_a_session_that_let_go_is_written_above() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    assert_eq!(b.worker.claim(HERO, NEW, 1).floor, 0, "the older session is forgotten");
+    b.worker.submit(job(NEW, 2, 10));
+    b.worker.release(HERO, NEW);
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(2, 10), (6, 10)]);
+    assert_eq!(b.store.row(), (6, 10), "the final position is stored");
+    assert_eq!(b.answers_stored(), [(2, 6, SaveOutcome::Durable)]);
+}
+
+/// A stale save of a session after a later session claimed the character (and let go of it again, with nothing
+/// saved): the later claim decides, not who holds the character now. Dropped without a read, and answered as not
+/// written.
+#[test]
+fn a_stale_save_after_a_later_claim_is_taken_over_without_a_read() {
+    let rt = runtime();
+    let b = bench(&rt, false, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 5, 10)); // held
+    b.started(1);
+    b.worker.release(HERO, OLD);
+    let claimed = b.worker.claim(HERO, NEW, 5);
+    // The write in flight is handed over though its number is not above the row read; it is never stored (below), so
+    // the floor is above the row: the new session counts itself as unsaved and writes that state itself (review of
+    // PR #5: an inherited position must not be taken as stored).
+    assert_eq!((claimed.floor, claimed.newer_stored), (6, false));
+    assert_eq!(
+        claimed.newer.map(|state| state.snapshot),
+        Some(job(OLD, 5, 10).snapshot)
+    );
+    b.worker.release(HERO, NEW);
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.row(), (5, 50));
+    assert_eq!(b.answers(), [(5, SaveOutcome::TakenOver)]);
+    assert_eq!(b.store.stored.lock().unwrap().reads, 0);
+}
+
+/// A takeover while the newest save waits for its refresh: judged again after the read, it is dropped, not written
+/// over the new session's state.
+#[test]
+fn a_takeover_during_the_refresh_drops_the_save() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.read_gate.forget_permits(Semaphore::MAX_PERMITS);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    b.worker.claim(HERO, NEW, 1);
+    b.worker.submit(job(NEW, 2, 10));
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while b.store.stored.lock().unwrap().reads == 0 {
+        assert!(std::time::Instant::now() < deadline, "no read started");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    // The save is handed over (it is the newest state) and, unstored, puts the floor above the row read: the third
+    // session writes it itself.
+    let claimed = b.worker.claim(HERO, THIRD, 5);
+    assert_eq!((claimed.floor, claimed.newer_stored), (6, false));
+    assert_eq!(
+        claimed.newer.map(|state| state.snapshot),
+        Some(job(NEW, 2, 10).snapshot)
+    );
+    b.store.read_gate.add_permits(1);
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(2, 10)]);
+    assert_eq!(b.store.row(), (5, 50));
+    assert_eq!(b.answers(), [(2, SaveOutcome::TakenOver)]);
+}
+
+/// A takeover while the old session's save waits out a retry: the old save is dropped, not written over the new
+/// session's state.
+#[test]
+fn a_takeover_during_a_retry_wait_drops_the_old_sessions_save() {
+    let rt = runtime();
+    let b = bench(&rt, true, SLOW);
+    b.store.fail_next(&[Fail::Passing]);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 1, 10));
+    b.attempted(1);
+    b.worker.claim(HERO, NEW, 0);
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(1, 10)], "no retry for a session taken over");
+    assert_eq!(b.answers(), [(1, SaveOutcome::TakenOver)]);
+}
+
+/// Council E4: the same when the new session let go again before the wait ended (it left with nothing to save): the
+/// later claim still stands, and the old snapshot is not written over what the new session read.
+#[test]
+fn a_takeover_that_let_go_during_a_retry_wait_still_drops_the_old_save() {
+    let rt = runtime();
+    let b = bench(&rt, true, SLOW);
+    b.store.fail_next(&[Fail::Passing]);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 1, 10));
+    b.attempted(1);
+    b.worker.claim(HERO, NEW, 0);
+    b.worker.release(HERO, NEW);
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(1, 10)], "no retry for a session taken over");
+    assert_eq!(b.answers(), [(1, SaveOutcome::TakenOver)]);
+}
+
+/// An ordinary leave is not a takeover: the final save goes on being retried.
+#[test]
+fn retries_go_on_after_an_ordinary_leave() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.fail_next(&[Fail::Passing]);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 1, 10));
+    b.worker.release(HERO, OLD);
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(1, 10), (1, 10)]);
+    assert_eq!(b.answers(), [(1, SaveOutcome::Durable)]);
+}
+
+/// Sessions open question 7: the lobby's wait for a leaving session lapsed while its final save still waits behind a
+/// slow write; the account signs in again and a new session takes the character. The old session's waiting and later
+/// snapshots are dropped, and the new session's first version is above everything the old one wrote, so the old
+/// write that lands late cannot overwrite the new state.
+#[test]
+fn a_newer_session_takes_the_character_over() {
+    let rt = runtime();
+    let b = bench(&rt, false, FAST);
+    assert_eq!(b.worker.claim(HERO, OLD, 0).floor, 0);
+    b.worker.submit(job(OLD, 5, 10)); // held in flight
+    b.started(1);
+    b.worker.submit(job(OLD, 6, 11)); // the final save, waiting behind it
+    let claimed = b.worker.claim(HERO, NEW, 0);
+    let highest = claimed.floor;
+    assert_eq!(
+        highest, 6,
+        "the new session starts above every version the old one took"
+    );
+    // The dropped final save's state goes with the new session, which saves it itself (council round 3).
+    assert_eq!(
+        (claimed.newer, claimed.newer_stored),
+        (
+            Some(Written {
+                version: 6,
+                snapshot: job(OLD, 6, 11).snapshot
+            }),
+            false
+        )
+    );
+    b.worker.submit(job(OLD, 7, 12)); // a late save of the old session
+    b.worker.submit(job(NEW, highest + 1, 99));
+    assert_eq!(b.answers(), [(6, SaveOutcome::TakenOver), (7, SaveOutcome::TakenOver)]);
+    // The old write lands first, then the new one.
+    b.release_one();
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(5, 10), (7, 99)]);
+    assert_eq!(b.store.row(), (7, 99));
+}
+
+/// The same takeover when the old write lands after the new one: the version rule refuses it.
+#[test]
+fn an_old_write_landing_late_is_refused_by_the_version_rule() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 3, 10));
+    b.drain(&rt);
+    let highest = b.worker.claim(HERO, NEW, 0).floor;
+    b.worker.submit(job(NEW, highest + 1, 99));
+    b.drain(&rt);
+    // Whatever the old session still had in hand, written directly, is older.
+    let late = rt.block_on(b.store.save_character(job(OLD, 3, 12).snapshot, 3));
+    assert!(matches!(late, Err(SaveCharacterError::Stale)));
+    assert_eq!(b.store.row(), (4, 99));
+}
+
+#[test]
+fn a_character_let_go_is_forgotten_once_written() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 4, 10));
+    b.worker.release(HERO, OLD);
+    b.drain(&rt);
+    assert_eq!(
+        b.store.row(),
+        (4, 10),
+        "a save taken before the release is still written"
+    );
+    // Nothing is kept (`remember` is zero here): the next session starts from the stored version alone.
+    assert_eq!(
+        b.worker.claim(HERO, NEW, 0),
+        Claimed {
+            floor: 0,
+            newer: None,
+            newer_stored: false
+        }
+    );
+    // A save of a session that let go is dropped.
+    b.worker.submit(job(OLD, 5, 11));
+    assert_eq!(b.answers().last(), Some(&(5, SaveOutcome::TakenOver)));
+}
+
+/// Council E2: the lobby read the row (version 0) before the older session's last save landed (version 4). The worker
+/// remembers what it wrote: the new session's claim hands it over, so the character enters as saved and numbers its
+/// saves above it; a session that read the row after the write gets nothing more.
+#[test]
+fn a_claim_after_a_write_landed_hands_over_the_written_state() {
+    let rt = runtime();
+    let b = bench(&rt, true, REMEMBER);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.submit(job(OLD, 4, 10));
+    b.worker.release(HERO, OLD);
+    b.drain(&rt);
+    let claimed = b.worker.claim(HERO, NEW, 0);
+    assert_eq!(claimed.floor, 4);
+    assert_eq!(
+        claimed.newer,
+        Some(Written {
+            version: 4,
+            snapshot: job(OLD, 4, 10).snapshot
+        })
+    );
+    b.worker.release(HERO, NEW);
+    assert_eq!(b.worker.claim(HERO, THIRD, 4).newer, None, "the row read is as new");
+}
+
+/// Council round 3: a new session claims the character while the old session's write is in flight (it may already
+/// be committed, the worker has not recorded it yet). The claim hands over the snapshot being written, so the new
+/// session does not enter with the older row and later write that older position over it.
+#[test]
+fn a_claim_during_a_write_hands_over_the_snapshot_being_written() {
+    let rt = runtime();
+    let b = bench(&rt, false, REMEMBER);
+    b.worker.claim(HERO, OLD, 1);
+    b.worker.submit(job(OLD, 2, 10));
+    b.worker.release(HERO, OLD);
+    b.started(1);
+    let claimed = b.worker.claim(HERO, NEW, 1);
+    assert_eq!(claimed.floor, 2);
+    assert_eq!(
+        claimed.newer,
+        Some(Written {
+            version: 2,
+            snapshot: job(OLD, 2, 10).snapshot
+        })
+    );
+    assert!(
+        !claimed.newer_stored,
+        "still being written: the session saves it itself"
+    );
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.row(), (2, 10));
+    // Once recorded, the written state is handed over as before.
+    b.worker.release(HERO, NEW);
+    let claimed = b.worker.claim(HERO, THIRD, 1);
+    assert_eq!(
+        (claimed.newer.map(|w| w.version), claimed.newer_stored),
+        (Some(2), true)
+    );
+}
+
+/// Review of PR #5: a write renumbered above a refusal (the session read version 1, the row holds 5, so its save 2 is
+/// written as 6) is still in flight when the session's final save 3 waits behind it and a new session claims the
+/// character, having read version 5. The claim orders the old session's states by when they were taken, not by their
+/// numbers: the dropped final save is the newest, and goes with the new session.
+#[test]
+fn a_claim_hands_over_the_newest_state_even_after_a_renumbered_write() {
+    let rt = runtime();
+    let b = bench(&rt, false, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    b.worker.claim(HERO, OLD, 1);
+    b.worker.submit(job(OLD, 2, 10));
+    b.release_one(); // version 2 is refused as stale; written again as 6, held
+    b.started(2);
+    b.worker.submit(job(OLD, 3, 30)); // the final save, waiting behind it
+    let claimed = b.worker.claim(HERO, NEW, 5);
+    assert_eq!(claimed.floor, 6);
+    assert_eq!(
+        (claimed.newer, claimed.newer_stored),
+        (
+            Some(Written {
+                version: 3,
+                snapshot: job(OLD, 3, 30).snapshot
+            }),
+            false
+        ),
+        "the final save, though numbered below the row read"
+    );
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(2, 10), (6, 10)]);
+    assert_eq!(
+        b.answers_stored(),
+        [(3, 3, SaveOutcome::TakenOver), (2, 6, SaveOutcome::Durable)]
+    );
+}
+
+/// The same renumbered write with nothing behind it: the claim hands it over under the version it is written as.
+#[test]
+fn a_claim_during_a_renumbered_write_hands_it_over() {
+    let rt = runtime();
+    let b = bench(&rt, false, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    b.worker.claim(HERO, OLD, 1);
+    b.worker.submit(job(OLD, 2, 10));
+    b.worker.release(HERO, OLD);
+    b.release_one();
+    b.started(2);
+    let claimed = b.worker.claim(HERO, NEW, 5);
+    assert_eq!(
+        (claimed.newer, claimed.newer_stored),
+        (
+            Some(Written {
+                version: 6,
+                snapshot: job(OLD, 2, 10).snapshot
+            }),
+            false
+        )
+    );
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.row(), (6, 10));
+}
