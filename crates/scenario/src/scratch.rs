@@ -18,7 +18,7 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 /// How long the server may take to start listening.
 const START_WAIT: Duration = Duration::from_secs(30);
@@ -51,12 +51,10 @@ fn free_port() -> Result<u16, String> {
     port.map(|addr| addr.port()).map_err(|e| format!("a free port: {e}"))
 }
 
-/// A token nobody else knows: the process and the time, in hexadecimal, long enough for MCP's rule (32 or more).
+/// A token nobody else can guess: 32 bytes of the operating system's random generator, in hexadecimal (64
+/// characters, within MCP's rule of 32 to 256).
 fn fresh_token() -> Result<Token, String> {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| since.as_nanos());
-    let text = format!("scenario-{:08x}-{nanos:032x}", std::process::id());
+    let text = lobby::random::hex_token().map_err(|e| format!("the scratch token: {e}"))?;
     Token::new(&text).map_err(|_| "the scratch token is refused".to_owned())
 }
 
