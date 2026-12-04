@@ -167,3 +167,17 @@ fn a_landing_beyond_the_radius_is_a_random_position_of_the_map() {
     }
     assert_eq!(landing_cell(&walled(3, 3, &[]), from, &mut Rng::seeded(1)), None);
 }
+
+#[test]
+fn the_search_reaches_the_farthest_cells_a_grid_can_have() {
+    // Squared distances past `i32::MAX`: from the far corner of the coordinate space to a one-cell grid.
+    let grid = Grid::from_text(".").unwrap();
+    for at in [32_768, 40_000, u16::MAX] {
+        assert_eq!(
+            nearest_walkable_cell(&grid, CellPos::new(at, at), u16::MAX),
+            Some(CellPos::new(0, 0)),
+            "from ({at}, {at})"
+        );
+    }
+    assert_eq!(nearest_walkable_cell(&grid, CellPos::new(u16::MAX, 0), u16::MAX - 1), None);
+}
