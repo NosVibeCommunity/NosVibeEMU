@@ -14,6 +14,7 @@ use ids::MapId;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -343,14 +344,24 @@ const MAX_REF_DEPTH: usize = 5;
 /// `.git` file (`gitdir: <path>`) and a worktree's `commondir` are followed. Whether the folder has changes not
 /// committed is not read (that needs the index). `None` when there is no repository, the head names no commit yet,
 /// or the files are not of a form this reads (the reftable format among them).
+///
+/// Every file read is a regular file, read up to a bound, inside the repository folder or its common folder once
+/// both are resolved (a reference that is a link, or that resolves outside, is not followed); an empty `gitdir:` or
+/// `commondir` is refused (it would name the work tree itself).
 pub(crate) fn git_commit(folder: &Path) -> Option<GitCommit> {
     let folder = fs::canonicalize(folder).unwrap_or_else(|_| folder.to_owned());
     let git_dir = folder.ancestors().find_map(git_dir_of)?;
-    let common = match fs::read_to_string(git_dir.join("commondir")) {
-        Ok(text) => git_dir.join(text.trim()),
-        Err(_) => git_dir.clone(),
+    let commondir = git_dir.join("commondir");
+    let common = if fs::symlink_metadata(&commondir).is_ok() {
+        let text = small_file(&commondir, MAX_REF_FILE)?;
+        if text.is_empty() {
+            return None;
+        }
+        directory(&git_dir.join(text))?
+    } else {
+        git_dir.clone()
     };
-    let head = small_file(&git_dir.join("HEAD"))?;
+    let head = inside(&git_dir, "HEAD").and_then(|head| small_file(&head, MAX_REF_FILE))?;
     let Some(mut reference) = head.strip_prefix("ref:").map(|name| name.trim().to_owned()) else {
         return hex(&head).map(|commit| GitCommit {
             commit,
@@ -362,7 +373,9 @@ pub(crate) fn git_commit(folder: &Path) -> Option<GitCommit> {
         if !is_ref_name(&reference) {
             return None;
         }
-        let loose = small_file(&git_dir.join(&reference)).or_else(|| small_file(&common.join(&reference)));
+        let loose = [&git_dir, &common]
+            .into_iter()
+            .find_map(|base| inside(base, &reference).and_then(|file| small_file(&file, MAX_REF_FILE)));
         let target = match loose {
             Some(target) => target,
             None => {
@@ -385,28 +398,59 @@ pub(crate) fn git_commit(folder: &Path) -> Option<GitCommit> {
     None
 }
 
-/// The repository folder of a work tree folder: its `.git` folder, or the folder a `.git` file names.
+/// The repository folder of a work tree folder, resolved: its `.git` folder, or the folder a `.git` file names (not
+/// empty).
 fn git_dir_of(folder: &Path) -> Option<PathBuf> {
     let dot_git = folder.join(".git");
     let meta = fs::metadata(&dot_git).ok()?;
     if meta.is_dir() {
-        return Some(dot_git);
+        return directory(&dot_git);
     }
-    let text = small_file(&dot_git)?;
+    let text = small_file(&dot_git, MAX_REF_FILE)?;
     let target = text.strip_prefix("gitdir:")?.trim();
-    Some(folder.join(target))
+    if target.is_empty() {
+        return None;
+    }
+    directory(&folder.join(target))
+}
+
+/// A folder, resolved (links followed, `..` gone); `None` when it is not one.
+fn directory(path: &Path) -> Option<PathBuf> {
+    let resolved = fs::canonicalize(path).ok()?;
+    resolved.is_dir().then_some(resolved)
+}
+
+/// The file `name` (a path relative to `base`, a resolved folder) when it is a regular file, not a link, and resolves
+/// inside `base`.
+fn inside(base: &Path, name: &str) -> Option<PathBuf> {
+    let path = base.join(name);
+    if !fs::symlink_metadata(&path).ok()?.file_type().is_file() {
+        return None;
+    }
+    let resolved = fs::canonicalize(&path).ok()?;
+    resolved.starts_with(base).then_some(resolved)
 }
 
 /// The largest reference file read: a hash or `ref: <name>` is far shorter.
 const MAX_REF_FILE: u64 = 4096;
 
-/// A small text file, trimmed; `None` when it cannot be read or is not small.
-fn small_file(path: &Path) -> Option<String> {
-    let meta = fs::metadata(path).ok()?;
-    if !meta.is_file() || meta.len() > MAX_REF_FILE {
+/// The largest `packed-refs` read: a repository with tens of thousands of references.
+const MAX_PACKED_REFS: u64 = 16 * 1024 * 1024;
+
+/// A regular file (not a link) of at most `max` bytes, trimmed; `None` when it is not one or cannot be read. The read
+/// itself stops past `max` (a file that grows meanwhile).
+fn small_file(path: &Path, max: u64) -> Option<String> {
+    let meta = fs::symlink_metadata(path).ok()?;
+    if !meta.file_type().is_file() || meta.len() > max {
         return None;
     }
-    fs::read_to_string(path).ok().map(|text| text.trim().to_owned())
+    let mut text = String::new();
+    fs::File::open(path)
+        .ok()?
+        .take(max + 1)
+        .read_to_string(&mut text)
+        .ok()?;
+    (text.len() as u64 <= max).then(|| text.trim().to_owned())
 }
 
 /// Whether a reference name stays inside the repository folder: `refs/...` without empty, `.` or `..` parts.
@@ -427,7 +471,7 @@ fn hex(text: &str) -> Option<String> {
 /// The commit of `reference` in the repository's `packed-refs` (`<hash> <name>` lines; `#` and peeled `^` lines are
 /// skipped).
 fn packed_ref(common: &Path, reference: &str) -> Option<String> {
-    let text = fs::read_to_string(common.join("packed-refs")).ok()?;
+    let text = inside(common, "packed-refs").and_then(|file| small_file(&file, MAX_PACKED_REFS))?;
     text.lines()
         .filter(|line| !line.starts_with('#') && !line.starts_with('^'))
         .find_map(|line| {
@@ -823,5 +867,53 @@ mod tests {
         assert_eq!(git_commit(repo.path()), None);
         repo.write(".git/refs/heads/main", "ref: refs/heads/main\n");
         assert_eq!(git_commit(repo.path()), None);
+    }
+
+    /// Council P3B (U12): a loose reference that is a link (to a file outside the repository) is not followed, nor a
+    /// reference folder that leads outside; `packed-refs` as a link is not read.
+    #[cfg(unix)]
+    #[test]
+    fn a_reference_that_is_a_link_is_not_followed() {
+        let repo = Scratch::new("git-link");
+        repo.write("outside/main", format!("{COMMIT}\n"))
+            .write("outside/packed", format!("{COMMIT} refs/heads/main\n"))
+            .write(".git/HEAD", "ref: refs/heads/main\n");
+        fs::create_dir_all(repo.path().join(".git/refs/heads")).unwrap();
+        std::os::unix::fs::symlink(
+            repo.path().join("outside/main"),
+            repo.path().join(".git/refs/heads/main"),
+        )
+        .unwrap();
+        assert_eq!(git_commit(repo.path()), None);
+        fs::remove_file(repo.path().join(".git/refs/heads/main")).unwrap();
+        // A folder of references that is a link outside.
+        fs::remove_dir(repo.path().join(".git/refs/heads")).unwrap();
+        std::os::unix::fs::symlink(repo.path().join("outside"), repo.path().join(".git/refs/heads")).unwrap();
+        assert_eq!(git_commit(repo.path()), None);
+        std::os::unix::fs::symlink(repo.path().join("outside/packed"), repo.path().join(".git/packed-refs")).unwrap();
+        assert_eq!(git_commit(repo.path()), None);
+    }
+
+    /// U12: an empty `gitdir:` or `commondir` is refused (it would make the work tree the repository), and a
+    /// `commondir` too large is not read.
+    #[test]
+    fn empty_or_oversized_repository_pointers_are_refused() {
+        let repo = Scratch::new("git-empty");
+        repo.write("content/.git", "gitdir:   \n")
+            .write("content/refs/heads/main", format!("{COMMIT}\n"))
+            .write("content/HEAD", "ref: refs/heads/main\n");
+        assert_eq!(git_commit(&repo.path().join("content")), None);
+        let wt = Scratch::new("git-commondir");
+        wt.write(".git/HEAD", "ref: refs/heads/main\n")
+            .write(".git/refs/heads/main", format!("{COMMIT}\n"))
+            .write(".git/commondir", "\n");
+        assert_eq!(git_commit(wt.path()), None);
+        wt.write(".git/commondir", "x".repeat(8192));
+        assert_eq!(git_commit(wt.path()), None);
+        wt.write(".git/commondir", ".\n");
+        assert_eq!(
+            git_commit(wt.path()).map(|commit| commit.commit),
+            Some(COMMIT.to_owned())
+        );
     }
 }
