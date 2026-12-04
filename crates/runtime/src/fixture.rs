@@ -1,0 +1,193 @@
+//! The items and tattoos of a fixture's character (`fixture.apply`, `docs/spec/toolkit/commands.md` §10), checked
+//! against the content: shared by the server's `fixture.apply` and the scenario runner's simulator, which apply the
+//! same fixtures by the same rules.
+
+use crate::HostReads;
+use content::Content;
+use ids::{EquipSlot, ItemVnum, Pocket, Rarity, SkillVnum};
+use persistence::{
+    ItemLines, ItemPlace, ItemValues, NewItem, StoredOptionLine, StoredRuneLine, StoredRunes, StoredShell,
+    StoredShellGrade, StoredTattoo,
+};
+use world::items::{MAX_EQUIPMENT_UPGRADE, POCKET_SLOTS, Tattoo};
+
+/// A shell as a fixture lists it: its grade's name, its level and its lines (option, value).
+pub type ShellSpec = (String, u16, Vec<(u8, i32)>);
+
+/// An item a fixture lists, as its front end read it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ItemSpec {
+    /// The definition.
+    pub vnum: u32,
+    /// How many (1 when absent).
+    pub amount: Option<u16>,
+    /// Its rarity, −2 to 8 (0 when absent).
+    pub rarity: Option<i8>,
+    /// Its upgrade (0 when absent).
+    pub upgrade: Option<u8>,
+    /// The worn slot's name (`main_weapon`, `armor`, ...): worn there. Absent: in its definition's pocket.
+    pub worn: Option<String>,
+    /// The pocket slot (the first free one when absent); not with `worn`.
+    pub slot: Option<u8>,
+    /// A shell: its grade's name (`c`, `b`, `a`, `s`, `pvp`), its level and its lines (option, value).
+    pub shell: Option<ShellSpec>,
+    /// Carved runes: the level and the lines (rune, tier).
+    pub runes: Option<(u8, Vec<(u16, u8)>)>,
+    /// Cellon lines (option, value).
+    pub cellons: Vec<(u8, i32)>,
+    /// A fairy's element rate beyond its definition's.
+    pub fairy: Option<u16>,
+}
+
+/// The items of a character: each item's place and values, checked against `content`. In the order listed; an item
+/// without a slot takes the first one its pocket has free after the items before it.
+///
+/// # Errors
+/// The reason, in `fixture.apply`'s words: an item that does not exist, an amount of 0 or above its stack (1 for what
+/// is worn), a rarity outside −2..8, an upgrade above +13, a worn slot that is not the item's, a pocket slot beyond
+/// the pocket or taken twice, a pocket without a free slot, an unknown shell grade.
+pub fn fixture_items(content: &Content, specs: &[ItemSpec]) -> Result<Vec<NewItem>, &'static str> {
+    let view = content.view::<HostReads>();
+    let mut items: Vec<NewItem> = Vec::with_capacity(specs.len());
+    for spec in specs {
+        let stats = view
+            .item(ItemVnum::new(spec.vnum))
+            .ok_or("an item of a character does not exist in the content")?;
+        let amount = spec.amount.unwrap_or(1);
+        let most = if stats.kind.is_wearable() {
+            1
+        } else {
+            stats.stack.max(1)
+        };
+        if amount == 0 || amount > most {
+            return Err("an item's amount is 0 or above its stack (1 for what is worn)");
+        }
+        let rarity = Rarity::new(spec.rarity.unwrap_or(0)).ok_or("an item's rarity is outside -2..8")?;
+        let upgrade = spec.upgrade.unwrap_or(0);
+        if upgrade > MAX_EQUIPMENT_UPGRADE {
+            return Err("an item's upgrade is above +13");
+        }
+        let place = match (&spec.worn, spec.slot) {
+            (Some(_), Some(_)) => return Err("an item is either worn or in a pocket slot"),
+            (Some(name), None) => {
+                let slot = EquipSlot::from_name(name).ok_or("an item's worn slot has no such name")?;
+                if stats.slot != Some(slot) {
+                    return Err("an item cannot be worn in that slot");
+                }
+                ItemPlace::Worn(slot)
+            }
+            (None, Some(slot)) if slot >= POCKET_SLOTS => return Err("an item's pocket slot is beyond the pocket"),
+            (None, Some(slot)) => ItemPlace::Pocket(stats.pocket, slot),
+            (None, None) => ItemPlace::Pocket(stats.pocket, first_free(&items, specs, stats.pocket)?),
+        };
+        if items.iter().any(|item| item.place == place) {
+            return Err("two items of a character take one place");
+        }
+        items.push(NewItem {
+            place,
+            values: ItemValues {
+                rarity,
+                upgrade,
+                lines: lines(spec)?,
+                ..ItemValues::new(ItemVnum::new(spec.vnum), amount)
+            },
+        });
+    }
+    Ok(items)
+}
+
+/// The first slot of `pocket` that no item placed so far takes and no item listed asks for by number.
+fn first_free(items: &[NewItem], specs: &[ItemSpec], pocket: Pocket) -> Result<u8, &'static str> {
+    (0..POCKET_SLOTS)
+        .find(|&slot| {
+            let place = ItemPlace::Pocket(pocket, slot);
+            !items.iter().any(|item| item.place == place)
+                && !specs.iter().any(|spec| spec.worn.is_none() && spec.slot == Some(slot))
+        })
+        .ok_or("a character's pocket has no free slot for an item")
+}
+
+fn lines(spec: &ItemSpec) -> Result<ItemLines, &'static str> {
+    let shell = match &spec.shell {
+        None => None,
+        Some((grade, level, lines)) => Some(StoredShell {
+            grade: match grade.as_str() {
+                "c" => StoredShellGrade::C,
+                "b" => StoredShellGrade::B,
+                "a" => StoredShellGrade::A,
+                "s" => StoredShellGrade::S,
+                "pvp" => StoredShellGrade::Pvp,
+                _ => return Err("a shell's grade is not c, b, a, s or pvp"),
+            },
+            level: *level,
+            lines: lines
+                .iter()
+                .map(|&(option, value)| StoredOptionLine { option, value })
+                .collect(),
+        }),
+    };
+    Ok(ItemLines {
+        shell,
+        runes: spec.runes.as_ref().map(|(level, lines)| StoredRunes {
+            level: *level,
+            lines: lines
+                .iter()
+                .map(|&(rune, tier)| StoredRuneLine { rune, tier })
+                .collect(),
+        }),
+        cellons: spec
+            .cellons
+            .iter()
+            .map(|&(option, value)| StoredOptionLine { option, value })
+            .collect(),
+        fairy_rate: spec.fairy,
+        ..ItemLines::default()
+    })
+}
+
+/// A character's tattoos, (skill, level) each, checked against `content`: at most two, each a tattoo skill of the
+/// content's designs at level 0 to 9, no design twice.
+///
+/// # Errors
+/// The reason, in `fixture.apply`'s words.
+pub fn fixture_tattoos(content: &Content, tattoos: &[(u16, u8)]) -> Result<[Option<StoredTattoo>; 2], &'static str> {
+    let view = content.view::<HostReads>();
+    if tattoos.len() > 2 {
+        return Err("a character has at most two tattoos");
+    }
+    let mut stored = [None; 2];
+    let mut designs = Vec::with_capacity(2);
+    for (slot, &(skill, level)) in stored.iter_mut().zip(tattoos) {
+        let design = view
+            .tattoo_of_skill(SkillVnum::new(skill))
+            .ok_or("a tattoo's skill is not a tattoo of the content")?;
+        if level > Tattoo::MAX_LEVEL {
+            return Err("a tattoo's level is above 9");
+        }
+        if designs.contains(&design.item) {
+            return Err("a character has two tattoos of one design");
+        }
+        designs.push(design.item);
+        *slot = Some(StoredTattoo { skill, level });
+    }
+    Ok(stored)
+}
+
+/// A character's stored items and tattoos as the world takes them (`shard::CharacterRecord::items`): what the
+/// simulator stores for a fixture's character.
+#[must_use]
+pub fn stored_items(
+    rows: &[persistence::StoredItem],
+    tattoos: &[Option<StoredTattoo>; 2],
+) -> world::items::ItemsSnapshot {
+    world::items::ItemsSnapshot {
+        items: rows.iter().map(crate::convert::item_of_row).collect(),
+        tattoos: tattoos.map(|tattoo| {
+            tattoo.map(|t| Tattoo {
+                skill: SkillVnum::new(t.skill),
+                level: t.level,
+            })
+        }),
+        events: Vec::new(),
+    }
+}

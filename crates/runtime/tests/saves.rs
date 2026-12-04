@@ -99,6 +99,7 @@ impl CharacterRepository for FakeStore {
                     hair_style: ids::HairStyle::new(0),
                     hair_color: ids::HairColor::new(0),
                     stats,
+                    items: Vec::new(),
                     save_version: version,
                 }
             }))
@@ -225,7 +226,7 @@ fn job(session: SessionId, version: u64, x: u16) -> SaveJob {
         account: AccountId::new(1),
         slot: CharacterSlot::new(0),
         version,
-        snapshot: CharacterSnapshot { id: HERO, stats },
+        snapshot: CharacterSnapshot::of_stats(HERO, stats),
     }
 }
 

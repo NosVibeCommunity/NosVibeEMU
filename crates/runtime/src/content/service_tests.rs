@@ -12,10 +12,11 @@ use content::CellPos;
 use content::{ChangeSet, Content, ContentVersion, Origin};
 use control::{CallError, CommandsBuilder, Control, Mode};
 use game_api::{Access, CommandError, CommandSpec, Reach, Registrar, RegistryBuilder, Role};
-use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
+use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
 use persistence::{
-    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, ReplaceAccount,
-    ReplaceCharactersError, Replaced, RepoFuture, Repositories, SaveCharacterError, Timestamp,
+    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, IdRun, ItemRepository, NewCharacter,
+    ReplaceAccount, ReplaceCharactersError, Replaced, RepoFuture, Repositories, SaveCharacterError, StoredItemEvent,
+    Timestamp,
 };
 use serde_json::{Value, json};
 use shard::record::Event;
@@ -194,6 +195,33 @@ impl CharacterRepository for Saved {
     }
 }
 
+/// The items' store, answering `count_by_vnum` from a fixed list (the store's own query is `persistence`'s, tested
+/// there in both backends); the rest is the in-memory store's.
+struct SavedItems {
+    inner: Arc<dyn ItemRepository>,
+    on: Vec<(ItemVnum, u64)>,
+}
+
+impl ItemRepository for SavedItems {
+    fn reserve_item_ids(&self, count: u32) -> RepoFuture<'_, Vec<IdRun>> {
+        self.inner.reserve_item_ids(count)
+    }
+
+    fn count_by_vnum<'a>(&'a self, vnums: &'a [ItemVnum]) -> RepoFuture<'a, Vec<(ItemVnum, u64)>> {
+        let counts = self
+            .on
+            .iter()
+            .copied()
+            .filter(|(vnum, _)| vnums.contains(vnum))
+            .collect();
+        Box::pin(std::future::ready(Ok(counts)))
+    }
+
+    fn item_events(&self, item: ItemInstanceId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
+        self.inner.item_events(item)
+    }
+}
+
 /// Two shards (channels 1 and 2) on the folder's content, the manual clock, the content commands.
 struct World {
     tokio: tokio::runtime::Runtime,
@@ -208,7 +236,12 @@ impl World {
     }
 
     fn start_with(name: &str, adjust: impl FnOnce(&mut RuntimeConfig), saved: Vec<(MapId, u64)>) -> Self {
-        Self::start_gated(name, adjust, saved, None)
+        Self::start_gated(name, adjust, saved, None, Vec::new())
+    }
+
+    /// A world whose store holds `items` saved instances of each item.
+    fn start_with_items(name: &str, adjust: impl FnOnce(&mut RuntimeConfig), items: Vec<(ItemVnum, u64)>) -> Self {
+        Self::start_gated(name, adjust, Vec::new(), None, items)
     }
 
     fn start_gated(
@@ -216,6 +249,7 @@ impl World {
         adjust: impl FnOnce(&mut RuntimeConfig),
         saved: Vec<(MapId, u64)>,
         gate: Option<Arc<Gate>>,
+        saved_items: Vec<(ItemVnum, u64)>,
     ) -> Self {
         let tokio = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
@@ -238,6 +272,10 @@ impl World {
                 inner: memory.characters,
                 on: saved,
                 gate,
+            }),
+            items: Arc::new(SavedItems {
+                inner: memory.items,
+                on: saved_items,
             }),
         };
         let runtime = Runtime::start(
@@ -355,6 +393,7 @@ impl World {
                     mp: 100,
                     map,
                     cell,
+                    items: Box::default(),
                     save_version: 0,
                 };
                 host.handle(
@@ -700,10 +739,10 @@ fn removing_a_map_warns_about_the_characters_saved_on_it() {
     assert!(world.runtime().shared.content.current().map(CORRIDOR).is_none());
 }
 
-/// `reload.md` §2 (D67): removing an item definition is a warning in development; production refuses it while its
-/// saved instances cannot be counted (items are stored from task 4.4 on), and nothing changes.
+/// `reload.md` §2 (D67): removing an item definition with saved instances is a warning in development and refused in
+/// production, where nothing changes; without saved instances it is a plain change.
 #[test]
-fn removing_an_item_warns_and_production_refuses_it() {
+fn removing_an_item_with_saved_instances_warns_and_production_refuses_it() {
     let remove_potion = |world: &World| {
         let items = world.folder.read("items/01.toml");
         let start = items.find("[[item]]\nid = 1001").unwrap();
@@ -714,20 +753,30 @@ fn removing_an_item_warns_and_production_refuses_it() {
             .folder
             .write("items/01.toml", &format!("{}{}", &items[..start], &items[end..]));
     };
-    let world = World::start("item-dev");
+    let removal_warned = |answer: &Value| {
+        answer["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning.as_str().unwrap().starts_with("item 1001 is removed"))
+    };
+    // Nobody keeps one: removed like any definition.
+    let world = World::start_with_items("item-none", |config| config.content.production = true, Vec::new());
     remove_potion(&world);
     let answer = world.ok("content.apply", json!({}));
     assert_eq!(answer["result"], "applied", "{answer}");
-    assert_eq!(answer["removed_items"], json!([{ "item": 1001, "saved": null }]));
-    let warnings = answer["warnings"].as_array().unwrap();
-    assert!(
-        warnings
-            .iter()
-            .any(|warning| warning.as_str().unwrap().starts_with("item 1001 is removed")),
-        "{answer}"
-    );
+    assert_eq!(answer["removed_items"], json!([{ "item": 1001, "saved": 0 }]));
+    assert!(!removal_warned(&answer), "{answer}");
 
-    let world = World::start_with("item-production", |config| config.content.production = true, Vec::new());
+    let saved = vec![(ItemVnum::new(1001), 3)];
+    let world = World::start_with_items("item-dev", |_| {}, saved.clone());
+    remove_potion(&world);
+    let answer = world.ok("content.apply", json!({}));
+    assert_eq!(answer["result"], "applied", "{answer}");
+    assert_eq!(answer["removed_items"], json!([{ "item": 1001, "saved": 3 }]));
+    assert!(removal_warned(&answer), "{answer}");
+
+    let world = World::start_with_items("item-production", |config| config.content.production = true, saved);
     remove_potion(&world);
     let version = world.runtime().shared.content.current().version();
     let plan = world.ok("content.plan", json!({}));
@@ -917,6 +966,7 @@ fn a_shard_answering_after_the_deadline_does_not_let_the_apply_through() {
         |config| config.content.waits = ContentWaits { saved: WAIT, ..SHORT },
         Vec::new(),
         Some(Arc::clone(&gate)),
+        Vec::new(),
     );
     world.remove_corridor();
     let held = world.stall(1);
@@ -944,6 +994,7 @@ fn a_database_that_does_not_answer_gives_no_saved_count_and_the_reload_goes_on()
         |config| config.content.waits = SHORT,
         vec![(CORRIDOR, 2)],
         Some(gate),
+        Vec::new(),
     );
     world.remove_corridor();
     let answer = world.ok("content.apply", json!({}));
@@ -969,6 +1020,7 @@ fn a_shard_that_does_not_settle_in_time_is_reported_unsettled_and_the_commit_sta
         |config| config.content.waits = ContentWaits { saved: WAIT, ..SHORT },
         Vec::new(),
         Some(Arc::clone(&gate)),
+        Vec::new(),
     );
     world.remove_corridor();
     let answer = std::thread::scope(|scope| {
@@ -1441,6 +1493,7 @@ fn a_commit_whose_caller_is_cancelled_is_still_logged() {
         },
         Vec::new(),
         Some(Arc::clone(&gate)),
+        Vec::new(),
     );
     world.remove_corridor();
     let control = Arc::clone(&world.control);

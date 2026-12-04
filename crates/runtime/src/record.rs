@@ -387,6 +387,7 @@ mod tests {
                 timers: Vec::new(),
                 pins: Vec::new(),
                 next_pin: game_api::PinKey::new(1),
+                item_ids: world::items::ItemIds::new(),
             },
             events: Vec::new(),
             truncated: false,

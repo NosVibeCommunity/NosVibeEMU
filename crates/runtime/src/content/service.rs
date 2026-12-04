@@ -23,7 +23,7 @@ use crate::runtime::{RuntimeError, Shared};
 use content::{
     ChangeSet, Content, ContentVersion, Diff, Origin, PlanId, Prepared, Problem, RollbackError, StageError, Versions,
 };
-use ids::MapId;
+use ids::{ItemVnum, MapId};
 use serde_json::{Map, Value, json};
 use shard::{Commit, Impact};
 use std::future::Future;
@@ -444,16 +444,31 @@ pub(crate) async fn reload(
     answer.insert("impact".into(), impacts_json(&impacts));
     let mut warnings = Vec::new();
     answer.insert("saved".into(), saved_json(&saved, &mut warnings));
-    // Removed item definitions (D67): their saved instances stay inert. Items are not stored before task 4.4, so their
-    // instances cannot be counted yet; production refuses what it cannot show to be safe.
+    // Removed item definitions (D67): their saved instances stay inert; production refuses a removal with saved
+    // instances, or whose instances could not be counted.
     let removed_items = prepared.diff().item_stats().removed();
-    let removal = content::removal::item_removal(removed_items, None, shared.content.config.production);
+    let saved_items = saved_items(shared, removed_items, waits.saved).await;
+    if let Err(error) = &saved_items {
+        warnings.push(format!(
+            "the saved instances of the removed items could not be counted: {error}"
+        ));
+    }
+    let counted = saved_items.as_deref().ok();
+    let removal = content::removal::item_removal(removed_items, counted, shared.content.config.production);
     if !removed_items.is_empty() {
         answer.insert(
             "removed_items".into(),
             removed_items
                 .iter()
-                .map(|item| json!({ "item": item.get(), "saved": null }))
+                .map(|item| {
+                    let saved = counted.map(|counted| {
+                        counted
+                            .iter()
+                            .find(|(vnum, _)| vnum == item)
+                            .map_or(0, |&(_, count)| count)
+                    });
+                    json!({ "item": item.get(), "saved": saved })
+                })
                 .collect(),
         );
     }
@@ -881,6 +896,18 @@ async fn saved_references(shared: &Shared, diff: &Diff, wait: Duration) -> Resul
         return Ok(Vec::new());
     }
     match tokio::time::timeout(wait, shared.characters.0.count_on_maps(removed)).await {
+        Ok(counted) => counted.map_err(|error| error.to_string()),
+        Err(_) => Err(format!("the database did not answer within {} ms", wait.as_millis())),
+    }
+}
+
+/// The saved instances of the item definitions the candidate removes (`ItemRepository::count_by_vnum`), or why they
+/// could not be counted, waiting at most `wait` (as [`saved_references`]).
+async fn saved_items(shared: &Shared, removed: &[ItemVnum], wait: Duration) -> Result<Vec<(ItemVnum, u64)>, String> {
+    if removed.is_empty() {
+        return Ok(Vec::new());
+    }
+    match tokio::time::timeout(wait, shared.items.0.count_by_vnum(removed)).await {
         Ok(counted) => counted.map_err(|error| error.to_string()),
         Err(_) => Err(format!("the database did not answer within {} ms", wait.as_millis())),
     }
