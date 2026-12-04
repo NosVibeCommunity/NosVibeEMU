@@ -147,7 +147,8 @@ impl FileKind {
         let Some((folder, name)) = path.split_once('/') else {
             return Self::Other;
         };
-        if name.starts_with('.') {
+        // A hidden file or folder at any depth is not content, as a folder load does not list it.
+        if name.split('/').any(|part| part.starts_with('.')) {
             return Self::Other;
         }
         let nested = name.contains('/');

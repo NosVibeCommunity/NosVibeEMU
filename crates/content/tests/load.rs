@@ -470,3 +470,23 @@ fn a_known_source_gives_the_grids_of_its_unchanged_maps() {
         "{moved:?}"
     );
 }
+
+/// `texts/` holds one folder per language: a folder named for no language is refused, even empty; a hidden file in a
+/// language folder is no content, whether the folder is loaded or a change set writes it.
+#[test]
+fn text_folders_are_languages_and_hidden_files_are_skipped_alike() {
+    let scratch = base("text-folders");
+    std::fs::create_dir_all(scratch.root().join("texts/xx")).unwrap();
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert_eq!(
+        problems(&refused),
+        [("texts/xx".to_owned(), None, None, Reason::UnexpectedFile)]
+    );
+    let scratch = base("hidden-text");
+    scratch.write("texts/uk/.notes.txt", "not a text file");
+    let loaded = content::load(scratch.root()).unwrap();
+    let mut changes = content::ChangeSet::new();
+    changes.write("texts/uk/.notes.txt", b"not a text file".to_vec());
+    let prepared = content::prepare(&loaded, changes).unwrap();
+    assert!(prepared.changes().is_empty());
+}

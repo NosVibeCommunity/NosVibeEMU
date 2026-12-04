@@ -43,8 +43,9 @@ synthetic content holds a few of each. *Plan (phase 4, "Kinds, files and parts")
   maps draw on; the others' bytes are never read (a badly named file is still read, to be refused).
 - Any other file in `maps/`, `portals/`, `grids/`, `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/` or
   `texts/` (another extension, a badly named grid or thousands file, a subfolder, an upgrade file of another name, a
-  language or table the client does not have) is refused, so a typo does not silently drop content. Names starting
-  with `.` are skipped. Other entries of the root (a README, `drawings/`) are not read. Files are read in name order.
+  language or table the client does not have, a folder of `texts/` named for no language even when empty) is refused,
+  so a typo does not silently drop content. Names starting with `.`, at any depth, are skipped, by a folder load and
+  in a change set alike. Other entries of the root (a README, `drawings/`) are not read. Files are read in name order.
   *Ours.*
 - **Files of 1,000 IDs** (D57): a large kind's file is named by the thousands of its IDs in decimal with at least two
   digits (`00.toml`, `13.toml`, `100.toml`); every definition in it has an ID of that thousands. A one-item change
