@@ -784,3 +784,23 @@ fn a_shard_that_stops_drops_its_reconcile_work_and_the_previous_version() {
     assert!(report.settled());
     assert_eq!(Arc::strong_count(&first), 1, "the previous version is let go");
 }
+
+/// A stopped shard ignores a commit, so its recording does not hold it: a replay would take it and run on another
+/// version than the shard did (council P3A r2).
+#[test]
+fn a_stopped_shard_does_not_record_the_commit_it_ignores() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.shard.start_recording().unwrap();
+    h.handle(Inbound::Shutdown);
+    h.commit(&cooldown(5000));
+    assert_eq!(h.shard.content().version(), content::ContentVersion::FIRST);
+    h.commit(&cooldown(4000));
+    let recording = h.shard.stop_recording().unwrap();
+    assert!(
+        content_events(&recording).is_empty(),
+        "{:?}",
+        content_events(&recording)
+    );
+    replay(&recording, content(), crate::support::registry()).unwrap();
+}

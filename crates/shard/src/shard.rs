@@ -208,7 +208,9 @@ impl Shard {
             match &message {
                 // A batch of lines is recorded once taken, with the lines.
                 Inbound::Packets { .. } => {}
-                // A commit is recorded as the files that changed, which a replay prepares again.
+                // A commit is recorded as the files that changed, which a replay prepares again; a stopped shard
+                // ignores it, so a replay must not take it either.
+                Inbound::Commit(_) if self.state.stopped => {}
                 Inbound::Commit(commit) => recorder.content(now, &self.env.content, &commit.content),
                 _ => recorder.message(now, &message, Vec::new()),
             }
