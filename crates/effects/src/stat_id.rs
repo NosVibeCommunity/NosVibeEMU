@@ -50,14 +50,14 @@ impl fmt::Display for StatGroup {
 }
 
 macro_rules! stats {
-    ($( $(#[$vmeta:meta])* $variant:ident = $text:literal, $group:ident, $dormant:literal; )*) => {
+    ($( $(#[doc = $doc:literal])* $variant:ident = $text:literal, $group:ident, $dormant:literal; )*) => {
         /// A plain stat of the character sheet.
         ///
         /// Names are a contract of the stats API (`docs/spec/stats/api.md`): a rename is a visible change. Values of
         /// one stat from different sources add (rule R2) unless the decode row says otherwise.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
         pub enum StatId {
-            $( $(#[$vmeta])* $variant, )*
+            $( $(#[doc = $doc])* $variant, )*
         }
 
         impl StatId {
@@ -88,6 +88,14 @@ macro_rules! stats {
             pub const fn dormant(self) -> bool {
                 match self {
                     $( Self::$variant => $dormant, )*
+                }
+            }
+
+            /// What it is: its documentation (the stats schema, `docs/spec/stats/api.md`).
+            #[must_use]
+            pub const fn description(self) -> &'static str {
+                match self {
+                    $( Self::$variant => concat!($($doc),*), )*
                 }
             }
 
