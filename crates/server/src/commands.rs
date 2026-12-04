@@ -273,25 +273,24 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
             return Err(Failed(format!("registering the commands: {error}")));
         }
     };
-    let game_lines = tokio::spawn(control::game::serve_game_lines(
+    // Aborted on every way out (a start that fails included): it holds the commands, which hold the runtime.
+    let game_lines = AbortOnDrop(tokio::spawn(control::game::serve_game_lines(
         Arc::clone(&control),
         world.game_commands(),
-    ));
+    )));
     let mcp = match (config.control.mcp_bind, token) {
-        (Some(bind), Some(token)) => {
-            match admin::start_mcp(control, bind, token, config.control.max_connections).await {
-                Ok(mcp) => {
-                    tracing::info!(address = %mcp.local_addr(), "MCP listening");
-                    Some(mcp)
-                }
-                Err(error) => {
-                    world
-                        .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
-                        .await;
-                    return Err(failed("starting MCP")(&error));
-                }
+        // `control::http::start` logs the address it listens on.
+        (Some(bind), Some(token)) => match admin::start_mcp(control, bind, token, config.control.max_connections).await
+        {
+            Ok(mcp) => Some(mcp),
+            Err(error) => {
+                drop(game_lines);
+                world
+                    .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
+                    .await;
+                return Err(failed("starting MCP")(&error));
             }
-        }
+        },
         _ => None,
     };
     let lobby = match Lobby::start_with_sessions(lobby_config, repos, hasher()?, world.gate(), sessions).await {
@@ -300,6 +299,7 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
             if let Some(mcp) = mcp {
                 mcp.stop().await;
             }
+            drop(game_lines);
             world
                 .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
                 .await;
@@ -313,11 +313,20 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
         mcp.stop().await;
     }
     let deadline = stop(config, lobby, world).await;
-    game_lines.abort();
+    drop(game_lines);
     if tokio::time::timeout_at(deadline, database.close()).await.is_err() {
         tracing::error!("the database pool did not close in time");
     }
     Ok(deadline.into_std())
+}
+
+/// A task aborted when it is dropped.
+struct AbortOnDrop(tokio::task::JoinHandle<()>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
 }
 
 /// Stops the lobby, then the world, within the shutdown time (`docs/spec/connection/sessions.md` §7): three fifths

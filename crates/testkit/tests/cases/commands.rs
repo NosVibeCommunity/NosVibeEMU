@@ -48,6 +48,8 @@ fn the_clock_is_frozen_advanced_and_resumed() {
 struct World {
     server: WorldServer,
     control: Arc<Control>,
+    /// The in-game front end's task.
+    lines: tokio::task::JoinHandle<()>,
 }
 
 impl World {
@@ -66,11 +68,15 @@ impl World {
         commands.shard_commands(&registry);
         server.runtime.register_commands(&mut commands);
         let control = Arc::new(Control::new(commands.build().unwrap(), server.runtime.dispatch()));
-        tokio::spawn(control::game::serve_game_lines(
+        let lines = tokio::spawn(control::game::serve_game_lines(
             Arc::clone(&control),
             server.runtime.game_commands(),
         ));
-        Self { server, control }
+        Self {
+            server,
+            control,
+            lines,
+        }
     }
 
     /// `name`'s character in the world on channel 1 (`<name>Hero`), its map joined, its account with `role`.
@@ -98,8 +104,14 @@ impl World {
             .unwrap_or_else(|e| panic!("{command}: {e}"))
     }
 
+    /// Stops the world; the in-game front end's task ends with it (council G22: the runtime lets its queue go, so
+    /// nothing keeps the front end, and through its commands the runtime, alive).
     async fn stop(self) {
         self.server.stop().await;
+        tokio::time::timeout(CLOSE_WAIT, self.lines)
+            .await
+            .expect("the front end's task ends with the runtime")
+            .unwrap();
     }
 }
 

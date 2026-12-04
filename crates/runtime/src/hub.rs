@@ -118,6 +118,12 @@ impl Hub {
         *self.game_commands.lock().unwrap_or_else(PoisonError::into_inner) = Some(sender);
     }
 
+    /// Stops sending `$` lines to the front end: its queue (and the front end's task waiting on it, which holds the
+    /// runtime through its commands) is let go.
+    pub(crate) fn clear_game_commands(&self) {
+        *self.game_commands.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
     /// Hands a `$` line to the in-game front end.
     ///
     /// # Errors

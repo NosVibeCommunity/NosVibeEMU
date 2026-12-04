@@ -342,7 +342,7 @@ impl Runtime {
 
     /// From now on, hands every `$` line of a player to the returned queue, for the in-game front end
     /// (`control::game::serve_game_lines`). Until a front end takes them, a `$` line is answered that commands are not
-    /// available.
+    /// available. [`Runtime::shutdown`] lets the queue go.
     #[must_use]
     pub fn game_commands(&self) -> tokio::sync::mpsc::Receiver<control::game::GameCommand> {
         let (sender, receiver) = tokio::sync::mpsc::channel(control::game::GAME_QUEUE);
@@ -409,6 +409,9 @@ impl Runtime {
     /// a final save, the save worker writes what it holds, then the shard threads end. Call it after the lobby
     /// stopped (its connections' exits are then already in the shards' inboxes) and before the database closes.
     pub async fn shutdown(mut self, deadline: Instant) -> Stopped {
+        // No `$` line goes to the front end any more; its task ends once its queue is drained, which breaks the cycle
+        // through the hub (the queue's sender) and the front end (the commands that hold the runtime).
+        self.shared.hub.clear_game_commands();
         for shard in 0..self.shared.hub.shards.len() {
             let _ = self.shared.hub.send(shard, Envelope::Message(Inbound::Shutdown));
         }
