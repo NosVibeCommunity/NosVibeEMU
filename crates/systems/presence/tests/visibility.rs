@@ -330,3 +330,18 @@ fn an_invisible_game_master_stays_hidden_across_the_link() {
     sim.disconnect(master).unwrap();
     assert!(sim.received(sea).unwrap().is_empty(), "nor its departure");
 }
+
+/// Y7: a player's `in` shows its HP and MP in percent of the sheet's maxima, rounded down, at least 1 while any is
+/// left, at most 100 (reference server: `in`'s percentages); a sheet not built yet shows 100.
+#[test]
+fn the_hp_and_mp_percentages_are_of_the_sheets_maxima() {
+    use system_presence::visibility::percent;
+    assert_eq!(percent(0, 500), 0);
+    assert_eq!(percent(1, 500), 1, "at least 1 while any is left");
+    assert_eq!(percent(221, 266), 83);
+    assert_eq!(percent(500, 500), 100);
+    assert_eq!(percent(9_801, 2_722), 100, "above the maximum");
+    assert_eq!(percent(221, 0), 100, "no sheet yet");
+    assert_eq!(percent(0, 0), 0);
+    assert_eq!(percent(u32::MAX, 1), 100);
+}

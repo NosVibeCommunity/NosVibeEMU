@@ -213,8 +213,8 @@ pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no
         hair_color: player.appearance.hair_color,
         class: player.appearance.class,
         worn: worn_items(items),
-        hp_percent: percent(player.hp),
-        mp_percent: percent(player.mp),
+        hp_percent: percent(player.hp, player.stats.sheet.vitals().hp_max),
+        mp_percent: percent(player.mp, player.stats.sheet.vitals().mp_max),
         sitting: player.flags.sitting,
         group: Default::default(),
         fairy_flag: fairy.flag,
@@ -245,8 +245,23 @@ pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no
     }
 }
 
-/// HP or MP in percent of the maximum: the stored value is both until stat sheets exist (plan D29), so `100`, or `0`
-/// at none.
-const fn percent(value: u32) -> u8 {
-    if value == 0 { 0 } else { 100 }
+/// HP or MP in percent of the sheet's maximum, rounded down: `0` at none, at least `1` while any is left, at most
+/// `100` (a current value above its maximum: the stored one at entry, open question 1 of `docs/spec/stats/api.md`).
+/// A sheet not built yet (maximum `0`) shows `100` while any is left.
+///
+/// Source: reference server, the HP and MP percentages of `in` (`⌊current / maximum × 100⌋`, `0` at none or no
+/// maximum, `1` instead of `0` while any is left); the cap and the unbuilt sheet are ours (council P4B, Y7).
+#[must_use]
+pub fn percent(current: u32, maximum: i32) -> u8 {
+    let Ok(maximum) = u64::try_from(maximum) else {
+        return if current == 0 { 0 } else { 100 };
+    };
+    if current == 0 {
+        return 0;
+    }
+    if maximum == 0 {
+        return 100;
+    }
+    let percent = (u64::from(current) * 100 / maximum).clamp(1, 100);
+    u8::try_from(percent).unwrap_or(100)
 }

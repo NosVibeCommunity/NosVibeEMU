@@ -95,18 +95,18 @@
 [    0.000] #1 < say 1 1 11 item.runes: only a weapon or an armour takes carved runes
 [    0.000] #1 > $cellon ring 0 90
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
-[    0.000] #1 < stat 221 500 221 155 0 0
+[    0.000] #1 < stat 221 500 155 155 0 0
 [    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn ring","cellons":[{"option":0,"name":"hp","value":90}]}
 [    0.000] #1 > $cellon ring 1 100
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
-[    0.000] #1 < stat 221 500 221 255 0 0
+[    0.000] #1 < stat 221 500 155 255 0 0
 [    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn ring","cellons":[{"option":0,"name":"hp","value":90},{"option":1,"name":"m
 [    0.000] #1 < say 1 1 12 p","value":100}]}
 [    0.000] #1 > $cellon ring 0 80
 [    0.000] #1 < say 1 1 11 item.cellon: the jewel's cellon slots are full
 [    0.000] #1 > $cellon ring clear
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
-[    0.000] #1 < stat 221 410 221 155 0 0
+[    0.000] #1 < stat 221 410 155 155 0 0
 [    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn ring","cellons":[]}
 [    0.000] #1 > $cellon ring 0 100
 [    0.000] #1 < say 1 1 11 item.cellon: the value is outside the option's range at the jewel's cellon level

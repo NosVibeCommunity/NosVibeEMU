@@ -52,3 +52,25 @@ fn taking_off_the_ring_sends_sc_for_its_attack() {
     assert_eq!(headed(&lines, "sc").len(), 1, "{lines:#?}");
     assert!(headed(&lines, "stat").is_empty(), "{lines:#?}");
 }
+
+/// Y7: the current HP and MP are cut to the maxima once the client was shown a window: the stored values stand at the
+/// world entry's join (as the reference server's first seconds), the next rebuild cuts them.
+#[test]
+fn current_hp_and_mp_above_the_maxima_are_cut_at_the_next_rebuild() {
+    let mut record = hero(1, 10, vec![(ItemPlace::Worn(EquipSlot::Ring), item(1, 30))]);
+    record.hp = 100_000;
+    record.mp = 100_000;
+    let (mut sim, sessions) = entered(vec![record]);
+    operator(&mut sim, "item.cellon", "slot=ring option=0 value=90 player=Hero1").unwrap();
+    let lines = sim.received(sessions[0]).unwrap();
+    let stat = headed(&lines, "stat");
+    assert_eq!(stat.len(), 1, "{lines:#?}");
+    let values: Vec<u32> = stat[0].split(' ').skip(1).take(4).map(|v| v.parse().unwrap()).collect();
+    assert_eq!(
+        (values[0], values[2]),
+        (values[1], values[3]),
+        "cut to the maxima: {}",
+        stat[0]
+    );
+    assert!(values[1] < 100_000);
+}

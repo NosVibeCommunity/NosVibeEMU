@@ -27,7 +27,9 @@ player.rs` (`CharacterStats`, `Player::rebuild_stats`), `crates/control/src/game
 - **The speed is the sheet's** (`Player::speed` = `window.speed`), set at each rebuild: walks are checked at it and
   others see it in `mv`. The engine sets the class's base speed when a character enters and no longer reconciles it
   (D70; §5).
-- **The current HP and MP are not touched**: a lowered maximum leaves them as they are (open question 1).
+- **The current HP and MP are cut to the maxima** at every rebuild once the client was shown a window: a lowered
+  maximum (an HP ring taken off) cuts them at once, and `stat` shows the cut values. Not at the world entry's join,
+  which shows the stored values as they are (open question 1, settled by council P4B Y7).
 - The entity budget (`player_entity_bytes`) leaves the sheet out; it is measured on its own (`stat_sheet_bytes`,
   `budgets.md`). *Ours: the sheet is 1.6 kB inline before its lists, more than the whole entity's ceiling.*
 
@@ -434,12 +436,12 @@ client's `sc`, `stat` maxima and `cond` speed are its sheet's, and the activity 
 
 ## 11. Open questions
 
-1. **Current HP and MP above a lowered maximum.** The sheet never changes the current values: taking off an HP ring
-   leaves the current HP above the new maximum, and `stat` shows it so. The reference server does not cut them on an
-   equipment change either (only on some item uses and revivals). The starting values store MP 221 while the level-1
-   maximum is 60 (the reference server's base character does the same), and a martial artist's 9,801 HP and 3,306 MP
-   at level 81 are above the formula's 9,401 and 3,156. Phase 5 (regeneration, damage) decides; the owner may want new
-   characters to start at their maxima.
+1. *Settled (council P4B, Y7):* **Current HP and MP above a lowered maximum** are cut to it. The reference server's
+   `stat` generation cuts the current values to the maxima every time it is sent (an equipment change, a map change,
+   ...), except in the first five seconds after the character entered; here every rebuild once the client was shown
+   a window cuts them, and the world entry's join shows the stored values (a new character's MP 221 above its level-1
+   maximum of 60 is shown at entry and cut at the next rebuild, as the reference server does after its five seconds).
+   The cut values are not saved (the world saves no HP or MP until Phase 5).
 2. **The player's client language.** The world keeps the client's code page, not its language (code page 1252 is
    English, German, French, Spanish and Italian alike), so `stats.get` and `$stats` default to `uk`. The lobby knows the
    client's region at login; carrying it to the world is a small change when the owner wants it.
