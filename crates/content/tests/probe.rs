@@ -36,16 +36,17 @@ fn every_mutation_changes_its_part_on_the_synthetic_content() {
     assert_eq!(focus.cells().count(), 9);
     assert!(focus.contains(focus.square) && !focus.contains(CellPos::new(focus.square.x + 3, focus.square.y)));
 
-    // The grid: the square blocked on the town's grid (so on its twin's too), the field drawn as client map 5. The
+    // The grid: the square blocked on the town's grid (so on its twin's too), the field drawn as client map 6. The
     // version holds no other grid of the field's size (grid 6, which no map uses, is not read): a copy of the field's
-    // own grid under the first free number, sharing its bytes.
+    // own grid under the first number with no grid file, no map drawn as it and no map of its own (5 is the twin's),
+    // sharing its bytes.
     assert_eq!(
         probe::client_map_swap(&content, &focus),
-        Some((MapId::new(2), MapId::new(5)))
+        Some((MapId::new(2), MapId::new(6)))
     );
     let grid = probe::mutation(ContentPart::MapGrid, &content, &focus).unwrap();
     assert!(std::sync::Arc::ptr_eq(
-        grid.get("grids/5.bin").unwrap().unwrap(),
+        grid.get("grids/6.bin").unwrap().unwrap(),
         content.source().file("grids/2.bin").unwrap()
     ));
     let next = content::prepare(&content, grid).unwrap();

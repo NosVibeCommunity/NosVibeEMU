@@ -215,8 +215,10 @@ pub fn client_map_swap(content: &Content, focus: &Focus) -> Option<(MapId, MapId
     });
     other_grid.or_else(|| {
         let map = candidates.next()?;
+        // No grid file, no map drawn as it, and no map of that number (which is drawn as itself by default).
         let free = (1..=u16::MAX).map(MapId::new).find(|&number| {
             content.source().file(&grid_path(number)).is_none()
+                && !content.maps().contains(number)
                 && content.maps().iter().all(|other| other.client_map() != number)
         })?;
         Some((map.id(), free))
