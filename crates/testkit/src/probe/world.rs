@@ -6,8 +6,12 @@ use super::{ProbeFailure, ProbeReads};
 use crate::sim::{CharacterRecord, CommandCaller, Login, Region, Role, SessionId, SimConfig, SimError, Simulator};
 use content::probe::Focus;
 use content::{CellPos, Content, View};
+use game_api::items::{ItemInstance, ItemPlace, ItemsSnapshot, Lines, RuneLine, RuneLines};
 use game_api::{Ctx, PacketError, PinKey, PlayerKey, Register, Registrar, Registry, RegistryErrors};
-use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
+use ids::{
+    AccountId, ChannelId, CharacterId, CharacterSlot, Class, EquipSlot, Gender, HairColor, HairStyle, ItemInstanceId,
+    MapId,
+};
 use std::sync::Arc;
 
 /// The probe's two channels, one shard each.
@@ -279,7 +283,7 @@ impl ProbeWorld {
             mp: 60,
             map,
             cell,
-            items: Box::default(),
+            items: Box::new(gear(&self.current, n)),
             save_version: u64::from(place.is_some()),
         });
         let login = Login {
@@ -432,6 +436,10 @@ impl ProbeWorld {
                     &format!("rest 1 1 {character}"),
                 ],
             )?;
+            // The information window of the worn probe item: its stats, price and rune lines (the inventory).
+            if let Some(slot) = worn_probe_slot(&content) {
+                self.send(index, &[&format!("eqinfo 0 {}", slot.code())])?;
+            }
         }
 
         // Onto an open portal of the focus map, then through it once the cooldown is over.
@@ -538,5 +546,47 @@ impl ProbeWorld {
 impl ProbeFailure {
     fn sim(what: &str, error: &SimError) -> Self {
         Self::setup(format!("{what}: {error}"))
+    }
+}
+
+/// The slot the probe players wear the probe item in (`content::probe::probe_item`), if it is worn at all.
+fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {
+    let item = content::probe::probe_item(content)?;
+    content.item(item)?.stats().slot
+}
+
+/// What every probe player wears, so the readers of the item parts are exercised: the probe item in its slot, with
+/// the content's first rune line at its first tier when there is one, and the content's first fairy. Item numbers
+/// are a million plus the character's number times 16 plus a few: unique in the probe world, and above the
+/// simulator's first blocks.
+fn gear(content: &Content, character: u64) -> ItemsSnapshot {
+    let mut items = Vec::new();
+    let id = |k: u64| ItemInstanceId::new(1_000_000 + character * 16 + k);
+    if let (Some(vnum), Some(slot)) = (content::probe::probe_item(content), worn_probe_slot(content)) {
+        let mut item = ItemInstance::new(id(1), vnum, 1);
+        if let Some(rune) = content.runes().runes().first() {
+            item.lines = Some(Box::new(Lines {
+                runes: Some(RuneLines {
+                    level: 1,
+                    lines: Box::new([RuneLine { rune: rune.id, tier: 1 }]),
+                }),
+                ..Lines::default()
+            }));
+        }
+        items.push((ItemPlace::Worn(slot), item));
+    }
+    let fairy = content
+        .items()
+        .iter()
+        .find(|item| item.stats().slot == Some(EquipSlot::Fairy));
+    if let Some(fairy) = fairy {
+        items.push((
+            ItemPlace::Worn(EquipSlot::Fairy),
+            ItemInstance::new(id(2), fairy.id(), 1),
+        ));
+    }
+    ItemsSnapshot {
+        items,
+        ..ItemsSnapshot::default()
     }
 }
