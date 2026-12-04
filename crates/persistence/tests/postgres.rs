@@ -111,7 +111,14 @@ fn older_extra_reads_and_newer_lines_are_refused() {
                 CharacterSlot::new(0),
                 CharacterName::new("Old").unwrap(),
                 (Gender::Male, HairStyle::A, HairColor::new(0)),
-                &StartingValues::adventurer(),
+                // A worn weapon: its row's lines are what the test makes newer.
+                &StartingValues {
+                    items: vec![persistence::NewItem {
+                        place: persistence::ItemPlace::Worn(ids::EquipSlot::MainWeapon),
+                        values: persistence::ItemValues::new(ids::ItemVnum::new(1), 1),
+                    }],
+                    ..StartingValues::adventurer()
+                },
             );
             let created = repos.characters.create_character(new).await.unwrap();
             sqlx::query("UPDATE characters SET extra_version = 1, extra = extra - 'tattoos'")

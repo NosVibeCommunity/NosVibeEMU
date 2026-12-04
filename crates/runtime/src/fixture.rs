@@ -96,6 +96,31 @@ pub fn fixture_items(content: &Content, specs: &[ItemSpec]) -> Result<Vec<NewIte
     Ok(items)
 }
 
+/// The items a new character of `class` starts with: the content's `start.items` (D77), in the file's order, worn
+/// ones in their slots and the others in the first free slot of their pockets, with their stated amounts.
+///
+/// # Errors
+/// As [`fixture_items`]: a starting item the content does not define, or that does not fit (the content's checks
+/// refuse both, so this does not happen with a checked version).
+pub fn starting_items(content: &Content, class: ids::Class) -> Result<Vec<NewItem>, &'static str> {
+    let view = content.view::<HostReads>();
+    let specs: Vec<ItemSpec> = view
+        .world()
+        .start_items(class)
+        .map(|start| ItemSpec {
+            vnum: start.item.get(),
+            amount: Some(start.amount),
+            worn: start
+                .worn
+                .then(|| view.item(start.item).and_then(|stats| stats.slot))
+                .flatten()
+                .map(|slot| slot.name().to_owned()),
+            ..ItemSpec::default()
+        })
+        .collect();
+    fixture_items(content, &specs)
+}
+
 /// The first slot of `pocket` that no item placed so far takes and no item listed asks for by number.
 fn first_free(items: &[NewItem], specs: &[ItemSpec], pocket: Pocket) -> Result<u8, &'static str> {
     (0..POCKET_SLOTS)

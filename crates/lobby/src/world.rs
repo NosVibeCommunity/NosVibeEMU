@@ -8,9 +8,9 @@
 
 use crate::inbound::{InboundError, InboundReceiver, InboundSender, inbound_queue};
 use crate::sessions::{ChannelMoveError, Sessions, Ticket};
-use ids::{AccountId, ChannelId, CharacterId};
+use ids::{AccountId, ChannelId, CharacterId, Class};
 use net::Outbox;
-use persistence::{Character, Role};
+use persistence::{Character, NewItem, Role};
 use proto::Region;
 use std::fmt;
 use std::sync::Arc;
@@ -251,4 +251,11 @@ pub trait WorldGate: Send + Sync {
     /// a last `walk` counts) before it handles the exit, and saves after them. The world completes `done` once the
     /// character's final save is durable.
     fn leave(&self, exit: WorldExit, done: ExitCompletion);
+
+    /// The items a new character of `class` starts with, as the content the world runs says (`world.toml`'s
+    /// `start.items`, D77): worn ones in their slots, the others in their pockets. A world without content gives none.
+    fn starting_items(&self, class: Class) -> Vec<NewItem> {
+        let _ = class;
+        Vec::new()
+    }
 }

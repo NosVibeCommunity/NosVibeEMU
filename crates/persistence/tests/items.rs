@@ -54,8 +54,26 @@ fn new_character(account: AccountId, index: u8, name: &str) -> NewCharacter {
         CharacterSlot::new(index),
         CharacterName::new(name).unwrap(),
         (Gender::Male, HairStyle::A, HairColor::new(0)),
-        &StartingValues::adventurer(),
+        &starting(),
     )
+}
+
+/// An adventurer with the reference server's base inventory (D77), as the lobby fills it from the content.
+fn starting() -> StartingValues {
+    let item = |place, vnum, amount| NewItem {
+        place,
+        values: ItemValues::new(ItemVnum::new(vnum), amount),
+    };
+    StartingValues {
+        items: vec![
+            item(ItemPlace::Worn(EquipSlot::MainWeapon), 1, 1),
+            item(ItemPlace::Worn(EquipSlot::Armor), 12, 1),
+            item(ItemPlace::Worn(EquipSlot::SecondaryWeapon), 8, 1),
+            item(ItemPlace::Pocket(Pocket::Etc, 0), 2024, 10),
+            item(ItemPlace::Pocket(Pocket::Etc, 1), 2081, 1),
+        ],
+        ..StartingValues::adventurer()
+    }
 }
 
 async fn created(repos: &Repositories, name: &str) -> Character {

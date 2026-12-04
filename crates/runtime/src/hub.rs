@@ -406,11 +406,26 @@ pub(crate) enum Take {
     Held { session: SessionId, shard: usize },
 }
 
-/// The lobby's way into the world.
+/// The lobby's way into the world, and to the content it runs (a new character's starting items).
 #[derive(Debug, Clone)]
-pub(crate) struct Gate(pub(crate) Arc<Hub>);
+pub(crate) struct Gate(pub(crate) Arc<Hub>, pub(crate) crate::runtime::ContentReader);
 
 impl WorldGate for Gate {
+    fn starting_items(&self, class: ids::Class) -> Vec<persistence::NewItem> {
+        let content = self.1.current();
+        match crate::fixture::starting_items(&content, class) {
+            Ok(items) => items,
+            Err(reason) => {
+                tracing::error!(
+                    ?class,
+                    reason,
+                    "the content's starting items do not fit: the character gets none"
+                );
+                Vec::new()
+            }
+        }
+    }
+
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         let hub = &self.0;
         let character = entry.character.id;

@@ -419,7 +419,7 @@ impl Runtime {
     /// The lobby's way into the world.
     #[must_use]
     pub fn gate(&self) -> Arc<dyn WorldGate> {
-        Arc::new(Gate(Arc::clone(&self.shared.hub)))
+        Arc::new(Gate(Arc::clone(&self.shared.hub), self.content()))
     }
 
     /// The clock's time now.

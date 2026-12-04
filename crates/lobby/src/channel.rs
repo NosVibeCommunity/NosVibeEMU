@@ -631,7 +631,8 @@ impl Screen<'_> {
         if let Some(text) = self.cooldown_text() {
             return self.info(&text);
         }
-        let start = self.shared.config.starting.adventurer.clone();
+        let mut start = self.shared.config.starting.adventurer.clone();
+        start.items = self.shared.world.starting_items(start.class);
         self.store(request, name, &start).await
     }
 
@@ -663,7 +664,8 @@ impl Screen<'_> {
             slot: packet.slot,
             appearance: (packet.gender, packet.hair_style, packet.hair_color),
         };
-        let start = self.shared.config.starting.martial_artist.clone();
+        let mut start = self.shared.config.starting.martial_artist.clone();
+        start.items = self.shared.world.starting_items(start.class);
         self.store(request, name, &start).await
     }
 
