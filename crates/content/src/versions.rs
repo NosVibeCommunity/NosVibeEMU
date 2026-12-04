@@ -333,6 +333,13 @@ impl Versions {
         &self.current.overlay
     }
 
+    /// An apply made with `overlay` found nothing to change: the current version's files are the folder's with
+    /// `overlay` on top, so it holds that overlay from now on (a reload that only follows the folder keeps it, not
+    /// the one the version was committed with).
+    pub fn applied_unchanged(&mut self, overlay: ChangeSet) {
+        self.current.overlay = overlay;
+    }
+
     /// Lays `files` over the overlay (each replaces the overlay's change of its path). Applies nothing.
     pub fn add_overlay(&mut self, files: &ChangeSet) {
         self.overlay.layer(files);
