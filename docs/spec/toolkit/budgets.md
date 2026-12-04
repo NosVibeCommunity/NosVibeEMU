@@ -39,7 +39,8 @@ movement (task 2.13).
 | `walk_dispatch_ns` | 2000 | 446 | 669 | wall time of one movement `walk` through the shard (§4) | nightly (`xtask bench`) |
 | `walk_dispatch_instructions` | ~27000 (§4) | 6045 | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
 | `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
-| `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043) | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
+| `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043); 2983 (of 70740) with the game data | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
+| `content_version_unshared_bytes_item` (a version kept after one item changed) | — | 16327 (of 70740) | 24490 | `Content::unshared_bytes`, simulator (§8) | every pull request |
 | `content_load_full_ms` (the full content from files) | 500 (D48: the binary cache's trigger) | 34.1 (maps only); 374 with the game data (task 4.3) | 500 (ceiling) | `content::load` in the live test's process, median of 3 (§8) | nightly (`xtask mem`) |
 | `content_text_bytes` (every language) | — | 18244163 | 27366245 | `Texts::heap_bytes` of the full content (§8) | nightly (`xtask mem`) |
 | `content_reload_one_ms` (one portal, full content, every shard settled) | 50 (plan §11) | 10.9; 10.4 with the game data | 17 | `content.apply` over MCP, median of 10 (§8) | nightly (`xtask mem`) |
@@ -219,6 +220,13 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   `Content::unshared_bytes` beside the new one: what keeping a retained version costs (the portals' file, its document,
   the portals' table, the index by map, the map of files). The grids, maps and world settings are shared (the test
   checks the unshared bytes leave the grid bytes out). `content_version_heap_bytes` is reported beside it.
+- **`content_version_unshared_bytes_item`** (the same file, every pull request; D71): the synthetic content, the
+  sword's price changed in `items/00.toml`, prepared; the first version's `Content::unshared_bytes` beside the new
+  one: one chunk (D58): the items file, its chunk (each definition's nested lists, the line numbers, the chunk's
+  coverage counts) and the item table's chunk list; the other items file and every other table are shared. Each
+  definition kind counts its own nested heap (`HeapBytes` in `content::chunk`), the upgrade tables theirs, so the
+  numbers are what the version holds, not a guess per row. First measured 2026-12-05: 16327 bytes of 70740; budget
+  × 1.5 (D33). *Plan (D71); here for the place.*
 - **`content_load_full_ms`** (`crates/server/tests/cases/budgets.rs::memory`, with `NOSVIBE_FULL_CONTENT`):
   `content::load` of the full content (read, parse, validate, digest: `prepare` from the empty version) in the test's
   process, the median of three. Not read from the server's start, which migrates and binds as well
