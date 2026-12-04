@@ -164,3 +164,60 @@ fn the_same_visits_twice_give_the_same_transcript() {
     assert!(text.contains("< mapout"), "{text}");
     assert!(text.contains("< in 1 Hero6"), "{text}");
 }
+
+/// `Hero<n>`'s `in` with the game master flag (`2`).
+fn game_master_in(n: u64, x: u16, y: u16, effect: u8) -> String {
+    hero_in(n, x, y, effect).replacen(&format!(" {x} {y} 2 0 "), &format!(" {x} {y} 2 2 "), 1)
+}
+
+#[test]
+fn a_game_master_hides_with_its_command_and_shows_again() {
+    use testkit::sim::CommandCaller;
+    let mut sim = game(1);
+    let a = sim.enter(login(1)).unwrap();
+    let g = sim.enter(login_as(2, Role::GameMaster)).unwrap();
+    sim.received(a).unwrap();
+    sim.received(g).unwrap();
+    let mut run = |sim: &mut Simulator, args: &str| {
+        sim.command(crate::support::CH1, "player.invisible", args, CommandCaller::Operator)
+            .unwrap()
+    };
+
+    // Hiding: the game master gets its new look (`eq`, mode 6), the others its `out`.
+    assert_eq!(
+        run(&mut sim, "state=on player=hero2"),
+        Ok(r#"{"player":"Hero2","invisible":true}"#.to_owned())
+    );
+    assert_eq!(sim.received(a).unwrap(), ["out 1 2"]);
+    let look = sim.received(g).unwrap();
+    assert_eq!(headers(&look), ["eq"]);
+    assert!(look[0].starts_with("eq 2 6 "), "{}", look[0]);
+
+    // Asked again, nothing changes and nobody is told.
+    assert_eq!(
+        run(&mut sim, "state=on player=Hero2"),
+        Ok(r#"{"player":"Hero2","invisible":true}"#.to_owned())
+    );
+    assert!(sim.received(a).unwrap().is_empty() && sim.received(g).unwrap().is_empty());
+
+    // Showing (no state: the other): every session of the map gets its `in` with the appearing effect, itself too.
+    assert_eq!(
+        run(&mut sim, "player=Hero2"),
+        Ok(r#"{"player":"Hero2","invisible":false}"#.to_owned())
+    );
+    assert_eq!(sim.received(a).unwrap(), [game_master_in(2, 12, 6, 0)]);
+    let shown = sim.received(g).unwrap();
+    assert_eq!(headers(&shown), ["eq", "in"]);
+    assert!(shown[0].starts_with("eq 2 2 "), "{}", shown[0]);
+    assert_eq!(shown[1], game_master_in(2, 12, 6, 0));
+
+    // Only a game master turns invisible; an unknown name is not found.
+    assert_eq!(
+        run(&mut sim, "state=on player=Hero1"),
+        Err(game_api::CommandError::Refused("only a game master turns invisible"))
+    );
+    assert_eq!(
+        run(&mut sim, "player=Nobody"),
+        Err(game_api::CommandError::NotFound("player"))
+    );
+}

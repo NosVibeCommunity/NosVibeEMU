@@ -7,11 +7,13 @@
 //! - [`visibility`]: who sees whom. The joiner gets an `in` for every player present, every player present gets the
 //!   joiner's; leaving, the leaver gets `c_map` and `mapout` and everyone left an `out`. Invisible game masters are
 //!   left out of both.
+//! - [`commands`]: `player.invisible`, a game master hiding from the players of its map and showing again.
 //!
 //! The world entry slots (skills, inventory, gold, ...) stay empty: their systems come with later phases, and the
 //! client draws the map and the character without them (`entry.md` §3).
 
 pub mod character;
+pub mod commands;
 pub mod placement;
 pub mod visibility;
 
@@ -43,4 +45,6 @@ pub fn register(r: &mut Registrar<'_>) {
 
     r.on(EventKind::JoinedMap, visibility::announce_arrival);
     r.on(EventKind::LeftMap, visibility::announce_departure);
+
+    commands::register(r);
 }

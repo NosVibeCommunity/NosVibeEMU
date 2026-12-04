@@ -136,6 +136,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `players.list` (`players`) | | gm | | | every player: character, name, account, session, channel, map, x, y, level, class, role |
 | `player.inspect` (`inspect`) | `player` | gm | | | one player: the above, points, speed, direction, flags, the last walk, when it changed map, the save state |
 | `player.teleport` (`teleport`, `tp`) | `map` [`x` `y`] [`player`] | gm | W | | where it went. On its map: it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*). Another map: the engine's map change (`entry.md`), which picks a random walkable cell when none is given. The cell must be walkable; `x` without `y` is a usage error |
+| `player.invisible` (`invisible`) | [`state`: `on`, `off`] [`player`] | gm | W | | the game master and whether it is invisible now (`visibility.md` §4); without `state`, the other; a player who is not a game master is refused. Registered by `presence` |
 | `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when) |
 | `map.inspect` | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances |
 | `packets.capture` (`capture`) | `player` [`action`: `start`, `read`, `stop`] [`after`] | admin | | | §8 |

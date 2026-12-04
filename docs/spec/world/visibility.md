@@ -43,8 +43,8 @@ A player whose map instance fails is moved with everyone of that instance; nobod
 
 ## 4. Invisible game masters
 
-A game master can be invisible (`PlayerFlags::invisible`; the command that sets it comes with the game master
-commands):
+A game master can be invisible (`PlayerFlags::invisible`), set by the command `player.invisible [on|off] [<player>]`
+(`$invisible` in game; `docs/spec/toolkit/commands.md` §7):
 
 - Others are never sent its `in` or `out`, so it is in nobody's view (*reference server: map join and leave events
   test the game master's invisibility before each*).
@@ -52,6 +52,11 @@ commands):
 - Its own `c_info` carries `invisible` = 1 and its `eq` the game master mode `6` ([`entry.md`](entry.md) §2).
 - `in`'s own `invisible` field is the invisibility of a skill, which no player has in Phase 2: always `0`
   (*reference server: player `in` generation writes the character's skill invisibility, not the game master's*).
+
+- Turning invisible, it is sent its `eq` (mode `6`) and everyone else on the map its `out`; turning visible again, its
+  `eq` (mode `2`) and every session of the map, itself included, its `in` with the appearing effect (field `0`). Asked
+  for the state it already has, nothing is sent. A player who is not a game master is refused. *Reference server: the
+  game master's `invisible` command (a toggle; here `on` and `off` too, so a script knows the outcome).*
 
 **For every system:** a packet that shows what an invisible game master does (`mv`, `say`, `rest`, `dir`, ...) is not
 broadcast; the test is `!player.flags.invisible` (presence: `is_seen`). *Here: the reference server keeps its
@@ -64,8 +69,10 @@ invisible game masters out of every audience its handlers build; one rule, writt
    What the client draws with each is for the live rung.
 2. **Linked maps** (plan D19, owner): the reference server shows the players of the town and its sea twin to each
    other (`in` both ways on joining either map). Not modelled; if it is game behaviour, it becomes a map field.
-3. **Hiding and showing.** When a game master turns invisible the reference server sends `out` to the map, and `in`
-   when it turns visible again; that belongs to the command that toggles it (task 2.10 or later).
+3. **Hiding and showing: `cl`.** The reference server's `invisible` command also sends the game master a `cl` (its
+   character, invisible, game master invisible), which `packets` does not have yet; without it the client may not draw
+   the game master as hidden to itself. To add with the game master commands, checked on the live rung. Its showing
+   `in` also reaches the game master itself, as here; what the client does with its own `in` is unchecked.
 4. **What the reference server also sends with `in`.** Per player present: its family (`gidx`), its title (`tit`),
    its constant effects, its shop, its mates' `in`. Each comes with its system.
 5. **Anonymous players on faction maps.** On Act 4 maps the reference server sends players of the other faction
