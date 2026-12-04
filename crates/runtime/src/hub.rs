@@ -109,6 +109,9 @@ pub(crate) struct Hub {
     /// The runtime stops (or is dropped): a shard running a clock change's due work goes back to its inbox, where the
     /// stop waits.
     stopping: AtomicBool,
+    /// The characters, by name, whose sessions have the ends of their map joins marked (`packets.mark_joins`,
+    /// development only; a scenario's few): read once per entry.
+    join_marks: Mutex<Vec<Box<str>>>,
 }
 
 impl Hub {
@@ -123,7 +126,27 @@ impl Hub {
             changed: Notify::new(),
             game_commands: Mutex::new(None),
             stopping: AtomicBool::new(false),
+            join_marks: Mutex::new(Vec::new()),
         }
+    }
+
+    /// Marks the ends of the map joins of the character named `name` (without case) from its next entry on, or no
+    /// longer.
+    pub(crate) fn mark_joins(&self, name: &str, marked: bool) {
+        let mut marks = self.join_marks.lock().unwrap_or_else(PoisonError::into_inner);
+        marks.retain(|marked| !marked.eq_ignore_ascii_case(name));
+        if marked {
+            marks.push(name.into());
+        }
+    }
+
+    /// Whether the ends of the map joins of the character named `name` are marked.
+    pub(crate) fn marks_joins(&self, name: &str) -> bool {
+        self.join_marks
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .any(|marked| marked.eq_ignore_ascii_case(name))
     }
 
     /// The runtime stops: from now on no shard holds its inbox back for due work ([`Hub::stopping`]), and no `$` line

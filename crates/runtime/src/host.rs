@@ -19,6 +19,7 @@ use crate::capture::{Capture, Direction};
 use crate::clock::{Clock, Reading};
 use crate::convert;
 use crate::hub::{Hub, ShardState, Take};
+use crate::joins::{JOIN_END, JoinWatch};
 use crate::metrics::StepMetrics;
 use crate::saves::{SaveAnswer, SaveJob, SaveOutcome};
 use content::CellPos;
@@ -279,6 +280,8 @@ pub(crate) struct Held {
     /// The lobby's session, for a channel move.
     handle: SessionHandle,
     moving: Moving,
+    /// The ends of its map joins are marked (`packets.mark_joins`): its output is read for them.
+    pub(crate) joins: Option<Box<JoinWatch>>,
 }
 
 /// What the host knows of a session's saves without its player (see [`Held::saves`]).
@@ -705,18 +708,28 @@ impl ShardHost {
         if self.poisoned {
             return;
         }
-        let sessions = &self.sessions;
+        let sessions = &mut self.sessions;
         let captures = &mut self.queues.captures;
         let flushed = catch_unwind(AssertUnwindSafe(|| {
             self.shard.flush_output(&mut |flushed| {
+                let Some(held) = sessions.get_mut(&flushed.session) else {
+                    return;
+                };
                 // A closed or overflowing queue is a connection that is ending: its exit follows.
-                let pushed = sessions
-                    .get(&flushed.session)
-                    .is_some_and(|held| held.outbox.push(flushed.bytes).is_ok());
+                if held.outbox.push(flushed.bytes).is_err() {
+                    return;
+                }
                 // Only what reached the connection's queue is captured (and answers a `wait.packet`): bytes the
                 // client never gets are not its output (council G9, J1).
-                if pushed && let Some(capture) = captures.get_mut(&flushed.session) {
+                if let Some(capture) = captures.get_mut(&flushed.session) {
                     capture.record_output(flushed.bytes);
+                }
+                // A marked session's map join ends with this step's output to it (never captured: no script sees
+                // the line).
+                if let Some(watch) = held.joins.as_deref_mut()
+                    && watch.joins(flushed.bytes)
+                {
+                    let _ = held.outbox.push_channel_packet(JOIN_END.as_bytes());
                 }
             });
         }));
@@ -1081,6 +1094,7 @@ impl ShardHost {
                 unsaved: false,
                 handle,
                 moving: Moving::No,
+                joins: self.hub.marks_joins(&record.name).then(|| Box::new(JoinWatch::new())),
             },
         );
         tracing::info!(shard = self.index, %session, %account, %character, %channel, "character entered the world");

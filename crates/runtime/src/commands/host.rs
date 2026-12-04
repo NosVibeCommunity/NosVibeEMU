@@ -122,6 +122,26 @@ pub(crate) fn register_host(shared: &Arc<Shared>, commands: &mut CommandsBuilder
         commands,
         shared,
         spec(
+            "packets.mark_joins",
+            &[],
+            "For the scenario runner: from the character's next entry into the world on, each of its map joins is \
+         followed by a `scenario_join_end` line, after the output of the step that joined it (`on`, the default); or \
+         no longer (`off`, at once).",
+            const {
+                &[
+                    PLAYER,
+                    Param::optional("state", ParamKind::Choice(&["on", "off"]), "on (default) or off"),
+                ]
+            },
+            write(Role::Administrator),
+            Availability::Development,
+        ),
+        packets_mark_joins,
+    );
+    host(
+        commands,
+        shared,
+        spec(
             "wait.packet",
             &[],
             "Waits until the player is sent a packet with this header and answers it. Without `after`, only a packet \
@@ -450,6 +470,33 @@ async fn packets_capture(shared: Arc<Shared>, args: String) -> Result<Value, Com
         object.insert("player".into(), Value::String(name));
     }
     Ok(answer)
+}
+
+const MARK_JOINS_USAGE: &str = "packets.mark_joins <player> [on|off]";
+
+/// `packets.mark_joins`: the ends of a character's map joins are marked from its next entry on (it need not be in the
+/// world; `docs/spec/toolkit/scenarios.md` §2); `off` also stops the marks of its session in the world now.
+async fn packets_mark_joins(shared: Arc<Shared>, args: String) -> Result<Value, CommandError> {
+    let args = Args::new(&args);
+    let name: Arc<str> = args.required("player").map_err(usage(MARK_JOINS_USAGE))?.into();
+    let marked = match args.get("state").unwrap_or("on") {
+        "on" => true,
+        "off" => false,
+        _ => return Err(CommandError::Usage(MARK_JOINS_USAGE)),
+    };
+    shared.hub.mark_joins(&name, marked);
+    if !marked {
+        let held = Arc::clone(&name);
+        on_every_shard(&shared, move |host| {
+            for session in host.sessions.values_mut() {
+                if session.name.eq_ignore_ascii_case(&held) {
+                    session.joins = None;
+                }
+            }
+        })
+        .await?;
+    }
+    Ok(json!({ "player": &*name, "marked": marked }))
 }
 
 const INJECT_USAGE: &str = "packets.inject <player> <in|out> <line>";

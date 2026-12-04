@@ -88,6 +88,11 @@ fn a_game_masters_own_move_is_answered_in_the_chat_before_mz() {
 }
 
 #[test]
+fn the_ends_of_a_marked_characters_map_joins_are_marked() {
+    on_memory(the_ends_of_a_marked_characters_map_joins_are_marked_case);
+}
+
+#[test]
 fn two_game_masters_on_two_shards_move_at_once() {
     on_memory(two_game_masters_on_two_shards_move_at_once_case);
 }
@@ -1230,5 +1235,76 @@ async fn a_movers_slow_wait_holds_neither_the_move_nor_other_answers_case(repos:
     .expect("another command's answer is not held");
     assert!(inspect["character"].is_u64(), "{inspect}");
     own_move_ends(&mut mover, 2).await;
+    world.stop().await;
+}
+
+/// The lines a client reads until `last` (included), within [`CLOSE_WAIT`].
+async fn lines_until(client: &mut ChannelClient, last: impl Fn(&str) -> bool) -> Vec<String> {
+    let mut lines = Vec::new();
+    loop {
+        let line = client.recv_within(CLOSE_WAIT).await.unwrap_or_else(|e| panic!("{e}: {lines:?}"));
+        let done = last(&line);
+        lines.push(line);
+        if done {
+            return lines;
+        }
+    }
+}
+
+/// Council B S2: `packets.mark_joins` names a character before it enters; from its entry on, the host writes
+/// `runtime::JOIN_END` right after the output of each step that joined it to a map, so two joins queued before the
+/// client reads either stay apart (the simulator's place for it). Nobody else gets the line, a capture never sees it,
+/// and `off` stops it at once.
+async fn the_ends_of_a_marked_characters_map_joins_are_marked_case(repos: Repositories) {
+    let marker = |line: &str| line == runtime::JOIN_END;
+    let world = World::start(repos).await;
+    let marked = world.ok("packets.mark_joins", json!({ "player": "ALICEHERO" })).await;
+    assert_eq!(marked, json!({ "player": "ALICEHERO", "marked": true }));
+    let mut alice = world.enter("alice", Role::Player).await;
+    let entry = lines_until(&mut alice, marker).await;
+    // The rest of the entry's join (`enter` read up to `c_map`), then its end.
+    assert!(entry[entry.len() - 2].starts_with("gp "), "{entry:?}");
+    let mut bob = world.enter("bob", Role::Player).await;
+    alice.wait_for("in", CLOSE_WAIT).await.unwrap();
+    world.ok("packets.capture", json!({ "player": "aliceHero", "action": "start" })).await;
+
+    for (map, x, y) in [(3, 10, 2), (1, 20, 11)] {
+        world
+            .ok("player.teleport", json!({ "player": "aliceHero", "map": map, "x": x, "y": y }))
+            .await;
+    }
+    let first = lines_until(&mut alice, marker).await;
+    let second = lines_until(&mut alice, marker).await;
+    let headers = |lines: &[String]| -> Vec<String> {
+        lines.iter().map(|line| game_api::header_of(line).to_owned()).collect()
+    };
+    for (join, map) in [(&first, 3), (&second, 1)] {
+        let headers = headers(join);
+        assert_eq!(headers[..3], ["c_map", "mapout", "c_info"], "{join:?}");
+        assert_eq!(headers.iter().filter(|header| *header == "c_info").count(), 1, "{join:?}");
+        let at = join.iter().find(|line| line.starts_with("at ")).unwrap();
+        assert_eq!(at.split(' ').nth(2), Some(map.to_string().as_str()), "{join:?}");
+    }
+    // The town's join ends with Bo on it.
+    assert!(second[second.len() - 2].starts_with("in 1 bobHero "), "{second:?}");
+
+    // Bo is not marked: he sees Alice go and come, and no end of a join.
+    let seen = lines_until(&mut bob, |line| line.starts_with("in 1 aliceHero ")).await;
+    assert!(!seen.iter().any(|line| marker(line)), "{seen:?}");
+    // A capture never holds the line.
+    let read = world.ok("packets.capture", json!({ "player": "aliceHero" })).await;
+    assert!(!read.to_string().contains(runtime::JOIN_END), "{read}");
+
+    // No longer marked: the next join is followed by nothing of the kind.
+    world
+        .ok("packets.mark_joins", json!({ "player": "aliceHero", "state": "off" }))
+        .await;
+    world
+        .ok("player.teleport", json!({ "player": "aliceHero", "map": 3, "x": 10, "y": 2 }))
+        .await;
+    world.ok("test.flood", json!({ "player": "aliceHero", "bytes": 8 })).await;
+    let after = lines_until(&mut alice, |line| line.starts_with("flood ")).await;
+    assert!(after.iter().any(|line| line.starts_with("c_info ")), "{after:?}");
+    assert!(!after.iter().any(|line| marker(line)), "{after:?}");
     world.stop().await;
 }
