@@ -216,3 +216,14 @@ pub struct Invisibility {
 #[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
 #[packet(header = "mapout")]
 pub struct MapLeft;
+
+/// `mapclear`, server to client: the client removes what it draws on its map, then the server sends the map's
+/// entities again (each portal's `gp`; later monsters, NPCs and drops). The player stays where it is: no map change.
+///
+/// Source: reference server, the map clear packet (no fields) and its map clear extension (broadcast to the map
+/// instance, then every entity of the map again: portals, monsters, drops, NPCs; no player), sent when a portal is
+/// removed from a live map; client notes, the `mapclear` handler. What the client removes (the players drawn on the
+/// map too?) is an open question of `docs/spec/world/packets.md` §7.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "mapclear")]
+pub struct MapClear;
