@@ -1227,12 +1227,9 @@ async fn a_movers_slow_wait_holds_neither_the_move_nor_other_answers_case(repos:
     mover.send("$wait.packet moverHero flood 60000").await.unwrap();
     captured(&world, &["moverHero".into()]).await;
     mover.send("$channel.move 2").await.unwrap();
-    let inspect = tokio::time::timeout(
-        PROMPT,
-        world.ok("player.inspect", json!({ "player": "bobHero" })),
-    )
-    .await
-    .expect("another command's answer is not held");
+    let inspect = tokio::time::timeout(PROMPT, world.ok("player.inspect", json!({ "player": "bobHero" })))
+        .await
+        .expect("another command's answer is not held");
     assert!(inspect["character"].is_u64(), "{inspect}");
     own_move_ends(&mut mover, 2).await;
     world.stop().await;
@@ -1242,7 +1239,10 @@ async fn a_movers_slow_wait_holds_neither_the_move_nor_other_answers_case(repos:
 async fn lines_until(client: &mut ChannelClient, last: impl Fn(&str) -> bool) -> Vec<String> {
     let mut lines = Vec::new();
     loop {
-        let line = client.recv_within(CLOSE_WAIT).await.unwrap_or_else(|e| panic!("{e}: {lines:?}"));
+        let line = client
+            .recv_within(CLOSE_WAIT)
+            .await
+            .unwrap_or_else(|e| panic!("{e}: {lines:?}"));
         let done = last(&line);
         lines.push(line);
         if done {
@@ -1266,22 +1266,30 @@ async fn the_ends_of_a_marked_characters_map_joins_are_marked_case(repos: Reposi
     assert!(entry[entry.len() - 2].starts_with("gp "), "{entry:?}");
     let mut bob = world.enter("bob", Role::Player).await;
     alice.wait_for("in", CLOSE_WAIT).await.unwrap();
-    world.ok("packets.capture", json!({ "player": "aliceHero", "action": "start" })).await;
+    world
+        .ok("packets.capture", json!({ "player": "aliceHero", "action": "start" }))
+        .await;
 
     for (map, x, y) in [(3, 10, 2), (1, 20, 11)] {
         world
-            .ok("player.teleport", json!({ "player": "aliceHero", "map": map, "x": x, "y": y }))
+            .ok(
+                "player.teleport",
+                json!({ "player": "aliceHero", "map": map, "x": x, "y": y }),
+            )
             .await;
     }
     let first = lines_until(&mut alice, marker).await;
     let second = lines_until(&mut alice, marker).await;
-    let headers = |lines: &[String]| -> Vec<String> {
-        lines.iter().map(|line| game_api::header_of(line).to_owned()).collect()
-    };
+    let headers =
+        |lines: &[String]| -> Vec<String> { lines.iter().map(|line| game_api::header_of(line).to_owned()).collect() };
     for (join, map) in [(&first, 3), (&second, 1)] {
         let headers = headers(join);
         assert_eq!(headers[..3], ["c_map", "mapout", "c_info"], "{join:?}");
-        assert_eq!(headers.iter().filter(|header| *header == "c_info").count(), 1, "{join:?}");
+        assert_eq!(
+            headers.iter().filter(|header| *header == "c_info").count(),
+            1,
+            "{join:?}"
+        );
         let at = join.iter().find(|line| line.starts_with("at ")).unwrap();
         assert_eq!(at.split(' ').nth(2), Some(map.to_string().as_str()), "{join:?}");
     }
@@ -1300,9 +1308,14 @@ async fn the_ends_of_a_marked_characters_map_joins_are_marked_case(repos: Reposi
         .ok("packets.mark_joins", json!({ "player": "aliceHero", "state": "off" }))
         .await;
     world
-        .ok("player.teleport", json!({ "player": "aliceHero", "map": 3, "x": 10, "y": 2 }))
+        .ok(
+            "player.teleport",
+            json!({ "player": "aliceHero", "map": 3, "x": 10, "y": 2 }),
+        )
         .await;
-    world.ok("test.flood", json!({ "player": "aliceHero", "bytes": 8 })).await;
+    world
+        .ok("test.flood", json!({ "player": "aliceHero", "bytes": 8 }))
+        .await;
     let after = lines_until(&mut alice, |line| line.starts_with("flood ")).await;
     assert!(after.iter().any(|line| line.starts_with("c_info ")), "{after:?}");
     assert!(!after.iter().any(|line| marker(line)), "{after:?}");
