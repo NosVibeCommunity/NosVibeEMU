@@ -5,11 +5,9 @@
 //! Everything here reads files: callers run it off the game threads and off the network runtime's workers (a
 //! blocking thread).
 
-use crate::commands::{host, spec};
-use crate::runtime::Shared;
 use content::{ChangeSet, GRIDS_FOLDER, Grid, MAPS_FOLDER, PORTALS_FOLDER, Refused, Source, Versions};
-use control::{Availability, CommandsBuilder};
-use game_api::{Access, Args, CommandError, Param, ParamKind, Role};
+#[cfg(test)]
+use game_api::CommandError;
 use ids::MapId;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -237,63 +235,17 @@ fn grid_number(stem: &str) -> Option<MapId> {
     canonical.then(|| stem.parse().ok().map(MapId::new)).flatten()
 }
 
-/// Adds `content.overlay` (development only: decision D54).
-pub(crate) fn register_overlay(shared: &Arc<Shared>, commands: &mut CommandsBuilder) {
-    const PARAMS: &[Param] = &[
-        Param::optional(
-            "clear",
-            ParamKind::Choice(&["yes", "no"]),
-            "yes: clear the overlay first (the folder's files count again)",
-        ),
-        Param::optional(
-            "drop_plan",
-            ParamKind::Choice(&["yes", "no"]),
-            "yes: drop the staged plan too (what a test's reset does)",
-        ),
-        Param::optional(
-            "files",
-            ParamKind::Json,
-            "path → the file's text, or null to remove it; grids/<n>.txt is a grid drawing",
-        ),
-    ];
-    host(
-        commands,
-        shared,
-        spec(
-            "content.overlay",
-            &[],
-            "Lays files over the content folder until cleared (development): `files` maps a path of the folder \
-             (content.toml, world.toml, maps/<name>.toml, portals/<name>.toml) to the file's text, or to null to hide \
-             the folder's file; grids/<n>.txt is a drawing of client map n's grid ('.' walkable, '#' blocked, one line \
-             per row). Applies nothing: content.apply does. drop_plan=yes drops the staged plan as well. Answers the \
-             overlay's paths, or the paths refused (then nothing changed).",
-            PARAMS,
-            Access {
-                role: Role::Administrator,
-                changes_state: true,
-            },
-            Availability::Development,
-        ),
-        |shared: Arc<Shared>, args: String| async move { overlay(&mut shared.content.versions(), &args) },
-    );
-}
-
 /// `content.overlay`: clears the overlay when asked, then lays the files over it; refused files change nothing.
+#[cfg(test)]
 pub(crate) fn overlay(versions: &mut Versions, args: &str) -> Result<Value, CommandError> {
-    const USAGE: &str = "content.overlay [clear=yes] [drop_plan=yes] [files=<JSON object: path → text or null>]";
-    let args = Args::new(args);
-    let yes = |name| match args.get(name) {
-        None | Some("no") => Ok(false),
-        Some("yes") => Ok(true),
-        Some(_) => Err(CommandError::Usage(USAGE)),
-    };
-    let (clear, drop_plan) = (yes("clear")?, yes("drop_plan")?);
-    let files = args
-        .get("files")
-        .map(serde_json::from_str::<Value>)
-        .transpose()
-        .map_err(|_| CommandError::Usage(USAGE))?;
-    Ok(apply_overlay(versions, clear, drop_plan, files.as_ref()))
+    match super::commands::ContentCall::read("content.overlay", args)? {
+        super::commands::ContentCall::Overlay {
+            clear,
+            drop_plan,
+            files,
+        } => Ok(apply_overlay(versions, clear, drop_plan, files.as_ref())),
+        _ => Err(CommandError::Unknown),
+    }
 }
 
 /// `content.overlay`'s work once its arguments are read: clears the overlay when `clear`, drops the staged plan when

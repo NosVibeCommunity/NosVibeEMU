@@ -36,7 +36,9 @@ pub use content::{DEFAULT_LOG, DEFAULT_WATCH_MS};
 /// simulator answers `content.*` with them, so a script reads one shape in both modes
 /// (`docs/spec/toolkit/scenarios.md` §2, `docs/spec/content/reload.md` §6).
 pub mod content_answers {
-    pub use crate::content::commands::CONTENT_BUSY;
+    pub use crate::content::commands::{
+        APPLY_USAGE, CONTENT_BUSY, ContentCall, OVERLAY_USAGE, PLAN_USAGE, ROLLBACK_USAGE, content_specs,
+    };
     pub use crate::content::log::{KEPT, origin_name, problems_json};
     pub use crate::content::report::{diff, files, impact, part_key, pin, places, readers, reconciled};
     pub use crate::content::service::hex;

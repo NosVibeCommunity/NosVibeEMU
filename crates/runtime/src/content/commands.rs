@@ -5,11 +5,12 @@
 use super::log::{KEPT, origin_name};
 use super::report;
 use super::service::{self, Asker, Gathered, Wanted, hex};
-use super::source::register_overlay;
+use super::source::apply_overlay;
 use crate::commands::spec;
 use crate::host::ShardHost;
 use crate::runtime::{RuntimeError, Shared};
 use content::{ContentVersion, Origin, PlanId};
+use control::HostSpec as Spec;
 use control::{Availability, Caller, CommandsBuilder, HostCall, HostFuture, HostSpec};
 use game_api::{Access, Args, CommandError, Param, ParamKind, Role};
 use serde_json::{Value, json};
@@ -33,12 +34,25 @@ const FULL: Param = Param::optional(
     "yes: read every file of the folder, not only those whose length or time changed",
 );
 
-/// Adds the content commands.
-pub(crate) fn register_content(shared: &Arc<Shared>, commands: &mut CommandsBuilder) {
+/// What `content.plan` answers for arguments it cannot read (as every content command's usage: one text in every
+/// front end, the scenario runner's simulator included).
+pub const PLAN_USAGE: &str = "content.plan [full=yes]";
+/// `content.apply`'s usage.
+pub const APPLY_USAGE: &str = "content.apply [plan=<id>] [full=yes]";
+/// `content.rollback`'s usage.
+pub const ROLLBACK_USAGE: &str = "content.rollback <version>";
+/// `content.overlay`'s usage.
+pub const OVERLAY_USAGE: &str =
+    "content.overlay [clear=yes] [drop_plan=yes] [files=<JSON object: path → text or null>]";
+
+/// The content commands, as every front end registers them (`docs/spec/toolkit/commands.md` §7): `content.status`,
+/// `content.plan`, `content.apply` (`$reload`), `content.rollback`, `content.check`, and `content.overlay`
+/// (development only, D54). The scenario runner's simulator registers the same, so a script's `$` line is parsed and
+/// its role checked as live.
+#[must_use]
+pub fn content_specs() -> [Spec; 6] {
     let access = |role, changes_state| Access { role, changes_state };
-    content(
-        commands,
-        shared,
+    [
         spec(
             "content.status",
             &[],
@@ -49,11 +63,6 @@ pub(crate) fn register_content(shared: &Arc<Shared>, commands: &mut CommandsBuil
             access(Role::GameMaster, false),
             Availability::Always,
         ),
-        status,
-    );
-    content(
-        commands,
-        shared,
         spec(
             "content.plan",
             &[],
@@ -64,11 +73,6 @@ pub(crate) fn register_content(shared: &Arc<Shared>, commands: &mut CommandsBuil
             access(Role::Administrator, false),
             Availability::Always,
         ),
-        |shared, call| reload(shared, call, Mode::Plan),
-    );
-    content(
-        commands,
-        shared,
         spec(
             "content.apply",
             &["reload"],
@@ -84,11 +88,6 @@ pub(crate) fn register_content(shared: &Arc<Shared>, commands: &mut CommandsBuil
             access(Role::Administrator, true),
             Availability::Always,
         ),
-        |shared, call| reload(shared, call, Mode::Apply),
-    );
-    content(
-        commands,
-        shared,
         spec(
             "content.rollback",
             &[],
@@ -104,11 +103,6 @@ pub(crate) fn register_content(shared: &Arc<Shared>, commands: &mut CommandsBuil
             access(Role::Administrator, true),
             Availability::Always,
         ),
-        |shared, call| reload(shared, call, Mode::Rollback),
-    );
-    content(
-        commands,
-        shared,
         spec(
             "content.check",
             &[],
@@ -118,9 +112,141 @@ pub(crate) fn register_content(shared: &Arc<Shared>, commands: &mut CommandsBuil
             access(Role::GameMaster, false),
             Availability::Always,
         ),
-        |shared, _| check(shared),
-    );
-    register_overlay(shared, commands);
+        spec(
+            "content.overlay",
+            &[],
+            "Lays files over the content folder until cleared (development): `files` maps a path of the folder \
+             (content.toml, world.toml, maps/<name>.toml, portals/<name>.toml) to the file's text, or to null to hide \
+             the folder's file; grids/<n>.txt is a drawing of client map n's grid ('.' walkable, '#' blocked, one line \
+             per row). Applies nothing: content.apply does. drop_plan=yes drops the staged plan as well. Answers the \
+             overlay's paths, or the paths refused (then nothing changed).",
+            const {
+                &[
+                    Param::optional(
+                        "clear",
+                        ParamKind::Choice(&["yes", "no"]),
+                        "yes: clear the overlay first (the folder's files count again)",
+                    ),
+                    Param::optional(
+                        "drop_plan",
+                        ParamKind::Choice(&["yes", "no"]),
+                        "yes: drop the staged plan too (what a test's reset does)",
+                    ),
+                    Param::optional(
+                        "files",
+                        ParamKind::Json,
+                        "path → the file's text, or null to remove it; grids/<n>.txt is a grid drawing",
+                    ),
+                ]
+            },
+            access(Role::Administrator, true),
+            Availability::Development,
+        ),
+    ]
+}
+
+/// A content command with its arguments read: what every front end runs (the server's handlers, the simulator's).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ContentCall {
+    Status,
+    Check,
+    /// `content.plan`.
+    Plan {
+        full: bool,
+    },
+    /// `content.apply`: the staged plan `plan`, or the folder.
+    Apply {
+        plan: Option<PlanId>,
+        full: bool,
+    },
+    /// `content.rollback`.
+    Rollback {
+        to: ContentVersion,
+    },
+    /// `content.overlay`.
+    Overlay {
+        clear: bool,
+        drop_plan: bool,
+        files: Option<Value>,
+    },
+}
+
+impl ContentCall {
+    /// Reads the keyed arguments `args` (`game_api::Args`) of the content command named `name` (dotted).
+    ///
+    /// # Errors
+    /// [`CommandError::Usage`] with the command's usage when they do not read; [`CommandError::Unknown`] for a name
+    /// that is not a content command.
+    pub fn read(name: &str, args: &str) -> Result<Self, CommandError> {
+        let usage = match name {
+            "content.status" | "content.check" => "",
+            "content.plan" => PLAN_USAGE,
+            "content.apply" => APPLY_USAGE,
+            "content.rollback" => ROLLBACK_USAGE,
+            "content.overlay" => OVERLAY_USAGE,
+            _ => return Err(CommandError::Unknown),
+        };
+        let args = Args::new(args);
+        let yes = |key| match args.get(key) {
+            None | Some("no") => Ok(false),
+            Some("yes") => Ok(true),
+            Some(_) => Err(CommandError::Usage(usage)),
+        };
+        let bad = |_| CommandError::Usage(usage);
+        Ok(match name {
+            "content.status" => Self::Status,
+            "content.check" => Self::Check,
+            "content.plan" => Self::Plan { full: yes("full")? },
+            "content.apply" => {
+                let full = yes("full")?;
+                Self::Apply {
+                    plan: args.number::<u64>("plan").map_err(bad)?.map(PlanId::new),
+                    full,
+                }
+            }
+            "content.rollback" => Self::Rollback {
+                to: ContentVersion::new(args.required_number::<u64>("version").map_err(bad)?),
+            },
+            _ => Self::Overlay {
+                clear: yes("clear")?,
+                drop_plan: yes("drop_plan")?,
+                files: args
+                    .get("files")
+                    .map(serde_json::from_str::<Value>)
+                    .transpose()
+                    .map_err(|_| CommandError::Usage(usage))?,
+            },
+        })
+    }
+}
+
+/// Adds the content commands.
+pub(crate) fn register_content(shared: &Arc<Shared>, commands: &mut CommandsBuilder) {
+    let [status_spec, plan, apply, rollback, check_spec, overlay] = content_specs();
+    content(commands, shared, status_spec, status);
+    content(commands, shared, plan, |shared, call| reload(shared, call, Mode::Plan));
+    content(commands, shared, apply, |shared, call| {
+        reload(shared, call, Mode::Apply)
+    });
+    content(commands, shared, rollback, |shared, call| {
+        reload(shared, call, Mode::Rollback)
+    });
+    content(commands, shared, check_spec, |shared, _| check(shared));
+    content(commands, shared, overlay, |shared, call| async move {
+        match ContentCall::read("content.overlay", &call.args)? {
+            ContentCall::Overlay {
+                clear,
+                drop_plan,
+                files,
+            } => Ok(apply_overlay(
+                &mut shared.content.versions(),
+                clear,
+                drop_plan,
+                files.as_ref(),
+            )),
+            _ => Err(CommandError::Unknown),
+        }
+    });
 }
 
 /// Registers a content command: its handler gets the runtime's state and the whole call (who calls, for the log).
@@ -155,28 +281,18 @@ fn caller_name(caller: &Caller) -> String {
 
 /// `content.plan`, `content.apply`, `content.rollback`: one reload under the service's lock.
 async fn reload(shared: Arc<Shared>, call: HostCall, mode: Mode) -> Result<Value, CommandError> {
-    let usage = match mode {
-        Mode::Plan => "content.plan [full=yes]",
-        Mode::Apply => "content.apply [plan=<id>] [full=yes]",
-        Mode::Rollback => "content.rollback <version>",
+    let name = match mode {
+        Mode::Plan => "content.plan",
+        Mode::Apply => "content.apply",
+        Mode::Rollback => "content.rollback",
     };
-    let args = Args::new(&call.args);
-    let full = match args.get("full") {
-        None | Some("no") => false,
-        Some("yes") => true,
-        Some(_) => return Err(CommandError::Usage(usage)),
-    };
-    let bad = |_| CommandError::Usage(usage);
-    let (wanted, origin) = match mode {
-        Mode::Plan => (Wanted::Folder { full, quiet: None }, Origin::Apply),
-        Mode::Apply => match args.number::<u64>("plan").map_err(bad)? {
-            Some(plan) => (Wanted::Staged(PlanId::new(plan)), Origin::Apply),
-            None => (Wanted::Folder { full, quiet: None }, Origin::Apply),
-        },
-        Mode::Rollback => {
-            let to = ContentVersion::new(args.required_number::<u64>("version").map_err(bad)?);
-            (Wanted::Rollback(to), Origin::Rollback { to })
+    let (wanted, origin) = match ContentCall::read(name, &call.args)? {
+        ContentCall::Plan { full } | ContentCall::Apply { plan: None, full } => {
+            (Wanted::Folder { full, quiet: None }, Origin::Apply)
         }
+        ContentCall::Apply { plan: Some(plan), .. } => (Wanted::Staged(plan), Origin::Apply),
+        ContentCall::Rollback { to } => (Wanted::Rollback(to), Origin::Rollback { to }),
+        _ => return Err(CommandError::Unknown),
     };
     let Some(service) = shared.content.service.try_take() else {
         return Err(CommandError::Refused(CONTENT_BUSY));
