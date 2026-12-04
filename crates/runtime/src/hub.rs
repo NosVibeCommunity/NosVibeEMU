@@ -144,21 +144,23 @@ impl Hub {
     /// Hands a `$` line to the in-game front end.
     ///
     /// # Errors
-    /// The answer for the player when there is no front end or it holds as many lines as it takes.
-    pub(crate) fn hand_over_command(&self, command: GameCommand) -> Result<(), GameAnswer> {
+    /// The answer for the player, and the line back, when there is no front end or it holds as many lines as it takes.
+    pub(crate) fn hand_over_command(&self, command: GameCommand) -> Result<(), (GameAnswer, GameCommand)> {
+        let unavailable = || GameAnswer::Failed("commands are not available on this server".into());
         let sender = self
             .game_commands
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
         let Some(sender) = sender else {
-            return Err(GameAnswer::Failed("commands are not available on this server".into()));
+            return Err((unavailable(), command));
         };
         sender.try_send(command).map_err(|error| match error {
-            mpsc::error::TrySendError::Full(_) => GameAnswer::Failed("too many commands at once; try again".into()),
-            mpsc::error::TrySendError::Closed(_) => {
-                GameAnswer::Failed("commands are not available on this server".into())
-            }
+            mpsc::error::TrySendError::Full(command) => (
+                GameAnswer::Failed("too many commands at once; try again".into()),
+                command,
+            ),
+            mpsc::error::TrySendError::Closed(command) => (unavailable(), command),
         })
     }
 

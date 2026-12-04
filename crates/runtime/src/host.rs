@@ -46,6 +46,11 @@ const CHAT_WIDTH: usize = 120;
 /// The most chat lines of a command's answer.
 const CHAT_LINES: usize = 20;
 
+/// The most `$` lines of one session handed to the command front end and not answered yet: beyond, the session's
+/// further lines are answered "too many commands", so one session's burst cannot take the shared queue's places
+/// (`control::game::GAME_QUEUE`) from the others.
+pub(crate) const SESSION_LINES: usize = 2;
+
 /// The most inbox messages one step handles before timers, ticks and the flush: a flood of messages cannot starve
 /// the timers or hold the output back.
 pub(crate) const MESSAGE_BUDGET: usize = 1024;
@@ -85,7 +90,8 @@ pub(crate) enum Envelope {
     Inspect(oneshot::Sender<ShardView>),
     /// A host command's work on this shard (admitted like a command).
     Task(HostTask),
-    /// The answer to a `$` line of a session, for its chat.
+    /// The answer to a `$` line of a session, for its chat; the line's place among the session's waiting lines is
+    /// free again.
     GameAnswer { session: SessionId, answer: GameAnswer },
     /// The clock changed (frozen, resumed or advanced): the shard reads time as `reading` from now on and runs what
     /// became due. Changes are handled in inbox order, each at its own time, so a message queued between two advances
@@ -207,6 +213,8 @@ pub(crate) struct Held {
     pub(crate) phase: Phase,
     /// What its account may do (for its `$` lines).
     pub(crate) role: Role,
+    /// Its `$` lines handed to the command front end and not answered yet (at most [`SESSION_LINES`]).
+    lines: usize,
     /// The channel it plays on.
     pub(crate) channel: ChannelId,
     /// Its client's codepage.
@@ -309,6 +317,39 @@ impl HostQueues {
         self.injected.retain(|(owner, _)| *owner != session);
     }
 }
+
+/// What a session's `$` line answer goes back to its shard thread with: the answer the front end gave, or none when it
+/// dropped the line unanswered. Dropped, it sends [`Envelope::GameAnswer`], which gives the session's place back
+/// ([`SESSION_LINES`]) and writes the answer.
+struct PendingLine {
+    hub: Arc<Hub>,
+    shard: usize,
+    session: SessionId,
+    answer: Option<GameAnswer>,
+}
+
+impl PendingLine {
+    /// The front end's answer, sent back as the guard drops.
+    fn reply(mut self, answer: GameAnswer) {
+        self.answer = Some(answer);
+    }
+}
+
+impl Drop for PendingLine {
+    fn drop(&mut self) {
+        let answer = self.answer.take().unwrap_or(GameAnswer::Silent);
+        let _ = self.hub.send(
+            self.shard,
+            Envelope::GameAnswer {
+                session: self.session,
+                answer,
+            },
+        );
+    }
+}
+
+/// The answer to a session's `$` line beyond [`SESSION_LINES`].
+const TOO_MANY_LINES: &str = "too many commands at once; wait for their answers";
 
 /// Where a command's answer goes.
 type CommandReply = oneshot::Sender<Result<String, CommandError>>;
@@ -557,6 +598,11 @@ impl ShardHost {
             let Some(held) = self.sessions.get(&session).filter(|held| held.phase == Phase::InWorld) else {
                 continue;
             };
+            if held.lines >= SESSION_LINES {
+                // This session's lines only: the others keep their places in the front end's queue (council J2).
+                self.answer_game_line(session, &GameAnswer::Failed(TOO_MANY_LINES.into()));
+                continue;
+            }
             let world = self.shard.world();
             let Some(name) = world
                 .player_by_session(session)
@@ -571,13 +617,22 @@ impl ShardHost {
                 role: held.role,
                 name,
             };
-            let (hub, shard) = (Arc::clone(&self.hub), self.index);
-            let reply: control::game::GameReply = Box::new(move |answer| {
-                let _ = hub.send(shard, Envelope::GameAnswer { session, answer });
-            });
+            // Counted until its answer comes back to this thread ([`Envelope::GameAnswer`]), which the reply sends
+            // when it is called, or dropped unanswered (a front end that ended), so a place is never lost.
+            if let Some(held) = self.sessions.get_mut(&session) {
+                held.lines += 1;
+            }
+            let pending = PendingLine {
+                hub: Arc::clone(&self.hub),
+                shard: self.index,
+                session,
+                answer: None,
+            };
+            let reply: control::game::GameReply = Box::new(move |answer| pending.reply(answer));
             let command = control::game::GameCommand { caller, line, reply };
-            if let Err(refused) = self.hub.hand_over_command(command) {
-                self.answer_game_line(session, &refused);
+            if let Err((refused, command)) = self.hub.hand_over_command(command) {
+                // The refusal is the line's answer, by the same way back.
+                (command.reply)(refused);
             }
         }
         self.queues.commands = commands;
@@ -658,7 +713,12 @@ impl ShardHost {
                 let _ = reply.send(self.view());
             }
             Envelope::Task(task) => task(self),
-            Envelope::GameAnswer { session, answer } => self.answer_game_line(session, &answer),
+            Envelope::GameAnswer { session, answer } => {
+                if let Some(held) = self.sessions.get_mut(&session) {
+                    held.lines = held.lines.saturating_sub(1);
+                }
+                self.answer_game_line(session, &answer);
+            }
             // The shard reads time the new way from here on (its time never goes back: a shard frozen while it ran
             // ahead of the freeze stands where it was). What became due runs now, all of it, before the messages
             // queued after the change (an inspection sees it done) and so before a later change moves the time on.
@@ -714,6 +774,7 @@ impl ShardHost {
                 outbox,
                 phase: Phase::InWorld,
                 role,
+                lines: 0,
                 channel,
                 codepage: region.codepage(),
                 done: None,

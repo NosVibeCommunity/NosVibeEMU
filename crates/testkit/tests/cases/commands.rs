@@ -37,6 +37,11 @@ fn a_game_master_runs_commands_in_game_and_a_player_gets_nothing() {
 }
 
 #[test]
+fn a_sessions_burst_of_lines_takes_only_its_own_places() {
+    on_memory(a_sessions_burst_of_lines_takes_only_its_own_places_case);
+}
+
+#[test]
 fn packets_are_captured_injected_and_waited_for() {
     on_memory(packets_are_captured_injected_and_waited_for_case);
 }
@@ -455,6 +460,35 @@ async fn a_game_master_runs_commands_in_game_and_a_player_gets_nothing_case(repo
     bob.send("$players").await.unwrap();
     bob.send("$nosuch").await.unwrap();
     let (color, text) = answer_of(&bob.wait_for("say", CLOSE_WAIT).await.unwrap());
+    assert_eq!((color, text.as_str()), (RED, "nosuch: no such command"));
+    world.stop().await;
+}
+
+/// Council J2: a session has at most two `$` lines with the front end at once; its further lines are answered "too
+/// many commands" while another session's line runs as usual. Two waits for a packet nobody sends hold the
+/// administrator's places until they time out.
+async fn a_sessions_burst_of_lines_takes_only_its_own_places_case(repos: Repositories) {
+    const TOO_MANY: &str = "too many commands at once; wait for their answers";
+    let world = World::start(repos).await;
+    let mut admin = world.enter("admin", Role::Administrator).await;
+    let mut bob = world.enter("bob", Role::Player).await;
+    for _ in 0..2 {
+        admin.send("$wait.packet adminHero nothing 1500").await.unwrap();
+    }
+    admin.send("$nosuch").await.unwrap();
+    let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
+    assert_eq!((color, text.as_str()), (RED, TOO_MANY));
+    // Another session's line is not refused.
+    bob.send("$nosuch").await.unwrap();
+    let (color, text) = answer_of(&bob.wait_for("say", CLOSE_WAIT).await.unwrap());
+    assert_eq!((color, text.as_str()), (RED, "nosuch: no such command"));
+    // The waits answer, and the administrator's places are free again.
+    for _ in 0..2 {
+        let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
+        assert_eq!((color, text.as_str()), (RED, "wait.packet: no such packet in time"));
+    }
+    admin.send("$nosuch").await.unwrap();
+    let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
     assert_eq!((color, text.as_str()), (RED, "nosuch: no such command"));
     world.stop().await;
 }

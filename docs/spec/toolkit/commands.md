@@ -149,7 +149,10 @@ password); so does a `$` line's "too many arguments" (the word's position). *Her
   answer, 11 (red) for an error, `<command>: ` before the error. Long answers are cut into lines of 120 characters, at
   most 20 lines, the last saying how much was left out. *Reference server: the command handler answers in the chat,
   green for success, red for failure; here: the line width and count.*
-- At most 64 `$` lines wait for the front end and 16 run at once; beyond, "try again". *Here.*
+- At most 64 `$` lines wait for the front end and 16 run at once; beyond, "try again". One session has at most 2
+  lines with the front end (waiting or running) until their answers come back; its further lines are answered "too
+  many commands at once" at once, so one player's burst cannot take the shared queue's places from a game master.
+  A line the front end drops unanswered gives its place back all the same. *Here (council J2).*
 - The runtime's stop lets the queue go, so the front end's task ends, and so does a runtime dropped without its stop
   (an embedder whose tokio runtime stays up); a server whose start fails after the task began (MCP or the lobby
   cannot start) ends it too. *Here (council G22, J8): the task holds the commands, which hold the runtime.*
