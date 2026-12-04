@@ -432,6 +432,8 @@ impl Backend for SimBackend {
         };
         let replaced: Vec<u8> = fixture.characters.iter().map(|c| c.slot).collect();
         let mut records = Vec::with_capacity(fixture.characters.len());
+        // The fixture's items take the simulator's next numbers, as the database's sequence gives them.
+        let mut next_item = self.sim().next_item_id();
         for (offset, character) in (0..).zip(&fixture.characters) {
             let id = CharacterId::new(self.next_character + offset);
             let current = Arc::clone(
@@ -441,7 +443,8 @@ impl Backend for SimBackend {
                     .unwrap_or_else(PoisonError::into_inner)
                     .current(),
             );
-            records.push(character.record(id, &current)?);
+            records.push(character.record(id, next_item, &current)?);
+            next_item += character.items.len() as u64;
         }
         if existing.is_some_and(|account| self.playing(account)) {
             return Err(refused("a character of the account is in the world: leave first"));
@@ -472,6 +475,7 @@ impl Backend for SimBackend {
             id
         });
         self.next_character += records.len() as u64;
+        self.sim().use_item_ids(next_item);
         let mut slots = Vec::with_capacity(records.len());
         for (character, record) in fixture.characters.iter().zip(records) {
             slots.push((character.slot, record.id));

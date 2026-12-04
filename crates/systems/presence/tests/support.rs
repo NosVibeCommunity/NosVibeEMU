@@ -38,6 +38,7 @@ pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         mp: 60,
         map,
         cell,
+        items: Default::default(),
         save_version: 1,
     }
 }
@@ -45,6 +46,7 @@ pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
 /// A character the world never saved (version 0), stored where the lobby puts new characters.
 pub fn new_character(n: u64) -> CharacterRecord {
     CharacterRecord {
+        items: Default::default(),
         save_version: 0,
         ..character(n, TOWN, CellPos::new(1, 1))
     }

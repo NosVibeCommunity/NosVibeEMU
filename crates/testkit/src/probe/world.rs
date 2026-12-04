@@ -279,6 +279,7 @@ impl ProbeWorld {
             mp: 60,
             map,
             cell,
+            items: Box::default(),
             save_version: u64::from(place.is_some()),
         });
         let login = Login {

@@ -96,6 +96,7 @@ pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         mp: 60,
         map,
         cell,
+        items: Default::default(),
         save_version: 1,
     }
 }

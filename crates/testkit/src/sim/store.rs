@@ -4,16 +4,20 @@ use content::CellPos;
 use ids::{CharacterId, MapId};
 use shard::{CharacterRecord, SaveSnapshot};
 use std::collections::BTreeMap;
+use world::items::{ItemEvent, ItemsSnapshot};
 
 /// Stored characters, as the database would hold them: what a character enters with, and what the world's saves
-/// change. It keeps the version rule of `CharacterRepository::save_character` (plan §9): a save whose version is not
-/// above the stored one is refused, so a late save never overwrites a newer one.
+/// change (position, items, tattoos), with the item events they logged. It keeps the rules of
+/// `CharacterRepository::save_character` (plan §9): a save whose version is not above the stored one is refused and
+/// writes nothing, so a late save never overwrites a newer one; an event is stored once by its key.
 ///
 /// The host's store is `persistence` (in memory or PostgreSQL); the simulator keeps its own so that it runs without
 /// it. Carry it from one simulator to the next to simulate a restart.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SimStore {
     characters: BTreeMap<CharacterId, CharacterRecord>,
+    /// The item events saves stored, by character and key.
+    events: BTreeMap<(CharacterId, (u64, u32)), ItemEvent>,
 }
 
 /// A save refused by the version rule.
@@ -57,10 +61,29 @@ impl SimStore {
                 stored: stored.save_version,
             });
         }
-        stored.map = snapshot.map;
-        stored.cell = snapshot.cell;
+        let SaveSnapshot { map, cell, items } = snapshot;
+        let ItemsSnapshot { items, tattoos, events } = items;
+        stored.map = map;
+        stored.cell = cell;
+        *stored.items = ItemsSnapshot {
+            items,
+            tattoos,
+            events: Vec::new(),
+        };
         stored.save_version = version;
+        for pending in events {
+            if let Some(key) = pending.key {
+                self.events.entry((id, key)).or_insert(pending.event);
+            }
+        }
         Ok(())
+    }
+
+    /// The item events stored for a character, by key.
+    pub fn item_events(&self, id: CharacterId) -> impl Iterator<Item = (&(u64, u32), &ItemEvent)> {
+        self.events
+            .range((id, (0, 0))..=(id, (u64::MAX, u32::MAX)))
+            .map(|((_, key), event)| (key, event))
     }
 
     /// Where a stored character stands.

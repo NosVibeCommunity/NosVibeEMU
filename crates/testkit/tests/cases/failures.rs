@@ -115,6 +115,7 @@ impl Stalling {
         Repositories {
             accounts: Arc::clone(self) as Arc<dyn AccountRepository>,
             characters: Arc::clone(self) as Arc<dyn CharacterRepository>,
+            items: Arc::clone(&self.inner.items),
         }
     }
 }

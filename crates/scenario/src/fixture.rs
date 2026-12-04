@@ -59,6 +59,98 @@ pub struct FixtureCharacter {
     /// The cell's row.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub y: Option<u16>,
+    /// Its items: exactly these (none when absent).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<FixtureItem>,
+    /// Its tattoos, at most two.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tattoos: Vec<FixtureTattoo>,
+}
+
+/// An item of a fixture's character, as `fixture.apply` takes it (`runtime::fixture::ItemSpec`).
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixtureItem {
+    /// The definition.
+    pub vnum: u32,
+    /// How many (1 when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<u16>,
+    /// Its rarity (0 when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rarity: Option<i8>,
+    /// Its upgrade (0 when absent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upgrade: Option<u8>,
+    /// The worn slot's name (`main_weapon`, `armor`, ...).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worn: Option<String>,
+    /// The pocket slot (the first free one when absent and not worn).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<u8>,
+    /// A shell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shell: Option<FixtureShell>,
+    /// Carved runes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes: Option<FixtureRunes>,
+    /// Cellon lines, `[option, value]` each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cellons: Vec<(u8, i32)>,
+    /// A fairy's element rate beyond its definition's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fairy: Option<u16>,
+}
+
+/// A shell: its grade (`c`, `b`, `a`, `s`, `pvp`), its level and its lines, `[option, value]` each.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixtureShell {
+    /// The grade.
+    pub grade: String,
+    /// The level.
+    pub level: u16,
+    /// The lines.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lines: Vec<(u8, i32)>,
+}
+
+/// Carved runes: the level and the lines, `[rune, tier]` each.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixtureRunes {
+    /// The carving level.
+    pub level: u8,
+    /// The lines.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lines: Vec<(u16, u8)>,
+}
+
+/// A tattoo: a tattoo skill and its level (0 to 9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixtureTattoo {
+    /// The skill.
+    pub skill: u16,
+    /// Its level.
+    pub level: u8,
+}
+
+impl FixtureItem {
+    fn spec(&self) -> runtime::fixture::ItemSpec {
+        runtime::fixture::ItemSpec {
+            vnum: self.vnum,
+            amount: self.amount,
+            rarity: self.rarity,
+            upgrade: self.upgrade,
+            worn: self.worn.clone(),
+            slot: self.slot,
+            shell: self.shell.as_ref().map(|s| (s.grade.clone(), s.level, s.lines.clone())),
+            runes: self.runes.as_ref().map(|r| (r.level, r.lines.clone())),
+            cellons: self.cellons.clone(),
+            fairy: self.fairy,
+        }
+    }
 }
 
 /// Where `quick_login` puts the character it plays, instead of the fixture's place.
@@ -214,11 +306,12 @@ impl Fixture {
 
 impl FixtureCharacter {
     /// The character as the simulator stores it: what `fixture.apply` creates and saves once (version 1), so the
-    /// world puts it on the fixture's place rather than where a new character starts.
+    /// world puts it on the fixture's place rather than where a new character starts; its items numbered from
+    /// `first_item` in the order listed (as many as [`FixtureCharacter::items`]).
     ///
     /// # Errors
     /// [`FixtureError::Invalid`] with `fixture.apply`'s reason.
-    pub fn record(&self, id: CharacterId, content: &Content) -> Result<CharacterRecord, FixtureError> {
+    pub fn record(&self, id: CharacterId, first_item: u64, content: &Content) -> Result<CharacterRecord, FixtureError> {
         if self.slot >= CHARACTER_SLOTS {
             return Err(invalid("a character's slot is out of range"));
         }
@@ -260,6 +353,19 @@ impl FixtureCharacter {
             }
             _ => return Err(invalid("a character's place needs map, x and y together")),
         };
+        let specs: Vec<runtime::fixture::ItemSpec> = self.items.iter().map(FixtureItem::spec).collect();
+        let items = runtime::fixture::fixture_items(content, &specs).map_err(invalid)?;
+        let tattoos: Vec<(u16, u8)> = self.tattoos.iter().map(|t| (t.skill, t.level)).collect();
+        start.stats.extra.tattoos = runtime::fixture::fixture_tattoos(content, &tattoos).map_err(invalid)?;
+        let rows: Vec<persistence::StoredItem> = (first_item..)
+            .zip(items)
+            .map(|(number, item)| persistence::StoredItem {
+                id: ids::ItemInstanceId::new(number),
+                place: item.place,
+                values: item.values,
+            })
+            .collect();
+        let stored = runtime::fixture::stored_items(&rows, &start.stats.extra.tattoos);
         let stats = &start.stats;
         Ok(CharacterRecord {
             id,
@@ -276,6 +382,7 @@ impl FixtureCharacter {
             mp: stats.mp,
             map,
             cell,
+            items: Box::new(stored),
             save_version: 1,
         })
     }

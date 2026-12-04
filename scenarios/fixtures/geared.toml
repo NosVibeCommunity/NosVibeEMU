@@ -1,0 +1,43 @@
+# A geared adventurer in the town: worn weapons, armour and a ring with lines, a stack in its pockets, two tattoos.
+# Fixtures take the form of `fixture.apply` (docs/spec/toolkit/commands.md §10; items: docs/spec/items/instances.md).
+account = "scn_geared"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Geared"
+map = 1
+x = 12
+y = 6
+tattoos = [{ skill = 700, level = 3 }, { skill = 702, level = 9 }]
+
+[[characters.items]]
+vnum = 1
+worn = "main_weapon"
+rarity = 7
+upgrade = 13
+shell = { grade = "s", level = 85, lines = [[1, 180], [2, 30]] }
+runes = { level = 2, lines = [[1, 1]] }
+
+[[characters.items]]
+vnum = 8
+worn = "secondary_weapon"
+rarity = -2
+
+[[characters.items]]
+vnum = 12
+worn = "armor"
+upgrade = 5
+
+[[characters.items]]
+vnum = 30
+worn = "ring"
+cellons = [[0, 400]]
+
+[[characters.items]]
+vnum = 1002
+amount = 5
+
+[[characters.items]]
+vnum = 12
+slot = 3

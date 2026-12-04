@@ -215,5 +215,6 @@ async fn a_hidden_hat_shows_as_0(repos: Repositories) {
         .unwrap();
     let (_client, list) = server.enter("alice", "secret").await.unwrap();
     assert_eq!(list.len(), 1);
-    assert!(list[0].contains(" 0.-1.-1.-1.-1.-1.-1.0 "), "{}", list[0]);
+    // The hat and costume hat show as 0; the rest of its starting set as worn (armour 12, weapon 1, secondary 8).
+    assert!(list[0].contains(" 0.12.1.8.-1.-1.-1.0 "), "{}", list[0]);
 }
