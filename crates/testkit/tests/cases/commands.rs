@@ -62,6 +62,11 @@ fn the_clock_is_frozen_advanced_and_resumed() {
 }
 
 #[test]
+fn an_injected_lines_answer_follows_its_refusal() {
+    on_memory(an_injected_lines_answer_follows_its_refusal_case);
+}
+
+#[test]
 fn an_advance_that_never_settles_is_answered() {
     on_memory(an_advance_that_never_settles_is_answered_case);
 }
@@ -859,5 +864,56 @@ async fn an_advance_that_never_settles_is_answered_case(repos: Repositories) {
         .await
         .expect("the advance is answered");
     assert!(advanced.is_ok(), "{advanced:?}");
+    world.stop().await;
+}
+
+/// Council L7: the chat answers a step stages (a `$` line's refusal) reach the connection before the step's command
+/// answers are released: an injected `$` line refused at once (its session's places are taken) is answered after its
+/// refusal is in the connection's queue, so a `wait.packet` for it has its answer by then.
+async fn an_injected_lines_answer_follows_its_refusal_case(repos: Repositories) {
+    const TOO_MANY: &str = "too many commands at once; wait for their answers";
+    let world = World::start(repos).await;
+    let mut admin = world.enter("admin", Role::Administrator).await;
+    // Both of the session's places are taken.
+    admin
+        .send_all(&["$wait.packet adminHero nothing 5000"; 2])
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let mut said = Box::pin(world.call("wait.packet", json!({ "player": "adminHero", "header": "say" })));
+    // Registered: the wait answers nothing yet.
+    assert!(
+        tokio::time::timeout(Duration::from_millis(200), &mut said)
+            .await
+            .is_err()
+    );
+    // The injection's answer is watched by polling without a pause (a waker that does nothing), so it is seen within
+    // a poll of its release; at that moment the refusal must already be in the connection's queue and captured,
+    // which answered the wait. Releasing the answer first would leave the wait unanswered for the microseconds the
+    // refusal takes to encode and queue.
+    let mut inject = Box::pin(world.call(
+        "packets.inject",
+        json!({ "player": "adminHero", "direction": "in", "line": "$nosuch" }),
+    ));
+    let (injected, refusal) = {
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        let deadline = std::time::Instant::now() + CLOSE_WAIT;
+        let injected = loop {
+            if let std::task::Poll::Ready(injected) = inject.as_mut().poll(&mut cx) {
+                break injected.unwrap();
+            }
+            assert!(std::time::Instant::now() < deadline, "the injection is answered");
+            std::hint::spin_loop();
+        };
+        let std::task::Poll::Ready(refusal) = said.as_mut().poll(&mut cx) else {
+            panic!("the injection was answered before its refusal reached the connection");
+        };
+        (injected, refusal.unwrap())
+    };
+    assert_eq!(injected["sent"], json!(true));
+    assert!(refusal["line"].as_str().unwrap().ends_with(TOO_MANY), "{refusal}");
+    let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
+    assert_eq!((color, text.as_str()), (RED, TOO_MANY));
+    drop((said, inject));
     world.stop().await;
 }

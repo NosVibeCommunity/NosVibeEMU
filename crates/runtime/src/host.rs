@@ -551,6 +551,13 @@ impl ShardHost {
             self.poison("flush");
             return;
         }
+        // The chat answers to `$` lines staged in the step (a refusal) join the step's output first: an answer
+        // released below (an injected line's) must not overtake them (council L7).
+        let mut answers = std::mem::take(&mut self.queues.answers);
+        for (session, packet) in answers.drain(..) {
+            self.send_text(session, &packet);
+        }
+        self.queues.answers = answers;
         // The step's output is in the connections' queues: its commands' answers may go now.
         for (reply, result) in self.answered.drain(..) {
             let _ = reply.send(result);
@@ -558,11 +565,6 @@ impl ShardHost {
         for answer in self.flushed_answers.drain(..) {
             answer();
         }
-        let mut answers = std::mem::take(&mut self.queues.answers);
-        for (session, packet) in answers.drain(..) {
-            self.send_text(session, &packet);
-        }
-        self.queues.answers = answers;
         for session in self.queues.refused.drain(..) {
             if let Some(held) = self.sessions.get_mut(&session) {
                 held.refused = false;
