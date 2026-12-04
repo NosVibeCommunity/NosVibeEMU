@@ -85,7 +85,7 @@ pub use kinds::world::{
 };
 pub use load::{load, load_version, read_folder, read_folder_under, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};
-pub use prepare::{Prepared, Timings, prepare};
+pub use prepare::{Prepared, Timings, prepare, prepare_recorded};
 pub use problem::{Location, Problem, Reason, Refused};
 pub use source::{
     CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, FORMAT_FILE, GRID_EXTENSION, GRIDS_FOLDER, ITEMS_FOLDER,
