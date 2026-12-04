@@ -58,6 +58,7 @@ settings of task 2.2 got their keys too: `timeouts.leave_seconds` (30) and `limi
 | A shard command's answer is sent after the flush of the step it ran in, and after the step's chat answers to `$` lines are in their connections' queues (council L7): its effect on the shard's connections (a `tp`, a map change, a refusal) is in their queues before the answer leaves | ours: council G8; an answer must not overtake its effect on another shard than the caller's |
 | The lobby's `WorldGate::enter` numbers the session (`SessionId`, also the `LinkId`), makes the link with a waker that sends `Packets { session }` to the shard, and queues `Enter`. A channel no shard owns, or a shard that failed (§6) or stopped, refuses the character (`WorldRefused`) | plan, "Into the world" |
 | An `Enter` the shard thread reads after the stop (the gate saw the shard running, the stop overtook the entry) is refused there, before it took anything over (§5): its output and inbound queues close, nothing is kept, so its connection ends and its exit completes at once | ours: a stopped shard never saves or removes anyone again |
+| **Item numbers** (task 4.4, D66): at the start the host reserves a block of 1,024 item numbers for each shard from the database's sequence (`ItemRepository::reserve_item_ids`) and sends it to the shard's inbox (`Inbound::ItemIds`); a shard with fewer than 512 left asks for another (`Outbound::ItemIds`, one request at a time), which the host reserves on the network runtime, trying a failing database again after 0.1 s doubling to 5 s until the shard stops. A grant is never refused by admission (one per shard at a time) | plan D66; [`../items/instances.md`](../items/instances.md) §5 |
 | **Admission.** Each shard's inbox admits at most `inbox_limit` (4096) messages from the outside at once: entries, commands, inspections and clock changes, counted until the thread takes them. Beyond it an entry is refused (`WorldRefused`), a command or inspection fails with `Busy`, and a clock change fails with `Busy` before the clock changes (a stalled shard would otherwise collect one change per advance). A refused entry has not superseded an older session of the character nor claimed it (the takeover is the shard thread's, §5), so that session's final save is still written. Exits, save answers, packet wakes (one per session at most, D30) and the stop are never refused: each is bounded by the sessions and saves that exist, and refusing one would strand a session or a save | ours: a flood of logins or admin calls must not grow a shard's inbox without bound |
 
 ## 3. Packets in, output out
@@ -79,12 +80,31 @@ before a channel move, at the stop; the position on a base map). The host writes
 
 | Rule | Source |
 |---|---|
-| A save writes the character as it entered (levels, experience, gold, `extra`, …) with what the world changed: in this phase its map and cell, through `CharacterRepository::save_character(snapshot, version)` | plan, "Persistence" |
+| A save writes the character as it entered (levels, experience, gold, `extra`, …) with what the world changed: its map and cell, and (task 4.4) its tattoos, every item it owns and its item events waiting to be stored, through `CharacterRepository::save_character(snapshot, version)`; the rows, the events and the core columns are one transaction under the version check, so a stale save writes none of them ([`../characters/data.md`](../characters/data.md), "Saving") | plan, "Persistence"; plan phase 4, D67 |
 | The save worker runs on the network runtime (tokio). **One save in flight per character**; a snapshot arriving meanwhile waits, and a newer one replaces a waiting one (the older is answered *superseded*) | plan, "Persistence" (D28) |
 | A failure of the database is retried after 0.1, 0.2, 0.4, 0.8, 1.6, 2, 2 s (**8 attempts**, about 7 s of waits); after each wait the snapshot is judged again by the rule below. A value that does not fit its column or a corrupt row is not retried. When every attempt of a final save fails (the database down for more than about 7 s), the exit completes and the last changes are lost (at most one save interval of position) | ours: well inside the 30 s leave bound; reference server: its channel's save loop tries a character 4 times, then leaves it for the next loop; owner, 2026-12-04: the loss is accepted until Phase 5, when economic data is saved transactionally |
 | Each snapshot is answered: *durable* (with the version it is stored under), *superseded* (a newer snapshot of the same session waits and is written instead), *taken over* (not written: a later session claimed the character) or *failed* (every attempt failed, or the character is gone). The shard hears `SaveDone` Ok for the first two, and an error for the last two, which marks the player dirty again | plan, "Persistence"; runtime.md §6 |
 | **A save that is not written never completes an exit as saved.** A final save answered *taken over* or *failed* completes the exit as unsaved (a granted channel move is cancelled, §5) | ours |
 | The answer goes to the shard only while the same session holds the character there | ours: an answer about another session's save must not touch the player |
+
+**Items in saves** (task 4.4, [`../items/instances.md`](../items/instances.md) §6). *Ours.*
+
+- The shard saves a player when its position, items, tattoos or item events changed. **Every snapshot holds every
+  item**, never only the changed ones: the worker may write a newer snapshot instead of an older one (*superseded*),
+  write a snapshot above a stale refusal, or hand a dropped one to a new session (§5), and whichever it writes must be
+  the whole state.
+- **Item events wait in the world until stored.** The first snapshot that carries an event gives it its key (that
+  snapshot's version and its order there); every later snapshot carries it again under the same key. The shard drops
+  the carried events only when it hears that the **newest snapshot it sent** is stored (`SaveDone` Ok for that
+  version): any older one may have been superseded or failed. The store keeps one event per key (`item_events_key`),
+  so an event written by two snapshots is stored once. A failed save leaves the events waiting and the player dirty;
+  the next save carries them.
+- A **takeover** hands the new session the older session's unstored items and events (below, "Entering with what was
+  written"): the record carries the snapshot's items and its events with their keys, the events' times converted back
+  to game time; with events handed over the new session saves at its first save even where it stands where the state
+  put it.
+- A character whose stored items do not restore (a place or a number twice, a place that does not exist) is refused
+  at entry (a fault), never entered with fewer items.
 
 **Which snapshot is written: the latest claim decides.** Every session that takes a character in the world *claims*
 it with the worker (§5). The worker keeps the **latest claim** on the character after that session lets go (it left,
@@ -166,7 +186,10 @@ exits anyway).
   session's, a final save refused as stale after its session let go written above, a stale save after a later claim
   taken over without a read, a takeover during the refresh, the takeover in both landing orders and during a retry
   wait (also when the new session let go again), retries after an ordinary leave, a claim handed the state written
-  after the row was read, a character forgotten once written); the clocks; the backoff.
+  after the row was read, a character forgotten once written); the clocks; the backoff. `crates/shard/tests/items.rs`
+  (task 4.4): every save carries every item and the events until the newest is stored, a failed save carries them
+  again; entry with stored items and handed-over events; an entry whose items do not restore is refused; item number
+  blocks asked for below half, once.
 - `crates/testkit/tests/cases/world.rs`, over TCP on the memory backend and PostgreSQL, with a probe system for `at`
   and `c_map`: entering a map, packet lines in order (unknown and malformed lines counted), a periodic save on the
   manual clock, the final save before a new login of the account, a map winding down on the manual clock, a takeover

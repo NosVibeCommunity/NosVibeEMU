@@ -569,6 +569,6 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
     type 85 (`effects::BCardId`, 4.1); the content accepts it.
 14. **Unknown positions.** Every `unknown.<row>` the importer writes (4.3) is a question until a source settles it;
     the content keeps any row name and never reads it.
-15. **Counting the instances of a removed item.** Saved instances can be counted only once item instances are
-    persisted (task 4.4). Until then the dry run cannot count them, so production refuses every item removal
-    ([`reload.md`](reload.md) §2).
+15. *Settled (task 4.4):* **Counting the instances of a removed item.** Item instances are stored, and the dry run
+    counts them (`ItemRepository::count_by_vnum`); production refuses a removal with saved instances, or whose count
+    could not be read ([`reload.md`](reload.md) §2, [`../items/instances.md`](../items/instances.md) §8).

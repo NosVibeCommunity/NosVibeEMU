@@ -197,8 +197,9 @@ A removed item definition leaves its saved instances where they are, inert (they
 used). The dry run lists the removed items (`removed_items`: `{item, saved}`, the count of saved instances, `null`
 when it cannot be counted) with a warning for each; in production (`[server] mode = "production"`) an apply that
 removes an item with saved instances, or whose instances cannot be counted, is refused unless the change names a data
-migration, and there is none in Phase 4 (the first is Phase 6). Item instances are stored from task 4.4: until then
-they cannot be counted, so production refuses every item removal (`format.md` §7, question 15) and development warns.
+migration, and there is none in Phase 4 (the first is Phase 6). The count is `ItemRepository::count_by_vnum` (live
+characters only), within the saved references' wait (3 s); a store that does not answer in time or fails gives
+`saved: null` with a warning, which production refuses (`docs/spec/items/instances.md` §8, task 4.4).
 The rule is `content::removal::item_removal`; the dry run of a change that production would refuse says so in its
 warnings. Cards, skills and monsters are not removed while referenced: the validation refuses a version that names one
 it does not hold (`format.md` §3). *Plan (§7.3, D42, D67).*
@@ -498,7 +499,7 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 | `readers` | per changed part: `readers` (`{system, policy}`) and `reconcilers` (systems, in the order they run) |
 | `impact` | per shard: `state` (`answered`, `busy`, `gone`, `unanswered`) and, answered, `instances` (`{map, channel, players, parts}`), the characters `on_removed_maps`, `on_redrawn_maps`, `on_blocked_cells`, the `speed_changes`, and the `pins` of older versions |
 | `saved` | `{map, characters}` per removed map with characters saved on it; `null` when the store could not be read (a warning) |
-| `removed_items` | (when the change removes item definitions) `{item, saved}` per removed item, `saved` `null` until instances are stored (§2, "Removed items") |
+| `removed_items` | (when the change removes item definitions) `{item, saved}` per removed item: its saved instances, `null` when they could not be counted (§2, "Removed items") |
 | `plan` | (`content.plan`) the staged plan's ID, or `null` |
 | `shards` | (applied) per shard: `state` — `settled` with `items` (`{system, part, queued, ran}` per reconciler, in the order they ran), `runs` (each item that ran, in the order it finished: `{system, part}` with its instance's `map` and `channel`, none for an item of the whole shard or an instance dropped since; `ReconcileReport::ran`, the key resolved by the shard that ran it, as another server numbers its instances otherwise), `stale`, `faults` and `at_ms` (the shard's time when it took the commit); `stopped`; `gone`; `unsettled` |
 | `warnings` | saved references, shards that did not answer the dry run, shards `gone` or `unsettled` |

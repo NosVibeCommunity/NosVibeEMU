@@ -278,9 +278,16 @@ clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The 
   (default) or `martial_artist` with their starting values (`persistence::StartingValues`), then the given level and
   job level (at least 1), on the given walkable cell, or the content's start without one. It is saved once (version 1)
   so the world puts it where the fixture says, not on the start of a new character. *Here.*
+- A character may list `items` and `tattoos` (task 4.4): it then carries and wears exactly those (none when it lists
+  none, not the starting items of a new character). An item is `{"vnum", "amount", "rarity", "upgrade", "worn" (a
+  slot name) or "slot" (a pocket slot), "shell": {"grade", "level", "lines": [[option, value], …]}, "runes":
+  {"level", "lines": [[rune, tier], …]}, "cellons": [[option, value], …], "fairy"}`; a tattoo is `{"skill",
+  "level"}`. They are checked against the content and stored with a `created` event (`source` `fixture`); the rules
+  and refusals are [`../items/instances.md`](../items/instances.md) §7, shared with the scenario runner
+  (`runtime::fixture`). `scenarios/fixtures/geared.toml` is an example.
 - The whole fixture is checked before anything is written: the account name, role and password, slots (distinct,
-  below the slot count), names (valid, distinct without case), classes, genders, levels, maps and cells. Unknown keys
-  are refused. At most 16 KiB.
+  below the slot count), names (valid, distinct without case), classes, genders, levels, maps and cells, items and
+  tattoos. Unknown keys are refused. At most 16 KiB.
 - Refused while the account has a session in the lobby (signed in, on the character screen, in the world, leaving,
   moving) or the world holds one of its sessions on any shard (`Runtime::sessions`, the host's records): in the world,
   or leaving with its final save not answered yet after the lobby let it go, which `players.list` does not show;

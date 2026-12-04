@@ -26,9 +26,9 @@ clist_end
 
 | Field | Value now | Source |
 |---|---|---|
-| equipment | `-1` for every slot: items are not stored before Phase 2; a character that hides its hat shows `0` for the hat and the costume hat | reference server: list generator (hidden hat as `0`, weapon skin over the weapon) |
+| equipment | the worn items' definitions (task 4.4): hat, armour, weapon (the weapon skin when one is worn, else the main weapon), secondary weapon, mask, fairy, costume suit, costume hat; `-1` for an empty slot; a character that hides its hat shows `0` for the hat and the costume hat. A new adventurer lists `-1.12.1.8.-1.-1.-1.-1` | reference server: list generator (hidden hat as `0`, weapon skin over the weapon); [`../items/instances.md`](../items/instances.md) §7 |
 | mates | 26 × `-1` (no mates before Phase 2) | same |
-| hat design | `0` | same (no dyeable hat worn) |
+| hat design | `0` | same (no dyeable hat worn); the item's design is not stored yet ([`../items/instances.md`](../items/instances.md), open question 1) |
 | can rename | `0` | owner, 2026-12-04: no character renaming for now; `Char_REN` is not handled, so it is never offered |
 
 A storage failure while reading the list closes the connection (ours: nothing better to answer).

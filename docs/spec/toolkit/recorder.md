@@ -1,7 +1,7 @@
 # The recorder and replay
 
 A shard's packets recorded on a running server and replayed in the simulator, so an in-game bug becomes a failing
-test. Task 2.12; content commits (format 5) task 3.4. Code: `crates/shard/src/record/` (recorder, snapshot, file format, replay), `crates/runtime/src/record.rs`
+test. Task 2.12; content commits (format 5) task 3.4; items (format 6) task 4.4. Code: `crates/shard/src/record/` (recorder, snapshot, file format, replay), `crates/runtime/src/record.rs`
 and `commands/record.rs` (the commands, the files), `crates/testkit/src/replay.rs` (replay of a file with the server's
 systems), `Simulator::start_recording`.
 
@@ -14,7 +14,8 @@ behaviour of its own; the reference server has no recorder.
 - At the shard inbox, per shard: a recording is the shard's total order. *Plan D25: live, the order across sessions is
   the arrival order, which only the shard sees; per shard it is total, so it replays exactly.*
 - What is recorded, in the order it happens:
-  - every inbox message (`Inbound`) with the `GameTime` the host gave it; for `Packets`, the lines the shard took from
+  - every inbox message (`Inbound`) with the `GameTime` the host gave it (a grant of item numbers, `Inbound::ItemIds`,
+    included: plan D72); for `Packets`, the lines the shard took from
     the session's queue (after the host diverted `$` lines, so exactly what the shard dispatched);
   - each run of the timers (`@<ms> timers`) and the ticks (`@<ms> ticks`) in which something was due. *Here: a run
     with nothing due changes nothing a later message can see (times only grow), so it is left out;*
@@ -39,7 +40,9 @@ behaviour of its own; the reference server has no recorder.
 - Off, it costs one branch per call. On, it allocates (every event is kept, `Inbound` cloned, output decoded, a
   commit's change set computed). Its memory is bounded: the events (their slots in the list, counted at the capacity
   the list would grow to, and every byte they own: lines, names, arguments, a change set's paths and bytes plus 64
-  bytes per file) take at most 64 MiB (`RECORDING_LIMIT`); beyond, it stops growing and says
+  bytes per file) take at most 64 MiB (`RECORDING_LIMIT`); the list doubles, and a doubling that would pass the
+  limit grows to the slots the rest of it holds instead, so the limit is used whatever an event's size (*here, task
+  4.4: an event of exactly 128 bytes left half the limit unused*); beyond, it stops growing and says
   `truncated=1`: its events are a prefix, and the prefix replays. Besides the events it holds the snapshot (a few
   hundred bytes per player) and two scratch buffers as large as the largest packet read back (at most 256 KiB each,
   the session output limit): nothing per session, since each flush hands it whole packets. So a recording costs at
@@ -54,6 +57,8 @@ behaviour of its own; the reference server has no recorder.
 What decides the shard's next outputs, captured between two steps:
 
 - the shard's time, its generator's state (xoshiro256\*\*, 4 words), the next tick;
+- the shard's **item numbers** (task 4.4, plan D72): the runs of numbers it holds, in the order it takes them, and
+  whether it asked for a block not granted yet (which decides whether it asks again, and so the next `take`);
 - the layout of the players and instances tables: each value's slot and generation, and the free slots in free-list
   order. They decide the keys of later arrivals (a player entering takes the last freed slot; an instance opened takes
   one at its next generation), the order of every walk over a table (`players.list`, the shutdown's saves, a broadcast
@@ -62,7 +67,11 @@ What decides the shard's next outputs, captured between two steps:
   order** (the order of every broadcast);
 - every player in table order with every field of the world's `Player`: session, account, role, channel, codepage,
   character, name, appearance, levels, points, speed, direction, flags, last accepted walk (and when the client is
-  expected on its target), when it last sat down or stood up, when it last changed map, save state, cell;
+  expected on its target), when it last sat down or stood up, when it last changed map, save state, cell; and (task
+  4.4) its **inventory**: every item at its place with every value (number, definition, amount, rarity, upgrade,
+  rarity bonus, binding, expiry, shell, runes, cellons, fairy rate), its two tattoos, the item events waiting to be
+  stored with their keys, and whether it changed since the last save. *Plan D72: sheets are derived and recomputed
+  on replay, so they are not in the snapshot;*
 - the engine's timers in firing order (deadline, then scheduling order, so ties fire as they would have): each
   player's periodic save, each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
   woken since) are left out;
@@ -118,19 +127,24 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 5)
+## 4. File format (version 6)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 5
+nosvibe-recording 6
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
-snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1
+snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0
 instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
-  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 cell=11,6           (one line in the file)
+  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 tattoos=-,700:9 items=2 events=1 changed=1
+  cell=11,6                                                                     (one line in the file)
+item place=worn:main_weapon id=40 vnum=1 amount=1 rarity=7 upgrade=13 bonus=0,30,0,0,0,0,0 bound=1 expires=-
+  lines=1 shell=s,85,1:180 runes=2,4:1 cellons=- fairy=-                        (one line in the file)
+item place=etc:0 id=1024 vnum=2024 amount=10 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
+event key=- at=1100 kind=created item=1024 vnum=2024 amount=10 source=command\sitem.create\sby\s1 detail=-
 free players=1#1 instances=1#1
 timer save player=0 at=301200
 pin key=3 system=buffs since=900                                                (none in Phase 3)
@@ -142,6 +156,8 @@ take
 take
 < Reply { id: CommandId(3), result: Ok("…") }
 @1250 save_done character=1 version=2 result=ok:2
+take
+@1260 item_ids runs=5000+1024
 take
 @1300 timers
 flush
@@ -165,7 +181,19 @@ end truncated=0
   `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is
   `from_x,from_y,to_x,to_y,at,until`; `save` is `version,sent,answered,confirmed,dirty`. Roles: `player`, `moderator`,
   `trial-gm`, `gm`, `admin`. Codepages by number; regions by their wire number.
-- Messages: `enter` (the session, account, role, save floor, channel, region and the stored character), `packets`
+- Items (version 6): `item_ids` on the `snapshot` line is the runs the shard holds, `<first>+<count>` each, comma
+  separated, `-` for none, and `asked` whether it asked for a block. A `player` line and an `enter` line carry
+  `tattoos` (`<skill>:<level>` or `-`, two), `items=<n>` and `events=<k>` (a player also `changed`), followed by `n`
+  `item` lines and `k` `event` lines. An `item` line: `place` (`<pocket>:<slot>` or `worn:<slot>`, by the content
+  files' names), `id`, `vnum`, `amount`, `rarity`, `upgrade`, `bonus` (the seven rarity numbers: minimum and maximum
+  damage, hit rate, melee, ranged and magic defence, dodge), `bound` (a character or `-`), `expires` (microseconds
+  since the Unix epoch or `-`), `lines` (0 or 1), and with lines `shell` (`<grade>,<level>[,<option>:<value>]…` or
+  `-`), `runes` (`<level>[,<rune>:<tier>]…` or `-`), `cellons` (`<option>:<value>,…` or `-`), `fairy` (or `-`). An
+  `event` line: `key` (`<version>:<seq>`, `-` before a snapshot carried it), `at` (game ms), `kind` (`created`,
+  `destroyed`, `changed`), `item`, `vnum`, `amount`, `source` and `detail` (escaped; `-` for no detail). Items that
+  would not restore (a place or number twice) refuse the file. *Plan D72; here for the form.*
+- Messages: `enter` (the session, account, role, save floor, channel, region and the stored character, with its
+  items), `item_ids` (`runs=…`, a grant of item numbers), `packets`
   (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
   (`result=ok:<version>` or `failed`), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
   after it, in path order: `file path=<p> bytes=<lowercase hex, two digits a byte; - for an empty file>` or `removed
@@ -177,7 +205,9 @@ end truncated=0
   (`until`) and the last rest (`rested_at`), which decide whether a walk is accepted; a version-3 file is refused.
   Version 5 (task 3.4) added the content commits (`content`, `reconciles`), the pins (`pin`, `next_pin`) and the
   digest of live reload (per table, D50: the values changed); a version-4 file is refused (its digest is not this
-  build's, and a version-4 recording stopped, cut, at a commit). A change set's line names its count (`files`): a
+  build's, and a version-4 recording stopped, cut, at a commit). Version 6 (task 4.4) added the items: the snapshot's
+  item numbers, each player's and each entry's inventory, the `item_ids` message; a version-5 file is refused (its
+  players have no items, and its shard no numbers). A change set's line names its count (`files`): a
   line missing, another kind, two lines for one path or a bad hex digit is refused with its line.
 - The `<` lines are the `Outbound`'s debug text: exact within one build, and changed by a rename in the code. *Open
   question 1.*
