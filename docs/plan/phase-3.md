@@ -554,9 +554,9 @@ content commands' names). §14 item 3 is unchanged.
 
 ## Questions only the owner can answer
 
-1. When a reload changes a map's name or music, should players already on that map see it at once (their screen
-   reloads the map, like a teleport) or at their next map change? *Recommendation: at their next map change.*
-2. In production, may a release remove a map that characters are saved on (they then appear at the safe place next
-   time they log in)? *Recommendation: yes, with a warning in the dry run.*
-3. Should the play-test server follow tagged content releases on `main`, applied by hand after a dry run, rather than
-   every push to `dev`? *Recommendation: tagged releases on `main`, applied by hand.*
+All three answered by the owner on 2026-12-04, each as recommended:
+
+1. A reload that changes a map's name or music: players already on the map see it at their next map change.
+2. A production release may remove a map that characters are saved on; they appear at the safe place at their next
+   login, and the dry run warns about it.
+3. The play-test server follows tagged content releases on `main`, applied by hand after a dry run.
