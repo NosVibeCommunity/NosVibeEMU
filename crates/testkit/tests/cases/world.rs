@@ -112,6 +112,11 @@ mod host {
     }
 
     #[test]
+    fn metrics_report_the_counters_of_the_last_completed_step() {
+        crate::support::on_memory(super::metrics_report_the_counters_of_the_last_completed_step);
+    }
+
+    #[test]
     fn a_keep_alive_before_the_flush_does_not_lose_the_last_notice() {
         crate::support::on_memory(super::a_keep_alive_before_the_flush_does_not_lose_the_last_notice);
     }
@@ -1349,4 +1354,48 @@ async fn a_poisoned_shard_ends_its_sessions_and_refuses_new_ones(repos: Reposito
 
     let (_, world) = server.stop().await;
     assert_eq!((world.shards_late, world.threads_stuck), (0, 0), "{world:?}");
+}
+
+/// Council K11: `metrics` runs inside a step, so it reports the shard's counters as of the end of the last completed
+/// step, the boundary its step times have: a packet handled earlier in the same step is not counted yet (its step's
+/// time is not either), and the next `metrics` counts both.
+async fn metrics_report_the_counters_of_the_last_completed_step(repos: Repositories) {
+    let server = start(repos).await;
+    let mut commands = control::CommandsBuilder::new(control::Mode::Development);
+    server.runtime.register_commands(&mut commands);
+    let control = Arc::new(control::Control::new(
+        commands.build().unwrap(),
+        server.runtime.dispatch(),
+    ));
+    let metrics = |control: Arc<control::Control>| async move {
+        let answer = control.call_json("metrics", &serde_json::Map::new()).await.unwrap();
+        let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
+        answer["shards"][0].clone()
+    };
+    server.server.account("alice", "secret").await;
+    let mut alice = server.in_world("alice", "secret", 1).await.unwrap();
+    alice.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let before = metrics(Arc::clone(&control)).await;
+    assert_eq!(before["unknown_packets"], serde_json::json!(0), "{before}");
+
+    // The shard's thread waits inside a step; a packet, then `metrics`, queue behind it and run in that same step.
+    let guard = stall(&server).await;
+    alice.send("nothing_handles_this 1").await.unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let during = tokio::spawn(metrics(Arc::clone(&control)));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    drop(guard);
+    let during = during.await.unwrap();
+    assert_eq!(
+        during["unknown_packets"],
+        serde_json::json!(0),
+        "the step that handled the packet had not ended: {during}"
+    );
+    let after = metrics(Arc::clone(&control)).await;
+    assert_eq!(after["unknown_packets"], serde_json::json!(1), "{after}");
+    assert!(
+        after["steps"]["count"].as_u64().unwrap() > during["steps"]["count"].as_u64().unwrap(),
+        "with the step's time: {during} then {after}"
+    );
+    server.stop().await;
 }

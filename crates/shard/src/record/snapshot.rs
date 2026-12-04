@@ -1,0 +1,401 @@
+//! [`Snapshot`]: the state of a shard between two messages, as a recording starts from it, and the shard restored from
+//! it (`docs/spec/toolkit/recorder.md`, "The snapshot").
+//!
+//! It holds what decides the shard's next outputs: the time, the generator, every map instance (map, channel, base or
+//! not, warm since when) with its players in arrival order (the order of every broadcast), every player in table
+//! order with all it carries, the layout of both tables (each value's slot and generation, the free slots in
+//! free-list order: the keys of later arrivals, the order of every table walk, and the `instance <slot>#<generation>`
+//! of `maps.list`), and the engine's timers in firing order (periodic saves, wind-downs). It refuses a shard whose
+//! systems have timers pending: a system timer holds a handler, which no file can name (none exist in Phase 2).
+
+use crate::config::ShardConfig;
+use crate::shard::{EngineTimer, Shard};
+use content::{CellPos, Content};
+use game_api::Registry;
+use ids::{AccountId, ChannelId, CharacterId, MapId};
+use proto::Codepage;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use world::{
+    Appearance, GameTime, Levels, Lifecycle, MapInstanceId, NewPlayer, Player, PlayerFlags, PlayerKey, Rng, Role,
+    SaveState, SessionId, SlabKey, SlabLayoutError, Walk, WorldError,
+};
+
+/// A shard between two messages (see the module documentation).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Snapshot {
+    /// The shard's time.
+    pub now: GameTime,
+    /// Its generator ([`Rng::state`]).
+    pub rng: [u64; 4],
+    /// When active maps tick next, if a system ticks.
+    pub next_tick: Option<GameTime>,
+    /// Its map instances, in table order.
+    pub instances: Vec<InstanceState>,
+    /// Its players, in table order.
+    pub players: Vec<PlayerState>,
+    /// The players table's free slots, in free-list order (the next arrival takes the last).
+    pub free_players: Vec<SlabKey>,
+    /// The instances table's free slots, in free-list order.
+    pub free_instances: Vec<SlabKey>,
+    /// The engine's timers, in firing order.
+    pub timers: Vec<TimerState>,
+}
+
+/// A map instance of a [`Snapshot`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstanceState {
+    /// Its slot and generation in the instances table.
+    pub key: SlabKey,
+    /// Its map.
+    pub map: MapId,
+    /// Its channel.
+    pub channel: ChannelId,
+    /// Whether it is its map's base instance on the channel (the one players walk into).
+    pub base: bool,
+    /// When it went warm; `None` when it is active.
+    pub warm_since: Option<GameTime>,
+    /// Its players, by index in [`Snapshot::players`], in arrival order.
+    pub players: Vec<usize>,
+}
+
+/// A player of a [`Snapshot`]: every field of the world's [`Player`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlayerState {
+    /// Its slot and generation in the players table.
+    pub key: SlabKey,
+    /// Its session.
+    pub session: SessionId,
+    /// Its account.
+    pub account: AccountId,
+    /// What the account may do.
+    pub role: Role,
+    /// Its channel.
+    pub channel: ChannelId,
+    /// Its client's codepage.
+    pub codepage: Codepage,
+    /// Its character.
+    pub character: CharacterId,
+    /// Its name.
+    pub name: Box<str>,
+    /// How it looks.
+    pub appearance: Appearance,
+    /// Its levels.
+    pub levels: Levels,
+    /// Hit points.
+    pub hp: u32,
+    /// Mana points.
+    pub mp: u32,
+    /// Speed.
+    pub speed: u8,
+    /// The direction it faces.
+    pub direction: u8,
+    /// Its flags.
+    pub flags: PlayerFlags,
+    /// The last walk the server accepted.
+    pub last_walk: Option<Walk>,
+    /// When it last entered a map.
+    pub map_changed_at: GameTime,
+    /// Its save state.
+    pub save: SaveState,
+    /// Its cell, on the instance that lists it; `None` when it stands on no map.
+    pub cell: Option<CellPos>,
+}
+
+/// An engine timer of a [`Snapshot`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TimerState {
+    /// A player's periodic save.
+    Save {
+        /// The player, by index in [`Snapshot::players`].
+        player: usize,
+        /// When.
+        at: GameTime,
+    },
+    /// A warm map instance's wind-down.
+    WindDown {
+        /// The instance, by index in [`Snapshot::instances`].
+        instance: usize,
+        /// When.
+        at: GameTime,
+    },
+}
+
+/// Why a shard's state cannot be captured now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SnapshotError {
+    /// The shard stopped.
+    Stopped,
+    /// Systems have this many timers pending; their handlers cannot be written down.
+    SystemTimers(usize),
+    /// The step's output was not flushed yet: the host flushes before it starts a recording.
+    OutputPending,
+    /// The host did not take what the shard asked of it yet.
+    OutboundPending,
+}
+
+impl core::fmt::Display for SnapshotError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Stopped => f.write_str("the shard stopped"),
+            Self::SystemTimers(n) => write!(f, "systems have {n} timers pending, which a recording cannot restore"),
+            Self::OutputPending => f.write_str("the step's output is not flushed yet"),
+            Self::OutboundPending => f.write_str("the host has not taken the shard's messages yet"),
+        }
+    }
+}
+
+impl std::error::Error for SnapshotError {}
+
+/// Why a snapshot does not restore.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RestoreError {
+    /// An index names no player or instance, a player is listed on two instances, or a listed player has no cell.
+    Inconsistent(&'static str),
+    /// The world refused a player (two with one session or character).
+    World(WorldError),
+    /// The tables' layout contradicts itself.
+    Layout(SlabLayoutError),
+}
+
+impl core::fmt::Display for RestoreError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Inconsistent(what) => write!(f, "the snapshot is inconsistent: {what}"),
+            Self::World(error) => write!(f, "the snapshot does not restore: {error}"),
+            Self::Layout(error) => write!(f, "the snapshot's table layout does not restore: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for RestoreError {}
+
+impl From<WorldError> for RestoreError {
+    fn from(error: WorldError) -> Self {
+        Self::World(error)
+    }
+}
+
+impl Shard {
+    /// The shard's state now (see [`Snapshot`]).
+    ///
+    /// # Errors
+    /// [`SnapshotError`] when it cannot be captured now.
+    pub fn snapshot(&mut self) -> Result<Snapshot, SnapshotError> {
+        let state = &mut self.state;
+        if state.stopped {
+            return Err(SnapshotError::Stopped);
+        }
+        if !state.system_timers.is_empty() {
+            return Err(SnapshotError::SystemTimers(state.system_timers.len()));
+        }
+        if state.world.has_output() {
+            return Err(SnapshotError::OutputPending);
+        }
+        if !state.outbound.is_empty() {
+            return Err(SnapshotError::OutboundPending);
+        }
+        let world = &state.world;
+        let instance_index: BTreeMap<MapInstanceId, usize> =
+            world.instances().enumerate().map(|(n, (id, _))| (id, n)).collect();
+        let player_index: BTreeMap<PlayerKey, usize> =
+            world.players().enumerate().map(|(n, (key, _))| (key, n)).collect();
+        let instances = world
+            .instances()
+            .map(|(id, instance)| InstanceState {
+                key: id.slab_key(),
+                map: instance.map(),
+                channel: instance.channel(),
+                base: world.base_instance(instance.channel(), instance.map()) == Some(id),
+                warm_since: match instance.lifecycle() {
+                    Lifecycle::Active => None,
+                    Lifecycle::Warm { since } => Some(since),
+                },
+                players: instance
+                    .players()
+                    .iter()
+                    .filter_map(|key| player_index.get(key).copied())
+                    .collect(),
+            })
+            .collect();
+        let players = world
+            .players()
+            .map(|(key, player)| PlayerState {
+                key: key.slab_key(),
+                session: player.session(),
+                account: player.account(),
+                role: player.role(),
+                channel: player.channel(),
+                codepage: player.codepage(),
+                character: player.character(),
+                name: player.name.clone(),
+                appearance: player.appearance,
+                levels: player.levels,
+                hp: player.hp,
+                mp: player.mp,
+                speed: player.speed,
+                direction: player.direction,
+                flags: player.flags,
+                last_walk: player.last_walk,
+                map_changed_at: player.map_changed_at(),
+                save: player.save(),
+                cell: player.location().map(|at| at.cell),
+            })
+            .collect();
+        // Timers that would fire as no-ops (a player gone, an instance woken since) are left out.
+        let timers = state
+            .timers
+            .pending()
+            .into_iter()
+            .filter_map(|(at, _, timer)| match *timer {
+                EngineTimer::Save { player } => {
+                    player_index.get(&player).map(|&player| TimerState::Save { player, at })
+                }
+                EngineTimer::WindDown { instance, epoch } => world
+                    .instance(instance)
+                    .filter(|map| map.warm_epoch() == epoch && map.players().is_empty())
+                    .and(instance_index.get(&instance))
+                    .map(|&instance| TimerState::WindDown { instance, at }),
+            })
+            .collect();
+        Ok(Snapshot {
+            now: state.now,
+            rng: state.rng.state(),
+            next_tick: state.next_tick,
+            instances,
+            players,
+            free_players: world.free_player_slots(),
+            free_instances: world.free_instance_slots(),
+            timers,
+        })
+    }
+
+    /// A shard in the state of `snapshot`, on `content` with the systems of `registry`: what a recording's replay
+    /// starts from. Nothing is sent: the players stand where they stood, without a join sequence.
+    ///
+    /// # Errors
+    /// [`RestoreError`] when the snapshot contradicts itself.
+    pub fn restore(
+        config: ShardConfig,
+        content: Arc<Content>,
+        registry: Arc<Registry>,
+        snapshot: &Snapshot,
+    ) -> Result<Self, RestoreError> {
+        let mut shard = Self::new(config, content, registry);
+        let state = &mut shard.state;
+        state.now = snapshot.now;
+        state.rng = Rng::from_state(snapshot.rng);
+        state.next_tick = snapshot.next_tick;
+        let player_keys: Vec<SlabKey> = snapshot.players.iter().map(|player| player.key).collect();
+        let instance_keys: Vec<SlabKey> = snapshot.instances.iter().map(|instance| instance.key).collect();
+        state
+            .world
+            .prepare_layout(
+                &player_keys,
+                &snapshot.free_players,
+                &instance_keys,
+                &snapshot.free_instances,
+            )
+            .map_err(RestoreError::Layout)?;
+
+        let mut instances = Vec::with_capacity(snapshot.instances.len());
+        for instance in &snapshot.instances {
+            let since = instance.warm_since.unwrap_or(snapshot.now);
+            let id = if instance.base {
+                let (id, created) = state.world.open_base_instance(instance.channel, instance.map, since);
+                if !created {
+                    return Err(RestoreError::Inconsistent("two base instances of one map and channel"));
+                }
+                id
+            } else {
+                state.world.open_instance(instance.channel, instance.map, since)
+            };
+            if id.slab_key() != instance.key {
+                return Err(RestoreError::Inconsistent("an instance did not get its recorded slot"));
+            }
+            instances.push(id);
+        }
+        let mut players = Vec::with_capacity(snapshot.players.len());
+        for saved in &snapshot.players {
+            let mut player = Player::new(NewPlayer {
+                character: saved.character,
+                account: saved.account,
+                session: saved.session,
+                role: saved.role,
+                channel: saved.channel,
+                codepage: saved.codepage,
+                name: saved.name.clone(),
+                appearance: saved.appearance,
+                levels: saved.levels,
+                hp: saved.hp,
+                mp: saved.mp,
+                speed: saved.speed,
+                save_version: saved.save.version,
+            });
+            player.direction = saved.direction;
+            player.flags = saved.flags;
+            player.last_walk = saved.last_walk;
+            let key = state.world.insert_player(player)?;
+            if key.slab_key() != saved.key {
+                return Err(RestoreError::Inconsistent("a player did not get its recorded slot"));
+            }
+            state.world.entered_map(key, saved.map_changed_at);
+            players.push(key);
+        }
+        let mut placed = vec![false; players.len()];
+        for (instance, &id) in snapshot.instances.iter().zip(&instances) {
+            if instance.warm_since.is_some() != instance.players.is_empty() {
+                return Err(RestoreError::Inconsistent(
+                    "an instance is warm with players, or active without",
+                ));
+            }
+            for &index in &instance.players {
+                let (Some(&key), Some(saved), Some(seen)) =
+                    (players.get(index), snapshot.players.get(index), placed.get_mut(index))
+                else {
+                    return Err(RestoreError::Inconsistent(
+                        "an instance lists a player that does not exist",
+                    ));
+                };
+                let (false, Some(cell)) = (*seen, saved.cell) else {
+                    return Err(RestoreError::Inconsistent(
+                        "a player is on two instances, or listed without a cell",
+                    ));
+                };
+                *seen = true;
+                state.world.attach(key, id, cell)?;
+            }
+        }
+        for ((saved, &key), seen) in snapshot.players.iter().zip(&players).zip(&placed) {
+            if saved.cell.is_some() && !seen {
+                return Err(RestoreError::Inconsistent(
+                    "a player has a cell but no instance lists it",
+                ));
+            }
+            // After the attach, which marks a moved player dirty: the saved state is the recorded one.
+            if let Some(save) = state.world.save_state_mut(key) {
+                *save = saved.save;
+            }
+        }
+        for timer in &snapshot.timers {
+            match *timer {
+                TimerState::Save { player, at } => {
+                    let &key = players
+                        .get(player)
+                        .ok_or(RestoreError::Inconsistent("a save timer names no player"))?;
+                    let timer = state.timers.schedule(at, EngineTimer::Save { player: key });
+                    state.save_timers.insert(key, timer);
+                }
+                TimerState::WindDown { instance, at } => {
+                    let &id = instances
+                        .get(instance)
+                        .ok_or(RestoreError::Inconsistent("a wind-down names no instance"))?;
+                    let epoch = state.world.instance(id).map_or(0, world::MapInstance::warm_epoch);
+                    let timer = state.timers.schedule(at, EngineTimer::WindDown { instance: id, epoch });
+                    state.wind_downs.insert(id, timer);
+                }
+            }
+        }
+        Ok(shard)
+    }
+}

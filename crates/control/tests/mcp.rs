@@ -133,7 +133,8 @@ fn tools_are_listed_with_underscores_and_production_lists_all_but_the_developmen
     let teleport = &answer["result"]["tools"][3];
     assert_eq!(teleport["title"], "player.teleport");
     assert_eq!(teleport["description"], "moves a player");
-    assert_eq!(teleport["inputSchema"]["required"], json!(["map"]));
+    // A player left out in game is the caller; off the game there is none, so MCP must name it (PR #6 review).
+    assert_eq!(teleport["inputSchema"]["required"], json!(["map", "player"]));
     assert_eq!(teleport["annotations"]["readOnlyHint"], false);
     let answer = handle(&mcp(Mode::Production), &request("tools/list", json!({}))).unwrap();
     assert_eq!(
@@ -174,5 +175,19 @@ fn a_call_answers_its_text_and_arguments_that_do_not_fit_are_invalid_params() {
     assert_eq!(
         answer["error"]["message"],
         "`map` takes a whole number; usage: player.teleport <map> [x] [y] [player]"
+    );
+    // No player: there is no caller to stand for it, so the call is refused before any shard runs it.
+    let answer = handle(
+        &mcp,
+        &request(
+            "tools/call",
+            json!({ "name": "player_teleport", "arguments": { "map": 1 } }),
+        ),
+    )
+    .unwrap();
+    assert_eq!(answer["error"]["code"], -32602);
+    assert!(
+        answer["error"]["message"].as_str().unwrap().contains("`player`"),
+        "{answer}"
     );
 }

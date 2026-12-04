@@ -131,6 +131,91 @@ fn a_scratch_database_is_gone_after_the_drop() {
     });
 }
 
+/// The administration URL as a test environment may give it, with the database named by a `dbname` parameter (which
+/// PostgreSQL's URL reader applies after the path): the scratch database's URL still connects to the scratch database,
+/// not to the administration database (council K2).
+fn with_dbname(admin: &str) -> String {
+    let separator = if admin.contains('?') { '&' } else { '?' };
+    format!("{admin}{separator}dbname=postgres&application_name=scratch-test")
+}
+
+#[test]
+fn a_shown_url_carries_no_credentials() {
+    use persistence::scratch::{DEFAULT_ADMIN_URL, without_credentials};
+    let cases = [
+        // The default (a socket, no credentials) is shown as it is.
+        (DEFAULT_ADMIN_URL, DEFAULT_ADMIN_URL),
+        (
+            "postgres://someone:s3cret@db.example:6543/postgres?sslmode=disable",
+            "postgres://db.example:6543/postgres?sslmode=disable",
+        ),
+        // A password with an `@` in it: the user info ends at the last one.
+        ("postgres://u:p@ss@db/x", "postgres://db/x"),
+        ("postgresql://only-user@db", "postgresql://db"),
+        (
+            "postgres:///postgres?host=/run&password=s3cret&port=5433&PASSWORD=again#frag",
+            "postgres:///postgres?host=/run&port=5433#frag",
+        ),
+        ("postgres://db/x?password=s3cret", "postgres://db/x"),
+        ("host=db password=s3cret", "the URL in NOSVIBE_TEST_DATABASE_URL"),
+    ];
+    for (url, shown) in cases {
+        assert_eq!(without_credentials(url), shown, "{url}");
+    }
+    // The database error of a URL that does not parse does not show it either.
+    let error = DatabaseConfig::new("postgres://u:s3cret@db:notaport/x");
+    let error = runtime().block_on(Database::connect(&error)).expect_err("a bad port");
+    let shown = format!("{error} {:?}", std::error::Error::source(&error));
+    assert!(!shown.contains("s3cret"), "{shown}");
+}
+
+#[test]
+fn a_scratch_url_names_the_scratch_database_whatever_the_admin_url_says() {
+    // Without a server: the parsed URL names the scratch database and keeps the rest.
+    let admin = "postgres://someone:pw@db.example:6543/postgres?dbname=template1&sslmode=disable&application_name=x";
+    let url = persistence::scratch::database_url(admin, "nosvibe_scratch_9").unwrap();
+    let options: sqlx::postgres::PgConnectOptions = url.parse().unwrap();
+    assert_eq!(options.get_database(), Some("nosvibe_scratch_9"), "{url}");
+    assert_eq!(
+        (options.get_host(), options.get_port(), options.get_username()),
+        ("db.example", 6543, "someone"),
+        "{url}"
+    );
+    assert_eq!(options.get_application_name(), Some("x"), "{url}");
+    assert!(url.contains("pw"), "the password is kept: {url}");
+    let socket = "postgres:///?dbname=postgres&host=/var/run/postgresql&port=5433";
+    let url = persistence::scratch::database_url(socket, "nosvibe_scratch_9").unwrap();
+    let options: sqlx::postgres::PgConnectOptions = url.parse().unwrap();
+    assert_eq!(options.get_database(), Some("nosvibe_scratch_9"), "{url}");
+    assert_eq!(
+        (
+            options.get_socket().map(|p| p.display().to_string()),
+            options.get_port()
+        ),
+        (Some("/var/run/postgresql".to_owned()), 5433),
+        "{url}"
+    );
+    assert!(persistence::scratch::database_url("not a url", "x").is_err());
+
+    // On the server: a connection with the URL lands in the scratch database.
+    with_scratch(|scratch| {
+        let name = scratch.name().to_owned();
+        let url = persistence::scratch::database_url(&with_dbname(&admin_url()), &name).unwrap();
+        let own = scratch.url().to_owned();
+        async move {
+            for url in [url, own] {
+                let mut connection = PgConnection::connect(&url).await.unwrap();
+                let current: String = sqlx::query("SELECT current_database()")
+                    .fetch_one(&mut connection)
+                    .await
+                    .unwrap()
+                    .get(0);
+                assert_eq!(current, name, "{url}");
+            }
+        }
+    });
+}
+
 #[test]
 fn a_wrong_url_fails_at_connect() {
     runtime().block_on(async {

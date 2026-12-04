@@ -20,8 +20,14 @@ fn a_json_object_becomes_keyed_words_in_parameter_order() {
     );
     assert_eq!(keyed.as_deref(), Ok("map=1 x=4 y=3 player=Alice"));
     // Left out, or null: not given.
-    let keyed = from_json(TELEPORT_PARAMS, &object(json!({ "map": 2, "x": null })));
-    assert_eq!(keyed.as_deref(), Ok("map=2"));
+    let keyed = from_json(
+        TELEPORT_PARAMS,
+        &object(json!({ "map": 2, "x": null, "player": "Alice" })),
+    );
+    assert_eq!(keyed.as_deref(), Ok("map=2 player=Alice"));
+    // A player left out means the caller in game; off the game there is none: it must be named (PR #6 review).
+    let keyed = from_json(TELEPORT_PARAMS, &object(json!({ "map": 2 })));
+    assert_eq!(keyed, Err(ArgError::Missing("player")));
 }
 
 #[test]

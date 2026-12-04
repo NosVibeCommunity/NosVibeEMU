@@ -3,6 +3,7 @@
 
 use crate::config::ShardConfig;
 use crate::message::{CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, SaveFailed};
+use crate::record::{ContentStamp, Event, RECORDING_LIMIT, RecordError, Recorder, Recording, RecordingHeader};
 use content::Content;
 use game_api::{Queue, Registry, Scheduled, TimerEdits};
 use ids::CharacterId;
@@ -71,6 +72,8 @@ pub(crate) struct State {
     /// How deep fault recovery is: a fault while moving players to safety disconnects them instead.
     pub(crate) recovering: u8,
     pub(crate) stopped: bool,
+    /// The recording that runs, if any (`docs/spec/toolkit/recorder.md`).
+    pub(crate) recorder: Option<Box<Recorder>>,
 }
 
 /// The most timers one call of [`Shard::run_due_timers`] fires: a handler that keeps scheduling at zero delay cannot
@@ -130,6 +133,7 @@ impl Shard {
                 next_tick,
                 recovering: 0,
                 stopped: false,
+                recorder: None,
             },
         }
     }
@@ -178,6 +182,12 @@ impl Shard {
 
     /// Handles one inbox message at `now`; `queues` gives the lines of [`Inbound::Packets`].
     pub fn handle(&mut self, message: Inbound, now: GameTime, queues: &mut dyn PacketQueues) {
+        if let Some(recorder) = &mut self.state.recorder
+            && !matches!(message, Inbound::Packets { .. })
+        {
+            // A batch of lines is recorded once taken, with the lines.
+            recorder.message(now, &message, Vec::new());
+        }
         self.advance(now);
         if self.state.stopped && !matches!(message, Inbound::SaveDone { .. }) {
             return;
@@ -200,7 +210,7 @@ impl Shard {
                 channel,
                 codepage: region.codepage(),
             }),
-            Inbound::Packets { session } => self.packets(session, queues),
+            Inbound::Packets { session } => self.packets(session, now, queues),
             Inbound::Exit { session } => {
                 if let Some(player) = self.state.world.player_by_session(session) {
                     self.exit(player);
@@ -223,6 +233,12 @@ impl Shard {
         self.advance(now);
         if self.state.stopped {
             return;
+        }
+        if let Some(recorder) = &mut self.state.recorder {
+            let due = |deadline: Option<GameTime>| deadline.is_some_and(|at| at <= now);
+            if due(self.state.timers.next_deadline()) || due(self.state.system_timers.next_deadline()) {
+                recorder.push(Event::Timers { at: now });
+            }
         }
         for _ in 0..TIMER_BUDGET {
             let engine = self.state.timers.next_deadline().filter(|&at| at <= now);
@@ -257,6 +273,9 @@ impl Shard {
         };
         if due > now {
             return;
+        }
+        if let Some(recorder) = &mut self.state.recorder {
+            recorder.push(Event::Ticks { at: now });
         }
         let tick = u64::from(self.env.config.tick_ms.max(1));
         let next = due.plus_millis(tick);
@@ -307,7 +326,17 @@ impl Shard {
     /// Hands the output of the step to `sink`, session by session; a session that overflowed its buffer is also
     /// disconnected ([`Outbound::Disconnect`]). Call it before [`Shard::drain_outbound`].
     pub fn flush_output(&mut self, sink: &mut dyn FnMut(Flushed<'_>)) {
-        let State { world, outbound, .. } = &mut self.state;
+        let State {
+            world,
+            outbound,
+            recorder,
+            ..
+        } = &mut self.state;
+        // Every flush is a boundary of the recording, an empty one too: a replay that sends something where the
+        // recorded shard sent nothing must differ there, not at a later flush (or never, after the last one).
+        if let Some(recorder) = recorder {
+            recorder.push(Event::Flush);
+        }
         world.flush(&mut |flushed| {
             if flushed.overflowed {
                 outbound.push(Outbound::Disconnect {
@@ -315,13 +344,73 @@ impl Shard {
                     reason: game_api::DisconnectReason::OutputOverflow,
                 });
             }
+            // While recording, each session's packets are read back as its client reads them, before the host has
+            // them: the flushed bytes are whole packets, so nothing is kept between two flushes.
+            if let Some(recorder) = recorder {
+                recorder.output(flushed.session, flushed.codepage, flushed.bytes);
+            }
             sink(flushed);
         });
     }
 
     /// What the host does after the step, in order.
     pub fn drain_outbound(&mut self) -> std::vec::Drain<'_, Outbound> {
-        self.state.outbound.drain(..)
+        let State { outbound, recorder, .. } = &mut self.state;
+        // Every take is a boundary too, an empty one included (see the flush).
+        if let Some(recorder) = recorder {
+            recorder.push(Event::Take);
+            for message in outbound.iter() {
+                recorder.outbound(message);
+            }
+        }
+        outbound.drain(..)
+    }
+
+    /// Starts a recording from the shard's state now (`docs/spec/toolkit/recorder.md`), its events kept in memory up
+    /// to [`RECORDING_LIMIT`] bytes. Call it between two steps, after the host flushed the output and took the shard's
+    /// messages.
+    ///
+    /// # Errors
+    /// [`RecordError`] when a recording runs already or the state cannot be captured now.
+    pub fn start_recording(&mut self) -> Result<(), RecordError> {
+        self.start_recording_with_limit(RECORDING_LIMIT)
+    }
+
+    /// [`Shard::start_recording`] with another limit (tests of the limit).
+    ///
+    /// # Errors
+    /// As [`Shard::start_recording`].
+    pub fn start_recording_with_limit(&mut self, limit: usize) -> Result<(), RecordError> {
+        if self.state.recorder.is_some() {
+            return Err(RecordError::AlreadyRecording);
+        }
+        let snapshot = self.snapshot().map_err(RecordError::Snapshot)?;
+        let header = RecordingHeader {
+            content: ContentStamp::of(&self.env.content),
+            shard: self.env.config.index,
+            channels: self.env.config.channels.clone(),
+            seed: self.env.config.seed,
+            tick_ms: self.env.config.tick_ms,
+        };
+        self.state.recorder = Some(Box::new(Recorder::new(header, snapshot, limit)));
+        Ok(())
+    }
+
+    /// Ends the recording that runs, if any, and hands it over.
+    pub fn stop_recording(&mut self) -> Option<Recording> {
+        self.state.recorder.take().map(|recorder| recorder.finish())
+    }
+
+    /// The bytes of memory the running recording's events take, which its limit bounds; `None` when none runs.
+    #[must_use]
+    pub fn recording_bytes(&self) -> Option<usize> {
+        self.state.recorder.as_ref().map(|recorder| recorder.kept_bytes())
+    }
+
+    /// How many events the running recording holds; `None` when none runs.
+    #[must_use]
+    pub fn recording_len(&self) -> Option<usize> {
+        self.state.recorder.as_ref().map(|recorder| recorder.len())
     }
 
     fn advance(&mut self, now: GameTime) {
@@ -354,10 +443,14 @@ impl Shard {
         let _ = self.call(scope, |ctx| (timer.handler)(ctx, timer.target, timer.data));
     }
 
-    fn packets(&mut self, session: SessionId, queues: &mut dyn PacketQueues) {
+    fn packets(&mut self, session: SessionId, now: GameTime, queues: &mut dyn PacketQueues) {
         let mut batch = core::mem::take(&mut self.state.batch);
         batch.clear();
         queues.take(session, &mut batch);
+        if let Some(recorder) = &mut self.state.recorder {
+            let lines = batch.lines().map(Box::from).collect();
+            recorder.message(now, &Inbound::Packets { session }, lines);
+        }
         if let Some(player) = self.state.world.player_by_session(session) {
             for line in batch.lines() {
                 let Some(&entry) = self.env.registry.packet(game_api::header_of(line)) else {

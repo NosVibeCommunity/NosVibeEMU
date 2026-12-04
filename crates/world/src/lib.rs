@@ -27,7 +27,7 @@ pub use player::{
     SessionId, Walk,
 };
 pub use rng::Rng;
-pub use slab::{Slab, SlabKey};
+pub use slab::{Slab, SlabKey, SlabLayoutError};
 pub use time::GameTime;
 pub use timers::{TimerKey, Timers};
 pub use world::{Joined, Left, World, WorldError};

@@ -27,6 +27,8 @@ packets.workspace = true
 persistence.workspace = true
 proto.workspace = true
 shard.workspace = true
+# Step histograms of the shard threads, the allocator's counters and the shard threads' role (`metrics`, `memory`).
+telemetry.workspace = true
 world.workspace = true
 workspace-hack.workspace = true
 # The save worker runs on the network runtime (plan §6: tokio holds sockets and the database); `time` for its backoff,

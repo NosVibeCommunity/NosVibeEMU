@@ -3,6 +3,7 @@
 
 use crate::convert;
 use crate::host::{Entering, Envelope, ShardHost};
+use crate::record::RecordingSlot;
 use crate::runtime::RuntimeError;
 use crate::saves::SaveWorker;
 use control::GameAnswer;
@@ -41,15 +42,18 @@ pub(crate) struct ShardLink {
     admitted: AtomicUsize,
     /// The most of them the inbox holds at once.
     limit: usize,
+    /// Its recordings on their way to a file, shared with the thread: the runtime's stop waits for them.
+    pub(crate) recording: Arc<RecordingSlot>,
 }
 
 impl ShardLink {
-    pub(crate) const fn new(inbox: Sender<Envelope>, limit: usize) -> Self {
+    pub(crate) fn new(inbox: Sender<Envelope>, limit: usize) -> Self {
         Self {
             inbox,
             state: AtomicU8::new(ShardState::Running as u8),
             admitted: AtomicUsize::new(0),
             limit,
+            recording: Arc::default(),
         }
     }
 

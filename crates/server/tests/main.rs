@@ -3,7 +3,9 @@
 mod cases {
     mod admin;
     mod args;
+    mod budgets;
     mod config;
+    mod isolation;
     mod live;
     mod logs;
     #[cfg(unix)]

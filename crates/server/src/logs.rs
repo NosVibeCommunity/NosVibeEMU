@@ -37,6 +37,12 @@ pub struct LogLine {
 }
 
 impl LogLine {
+    /// Whether `text` is in the line: its level (`WARN`), its target or its message and fields.
+    #[must_use]
+    pub fn holds(&self, text: &str) -> bool {
+        self.text.contains(text) || self.target.contains(text) || self.level.as_str().contains(text)
+    }
+
     /// The line as an answer.
     #[must_use]
     pub fn to_json(&self) -> Value {
@@ -114,7 +120,7 @@ impl LogRing {
         while let Some(waiter) = state.waiters.get(index) {
             if waiter.reply.is_closed() {
                 state.waiters.swap_remove(index);
-            } else if line.seq > waiter.after && line.text.contains(&*waiter.text) {
+            } else if line.seq > waiter.after && line.holds(&waiter.text) {
                 let waiter = state.waiters.swap_remove(index);
                 let _ = waiter.reply.send(line.clone());
             } else {
@@ -138,7 +144,7 @@ impl LogRing {
         let found = state
             .lines
             .iter()
-            .find(|line| line.seq > after && line.text.contains(text))
+            .find(|line| line.seq > after && line.holds(text))
             .cloned();
         if let Some(found) = found {
             let _ = reply.send(found);

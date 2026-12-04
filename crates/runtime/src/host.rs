@@ -19,6 +19,7 @@ use crate::capture::{Capture, Direction};
 use crate::clock::{Clock, Reading};
 use crate::convert;
 use crate::hub::{Hub, ShardState};
+use crate::metrics::StepMetrics;
 use crate::saves::{SaveAnswer, SaveJob, SaveOutcome};
 use content::CellPos;
 use control::GameAnswer;
@@ -37,6 +38,7 @@ use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::time::Instant;
 use tokio::sync::oneshot;
 use world::{GameTime, Role, SessionId};
 
@@ -69,10 +71,11 @@ pub(crate) type HostTask = Box<dyn FnOnce(&mut ShardHost) + Send>;
 /// An answer of a host task sent after the flush of the step it ran in ([`ShardHost::after_flush`]).
 pub(crate) type FlushedAnswer = Box<dyn FnOnce() + Send>;
 
-/// Completed once an injected `$` line was answered: after the flush of the step that wrote its answer in the chat
-/// (or its refusal), so the command's effect and its answer are in the connection's queue (council L4). Dropped
-/// uncompleted when the line was never answered (the player left, the shard failed).
-pub(crate) type LineDone = oneshot::Sender<()>;
+/// Completed once an injected `$` line was handled: after the flush of the step that wrote its answer in the chat
+/// (or its refusal), so the command's effect and its answer are in the connection's queue (council L4). `true` when
+/// the player got a chat answer, `false` when there was none (a silent role refusal, an output queue that refused
+/// it). Dropped uncompleted when the line was never answered (the player left, the shard failed).
+pub(crate) type LineDone = oneshot::Sender<bool>;
 
 /// A `$` line read from a session's queue (or injected), for the command front end.
 #[derive(Debug)]
@@ -284,10 +287,53 @@ pub(crate) struct HostQueues {
     /// notice is in its output queue.
     closing: Vec<SessionId>,
     /// Answers to `$` lines, written after the step's flush: a command's effect (a `tp`) is in the step's output,
-    /// and its answer must not overtake it.
-    answers: Vec<(SessionId, String)>,
+    /// and its answer must not overtake it. Each answer's packets in order; the first starts the answer, the last
+    /// carries the injected line's completion, if any, told whether every packet reached the connection's queue.
+    answers: Vec<StagedAnswer>,
     /// The batch the queues swap with: warm, so a busy session allocates nothing per packet (D30).
     scratch: InboundBatch,
+}
+
+/// The `$` command line a client sent, from its first word on, or `None` when the line is not one: a command line
+/// goes to the command front end (`control::game`) instead of a packet handler (`docs/spec/toolkit/commands.md` §6;
+/// reference server: channel session). It is read by the header the handlers and the wire log read (separators before
+/// it skipped), the one rule of the host and the simulator.
+#[must_use]
+pub fn command_line(line: &str) -> Option<&str> {
+    command_of(line, game_api::header_of(line))
+}
+
+/// [`command_line`] of a line whose header (`game_api::header_of`) is `header`.
+fn command_of<'a>(line: &'a str, header: &str) -> Option<&'a str> {
+    CommandLine::is_command(header).then(|| line.trim_start_matches(SEPARATORS))
+}
+
+/// The packets that answer a `$` line in its player's chat: `say` lines from the player's own character, green when
+/// it ran, red when it failed (reference server: command handler, its result colours), cut into lines of 120
+/// characters, at most 20 (`commands.md` §6); none when the player may not run the command.
+#[must_use]
+pub fn answer_packets(character: CharacterId, answer: &GameAnswer) -> Vec<String> {
+    match answer {
+        GameAnswer::Silent => Vec::new(),
+        GameAnswer::Done(text) => game_answer_packets(character, text, ChatColor::GREEN),
+        GameAnswer::Failed(text) => game_answer_packets(character, text, ChatColor::RED),
+    }
+}
+
+fn game_answer_packets(character: CharacterId, text: &str, color: ChatColor) -> Vec<String> {
+    control::game::chat_lines(text, CHAT_WIDTH, CHAT_LINES)
+        .into_iter()
+        .map(|line| {
+            let speech = Speech {
+                speaker: EntityRef::player(character),
+                color,
+                message: ChatText::new(&line),
+            };
+            let mut packet = String::new();
+            proto::encode_into(&speech, &mut packet);
+            packet
+        })
+        .collect()
 }
 
 impl PacketQueues for HostQueues {
@@ -324,10 +370,10 @@ impl PacketQueues for HostQueues {
             }
             // A `$` line goes to the command front end instead of a packet handler (reference server: channel
             // session), from its first word on.
-            if CommandLine::is_command(header) {
+            if let Some(command) = command_of(line, header) {
                 commands.push(GameLine {
                     session,
-                    line: line.trim_start_matches(SEPARATORS).into(),
+                    line: command.into(),
                     done,
                 });
             } else {
@@ -355,6 +401,9 @@ impl HostQueues {
         self.injected.retain(|(owner, _, _)| *owner != session);
     }
 }
+
+/// How long a shard thread that ends waits for a recording's write that runs.
+pub(crate) const LAST_WRITE_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// What a session's `$` line answer goes back to its shard thread with: the answer the front end gave, or none when it
 /// dropped the line unanswered. Dropped, it sends [`Envelope::GameAnswer`], which gives the session's place back
@@ -391,6 +440,17 @@ impl Drop for PendingLine {
 /// The answer to a session's `$` line beyond [`SESSION_LINES`].
 const TOO_MANY_LINES: &str = "too many commands at once; wait for their answers";
 
+/// One packet of a `$` line's chat answer, staged until the step's flush ([`HostQueues::answers`]).
+#[derive(Debug)]
+struct StagedAnswer {
+    session: SessionId,
+    packet: String,
+    /// The answer's first packet.
+    first: bool,
+    /// On the answer's last packet: an injected line's completion.
+    done: Option<LineDone>,
+}
+
 /// Where a command's answer goes.
 type CommandReply = oneshot::Sender<Result<String, CommandError>>;
 
@@ -414,6 +474,16 @@ pub(crate) struct ShardHost {
     next_command: u64,
     /// What the shard asked of the host, taken out to be carried out (kept warm).
     outbound: Vec<Outbound>,
+    /// How long its steps take (`metrics`).
+    pub(crate) metrics: StepMetrics,
+    /// Where `record.stop` writes its recordings, and a recording still running (or kept) when the thread ends.
+    pub(crate) recordings: std::path::PathBuf,
+    /// Its stopped recordings on their way to a file, outside the inbox (`record.stop`): reserved while one is
+    /// written, holding one whose file could not be written; while it is not free no new recording starts, so a shard
+    /// holds at most one stopped recording.
+    pub(crate) recording_slot: std::sync::Arc<crate::record::RecordingSlot>,
+    /// How its recordings are written ([`crate::record::write`], or a test's stand-in).
+    pub(crate) writer: crate::record::Writer,
     /// How this shard reads the clock: switched only by the clock changes it takes from its inbox.
     reading: Reading,
     /// The time of what the thread handles now; it never goes back.
@@ -428,6 +498,12 @@ pub(crate) struct ShardHost {
 
 impl ShardHost {
     pub(crate) fn new(index: usize, shard: Shard, inbox: Receiver<Envelope>, clock: Arc<Clock>, hub: Arc<Hub>) -> Self {
+        // Shared with the shard's link: the runtime's stop reads it from outside the thread.
+        let recording_slot = hub
+            .shards
+            .get(index)
+            .map(|link| Arc::clone(&link.recording))
+            .unwrap_or_default();
         Self {
             index,
             shard,
@@ -441,6 +517,10 @@ impl ShardHost {
             flushed_answers: Vec::new(),
             next_command: 1,
             outbound: Vec::new(),
+            metrics: StepMetrics::new(),
+            recordings: std::path::PathBuf::from(crate::config::DEFAULT_RECORDINGS),
+            recording_slot,
+            writer: crate::record::write,
             reading: clock.reading(),
             now: GameTime::ZERO,
             settling: Vec::new(),
@@ -448,6 +528,18 @@ impl ShardHost {
             poisoned: false,
             halted: false,
         }
+    }
+
+    /// Writes a recording still running at the end of the thread to `recordings`.
+    pub(crate) fn with_recordings(mut self, recordings: std::path::PathBuf) -> Self {
+        self.recordings = recordings;
+        self
+    }
+
+    /// Writes its recordings with `writer`.
+    pub(crate) fn with_writer(mut self, writer: crate::record::Writer) -> Self {
+        self.writer = writer;
+        self
     }
 
     /// Reads the clock as this shard keeps it: the time moves on a running clock and stands on a frozen one; it never
@@ -459,6 +551,7 @@ impl ShardHost {
     /// The thread's loop, until [`Envelope::Halt`] (or every sender is gone).
     pub(crate) fn run(mut self) {
         tracing::debug!(shard = self.index, channels = ?self.shard.config().channels, "shard started");
+        telemetry::set_thread_role(telemetry::ThreadRole::Shard);
         while !self.halted {
             self.sample();
             let deadline = if self.poisoned {
@@ -477,17 +570,24 @@ impl ShardHost {
                     Err(RecvTimeoutError::Disconnected) => break,
                 },
             };
+            // The step starts once there is something to do: the wait is not part of it.
+            let started = Instant::now();
+            let mut handled = 0;
             // Read once per step on a running clock; a clock change inside the step moves it for what follows.
             self.sample();
             if let Some(envelope) = first {
                 self.envelope(envelope);
+                handled += 1;
             }
             for _ in 1..MESSAGE_BUDGET {
                 if self.halted {
                     break;
                 }
                 match self.inbox.try_recv() {
-                    Ok(envelope) => self.envelope(envelope),
+                    Ok(envelope) => {
+                        self.envelope(envelope);
+                        handled += 1;
+                    }
                     Err(_) => break,
                 }
             }
@@ -495,6 +595,7 @@ impl ShardHost {
                 self.end_step(self.now);
                 self.settle();
             }
+            self.metrics.step(started.elapsed(), handled, self.shard.stats());
         }
         self.finish();
     }
@@ -557,6 +658,16 @@ impl ShardHost {
         {
             return;
         }
+        self.flush_step();
+    }
+
+    /// The step's output to the connections' queues, the answers of `$` lines, then what the step asked, then the
+    /// connections the step ended close. The end of every step; a recording's start runs it first, so the recording
+    /// starts with nothing pending.
+    pub(crate) fn flush_step(&mut self) {
+        if self.poisoned {
+            return;
+        }
         let sessions = &self.sessions;
         let captures = &mut self.queues.captures;
         let flushed = catch_unwind(AssertUnwindSafe(|| {
@@ -579,8 +690,22 @@ impl ShardHost {
         // The chat answers to `$` lines staged in the step (a refusal) join the step's output first: an answer
         // released below (an injected line's) must not overtake them (council L7).
         let mut answers = std::mem::take(&mut self.queues.answers);
-        for (session, packet) in answers.drain(..) {
-            self.send_text(session, &packet);
+        let mut queued = true;
+        for StagedAnswer {
+            session,
+            packet,
+            first,
+            done,
+        } in answers.drain(..)
+        {
+            if first {
+                queued = true;
+            }
+            queued &= self.send_text(session, &packet);
+            if let Some(done) = done {
+                // Answered only when the client gets the whole answer (an output queue that refused it: not).
+                let _ = done.send(queued);
+            }
         }
         self.queues.answers = answers;
         // The step's output is in the connections' queues: its commands' answers may go now.
@@ -667,10 +792,11 @@ impl ShardHost {
                 if !held.refused {
                     held.refused = true;
                     self.queues.refused.push(session);
-                    self.answer_game_line(session, &GameAnswer::Failed(TOO_MANY_LINES.into()));
+                    self.answer_game_line(session, &GameAnswer::Failed(TOO_MANY_LINES.into()), done);
+                } else {
+                    // The step's first refusal is its answer.
+                    self.complete_after_flush(done, true);
                 }
-                // The refusal (this line's or the step's first) is its answer.
-                self.complete_after_flush(done);
                 continue;
             }
             let world = self.shard.world();
@@ -709,36 +835,36 @@ impl ShardHost {
         self.queues.commands = commands;
     }
 
-    /// Completes an injected line's `done` after this step's flush, which writes its answer first (council L4, L7).
-    fn complete_after_flush(&mut self, done: Option<LineDone>) {
+    /// Completes an injected line's `done` after this step's flush, which writes its answer first (council L4, L7):
+    /// `answered` tells whether the player got a chat answer.
+    fn complete_after_flush(&mut self, done: Option<LineDone>, answered: bool) {
         if let Some(done) = done {
             self.after_flush(Box::new(move || {
-                let _ = done.send(());
+                let _ = done.send(answered);
             }));
         }
     }
 
-    /// Writes the answer to a `$` line in its player's chat after the step's flush: green when it ran, red when it
-    /// failed (reference server: command handler, its result colours), cut into lines.
-    pub(crate) fn answer_game_line(&mut self, session: SessionId, answer: &GameAnswer) {
-        let (text, color) = match answer {
-            GameAnswer::Silent => return,
-            GameAnswer::Done(text) => (text, ChatColor::GREEN),
-            GameAnswer::Failed(text) => (text, ChatColor::RED),
-        };
-        let Some(character) = self.sessions.get(&session).map(|held| held.character) else {
-            return;
-        };
-        for line in control::game::chat_lines(text, CHAT_WIDTH, CHAT_LINES) {
-            let speech = Speech {
-                speaker: EntityRef::player(character),
-                color,
-                message: ChatText::new(&line),
-            };
-            let mut packet = String::new();
-            proto::encode_into(&speech, &mut packet);
-            self.queues.answers.push((session, packet));
+    /// Writes the answer to a `$` line in its player's chat after the step's flush ([`answer_packets`]), and completes
+    /// an injected line's `done` then: answered only when a chat answer reached the connection's queue (a role
+    /// refusal is silent: not answered).
+    pub(crate) fn answer_game_line(&mut self, session: SessionId, answer: &GameAnswer, done: Option<LineDone>) {
+        let packets = self
+            .sessions
+            .get(&session)
+            .map(|held| answer_packets(held.character, answer))
+            .unwrap_or_default();
+        let count = packets.len();
+        let mut done = done;
+        for (index, packet) in packets.into_iter().enumerate() {
+            self.queues.answers.push(StagedAnswer {
+                session,
+                packet,
+                first: index == 0,
+                done: if index + 1 == count { done.take() } else { None },
+            });
         }
+        self.complete_after_flush(done, false);
     }
 
     /// Sends a packet, as text, straight to a session's connection (outside the shard's step: an answer of a command,
@@ -797,8 +923,7 @@ impl ShardHost {
                 if let Some(held) = self.sessions.get_mut(&session) {
                     held.lines = held.lines.saturating_sub(1);
                 }
-                self.answer_game_line(session, &answer);
-                self.complete_after_flush(done);
+                self.answer_game_line(session, &answer, done);
             }
             // The shard reads time the new way from here on (its time never goes back: a shard frozen while it ran
             // ahead of the freeze stands where it was). What became due runs now, all of it, before the messages
@@ -1131,6 +1256,23 @@ impl ShardHost {
     /// The thread ends: exits still waiting for a final save complete now (the stop's deadline passed), so the lobby
     /// does not report them as dropped.
     fn finish(&mut self) {
+        // A write still running (a `record.stop` just before the end) gets its time; a recording it could not write,
+        // and one still running, get a last try here. Until the slot hears it ended, the runtime's stop waits for this
+        // (`docs/spec/toolkit/recorder.md` §5).
+        let kept = self.recording_slot.last(LAST_WRITE_WAIT);
+        let mut lost = 0;
+        for recording in [kept, self.shard.stop_recording().map(Box::new)].into_iter().flatten() {
+            match (self.writer)(&self.recordings, &recording) {
+                Ok(path) => {
+                    tracing::info!(shard = self.index, path = %path.display(), "a recording was written as the shard ended");
+                }
+                Err(error) => {
+                    lost += 1;
+                    tracing::error!(shard = self.index, %error, "a recording was lost: its file could not be written");
+                }
+            }
+        }
+        self.recording_slot.ended(lost);
         let waiting = self.sessions.values().filter(|held| held.done.is_some()).count();
         if waiting > 0 {
             tracing::warn!(

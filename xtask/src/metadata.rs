@@ -9,6 +9,9 @@ use std::path::{Path, PathBuf};
 pub struct Metadata {
     pub packages: Vec<Package>,
     pub workspace_root: PathBuf,
+    /// Where cargo builds (`CARGO_TARGET_DIR` or `target/`); empty in fixtures that leave it out.
+    #[serde(default)]
+    pub target_directory: PathBuf,
 }
 
 #[derive(Debug, Clone, Deserialize)]

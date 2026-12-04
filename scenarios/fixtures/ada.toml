@@ -1,0 +1,10 @@
+# A player in the town. Fixtures take the form of `fixture.apply` (docs/spec/toolkit/commands.md §10).
+account = "scn_ada"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Ada"
+map = 1
+x = 12
+y = 6

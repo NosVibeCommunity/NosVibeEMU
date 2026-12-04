@@ -44,7 +44,7 @@ where
         let scratch = ScratchDatabase::create().await.unwrap_or_else(|e| {
             panic!(
                 "no scratch database ({e}); is PostgreSQL reachable at {}?",
-                persistence::scratch::admin_url()
+                persistence::scratch::shown_admin_url()
             )
         });
         let outcome = tokio::spawn(case(scratch.database().repositories())).await;

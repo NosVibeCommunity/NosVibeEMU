@@ -79,6 +79,10 @@ pub enum SimError {
     Codec(FrameError),
     /// The shard did not answer a command.
     NoReply,
+    /// A [`Simulator::jump`] left work due at the new time after [`DRAIN_BATCHES`] batches (a timer that keeps
+    /// scheduling itself at no delay): the clock moved, but the world did not settle, as a live `time.advance` answers
+    /// then (`docs/spec/world/saves.md` §2).
+    Unsettled,
 }
 
 impl fmt::Display for SimError {
@@ -90,6 +94,7 @@ impl fmt::Display for SimError {
             Self::NoSuchCharacter(id) => write!(f, "the store has no character {id}"),
             Self::Codec(error) => write!(f, "the codec refused bytes: {error:?}"),
             Self::NoReply => f.write_str("the shard did not answer the command"),
+            Self::Unsettled => f.write_str("a shard did not settle after the clock moved: work is still due"),
         }
     }
 }
@@ -151,13 +156,31 @@ pub enum HostEvent {
 
 /// The sessions' inbound queues.
 #[derive(Debug, Default)]
-struct Queues(BTreeMap<SessionId, PacketBatch>);
+struct Queues {
+    /// Each session's lines, until its shard takes them.
+    batches: BTreeMap<SessionId, PacketBatch>,
+    /// The `$` lines taken out as the shard took the batches, as the host does (`runtime::command_line`: by its header, from its first word on), for
+    /// [`Simulator::take_command_lines`].
+    commands: Vec<(SessionId, Box<str>)>,
+}
 
 impl PacketQueues for Queues {
     fn take(&mut self, session: SessionId, batch: &mut PacketBatch) {
-        if let Some(queued) = self.0.get_mut(&session) {
+        let Some(queued) = self.batches.get_mut(&session) else {
+            return;
+        };
+        if !queued.lines().any(|line| runtime::command_line(line).is_some()) {
             core::mem::swap(queued, batch);
+            return;
         }
+        for line in queued.lines() {
+            if let Some(command) = runtime::command_line(line) {
+                self.commands.push((session, command.into()));
+            } else {
+                batch.push(line);
+            }
+        }
+        queued.clear();
     }
 }
 
@@ -170,6 +193,10 @@ struct SimShard {
 /// How many rounds one step may take before it stops: rounds go on while shards produce messages for each other
 /// (exits after disconnects, save answers), which ends unless a system loops.
 const ROUNDS: u32 = 64;
+
+/// The most steps a [`Simulator::jump`] runs while work is still due at its time, as a live shard's drain of a clock
+/// change stops after its batches (`runtime`'s host): beyond, the jump is [`SimError::Unsettled`].
+pub const DRAIN_BATCHES: usize = 256;
 
 /// Every shard of the configured channels on one thread, on a virtual clock (see the module documentation).
 #[derive(Debug)]
@@ -260,6 +287,27 @@ impl Simulator {
         self.shards.get(index).map(|s| &s.shard)
     }
 
+    /// Starts recording the shard of `channel` (`docs/spec/toolkit/recorder.md`): between two calls the simulator
+    /// has flushed everything, so the recording starts from a clean step.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchChannel`]; the shard's [`shard::RecordError`] inside.
+    pub fn start_recording(&mut self, channel: ChannelId) -> Result<Result<(), shard::RecordError>, SimError> {
+        let index = *self.shard_of.get(&channel).ok_or(SimError::NoSuchChannel(channel))?;
+        let sim_shard = self.shards.get_mut(index).ok_or(SimError::NoSuchChannel(channel))?;
+        Ok(sim_shard.shard.start_recording())
+    }
+
+    /// Stops the recording of the shard of `channel` and hands it over; `None` when none runs.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchChannel`].
+    pub fn stop_recording(&mut self, channel: ChannelId) -> Result<Option<shard::Recording>, SimError> {
+        let index = *self.shard_of.get(&channel).ok_or(SimError::NoSuchChannel(channel))?;
+        let sim_shard = self.shards.get_mut(index).ok_or(SimError::NoSuchChannel(channel))?;
+        Ok(sim_shard.shard.stop_recording())
+    }
+
     /// The shard of a channel.
     #[must_use]
     pub fn shard_of(&self, channel: ChannelId) -> Option<&Shard> {
@@ -338,7 +386,7 @@ impl Simulator {
             return Err(SimError::Closed(session));
         }
         let index = *index;
-        let batch = self.queues.0.entry(session).or_default();
+        let batch = self.queues.batches.entry(session).or_default();
         let was_empty = batch.is_empty();
         let transcript = &mut self.transcript;
         let mut refused = None;
@@ -365,6 +413,39 @@ impl Simulator {
         self.step()
     }
 
+    /// The `$` lines the shards' sessions sent since the last call, taken out of their batches as the host takes them
+    /// (they never reach a packet handler): the caller runs them through the command front end and answers with
+    /// [`Simulator::send_from_host`].
+    pub fn take_command_lines(&mut self) -> Vec<(SessionId, Box<str>)> {
+        core::mem::take(&mut self.queues.commands)
+    }
+
+    /// Sends a packet to a client from the host, outside a shard's step (the answer to a `$` line), through the real
+    /// codec into the client's inbox and the transcript. Nothing when the client's connection is closed.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchClient`], [`SimError::Codec`].
+    pub fn send_from_host(&mut self, session: SessionId, text: &str) -> Result<(), SimError> {
+        let now = self.now;
+        let (_, fake) = self.sessions.get_mut(&session).ok_or(SimError::NoSuchClient(session))?;
+        if fake.closed {
+            return Ok(());
+        }
+        let mut bytes = Vec::new();
+        fake.encode_from_server(text, &mut bytes);
+        let transcript = &mut self.transcript;
+        fake.receive(&bytes, &mut |text| {
+            transcript.push(now, session, Direction::Received, text)
+        })?;
+        Ok(())
+    }
+
+    /// The shard (from 0) that owns `channel`.
+    #[must_use]
+    pub fn shard_index(&self, channel: ChannelId) -> Option<usize> {
+        self.shard_of.get(&channel).copied()
+    }
+
     /// A client's connection ends (the lobby reports the exit); the simulator steps.
     ///
     /// # Errors
@@ -381,6 +462,12 @@ impl Simulator {
         self.step()
     }
 
+    /// How many shards it runs.
+    #[must_use]
+    pub fn shard_count(&self) -> usize {
+        self.shards.len()
+    }
+
     /// Runs a command on the shard of `channel` and returns its answer.
     ///
     /// # Errors
@@ -393,6 +480,24 @@ impl Simulator {
         caller: CommandCaller,
     ) -> Result<Result<String, CommandError>, SimError> {
         let index = *self.shard_of.get(&channel).ok_or(SimError::NoSuchChannel(channel))?;
+        self.command_on(index, name, args, caller)
+    }
+
+    /// Runs a command on shard `index` (from 0, [`Simulator::shard_count`]) and returns its answer: what a host does
+    /// for a command that reaches every shard (`docs/spec/toolkit/commands.md` §3).
+    ///
+    /// # Errors
+    /// [`SimError::NoReply`] if there is no such shard or it is stopped.
+    pub fn command_on(
+        &mut self,
+        index: usize,
+        name: &str,
+        args: &str,
+        caller: CommandCaller,
+    ) -> Result<Result<String, CommandError>, SimError> {
+        if index >= self.shards.len() {
+            return Err(SimError::NoReply);
+        }
         let id = self.next_command;
         self.next_command += 1;
         self.push(
@@ -448,6 +553,32 @@ impl Simulator {
         }
         self.now = target;
         self.step()
+    }
+
+    /// Moves the virtual clock forward by `ms` in one jump, as a live server's `time.advance` moves its frozen clock:
+    /// everything due by then runs once, at the new time (a recurring timer runs once however many of its intervals
+    /// passed, and is scheduled again from the new time; ticks missed are skipped), then the simulator steps until
+    /// the world is idle and nothing is due any more at that time (a step's timer budget can leave work due), as a
+    /// live shard drains a clock change before it answers. [`Simulator::advance`] instead stops at every deadline on
+    /// the way.
+    ///
+    /// # Errors
+    /// [`SimError::Codec`]; [`SimError::Unsettled`] when work is still due after [`DRAIN_BATCHES`] steps (the clock
+    /// moved all the same, and the work goes on at the next call).
+    pub fn jump(&mut self, ms: u64) -> Result<(), SimError> {
+        self.now = self.now.plus_millis(ms);
+        for _ in 0..DRAIN_BATCHES {
+            self.step()?;
+            let now = self.now;
+            if !self
+                .shards
+                .iter_mut()
+                .any(|s| s.shard.next_deadline().is_some_and(|due| due <= now))
+            {
+                return Ok(());
+            }
+        }
+        Err(SimError::Unsettled)
     }
 
     /// Stops every shard (each saves and lets go of its players), then applies the last saves.

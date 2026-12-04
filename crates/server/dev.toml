@@ -66,6 +66,8 @@ shards = 2
 seed = 1
 # `real`, or `manual`: time moves only when told to (agents and tests).
 clock = "real"
+# Where `record.stop` writes recordings, read from this file's folder when relative (docs/spec/toolkit/recorder.md).
+recordings = "../../target/recordings"
 
 # The operator's front ends (docs/spec/toolkit/commands.md). MCP is off unless `mcp_bind` is set; it listens on a
 # loopback address only. The token (32 to 256 printable characters) is better set in NOSVIBE_CONTROL_TOKEN.

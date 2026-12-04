@@ -98,6 +98,22 @@ impl<T> Timers<T> {
         Some((due.at, payload))
     }
 
+    /// Every scheduled timer with its deadline and payload, in the order they will fire (deadline, then scheduling
+    /// order). Allocates the list: for a snapshot of the shard (the recorder), not for a step.
+    #[must_use]
+    pub fn pending(&self) -> Vec<(GameTime, TimerKey, &T)> {
+        let mut due: Vec<&Due> = self
+            .heap
+            .iter()
+            .map(|Reverse(due)| due)
+            .filter(|due| self.payloads.contains(due.key))
+            .collect();
+        due.sort_unstable();
+        due.into_iter()
+            .filter_map(|due| Some((due.at, TimerKey(due.key), self.payloads.get(due.key)?)))
+            .collect()
+    }
+
     /// How many timers are scheduled.
     #[must_use]
     pub const fn len(&self) -> usize {

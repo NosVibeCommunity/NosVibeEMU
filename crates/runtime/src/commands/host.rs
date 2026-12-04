@@ -28,8 +28,8 @@ const MAX_WAIT_MS: u64 = 60_000;
 /// The `wait.packet` wait when none is given.
 const DEFAULT_WAIT_MS: u64 = 5_000;
 
-/// The longest `time.advance` step: a day.
-const MAX_ADVANCE_MS: u64 = 86_400_000;
+/// The longest `time.advance` step: a day. The scenario runner refuses longer steps in both modes with it.
+pub const MAX_ADVANCE_MS: u64 = 86_400_000;
 
 const PLAYER: Param = Param::required("player", ParamKind::Player, "the character's name");
 
@@ -180,7 +180,7 @@ pub(crate) fn register_host(shared: &Arc<Shared>, commands: &mut CommandsBuilder
     );
 }
 
-const fn spec(
+pub(super) const fn spec(
     name: &'static str,
     aliases: &'static [&'static str],
     summary: &'static str,
@@ -199,7 +199,7 @@ const fn spec(
 }
 
 /// Registers a host command whose handler is an async function of the shared state and its keyed arguments.
-fn host<F, Fut>(commands: &mut CommandsBuilder, shared: &Arc<Shared>, spec: HostSpec, run: F)
+pub(super) fn host<F, Fut>(commands: &mut CommandsBuilder, shared: &Arc<Shared>, spec: HostSpec, run: F)
 where
     F: Fn(Arc<Shared>, String) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = Result<Value, CommandError>> + Send + 'static,
@@ -220,7 +220,7 @@ fn unavailable(error: RuntimeError) -> CommandError {
 }
 
 /// Runs `task` on every shard thread, in shard order.
-async fn on_every_shard<T: Send + 'static>(
+pub(super) async fn on_every_shard<T: Send + 'static>(
     shared: &Shared,
     task: impl Fn(&mut ShardHost) -> T + Clone + Send + 'static,
 ) -> Result<Vec<T>, CommandError> {
@@ -494,7 +494,7 @@ async fn packets_inject(shared: Arc<Shared>, args: String) -> Result<Value, Comm
         // dropped, or the shard failed.
         let answered = tokio::time::timeout(Duration::from_millis(MAX_WAIT_MS + 5_000), answered)
             .await
-            .is_ok_and(|done| done.is_ok());
+            .is_ok_and(|done| done.unwrap_or(false));
         answer["answered"] = Value::Bool(answered);
     }
     Ok(answer)
@@ -543,13 +543,15 @@ fn clock_error(error: RuntimeError) -> CommandError {
     }
 }
 
+/// What a clock command answers when a shard did not settle after the change (the simulator's scenarios answer it
+/// too, `docs/spec/toolkit/scenarios.md` §2).
+pub const UNSETTLED: &str = "the clock changed, but a shard did not settle: work is still due after the change (a timer \
+                             that keeps scheduling itself at no delay?); see the log";
+
 /// What a clock command answers when the clock changed but a shard did not run the change, or did not settle.
 fn not_settled(error: RuntimeError) -> CommandError {
     match error {
-        RuntimeError::Unsettled => CommandError::Refused(
-            "the clock changed, but a shard did not settle: work is still due after the change (a timer that keeps \
-             scheduling itself at no delay?); see the log",
-        ),
+        RuntimeError::Unsettled => CommandError::Refused(UNSETTLED),
         _ => CommandError::Refused("the clock changed, but a shard is gone or poisoned and did not run the change"),
     }
 }

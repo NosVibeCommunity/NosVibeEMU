@@ -258,8 +258,10 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
     let database = database(config).await?;
     tracing::info!(migration = Database::latest_migration(), "database ready");
     let repos = database.repositories();
+    let mut world_config = config.runtime(fresh_seed());
+    world_config.recordings = config.recordings_path(config_dir);
     let world = runtime::Runtime::start(
-        &config.runtime(fresh_seed()),
+        &world_config,
         Arc::clone(&content),
         Arc::clone(&registry),
         &repos,
@@ -354,7 +356,8 @@ impl Drop for AbortOnDrop {
 /// Stops the lobby, then the world, within the shutdown time (`docs/spec/connection/sessions.md` §7): three fifths
 /// for the connections (the lobby cancels those still running after three quarters of it), one fifth for the world's
 /// final saves, one fifth for the database pool (the caller). One deadline, taken now, bounds every step; returns the
-/// end of the whole stop.
+/// end of the whole stop. A recording still running or being written gets its own wait after the world's fifth
+/// (`runtime::RECORDING_BUDGET`, `docs/spec/toolkit/recorder.md` §5); the database then still gets its fifth.
 async fn stop(config: &Config, lobby: lobby::RunningLobby, world: runtime::Runtime) -> tokio::time::Instant {
     let start = tokio::time::Instant::now();
     let grace = config.shutdown_grace();
@@ -368,7 +371,25 @@ async fn stop(config: &Config, lobby: lobby::RunningLobby, world: runtime::Runti
     if !stopped.saves_drained || stopped.shards_late > 0 {
         tracing::error!(?stopped, "the world did not save everyone in time");
     }
-    start + grace
+    if stopped.recordings_unfinished > 0 {
+        tracing::error!(
+            recordings = stopped.recordings_unfinished,
+            "recordings were lost: not written when the world stopped"
+        );
+    }
+    stop_end(start, grace, tokio::time::Instant::now())
+}
+
+/// The end of a stop that started at `start` with the shutdown time `grace`, the world having stopped at `now`:
+/// `start + grace`, or later when the world's recordings took longer than its fifth, so the database pool and the
+/// runtime's teardown still get their fifth after it.
+#[must_use]
+pub fn stop_end(
+    start: tokio::time::Instant,
+    grace: std::time::Duration,
+    now: tokio::time::Instant,
+) -> tokio::time::Instant {
+    (start + grace).max(now + grace / 5)
 }
 
 /// The registry of the server: every system (`game`), and the world's commands, whose state is the runtime's.

@@ -1,11 +1,17 @@
 //! The runtime's part of the commands (`docs/spec/toolkit/commands.md`): the way to the shards for the front ends
 //! ([`control::Dispatch`]), the world's commands the shards run ([`world`]), and the host's commands, whose state is
-//! the host's own: sessions, captures, the clock ([`host`]).
+//! the host's own: sessions, captures, the clock ([`host`]); the measurements: step times and memory ([`metrics`]);
+//! and the recorder ([`record`]).
 
 mod host;
+mod metrics;
+mod record;
 mod world;
 
 pub(crate) use host::register_host;
+pub use host::{MAX_ADVANCE_MS, UNSETTLED};
+pub(crate) use metrics::register_metrics;
+pub(crate) use record::register_record;
 pub use world::{WORLD_COMMANDS, register_world_commands};
 
 use crate::host::Envelope;

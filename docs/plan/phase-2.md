@@ -1,7 +1,7 @@
 # Phase 2: presence in the world
 
 Detailed plan for item 2 of the roadmap ([plan](../plan.md) §14). Status: **planned**. The owner reviews the finished
-phase (spec and code together) in the `dev → main` review (D13). Decisions D16–D30 are at the end; the ones marked
+phase (spec and code together) in the `dev → main` review (D13). Decisions D16–D33 are at the end; the ones marked
 *brain* are proposals for that review.
 
 ## Goal
@@ -225,12 +225,12 @@ buildtime`, budgets re-tuned by decision 0002's rule if needed):
 
 | Crate | Licence | Where | Why | Compile cost and alternatives |
 |---|---|---|---|---|
-| `mlua` (`luau`, `vendored`; no `macros`, no `serialize`) | MIT (Luau: MIT) | `scenario` | the Luau VM of plan §10.2 | builds the Luau VM and compiler from C++ (`luau0-src`): the largest item of the phase, cached by sccache, isolated in `scenario`. Rejected: Lua 5.4 (no types), pure-Rust Lua VMs (not Luau, immature) |
+| `mlua` (`luau`; no `vendored`, see D24; no `macros`, no `serialize`) | MIT (Luau: MIT) | `scenario` | the Luau VM of plan §10.2 | builds the Luau VM and compiler from C++ (`luau0-src`): the largest item of the phase, cached by sccache, isolated in `scenario`. Rejected: Lua 5.4 (no types), pure-Rust Lua VMs (not Luau, immature) |
 | `serde_json` | MIT/Apache-2.0 | `control`, `runtime`, `server`, `testkit` (dev), `scenario` | MCP JSON-RPC, command answers (the runtime's and the server's commands answer JSON; the server reads fixtures; testkit's cases read answers), fixtures in live mode | small; `serde` is already in the tree |
 | `httparse` | MIT/Apache-2.0 | `control` | MCP over HTTP (POST, JSON answers only), hand-written on tokio | tiny, no dependencies. Rejected: the official SDK `rmcp` (`#[tool]` proc-macros, `schemars`, an HTTP framework: against `AGENTS.md` §6); `hyper` (acceptable fallback, more than one endpoint needs) |
 | `smallvec` | MIT/Apache-2.0 | `world` | small lists in entities (plan §6) | no dependencies |
 | `miniz_oxide` | MIT/Zlib/Apache-2.0 | `tools/importer` | the client's zlib archives | pure Rust, small |
-| `iai-callgrind` (nightly only, dev) | MIT/Apache-2.0 | a bench target | instruction counts (plan §11) | needs valgrind on the self-hosted runner; not in the pull request gate |
+| `iai-callgrind` (nightly only, dev) | MIT/Apache-2.0 | a bench target in its own workspace (`benches/`, like `fuzz/`) | instruction counts (plan §11) | needs valgrind and its runner binary on the self-hosted runner; never compiled by the pull request gate |
 
 ## Budgets switched on (plan §11)
 
@@ -460,7 +460,7 @@ A1 = 2.1–2.4 (content, engine and simulator, tested in the simulator), A2 = 2.
 | D21 | Where portals come from | **Owner, 2026-12-04:** the owner provided the reference server's portal files and asked for our own data rather than its YAML. They are converted once with `tools/importer portals` into `NosVibeEMU-content/portals/`, which is the source from then on and is edited by hand; the YAML is not read again (the content repository's rule 5 has this exception). A missing coordinate in those files is 0 (they leave out zeros). Portals the content check refuses (18 of 492: maps the client does not have, unwalkable cells) are removed, the other IDs kept. |
 | D22 | A re-login or channel move before the last save is durable | The session stays *leaving* until the world's final save answers; a login of the account waits for it (bounded); a channel move saves before `mz`. Reason: the next channel or login loads the character from the database. *Brain proposal.* |
 | D23 | MCP implementation | Hand-written MCP over HTTP on `127.0.0.1` (JSON-RPC, JSON answers, a token), on `serde_json` and `httparse`; command names dotted, MCP tool names with `_` where a client refuses dots. Rejected: `rmcp` (proc-macros, `schemars`, framework). *Brain proposal (contract: dependencies).* |
-| D24 | Luau runtime | `mlua` with `luau` and `vendored`, no macros, only in `scenario`. Its C++ build is measured in 2.11 and the budgets re-tuned by decision 0002's rule. *Brain proposal (contract: dependency).* |
+| D24 | Luau runtime | `mlua` with `luau`, no macros, only in `scenario`. Not `vendored`: for Luau it changes nothing (the `luau` feature always builds Luau's VM and compiler from the C++ sources `luau0-src` carries) and would only add the sources of Lua 5.x and LuaJIT (`lua-src`, `luajit-src`); task 2.11 found this and builds without it. Its C++ build is measured in 2.11 and the budgets re-tuned by decision 0002's rule. *Brain proposal (contract: dependency).* |
 | D25 | Where the recorder records | At the shard inbox, with `GameTime`: per shard a total order, so a recording replays exactly in the simulator. *Brain proposal.* |
 | D26 | Budgets of this phase | The table "Budgets switched on": allocation-free hot paths and the simulator's size estimators on every pull request; RSS, step latency, start time and instruction counts nightly on the self-hosted runner; numbers at first measurement × 1.5 under the plan's ceilings. *Brain proposal.* |
 | D27 | The entry sequence | Two ordered slot lists in `game-api` (world entry, map join) in the reference server's order; systems register per slot; slots without a system are left out or sent empty, settled on the live rung. *Brain proposal.* |
@@ -469,6 +469,7 @@ A1 = 2.1–2.4 (content, engine and simulator, tested in the simulator), A2 = 2.
 | D30 | Where packets enter the world | The lobby's connection task keeps reading; lines go into a per-session bounded double buffer (the mirror of `net::Outbox`), the shard is woken on empty → non-empty; a full buffer disconnects. Reason: no allocation per packet, a flood bound per session, one wake per burst. *Brain proposal.* |
 | D31 | Chat in Phase 2 | **Owner, 2026-12-04:** out of this phase; it returns with the social systems (plan §14, phase 7). The reference server's chat is custom, and ours must behave as the official servers do, so its chat code and rules are not a source for this system: the spec comes from the official game's behaviour. The `say` and `msg` packets of task 2.3 stay. |
 | D32 | MCP in production | **Owner, 2026-12-04:** allowed ("the server won't be in production for the next years"). In production MCP and `server control` run every command but the development-only ones (`fixture.apply`, `packets.inject`, `time.*`), which are not registered there; MCP stays off unless configured, loopback only, with a token (`docs/spec/toolkit/commands.md` §4). |
+| D33 | What the performance budgets are for | **Owner, 2026-12-04:** "the budgets are just the idea to keep the source performant. we should not fight for any 2us." The runtime budgets are regression alarms, not targets: the gates stay as set (first measurement × 1.5, decision 0002) and fail on a regression past them, but they are not tightened and no effort goes into winning microseconds below them. The instruction count stays an alarm beside the time (`docs/spec/toolkit/budgets.md`, open question 2 settled). |
 
 Open for the owner: whether the client's own channel menu needs server support (checked on the live rung,
 2.8); linked maps (D19); MCP in production: decided (D32).

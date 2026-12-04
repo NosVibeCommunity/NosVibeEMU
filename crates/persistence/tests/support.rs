@@ -69,7 +69,7 @@ where
             panic!(
                 "no scratch database ({e}: {:?}); is PostgreSQL reachable at {}?",
                 std::error::Error::source(&e),
-                persistence::scratch::admin_url()
+                persistence::scratch::shown_admin_url()
             )
         });
         // A spawned task catches the case's panic, so the database is dropped before it propagates.

@@ -26,8 +26,12 @@ depend on `runtime`.*
 `control` gathers them into one set ([`Commands`]) built at start: the shard commands from the registry, then each
 owner's host commands. A name or alias given twice is a start error. *Here.*
 
-Not built yet, and not stubbed: `chat.shout`, `channel.move` (tasks 2.8, 2.9), `record.start`, `record.stop`
-(2.12), `metrics`, `memory` (budgets). Each registers in the crate that owns its state, like the others. *Plan 2.10.*
+`runtime` also registers `metrics`, `metrics.reset`, `memory` (`budgets.md` §6, §7) and `record.start`, `record.stop`
+(`recorder.md` §5): their state is the host's (the shard threads' step times, the allocator, the recorders). *Task
+2.12.*
+
+Not built yet, and not stubbed: `chat.shout`, `channel.move` (tasks 2.8, 2.9). Each registers in the crate that owns
+its state, like the others. *Plan 2.10.*
 
 ## 2. A command's declaration
 
@@ -69,7 +73,8 @@ commands" refusal) join the connections' queues with that flush, before any answ
 Host commands run on the network runtime and reach shard threads with tasks (`Hub::ask`) that run between two inbox
 messages, with the host (`runtime`'s sessions, queues and captures). A task with an effect on the world
 (`packets.inject`) answers after the flush of its step, like a shard command; an injected `$` line, once that command
-was answered in the chat (§7). *Here; council J12, L4.*
+was answered in the chat (§7), with `answered: false` when nothing reached the chat (a command above the player's role
+is refused in silence; an output queue that refused the answer). *Here; council J12, L4; PR #6 review.*
 
 ## 4. Modes, and MCP in production
 
@@ -123,7 +128,8 @@ JSON-RPC 2.0 over the Streamable HTTP transport, JSON answers only (no event str
   response; council G13, G21, J10.*
 - `tools/list`: per command its tool name, its dotted name as `title`, its summary as `description`, an `inputSchema`
   (JSON Schema, an object with the parameters, `additionalProperties: false`) and `annotations.readOnlyHint`. One
-  page; no `listChanged`. *MCP, tools.*
+  page; no `listChanged`. A player parameter that a `$` line may leave out (it then means the caller) is required
+  here and from `server control`: off the game there is no caller to stand for it. *MCP, tools; here, PR #6 review.*
 
 `server control [<command> [<json>]] [--config <file>]` is an MCP client of the running server: it reads the endpoint
 and the token from the configuration (the token variable overrides), calls the command with the JSON object as its
@@ -174,6 +180,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `players.list` (`players`) | | gm | | | every player: character, name, account, session, channel, map, x, y, level, class, role |
 | `player.inspect` (`inspect`) | `player` | gm | | | one player: the above, points, speed, direction, flags, the last walk, when it changed map, the save state |
 | `player.teleport` (`teleport`, `tp`) | [`map`] [`x` `y`] [`player`] | gm | W | | where it ends up: map, x, y, whether it changed map. Three forms, after the reference server's teleport module: `<map>`: the map change (`entry.md`) to a random open cell of the map; `<map> <x> <y>`: the map change to that cell, **even on its own map** (*reference server: `tp` with a map and a cell changes map*); `<x> <y>`: on its own map, it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*), or only the player when it is an invisible game master (`visibility.md` §4, council G20). `map` and `x` without `y` are the `<x> <y>` form (the `$` line places `$tp 3 1` so). The destination is settled before the map change is asked for (a random cell drawn by the command, council G7), and the answer is written once the change ran in that step (`Ctx::answer_when_settled`, `runtime.md` §4): where the player stands then. A player that is not where it was sent (a fault while it joins the map moved it to the safe place, `runtime.md` §6; the change did not happen) makes the answer an error (*here, council J7*): map, cell **and instance**, the map's base instance on the player's channel, since recovery puts it on a staging instance of the safe map at the safe cell, which is where a teleport to the safe place asks to go (*council L3*). The cell must be walkable (else refused); a map that does not exist is refused (`no such map`); any other mix of arguments is a usage error |
+| `player.invisible` (`invisible`) | [`state`: `on`, `off`] [`player`] | gm | W | | the game master and whether it is invisible now (`visibility.md` §4); without `state`, the other; a player who is not a game master is refused. Registered by `presence` |
 | `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when) |
 | `map.inspect` | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances |
 | `packets.capture` (`capture`) | `player` [`action`: `start`, `read`, `stop`] [`after`] | admin | | | §8 |
@@ -181,6 +188,11 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `wait.packet` | `player` `header` [`timeout_ms`] [`after`] | admin | | | §8 |
 | `time.freeze` | [`state`: `on`, `off`] | admin | W | Dev | §9 |
 | `time.advance` | `ms` | admin | W | Dev | §9 |
+| `metrics` | | gm | | | each shard thread since its start or the last reset: step times (count, min, p50, p90, p99, p99.9, max, mean, ns), inbox messages, the busiest step, the shard's counters (all as of the end of the last completed step), players, instances, pending timers (`budgets.md` §7) |
+| `metrics.reset` | | admin | W | | starts the step times and message counts again |
+| `memory` | | gm | | | resident size, the allocator's bytes per thread role, the content's grid bytes, each shard's world estimators (`budgets.md` §6, §7) |
+| `record.start` | [`channel`] | admin | W | | starts the recorder of every shard, or of the channel's (`recorder.md` §5) |
+| `record.stop` | [`channel`] | admin | W | | stops them and writes each recording to a file; answers per shard its file, or the error (the recording is then kept for the next `record.stop`) |
 | `content.status` | | gm | | | the content's version, folder, maps, portals and grid bytes; `reload: none` until live reload (Phase 3) |
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
@@ -265,7 +277,7 @@ clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The 
 
 `server run` keeps the log's last 1024 lines (at most 256 KiB, each cut at 4 KiB) with numbers, as printed: level,
 target, the message, then the fields as `name=value`. `wait.log <text>` answers the first line above `after` that holds
-`text` (one word); without `after`, only a line printed from now on. Timeout default 5000 ms, at most 60000; at most
+`text` (one word) in its level (`WARN`), its target or its message and fields; without `after`, only a line printed from now on. Timeout default 5000 ms, at most 60000; at most
 16 waits at once. *Here: an agent waits for the server to log an event without reading its standard error.*
 
 ## 12. Configuration

@@ -1,0 +1,443 @@
+//! [`SimBackend`]: a script's world in the simulator (`testkit::sim`): the game's systems and the world's commands, as
+//! the server registers them, on virtual time.
+
+use super::{Applied, Backend, ClientId, Entered, Mode, Setup};
+use crate::error::Error;
+use crate::fixture::{Fixture, FixtureError};
+use content::Content;
+use control::{
+    Caller, CommandsBuilder, Control, Dispatch, DispatchError, GameAnswer, JoinError, PlayerCaller, Run, ShardAnswers,
+};
+use game::builder;
+use ids::{AccountId, ChannelId, CharacterId};
+use serde_json::{Map, Value};
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::task::{Context, Poll, Waker};
+use std::time::Instant;
+use testkit::sim::{CommandCaller, Login, Region, Role, SessionId, SimConfig, SimError, Simulator};
+
+/// An account the simulator holds.
+#[derive(Debug)]
+struct Account {
+    id: AccountId,
+    password: Option<String>,
+    role: Role,
+    /// The character of each slot.
+    slots: BTreeMap<u8, CharacterId>,
+}
+
+/// A client of the script in the simulator.
+#[derive(Clone, Copy, Debug)]
+struct SimClient {
+    session: SessionId,
+    account: AccountId,
+    channel: ChannelId,
+    character: CharacterId,
+}
+
+/// The way from the command front end (`control::Control`) to the simulator's shards, for the `$` lines: the
+/// simulator is lent to it for one line. A player's own shard runs the command as the player, the others as the
+/// operator, as the host's dispatch does (`commands.md` §3).
+#[derive(Debug, Default)]
+struct SimDispatch {
+    sim: Mutex<Option<Simulator>>,
+}
+
+impl Dispatch for SimDispatch {
+    fn every_shard<'a>(&'a self, name: &'a str, args: &'a str, caller: &'a Caller) -> ShardAnswers<'a> {
+        let mut lent = self.sim.lock().unwrap_or_else(PoisonError::into_inner);
+        let answers = match lent.as_mut() {
+            None => vec![Err(DispatchError::Gone)],
+            Some(sim) => {
+                let own = match caller {
+                    Caller::Player(player) => sim.shard_index(player.channel).map(|shard| (shard, player.session)),
+                    Caller::Operator => None,
+                };
+                (0..sim.shard_count())
+                    .map(|shard| {
+                        let caller = match own {
+                            Some((own, session)) if own == shard => CommandCaller::Session(session),
+                            _ => CommandCaller::Operator,
+                        };
+                        sim.command_on(shard, name, args, caller)
+                            .map_err(|_| DispatchError::Gone)
+                    })
+                    .collect()
+            }
+        };
+        Box::pin(core::future::ready(answers))
+    }
+}
+
+/// Runs a future that never waits (the simulator's dispatch answers at once) to its end.
+fn run_now<F: Future>(future: F) -> Option<F::Output> {
+    let mut future = core::pin::pin!(future);
+    let mut context = Context::from_waker(Waker::noop());
+    match future.as_mut().poll(&mut context) {
+        Poll::Ready(output) => Some(output),
+        Poll::Pending => None,
+    }
+}
+
+/// A script's world in the simulator. Accounts and characters are numbered from 1 in the order fixtures create them,
+/// sessions in the order clients enter, so two runs of one script see the same numbers.
+pub struct SimBackend {
+    content: Arc<Content>,
+    registry: Arc<game_api::Registry>,
+    /// The command front end over the shards' commands (the `$` lines and [`Backend::command`]).
+    control: Control,
+    dispatch: Arc<SimDispatch>,
+    setup: Setup,
+    sim: Option<Simulator>,
+    /// By login name without case (as `persistence` keeps them unique).
+    accounts: BTreeMap<String, Account>,
+    next_account: u64,
+    next_character: u64,
+    clients: Vec<SimClient>,
+}
+
+impl std::fmt::Debug for SimBackend {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SimBackend")
+            .field("setup", &self.setup)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Why the simulator's world cannot be built.
+#[derive(Debug)]
+pub enum BuildError {
+    /// The systems' registrations conflict.
+    Registry(game_api::RegistryErrors),
+    /// The commands conflict.
+    Commands(String),
+}
+
+impl std::fmt::Display for BuildError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Registry(errors) => write!(f, "the systems do not register: {errors:?}"),
+            Self::Commands(errors) => write!(f, "the commands do not register: {errors}"),
+        }
+    }
+}
+
+impl std::error::Error for BuildError {}
+
+impl SimBackend {
+    /// The game's systems with the world's commands, as `server` registers them (`docs/spec/toolkit/commands.md`
+    /// §1), on `content`.
+    ///
+    /// # Errors
+    /// [`BuildError`] when the registrations conflict (a bug).
+    pub fn new(content: Arc<Content>) -> Result<Self, BuildError> {
+        let mut systems = builder();
+        systems.add(runtime::WORLD_COMMANDS, runtime::register_world_commands);
+        let registry = Arc::new(systems.build().map_err(BuildError::Registry)?);
+        let mut commands = CommandsBuilder::new(control::Mode::Development);
+        commands.shard_commands(&registry);
+        let commands = commands.build().map_err(|errors| {
+            BuildError::Commands(errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))
+        })?;
+        let dispatch = Arc::new(SimDispatch::default());
+        let control = Control::new(commands, Arc::clone(&dispatch) as Arc<dyn Dispatch>);
+        Ok(Self {
+            content,
+            registry,
+            control,
+            dispatch,
+            setup: Setup::default(),
+            sim: None,
+            accounts: BTreeMap::new(),
+            next_account: 1,
+            next_character: 1,
+            clients: Vec::new(),
+        })
+    }
+
+    /// The simulator, built on first use from the setup.
+    fn sim(&mut self) -> &mut Simulator {
+        let (content, registry, setup) = (&self.content, &self.registry, self.setup);
+        self.sim.get_or_insert_with(|| {
+            let config = SimConfig {
+                channels: (1..=setup.channels).map(ChannelId::new).collect(),
+                shards: usize::from(setup.channels.min(2)),
+                seed: setup.seed,
+                ..SimConfig::default()
+            };
+            Simulator::new(Arc::clone(content), Arc::clone(registry), &config)
+        })
+    }
+
+    fn session(&self, client: ClientId) -> Result<SessionId, Error> {
+        self.clients
+            .get(client)
+            .map(|client| client.session)
+            .ok_or_else(|| Error::Usage(format!("no client {client}")))
+    }
+
+    /// Whether a client of `account` is in the world.
+    fn playing(&self, account: AccountId) -> bool {
+        let sim = self.sim.as_ref();
+        self.clients
+            .iter()
+            .any(|client| client.account == account && sim.is_some_and(|sim| !sim.is_closed(client.session)))
+    }
+
+    /// Whether a character other than those of `except`'s replaced slots has `name`, without case.
+    fn name_taken(&self, name: &str, except: Option<(AccountId, &[u8])>) -> bool {
+        let Some(sim) = self.sim.as_ref() else {
+            return false;
+        };
+        self.accounts.values().any(|account| {
+            account.slots.iter().any(|(slot, id)| {
+                let replaced = except.is_some_and(|(of, slots)| of == account.id && slots.contains(slot));
+                !replaced && sim.store().get(*id).is_some_and(|c| c.name.eq_ignore_ascii_case(name))
+            })
+        })
+    }
+}
+
+impl SimBackend {
+    /// Runs the `$` lines the shards took out since the last call, in order, and sends each answer to its client.
+    fn run_command_lines(&mut self) -> Result<(), Error> {
+        for (session, line) in self.sim().take_command_lines() {
+            let Some(client) = self.clients.iter().find(|client| client.session == session).copied() else {
+                continue;
+            };
+            let role = self
+                .accounts
+                .values()
+                .find(|account| account.id == client.account)
+                .map_or(Role::Player, |account| account.role);
+            let name = self
+                .sim()
+                .store()
+                .get(client.character)
+                .map_or_else(|| "".into(), |character| character.name.clone());
+            let caller = PlayerCaller {
+                session,
+                channel: client.channel,
+                role,
+                name,
+            };
+            *self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner) = self.sim.take();
+            let answer = run_now(self.control.game_line(caller, &line));
+            self.sim = self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner).take();
+            let answer = answer.unwrap_or_else(|| GameAnswer::Failed(format!("{line}: waits for the host")));
+            for packet in runtime::answer_packets(client.character, &answer) {
+                self.sim().send_from_host(session, &packet)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn refused(why: &'static str) -> Error {
+    Error::Fixture(FixtureError::Invalid(why))
+}
+
+impl Backend for SimBackend {
+    fn mode(&self) -> Mode {
+        Mode::Simulator
+    }
+
+    fn setup(&mut self, setup: Setup) -> Result<(), Error> {
+        if self.sim.is_some() {
+            return Err(Error::Usage("setup comes before anything else".into()));
+        }
+        self.setup = setup;
+        Ok(())
+    }
+
+    /// `fixture.apply`'s rules, in its order (`docs/spec/toolkit/commands.md` §10): everything is checked before
+    /// anything is written, so a refused fixture leaves no account and no numbers used.
+    fn apply(&mut self, fixture: &Fixture) -> Result<Applied, Error> {
+        self.sim();
+        let key = fixture.account.to_ascii_lowercase();
+        let existing = self.accounts.get(&key);
+        let role = fixture.check_account(existing.is_none())?;
+        let existing = match existing {
+            Some(account) if fixture.role.is_some() && account.role != role => {
+                return Err(refused("the account exists with another role"));
+            }
+            Some(account) => Some(account.id),
+            None => None,
+        };
+        let replaced: Vec<u8> = fixture.characters.iter().map(|c| c.slot).collect();
+        let mut records = Vec::with_capacity(fixture.characters.len());
+        for (offset, character) in (0..).zip(&fixture.characters) {
+            let id = CharacterId::new(self.next_character + offset);
+            records.push(character.record(id, &self.content)?);
+        }
+        if existing.is_some_and(|account| self.playing(account)) {
+            return Err(refused("a character of the account is in the world: leave first"));
+        }
+        for (index, record) in records.iter().enumerate() {
+            let twice = records[..index]
+                .iter()
+                .any(|r| r.name.eq_ignore_ascii_case(&record.name));
+            let except = existing.map(|account| (account, replaced.as_slice()));
+            if twice || self.name_taken(&record.name, except) {
+                return Err(refused("a character could not be created (its name is taken?)"));
+            }
+        }
+
+        // Checked: now written.
+        let account = existing.unwrap_or_else(|| {
+            let id = AccountId::new(self.next_account);
+            self.next_account += 1;
+            self.accounts.insert(
+                key.clone(),
+                Account {
+                    id,
+                    password: fixture.password.clone(),
+                    role,
+                    slots: BTreeMap::new(),
+                },
+            );
+            id
+        });
+        self.next_character += records.len() as u64;
+        let mut slots = Vec::with_capacity(records.len());
+        for (character, record) in fixture.characters.iter().zip(records) {
+            slots.push((character.slot, record.id));
+            self.sim().store_mut().insert(record);
+        }
+        if let Some(stored) = self.accounts.get_mut(&key) {
+            stored.slots.extend(slots);
+        }
+        Ok(Applied { account: account.get() })
+    }
+
+    fn enter(&mut self, fixture: &Fixture, slot: u8, channel: u8) -> Result<Entered, Error> {
+        let key = fixture.account.to_ascii_lowercase();
+        let account = self
+            .accounts
+            .get(&key)
+            .ok_or_else(|| Error::LoginRefused(format!("no account {}", fixture.account)))?;
+        if account.password != fixture.password {
+            return Err(Error::LoginRefused("the password differs from the account's".into()));
+        }
+        let (id, role) = (account.id, account.role);
+        let character = *account
+            .slots
+            .get(&slot)
+            .ok_or_else(|| Error::Usage(format!("{} has no character in slot {slot}", fixture.account)))?;
+        if self.playing(id) {
+            return Err(Error::LoginRefused("the account is already in the world".into()));
+        }
+        let login = Login {
+            account: id,
+            role,
+            character,
+            channel: ChannelId::new(channel),
+            region: Region::English,
+        };
+        let sim = self.sim();
+        let session = sim.enter(login)?;
+        let name = sim
+            .store()
+            .get(character)
+            .map_or_else(String::new, |c| c.name.to_string());
+        self.clients.push(SimClient {
+            session,
+            account: id,
+            channel: ChannelId::new(channel),
+            character,
+        });
+        Ok(Entered {
+            client: self.clients.len() - 1,
+            account: id.get(),
+            character: character.get(),
+            name,
+            received: Vec::new(),
+        })
+    }
+
+    /// The line goes to the world as the client's packet; a `$` line is taken out on the way, as the host does, and
+    /// runs through the command front end (`control::Control::game_line`: its parser, role check and answer), whose
+    /// answer comes back as `say` lines (`runtime::answer_packets`), as live.
+    fn send(&mut self, client: ClientId, line: &str) -> Result<(), Error> {
+        let session = self.session(client)?;
+        self.sim().send(session, &[line])?;
+        self.run_command_lines()
+    }
+
+    fn receive(&mut self, client: ClientId, _: Instant, into: &mut VecDeque<String>) -> Result<bool, Error> {
+        let session = self.session(client)?;
+        let lines = self.sim().received(session)?;
+        let any = !lines.is_empty();
+        into.extend(lines);
+        Ok(any)
+    }
+
+    fn is_closed(&self, client: ClientId) -> bool {
+        match (self.sim.as_ref(), self.clients.get(client)) {
+            (Some(sim), Some(client)) => sim.is_closed(client.session),
+            _ => true,
+        }
+    }
+
+    fn leave(&mut self, client: ClientId) -> Result<(), Error> {
+        let session = self.session(client)?;
+        Ok(self.sim().disconnect(session)?)
+    }
+
+    /// A shard command, as a host runs it: on every shard, the answers joined by its reach (`commands.md` §3).
+    fn command(&mut self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
+        let commands = self.control.commands();
+        let command = commands
+            .get(name)
+            .or_else(|| commands.by_tool(name))
+            .ok_or_else(|| Error::NotInSimulator(name.to_owned()))?;
+        let (dotted, params) = (command.name, command.params);
+        let Run::Shard(reach) = command.run else {
+            return Err(Error::NotInSimulator(dotted.to_owned()));
+        };
+        let keyed = control::args::from_json(params, &args).map_err(|error| Error::Command {
+            name: dotted.to_owned(),
+            message: format!("{error}; usage: {}", control::args::usage(dotted, params)),
+        })?;
+        let sim = self.sim();
+        let answers = (0..sim.shard_count())
+            // A shard that does not answer is stopped (the simulator never makes one busy).
+            .map(|shard| {
+                sim.command_on(shard, dotted, &keyed, CommandCaller::Operator)
+                    .map_err(|_| DispatchError::Gone)
+            })
+            .collect();
+        let text = control::join(reach, answers).map_err(|error| Error::Command {
+            name: dotted.to_owned(),
+            message: match error {
+                JoinError::Command(error) => error.to_string(),
+                JoinError::Dispatch(error) => error.to_string(),
+                JoinError::NotAList => "a shard answered a malformed list".to_owned(),
+            },
+        })?;
+        serde_json::from_str(&text).map_err(|_| Error::NotJson(dotted.to_owned()))
+    }
+
+    /// One jump, as a live server's `time.advance` moves its clock (not the simulator's stepping to each deadline),
+    /// answered once nothing is due any more; work still due after the drain's batches is the live command's error.
+    fn advance(&mut self, ms: u64) -> Result<u64, Error> {
+        let sim = self.sim();
+        match sim.jump(ms) {
+            Ok(()) => Ok(sim.now().as_millis()),
+            Err(SimError::Unsettled) => Err(Error::Command {
+                name: "time.advance".to_owned(),
+                message: control::CallError::Command(game_api::CommandError::Refused(runtime::UNSETTLED)).to_string(),
+            }),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    fn now(&mut self) -> Result<u64, Error> {
+        Ok(self.sim().now().as_millis())
+    }
+
+    fn finish(&mut self) -> Result<Option<String>, Error> {
+        Ok(Some(self.sim().transcript().render()))
+    }
+}

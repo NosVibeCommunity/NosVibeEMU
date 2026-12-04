@@ -216,7 +216,14 @@ bounds every step:
 | what is left | the runtime is torn down (`Runtime::shutdown_timeout`): work still on its blocking pool, such as a password hash of a cancelled connection, is abandoned at the deadline instead of keeping the process alive |
 
 The world's share comes after the connections' because their exits carry most of the final saves: by then the saves
-run while the lobby still drains. Source: ours (plan 2.5: stop accepting, end connections, save everyone, stop shards,
+run while the lobby still drains.
+
+The only step that may run past the shutdown time is a **recording** (`../toolkit/recorder.md` §5): when the world's
+share ends and a shard still has one running or being written, the world waits for those shards up to 60 s more
+(`runtime::RECORDING_BUDGET`, logging that it waits and for how many); the database's fifth and the runtime's teardown
+then come after it (the stop's end is the later of its start plus the shutdown time and the world's end plus a fifth).
+A recording not written by then is lost and logged as an error (`Stopped::recordings_unfinished`). *Here: a
+recording is asked for to keep what happened; a stop must not drop it silently.* Source: ours (plan 2.5: stop accepting, end connections, save everyone, stop shards,
 close the database).
 
 ## 8. Configuration
