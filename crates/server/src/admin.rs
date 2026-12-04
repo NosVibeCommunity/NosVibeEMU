@@ -1,0 +1,453 @@
+//! The server's part of the commands (`docs/spec/toolkit/commands.md`): the commands whose state is the server's
+//! (the content it loaded, the accounts, the log), and the front ends' start: the command set, the `$` lines, MCP.
+
+use crate::logs::LogRing;
+use control::http::{HttpConfig, HttpLimits, RunningMcp, Token};
+use control::mcp::Mcp;
+use control::{Availability, Caller, CommandsBuilder, Control, Dispatch, HostCall, HostFuture, HostSpec, Mode};
+use game_api::{Access, Args, CommandError, Param, ParamKind, Role as CommandRole};
+use ids::{CharacterSlot, Gender, HairColor, HairStyle, MapId};
+use lobby::rules::password_allowed;
+use persistence::{
+    AccountStatus, CharacterName, CharacterSnapshot, ClientPasswordDigest, CredentialHasher, LoginName, NewAccount,
+    NewCharacter, Position, Repositories, Role, StartingValues, Timestamp,
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+use std::future::Future;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+
+/// Who registers these commands.
+const OWNER: &str = "server";
+
+/// The name MCP gives the server in `initialize`.
+pub const MCP_NAME: &str = "nosvibe";
+
+/// The longest `wait.log` wait.
+const MAX_WAIT_MS: u64 = 60_000;
+
+/// The `wait.log` wait when none is given.
+const DEFAULT_WAIT_MS: u64 = 5_000;
+
+/// The largest fixture, in bytes of JSON.
+const MAX_FIXTURE_BYTES: usize = 16 * 1024;
+
+/// What the server's commands read.
+pub struct ServerState {
+    /// The content the world runs.
+    pub content: Arc<content::Content>,
+    /// Where it was loaded from.
+    pub content_path: PathBuf,
+    /// The accounts and characters.
+    pub repos: Repositories,
+    /// Hashes a fixture's password.
+    pub hasher: CredentialHasher,
+    /// The log's recent lines.
+    pub logs: Arc<LogRing>,
+    /// The way to the shards (a fixture checks that nobody plays the account).
+    pub dispatch: Arc<dyn Dispatch>,
+}
+
+/// The command set of a server in `mode`: the systems' and the world's (`registry`), the runtime's, the server's.
+///
+/// # Errors
+/// The registration mistakes (two commands with one name: a bug).
+pub fn build_control(
+    mode: Mode,
+    registry: &game_api::Registry,
+    world: &runtime::Runtime,
+    state: ServerState,
+) -> Result<Arc<Control>, String> {
+    let mut commands = CommandsBuilder::new(mode);
+    commands.shard_commands(registry);
+    world.register_commands(&mut commands);
+    let dispatch = Arc::clone(&state.dispatch);
+    register(&mut commands, &Arc::new(state));
+    let commands = commands
+        .build()
+        .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))?;
+    Ok(Arc::new(Control::new(commands, dispatch)))
+}
+
+/// Starts MCP on `bind` (a loopback address) with `token`.
+///
+/// # Errors
+/// [`control::http::StartError`] when the address is not loopback or cannot be bound.
+pub async fn start_mcp(
+    control: Arc<Control>,
+    bind: SocketAddr,
+    token: Token,
+    max_connections: usize,
+) -> Result<RunningMcp, control::http::StartError> {
+    let limits = HttpLimits {
+        max_connections,
+        ..HttpLimits::default()
+    };
+    let mcp = Mcp::new(control, MCP_NAME, env!("CARGO_PKG_VERSION"));
+    control::http::start(bind, mcp, HttpConfig { token, limits }).await
+}
+
+fn register(commands: &mut CommandsBuilder, state: &Arc<ServerState>) {
+    host(
+        commands,
+        state,
+        HostSpec {
+            name: "content.status",
+            aliases: &[],
+            summary: "The content the world runs: its version, its folder, how many maps and portals, the bytes of \
+                      its grids.",
+            params: &[],
+            access: Access {
+                role: CommandRole::GameMaster,
+                changes_state: false,
+            },
+            availability: Availability::Always,
+        },
+        content_status,
+    );
+    host(
+        commands,
+        state,
+        HostSpec {
+            name: "fixture.apply",
+            aliases: &[],
+            summary: "Puts an account and its characters in a known state: creates the account when absent (with the \
+                      password and role), and replaces the characters of the listed slots (class, level, job level, \
+                      place). Refused while a character of the account is in the world. Fixture: {\"account\", \
+                      \"password\", \"role\", \"characters\": [{\"slot\", \"name\", \"class\", \"gender\", \
+                      \"level\", \"job_level\", \"map\", \"x\", \"y\"}]}.",
+            params: const {
+                &[Param::required(
+                    "fixture",
+                    ParamKind::Json,
+                    "the fixture, a JSON object",
+                )]
+            },
+            access: Access {
+                role: CommandRole::Administrator,
+                changes_state: true,
+            },
+            availability: Availability::Development,
+        },
+        fixture_apply,
+    );
+    host(
+        commands,
+        state,
+        HostSpec {
+            name: "wait.log",
+            aliases: &[],
+            summary: "Waits until the log prints a line that holds `text` and answers it. Without `after`, only a \
+                      line printed from now on; with it, the first kept above that line number (the last 1024 lines \
+                      are kept).",
+            params: const {
+                &[
+                    Param::required("text", ParamKind::Word, "what the line holds"),
+                    Param::optional(
+                        "timeout_ms",
+                        ParamKind::Integer,
+                        "how long to wait, at most 60000 (default 5000)",
+                    ),
+                    Param::optional("after", ParamKind::Integer, "a log line's number"),
+                ]
+            },
+            access: Access {
+                role: CommandRole::Administrator,
+                changes_state: false,
+            },
+            availability: Availability::Always,
+        },
+        wait_log,
+    );
+}
+
+/// Registers a host command whose handler is an async function of the server's state and its keyed arguments.
+fn host<F, Fut>(commands: &mut CommandsBuilder, state: &Arc<ServerState>, spec: HostSpec, run: F)
+where
+    F: Fn(Arc<ServerState>, String) -> Fut + Send + Sync + 'static,
+    Fut: Future<Output = Result<Value, CommandError>> + Send + 'static,
+{
+    let state = Arc::clone(state);
+    let handler = move |call: HostCall| -> HostFuture {
+        let answer = run(Arc::clone(&state), call.args);
+        Box::pin(async move { answer.await.map(|value| value.to_string()) })
+    };
+    commands.host(OWNER, spec, Arc::new(handler));
+}
+
+async fn content_status(state: Arc<ServerState>, _: String) -> Result<Value, CommandError> {
+    let content = &state.content;
+    Ok(json!({
+        "version": content.version().get(),
+        "path": state.content_path.display().to_string(),
+        "maps": content.maps().len(),
+        "portals": content.portals().len(),
+        "grid_bytes": content.grid_bytes(),
+        // Live reload comes in Phase 3 (plan §7): the content a server starts with is the one it runs.
+        "reload": "none",
+    }))
+}
+
+async fn wait_log(state: Arc<ServerState>, args: String) -> Result<Value, CommandError> {
+    const USAGE: &str = "wait.log <text> [<timeout_ms>] [<after>]";
+    let args = Args::new(&args);
+    let usage = |_| CommandError::Usage(USAGE);
+    let text = args.required("text").map_err(usage)?;
+    let timeout = args
+        .number::<u64>("timeout_ms")
+        .map_err(usage)?
+        .unwrap_or(DEFAULT_WAIT_MS);
+    if timeout > MAX_WAIT_MS {
+        return Err(CommandError::Usage(USAGE));
+    }
+    let after = match args.number::<u64>("after").map_err(usage)? {
+        Some(after) => after,
+        None => state.logs.last(),
+    };
+    let (reply, answer) = tokio::sync::oneshot::channel();
+    state
+        .logs
+        .wait(text, after, reply)
+        .map_err(|_| CommandError::Refused("too many waits on the log at once"))?;
+    match tokio::time::timeout(Duration::from_millis(timeout), answer).await {
+        Ok(Ok(line)) => Ok(line.to_json()),
+        Ok(Err(_)) | Err(_) => Err(CommandError::Refused("no such line in time")),
+    }
+}
+
+/// A fixture (`fixture.apply`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Fixture {
+    /// The login name.
+    account: String,
+    /// The password, for an account the fixture creates.
+    #[serde(default)]
+    password: Option<String>,
+    /// The role of an account the fixture creates (`player` when absent); an existing account must have it.
+    #[serde(default)]
+    role: Option<String>,
+    /// The characters to put in their slots.
+    #[serde(default)]
+    characters: Vec<FixtureCharacter>,
+}
+
+/// One character of a fixture.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FixtureCharacter {
+    slot: u8,
+    name: String,
+    /// `adventurer` (the default) or `martial_artist`: the classes a new character can start as.
+    #[serde(default)]
+    class: Option<String>,
+    /// 0 (male, the default) or 1.
+    #[serde(default)]
+    gender: Option<u8>,
+    #[serde(default)]
+    level: Option<u8>,
+    #[serde(default)]
+    job_level: Option<u8>,
+    /// The map; with `x` and `y`, a walkable cell. Absent: the content's start.
+    #[serde(default)]
+    map: Option<u16>,
+    #[serde(default)]
+    x: Option<u16>,
+    #[serde(default)]
+    y: Option<u16>,
+}
+
+/// The database failed under a fixture: logged, and told.
+fn failed(error: impl std::fmt::Display) -> CommandError {
+    tracing::warn!(%error, "fixture.apply: the database failed");
+    CommandError::Refused("the database failed under the fixture; see the log")
+}
+
+/// Why a fixture is refused: a message for the operator.
+fn bad(message: &'static str) -> CommandError {
+    CommandError::Refused(message)
+}
+
+fn parse_role(text: &str) -> Option<Role> {
+    Some(match text {
+        "player" => Role::Player,
+        "moderator" => Role::Moderator,
+        "trial-gm" => Role::TrialGameMaster,
+        "gm" => Role::GameMaster,
+        "admin" => Role::Administrator,
+        _ => return None,
+    })
+}
+
+/// A character of the fixture, checked against the content.
+fn new_character(
+    content: &content::Content,
+    account: ids::AccountId,
+    character: &FixtureCharacter,
+) -> Result<NewCharacter, CommandError> {
+    let slot = CharacterSlot::new(character.slot);
+    if slot.get() >= persistence::CHARACTER_SLOTS {
+        return Err(bad("a character's slot is out of range"));
+    }
+    let name = CharacterName::new(&character.name).map_err(|_| bad("a character's name is not valid"))?;
+    let mut start = match character.class.as_deref() {
+        None | Some("adventurer") => StartingValues::adventurer(),
+        Some("martial_artist") => StartingValues::martial_artist(),
+        Some(_) => return Err(bad("a character's class must be adventurer or martial_artist")),
+    };
+    let gender = Gender::from_code(character.gender.unwrap_or(0)).ok_or(bad("a character's gender must be 0 or 1"))?;
+    if let Some(level) = character.level {
+        if level == 0 {
+            return Err(bad("a character's level must be at least 1"));
+        }
+        start.stats.level = level;
+    }
+    if let Some(job_level) = character.job_level {
+        if job_level == 0 {
+            return Err(bad("a character's job level must be at least 1"));
+        }
+        start.stats.job_level = job_level;
+    }
+    let world_start = content.world().start();
+    let position = match (character.map, character.x, character.y) {
+        (None, None, None) => Position {
+            map: world_start.map,
+            x: world_start.cell.x,
+            y: world_start.cell.y,
+        },
+        (Some(map), Some(x), Some(y)) => {
+            let def = content
+                .map(MapId::new(map))
+                .ok_or(bad("a character's map does not exist"))?;
+            if !def.grid().is_walkable(content::CellPos::new(x, y)) {
+                return Err(bad("a character's cell is not walkable"));
+            }
+            Position {
+                map: MapId::new(map),
+                x,
+                y,
+            }
+        }
+        _ => return Err(bad("a character's place needs map, x and y together")),
+    };
+    start.stats.position = position;
+    Ok(NewCharacter::new(
+        account,
+        slot,
+        name,
+        (gender, HairStyle::A, HairColor::new(0)),
+        &start,
+    ))
+}
+
+async fn fixture_apply(state: Arc<ServerState>, args: String) -> Result<Value, CommandError> {
+    let args = Args::new(&args);
+    let text = args
+        .required("fixture")
+        .map_err(|_| CommandError::Usage("fixture.apply <fixture>"))?;
+    if text.len() > MAX_FIXTURE_BYTES {
+        return Err(bad("the fixture is larger than 16 KiB"));
+    }
+    let fixture: Fixture = serde_json::from_str(text).map_err(|_| bad("the fixture does not fit its form"))?;
+    let login = LoginName::new(&fixture.account).map_err(|_| bad("the account name is not valid"))?;
+    let role = match fixture.role.as_deref() {
+        None => Role::Player,
+        Some(text) => parse_role(text).ok_or(bad("the role must be player, moderator, trial-gm, gm or admin"))?,
+    };
+    let mut slots = BTreeSet::new();
+    if !fixture.characters.iter().all(|character| slots.insert(character.slot)) {
+        return Err(bad("two characters of the fixture take one slot"));
+    }
+    let repos = &state.repos;
+    let existing = repos.accounts.find_by_login(&login).await.map_err(failed)?;
+    let (account, created) = match existing {
+        Some(account) => {
+            if fixture.role.is_some() && account.role != role {
+                return Err(bad("the account exists with another role"));
+            }
+            (account, false)
+        }
+        None => {
+            let password = fixture
+                .password
+                .as_deref()
+                .ok_or(bad("a new account needs a password"))?;
+            if !password_allowed(password) {
+                return Err(bad("the password is not one a client can send"));
+            }
+            let credential = state
+                .hasher
+                .hash(&ClientPasswordDigest::from_password(password))
+                .await
+                .map_err(|_| CommandError::Refused("hashing the password failed"))?;
+            let account = repos
+                .accounts
+                .create_account(NewAccount {
+                    login,
+                    credential,
+                    role,
+                    status: AccountStatus::Active,
+                })
+                .await
+                .map_err(|_| bad("the account could not be created (taken in the meantime?)"))?;
+            (account, true)
+        }
+    };
+    let characters: Vec<NewCharacter> = fixture
+        .characters
+        .iter()
+        .map(|character| new_character(&state.content, account.id, character))
+        .collect::<Result<_, _>>()?;
+    if in_world(state.dispatch.as_ref(), account.id).await? {
+        return Err(bad("a character of the account is in the world: leave first"));
+    }
+    let now = Timestamp::now();
+    let mut answer = Vec::with_capacity(characters.len());
+    for character in characters {
+        let slot = character.slot;
+        let stats = character.stats.clone();
+        repos
+            .characters
+            .delete_character(account.id, slot, now)
+            .await
+            .map_err(failed)?;
+        let created = repos
+            .characters
+            .create_character(character)
+            .await
+            .map_err(|_| bad("a character could not be created (its name is taken?)"))?;
+        // Saved once, so the world puts it where the fixture says rather than on the start of a new character.
+        repos
+            .characters
+            .save_character(CharacterSnapshot { id: created.id, stats }, 1)
+            .await
+            .map_err(failed)?;
+        answer.push(json!({ "slot": slot.get(), "character": created.id.get(), "name": created.name.as_str() }));
+    }
+    Ok(json!({
+        "account": account.id.get(),
+        "created": created,
+        "characters": answer,
+    }))
+}
+
+/// Whether a character of `account` is in the world (`players.list` on every shard).
+async fn in_world(dispatch: &dyn Dispatch, account: ids::AccountId) -> Result<bool, CommandError> {
+    let answers = dispatch.every_shard("players.list", "", &Caller::Operator).await;
+    for answer in answers {
+        let players = answer.map_err(|_| CommandError::Refused("a shard did not answer; try again"))??;
+        let players: Value =
+            serde_json::from_str(&players).map_err(|_| CommandError::Refused("a shard answered badly"))?;
+        let found = players
+            .as_array()
+            .is_some_and(|players| players.iter().any(|player| player["account"] == json!(account.get())));
+        if found {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}

@@ -256,3 +256,45 @@ fn the_development_file_finds_its_content() {
     let content = content::load(&config.content_path(dir)).unwrap();
     assert!(content.map(ids::MapId::new(1)).is_some());
 }
+
+const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+/// The open question of MCP in production (`docs/spec/toolkit/commands.md`): until the owner settles it, MCP is off
+/// unless configured, only on a loopback address, and the mode defaults to production.
+#[test]
+fn mcp_is_off_unless_configured_and_only_on_loopback() {
+    let config = Config::parse(SMALLEST).unwrap();
+    assert_eq!(config.control.mcp_bind, None);
+    assert_eq!(config.mode(), control::Mode::Production);
+    let dev = Config::parse(DEV).unwrap();
+    assert_eq!(dev.mode(), control::Mode::Development);
+    assert_eq!(dev.control.mcp_bind, None);
+
+    let on = |bind: &str| format!("{SMALLEST}\n[control]\nmcp_bind = \"{bind}\"\ntoken = \"{TOKEN}\"\n");
+    assert!(Config::parse(&on("127.0.0.1:4010")).is_ok());
+    assert!(Config::parse(&on("[::1]:4010")).is_ok());
+    for bind in ["0.0.0.0:4010", "192.168.1.2:4010", "[::]:4010"] {
+        let refused = Config::parse(&on(bind));
+        assert!(
+            matches!(&refused, Err(ConfigError::Invalid(m)) if m.contains("loopback")),
+            "{bind}: {refused:?}"
+        );
+    }
+}
+
+#[test]
+fn the_control_token_and_connections_are_checked() {
+    let with = |control: &str| Config::parse(&format!("{SMALLEST}\n[control]\n{control}\n"));
+    assert!(with("token = \"short\"").is_err());
+    assert!(with(&format!("token = \"{}\"", "x".repeat(257))).is_err());
+    let config = with(&format!("token = \"{TOKEN}\"")).unwrap();
+    // The variable is not set in tests: the file's token.
+    assert_eq!(config.control_token().unwrap().unwrap().expose(), TOKEN);
+    assert_eq!(Config::parse(SMALLEST).unwrap().control_token().unwrap(), None);
+    assert!(with("max_connections = 0").is_err());
+    assert!(with("max_connections = 65").is_err());
+    assert_eq!(with("max_connections = 2").unwrap().control.max_connections, 2);
+    assert!(with("bind = \"127.0.0.1:1\"").is_err());
+    let mode = SMALLEST.replace("name = \"Small\"", "name = \"Small\"\nmode = \"testing\"");
+    assert!(matches!(Config::parse(&mode), Err(ConfigError::Syntax(_))));
+}

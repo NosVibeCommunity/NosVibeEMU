@@ -1,6 +1,8 @@
 //! The command line: `run`, and the operator's commands that need no running server.
 
+use crate::admin::{self, ServerState};
 use crate::config::Config;
+use crate::logs::LogRing;
 use lobby::{DEFAULT_CODE_LIFETIME, Lobby, Stopped, issue_launcher_code};
 use persistence::{
     AccountStatus, ClientPasswordDigest, CredentialHasher, Database, DatabaseConfig, HasherConfig, LoginName,
@@ -38,6 +40,16 @@ pub enum Command {
         /// The account's login name.
         name: String,
     },
+    /// Runs a command on the running server through its MCP endpoint (`control.mcp_bind`), and prints the answer;
+    /// without a command, lists the commands.
+    Control {
+        /// The configuration file (for the endpoint and the token).
+        config: PathBuf,
+        /// The command, by its name (`players.list`) or its tool name (`players_list`).
+        command: Option<String>,
+        /// Its arguments, a JSON object (`{}` when absent).
+        arguments: Option<String>,
+    },
     /// Prints the usage.
     Help,
 }
@@ -51,6 +63,9 @@ usage:
                                                         (typed without echo on a terminal, or piped as one line)
                                                         roles: player (default), moderator, trial-gm, gm, admin
   server token issue <name> [--config <file>]           print a launcher code for the account (2 minutes)
+  server control [<command> [<json>]] [--config <file>] run a command on the running server through MCP
+                                                        (control.mcp_bind) and print its JSON answer; without a
+                                                        command, list the commands
   server help | -h | --help                             print this text
 options come before `--`; put `--` before a name that starts with `-`";
 
@@ -119,6 +134,21 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, Usa
             config,
             name: (*name).to_owned(),
         }),
+        ["control"] => Ok(Command::Control {
+            config,
+            command: None,
+            arguments: None,
+        }),
+        ["control", command] => Ok(Command::Control {
+            config,
+            command: Some((*command).to_owned()),
+            arguments: None,
+        }),
+        ["control", command, arguments] => Ok(Command::Control {
+            config,
+            command: Some((*command).to_owned()),
+            arguments: Some((*arguments).to_owned()),
+        }),
         other => Err(UsageError(format!("unknown command `{}`", other.join(" ")))),
     }
 }
@@ -184,18 +214,33 @@ fn hasher() -> Result<CredentialHasher, Failed> {
 ///
 /// # Errors
 /// [`Failed`] when the content, the database or a port is not available.
-pub async fn run(config: &Config, config_dir: &Path) -> Result<std::time::Instant, Failed> {
+pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Result<std::time::Instant, Failed> {
     let content_path = config.content_path(config_dir);
-    let content = load_content(content_path.clone()).await?;
+    let content = Arc::new(load_content(content_path.clone()).await?);
     tracing::info!(path = %content_path.display(), version = %content.version(), "content loaded");
-    let registry = game::registry().map_err(|e| failed("registering the systems")(&e))?;
+    // The token first: a server asked to serve MCP without one does not start.
+    let token = match config.control.mcp_bind {
+        Some(_) => Some(
+            config
+                .control_token()
+                .map_err(|e| failed("the control token")(&e))?
+                .ok_or_else(|| {
+                    Failed(format!(
+                        "control.mcp_bind is set but no token is: set control.token or {}",
+                        crate::config::CONTROL_TOKEN_VAR
+                    ))
+                })?,
+        ),
+        None => None,
+    };
+    let registry = Arc::new(registry().map_err(|e| failed("registering the systems")(&e))?);
     let database = database(config).await?;
     tracing::info!(migration = Database::latest_migration(), "database ready");
     let repos = database.repositories();
     let world = runtime::Runtime::start(
         &config.runtime(fresh_seed()),
-        Arc::new(content),
-        Arc::new(registry),
+        Arc::clone(&content),
+        Arc::clone(&registry),
         &repos,
         tokio::runtime::Handle::current(),
     )
@@ -203,9 +248,54 @@ pub async fn run(config: &Config, config_dir: &Path) -> Result<std::time::Instan
     if world.clock_mode() == runtime::ClockMode::Manual {
         tracing::warn!("the world's clock is manual: time moves only when told to (development only)");
     }
+    let mode = config.mode();
+    if mode == control::Mode::Development {
+        tracing::warn!("development mode: the development commands are on (fixtures, injected packets, the clock)");
+    }
+    let state = ServerState {
+        content,
+        content_path,
+        repos: repos.clone(),
+        hasher: hasher()?,
+        logs,
+        dispatch: world.dispatch(),
+    };
+    let control = match admin::build_control(mode, &registry, &world, state) {
+        Ok(control) => control,
+        Err(error) => {
+            world
+                .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
+                .await;
+            return Err(Failed(format!("registering the commands: {error}")));
+        }
+    };
+    let game_lines = tokio::spawn(control::game::serve_game_lines(
+        Arc::clone(&control),
+        world.game_commands(),
+    ));
+    let mcp = match (config.control.mcp_bind, token) {
+        (Some(bind), Some(token)) => {
+            match admin::start_mcp(control, bind, token, config.control.max_connections).await {
+                Ok(mcp) => {
+                    tracing::info!(address = %mcp.local_addr(), "MCP listening");
+                    Some(mcp)
+                }
+                Err(error) => {
+                    world
+                        .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
+                        .await;
+                    return Err(failed("starting MCP")(&error));
+                }
+            }
+        }
+        _ => None,
+    };
     let lobby = match Lobby::start(config.lobby(), repos, hasher()?, world.gate()).await {
         Ok(lobby) => lobby,
         Err(error) => {
+            if let Some(mcp) = mcp {
+                mcp.stop().await;
+            }
             world
                 .shutdown(tokio::time::Instant::now() + config.shutdown_grace())
                 .await;
@@ -214,7 +304,12 @@ pub async fn run(config: &Config, config_dir: &Path) -> Result<std::time::Instan
     };
     stop_signal().await;
     tracing::info!("stopping");
+    // The operators' front end first: no command reaches a world that stops.
+    if let Some(mcp) = mcp {
+        mcp.stop().await;
+    }
     let deadline = stop(config, lobby, world).await;
+    game_lines.abort();
     if tokio::time::timeout_at(deadline, database.close()).await.is_err() {
         tracing::error!("the database pool did not close in time");
     }
@@ -239,6 +334,16 @@ async fn stop(config: &Config, lobby: lobby::RunningLobby, world: runtime::Runti
         tracing::error!(?stopped, "the world did not save everyone in time");
     }
     start + grace
+}
+
+/// The registry of the server: every system (`game`), and the world's commands, whose state is the runtime's.
+///
+/// # Errors
+/// [`game_api::RegistryErrors`] when two registrations clash (a bug).
+pub fn registry() -> Result<game_api::Registry, game_api::RegistryErrors> {
+    let mut builder = game::builder();
+    builder.add(runtime::WORLD_COMMANDS, runtime::register_world_commands);
+    builder.build()
 }
 
 /// Loads the content folder off the async threads (it reads and checks every file).
@@ -484,5 +589,57 @@ pub async fn issue_token(config: &Config, name: &str) -> Result<(), Failed> {
     .await;
     database.close().await;
     println!("{}", issued?);
+    Ok(())
+}
+
+/// How long `server control` waits for an answer: the longest `wait.*` wait and some.
+pub const CONTROL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(75);
+
+/// Runs `command` with `arguments` (a JSON object) on the running server through MCP and prints the answer; without a
+/// command, prints the commands (`name: summary`). Blocking: it needs no async runtime.
+///
+/// # Errors
+/// [`Failed`] when MCP is off in the configuration, the server cannot be reached, or the command fails (its answer
+/// is the message).
+pub fn control_command(config: &Config, command: Option<&str>, arguments: Option<&str>) -> Result<(), Failed> {
+    let bind = config
+        .control
+        .mcp_bind
+        .ok_or_else(|| Failed("MCP is off: set control.mcp_bind in the configuration".into()))?;
+    let token = config
+        .control_token()
+        .map_err(|e| failed("the control token")(&e))?
+        .ok_or_else(|| {
+            Failed(format!(
+                "no control token: set control.token or {}",
+                crate::config::CONTROL_TOKEN_VAR
+            ))
+        })?;
+    let client = control::client::McpClient::new(bind, token, CONTROL_TIMEOUT);
+    let Some(command) = command else {
+        let tools = client.tools().map_err(|e| failed("listing the commands")(&e))?;
+        for tool in tools {
+            let name = tool["title"].as_str().or_else(|| tool["name"].as_str()).unwrap_or("?");
+            let summary = tool["description"].as_str().unwrap_or("");
+            println!("{name}: {summary}");
+        }
+        return Ok(());
+    };
+    let arguments = match arguments {
+        None => serde_json::Map::new(),
+        Some(text) => match serde_json::from_str(text) {
+            Ok(serde_json::Value::Object(arguments)) => arguments,
+            _ => {
+                return Err(Failed(
+                    "the arguments must be one JSON object, as in '{\"player\": \"name\"}'".into(),
+                ));
+            }
+        },
+    };
+    let answer = client.call(command, arguments).map_err(|e| failed(command)(&e))?;
+    if answer.is_error {
+        return Err(Failed(answer.text));
+    }
+    println!("{}", answer.text);
     Ok(())
 }

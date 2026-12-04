@@ -14,6 +14,9 @@ use std::time::Duration;
 /// The environment variable that overrides `database.url`, so a password need not sit in the file.
 pub const DATABASE_URL_VAR: &str = "NOSVIBE_DATABASE_URL";
 
+/// The environment variable that overrides `control.token`, so the token need not sit in the file.
+pub const CONTROL_TOKEN_VAR: &str = "NOSVIBE_CONTROL_TOKEN";
+
 /// The whole file.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -39,6 +42,9 @@ pub struct Config {
     /// The world (defaults when absent).
     #[serde(default)]
     pub world: WorldSection,
+    /// The operator's front ends (defaults when absent: MCP off).
+    #[serde(default)]
+    pub control: ControlSection,
 }
 
 /// `[server]`.
@@ -59,6 +65,44 @@ pub struct ServerSection {
     /// Worker threads of the network runtime.
     #[serde(default = "default_workers")]
     pub workers: usize,
+    /// `production` (the default) or `development`: development registers the development commands (fixtures,
+    /// injected packets, the clock), and lets MCP run the commands that change the world
+    /// (`docs/spec/toolkit/commands.md`).
+    #[serde(default)]
+    pub mode: ServerMode,
+}
+
+/// `server.mode`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ServerMode {
+    /// A server players use.
+    #[default]
+    Production,
+    /// A server for development, tests and agents.
+    Development,
+}
+
+/// `[control]`: the operator's front ends (`docs/spec/toolkit/commands.md`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ControlSection {
+    /// Where MCP listens, on a loopback address; absent: MCP is off.
+    pub mcp_bind: Option<SocketAddr>,
+    /// The bearer token MCP requires: 32 to 256 printable ASCII characters; [`CONTROL_TOKEN_VAR`] overrides it.
+    pub token: Option<String>,
+    /// MCP connections open at once; one more is closed at once.
+    pub max_connections: usize,
+}
+
+impl Default for ControlSection {
+    fn default() -> Self {
+        Self {
+            mcp_bind: None,
+            token: None,
+            max_connections: control::http::HttpLimits::default().max_connections,
+        }
+    }
 }
 
 /// `[login]`.
@@ -243,6 +287,9 @@ const TIMEOUT_SECONDS: std::ops::RangeInclusive<u64> = 1..=86_400;
 /// is sized for this worst case (`docs/spec/connection/sessions.md` §8).
 const UTF8_BYTES_PER_FRAME_BYTE: usize = 3;
 
+/// The largest `control.max_connections`: MCP is for a few operators and agents on the machine.
+pub const MAX_CONTROL_CONNECTIONS: usize = 64;
+
 /// The largest `limits.inbound_bytes`: far above any burst a client sends, and a bound on what a flooding session
 /// can make the server hold (twice this, the queue's two buffers).
 pub const MAX_INBOUND_BYTES: usize = 1024 * 1024;
@@ -338,6 +385,28 @@ impl Config {
         if self.database.max_connections == 0 {
             return invalid("database.max_connections must be at least 1".into());
         }
+        if let Some(bind) = self.control.mcp_bind
+            && !bind.ip().is_loopback()
+        {
+            // Whether MCP may serve beyond the machine is the owner's open question (`docs/spec/toolkit/commands.md`).
+            return invalid(format!(
+                "control.mcp_bind {bind} must be a loopback address (127.0.0.1 or ::1)"
+            ));
+        }
+        if let Some(token) = &self.control.token
+            && control::http::Token::new(token).is_err()
+        {
+            return invalid(format!(
+                "control.token must be {} to {} printable ASCII characters without spaces",
+                control::http::MIN_TOKEN_LEN,
+                control::http::MAX_TOKEN_LEN
+            ));
+        }
+        if !(1..=MAX_CONTROL_CONNECTIONS).contains(&self.control.max_connections) {
+            return invalid(format!(
+                "control.max_connections must be 1 to {MAX_CONTROL_CONNECTIONS}"
+            ));
+        }
         // The name is repeated for every channel: a list the client cannot take would end every login unanswered.
         if let Err(error) = lobby::check_server_list(&self.lobby()) {
             return invalid(format!(
@@ -352,6 +421,36 @@ impl Config {
     #[must_use]
     pub fn database_url(&self) -> String {
         std::env::var(DATABASE_URL_VAR).unwrap_or_else(|_| self.database.url.clone())
+    }
+
+    /// The token MCP requires: [`CONTROL_TOKEN_VAR`] when set, else the file's; `None` when neither is set.
+    ///
+    /// # Errors
+    /// [`ConfigError::Invalid`] when the variable's token is not valid (the file's was checked on reading).
+    pub fn control_token(&self) -> Result<Option<control::http::Token>, ConfigError> {
+        let text = match std::env::var(CONTROL_TOKEN_VAR) {
+            Ok(text) => text,
+            Err(_) => match &self.control.token {
+                Some(text) => text.clone(),
+                None => return Ok(None),
+            },
+        };
+        control::http::Token::new(&text).map(Some).map_err(|_| {
+            ConfigError::Invalid(format!(
+                "{CONTROL_TOKEN_VAR} must be {} to {} printable ASCII characters without spaces",
+                control::http::MIN_TOKEN_LEN,
+                control::http::MAX_TOKEN_LEN
+            ))
+        })
+    }
+
+    /// The commands' mode.
+    #[must_use]
+    pub const fn mode(&self) -> control::Mode {
+        match self.server.mode {
+            ServerMode::Production => control::Mode::Production,
+            ServerMode::Development => control::Mode::Development,
+        }
     }
 
     /// The most detailed log level printed.

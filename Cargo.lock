@@ -1077,6 +1077,7 @@ dependencies = [
  "runtime",
  "rustix",
  "serde",
+ "serde_json",
  "shard",
  "testkit",
  "tokio",

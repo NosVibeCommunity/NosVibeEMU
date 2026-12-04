@@ -103,3 +103,24 @@ fn double_dash_ends_the_options() {
     assert!(parse("token issue -x").is_err());
     assert!(parse("account create -- alice bob").is_err());
 }
+
+#[test]
+fn control_runs_a_command_with_json_arguments() {
+    assert_eq!(
+        parse("control"),
+        Ok(Command::Control {
+            config: DEFAULT_CONFIG.into(),
+            command: None,
+            arguments: None,
+        })
+    );
+    assert_eq!(
+        parse(r#"control player.inspect {"player":"alice"} --config dev.toml"#),
+        Ok(Command::Control {
+            config: "dev.toml".into(),
+            command: Some("player.inspect".into()),
+            arguments: Some(r#"{"player":"alice"}"#.into()),
+        })
+    );
+    assert!(parse("control players.list {} extra").is_err());
+}

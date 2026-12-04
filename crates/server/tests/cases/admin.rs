@@ -1,0 +1,163 @@
+//! The server's commands (`docs/spec/toolkit/commands.md`, "Server"): `fixture.apply`, `content.status`, and the
+//! command set of each mode, on the real world's runtime and the in-memory store.
+
+use control::{CallError, Control, Mode};
+use ids::CharacterSlot;
+use packets::world::map::MapArrival;
+use persistence::{AccountStatus, MemoryStore, Repositories, Role};
+use serde_json::{Value, json};
+use server::admin::{ServerState, build_control};
+use server::logs::LogRing;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
+use testkit::client;
+use testkit::harness::{WorldServer, synthetic_content, test_config, test_hasher};
+
+const WAIT: Duration = Duration::from_secs(30);
+
+fn on_memory<F: Future<Output = ()> + Send + 'static>(case: impl FnOnce(Repositories) -> F) {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        if let Err(e) = tokio::spawn(case(MemoryStore::repositories())).await {
+            std::panic::resume_unwind(e.into_panic());
+        }
+    });
+}
+
+struct World {
+    server: WorldServer,
+    control: Arc<Control>,
+    repos: Repositories,
+}
+
+async fn world(repos: Repositories, mode: Mode) -> World {
+    let registry = Arc::new(server::commands::registry().unwrap());
+    let mut config = test_config();
+    config.creation_cooldown = Duration::ZERO;
+    let runtime_config = WorldServer::world_config(&config);
+    let server = WorldServer::start(config, repos.clone(), Arc::clone(&registry), &runtime_config)
+        .await
+        .unwrap();
+    let state = ServerState {
+        content: synthetic_content(),
+        content_path: PathBuf::from("synthetic-content"),
+        repos: repos.clone(),
+        hasher: test_hasher(),
+        logs: LogRing::new(),
+        dispatch: server.runtime.dispatch(),
+    };
+    let control = build_control(mode, &registry, &server.runtime, state).unwrap();
+    World { server, control, repos }
+}
+
+impl World {
+    async fn call(&self, command: &str, args: Value) -> Result<Value, CallError> {
+        let Value::Object(args) = args else { panic!() };
+        let answer = self.control.call_json(command, &args).await?;
+        Ok(serde_json::from_str(&answer).unwrap())
+    }
+}
+
+fn fixture(role: &str, map: u16, x: u16, y: u16) -> Value {
+    json!({ "fixture": {
+        "account": "fixed",
+        "password": "secret",
+        "role": role,
+        "characters": [{ "slot": 0, "name": "Fixed", "class": "martial_artist", "level": 90, "map": map, "x": x, "y": y }],
+    } })
+}
+
+#[test]
+fn a_fixture_puts_an_account_and_its_character_where_it_says() {
+    on_memory(|repos| async move {
+        let world = world(repos, Mode::Development).await;
+        let applied = world.call("fixture.apply", fixture("gm", 2, 3, 10)).await.unwrap();
+        assert_eq!(applied["created"], json!(true));
+        let account = ids::AccountId::new(applied["account"].as_u64().unwrap());
+        let stored = world
+            .repos
+            .characters
+            .character_in_slot(account, CharacterSlot::new(0))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (stored.stats.level, stored.class, stored.save_version),
+            (90, ids::Class::MartialArtist, 1)
+        );
+        let found = world.repos.accounts.find_by_id(account).await.unwrap().unwrap();
+        assert_eq!((found.role, found.status), (Role::GameMaster, AccountStatus::Active));
+
+        // The character enters where the fixture put it, with the fixture's password.
+        let granted = world
+            .server
+            .server
+            .login("fixed", "secret")
+            .await
+            .unwrap()
+            .granted()
+            .unwrap();
+        let (mut client, list) = world
+            .server
+            .server
+            .enter_with(&granted, "fixed", "secret", 1)
+            .await
+            .unwrap();
+        assert_eq!(list.len(), 1);
+        client.enter_world(0).await.unwrap();
+        let at: MapArrival = client::decode(&client.wait_for("at", WAIT).await.unwrap()).unwrap();
+        assert_eq!((at.map.get(), at.x, at.y), (2, 3, 10));
+
+        // Not while it plays.
+        assert!(matches!(
+            world.call("fixture.apply", fixture("gm", 1, 12, 6)).await,
+            Err(CallError::Command(game_api::CommandError::Refused(_)))
+        ));
+        client.close().await;
+        let deadline = tokio::time::Instant::now() + WAIT;
+        while world.call("players.list", json!({})).await.unwrap() != json!([]) {
+            assert!(tokio::time::Instant::now() < deadline);
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        // Applied again: the same account, a new character in the slot.
+        let again = world.call("fixture.apply", fixture("gm", 1, 12, 6)).await.unwrap();
+        assert_eq!(
+            (&again["created"], &again["account"]),
+            (&json!(false), &applied["account"])
+        );
+        assert_ne!(
+            again["characters"][0]["character"],
+            applied["characters"][0]["character"]
+        );
+        // Another role than the account's: refused.
+        assert!(world.call("fixture.apply", fixture("admin", 1, 12, 6)).await.is_err());
+        // A wall, a missing map, a bad class: refused before anything is written.
+        assert!(world.call("fixture.apply", fixture("gm", 1, 0, 0)).await.is_err());
+        assert!(world.call("fixture.apply", fixture("gm", 999, 1, 1)).await.is_err());
+        let unknown = json!({ "fixture": { "account": "fixed", "extra": 1 } });
+        assert!(world.call("fixture.apply", unknown).await.is_err());
+        world.server.stop().await;
+    });
+}
+
+#[test]
+fn production_has_no_development_commands_and_mcp_changes_nothing() {
+    on_memory(|repos| async move {
+        let world = world(repos, Mode::Production).await;
+        for command in ["fixture.apply", "packets.inject", "time.freeze", "time.advance"] {
+            assert!(world.control.commands().get(command).is_none(), "{command}");
+        }
+        assert!(matches!(
+            world.call("player.teleport", json!({ "player": "x", "map": 1 })).await,
+            Err(CallError::ReadOnly)
+        ));
+        let status = world.call("content.status", json!({})).await.unwrap();
+        assert_eq!((&status["version"], &status["maps"]), (&json!(1), &json!(4)));
+        world.server.stop().await;
+    });
+}
