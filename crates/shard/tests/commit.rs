@@ -915,3 +915,41 @@ fn links(r: &mut Registrar<'_>) {
         Ok(())
     });
 }
+
+/// PR #9 review: a player whose cell a commit blocks and who leaves before the grid's reconcile runs is saved on the
+/// nearest walkable cell (where the reconcile would have put it), not on the blocked one.
+#[test]
+fn an_exit_before_the_grid_reconcile_saves_the_nearest_walkable_cell() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.send(1, &["walk 3 1"]);
+    assert_eq!(h.location(1), Some((TOWN, cell(3, 1))));
+    h.take_outbound();
+    let commit = h.prepare(&crate::support::content_variant(
+        SAFE,
+        "......\n..##..\n......\n......",
+        true,
+    ));
+    h.shard.handle(Inbound::Commit(commit), h.now, &mut h.queues);
+    h.shard.handle(
+        Inbound::Exit {
+            session: world::SessionId::new(1),
+        },
+        h.now,
+        &mut h.queues,
+    );
+    h.finish_step();
+    let saved: Vec<_> = h
+        .take_outbound()
+        .into_iter()
+        .filter_map(|message| match message {
+            Outbound::Save { snapshot, .. } => Some((snapshot.map, snapshot.cell)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        saved,
+        [(TOWN, cell(3, 0))],
+        "the nearest walkable cell, not the blocked (3, 1)"
+    );
+}
