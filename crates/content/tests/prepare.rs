@@ -91,6 +91,23 @@ fn the_same_bytes_change_nothing_and_share_everything() {
     assert!(next.unshared_bytes(&base) < base.source().len() * 64);
 }
 
+/// A shared copy of a version (council P3B r2, W6) is another object with the same number, digest, files and tables:
+/// dropping the original leaves the copy whole.
+#[test]
+fn a_shared_copy_holds_the_same_tables_and_lives_on_its_own() {
+    let base = Arc::new(synthetic());
+    let copy = base.share();
+    let weak = Arc::downgrade(&base);
+    for kind in [ContentKind::Map, ContentKind::Portal, ContentKind::World] {
+        assert!(copy.shares_table_with(&base, kind), "{kind:?}");
+    }
+    assert_eq!((copy.version(), copy.digest()), (base.version(), base.digest()));
+    assert!(copy.unshared_bytes(&base) < base.source().len() * 64);
+    drop(base);
+    assert_eq!(weak.strong_count(), 0, "the copy holds no reference to the original");
+    assert_eq!(copy.maps().len(), synthetic().maps().len());
+}
+
 /// D36: a grid's cells are the grid part of every map drawn on it; the attributes stay unchanged.
 #[test]
 fn a_changed_grid_changes_the_grid_of_every_map_drawn_on_it() {

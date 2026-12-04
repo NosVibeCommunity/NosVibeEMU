@@ -308,6 +308,13 @@ impl Source {
         Self { files }
     }
 
+    /// The same files, each `Arc` shared.
+    pub(crate) fn share(&self) -> Self {
+        Self {
+            files: self.files.clone(),
+        }
+    }
+
     pub(crate) const fn entries(&self) -> &BTreeMap<Arc<str>, Arc<SourceFile>> {
         &self.files
     }
