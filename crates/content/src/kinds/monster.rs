@@ -2,7 +2,7 @@
 //! `docs/spec/content/format.md` §2). Data only in Phase 4: placing, AI and drops are Phase 5 (D75).
 
 use crate::kinds::effect::{MonsterEffectDoc, Slot, slot};
-use crate::kinds::item::{AttackKind, Crit, Defence, ElementDoc, Resistances, Unknown, unknown};
+use crate::kinds::item::{AttackKind, Crit, ElementDoc, Resistances, Unknown, unknown};
 use crate::problem::{Location, Problem, Reason};
 use crate::table::{Definition, Same};
 use effects::{CastType, Container, Coverage};
@@ -43,12 +43,12 @@ pub struct MonsterDoc {
     /// MP added.
     #[serde(default)]
     pub mp: i32,
-    /// Experience it gives.
+    /// Experience added to what its level gives (can be negative).
     #[serde(default)]
-    pub xp: u32,
-    /// Job experience it gives.
+    pub xp: i32,
+    /// Job experience added (can be negative).
     #[serde(default)]
-    pub job_xp: u32,
+    pub job_xp: i32,
     /// Its speed.
     #[serde(default)]
     pub speed: u8,
@@ -133,7 +133,25 @@ pub struct MonsterDefence {
     pub upgrade: u8,
     /// Defences and dodge added.
     #[serde(default)]
-    pub added: Defence,
+    pub added: AddedDefence,
+}
+
+/// Defences and dodge added to what a monster's level gives: signed, as the client stores them.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, Hash)]
+#[serde(deny_unknown_fields)]
+pub struct AddedDefence {
+    /// Against melee attacks.
+    #[serde(default)]
+    pub melee: i32,
+    /// Against ranged attacks.
+    #[serde(default)]
+    pub ranged: i32,
+    /// Against magic.
+    #[serde(default)]
+    pub magic: i32,
+    /// Dodge.
+    #[serde(default)]
+    pub dodge: i32,
 }
 
 /// A skill a monster uses, as written.
@@ -187,10 +205,10 @@ pub struct MonsterDef {
     pub hp: i32,
     /// MP added.
     pub mp: i32,
-    /// Experience.
-    pub xp: u32,
-    /// Job experience.
-    pub job_xp: u32,
+    /// Experience added.
+    pub xp: i32,
+    /// Job experience added.
+    pub job_xp: i32,
     /// Speed.
     pub speed: u8,
     /// Attack.

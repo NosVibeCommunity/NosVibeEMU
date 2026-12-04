@@ -54,7 +54,7 @@ pub struct SkillDoc {
     pub range: u8,
     /// Its area in cells.
     #[serde(default)]
-    pub area: u8,
+    pub area: u16,
     /// Its cast time, as the client stores it.
     #[serde(default)]
     pub cast_time: u16,
@@ -269,7 +269,7 @@ pub struct SkillDef {
     /// Range.
     pub range: u8,
     /// Area.
-    pub area: u8,
+    pub area: u16,
     /// Cast time as stored.
     pub cast_time: u16,
     /// Cooldown as stored.

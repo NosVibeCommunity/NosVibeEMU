@@ -63,7 +63,7 @@ pub use kinds::item::{
 };
 pub use kinds::map::{MapAttributesRef, MapDef, MapDoc, MapFlag, MapFlags};
 pub use kinds::monster::{
-    MONSTER_SKILLS, MONSTER_SLOTS, MonsterAttack, MonsterDef, MonsterDefence, MonsterDoc, MonsterEffect, MonsterSkill,
+    AddedDefence, MONSTER_SKILLS, MONSTER_SLOTS, MonsterAttack, MonsterDef, MonsterDefence, MonsterDoc, MonsterEffect, MonsterSkill,
     MonsterSkillDoc, Race,
 };
 pub use kinds::names::{Name, class_name};

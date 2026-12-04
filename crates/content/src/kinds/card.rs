@@ -28,18 +28,18 @@ pub struct CardDoc {
     /// Its level (a card of a higher level of the same group replaces it).
     #[serde(default)]
     pub level: u8,
-    /// Its group.
+    /// Its group (-1: none).
     #[serde(default)]
-    pub group: u32,
+    pub group: i32,
     /// The client's icon.
     #[serde(default)]
     pub icon: u32,
     /// The effect the client shows while it runs.
     #[serde(default)]
     pub visual_effect: i32,
-    /// How long it runs, as the client stores it (tenths of a second).
+    /// How long it runs, as the client stores it (tenths of a second; -1 in the client's data: open question).
     #[serde(default)]
-    pub duration: u32,
+    pub duration: i32,
     /// Whether it is good, bad or neutral for its holder.
     #[serde(default)]
     pub disposition: Disposition,
@@ -135,13 +135,13 @@ pub struct CardDef {
     /// Its level.
     pub level: u8,
     /// Its group.
-    pub group: u32,
+    pub group: i32,
     /// The client's icon.
     pub icon: u32,
     /// The effect shown.
     pub visual_effect: i32,
     /// Its duration as stored.
-    pub duration: u32,
+    pub duration: i32,
     /// Good, bad or neutral.
     pub disposition: Disposition,
     /// Its category.

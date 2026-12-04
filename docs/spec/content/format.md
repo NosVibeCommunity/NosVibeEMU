@@ -176,10 +176,10 @@ client's rows (`import.md`), in named fields; a field whose value is the default
 | `level`, `job_level`, `reputation_level` | u8 | 0 | what wearing it needs; `heroic = true` makes `level` a hero level |
 | `stack` | u16 | 1 in the equipment, specialist and costume pockets, else 9999 | how many one slot holds |
 | `flags` | list | none | `cannot_sell`, `cannot_drop`, `cannot_trade`, `miniland_actionable`, `warehouse`, `warn_on_use`, `time_space_reward_box`, `show_description_on_hover`, `follow_mouse_on_use`, `bound_when_equipped`, `colorable`, `price_in_reputation`, `limited`, `play_sound_on_pickup` |
-| `attack`, `damage`, `hit_rate`, `crit` | | none | weapons only: `melee`/`ranged`/`magic`, `[least, most]`, u16, `{ chance, damage }` (percent) |
+| `attack`, `damage`, `hit_rate`, `crit` | | none | weapons only: `melee`/`ranged`/`magic`, `[least, most]`, u16, `{ chance, damage }` (percent, i16: a monster's crit values are signed) |
 | `upgrade` | u8 | 0 | the upgrade it comes with |
 | `defence` | table | none | `{ melee, ranged, magic, dodge }` |
-| `resistances` | table | none | `{ fire, water, light, dark }`, percent |
+| `resistances` | table | none | `{ fire, water, light, dark }`, percent, signed (i16) |
 | `element` | table | none | `{ element, rate, max_rate }` (fairies, partner specialists) |
 | `cellons` | table | none | `{ slots, level }` (jewels) |
 | `specialist` | table | none | required for a specialist card, refused otherwise: `{ partner, morph, points, speed, element, element_rate, partner_class }` (D76: data only) |
@@ -206,9 +206,9 @@ stack, flags, use, duration, look, miniland, unknown rows). A change of only the
 |---|---|---|---|
 | `id` | u16 | required | `CardId` |
 | `name`, `description` | u32 | required, none | keys of the `card` table |
-| `level`, `group` | u8, u32 | 0 | the card's level and its group (cards of a group replace each other) |
+| `level`, `group` | u8, i32 | 0 | the card's level and its group (cards of a group replace each other; the client writes -1 for none) |
 | `icon`, `visual_effect` | u32, i32 | 0 | |
-| `duration` | u32 | 0 | as the client stores it (§7, question 7) |
+| `duration` | i32 | 0 | as the client stores it (§7, question 7; the client writes -1 on some cards) |
 | `disposition` | string | `good` | `good`, `bad`, `neutral` for its holder |
 | `category` | string | `none` | `none`, `magic`, `disease`, `poison` |
 | `element` | string | none | |
@@ -233,7 +233,7 @@ stack, flags, use, duration, look, miniland, unknown rows). A change of only the
 | `target` | string | `target` | `target`, `user`, `self_or_target`, `non_target` |
 | `hit` | string | `target_only` | `target_only`, `enemies_in_area`, `allies_in_area`, `special_area`, `player_and_mates`, `special_zone` |
 | `affects` | string | `enemies` | `enemies`, `debuff_for_enemies`, `buff_for_allies`, `none` |
-| `range`, `area` | u8 | 0 | cells |
+| `range`, `area` | u8, u16 | 0 | cells (the client's area reaches 9999) |
 | `cast_time`, `cooldown` | u16 | 0 | as the client stores them (tenths of a second) |
 | `mp_cost`, `cp_cost`, `price`, `level` | | 0 | |
 | `class_levels` | table | none | the level each class needs |
@@ -255,10 +255,10 @@ stack, flags, use, duration, look, miniland, unknown rows). A change of only the
 | `level`, `race` | u8, `{ race, sub }` | 0 | |
 | `element`, `resistances` | table | none | as items |
 | `hp`, `mp` | i32 | 0 | added to what its level and race give |
-| `xp`, `job_xp` | u32 | 0 | |
+| `xp`, `job_xp` | i32 | 0 | added to what its level gives; signed, as the client stores them |
 | `speed` | u8 | 0 | |
 | `attack` | table | zeros | `{ kind, level, upgrade, damage, hit_rate, crit, range, cooldown }` (added values) |
-| `defence` | table | zeros | `{ level, upgrade, added = { melee, ranged, magic, dodge } }` |
+| `defence` | table | zeros | `{ level, upgrade, added = { melee, ranged, magic, dodge } }` (`added` signed) |
 | `skills` | list | none | at most 5: `{ skill, chance }` |
 | `basic_effects`, `card_effects`, `mode_effects` | list | none | slots with their `slot` number |
 | `ai` | table | none | named integers of the AI rows (notice range, hostility, ...): Phase 5 reads them |
