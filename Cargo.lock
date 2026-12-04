@@ -423,6 +423,7 @@ dependencies = [
  "system-movement",
  "system-portals",
  "system-presence",
+ "system-stats",
  "workspace-hack",
 ]
 
@@ -1569,6 +1570,20 @@ dependencies = [
  "game-api",
  "ids",
  "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-stats"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "effects",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
  "testkit",
  "workspace-hack",
 ]

@@ -59,6 +59,7 @@ system-inventory = { path = "crates/systems/inventory" }
 system-movement = { path = "crates/systems/movement" }
 system-portals = { path = "crates/systems/portals" }
 system-presence = { path = "crates/systems/presence" }
+system-stats = { path = "crates/systems/stats" }
 telemetry = { path = "crates/telemetry" }
 testkit = { path = "crates/testkit" }
 world = { path = "crates/world" }
