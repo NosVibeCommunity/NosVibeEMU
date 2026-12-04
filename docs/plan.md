@@ -499,7 +499,7 @@ Before a pull request is opened:
    and a suggested fix, plus a score from 1 to 10 against a written rubric ("would merge into `dev` as is").
 4. **Gate:** open the pull request when the **average score is at least 8**, or after the third round.
 5. **Rounds:** the implementer fixes or answers each finding with evidence. Each new round uses **fresh** reviewers
-   who get the previous findings and answers. At most 3 rounds.
+   who get the previous findings and answers. At most 2 rounds (owner, 2026-12-04).
 6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each Greptile review
    covers a lot (owner decision, 2026-12-03: reviews cost money). Split only when a reviewer could no longer follow
    it, roughly above 15,000 changed lines excluding generated files and fixtures (owner decision, 2026-12-03: a batch is

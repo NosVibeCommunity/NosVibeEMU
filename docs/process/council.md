@@ -102,8 +102,9 @@ After the three replies:
 2. **De-duplicate** findings: the same defect at the same place, reported by several reviewers, becomes one finding
    with the highest severity given and all reporters noted. Number them `R<round>-<n>` (for example `R1-3`).
 3. **Gate:** average **≥ 8** → the council stops and the pull request opens. Below 8 → send the numbered findings to
-   the implementer, and run the next round once they are answered. After round 3 the council stops whatever the score,
-   and the pull request opens with the unresolved findings listed.
+   the implementer, and run the next round once they are answered. After round 2 the council stops whatever the score
+   (owner, 2026-12-04: a third round takes too long): round 2's findings are answered, and the pull request then opens
+   without another council review, with any unresolved findings listed.
 
 The brain does not drop findings it disagrees with: every finding gets an answer.
 
@@ -130,7 +131,7 @@ evidence block:
 |---|---|---|---|---|
 | 1 | 6 | 7 | 8 | 7.0 |
 | 2 | 8 | 9 | 8 | 8.3 |
-Gate: passed in round 2 | not passed after round 3
+Gate: passed in round 1 | not passed after round 2
 Unresolved: R1-2 [major] <file>:<line> — <defect>. Answer: not fixed: <reason>. | none
 ```
 
