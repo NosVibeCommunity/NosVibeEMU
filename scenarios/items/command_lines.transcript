@@ -109,7 +109,7 @@
 [    0.000] #1 < stat 221 410 221 155 0 0
 [    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn ring","cellons":[]}
 [    0.000] #1 > $cellon ring 0 100
-[    0.000] #1 < say 1 1 11 item.cellon: the value is outside the option's range at its highest cellon level
+[    0.000] #1 < say 1 1 11 item.cellon: the value is outside the option's range at the jewel's cellon level
 [    0.000] #1 > $cellon main 0 80
 [    0.000] #1 < say 1 1 11 item.cellon: only a jewel with cellon slots takes cellons
 [    0.000] #1 > $tattoo 700 3

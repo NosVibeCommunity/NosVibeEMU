@@ -93,7 +93,9 @@ carving (the steps, the limits, the re-draw when full); the weights and powers f
 `item.cellon <slot> <option> <value> | <slot> clear [player=<name>]`
 
 A jewel with cellon slots only (ring, necklace, bracelet). Adds one line (an option by name or number, a value from 1
-to the most of the option's highest level's range) up to the jewel's slots; `clear` removes every line. *Ref: cellon
+to the most of the option's range at the jewel's cellon level, or at the option's last level when the jewel's is
+above it) up to the jewel's slots; an option whose first level is above the jewel's is refused; `clear` removes every
+line. A bracelet of cellon level 4 takes at most the level-4 range's top (council P4B, Y6). *Ref: cellon
 application (the slots, the ranges per cellon level).*
 
 ## 6. `player.tattoo` (`$tattoo`)

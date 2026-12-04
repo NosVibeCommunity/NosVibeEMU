@@ -738,6 +738,19 @@ pub fn carve(table: &Runes, armor: bool, wand: bool, level: u8, rng: &mut Rng) -
     lines
 }
 
+/// The most a cellon line of `def` may hold on a jewel whose highest cellon level is `jewel_level`: the top of its
+/// range at the highest level it has up to the jewel's; `None` when the option starts above the jewel's level
+/// (council P4B, Y6). Source: reference server, cellon application (a jewel takes cellons up to its level; each level
+/// its own range).
+#[must_use]
+pub fn cellon_most(def: &CellonOptionDef, jewel_level: u8) -> Option<i32> {
+    let last = def
+        .from_level
+        .saturating_add(u8::try_from(def.ranges.len()).unwrap_or(u8::MAX))
+        .checked_sub(1)?;
+    def.range(jewel_level.min(last)).map(|[_, most]| most)
+}
+
 /// `item.cellon`.
 fn cellon(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
     let player = target(ctx, &call, CELLON_USAGE)?;
@@ -770,10 +783,12 @@ fn cellon(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
             .or_else(|| table.options().iter().find(|def| def.option.name() == option))
             .ok_or(CommandError::Refused("no cellon option has that name"))?;
         let value = args.required_number::<i32>("value").map_err(usage)?;
-        let most = def.ranges.last().map_or(0, |range| range[1]);
+        let most = cellon_most(def, slots.level).ok_or(CommandError::Refused(
+            "that cellon option starts above the jewel's cellon level",
+        ))?;
         if value < 1 || value > most {
             return Err(CommandError::Refused(
-                "the value is outside the option's range at its highest cellon level",
+                "the value is outside the option's range at the jewel's cellon level",
             ));
         }
         if held.len() >= usize::from(slots.slots) {

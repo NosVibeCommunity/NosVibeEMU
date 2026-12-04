@@ -1,9 +1,10 @@
-//! The game masters' item commands' rules (`docs/spec/items/commands.md`): rune carving.
+//! The game masters' item commands' rules (`docs/spec/items/commands.md`): rune carving and the cellon bound.
 
 use crate::support::content;
 use content::ChangeSet;
 use game_api::Rng;
-use system_inventory::commands::carve;
+use ids::CellonOptionId;
+use system_inventory::commands::{carve, cellon_most};
 
 /// Y12: a rune at its last tier is never drawn again, so every step of a carving raises a tier while one can rise:
 /// a weapon's two plain runes (three tiers each, the side's limit two) carved to 6 end at tiers 3 and 3, whatever the
@@ -36,4 +37,27 @@ fn no_carving_step_is_lost_to_a_rune_at_its_last_tier() {
             "seed {seed}"
         );
     }
+}
+
+/// Y6: a cellon line is bounded by the jewel's cellon level: the top of the option's range at the highest level it
+/// has up to the jewel's; an option that starts above the jewel's level is not available.
+#[test]
+fn a_cellon_line_is_bounded_by_the_jewels_cellon_level() {
+    let content = content();
+    let option = |id: u8| {
+        content
+            .cellons()
+            .option(CellonOptionId::new(id))
+            .expect("a synthetic option")
+    };
+    // HP: [12, 40], [44, 70], [75, 99] at levels 1 to 3.
+    assert_eq!(
+        [1, 2, 3, 5].map(|level| cellon_most(option(0), level)),
+        [Some(40), Some(70), Some(99), Some(99)]
+    );
+    // Option 4 from level 2: [2, 6], [7, 11].
+    assert_eq!(
+        [1, 2, 3, 4].map(|level| cellon_most(option(4), level)),
+        [None, Some(6), Some(11), Some(11)]
+    );
 }
