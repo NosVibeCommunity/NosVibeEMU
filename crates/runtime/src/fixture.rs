@@ -48,6 +48,15 @@ pub struct ItemSpec {
 /// the pocket or taken twice, a pocket without a free slot, an unknown shell grade.
 pub fn fixture_items(content: &Content, specs: &[ItemSpec]) -> Result<Vec<NewItem>, &'static str> {
     let view = content.view::<HostReads>();
+    // The pocket slots listed by number, each in its definition's pocket: an item without a slot never takes them.
+    let asked: Vec<ItemPlace> = specs
+        .iter()
+        .filter(|spec| spec.worn.is_none())
+        .filter_map(|spec| {
+            let pocket = view.item_attributes(ItemVnum::new(spec.vnum))?.pocket;
+            Some(ItemPlace::Pocket(pocket, spec.slot?))
+        })
+        .collect();
     let mut items: Vec<NewItem> = Vec::with_capacity(specs.len());
     for spec in specs {
         let vnum = ItemVnum::new(spec.vnum);
@@ -79,7 +88,7 @@ pub fn fixture_items(content: &Content, specs: &[ItemSpec]) -> Result<Vec<NewIte
             }
             (None, Some(slot)) if slot >= POCKET_SLOTS => return Err("an item's pocket slot is beyond the pocket"),
             (None, Some(slot)) => ItemPlace::Pocket(attributes.pocket, slot),
-            (None, None) => ItemPlace::Pocket(attributes.pocket, first_free(&items, specs, attributes.pocket)?),
+            (None, None) => ItemPlace::Pocket(attributes.pocket, first_free(&items, &asked, attributes.pocket)?),
         };
         if items.iter().any(|item| item.place == place) {
             return Err("two items of a character take one place");
@@ -122,13 +131,13 @@ pub fn starting_items(content: &Content, class: ids::Class) -> Result<Vec<NewIte
     fixture_items(content, &specs)
 }
 
-/// The first slot of `pocket` that no item placed so far takes and no item listed asks for by number.
-fn first_free(items: &[NewItem], specs: &[ItemSpec], pocket: Pocket) -> Result<u8, &'static str> {
+/// The first slot of `pocket` that no item placed so far takes and no item listed asks for by number (in that pocket:
+/// a slot asked for in another pocket is free here, council P4B Y13).
+fn first_free(items: &[NewItem], asked: &[ItemPlace], pocket: Pocket) -> Result<u8, &'static str> {
     (0..POCKET_SLOTS)
         .find(|&slot| {
             let place = ItemPlace::Pocket(pocket, slot);
-            !items.iter().any(|item| item.place == place)
-                && !specs.iter().any(|spec| spec.worn.is_none() && spec.slot == Some(slot))
+            !items.iter().any(|item| item.place == place) && !asked.contains(&place)
         })
         .ok_or("a character's pocket has no free slot for an item")
 }
@@ -218,5 +227,49 @@ pub fn stored_items(
             })
         }),
         events: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    fn synthetic() -> Content {
+        content::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")).unwrap()
+    }
+
+    /// Y13: a slot asked for by number is taken in its own pocket only: a sword asking for equipment slot 0 leaves etc
+    /// slot 0 free for a potion without a slot.
+    #[test]
+    fn a_slot_asked_for_is_reserved_in_its_pocket_only() {
+        let specs = [
+            ItemSpec {
+                vnum: 1002,
+                ..ItemSpec::default()
+            },
+            ItemSpec {
+                vnum: 1,
+                slot: Some(0),
+                ..ItemSpec::default()
+            },
+            ItemSpec {
+                vnum: 1,
+                ..ItemSpec::default()
+            },
+        ];
+        let places: Vec<ItemPlace> = fixture_items(&synthetic(), &specs)
+            .unwrap()
+            .iter()
+            .map(|item| item.place)
+            .collect();
+        assert_eq!(
+            places,
+            [
+                ItemPlace::Pocket(Pocket::Etc, 0),
+                ItemPlace::Pocket(Pocket::Equipment, 0),
+                ItemPlace::Pocket(Pocket::Equipment, 1),
+            ]
+        );
     }
 }

@@ -220,7 +220,7 @@ character may list `items` and `tattoos`, checked against the content by one sha
 (`runtime::fixture`), so the server and the simulator apply a fixture alike. A fixture's character carries exactly
 the items it lists (none when it lists none, not the starting items). Each item: `vnum`, `amount` (1), `rarity` (0),
 `upgrade` (0), `worn` (a slot name: worn there) or `slot` (a pocket slot: in its definition's pocket; without either,
-the first free slot after the items listed before it, not one another item asks for by number), `shell` (`grade`, every
+the first free slot after the items listed before it, not one another item asks for by number in the same pocket), `shell` (`grade`, every
 line's, `level`, `lines` of option and value), `runes` (`level`, `lines` of rune and tier), `cellons`, `fairy`. Refused: an
 item the content lacks; an amount of 0 or above its stack (1 for wearables); a rarity outside −2..8; an upgrade
 above +13; a worn slot that is not the item's or with a `slot`; a pocket slot beyond 47 or taken twice; a full
