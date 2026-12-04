@@ -228,7 +228,7 @@ impl Content {
             add(address(file), size_of_val(&**file) + file.parsed_bytes());
             add(address(&file.bytes), file.bytes.len());
             if let Some(Ok(grid)) = file.grid_if_read() {
-                add(address(grid), size_of_val(&**grid));
+                add(address(grid), size_of_val(&**grid) + grid.index_bytes());
             }
         }
         add(address(&self.maps), self.maps.len() * size_of::<MapDef>());
