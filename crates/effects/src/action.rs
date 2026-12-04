@@ -210,6 +210,8 @@ named! {
     pub enum Summon {
         /// Monsters.
         Monster = "monster",
+        /// Two of the monster of the args at once.
+        Two = "two",
         /// Monsters that vanish after a time.
         Timed = "timed",
         /// A ghost with MP.
@@ -393,8 +395,10 @@ named! {
         AbsorbPool = "absorb_pool",
         /// Absorbs an amount of damage, then the buff ends.
         MagicArmourPool = "magic_armour_pool",
-        /// Food's extra HP or MP pool.
+        /// Food's extra HP pool.
         FoodPool = "food_pool",
+        /// Food's extra MP pool.
+        FoodPoolMp = "food_pool.mp",
         /// Part of the damage is taken from MP.
         ManaShield = "mana_shield",
         /// Damage shared with the sacrificing caster.
@@ -457,8 +461,10 @@ named! {
         StoredDamageNextSkill = "stored_damage.next_skill",
         /// A percent of this skill's damage stored.
         StoreSkillDamage = "stored_damage.store",
-        /// Damage stored and lost on expiry.
+        /// Damage taken stored and lost on expiry.
         StoredDamageOnExpiry = "stored_damage.on_expiry",
+        /// Damage dealt stored and lost on expiry.
+        StoredDealtOnExpiry = "stored_damage.dealt_on_expiry",
         /// Interrupts casting.
         InterruptCast = "interrupt_cast",
         /// Capture a monster as a pet.
@@ -477,8 +483,10 @@ named! {
         ArenaCamera = "arena.camera",
         /// The card ends when the holder is damaged.
         EndsOnDamage = "ends.on_damage",
-        /// A card ends after a number of hits or an amount of damage taken.
+        /// A card ends after a number of hits taken.
         EndsAfterHits = "ends.after_hits",
+        /// A card ends after an amount of damage taken.
+        EndsAfterDamage = "ends.after_damage",
         /// The card ends after a number of hits from players.
         EndsAfterPlayerHits = "ends.after_player_hits",
         /// A card is removed after a number of attacks.
@@ -489,12 +497,16 @@ named! {
         FreeCasts = "free_casts",
         /// Dodge the next attacks, counted.
         DodgeNext = "dodge_next",
+        /// The holder's next attacks hit, counted (never dodged).
+        HitNext = "hit_next",
         /// The duration shrinks each time a daze triggers.
         DurationOnDaze = "duration_on_daze",
         /// Speed changes per tick up to a limit.
         SpeedRamp = "speed_ramp",
-        /// Applies only to enemies with effects above a level.
+        /// Applies only to enemies with good effects above a level.
         TargetEffectLevel = "target_effect_level",
+        /// Applies only to enemies with bad effects above a level.
+        TargetDebuffLevel = "target_debuff_level",
         /// Reveal hidden enemies.
         RevealHidden = "reveal_hidden",
         /// Items given every few hours.
@@ -537,6 +549,10 @@ named! {
 pub enum Action {
     /// Apply the card of the args.
     ApplyCard(Party),
+    /// Apply the card of the args to the opponent with a chance of the holder's HP share × the factor of the args: its
+    /// current HP (`pct_current`) or its missing HP (`pct_missing`), in percent of its maximum. The proc's own chance
+    /// is 100; this action rolls its own.
+    ApplyCardByHp(Basis),
     /// Remove the card of the args.
     RemoveCard(Party),
     /// Remove effects (up to the level of the args).
@@ -588,6 +604,7 @@ impl fmt::Display for Action {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::ApplyCard(party) => write!(f, "apply_card({party})"),
+            Self::ApplyCardByHp(basis) => write!(f, "apply_card_by_hp({basis})"),
             Self::RemoveCard(party) => write!(f, "remove_card({party})"),
             Self::Cleanse(which, party) => write!(f, "cleanse({which}, {party})"),
             Self::ModifyHit(bucket) => write!(f, "modify_hit({bucket})"),

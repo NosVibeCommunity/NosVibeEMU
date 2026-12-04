@@ -430,8 +430,8 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         X1,
         4,
-        Meaning::Proc(A::ApplyCard(P::Opponent)),
-        F::Chance,
+        Meaning::Proc(A::ApplyCardByHp(Basis::PctCurrent)),
+        F::Param,
         F::Card,
     )
     .on(E::Attack),
@@ -440,8 +440,8 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         X2,
         4,
-        Meaning::Proc(A::ApplyCard(P::Opponent)),
-        F::Chance,
+        Meaning::Proc(A::ApplyCardByHp(Basis::PctMissing)),
+        F::Param,
         F::Card,
     )
     .on(E::Attack)

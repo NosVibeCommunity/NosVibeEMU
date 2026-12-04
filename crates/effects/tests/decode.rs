@@ -299,3 +299,121 @@ fn unknown_meanings_are_inert() {
     assert_eq!(decoded.effect().what, EffectKind::Inert(Inert::Unknown));
     assert_eq!(decoded.status(), Verification::Unknown);
 }
+
+fn card(interval: u16) -> Container {
+    Container::Card {
+        block: CardBlock::Effects,
+        interval,
+    }
+}
+
+/// Carved rune powers (105.x, 106.x, 116.x, 117.x, both signs): the rune data stores the card the power applies as
+/// the second value (`docs/spec/content/format.md`, `upgrades/runes.toml`), so it is a reference content checks.
+#[test]
+fn rune_powers_name_their_card() {
+    for kind in [105, 106, 116, 117] {
+        for sub in 1..=5 {
+            for first in [3, -3] {
+                let decoded = decode(raw(kind, sub, first, 1900), Container::Rune).expect("decodes");
+                assert_eq!(
+                    decoded.references().collect::<Vec<_>>(),
+                    [Reference::Card(CardId::new(1900))],
+                    "{kind}.{sub} ({first})"
+                );
+            }
+        }
+    }
+}
+
+/// 104.2 and 104.5 are auras: every 1.5 s while held, whatever interval the slot stores (client texts "every 1.5
+/// seconds"; card 1482 stores none and applies card 1483 around it).
+#[test]
+fn auras_tick_every_one_and_a_half_seconds() {
+    for sub in [2, 5] {
+        for first in [3, -3] {
+            for interval in [0, 4] {
+                let effect = one(raw(104, sub, first, 1483), card(interval));
+                assert_eq!(
+                    effect.when,
+                    Activation::Every { ms: 1_500 },
+                    "104.{sub} ({first}, {interval})"
+                );
+            }
+        }
+    }
+    let worn_aura = one(raw(104, 5, 3, 1483), worn(0, WornSide::Passive));
+    assert_eq!(worn_aura.when, Activation::Every { ms: 1_500 });
+}
+
+/// 104.3 summons one monster when hit, its `x2` two.
+#[test]
+fn the_double_summon_summons_two() {
+    let summon = |first| match one(raw(104, 3, first, 2000), card(0)).what {
+        EffectKind::Proc { action, .. } => action,
+        other => panic!("not a proc: {other:?}"),
+    };
+    assert_eq!(summon(5), Action::Summon(effects::Summon::Monster));
+    assert_eq!(summon(-5), Action::Summon(effects::Summon::Two));
+}
+
+/// 97.1: the chance scales with the holder's HP, current (`x1`) or missing (`x2`); the stored value is the factor,
+/// never a flat chance (skill 650: 97.12 with 40, no chance at full HP).
+#[test]
+fn hp_scaled_card_chances_keep_their_scaling() {
+    let skill = Container::Skill { cast: CastType::Attack };
+    for (first, basis) in [(40, effects::Basis::PctCurrent), (-40, effects::Basis::PctMissing)] {
+        let effect = one(raw(97, 1, first, 726), skill);
+        assert_eq!(
+            effect.what,
+            EffectKind::Proc {
+                chance: Value::Flat(100),
+                action: Action::ApplyCardByHp(basis)
+            }
+        );
+        assert_eq!(effect.args.first, Arg::Param(Value::Flat(40)));
+        assert_eq!(effect.args.second, Arg::Card(CardId::new(726)));
+    }
+}
+
+/// 77.4 heals by the caster's max HP; its `x2` skips the caster (the reference server's heal handler).
+#[test]
+fn the_heal_without_the_caster_skips_it() {
+    let skill = Container::Skill {
+        cast: CastType::AllTargets,
+    };
+    assert_eq!(one(raw(77, 4, 10, 0), skill).condition, Condition::None);
+    assert_eq!(one(raw(77, 4, -10, 0), skill).condition, Condition::TargetNotCaster);
+}
+
+/// 128.5: `x1` dodges the next attacks, `x2` makes the next attacks hit (card 4390 has both).
+#[test]
+fn dodge_next_and_hit_next_are_apart() {
+    assert_eq!(
+        one(raw(128, 5, 100, 1), card(0)).what,
+        EffectKind::Special(effects::SpecialId::DodgeNext)
+    );
+    assert_eq!(
+        one(raw(128, 5, -100, 1), card(0)).what,
+        EffectKind::Special(effects::SpecialId::HitNext)
+    );
+}
+
+/// Sub-types whose `x2` is another mechanic decode to their own special, never the `x1` one (catalogue §1: 23.5 MP
+/// pool, 55.1 and 61.4 by damage taken, 62.5 bad effects, 131.3 damage dealt).
+#[test]
+fn x2_specials_that_differ_have_their_own_id() {
+    use effects::SpecialId as Sp;
+    let special = |kind, sub, first, second| match one(raw(kind, sub, first, second), card(0)).what {
+        EffectKind::Special(special) => special,
+        other => panic!("not a special: {other:?}"),
+    };
+    assert_eq!(special(23, 5, 100, 20), Sp::FoodPool);
+    assert_eq!(special(23, 5, -100, 20), Sp::FoodPoolMp);
+    assert_eq!(special(61, 4, 3, 10), Sp::EndsAfterHits);
+    assert_eq!(special(61, 4, -3, 10), Sp::EndsAfterDamage);
+    assert_eq!(special(55, 1, -10, 3), Sp::EndsAfterDamage);
+    assert_eq!(special(62, 5, 3, 0), Sp::TargetEffectLevel);
+    assert_eq!(special(62, 5, -3, 0), Sp::TargetDebuffLevel);
+    assert_eq!(special(131, 3, 10, 20), Sp::StoredDamageOnExpiry);
+    assert_eq!(special(131, 3, -10, 20), Sp::StoredDealtOnExpiry);
+}

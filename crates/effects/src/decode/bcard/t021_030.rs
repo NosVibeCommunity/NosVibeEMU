@@ -299,7 +299,7 @@ pub(super) static ROWS: [Row; 100] = [
     .by_container()
     .ok(),
     r(23, 5, X1, 2, Meaning::Special(Sp::FoodPool), F::Amount, F::Limit).ok(),
-    r(23, 5, X2, 2, Meaning::Special(Sp::FoodPool), F::Amount, F::Limit).ok(),
+    r(23, 5, X2, 2, Meaning::Special(Sp::FoodPoolMp), F::Amount, F::Limit).ok(),
     r(
         24,
         1,

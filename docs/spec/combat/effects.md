@@ -70,6 +70,10 @@ code, not them.
      on defence for the armour, the costume suit, the wings and the hat (`WornSide`); on other slots 1 runs on attack
      and 2 on defence (assumed, §7). On a buff card at its start, or every interval when the slot has one.
      *Reference server trigger dispatch; catalogue §0, §4.2.*
+   - `every 1.5 s`: the area auras 104.2 (damage) and 104.5 (cards), both signs, act every 1.5 s while held (a worn
+     item, a running buff card, a tattoo, a carved rune), whatever interval the slot stores (card 1482 stores none and
+     applies card 1483 around it); `Activation::Every { ms: 1500 }`. *Their client texts ("every 1.5 seconds"); the
+     reference server's card loader gives these four ids a tick period of 1.5 s over the stored interval.*
    - a trigger event: sub-types that name their trigger (on hit, when hit, on kill, on dodge, on death, ...) fire on it
      whatever the container. *Reference server ("self-describing triggers"); catalogue §1.*
    - Monsters: odd `basic_effects` slots act when the monster attacks, even slots when it is attacked; `card_effects`
@@ -102,7 +106,11 @@ one effect, passive while the item is worn or a proc on the hit its rule names. 
 (`upgrades/shells.toml`), so the effect names the debuff (`ShellDebuff`), not a card. The shell S-% and the race
 shells go to `dmg.base.s_pct`, on the base attack before defence (*owner, 2026-12-04*); every other placement is
 assumed. Carved runes and tattoos are BCards (rune powers 105.x, 106.x, 116.x, 117.x exist only in the server's rune
-data). *Catalogue §1, §5; reference server option lists.*
+data, which stores the power's card as the second value: those rows type it as a card, both signs, so content refuses
+a power naming a missing card). Shell options 86 and 87 dodge in PvP only (client texts 2910 "Dodge magic attacks in
+PvP" and 2911 "Dodge all attacks in PvP"; the reference server's dodge check adds them to the PvP dodge chance only):
+86 is `dodge.pvp.magic` beside the melee and ranged options 84 and 85, 87 `dodge.guaranteed_chance` under the `pvp`
+condition, never in the always-on total. *Catalogue §1, §5; reference server option lists and dodge check.*
 
 ## 5. The coverage report
 
@@ -138,6 +146,27 @@ counts per kind are in the generated tables):
    that modify the hit's bucket.
 7. **37.3 `x2`** (fixed-hit monsters: each hit taken removes f % of the holder's max HP) is a proc on defence that
    takes HP, not a damage setter.
+8. **What a row must not drop** (council P4A): an argument, a condition, a count or a cadence the source has.
+   - HP-scaled chances: 97.1 rolls a chance of the holder's current (`x1`) or missing (`x2`) HP share times its first
+     value (`apply_card_by_hp(pct_current | pct_missing)`, the first value a factor; skill 650's 97.12 has no chance
+     at full HP: the reference server's missing-HP chance). Checked alike: 23.1, 34.5, 56.3, 57.3, 73.4, 108.2, 110.5
+     (each keeps its HP basis or its `by.missing_hp` condition).
+   - Exclusions: 77.4 `x2` heals every receiver but the caster (`target.not_caster`; the reference server's heal
+     handler skips the caster). No other sub-type's source excludes the caster.
+   - Counts: 104.3 `x2` summons two (`summon(two)`; the reference server summons two for it). 26.3, 26.4 keep their
+     count field; 48.2 its count.
+   - Cadences: 104.2 and 104.5 tick every 1.5 s (§3). 23.4 `x2` (Bind, "every 2 s") takes the card's stored interval
+     (card 99 stores 1: 2 × 1 s), so it stays `by container`.
+   - Counted next-hit specials: 128.5 `x2` makes the holder's next attacks hit (`hit_next`), `x1` dodges the next ones
+     (`dodge_next`); 36.1 and 58.4 keep their stored values.
+   - `x2` rows that are another mechanic have their own special: 23.5 (`food_pool.mp`), 55.1 and 61.4
+     (`ends.after_damage`: after an amount of damage taken, not a number of hits), 62.5 (`target_debuff_level`), 131.3
+     (`stored_damage.dealt_on_expiry`).
+   - `x2` rows that are a named variant or the undoing of `x1`, read by their own code in Phase 5 from the origin's
+     sign (no stat, bucket or proc of the sheet differs): 17.2 (halved, unused), 27.2, 30.1, 41.1, 59.4, 68.1 (back to
+     normal or removed), 43.1, 58.4, 65.4 (the Iceberg Warning! store), 75.1 (without turning), 79.1 (participant 2),
+     82.4, 87.5, 89.1 (Haetae stance), 121.5 (per tick on a card), 126.3 (hardcore tokens included); 81.4 `x2` is the
+     same with other cards. Question 32.
 
 ## 7. Open questions
 
@@ -179,9 +208,10 @@ Each is decoded as written in its row (`assumed` unless stated) until a source s
 30. Unused `x2` rows of sub-types without a negative text of their own decode as their `x1`: no data checks it.
 31. Shell options: every placement but the S-% and the race shells is assumed, in particular 17 (anti magic disorder
     decoded as concentration), 33 (decoded as job experience), 42 (a chance of +15 % PvP damage), 44–47 (percent
-    pierce decoded as resistance pierce), 86 and 89–92 (chances to ignore magic or an element in PvP), 87 (dodge
-    every attack decoded as the guaranteed dodge chance), 88 (MP protected in PvP), 93–95 (absorbed damage decoded as
+    pierce decoded as resistance pierce), 89–92 (chances to ignore an element in PvP), 88 (MP protected in PvP), 93–95 (absorbed damage decoded as
     damage received −%). Whether the bleeding and blackout values are chances.
+32. The `x2` variants of §6.8's last list: whether any of them should become its own special before Phase 5 reads
+    them (they keep the sign in `Origin::BCard`).
 32. Cellon options: whether the official game has options beyond the reference server's six.
 33. The content format (task 4.2) writes one `scale` per slot; the client scales each value on its own. A slot whose
     second value scales needs a second scale in the format.
@@ -372,6 +402,7 @@ Each is decoded as written in its row (`assumed` unless stated) until a source s
 | `dodge.pvp_pct` | pvp |  |
 | `dodge.pvp.melee` | pvp |  |
 | `dodge.pvp.ranged` | pvp |  |
+| `dodge.pvp.magic` | pvp |  |
 
 ### Buckets
 
@@ -463,15 +494,15 @@ Each is decoded as written in its row (`assumed` unless stated) until a source s
 
 ### Conditions
 
-`none`, `attack.melee`, `attack.ranged`, `attack.magic`, `attack.fire`, `attack.water`, `attack.light`, `attack.shadow`, `attack.magic_or_ranged_skill`, `attack.basic`, `attack.combo`, `weapon.main`, `weapon.secondary`, `pve`, `pvp`, `target.race`, `target.plant`, `target.animal`, `target.enemy`, `target.undead`, `target.small_monster`, `target.big_monster`, `target.low_level_plant`, `target.low_level_animal`, `target.low_level_monster`, `target.low_level_spirit`, `target.low_level_undead`, `target.kovolt`, `target.catsy`, `target.angel`, `target.demon`, `target.high_level_dragon`, `target.level_at_least_own`, `target.level_above`, `target.level_below`, `target.hp_below`, `target.hidden`, `target.pierced`, `target.knocked_down`, `target.normal`, `faction.angel`, `faction.demon`, `from_hiding`, `from_hidden`, `from_sun_wolf`, `attacker.upgrade_below`, `holder.hp_below`, `holder.has_card`, `holder.hidden`, `holder.monster`, `holder.player`, `holder.spirit`, `holder.no_spirit`, `holder.shadow_fairy`, `holder.high_heating`, `sun_wolf.hp_above`, `after_mate_kill`, `mates`, `skill`, `skill.ultimate`, `skill.gravitation`, `skill.anti_gravitation`, `skill.fury_or_frenzy`, `area.act8`, `area.act9`, `area.act10`, `area.land_of_death`, `area.sealed_vessels`, `area.glacernon`, `area.glacernon_normal`, `area.celestial_lair`, `area.catacombs`, `area.rainbow_battle`, `area.team_arena`, `area.raids`, `area.raid`, `area.hardcore_raids`, `area.nezarun_raids`, `per.debuff_on_holder`, `per.buff_on_holder`, `per.debuff_on_target`, `per.buff_on_target`, `by.missing_hp`, `by.distance`, `per.attack`, `per.crit`, `per.sync_level`, `by.rage`, `by.heat`, `by.fuel`, `by.tokens`, `by.grav`
+`none`, `attack.melee`, `attack.ranged`, `attack.magic`, `attack.fire`, `attack.water`, `attack.light`, `attack.shadow`, `attack.magic_or_ranged_skill`, `attack.basic`, `attack.combo`, `weapon.main`, `weapon.secondary`, `pve`, `pvp`, `target.race`, `target.plant`, `target.animal`, `target.enemy`, `target.undead`, `target.small_monster`, `target.big_monster`, `target.low_level_plant`, `target.low_level_animal`, `target.low_level_monster`, `target.low_level_spirit`, `target.low_level_undead`, `target.kovolt`, `target.catsy`, `target.angel`, `target.demon`, `target.high_level_dragon`, `target.level_at_least_own`, `target.level_above`, `target.level_below`, `target.hp_below`, `target.hidden`, `target.pierced`, `target.knocked_down`, `target.normal`, `faction.angel`, `faction.demon`, `from_hiding`, `from_hidden`, `from_sun_wolf`, `attacker.upgrade_below`, `holder.hp_below`, `holder.has_card`, `holder.hidden`, `holder.monster`, `holder.player`, `target.not_caster`, `holder.spirit`, `holder.no_spirit`, `holder.shadow_fairy`, `holder.high_heating`, `sun_wolf.hp_above`, `after_mate_kill`, `mates`, `skill`, `skill.ultimate`, `skill.gravitation`, `skill.anti_gravitation`, `skill.fury_or_frenzy`, `area.act8`, `area.act9`, `area.act10`, `area.land_of_death`, `area.sealed_vessels`, `area.glacernon`, `area.glacernon_normal`, `area.celestial_lair`, `area.catacombs`, `area.rainbow_battle`, `area.team_arena`, `area.raids`, `area.raid`, `area.hardcore_raids`, `area.nezarun_raids`, `per.debuff_on_holder`, `per.buff_on_holder`, `per.debuff_on_target`, `per.buff_on_target`, `by.missing_hp`, `by.distance`, `per.attack`, `per.crit`, `per.sync_level`, `by.rage`, `by.heat`, `by.fuel`, `by.tokens`, `by.grav`
 
 ### Specials
 
-`absorb_pool`, `magic_armour_pool`, `food_pool`, `mana_shield`, `sacrifice.share`, `sacrifice.share_more`, `sacrifice.link`, `morph`, `bear_form`, `stance`, `mark_of_the_moon`, `mark_of_the_full_moon`, `bound_by_full_moon`, `sun_wolf.extend_debuff`, `sun_wolf.shield`, `sun_wolf.resurrect`, `falcon.follow`, `falcon.lowest_hp`, `bomb`, `fire_mines`, `stage_card`, `follow_up_skill`, `attack_all_in_view`, `meteor_count`, `return_to_miniland`, `volcano.fire_skills`, `life_and_death`, `quest_summon`, `gibberish`, `bone_drake`, `charge`, `absorb_as_charge`, `stored_damage.next_skill`, `stored_damage.store`, `stored_damage.on_expiry`, `interrupt_cast`, `capture_pet`, `tame_pet`, `minigame.sheep`, `minigame.acorn`, `teleport_fishing_spot`, `arena.flinch`, `arena.camera`, `ends.on_damage`, `ends.after_hits`, `ends.after_player_hits`, `ends.after_attacks`, `block_debuffs`, `free_casts`, `dodge_next`, `duration_on_daze`, `speed_ramp`, `target_effect_level`, `reveal_hidden`, `item_gift`, `fullness`, `fullness_random`, `holy_breath`, `transform_target`, `fuel.heal`, `fuel.from_max_mp`, `rage.heal`, `heal_to_damage`, `damage_to_heal`, `ignore_block`, `mates.attack`, `mates.defence`, `evade_buff`, `fish_size`, `protect_mp`
+`absorb_pool`, `magic_armour_pool`, `food_pool`, `food_pool.mp`, `mana_shield`, `sacrifice.share`, `sacrifice.share_more`, `sacrifice.link`, `morph`, `bear_form`, `stance`, `mark_of_the_moon`, `mark_of_the_full_moon`, `bound_by_full_moon`, `sun_wolf.extend_debuff`, `sun_wolf.shield`, `sun_wolf.resurrect`, `falcon.follow`, `falcon.lowest_hp`, `bomb`, `fire_mines`, `stage_card`, `follow_up_skill`, `attack_all_in_view`, `meteor_count`, `return_to_miniland`, `volcano.fire_skills`, `life_and_death`, `quest_summon`, `gibberish`, `bone_drake`, `charge`, `absorb_as_charge`, `stored_damage.next_skill`, `stored_damage.store`, `stored_damage.on_expiry`, `stored_damage.dealt_on_expiry`, `interrupt_cast`, `capture_pet`, `tame_pet`, `minigame.sheep`, `minigame.acorn`, `teleport_fishing_spot`, `arena.flinch`, `arena.camera`, `ends.on_damage`, `ends.after_hits`, `ends.after_damage`, `ends.after_player_hits`, `ends.after_attacks`, `block_debuffs`, `free_casts`, `dodge_next`, `hit_next`, `duration_on_daze`, `speed_ramp`, `target_effect_level`, `target_debuff_level`, `reveal_hidden`, `item_gift`, `fullness`, `fullness_random`, `holy_breath`, `transform_target`, `fuel.heal`, `fuel.from_max_mp`, `rage.heal`, `heal_to_damage`, `damage_to_heal`, `ignore_block`, `mates.attack`, `mates.defence`, `evade_buff`, `fish_size`, `protect_mp`
 
 ### The decode table
 
-One row per server id. *Values*: what the first / second stored values are (`-amount`: the amount as a decrease). *When*: `held` (passive while worn, running or held; for the cast on a skill; on use for a consumable; by slot on a monster), `by container` (also by the slot's cast type and side on a worn item or tattoo, at the start or every interval on a buff card), or the event it always fires on; `+ cast` when the slot's cast type picks who the action lands on. A second effect of the same slot follows `+`.
+One row per server id. *Values*: what the first / second stored values are (`-amount`: the amount as a decrease). *When*: `held` (passive while worn, running or held; for the cast on a skill; on use for a consumable; by slot on a monster), `by container` (also by the slot's cast type and side on a worn item or tattoo, at the start or every interval on a buff card), `every 1.5 s` (an aura's own cadence while held, whatever the stored interval), or the event it always fires on; `+ cast` when the slot's cast type picks who the action lands on. A second effect of the same slot follows `+`.
 
 | Id | Fmt | Kind | Target | Values | When | Condition | Stacking | Verification |
 |---|---:|---|---|---|---|---|---|---|
@@ -704,7 +735,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 23.41 | 1 | proc | `restore(mp, flat, holder)` | amount / - | by container |  | unique_per_source | assumed |
 | 23.42 | 1 | proc | `restore(mp, flat, holder)` | -amount / - | by container |  | unique_per_source | verified (reference) |
 | 23.51 | 2 | special | `food_pool` | amount / limit | held |  | unique_per_source | verified (reference) |
-| 23.52 | 2 | special | `food_pool` | amount / limit | held |  | unique_per_source | verified (reference) |
+| 23.52 | 2 | special | `food_pool.mp` | amount / limit | held |  | unique_per_source | verified (reference) |
 | 24.11 | 5 | damage | `dmg.total.vs_monster_type` | race / amount | held | target.race | unique_per_source | assumed |
 | 24.12 | 5 | damage | `dmg.total.received` | race / -amount | held | target.race | unique_per_source | assumed |
 | 24.21 | 5 | stat | `crit.chance` | race / amount | held | target.race | unique_per_source | assumed |
@@ -1016,7 +1047,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 54.51 | 2 | proc | `extra_hit(moon_dragon)` | chance / amount | attack |  | unique_per_source | assumed |
 | 54.52 | 2 | proc | `extra_hit(moon_dragon)` | chance / amount | attack |  | unique_per_source | assumed |
 | 55.11 | 0 | special | `ends.on_damage` | - / - | held |  | unique_per_source | assumed |
-| 55.12 | 0 | special | `ends.after_hits` | card / amount | held |  | unique_per_source | assumed |
+| 55.12 | 0 | special | `ends.after_damage` | card / amount | held |  | unique_per_source | assumed |
 | 55.21 | 0 | inert | empty | - / - | held |  | unique_per_source | assumed |
 | 55.22 | 0 | inert | empty | - / - | held |  | unique_per_source | assumed |
 | 55.31 | 0 | inert | marker | - / - | held |  | unique_per_source | assumed |
@@ -1082,7 +1113,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 61.31 | 3 | proc | `special(morph)` | chance / monster | by container |  | unique_per_source | assumed |
 | 61.32 | 3 | proc | `special(morph)` | chance / monster | by container |  | unique_per_source | assumed |
 | 61.41 | 4 | special | `ends.after_hits` | count / card | held |  | unique_per_source | assumed |
-| 61.42 | 4 | special | `ends.after_hits` | count / card | held |  | unique_per_source | verified (reference) |
+| 61.42 | 4 | special | `ends.after_damage` | amount / card | held |  | unique_per_source | verified (reference) |
 | 61.51 | 2 | damage | `dmg.base.flat.per_buff` | amount / limit | held | per.buff_on_target | unique_per_source | assumed |
 | 61.52 | 2 | damage | `dmg.base.flat.per_buff` | amount / limit | held | per.debuff_on_target | unique_per_source | assumed |
 | 62.11 | 0 | state | `hp.no_loss` | - / - | held |  | max | assumed |
@@ -1094,7 +1125,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 62.41 | 2 | proc | `restore(hp, per_buff, holder)` | amount / limit | by container |  | unique_per_source | assumed |
 | 62.42 | 2 | proc | `restore(hp, per_buff, holder)` | -amount / limit | by container |  | unique_per_source | assumed |
 | 62.51 | 1 | special | `target_effect_level` | level / - | held |  | unique_per_source | assumed |
-| 62.52 | 1 | special | `target_effect_level` | level / - | held |  | unique_per_source | assumed |
+| 62.52 | 1 | special | `target_debuff_level` | level / - | held |  | unique_per_source | assumed |
 | 63.11 | 1 | proc | `monster_hook(taunt_area)` | cells / - | by container |  | unique_per_source | assumed |
 | 63.12 | 1 | proc | `monster_hook(taunt_area)` | cells / - | by container |  | unique_per_source | assumed |
 | 63.21 | 2 | inert | unknown | unknown / unknown | held |  | unique_per_source | unknown |
@@ -1242,7 +1273,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 77.31 | 1 | proc | `resource(holy)` | amount / - | by container |  | unique_per_source | verified (reference) |
 | 77.32 | 1 | proc | `resource(holy)` | -amount / - | by container |  | unique_per_source | verified (reference) |
 | 77.41 | 1 | proc | `restore(hp, pct_caster_max, allies)` | amount / - | by container + cast |  | unique_per_source | verified (reference) |
-| 77.42 | 1 | proc | `restore(hp, pct_caster_max, allies)` | amount / - | by container + cast |  | unique_per_source | verified (reference) |
+| 77.42 | 1 | proc | `restore(hp, pct_caster_max, allies)` | amount / - | by container + cast | target.not_caster | unique_per_source | verified (reference) |
 | 77.51 | 1 | damage | `dmg.total.skill` | amount / - | held | skill.ultimate | sum | assumed |
 | 77.52 | 1 | damage | `dmg.total.skill` | amount / - | held | skill.ultimate | sum | assumed |
 | 78.11 | 2 | proc | `modify_hit(dmg.total.soft_defence.all)` | chance / amount | defend | area.team_arena | unique_per_source | assumed |
@@ -1437,8 +1468,8 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 96.42 | 1 | stat | `fishing.extra_fish` | amount / - | held |  | sum | assumed |
 | 96.51 | 1 | stat | `fishing.rare_fish` | amount / - | held |  | sum | assumed |
 | 96.52 | 1 | stat | `fishing.rare_fish` | amount / - | held |  | sum | assumed |
-| 97.11 | 4 | proc | `apply_card(opponent)` | chance / card | attack |  | unique_per_source | assumed |
-| 97.12 | 4 | proc | `apply_card(opponent)` | chance / card | attack |  | unique_per_source | verified (reference) |
+| 97.11 | 4 | proc | `apply_card_by_hp(pct_current)` | param / card | attack |  | unique_per_source | assumed |
+| 97.12 | 4 | proc | `apply_card_by_hp(pct_missing)` | param / card | attack |  | unique_per_source | verified (reference) |
 | 97.21 | 1 | proc | `resource(ultimate)` | amount / - | attack |  | unique_per_source | assumed |
 | 97.22 | 1 | proc | `resource(ultimate)` | amount / - | block |  | unique_per_source | verified (reference) |
 | 97.31 | 1 | state | `unlock.ultimate_skills` | param / param | held |  | max | verified (reference) |
@@ -1509,34 +1540,34 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 103.52 | 1 | stat | `concentration.pct` | -amount / - | held |  | sum | assumed |
 | 104.11 | 2 | proc | `reflect(pct)` | chance / amount | defend |  | unique_per_source | verified (reference) |
 | 104.12 | 2 | proc | `reflect(pct)` | chance / amount | defend |  | unique_per_source | assumed |
-| 104.21 | 2 | proc | `damage(flat, enemies)` | cells / amount | by container |  | unique_per_source | assumed |
-| 104.22 | 2 | proc | `damage(flat, enemies)` | cells / amount | by container |  | unique_per_source | assumed |
+| 104.21 | 2 | proc | `damage(flat, enemies)` | cells / amount | every 1.5 s |  | unique_per_source | assumed |
+| 104.22 | 2 | proc | `damage(flat, enemies)` | cells / amount | every 1.5 s |  | unique_per_source | assumed |
 | 104.31 | 3 | proc | `summon(monster)` | chance / monster | defend |  | unique_per_source | assumed |
-| 104.32 | 3 | proc | `summon(monster)` | chance / monster | defend |  | unique_per_source | verified (reference) |
+| 104.32 | 3 | proc | `summon(two)` | chance / monster | defend |  | unique_per_source | verified (reference) |
 | 104.41 | 1 | damage | `dmg.total.common` | amount / - | held | mates | sum | assumed |
 | 104.42 | 1 | damage | `dmg.total.common` | amount / - | held | mates | sum | assumed |
-| 104.51 | 4 | proc | `apply_card(enemies)` | cells / card | by container |  | unique_per_source | verified (reference) |
-| 104.52 | 4 | proc | `apply_card(allies)` | cells / card | by container |  | unique_per_source | verified (reference) |
-| 105.11 | 1 | proc | `rune_power(apocalypse)` | chance / - | attack |  | unique_per_source | assumed |
-| 105.12 | 1 | proc | `rune_power(apocalypse)` | chance / - | attack |  | unique_per_source | assumed |
-| 105.21 | 2 | proc | `rune_power(reflection)` | chance / param | attack |  | unique_per_source | assumed |
-| 105.22 | 2 | proc | `rune_power(reflection)` | chance / param | attack |  | unique_per_source | assumed |
-| 105.31 | 1 | proc | `rune_power(wolf)` | chance / - | attack |  | unique_per_source | assumed |
-| 105.32 | 1 | proc | `rune_power(wolf)` | chance / - | attack |  | unique_per_source | assumed |
-| 105.41 | 1 | proc | `rune_power(knockback)` | chance / - | attack | pvp | unique_per_source | assumed |
-| 105.42 | 1 | proc | `rune_power(knockback)` | chance / - | defend | pvp | unique_per_source | assumed |
-| 105.51 | 1 | proc | `rune_power(explosion)` | chance / - | attack |  | unique_per_source | assumed |
-| 105.52 | 1 | proc | `rune_power(explosion)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.11 | 1 | proc | `rune_power(agility)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.12 | 1 | proc | `rune_power(agility)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.21 | 1 | proc | `rune_power(lightning)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.22 | 1 | proc | `rune_power(lightning)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.31 | 1 | proc | `rune_power(curse)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.32 | 1 | proc | `rune_power(curse)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.41 | 1 | proc | `rune_power(bear)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.42 | 1 | proc | `rune_power(bear)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.51 | 1 | proc | `rune_power(frost)` | chance / - | attack |  | unique_per_source | assumed |
-| 106.52 | 1 | proc | `rune_power(frost)` | chance / - | attack |  | unique_per_source | assumed |
+| 104.51 | 4 | proc | `apply_card(enemies)` | cells / card | every 1.5 s |  | unique_per_source | verified (reference) |
+| 104.52 | 4 | proc | `apply_card(allies)` | cells / card | every 1.5 s |  | unique_per_source | verified (reference) |
+| 105.11 | 1 | proc | `rune_power(apocalypse)` | chance / card | attack |  | unique_per_source | assumed |
+| 105.12 | 1 | proc | `rune_power(apocalypse)` | chance / card | attack |  | unique_per_source | assumed |
+| 105.21 | 2 | proc | `rune_power(reflection)` | chance / card | attack |  | unique_per_source | assumed |
+| 105.22 | 2 | proc | `rune_power(reflection)` | chance / card | attack |  | unique_per_source | assumed |
+| 105.31 | 1 | proc | `rune_power(wolf)` | chance / card | attack |  | unique_per_source | assumed |
+| 105.32 | 1 | proc | `rune_power(wolf)` | chance / card | attack |  | unique_per_source | assumed |
+| 105.41 | 1 | proc | `rune_power(knockback)` | chance / card | attack | pvp | unique_per_source | assumed |
+| 105.42 | 1 | proc | `rune_power(knockback)` | chance / card | defend | pvp | unique_per_source | assumed |
+| 105.51 | 1 | proc | `rune_power(explosion)` | chance / card | attack |  | unique_per_source | assumed |
+| 105.52 | 1 | proc | `rune_power(explosion)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.11 | 1 | proc | `rune_power(agility)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.12 | 1 | proc | `rune_power(agility)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.21 | 1 | proc | `rune_power(lightning)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.22 | 1 | proc | `rune_power(lightning)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.31 | 1 | proc | `rune_power(curse)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.32 | 1 | proc | `rune_power(curse)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.41 | 1 | proc | `rune_power(bear)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.42 | 1 | proc | `rune_power(bear)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.51 | 1 | proc | `rune_power(frost)` | chance / card | attack |  | unique_per_source | assumed |
+| 106.52 | 1 | proc | `rune_power(frost)` | chance / card | attack |  | unique_per_source | assumed |
 | 107.11 | 2 | special | `magic_armour_pool` | limit / card | held |  | unique_per_source | assumed |
 | 107.12 | 2 | special | `magic_armour_pool` | limit / card | held |  | unique_per_source | assumed |
 | 107.21 | 2 | proc | `modify_hit(dmg.element.taken.all)` | chance / amount | defend |  | unique_per_source | assumed |
@@ -1627,26 +1658,26 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 115.42 | 2 | proc | `special(fish_size)` | chance / -amount | by container |  | unique_per_source | assumed |
 | 115.51 | 1 | stat | `gain.fishing_xp` | amount / - | held |  | sum | verified (reference) |
 | 115.52 | 1 | stat | `gain.fishing_xp` | -amount / - | held |  | sum | assumed |
-| 116.11 | 1 | proc | `rune_power(cleansing_armour)` | chance / - | defend |  | unique_per_source | assumed |
-| 116.12 | 1 | proc | `rune_power(cleansing_armour)` | chance / - | defend |  | unique_per_source | assumed |
-| 116.21 | 1 | proc | `rune_power(regeneration)` | chance / - | defend |  | unique_per_source | assumed |
-| 116.22 | 1 | proc | `rune_power(regeneration)` | chance / - | defend |  | unique_per_source | assumed |
-| 116.31 | 1 | proc | `rune_power(flame)` | chance / - | defend |  | unique_per_source | assumed |
-| 116.32 | 1 | proc | `rune_power(flame)` | chance / - | defend |  | unique_per_source | assumed |
-| 116.41 | 1 | proc | `rune_power(purity)` | chance / - | defend |  | unique_per_source | assumed |
-| 116.42 | 1 | proc | `rune_power(purity)` | chance / - | defend |  | unique_per_source | assumed |
-| 116.51 | 1 | proc | `rune_power(resistance)` | chance / - | defend |  | unique_per_source | assumed |
-| 116.52 | 1 | proc | `rune_power(resistance)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.11 | 1 | proc | `rune_power(blood)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.12 | 1 | proc | `rune_power(blood)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.21 | 1 | proc | `rune_power(conversion)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.22 | 1 | proc | `rune_power(conversion)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.31 | 1 | proc | `rune_power(unyielding)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.32 | 1 | proc | `rune_power(unyielding)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.41 | 1 | proc | `rune_power(instinct)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.42 | 1 | proc | `rune_power(instinct)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.51 | 1 | proc | `rune_power(healing)` | chance / - | defend |  | unique_per_source | assumed |
-| 117.52 | 1 | proc | `rune_power(healing)` | chance / - | defend |  | unique_per_source | assumed |
+| 116.11 | 1 | proc | `rune_power(cleansing_armour)` | chance / card | defend |  | unique_per_source | assumed |
+| 116.12 | 1 | proc | `rune_power(cleansing_armour)` | chance / card | defend |  | unique_per_source | assumed |
+| 116.21 | 1 | proc | `rune_power(regeneration)` | chance / card | defend |  | unique_per_source | assumed |
+| 116.22 | 1 | proc | `rune_power(regeneration)` | chance / card | defend |  | unique_per_source | assumed |
+| 116.31 | 1 | proc | `rune_power(flame)` | chance / card | defend |  | unique_per_source | assumed |
+| 116.32 | 1 | proc | `rune_power(flame)` | chance / card | defend |  | unique_per_source | assumed |
+| 116.41 | 1 | proc | `rune_power(purity)` | chance / card | defend |  | unique_per_source | assumed |
+| 116.42 | 1 | proc | `rune_power(purity)` | chance / card | defend |  | unique_per_source | assumed |
+| 116.51 | 1 | proc | `rune_power(resistance)` | chance / card | defend |  | unique_per_source | assumed |
+| 116.52 | 1 | proc | `rune_power(resistance)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.11 | 1 | proc | `rune_power(blood)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.12 | 1 | proc | `rune_power(blood)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.21 | 1 | proc | `rune_power(conversion)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.22 | 1 | proc | `rune_power(conversion)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.31 | 1 | proc | `rune_power(unyielding)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.32 | 1 | proc | `rune_power(unyielding)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.41 | 1 | proc | `rune_power(instinct)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.42 | 1 | proc | `rune_power(instinct)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.51 | 1 | proc | `rune_power(healing)` | chance / card | defend |  | unique_per_source | assumed |
+| 117.52 | 1 | proc | `rune_power(healing)` | chance / card | defend |  | unique_per_source | assumed |
 | 118.11 | 0 | state | `armour_pierced` | - / - | held |  | max | verified (reference) |
 | 118.12 | 0 | state | `armour_pierced.thorough` | - / - | held |  | max | verified (reference) |
 | 118.21 | 1 | damage | `dmg.total.skill` | amount / - | held | target.pierced | sum | verified (reference) |
@@ -1756,7 +1787,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 128.41 | 7 | proc | `apply_card(holder)` | card / - | equip | holder.player | unique_per_source | assumed |
 | 128.42 | 7 | proc | `apply_card(holder)` | card / - | equip | holder.player | unique_per_source | assumed |
 | 128.51 | 2 | special | `dodge_next` | chance / stacks | held |  | unique_per_source | verified (reference) |
-| 128.52 | 2 | special | `dodge_next` | chance / stacks | held |  | unique_per_source | verified (reference) |
+| 128.52 | 2 | special | `hit_next` | chance / stacks | held |  | unique_per_source | verified (reference) |
 | 129.11 | 1 | stat | `dodge.pvp_pct` | amount / - | held |  | sum | assumed |
 | 129.12 | 1 | stat | `dodge.pvp_pct` | -amount / - | held |  | sum | assumed |
 | 129.21 | 1 | damage | `dmg.total.pve_area` | amount / - | held | area.nezarun_raids | sum | assumed |
@@ -1782,7 +1813,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 131.21 | 1 | special | `duration_on_daze` | seconds / - | held |  | unique_per_source | assumed |
 | 131.22 | 1 | special | `duration_on_daze` | seconds / - | held |  | unique_per_source | assumed |
 | 131.31 | 2 | special | `stored_damage.on_expiry` | amount / limit | held |  | unique_per_source | verified (reference) |
-| 131.32 | 2 | special | `stored_damage.on_expiry` | amount / limit | held |  | unique_per_source | assumed |
+| 131.32 | 2 | special | `stored_damage.dealt_on_expiry` | amount / limit | held |  | unique_per_source | assumed |
 | 131.41 | 1 | state | `attack_element.shadow` | param / - | held |  | max | assumed |
 | 131.42 | 1 | state | `attack_element.light` | param / - | held |  | max | assumed |
 | 131.51 | 2 | proc | `cleanse(bad, holder)` | count / level | by container |  | unique_per_source | assumed |
@@ -1879,8 +1910,8 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 83 | `pvp_defence_pct` | damage | `dmg.total.pvp_taken` | -amount | held | pvp | assumed |
 | 84 | `pvp_dodge_melee` | stat | `dodge.pvp.melee` | amount | held |  | assumed |
 | 85 | `pvp_dodge_ranged` | stat | `dodge.pvp.ranged` | amount | held |  | assumed |
-| 86 | `ignore_magic_damage` | proc | `modify_hit(dmg.physical.taken.magic)` | chance (size -100) | defend |  | assumed |
-| 87 | `dodge_all` | stat | `dodge.guaranteed_chance` | amount | held |  | assumed |
+| 86 | `ignore_magic_damage` | stat | `dodge.pvp.magic` | amount | held |  | assumed |
+| 87 | `dodge_all` | stat | `dodge.guaranteed_chance` | amount | held | pvp | assumed |
 | 88 | `pvp_protect_mp` | special | `protect_mp` | amount | held | pvp | assumed |
 | 89 | `pvp_immune_fire` | proc | `modify_hit(dmg.element.taken.fire)` | chance (size -100) | defend | pvp | assumed |
 | 90 | `pvp_immune_water` | proc | `modify_hit(dmg.element.taken.water)` | chance (size -100) | defend | pvp | assumed |

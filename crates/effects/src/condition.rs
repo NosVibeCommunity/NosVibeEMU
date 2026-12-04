@@ -113,6 +113,8 @@ named! {
         HolderMonster = "holder.monster",
         /// When the holder is a player (not a partner).
         HolderPlayer = "holder.player",
+        /// On every receiver but the caster of the effect.
+        TargetNotCaster = "target.not_caster",
         /// While the holder has an absorbed spirit.
         HolderSpirit = "holder.spirit",
         /// While the holder has no absorbed spirit.

@@ -20,6 +20,14 @@ armor = true
 bcard = "3.2"
 first = [10, 20, 30]
 
+[[rune]]
+id = 4
+armor = true
+power = true
+bcard = "116.3"
+first = [5, 10, 15]
+second = [2, 2, 2]
+
 [[level]]
 level = 1
 

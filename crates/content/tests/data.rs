@@ -54,7 +54,7 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(content.skills().len(), 5);
     assert_eq!(content.monsters().len(), 2);
     assert_eq!(content.shells().options().len(), 3);
-    assert_eq!(content.runes().runes().len(), 3);
+    assert_eq!(content.runes().runes().len(), 4);
     assert_eq!(content.cellons().options().len(), 3);
     assert_eq!(content.tattoos().designs().len(), 2);
     assert_eq!(content.classes().all().len(), 5);
@@ -95,7 +95,7 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
             .flat_map(|monster| monster.effects.iter().map(|effect| &effect.effect)),
     );
     slots.extend(content.runes().runes().iter().flat_map(|rune| rune.tiers.iter()));
-    assert_eq!(slots.len(), 20);
+    assert_eq!(slots.len(), 23);
     for slot in &slots {
         assert_ne!(slot.decoded.status(), Verification::Unknown, "{slot:?}");
     }
@@ -112,7 +112,7 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
     let coverage = content.coverage();
     let proc = content::effects::ServerId::new(BCardId::new(25, 1).unwrap(), Sign::X1);
     assert_eq!(coverage.uses(proc), 2);
-    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 14);
+    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 15);
 }
 
 /// D58: a one-item change reads one file; every other chunk and table is the version's own, and the digest names the
@@ -180,7 +180,13 @@ fn each_new_part_has_its_diff() {
     )
     .unwrap();
     assert_eq!(rune.diff().runes().changed(), [RuneId::new(1)]);
-    let levels = edited(&content, "upgrades/runes.toml", "power = true", "power = false").unwrap();
+    let levels = edited(
+        &content,
+        "upgrades/runes.toml",
+        "level = 3\npower = true",
+        "level = 3\npower = false",
+    )
+    .unwrap();
     assert!(levels.diff().rune_levels() && levels.diff().runes().is_empty());
     let limits = edited(
         &content,
@@ -510,6 +516,15 @@ fn upgrades_and_classes_are_whole() {
     assert_eq!(tiers[0].3, Reason::Tiers { id: 2, tiers: 3 });
     let empty = refused(&content, "upgrades/runes.toml", "first = [1, 2, 4]", "first = []");
     assert_eq!(empty[0].3, Reason::Tiers { id: 2, tiers: 0 });
+    // A rune power's second value is the card it applies (`format.md` §2): a missing card is refused.
+    let power = refused(&content, "upgrades/runes.toml", "second = [2, 2, 2]", "second = [2, 9, 2]");
+    assert_eq!(
+        power[0].3,
+        Reason::Unknown {
+            kind: ContentKind::Card,
+            id: 9
+        }
+    );
     let class = refused(&content, "classes.toml", "class = \"mage\"", "class = \"archer\"");
     assert!(
         class
