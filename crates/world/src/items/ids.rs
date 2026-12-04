@@ -98,3 +98,14 @@ impl ItemIds {
         self.requested = true;
     }
 }
+
+/// Why a new item gets no number ([`crate::World::new_item_id`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoItemId {
+    /// The shard has none left (before the host's first block arrives, or when items are made faster than blocks
+    /// come).
+    Exhausted,
+    /// Its definition is being removed: a content change that removes it is being committed and no instance of it is
+    /// made until the commit or its refusal reaches the shard (`docs/spec/content/reload.md` §2, "Removed items").
+    Removing,
+}

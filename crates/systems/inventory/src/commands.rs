@@ -12,8 +12,8 @@ use crate::{Reads, listing, rarity};
 use content::{CellonOptionDef, ItemStats, Runes, ShellCategory, ShellGrade, ShellKind, ShellOptionDef, View};
 use core::fmt::Write as _;
 use game_api::items::{
-    Added, CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, Lines, MAX_EQUIPMENT_UPGRADE, RuneLine,
-    RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo,
+    Added, CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, Lines, MAX_EQUIPMENT_UPGRADE, NoItemId,
+    RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo,
 };
 use game_api::{
     Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar,
@@ -253,9 +253,10 @@ fn create(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     let pocket = attributes.pocket;
     let stack = most;
     let bonus = rarity::roll(stats, rarity.get(), ctx.rng());
-    let id = ctx
-        .new_item_id()
-        .ok_or(CommandError::Refused("the shard has no item number left; try again"))?;
+    let id = ctx.new_item_id(vnum).map_err(|refused| match refused {
+        NoItemId::Exhausted => CommandError::Refused("the shard has no item number left; try again"),
+        NoItemId::Removing => CommandError::Refused("a content change removes that item now; try again"),
+    })?;
     let mut item = ItemInstance::new(id, vnum, amount);
     item.rarity = rarity;
     item.upgrade = upgrade;

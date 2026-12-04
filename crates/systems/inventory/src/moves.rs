@@ -93,7 +93,7 @@ pub fn move_item(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(),
             }
         }
         Plan::Split => {
-            let new = ctx.new_item_id().ok_or(PacketError::NotNow)?;
+            let new = ctx.new_item_id(vnum).map_err(|_| PacketError::NotNow)?;
             let items = ctx.player_mut(player).ok_or(PacketError::NotNow)?.items_mut();
             items
                 .split(from, to, packet.amount, new)

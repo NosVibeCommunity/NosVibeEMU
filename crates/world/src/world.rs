@@ -2,14 +2,14 @@
 //! keep them in step. Data and operations only: what happens when is the shard's (`shard`), what it means the systems'.
 
 use crate::instance::{MapInstance, MapInstanceId};
-use crate::items::{ItemIds, ItemsSnapshot};
+use crate::items::{ItemIds, ItemsSnapshot, NoItemId};
 use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
 use crate::time::GameTime;
 use content::{CellPos, Content};
 use core::fmt;
-use ids::{ChannelId, CharacterId, ItemInstanceId, MapId};
+use ids::{ChannelId, CharacterId, ItemInstanceId, ItemVnum, MapId};
 use proto::channel::encode_server_packet;
 use std::collections::BTreeMap;
 
@@ -121,6 +121,9 @@ pub struct World {
     packed_by_codepage: [Vec<u8>; CODEPAGES.len()],
     /// The item numbers the shard may give new items.
     item_ids: ItemIds,
+    /// The items no new instance may be made of now: a content change that removes them is being committed (D67, PR
+    /// #12 P3). Empty when none.
+    item_block: Box<[ItemVnum]>,
 }
 
 impl World {
@@ -220,10 +223,30 @@ impl World {
         }
     }
 
-    /// The number of a new item, if the shard has one left (it has none until the host's first block arrives, nor
-    /// when items are made faster than blocks come: the rule creating the item refuses then).
-    pub fn new_item_id(&mut self) -> Option<ItemInstanceId> {
-        self.item_ids.take()
+    /// The number of a new item of `vnum`: none while its definition is being removed ([`NoItemId::Removing`]), nor
+    /// when the shard has none left ([`NoItemId::Exhausted`]: none until the host's first block arrives, nor when
+    /// items are made faster than blocks come). The rule creating the item refuses then. Every new item takes its
+    /// number here, so no rule makes one around the block.
+    ///
+    /// # Errors
+    /// [`NoItemId`].
+    pub fn new_item_id(&mut self, vnum: ItemVnum) -> Result<ItemInstanceId, NoItemId> {
+        if self.item_block.contains(&vnum) {
+            return Err(NoItemId::Removing);
+        }
+        self.item_ids.take().ok_or(NoItemId::Exhausted)
+    }
+
+    /// The items no new instance may be made of now (empty when none).
+    #[must_use]
+    pub fn item_block(&self) -> &[ItemVnum] {
+        &self.item_block
+    }
+
+    /// Sets the items no new instance may be made of (empty lifts the block): the engine's, on the host's message and
+    /// at a commit, never a system's.
+    pub fn set_item_block(&mut self, vnums: Box<[ItemVnum]>) {
+        self.item_block = vnums;
     }
 
     /// The player entered a map at `now` (the engine's map join); `false` when it is gone.
