@@ -48,6 +48,9 @@ impl Backend for Silent {
     fn leave(&mut self, _: ClientId) -> Result<(), Error> {
         Ok(())
     }
+    fn follow(&mut self, _: ClientId) -> Result<(scenario::backend::Entered, u8), Error> {
+        Err(Error::NoMove(String::new()))
+    }
     fn command(&mut self, _: &str, _: Map<String, Value>) -> Result<Value, Error> {
         Ok(Value::Null)
     }

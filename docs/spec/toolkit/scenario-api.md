@@ -37,6 +37,7 @@ What `quick_login` and `login` return.
 - `client:expect(header: string, options: Wait?): Packet`: The first unread packet with this header; it and every packet before it are read. Fails, naming the unread headers, when none comes.
 - `client:expect_none(header: string, options: Wait?)`: Fails if an unread packet has this header (live: watching for the time given). Reads nothing.
 - `client:received(): { Packet }`: Every unread packet, in order; all are read.
+- `client:follow(options: Wait?): Client`: Follows the channel move the world sent (`mz`, then the end of the connection): reads what is left until the connection closes (live: waiting up to `within_ms`, default 5000), connects to the channel `mz` names with the session's key (`DAC`) and enters the world there with the same character. Returns it as a new client on that channel, its packets from the map join on unread; this one stays closed. Fails when no move came.
 - `client:leave()`: Ends the connection; returns once the world let the character go, its final save done.
 
 ## Types
@@ -64,6 +65,12 @@ A received packet whose header has a shape also has its words by name, in order,
 | `tp` | `TpPacket` | `kind` `id` `x` `y` `unknown_4` | An entity stands on a cell at once. |
 | `mv` | `MvPacket` | `kind` `id` `x` `y` `speed` | An entity walks to a cell. |
 | `cond` | `CondPacket` | `kind` `id` `cannot_attack`? `cannot_move`? `speed` | What an entity may do, and its speed. |
+| `rest` | `RestPacket` | `kind` `id` `sitting`? | An entity sits down (`sitting`) or stands up. |
+| `dir` | `DirPacket` | `kind` `id` `direction` | An entity faces a direction (0 to 7). |
+| `gp` | `GpPacket` | `x` `y` `destination` `portal_type` `portal` `disabled`? | A portal of the map the player joins: its cell, the map it leads to, its type, number, and whether it is drawn disabled. |
+| `cl` | `ClPacket` | `character` `invisible`? `gm_invisible`? | How a player is drawn: invisible (a player of the linked map), and invisible as a game master. |
+| `mz` | `MzPacket` | `address`" `port` `slot` | A channel move: the address and port of the channel to reconnect to, and the character's slot. |
+| `it` | `ItPacket` | `mode` | How the client shows the channel move that follows (`3`: to Port Alveus). |
 | `say` | `SayPacket` | `kind` `id` `color` `message`… | A chat line: who speaks, its colour (12 a command's answer, 11 its error), the text. |
 
 Fields: plain a number, `?` a flag (boolean), `"` a word (string), `…` the rest of the line (string).

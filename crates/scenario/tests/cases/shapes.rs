@@ -29,8 +29,12 @@ fn every_received_line_of_the_golden_transcripts_fits_its_shape() {
             }
         }
     }
-    for header in ["at", "c_map", "c_info", "eq", "in", "out", "tp"] {
-        assert!(read.contains(header), "no golden line checks `{header}`'s shape");
+    for shape in SHAPES {
+        assert!(
+            read.contains(shape.header),
+            "no golden line checks `{}`'s shape",
+            shape.header
+        );
     }
 }
 

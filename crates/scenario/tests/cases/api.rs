@@ -20,6 +20,27 @@ fn expect_reads_up_to_its_packet_and_the_rest_stays_unread() {
 }
 
 #[test]
+fn follow_fails_without_a_channel_move() {
+    fails_with(
+        r#"
+        local ada = quick_login("ada")
+        ada:follow()
+        "#,
+        "the world sent Ada no channel move (`mz`) to follow",
+    );
+    // A move refused by the host (no shard owns channel 9) sends nothing to follow either.
+    fails_with(
+        r#"
+        setup({ channels = 2 })
+        local ada = quick_login("ada")
+        world.command("channel.move", { channel = 9, player = "Ada" })
+        ada:follow()
+        "#,
+        "no channel move",
+    );
+}
+
+#[test]
 fn expect_fails_naming_what_is_unread() {
     fails_with(
         r#"
@@ -302,6 +323,9 @@ impl scenario::backend::Backend for QuietWorld {
     }
     fn leave(&mut self, _: usize) -> Result<(), scenario::error::Error> {
         Ok(())
+    }
+    fn follow(&mut self, _: usize) -> Result<(scenario::backend::Entered, u8), scenario::error::Error> {
+        Err(scenario::error::Error::NoMove(String::new()))
     }
     fn command(
         &mut self,

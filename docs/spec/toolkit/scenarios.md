@@ -30,8 +30,8 @@ and `shapes.rs`); a test of `scenario` fails when they are not current, so they 
 ## 2. The API, and what both modes share
 
 Globals `setup`, `quick_login`, `login`, `assert_eq`; namespaces `world` (the world's commands) and `time`; a
-`Client` with `name`, `id`, `account`, `channel`, `send`, `expect`, `expect_none`, `received`, `leave`. Every function
-is written once over a backend per mode; the modes differ only where noted. *Plan §10.2.4.*
+`Client` with `name`, `id`, `account`, `channel`, `send`, `expect`, `expect_none`, `received`, `follow`, `leave`.
+Every function is written once over a backend per mode; the modes differ only where noted. *Plan §10.2.4.*
 
 - **Entering.** `quick_login(fixture, { map, x, y, slot, channel })` applies the fixture (the place given replaces the
   played character's) and enters the world with it; `login(fixture, { slot, channel })` enters with the character as
@@ -70,6 +70,17 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   fails with "no `<header>` packet … (the connection is closed)" and `expect_none` passes (nothing more can come),
   also when the run's deadline would have cut the wait. *Here: virtual time cannot be spent waiting, and on the wire a
   packet takes a moment; council K8.*
+- **Channel moves.** `follow()` follows the move the world sent the client (`channel.move`: `mz`, `it`, then the end
+  of the connection; [`../world/channels.md`](../world/channels.md)): it reads what is left until the connection
+  closes, enters the channel `mz` names with the same character and returns it as a new client (the old one stays
+  closed). Live, the client connects to the address and port of `mz` with its session's key and `DAC <account>
+  <slot> 0`, then `game_start`, as the game client does. The simulator carries the move out as the host does
+  (`testkit::sim`): it waits for the save before the move, cancels the move when that save is refused or no shard
+  owns the channel, then sends the client the host's own `mz` and `it` (`runtime::channel_move_packets`), closes it
+  and hands its exit to the shard; `follow` enters the target channel with the account's slot. The simulator has no
+  listeners, so its `mz` names a made-up address, `127.0.0.1` on port 4001 for channel 1, 4002 for channel 2, ...
+  (`Simulator::channel_address`): a script reads `mz.slot`, not the address, which only a live run makes real.
+  *Plan 2.13; here: one script for both modes, as everywhere.*
 - **Leaving.** `leave()` returns once the world let the character go, its final save done (live: until the server
   lists no session of its account, at most 15 s). *Here: a `login` right after it reads the saved place in both modes
   (plan D22).*
@@ -110,9 +121,9 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   itself"), and look at the run's deadline as they go. `assert_eq` of a table with itself is true without a walk.
   *Here (council K6).*
 
-Batch B's scenarios slot in as entries of the same table: client methods for its packets (walking, portals) and
-`world` functions for its commands (`channel.move`), with the shapes of `mv`, `mz` and `it`; `client:send` already
-sends any line. *Plan 2.13.*
+Batch B's scenarios (`scenarios/world/`, task 2.13) send their packets with `client:send` (`walk`, `rest`, `dir`,
+`preq`) and run `channel.move` through `world.command`; they added `client:follow` and the shapes of `rest`, `dir`,
+`gp`, `cl`, `mz` and `it`. Every shape has golden lines that read through it (a test of `scenario`). *Plan 2.13.*
 
 ## 3. Fixtures
 

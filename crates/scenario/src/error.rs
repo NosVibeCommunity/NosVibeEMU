@@ -57,6 +57,8 @@ pub enum Error {
     Usage(String),
     /// The client already left.
     Left(String),
+    /// The world sent the client no channel move to follow (no `mz` before its connection closed).
+    NoMove(String),
     /// The world did not let a client go in time (live mode).
     StillThere(String),
     /// The saves a clock advance caused were not answered in time (live mode); the character.
@@ -113,6 +115,7 @@ impl fmt::Display for Error {
             Self::Shape { line, why } => write!(f, "the packet does not fit its shape ({why}): {line}"),
             Self::Usage(text) => f.write_str(text),
             Self::Left(name) => write!(f, "{name} already left"),
+            Self::NoMove(name) => write!(f, "the world sent {name} no channel move (`mz`) to follow"),
             Self::StillThere(name) => write!(f, "the world did not let {name} go in time"),
             Self::SavesPending(name) => write!(
                 f,

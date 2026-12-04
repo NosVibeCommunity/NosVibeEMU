@@ -116,6 +116,14 @@ pub trait Backend {
     /// Whether the client's connection is closed.
     fn is_closed(&self, client: ClientId) -> bool;
 
+    /// The client follows the channel move the world sent it (`mz`, after which the world closed its connection): it
+    /// connects to the channel `mz` names with its session's key and `DAC`, and enters the world there with the same
+    /// character. The new client, and its channel.
+    ///
+    /// # Errors
+    /// [`Error::NoMove`] when the world sent the client no move; [`Error`] when the entry fails.
+    fn follow(&mut self, client: ClientId) -> Result<(Entered, u8), Error>;
+
     /// The client's connection ends; returns once the world let it go (its final save included).
     ///
     /// # Errors

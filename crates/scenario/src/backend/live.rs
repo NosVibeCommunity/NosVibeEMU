@@ -8,14 +8,17 @@ use crate::fixture::Fixture;
 use crate::shapes::header_of;
 use control::client::McpClient;
 use control::http::Token;
+use packets::channel::ChannelMove;
 use packets::world::character::CharacterInfo;
+use proto::Packet;
+use proto::channel::SessionKey;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeSet, VecDeque};
 use std::future::Future;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use testkit::client::{self, ChannelClient, ClientError, LoginAnswer};
+use testkit::client::{self, ChannelClient, ClientError, Granted, LoginAnswer};
 use tokio::runtime::Runtime;
 
 /// How long a client waits for the world to put it on its map after `game_start`.
@@ -225,6 +228,17 @@ struct LiveClient {
     connection: Option<ChannelClient>,
     account: u64,
     name: String,
+    /// What a channel move needs: the session the login granted (its key, region, account name, channels).
+    session: Arc<Granted>,
+    /// Where the last `mz` the client received sends it, with the slot it names.
+    moved: Option<(SocketAddr, u8)>,
+}
+
+/// Where an `mz` line sends the client, and the slot it names.
+fn move_target(line: &str) -> Option<(SocketAddr, u8)> {
+    let moved = client::decode::<ChannelMove<'_>>(line).ok()?;
+    let ip = moved.address.parse::<IpAddr>().ok()?;
+    Some((SocketAddr::new(ip, moved.port), moved.slot.get()))
 }
 
 /// A script's world on a live server.
@@ -366,8 +380,57 @@ impl LiveBackend {
             .block_on(async { tokio::time::timeout(left, connection.close()).await });
     }
 
+    /// Reads the map join up to its first packet (`c_info`, which names the character: the world has it on its map
+    /// then) and keeps the client.
+    fn entered(&mut self, mut connection: ChannelClient, session: Arc<Granted>) -> Result<Entered, Error> {
+        let (until, cut) = self.until(ENTRY_WAIT);
+        let deadline = tokio::time::Instant::now() + until.saturating_duration_since(Instant::now());
+        let mut received = Vec::new();
+        let info = block_on_until(&self.runtime, until, true, async {
+            loop {
+                let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+                let line = connection.recv_within(left).await?;
+                let is_info = header_of(&line) == "c_info";
+                received.push(line);
+                if is_info {
+                    return Ok::<_, ClientError>(());
+                }
+            }
+        });
+        match info {
+            Err(Stopped::Interrupted) => return Err(Error::Interrupted),
+            Ok(Err(ClientError::TimedOut)) | Err(Stopped::Elapsed) if cut => return Err(Error::OutOfTime),
+            Err(Stopped::Elapsed) => return Err(Error::Client(ClientError::TimedOut)),
+            Ok(info) => info?,
+        }
+        let line = received.last().map_or("", String::as_str);
+        let info = client::decode::<CharacterInfo<'_>>(line)?;
+        let (character, name) = (info.character.get(), info.name.to_owned());
+        let players = self.call("players.list", Map::new())?;
+        let account = players
+            .as_array()
+            .and_then(|players| players.iter().find(|p| p["character"] == json!(character)))
+            .and_then(|player| player["account"].as_u64())
+            .ok_or_else(|| Error::NotJson("players.list".into()))?;
+        self.accounts.insert(account);
+        self.clients.push(LiveClient {
+            connection: Some(connection),
+            account,
+            name: name.clone(),
+            session,
+            moved: None,
+        });
+        Ok(Entered {
+            client: self.clients.len() - 1,
+            account,
+            character,
+            name,
+            received,
+        })
+    }
+
     /// Signs in with the fixture's account, enters `channel`, selects `slot` and sends `game_start`.
-    fn sign_in(&self, fixture: &Fixture, slot: u8, channel: u8) -> Result<ChannelClient, Error> {
+    fn sign_in(&self, fixture: &Fixture, slot: u8, channel: u8) -> Result<(ChannelClient, Granted), Error> {
         let password = fixture.password.as_deref().ok_or_else(|| {
             Error::Usage(format!(
                 "fixture of {} has no password to sign in with",
@@ -402,7 +465,7 @@ impl LiveBackend {
                 )));
             }
             connection.enter_world(slot).await?;
-            Ok(connection)
+            Ok((connection, granted))
         };
         match block_on_until(&self.runtime, until, true, sign_in) {
             Ok(signed_in) => signed_in,
@@ -444,50 +507,44 @@ impl Backend for LiveBackend {
     }
 
     fn enter(&mut self, fixture: &Fixture, slot: u8, channel: u8) -> Result<Entered, Error> {
-        let mut connection = self.sign_in(fixture, slot, channel)?;
-        // The map join's first packet names the character: the world has it on its map then.
+        let (connection, granted) = self.sign_in(fixture, slot, channel)?;
+        self.entered(connection, Arc::new(granted))
+    }
+
+    /// Waits for the client's connection to be closed after its `mz` (the world closes it), connects to the channel
+    /// `mz` names, sends the session's key and `DAC <account> <slot> 0`, then `game_start` once it is answered `OK`
+    /// (`docs/spec/connection/sessions.md` §3.1).
+    fn follow(&mut self, client: ClientId) -> Result<(Entered, u8), Error> {
+        let live = self.client(client)?;
+        let Some((addr, slot)) = live.moved else {
+            return Err(Error::NoMove(live.name.clone()));
+        };
+        let session = Arc::clone(&live.session);
+        let channel = session
+            .channels
+            .iter()
+            .find(|listed| listed.port == addr.port())
+            .map_or(0, |listed| listed.channel);
         let (until, cut) = self.until(ENTRY_WAIT);
-        let deadline = tokio::time::Instant::now() + until.saturating_duration_since(Instant::now());
-        let mut received = Vec::new();
-        let info = block_on_until(&self.runtime, until, true, async {
-            loop {
-                let left = deadline.saturating_duration_since(tokio::time::Instant::now());
-                let line = connection.recv_within(left).await?;
-                let is_info = header_of(&line) == "c_info";
-                received.push(line);
-                if is_info {
-                    return Ok::<_, ClientError>(());
-                }
+        let dac = format!("DAC {} {slot} 0", session.account);
+        let connect = async {
+            let key: SessionKey = session.key;
+            let mut connection =
+                ChannelClient::connect_with_lines(addr, &key.get().to_string(), key, &[&dac], session.region).await?;
+            let answer = connection.recv().await?;
+            if answer != "OK" {
+                return Err(ClientError::Unexpected(answer));
             }
-        });
-        match info {
+            connection.send("game_start").await?;
+            Ok(connection)
+        };
+        let connection = match block_on_until(&self.runtime, until, true, connect) {
+            Ok(connected) => connected?,
             Err(Stopped::Interrupted) => return Err(Error::Interrupted),
-            Ok(Err(ClientError::TimedOut)) | Err(Stopped::Elapsed) if cut => return Err(Error::OutOfTime),
+            Err(Stopped::Elapsed) if cut => return Err(Error::OutOfTime),
             Err(Stopped::Elapsed) => return Err(Error::Client(ClientError::TimedOut)),
-            Ok(info) => info?,
-        }
-        let line = received.last().map_or("", String::as_str);
-        let info = client::decode::<CharacterInfo<'_>>(line)?;
-        let (character, name) = (info.character.get(), info.name.to_owned());
-        let players = self.call("players.list", Map::new())?;
-        let account = players
-            .as_array()
-            .and_then(|players| players.iter().find(|p| p["character"] == json!(character)))
-            .and_then(|player| player["account"].as_u64())
-            .ok_or_else(|| Error::NotJson("players.list".into()))?;
-        self.accounts.insert(account);
-        self.clients.push(LiveClient {
-            connection: Some(connection),
-            account,
-            name: name.clone(),
-        });
-        Ok(Entered {
-            client: self.clients.len() - 1,
-            account,
-            character,
-            name,
-            received,
-        })
+        };
+        Ok((self.entered(connection, session)?, channel))
     }
 
     /// Writes the line within [`SEND_WAIT`], cut at the run's deadline (a server that stops reading must not hold the
@@ -525,9 +582,15 @@ impl Backend for LiveBackend {
         };
         match came {
             Ok(line) => {
-                into.push_back(line);
+                let mut lines = vec![line];
                 // What else already arrived, without waiting.
                 while let Ok(line) = runtime.block_on(connection.recv_within(Duration::ZERO)) {
+                    lines.push(line);
+                }
+                for line in lines {
+                    if header_of(&line) == ChannelMove::HEADER {
+                        live.moved = move_target(&line);
+                    }
                     into.push_back(line);
                 }
                 Ok(true)

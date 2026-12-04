@@ -270,6 +270,17 @@ pub const METHODS: &[Method] = &[
         call: client_received,
     },
     Method {
+        name: "follow",
+        params: &[param("options", "Wait?")],
+        returns: Some("Client"),
+        summary: "Follows the channel move the world sent (`mz`, then the end of the connection): reads what is left \
+                  until the connection closes (live: waiting up to `within_ms`, default 5000), connects to the channel \
+                  `mz` names with the session's key (`DAC`) and enters the world there with the same character. \
+                  Returns it as a new client on that channel, its packets from the map join on unread; this one \
+                  stays closed. Fails when no move came.",
+        call: client_follow,
+    },
+    Method {
         name: "leave",
         params: &[],
         returns: None,
@@ -466,6 +477,39 @@ impl Session {
             None if cut && !closed && self.backend.mode() == crate::backend::Mode::Live => Err(Error::OutOfTime),
             None => Ok(()),
         }
+    }
+
+    /// Reads what is left until the client's connection closes (live: by `within_ms`), then follows the channel move
+    /// the world sent it.
+    fn follow(&mut self, client: &Client, within_ms: u64) -> Result<Client, Error> {
+        let (deadline, cut) = self.wait_until(within_ms);
+        let simulated = self.backend.mode() == crate::backend::Mode::Simulator;
+        while !self.backend.is_closed(client.id) {
+            let mut unread = core::mem::take(&mut self.inbox(client.id)?.unread);
+            let came = self.backend.receive(client.id, deadline, &mut unread);
+            self.inbox(client.id)?.unread = unread;
+            let open = !came? && !self.backend.is_closed(client.id);
+            // The simulator has sent everything by now; live, the wait ran out.
+            if open && (simulated || Instant::now() >= deadline) {
+                return Err(if cut && !simulated {
+                    Error::OutOfTime
+                } else {
+                    Error::NoMove(client.name.clone())
+                });
+            }
+        }
+        let (entered, channel) = self.backend.follow(client.id)?;
+        debug_assert_eq!(entered.client, self.inboxes.len());
+        self.inboxes.push(Inbox {
+            unread: entered.received.into(),
+        });
+        Ok(Client {
+            id: entered.client,
+            name: entered.name,
+            character: entered.character,
+            account: entered.account,
+            channel,
+        })
     }
 
     fn received(&mut self, client: ClientId) -> Result<Vec<String>, Error> {
@@ -807,6 +851,13 @@ fn client_received(lua: &Lua, client: &Client, _: MultiValue) -> mlua::Result<Mu
         table.raw_push(packet(lua, line)?)?;
     }
     table.into_lua_multi(lua)
+}
+
+fn client_follow(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let options: Option<Table> = args(lua, values)?;
+    let within_ms = within(options.as_ref(), EXPECT_MS)?;
+    let moved = with_session(lua, |session| session.follow(client, within_ms))?;
+    moved.into_lua_multi(lua)
 }
 
 fn client_leave(lua: &Lua, client: &Client, _: MultiValue) -> mlua::Result<MultiValue> {
