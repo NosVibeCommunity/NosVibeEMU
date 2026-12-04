@@ -142,6 +142,17 @@ async fn databases_named(name: &str) -> i64 {
         .get(0)
 }
 
+/// How many server processes ran (or run) the creation of the database `name`, as their last statement.
+async fn creators(name: &str) -> i64 {
+    let mut admin = PgConnection::connect(&admin_url()).await.unwrap();
+    sqlx::query("SELECT count(*) FROM pg_stat_activity WHERE query LIKE $1")
+        .bind(format!("CREATE DATABASE \"{name}\"%"))
+        .fetch_one(&mut admin)
+        .await
+        .unwrap()
+        .get(0)
+}
+
 #[test]
 fn a_slot_drops_what_its_creation_may_have_made() {
     use persistence::scratch::ScratchSlot;
@@ -166,7 +177,9 @@ fn a_slot_drops_what_its_creation_may_have_made() {
 /// Council B R5: a creation whose caller stopped waiting (a signal drops the future) still runs on the server, which
 /// does not notice the closed connection before the statement ends. Here it waits (PostgreSQL waits up to 5 s for the
 /// other sessions of its template to leave): a drop before it ended found nothing, and the creation committed after
-/// it. The discard now cancels the creation and waits for it to end before the drop, so nothing is left.
+/// it. Council B S4: the creation's process may as well look idle with the statement unread in its socket, and run it
+/// after; so the discard terminates that process and waits until it is gone, not merely idle, before the drop: no
+/// process that sent the creation is left when the discard returns, and nothing is created after it.
 #[test]
 fn a_creation_cut_short_while_it_runs_on_the_server_leaves_nothing() {
     use persistence::scratch::{ScratchDatabase, ScratchSlot};
@@ -179,7 +192,9 @@ fn a_creation_cut_short_while_it_runs_on_the_server_leaves_nothing() {
         let cut = tokio::time::timeout(std::time::Duration::from_millis(1000), slot.create(options)).await;
         assert!(cut.is_err(), "the creation waits for the template's session");
         assert!(slot.attempted());
+        assert_eq!(creators(slot.name()).await, 1, "the creation runs on");
         slot.discard().await.unwrap();
+        assert_eq!(creators(slot.name()).await, 0, "the creation's process is gone");
         // The template is free now: a creation still running would go on and commit.
         holding.close().await.unwrap();
         template.database().close().await;

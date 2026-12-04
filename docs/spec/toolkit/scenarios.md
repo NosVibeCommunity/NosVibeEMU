@@ -256,9 +256,12 @@ commit it after the drop: the drop first cancels it and waits until its process 
 creation, the flag is looked at again before the server process starts and while the runner waits for it to listen.
 
 The teardown's own waits are not cut by the flag; they are bounded: 15 s per leaving session, 75 s for the clock's
-release (MCP's timeout), 30 s for the scratch server's stop, 10 s to reach the administration database for a drop
-and 10 s of tries while PostgreSQL refuses to end a process on the database (an autovacuum worker visiting it:
-`persistence::scratch::refused_to_end`).
+release (MCP's timeout), 30 s for the scratch server's stop, 10 s to reach the administration database for a drop,
+10 s for the process that was sent the database's creation to end once terminated (it may still run the creation, or
+not have read it yet: either would commit after the drop; council B S4), and 10 s of drops until PostgreSQL no longer
+lists the database, tried again while it refuses to end a process on it (an autovacuum worker visiting it:
+`persistence::scratch::refused_to_end`); a database still listed then is reported as left behind, all within the
+teardown's 30 s for the discard.
 A second signal exits at once with 130, without the teardown. *Here: a run stopped by hand must not leave a
 development server's clock frozen, or a scratch database and its folder behind; a stalled server must not hold it
 until a timeout.*

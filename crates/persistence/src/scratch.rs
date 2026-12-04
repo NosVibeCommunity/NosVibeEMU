@@ -116,7 +116,7 @@ struct Backend {
     started: String,
 }
 
-/// How long [`ScratchSlot::discard`] waits for a creation still running on the server to end once it is cancelled.
+/// How long [`ScratchSlot::discard`] waits for the process that ran a creation to end once it is terminated.
 pub const CREATION_END_WAIT: Duration = Duration::from_secs(10);
 
 impl ScratchSlot {
@@ -195,13 +195,16 @@ impl ScratchSlot {
 
     /// Drops the database if its creation was sent (ending any connection still open to it); nothing otherwise. A
     /// creation whose caller stopped waiting (a signal dropped [`ScratchSlot::create`]) may still run on the server,
-    /// which does not notice the closed connection before the statement ends: it would commit after the drop and
-    /// leave the database. So the creation's process is first cancelled and waited for (at most
-    /// [`CREATION_END_WAIT`]) until it no longer runs a statement, then the database is dropped.
+    /// which does not notice the closed connection before the statement ends, or not have started yet: PostgreSQL runs
+    /// a message it received whole even after the client closed, and the process looks idle until it reads it. Either
+    /// would commit after the drop and leave the database. So the creation's process is first terminated and waited
+    /// for (at most [`CREATION_END_WAIT`]) until it no longer exists, then the database is dropped by name until
+    /// PostgreSQL no longer lists it (at most [`DROP_RETRY_WAIT`]).
     ///
     /// # Errors
-    /// [`DatabaseError`] when the administration database cannot be reached, the creation still runs after
-    /// [`CREATION_END_WAIT`], or the drop fails.
+    /// [`DatabaseError`] when the administration database cannot be reached, the creation's process still exists
+    /// after [`CREATION_END_WAIT`], the drop fails, or the database is still listed after [`DROP_RETRY_WAIT`] (it is
+    /// left behind).
     pub async fn discard(&self) -> Result<(), DatabaseError> {
         if !self.attempted() {
             return Ok(());
@@ -214,7 +217,7 @@ impl ScratchSlot {
         if let Some(creator) = creator {
             end_creation(&self.admin, &creator).await?;
         }
-        drop_named(&self.admin, &self.name).await
+        drop_confirmed(&self.admin, &self.name).await
     }
 }
 
@@ -312,41 +315,83 @@ async fn drop_named(admin: &DatabaseConfig, name: &str) -> Result<(), DatabaseEr
     dropped.map_err(|e| DatabaseError::new("dropping a scratch database", e))
 }
 
-/// Cancels the statement `creator` runs, if any, and waits until it runs none (its process idle or gone), at most
-/// [`CREATION_END_WAIT`]. The scratch role may cancel its own processes (`pg_cancel_backend`).
+/// Drops the scratch database `name` and checks that PostgreSQL no longer lists it, dropping it again while it does
+/// (a creation that committed after a drop), at most [`DROP_RETRY_WAIT`] in all; a drop refused because a process on
+/// the database may not be ended ([`refused_to_end`]) is tried again within the same time.
+async fn drop_confirmed(admin: &DatabaseConfig, name: &str) -> Result<(), DatabaseError> {
+    const CONTEXT: &str = "dropping a scratch database";
+    let mut connection = admin_connection(admin).await?;
+    let deadline = tokio::time::Instant::now() + DROP_RETRY_WAIT;
+    let sql = format!("DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
+    let dropped = loop {
+        let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+        let drop = retry_while(left, DROP_RETRY_EVERY, refused_to_end, async || {
+            sqlx::raw_sql(AssertSqlSafe(sql.as_str()))
+                .execute(&mut connection)
+                .await
+                .map(drop)
+        })
+        .await;
+        if let Err(error) = drop {
+            break Err(DatabaseError::new(CONTEXT, error));
+        }
+        let listed: bool = match sqlx::query("SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)")
+            .bind(name)
+            .fetch_one(&mut connection)
+            .await
+        {
+            Ok(row) => row.get(0),
+            Err(error) => break Err(DatabaseError::new(CONTEXT, error)),
+        };
+        if !listed {
+            break Ok(());
+        }
+        if tokio::time::Instant::now() + DROP_RETRY_EVERY > deadline {
+            break Err(DatabaseError::new(
+                CONTEXT,
+                std::io::Error::other(format!(
+                    "{name} is still there after {} s: it is left behind",
+                    DROP_RETRY_WAIT.as_secs()
+                )),
+            ));
+        }
+        tokio::time::sleep(DROP_RETRY_EVERY).await;
+    };
+    let _ = connection.close().await;
+    dropped
+}
+
+/// Terminates the process `creator` (if it is still that process: its number and start), and waits until it no
+/// longer exists, at most [`CREATION_END_WAIT`]: a statement it runs is rolled back, and a message it has not read
+/// yet never runs. Cancelling the statement would not do: the process is idle while the creation waits unread in
+/// its socket, and runs it after. The scratch role may terminate its own processes (`pg_terminate_backend`).
 async fn end_creation(admin: &DatabaseConfig, creator: &Backend) -> Result<(), DatabaseError> {
     const CONTEXT: &str = "ending a scratch database's creation";
     let mut connection = admin_connection(admin).await?;
     let deadline = tokio::time::Instant::now() + CREATION_END_WAIT;
     let ended = loop {
-        let running: bool = sqlx::query(
-            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity \
-             WHERE pid = $1 AND backend_start::text = $2 AND state <> 'idle')",
+        // One row while the process exists (signalled again: harmless), none once it is gone.
+        let signalled = sqlx::query(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid = $1 AND backend_start::text = $2",
         )
         .bind(creator.pid)
         .bind(&creator.started)
-        .fetch_one(&mut connection)
+        .fetch_optional(&mut connection)
         .await
-        .map_err(|e| DatabaseError::new(CONTEXT, e))?
-        .get(0);
-        if !running {
+        .map_err(|e| DatabaseError::new(CONTEXT, e))?;
+        if signalled.is_none() {
             break Ok(());
         }
         if tokio::time::Instant::now() >= deadline {
             break Err(DatabaseError::new(
                 CONTEXT,
                 std::io::Error::other(format!(
-                    "process {} still runs it after {} s",
+                    "process {} still exists {} s after it was terminated",
                     creator.pid,
                     CREATION_END_WAIT.as_secs()
                 )),
             ));
         }
-        sqlx::query("SELECT pg_cancel_backend($1)")
-            .bind(creator.pid)
-            .execute(&mut connection)
-            .await
-            .map_err(|e| DatabaseError::new(CONTEXT, e))?;
         tokio::time::sleep(DROP_RETRY_EVERY).await;
     };
     let _ = connection.close().await;
