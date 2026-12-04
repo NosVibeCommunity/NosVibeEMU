@@ -4,8 +4,7 @@
 use crate::character::send_look;
 use crate::visibility::{PRESENT_TO_JOINER, player_in};
 use game_api::{
-    Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach,
-    Registrar, Role,
+    Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
 };
 use packets::entity::EntityRef;
 use packets::world::EntityOut;
