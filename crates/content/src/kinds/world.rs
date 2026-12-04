@@ -149,7 +149,7 @@ pub struct WalkRules {
 /// Two parts of the content (`docs/spec/content/reload.md` §2): the base speeds
 /// ([`crate::reload::ContentPart::BaseSpeed`]) and every other setting
 /// ([`crate::reload::ContentPart::WorldSettings`]).
-#[derive(Debug, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct WorldSettings {
     start: StartPoint,
     safe: Place,
@@ -159,6 +159,40 @@ pub struct WorldSettings {
     portal_reach: u8,
     map_idle_seconds: u32,
     save_interval_seconds: u32,
+}
+
+impl core::fmt::Debug for WorldSettings {
+    /// Every setting but the base speeds: those are another part, read through a view that declares it.
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("WorldSettings")
+            .field("start", &self.start)
+            .field("safe", &self.safe)
+            .field("walk", &self.walk)
+            .field("portal_cooldown_ms", &self.portal_cooldown_ms)
+            .field("portal_reach", &self.portal_reach)
+            .field("map_idle_seconds", &self.map_idle_seconds)
+            .field("save_interval_seconds", &self.save_interval_seconds)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Every world setting, the base speeds included, as text: what the world settings' digest hashes.
+pub(crate) struct AllSettings<'a>(pub(crate) &'a WorldSettings);
+
+impl core::fmt::Debug for AllSettings<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let world = self.0;
+        f.debug_struct("WorldSettings")
+            .field("start", &world.start)
+            .field("safe", &world.safe)
+            .field("base_speed", &world.base_speed)
+            .field("walk", &world.walk)
+            .field("portal_cooldown_ms", &world.portal_cooldown_ms)
+            .field("portal_reach", &world.portal_reach)
+            .field("map_idle_seconds", &world.map_idle_seconds)
+            .field("save_interval_seconds", &world.save_interval_seconds)
+            .finish()
+    }
 }
 
 impl WorldSettings {
