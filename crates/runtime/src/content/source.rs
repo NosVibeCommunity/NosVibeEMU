@@ -145,7 +145,7 @@ impl FolderScan {
 }
 
 /// Whether a file modified at `modified` may still change within the same clock tick after a scan started at `scan`.
-fn is_racy(modified: SystemTime, scan: SystemTime) -> bool {
+pub(crate) fn is_racy(modified: SystemTime, scan: SystemTime) -> bool {
     scan.duration_since(modified).map_or(true, |age| age < RACY_WINDOW)
 }
 

@@ -3,8 +3,9 @@
 //! for [`QUIET`].
 //!
 //! It polls (no dependency, no platform notification API): a look lists the folder as [`content::read_folder`] does
-//! and reads each file's length and modification time, a few hundred `stat` calls on a blocking thread, no file
-//! read. What the reload does (rescan, prepare, commit) is the content service's; the watcher only decides when.
+//! and reads each file's length and modification time, a few hundred `stat` calls on a blocking thread; only a file
+//! changed within the rescan's racy window (`source::RACY_WINDOW`) is read too, as its time may not tell two edits
+//! apart. What the reload does (rescan, prepare, commit) is the content service's; the watcher only decides when.
 
 use std::cell::RefCell;
 use std::collections::hash_map::DefaultHasher;
@@ -14,7 +15,7 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
@@ -29,8 +30,9 @@ pub(crate) const RETRY_MAX: Duration = Duration::from_secs(30);
 /// The default `[content] watch_ms`.
 pub const DEFAULT_WATCH_MS: u32 = 1000;
 
-/// What the folder looked like: a hash of every content file's path, length and modification time (or of why the
-/// folder could not be listed). Equal looks mean no file of the content changed, as far as metadata tells.
+/// What the folder looked like: a hash of every content file's path, length and modification time, and the bytes of
+/// a file modified within the racy window (or of why the folder could not be listed). Equal looks mean no file of the
+/// content changed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Look(u64);
 
@@ -39,12 +41,20 @@ pub(crate) fn look(folder: &Path) -> Look {
     let empty: Arc<[u8]> = Arc::from(&[][..]);
     // Every file's metadata, the grids no map uses included (the look reads no map, so it cannot tell them apart).
     let hasher = RefCell::new(DefaultHasher::new());
+    let now = SystemTime::now();
     let stat = |path: &Path| -> std::io::Result<()> {
         let meta = fs::metadata(path)?;
+        let modified = meta.modified().ok();
         let mut hasher = hasher.borrow_mut();
         path.hash(&mut *hasher);
         meta.len().hash(&mut *hasher);
-        meta.modified().ok().hash(&mut *hasher);
+        modified.hash(&mut *hasher);
+        // Two edits of the same length within one tick of the file system's clock keep the time: only the bytes tell
+        // them apart, as the rescan reads such a file again. Once older, the look goes back to the metadata (the switch
+        // is one more look that differs: a reload that ends unchanged).
+        if modified.is_none_or(|modified| super::source::is_racy(modified, now)) {
+            fs::read(path)?.hash(&mut *hasher);
+        }
         Ok(())
     };
     let listed = content::read_folder_with(
@@ -391,6 +401,29 @@ mod tests {
         assert_eq!(look(&root), older);
         fs::create_dir_all(root.join("maps/sub")).unwrap();
         assert_ne!(look(&root), older, "a folder that is refused is a look of its own");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// The review of PR #10 (a flaky CI run): an edit of the same length that keeps the modification time (two writes
+    /// within one tick of the file system's clock) is seen while the file is recent.
+    #[test]
+    fn a_recent_edit_of_the_same_length_and_time_is_seen() {
+        let root = std::env::temp_dir().join(format!("nosvibe-watch-racy-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("maps")).unwrap();
+        fs::write(root.join("content.toml"), "format = 1\n").unwrap();
+        let path = root.join("maps/a.toml");
+        fs::write(&path, "x = 22").unwrap();
+        let time = fs::metadata(&path).unwrap().modified().unwrap();
+        let first = look(&root);
+        fs::write(&path, "x = 21").unwrap();
+        fs::File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(time)
+            .unwrap();
+        assert_ne!(look(&root), first, "the bytes tell the edits apart");
         let _ = fs::remove_dir_all(&root);
     }
 
