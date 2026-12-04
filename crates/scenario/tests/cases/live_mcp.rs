@@ -362,3 +362,51 @@ fn the_errors_a_command_reports_before_it_acts_are_told_apart() {
         &CallError::Unavailable(control::DispatchError::Gone).to_string()
     ));
 }
+
+/// Council P3B (U17): an alias the script uses is sent as the command's name, as MCP takes no aliases; (U6) a script
+/// that only staged a plan still has its end bring the folder's content back, the stage dropped with the overlay.
+#[test]
+fn an_alias_is_sent_by_its_name_and_a_staged_plan_is_reset_at_the_end() {
+    let (mcp, calls) = endpoint(|name, _| match name {
+        "time.advance" => Some((json!({ "now_ms": 0 }).to_string(), false)),
+        "content.apply" => Some((json!({ "result": "unchanged", "version": 1 }).to_string(), false)),
+        "content.plan" => Some((json!({ "result": "planned", "plan": 1 }).to_string(), false)),
+        "content.overlay" => Some((json!({ "overlay": [] }).to_string(), false)),
+        _ => None,
+    });
+    let token = control::http::Token::new("scenario-test-token-0123456789abcdef0123").unwrap();
+    let login = SocketAddr::from(([127, 0, 0, 1], 9));
+    let server = Arc::new(LiveServer::connect(login, mcp, token).unwrap());
+    let mut live = LiveBackend::new(Arc::clone(&server)).unwrap();
+    let answer = live.command("reload", serde_json::Map::new()).unwrap();
+    assert_eq!(answer["result"], "unchanged");
+    assert_eq!(calls.lock().unwrap().get("content.apply"), Some(&1));
+    assert_eq!(calls.lock().unwrap().get("reload"), None);
+    live.finish().unwrap();
+    assert_eq!(calls.lock().unwrap().get("content.overlay"), Some(&1), "the end resets");
+
+    let mut live = LiveBackend::new(server).unwrap();
+    live.command("content_plan", serde_json::Map::new()).unwrap();
+    live.finish().unwrap();
+    let calls = calls.lock().unwrap();
+    assert_eq!(
+        calls.get("content.overlay"),
+        Some(&2),
+        "a staged plan alone is reset too"
+    );
+    assert_eq!(calls.get("content.apply"), Some(&3));
+}
+
+#[test]
+fn a_command_s_alias_or_tool_name_resolves_to_its_name() {
+    use scenario::backend::command_name;
+    assert_eq!(command_name("reload"), Some("content.apply"));
+    assert_eq!(command_name("content_rollback"), Some("content.rollback"));
+    assert_eq!(command_name("players"), Some("players.list"));
+    assert_eq!(command_name("players_list"), Some("players.list"));
+    assert_eq!(
+        command_name("sessions.list"),
+        None,
+        "a host command of the server's is sent as given"
+    );
+}

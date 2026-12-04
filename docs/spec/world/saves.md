@@ -39,7 +39,8 @@ settles open questions 1 and 2 of [`../content/format.md`](../content/format.md)
 | `log` | `content-changes.jsonl` | the change log's file (JSON lines); a relative path is read from the configuration file's folder | plan D44 |
 
 `crates/server/dev.toml` points `content` at the repository's `synthetic-content/` and sets `seed = 1`; it watches the
-folder and writes the change log to `target/content-changes.jsonl`. The scratch server of the live rung watches too. The two lobby
+folder and writes the change log to `target/content-changes.jsonl`. The scratch server of the live rung does not watch:
+its scenarios change the content by command, and a watcher's reload would run between their steps (council P3B). The two lobby
 settings of task 2.2 got their keys too: `timeouts.leave_seconds` (30) and `limits.inbound_bytes` (32768),
 [`sessions.md`](../connection/sessions.md) §8.
 

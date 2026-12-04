@@ -86,7 +86,6 @@ fn run_now<F: Future>(future: F) -> Option<F::Output> {
 /// A script's world in the simulator. Accounts and characters are numbered from 1 in the order fixtures create them,
 /// sessions in the order clients enter, so two runs of one script see the same numbers.
 pub struct SimBackend {
-    content: Arc<Content>,
     registry: Arc<game_api::Registry>,
     /// The command front end over the shards' commands (the `$` lines and [`Backend::command`]).
     control: Control,
@@ -153,7 +152,6 @@ impl SimBackend {
         Ok(Self {
             content_host: SimContent::new(&content, folder),
             notes: Vec::new(),
-            content,
             registry,
             control,
             dispatch,
@@ -168,7 +166,9 @@ impl SimBackend {
 
     /// The simulator, built on first use from the setup.
     fn sim(&mut self) -> &mut Simulator {
-        let (content, registry, setup) = (&self.content, &self.registry, self.setup);
+        // The version the world runs, from the store: no other reference to the start's version is kept (a script's
+        // world releases it as a server does, `retain` permitting).
+        let (content, registry, setup) = (self.content_host.current(), &self.registry, self.setup);
         self.sim.get_or_insert_with(|| {
             let config = SimConfig {
                 channels: (1..=setup.channels).map(ChannelId::new).collect(),

@@ -46,33 +46,18 @@ pub fn content_busy(message: &str) -> bool {
             .to_string()
 }
 
-/// The content commands that change the content (or the overlay): a script that ran one leaves the server's content
-/// as the folder has it when it ends.
+/// The content commands (by their dotted names) that change the content, the overlay or the staged plan: a script that
+/// ran one leaves the server's content as the folder has it, and no plan staged, when it ends.
 fn changes_content(name: &str) -> bool {
     matches!(
         name,
-        "content.overlay"
-            | "content.apply"
-            | "reload"
-            | "content.rollback"
-            | "content_overlay"
-            | "content_apply"
-            | "content_rollback"
+        "content.overlay" | "content.plan" | "content.apply" | "content.rollback"
     )
 }
 
-/// The content commands the service runs one at a time.
+/// The content commands (by their dotted names) the service runs one at a time.
 fn reloads(name: &str) -> bool {
-    matches!(
-        name,
-        "content.plan"
-            | "content.apply"
-            | "reload"
-            | "content.rollback"
-            | "content_plan"
-            | "content_apply"
-            | "content_rollback"
-    )
+    matches!(name, "content.plan" | "content.apply" | "content.rollback")
 }
 
 /// What MCP answers when the shard that would run a command has no room in its inbox: worth a retry.
@@ -417,15 +402,16 @@ impl LiveBackend {
         }
     }
 
-    /// Brings the folder's content back: the overlay cleared, then `content.apply` (`content.reset`). `cancellable`:
-    /// a script's call; the end of a run's is not, and has its own time.
+    /// Brings the folder's content back: the overlay cleared and the staged plan dropped (a plan an earlier script
+    /// staged is not the next one's to apply), then `content.apply` (`content.reset`). `cancellable`: a script's call;
+    /// the end of a run's is not, and has its own time.
     fn reset_content(&self, cancellable: bool) -> Result<(), Error> {
         let (until, cut) = if cancellable {
             self.until(MCP_TIMEOUT)
         } else {
             (Instant::now() + MCP_TIMEOUT, false)
         };
-        let clear = object(json!({ "clear": "yes" }));
+        let clear = object(json!({ "clear": "yes", "drop_plan": "yes" }));
         self.server.command("content.overlay", clear, until, cut, cancellable)?;
         let answer = self.content_change("content.apply", &Map::new(), until, cut, cancellable)?;
         match answer["result"].as_str() {
@@ -794,6 +780,9 @@ impl Backend for LiveBackend {
     /// A content change is asked again while another one runs (the scratch server's watcher may be reloading); one
     /// that changes the content or the overlay is undone when the script ends.
     fn command(&mut self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
+        // MCP takes a command's name or tool name, not its aliases (`commands.md` §1): an alias the script uses
+        // (`reload`, `tp`) is sent as the command's name, as the simulator resolves it.
+        let name = super::command_name(name).unwrap_or(name);
         if changes_content(name) {
             self.content_changed = true;
         }

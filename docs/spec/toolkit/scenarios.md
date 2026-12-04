@@ -163,10 +163,12 @@ in both modes. *Plan (phase 3, "Scenario API").*
   overlay and applies: back to the folder's content (`unchanged` when nothing was laid over). *Plan; here: one way
   in, the overlay, in both modes.*
 - **Live**, they are the server's own commands over MCP (the server must be in development mode for the overlay). A
-  reload refused because another runs (`runtime::content_answers::CONTENT_BUSY`: the scratch server's watcher, or
-  another operator) is asked again for up to 15 s. `setup` brings the folder's content back (the overlay cleared, then
-  applied), and so does the end of a script that changed the content or the overlay (its teardown, as the clients'
-  leaving): no script leaks its content into the next. *Plan ("`setup` clears the overlay of a live server"); here:
+  reload refused because another runs (`runtime::content_answers::CONTENT_BUSY`: a running server's watcher, or
+  another operator; the scratch server does not watch) is asked again for up to 15 s. `setup` brings the folder's content back (the overlay cleared and the
+  staged plan dropped, `content.overlay clear=yes drop_plan=yes`, then applied), and so does the end of a script that
+  changed the content, the overlay or the staged plan (its teardown, as the clients' leaving): no script leaks its
+  content or a plan into the next. A command named by an alias (`reload`) is sent by its name: MCP takes no aliases
+  (`commands.md` §1). *Plan ("`setup` clears the overlay of a live server"); here:
   the end of the script too, since most scripts do not call `setup`.*
 - **In the simulator**, the content commands are answered by the runner (`backend::sim_content`) as the host's
   service answers them (`runtime`'s `service::reload`): the same `content::Versions` store (the overlay, the staged

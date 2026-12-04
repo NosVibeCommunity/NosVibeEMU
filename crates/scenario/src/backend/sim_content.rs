@@ -123,7 +123,7 @@ impl SimContent {
             "content.plan" => &["full"],
             "content.apply" => &["plan", "full"],
             "content.rollback" => &["version"],
-            "content.overlay" => &["clear", "files"],
+            "content.overlay" => &["clear", "drop_plan", "files"],
             _ => &[],
         };
         if args.keys().any(|key| !allowed.contains(&key.as_str())) {
@@ -139,12 +139,18 @@ impl SimContent {
             "content.status" => Ok(self.status(world.sim)),
             "content.check" => Ok(self.check(world.sim)),
             "content.overlay" => {
-                let clear = match args.get("clear").map(Value::as_str) {
-                    None | Some(Some("no")) => false,
-                    Some(Some("yes")) => true,
-                    Some(_) => return Err(bad()),
+                let yes = |name| match args.get(name).map(Value::as_str) {
+                    None | Some(Some("no")) => Ok(false),
+                    Some(Some("yes")) => Ok(true),
+                    Some(_) => Err(bad()),
                 };
-                Ok(answers::apply_overlay(&mut self.versions, clear, args.get("files")))
+                let (clear, drop_plan) = (yes("clear")?, yes("drop_plan")?);
+                Ok(answers::apply_overlay(
+                    &mut self.versions,
+                    clear,
+                    drop_plan,
+                    args.get("files"),
+                ))
             }
             "content.plan" => Ok(self.reload(world, Wanted::Files, true)),
             "content.apply" => {
@@ -180,11 +186,12 @@ impl SimContent {
             Value::Object(answer)
         };
         let no_problems = || json!([]);
-        // 1. The candidate.
-        let prepared: Prepared = match wanted {
+        // 1. The candidate, shared with the shards it is shown to, and the overlay it holds; or the staged plan's.
+        let (prepared, staged, overlay): (Arc<Prepared>, Option<PlanId>, ChangeSet) = match wanted {
             Wanted::Files => {
+                let overlay = self.versions.overlay().clone();
                 let files = match &self.folder {
-                    Some(folder) => match content::read_folder_under(folder, self.versions.overlay()) {
+                    Some(folder) => match content::read_folder_under(folder, &overlay) {
                         Ok(files) => files,
                         Err(refusal) => {
                             return refused(
@@ -195,12 +202,12 @@ impl SimContent {
                     },
                     None => self.start_files.clone(),
                 };
-                let changes = self.versions.changes_from(&files);
+                let changes = Versions::changes_with(self.versions.current(), &files, &overlay);
                 if changes.is_empty() {
                     return unchanged(previous);
                 }
                 match self.versions.prepare(changes) {
-                    Ok(prepared) => prepared,
+                    Ok(prepared) => (Arc::new(prepared), None, overlay),
                     Err(refusal) => {
                         return refused(
                             "the content is refused".into(),
@@ -209,25 +216,28 @@ impl SimContent {
                     }
                 }
             }
-            Wanted::Staged(plan) => match self.versions.take_staged(plan) {
-                Ok(prepared) => prepared,
+            Wanted::Staged(plan) => match self.versions.staged_plan(plan) {
+                Ok(prepared) => (prepared, Some(plan), ChangeSet::new()),
                 Err(error) => return refused(error.to_string(), no_problems()),
             },
-            Wanted::Rollback(to) => match self.versions.prepare_rollback(to) {
-                Ok(prepared) => prepared,
-                Err(RollbackError::NotRetained(version)) => {
-                    return refused(
-                        format!("version {version} is not retained: content.status lists those that are"),
-                        no_problems(),
-                    );
+            Wanted::Rollback(to) => {
+                let rollback = self.versions.rollback(to);
+                match rollback.and_then(|rollback| Ok((rollback.prepare()?, rollback.overlay().clone()))) {
+                    Ok((prepared, overlay)) => (Arc::new(prepared), None, overlay),
+                    Err(RollbackError::NotRetained(version)) => {
+                        return refused(
+                            format!("version {version} is not retained: content.status lists those that are"),
+                            no_problems(),
+                        );
+                    }
+                    Err(RollbackError::Refused(refusal)) => {
+                        return refused(
+                            "the version's files are refused".into(),
+                            answers::problems_json(refusal.problems()),
+                        );
+                    }
                 }
-                Err(RollbackError::Refused(refusal)) => {
-                    return refused(
-                        "the version's files are refused".into(),
-                        answers::problems_json(refusal.problems()),
-                    );
-                }
-            },
+            }
         };
         if prepared.changes().is_empty() {
             return unchanged(previous);
@@ -270,7 +280,7 @@ impl SimContent {
             .collect();
         answer.insert("saved".into(), Value::Array(saved));
         if dry_run {
-            let plan = self.versions.stage(prepared);
+            let plan = self.versions.stage(prepared, overlay);
             answer.insert("result".into(), json!("planned"));
             answer.insert("plan".into(), json!(plan.get()));
             answer.insert("warnings".into(), json!(warnings));
@@ -279,7 +289,18 @@ impl SimContent {
 
         // 3. The commit, and 4. settling.
         let at_ms = world.sim.now().as_millis();
-        let committed = match self.versions.commit(prepared, origin, at_ms) {
+        let committed = match staged {
+            Some(plan) => {
+                drop(prepared);
+                self.versions.commit_staged(plan, origin, at_ms)
+            }
+            None => match Arc::try_unwrap(prepared) {
+                Ok(prepared) => self.versions.commit(prepared, origin, at_ms, overlay),
+                // Nothing else holds it here: the simulator's dry run is a call, not a message.
+                Err(_) => return refused("the candidate is still shown to a shard".into(), no_problems()),
+            },
+        };
+        let committed = match committed {
             Ok(committed) => committed,
             Err(stale) => return refused(stale.to_string(), no_problems()),
         };
@@ -381,10 +402,12 @@ impl SimContent {
             "pins_unknown": [],
             "plan": plan,
             "overlay": answers::overlay_paths(self.versions.overlay()),
+            "overlay_applied": answers::overlay_paths(self.versions.applied_overlay()),
             "watcher": null,
             "reloading": false,
             "changes": [],
             "changes_kept": answers::KEPT,
+            "log": { "dropped": 0, "failed": 0 },
         })
     }
 

@@ -221,7 +221,6 @@ impl ScratchServer {
              [[channels]]\nid = 2\nbind = \"127.0.0.1:{second}\"\npublic_address = \"127.0.0.1\"\n\
              [database]\nurl = \"{url}\"\n\
              [world]\ncontent = \"{content}\"\nseed = 1\nclock = \"manual\"\n\
-             [content]\nwatch = true\n\
              [control]\nmcp_bind = \"127.0.0.1:{mcp}\"\n\
              [limits]\nconnection_burst = 1000\nconnection_refill_ms = 1\n\
              login_attempt_burst = 1000\nlogin_attempt_refill_ms = 1\n",

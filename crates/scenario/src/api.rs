@@ -999,14 +999,28 @@ fn time_now(lua: &Lua, _: MultiValue) -> mlua::Result<MultiValue> {
     (now as f64).into_lua_multi(lua)
 }
 
-/// The [`Files`](TYPES) table as `content.overlay`'s `files`: path → text, or `null` for `false`.
-fn content_files(files: &Table) -> mlua::Result<Json> {
+/// The [`Files`](TYPES) table as `content.overlay`'s `files`: path → text, or `null` for `false`. Each path and text is
+/// charged to a [`json::Budget`] with the run's deadline before it is copied out of the VM (the copy is native, outside
+/// the VM's memory limit: one large string under many paths is copied once per path).
+fn content_files(lua: &Lua, files: &Table) -> mlua::Result<Json> {
+    let mut budget = json::Budget::new(json::Limits::until(run_deadline(lua)));
+    let mut spend = |bytes: usize| {
+        budget.spend(bytes).map_err(|error| match error {
+            json::NotJson::OutOfTime => mlua::Error::from(Error::OutOfTime),
+            other => mlua::Error::runtime(format!("content files: {other}")),
+        })
+    };
     let mut map = Map::new();
     for pair in files.pairs::<Value, Value>() {
         let (path, value) = pair?;
         let Value::String(path) = path else {
             return Err(mlua::Error::runtime("content files: a path is a string"));
         };
+        let text = match &value {
+            Value::String(text) => text.as_bytes().len(),
+            _ => 0,
+        };
+        spend(path.as_bytes().len().saturating_add(text))?;
         let path = path.to_str()?.to_owned();
         let value = match value {
             Value::String(text) => Json::String(text.to_str()?.to_owned()),
@@ -1041,7 +1055,7 @@ fn lay_over(session: &mut Session, files: Json, clear: bool) -> Result<(), Error
 
 /// Runs a content command with `arguments`, after laying `files` over the content when given.
 fn content_call(lua: &Lua, files: Option<Table>, name: &str, arguments: Json) -> mlua::Result<MultiValue> {
-    let files = files.as_ref().map(content_files).transpose()?;
+    let files = files.as_ref().map(|files| content_files(lua, files)).transpose()?;
     let Json::Object(arguments) = arguments else {
         return Err(mlua::Error::runtime("a command's arguments are a table"));
     };
