@@ -1,14 +1,15 @@
-//! From documents to a checked [`Content`]: one path for a directory ([`crate::load`]) and for content built in code
-//! ([`crate::ContentBuilder`]), so both refuse the same things (`docs/spec/content/format.md`, "Validation").
+//! From documents to checked tables: the step of [`crate::prepare`] that validates a whole candidate version, whatever
+//! its files came from (a folder, content built in code, a change set), so all refuse the same things
+//! (`docs/spec/content/format.md` §3).
 
 use crate::grid::{CellPos, Grid};
 use crate::kinds::map::{MapDef, MapDoc};
-use crate::kinds::portal::{PortalDef, PortalDoc, Portals};
+use crate::kinds::portal::{PortalDef, PortalDoc};
 use crate::kinds::world::{WorldDoc, WorldSettings};
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::reload::ContentKind;
+use crate::source::WORLD_FILE;
 use crate::table::Table;
-use crate::version::{Content, ContentVersion};
 use ids::MapId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -31,65 +32,60 @@ pub(crate) enum GridSlot {
 
 /// The world document, read or not.
 #[derive(Debug, Default)]
-pub(crate) enum WorldSlot {
+pub(crate) enum WorldSlot<'a> {
     /// No world document: the assembly reports it missing.
     #[default]
     Missing,
-    /// Its file was refused (unreadable, or not a world document); the problem is already listed.
+    /// Its file was refused (not a world document); the problem is already listed.
     Refused,
     /// Read.
-    Ready(Located<WorldDoc>),
+    Ready(&'a Located<WorldDoc>),
 }
 
-/// Everything read before the checks: the documents, the grids by client map, and the problems found while reading.
+/// Everything read before the checks: the documents in file order, the grids by client map, and the problems found
+/// while reading.
 #[derive(Debug, Default)]
-pub(crate) struct Sources {
-    pub maps: Vec<Located<MapDoc>>,
-    pub portals: Vec<Located<PortalDoc>>,
-    pub world: WorldSlot,
+pub(crate) struct Sources<'a> {
+    pub maps: Vec<&'a Located<MapDoc>>,
+    pub portals: Vec<&'a Located<PortalDoc>>,
+    pub world: WorldSlot<'a>,
     pub grids: BTreeMap<MapId, GridSlot>,
-    /// Where a missing world document is reported.
-    pub root: Option<Location>,
     pub problems: Vec<Problem>,
 }
 
-impl Sources {
-    /// Every client map the map documents use.
-    pub fn client_maps(&self) -> impl Iterator<Item = (MapId, &Location)> {
-        self.maps
-            .iter()
-            .map(|map| (MapId::new(map.doc.client_map.unwrap_or(map.doc.id)), &map.location))
-    }
+/// The tables of a version, checked.
+#[derive(Debug)]
+pub(crate) struct Tables {
+    pub maps: Table<MapDef>,
+    pub portals: Table<PortalDef>,
+    pub world: WorldSettings,
 }
 
-/// Checks everything and builds the version, or lists every problem.
-pub(crate) fn assemble(sources: Sources, version: ContentVersion) -> Result<Content, Refused> {
+/// Checks everything and builds the tables, or lists every problem.
+pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
     let Sources {
         maps,
         portals,
         world,
         grids,
-        root,
         mut problems,
     } = sources;
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
     let world = match world {
-        WorldSlot::Ready(world) => world_settings(&world, &maps, &mut problems),
+        WorldSlot::Ready(world) => world_settings(world, &maps, &mut problems),
         WorldSlot::Refused => None,
         WorldSlot::Missing => {
-            let location = root.unwrap_or_else(|| Location::file(Location::BUILDER));
-            problems.push(Problem::new(location, Reason::MissingWorld));
+            problems.push(Problem::new(Location::file(WORLD_FILE), Reason::MissingWorld));
             None
         }
     };
     match world {
-        Some(world) if problems.is_empty() => Ok(Content::new(
-            version,
-            Arc::new(maps),
-            Arc::new(Portals::new(portals)),
-            Arc::new(world),
-        )),
+        Some(world) if problems.is_empty() => Ok(Tables {
+            maps,
+            portals: Table::from_sorted(portals),
+            world,
+        }),
         _ => Err(Refused::new(problems)),
     }
 }
@@ -97,7 +93,7 @@ pub(crate) fn assemble(sources: Sources, version: ContentVersion) -> Result<Cont
 /// The map table: one map per ID, each with its client map's grid. An ID is a duplicate when any definition before it
 /// had it, built or refused: a refused first definition does not let a second one in.
 fn map_table(
-    docs: Vec<Located<MapDoc>>,
+    docs: Vec<&Located<MapDoc>>,
     grids: &BTreeMap<MapId, GridSlot>,
     problems: &mut Vec<Problem>,
 ) -> Table<MapDef> {
@@ -120,7 +116,7 @@ fn map_table(
         let client_map = MapId::new(doc.client_map.unwrap_or(doc.id));
         match grids.get(&client_map) {
             Some(GridSlot::Ready(grid)) => {
-                rows.insert(id, MapDef::new(&doc, Arc::clone(grid)));
+                rows.insert(id, MapDef::new(doc, Arc::clone(grid)));
             }
             Some(GridSlot::Refused) => {}
             None => {
@@ -163,7 +159,7 @@ fn check_links(links: &[(MapId, MapId, Location)], maps: &Table<MapDef>, problem
 
 /// The portals: one per ID (a duplicate of any definition before it, built or refused), standing on a walkable cell
 /// of a known map, leading to a known map (and a walkable cell when the destination is fixed).
-fn portal_table(docs: Vec<Located<PortalDoc>>, maps: &Table<MapDef>, problems: &mut Vec<Problem>) -> Vec<PortalDef> {
+fn portal_table(docs: Vec<&Located<PortalDoc>>, maps: &Table<MapDef>, problems: &mut Vec<Problem>) -> Vec<PortalDef> {
     let mut rows: BTreeMap<u32, PortalDef> = BTreeMap::new();
     let mut seen: BTreeSet<u32> = BTreeSet::new();
     for Located { location, doc } in docs {
@@ -177,7 +173,7 @@ fn portal_table(docs: Vec<Located<PortalDoc>>, maps: &Table<MapDef>, problems: &
         }
         let before = problems.len();
         let at = CellPos::new(doc.x, doc.y);
-        check_cell(maps, MapId::new(doc.map), Some(at), &location, ["map", "x"], problems);
+        check_cell(maps, MapId::new(doc.map), Some(at), location, ["map", "x"], problems);
         let to = match (doc.to_x, doc.to_y) {
             (Some(x), Some(y)) => Some(CellPos::new(x, y)),
             (None, None) => None,
@@ -187,16 +183,9 @@ fn portal_table(docs: Vec<Located<PortalDoc>>, maps: &Table<MapDef>, problems: &
                 None
             }
         };
-        check_cell(
-            maps,
-            MapId::new(doc.to_map),
-            to,
-            &location,
-            ["to_map", "to_x"],
-            problems,
-        );
+        check_cell(maps, MapId::new(doc.to_map), to, location, ["to_map", "to_x"], problems);
         if problems.len() == before {
-            rows.insert(doc.id, PortalDef::new(&doc));
+            rows.insert(doc.id, PortalDef::new(doc));
         }
     }
     rows.into_values().collect()

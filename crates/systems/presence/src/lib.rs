@@ -17,7 +17,7 @@ pub mod commands;
 pub mod placement;
 pub mod visibility;
 
-use content::reload::ContentPart;
+use content::reload::{ContentPart, ReloadPolicy};
 use game_api::{EventKind, MapJoinSlot, Registrar};
 
 /// The system's name in the registry.
@@ -25,9 +25,10 @@ pub const NAME: &str = "presence";
 
 /// Registers presence: the content it reads, the placement, its map join slots and its event subscribers.
 pub fn register(r: &mut Registrar<'_>) {
-    r.reads(ContentPart::MapGrid);
-    r.reads(ContentPart::MapAttributes);
-    r.reads(ContentPart::WorldSettings);
+    // Every read is at use: presence keeps nothing derived from content (`docs/plan/phase-3.md`, the policy table).
+    r.reads(ContentPart::MapGrid, ReloadPolicy::ReadAtUse);
+    r.reads(ContentPart::MapAttributes, ReloadPolicy::ReadAtUse);
+    r.reads(ContentPart::WorldSettings, ReloadPolicy::ReadAtUse);
 
     r.placement(placement::place);
 

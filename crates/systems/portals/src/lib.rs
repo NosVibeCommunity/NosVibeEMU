@@ -17,7 +17,7 @@ pub mod listing;
 pub mod take;
 pub mod teleport;
 
-use content::reload::ContentPart;
+use content::reload::{ContentPart, ReloadPolicy};
 use game_api::{MapJoinSlot, Registrar};
 
 /// The system's name in the registry.
@@ -25,12 +25,13 @@ pub const NAME: &str = "portals";
 
 /// Registers portals: the content it reads, the `preq` handler, the portals' map join slot and `channel.move`.
 pub fn register(r: &mut Registrar<'_>) {
-    // Which portals stand on a map and where they lead, read at every `preq` and map join.
-    r.reads(ContentPart::Portals);
+    // Which portals stand on a map and where they lead, read at every `preq` and map join; the clients keep the `gp`
+    // list each map join sent, which the portals reconciler repairs (task 3.3).
+    r.reads(ContentPart::Portals, ReloadPolicy::Reconcile);
     // Destinations: walkable cells and random open cells of the target map.
-    r.reads(ContentPart::MapGrid);
+    r.reads(ContentPart::MapGrid, ReloadPolicy::ReadAtUse);
     // The portal reach and cooldown.
-    r.reads(ContentPart::WorldSettings);
+    r.reads(ContentPart::WorldSettings, ReloadPolicy::ReadAtUse);
 
     r.packet("preq", take::take_portal);
     r.map_join(MapJoinSlot::Portals, listing::send_portals);

@@ -78,13 +78,13 @@ the same as the command's `<x> <y>` form.
 
 ## 4. Content and reload
 
-The system declares each part it reads with the part's own policy (`r.reads(ContentPart::…)`, `content::reload`;
-[`../content/format.md`](../content/format.md) §5, plan "Reload policies"):
+The system declares each part it reads with its own policy (`r.reads(part, policy)`, `content::reload`; the policy is
+the reader's: [`../content/reload.md`](../content/reload.md) §3):
 
 | Part | Read | Declared policy | On a reload |
 |---|---|---|---|
 | `Portals` | at every `preq` and map join | `Reconcile` | a `preq` and a map join read the version they run in; the players on a map whose portals changed are to get the new `gp` list from the part's reconciler at the commit. *Today no reload runs (Phase 3 brings the commit step) and no reconciler exists yet: players keep the `gp`s of their last map join until then* |
-| `MapGrid` | destinations, random cells | `Reconcile` | read at use here; the grid's reconciler (moving players off cells that became blocked) is the part's, not portals' |
+| `MapGrid` | destinations, random cells | `ReadAtUse` | read at use; the grid's reconciler (moving players off cells that became blocked) is the engine's, which keeps the cells |
 | `WorldSettings` | `portal_cooldown_ms`, `portal_reach` | `ReadAtUse` | read at use |
 
 Live state holds no portal: a player holds only its map and cell, and the time of its last map change.

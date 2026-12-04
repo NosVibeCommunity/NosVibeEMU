@@ -19,7 +19,7 @@ pub mod rest;
 pub mod turn;
 pub mod walk;
 
-use content::reload::ContentPart;
+use content::reload::{ContentPart, ReloadPolicy};
 use game_api::{EventKind, Registrar};
 
 /// The system's name in the registry.
@@ -27,10 +27,10 @@ pub const NAME: &str = "movement";
 
 /// Registers movement: the content it reads, its packet handlers and its event subscriber.
 pub fn register(r: &mut Registrar<'_>) {
-    // Walkability of the target cell, read at every walk.
-    r.reads(ContentPart::MapGrid);
+    // Walkability of the target cell, read at every walk: the engine keeps the cells and reconciles them.
+    r.reads(ContentPart::MapGrid, ReloadPolicy::ReadAtUse);
     // The walk tolerances, read at every walk.
-    r.reads(ContentPart::WorldSettings);
+    r.reads(ContentPart::WorldSettings, ReloadPolicy::ReadAtUse);
 
     r.packet("walk", walk::walk);
     r.packet("rest", rest::rest);

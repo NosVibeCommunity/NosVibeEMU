@@ -1,0 +1,163 @@
+//! The versions a server keeps (`docs/spec/content/reload.md` §1, decision D43): numbers, retention, pins, the staged
+//! dry run, rollback and the development overlay.
+
+use crate::support::{synthetic, synthetic_root};
+use content::reload::ContentKind;
+use content::{ChangeSet, Content, ContentVersion, Origin, PlanId, RollbackError, StageError, Versions};
+use ids::Class;
+use std::sync::Arc;
+
+/// A change of a mage's base speed to `speed`.
+fn mage(content: &Content, speed: u8) -> ChangeSet {
+    let world = String::from_utf8(content.source().file("world.toml").unwrap().to_vec()).unwrap();
+    let old = format!("mage = {}", content.world().base_speed(Class::Mage));
+    let mut changes = ChangeSet::new();
+    changes.write(
+        "world.toml",
+        world.replace(&old, &format!("mage = {speed}")).into_bytes(),
+    );
+    changes
+}
+
+/// Commits a mage speed.
+fn commit(versions: &mut Versions, speed: u8, at_ms: u64) -> Arc<Content> {
+    let prepared = versions.prepare(mage(versions.current(), speed)).unwrap();
+    versions.commit(prepared, Origin::Apply, at_ms).unwrap().content
+}
+
+fn numbers(versions: &Versions) -> Vec<(u64, bool)> {
+    versions
+        .list()
+        .iter()
+        .map(|info| (info.version.get(), info.retained))
+        .collect()
+}
+
+#[test]
+fn versions_are_numbered_in_order_and_the_last_ones_retained() {
+    let mut versions = Versions::new(synthetic(), Origin::Start, 0, 3);
+    for (speed, at) in [(12, 10), (11, 20), (10, 30)] {
+        commit(&mut versions, speed, at);
+    }
+    assert_eq!(versions.current().version(), ContentVersion::new(4));
+    // The current one and two before it.
+    assert_eq!(numbers(&versions), [(4, true), (3, true), (2, true)]);
+    let info = versions.list()[1];
+    assert_eq!((info.origin, info.at_ms), (Origin::Apply, 20));
+    assert!(versions.get(ContentVersion::FIRST).is_none());
+
+    // A pinned version stays reachable until its last holder lets it go.
+    let pinned = versions.get(ContentVersion::new(2)).unwrap();
+    commit(&mut versions, 9, 40);
+    assert_eq!(numbers(&versions), [(5, true), (4, true), (3, true), (2, false)]);
+    assert!(Arc::ptr_eq(&versions.get(ContentVersion::new(2)).unwrap(), &pinned));
+    drop(pinned);
+    commit(&mut versions, 8, 50);
+    assert_eq!(numbers(&versions), [(6, true), (5, true), (4, true)]);
+    versions.set_retain(1);
+    assert_eq!(numbers(&versions), [(6, true)]);
+}
+
+/// A dry run is kept while the version it was prepared against is current; then it is stale.
+#[test]
+fn a_staged_plan_commits_only_against_its_version() {
+    let mut versions = Versions::new(synthetic(), Origin::Start, 0, 8);
+    let plan = versions.stage(versions.prepare(mage(versions.current(), 12)).unwrap());
+    assert_eq!(versions.staged().map(|(id, _)| id), Some(plan));
+    assert_eq!(
+        versions.take_staged(PlanId::new(plan.get() + 1)).unwrap_err(),
+        StageError::Unknown(PlanId::new(plan.get() + 1))
+    );
+    let prepared = versions.take_staged(plan).unwrap();
+    assert_eq!(versions.take_staged(plan).unwrap_err(), StageError::Unknown(plan));
+    let committed = versions.commit(prepared, Origin::Apply, 1).unwrap();
+    assert_eq!(committed.diff.base_speed(), [Class::Mage]);
+    assert_eq!(committed.changes.len(), 1);
+
+    // Prepared against version 2, then version 3 is committed: stale, and nothing changes.
+    let old = versions.prepare(mage(versions.current(), 11)).unwrap();
+    let staged = versions.stage(versions.prepare(mage(versions.current(), 10)).unwrap());
+    commit(&mut versions, 9, 2);
+    assert!(versions.staged().is_none());
+    assert_eq!(versions.take_staged(staged).unwrap_err(), StageError::Unknown(staged));
+    let error = versions.commit(old, Origin::Apply, 3).unwrap_err();
+    assert_eq!(
+        error,
+        StageError::Stale {
+            prepared_against: Some(ContentVersion::new(2)),
+            current: ContentVersion::new(3)
+        }
+    );
+    assert_eq!(versions.current().version(), ContentVersion::new(3));
+}
+
+/// D43: a rollback is a new version with the old one's files, digest and tables.
+#[test]
+fn a_rollback_is_a_new_version_with_the_old_ones_digest_and_tables() {
+    let mut versions = Versions::new(synthetic(), Origin::Start, 0, 8);
+    let first = Arc::clone(versions.current());
+    commit(&mut versions, 12, 1);
+    commit(&mut versions, 11, 2);
+    let prepared = versions.prepare_rollback(ContentVersion::FIRST).unwrap();
+    assert_eq!(
+        prepared.changes().iter().map(|(path, _)| path).collect::<Vec<_>>(),
+        ["world.toml"]
+    );
+    let back = versions
+        .commit(
+            prepared,
+            Origin::Rollback {
+                to: ContentVersion::FIRST,
+            },
+            3,
+        )
+        .unwrap()
+        .content;
+    assert_eq!(back.version(), ContentVersion::new(4));
+    assert_eq!(back.digest(), first.digest());
+    for kind in [ContentKind::Map, ContentKind::Portal, ContentKind::World] {
+        assert!(back.shares_table_with(&first, kind), "{kind:?}");
+    }
+    assert_eq!(
+        versions.prepare_rollback(ContentVersion::new(99)).unwrap_err(),
+        RollbackError::NotRetained(ContentVersion::new(99))
+    );
+}
+
+/// The overlay lays files over the folder's until cleared; clearing it brings the folder's back at the next apply.
+#[test]
+fn the_overlay_lays_files_over_the_folder() {
+    let mut versions = Versions::new(synthetic(), Origin::Start, 0, 8);
+    let folder = content::read_folder(&synthetic_root()).unwrap();
+    assert!(versions.changes_from(&folder).is_empty());
+    versions.add_overlay(&mage(versions.current(), 12));
+    let mut hidden = ChangeSet::new();
+    hidden.remove("grids/6.bin");
+    versions.add_overlay(&hidden);
+    let changes = versions.changes_from(&folder);
+    assert_eq!(
+        changes
+            .iter()
+            .map(|(path, bytes)| (path, bytes.is_some()))
+            .collect::<Vec<_>>(),
+        [("grids/6.bin", false), ("world.toml", true)]
+    );
+    let prepared = versions.prepare(changes).unwrap();
+    versions.commit(prepared, Origin::Apply, 1).unwrap();
+    assert_eq!(versions.current().world().base_speed(Class::Mage), 12);
+    assert!(versions.changes_from(&folder).is_empty(), "the overlay is applied");
+    assert_eq!(versions.overlay().len(), 2);
+
+    versions.clear_overlay();
+    let back = versions.changes_from(&folder);
+    assert_eq!(
+        back.iter().map(|(path, _)| path).collect::<Vec<_>>(),
+        ["grids/6.bin", "world.toml"]
+    );
+    let prepared = versions.prepare(back).unwrap();
+    let committed = versions.commit(prepared, Origin::Apply, 2).unwrap();
+    assert_eq!(
+        committed.content.digest(),
+        versions.get(ContentVersion::FIRST).unwrap().digest()
+    );
+}

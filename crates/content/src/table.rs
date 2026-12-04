@@ -12,9 +12,9 @@ pub trait Definition {
 /// The definitions of one kind, sorted by ID, every ID once. A lookup is a binary search; iteration is in ID order, so
 /// everything that walks a table is deterministic.
 ///
-/// Immutable and not `Clone`: a content version holds each table in an `Arc`, and a later version that does not
-/// change the kind shares the same table.
-#[derive(Debug)]
+/// Immutable and not `Clone`: a content version holds each table in an `Arc`, and a later version whose table is equal
+/// (every definition equal, [`PartialEq`]) shares the same one.
+#[derive(Debug, PartialEq, Eq)]
 pub struct Table<D> {
     rows: Box<[D]>,
 }
@@ -28,13 +28,25 @@ impl<D: Definition> Table<D> {
         }
     }
 
+    /// No definition.
+    pub(crate) fn empty() -> Self {
+        Self { rows: Box::new([]) }
+    }
+
+    /// The definition at a position in ID order.
+    pub(crate) fn row(&self, index: usize) -> Option<&D> {
+        self.rows.get(index)
+    }
+
+    /// The position in ID order of the definition with this ID.
+    pub(crate) fn position(&self, id: D::Id) -> Option<usize> {
+        self.rows.binary_search_by(|row| row.id().cmp(&id)).ok()
+    }
+
     /// The definition with this ID.
     #[must_use]
     pub fn get(&self, id: D::Id) -> Option<&D> {
-        self.rows
-            .binary_search_by(|row| row.id().cmp(&id))
-            .ok()
-            .and_then(|index| self.rows.get(index))
+        self.position(id).and_then(|index| self.rows.get(index))
     }
 
     /// Whether a definition has this ID.

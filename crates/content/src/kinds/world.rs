@@ -5,10 +5,10 @@
 
 use crate::grid::CellPos;
 use ids::{Class, MapId};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The world settings document as written.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct WorldDoc {
     /// `[start]`: where new characters appear.
@@ -28,7 +28,7 @@ pub struct WorldDoc {
 }
 
 /// `[start]`.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct StartDoc {
     /// The map.
@@ -42,7 +42,7 @@ pub struct StartDoc {
 }
 
 /// A map and a cell (`[safe]`).
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct PlaceDoc {
     /// The map.
@@ -54,7 +54,7 @@ pub struct PlaceDoc {
 }
 
 /// `[base_speed]`, one value per class.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct BaseSpeedDoc {
     /// Adventurers.
@@ -71,7 +71,7 @@ pub struct BaseSpeedDoc {
 
 /// `[walk]`: a walk is accepted when its target is at most `base_distance + speed × distance_per_10_speed / 10` cells
 /// from the expected position (plus `vehicle_margin` on a vehicle).
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct WalkDoc {
     /// Cells always allowed.
@@ -86,7 +86,7 @@ pub struct WalkDoc {
 }
 
 /// `[portals]`.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct PortalRulesDoc {
     /// How long after a map change a portal may be taken again, in milliseconds.
@@ -96,7 +96,7 @@ pub struct PortalRulesDoc {
 }
 
 /// `[maps]`.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct MapsDoc {
     /// How long a map instance stays after its last player left, in seconds.
@@ -104,7 +104,7 @@ pub struct MapsDoc {
 }
 
 /// `[saves]`.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct SavesDoc {
     /// How often a player in the world is saved, in seconds.
@@ -145,7 +145,11 @@ pub struct WalkRules {
 }
 
 /// The world settings. Not `Clone`: readers borrow them from the version.
-#[derive(Debug)]
+///
+/// Two parts of the content (`docs/spec/content/reload.md` §2): the base speeds
+/// ([`crate::reload::ContentPart::BaseSpeed`]) and every other setting
+/// ([`crate::reload::ContentPart::WorldSettings`]).
+#[derive(Debug, PartialEq, Eq)]
 pub struct WorldSettings {
     start: StartPoint,
     safe: Place,
@@ -214,6 +218,17 @@ impl WorldSettings {
             Class::Mage => speed.mage,
             Class::MartialArtist => speed.martial_artist,
         }
+    }
+
+    /// Whether every setting but the base speeds is the same.
+    pub(crate) fn same_but_base_speed(&self, other: &Self) -> bool {
+        self.start == other.start
+            && self.safe == other.safe
+            && self.walk == other.walk
+            && self.portal_cooldown_ms == other.portal_cooldown_ms
+            && self.portal_reach == other.portal_reach
+            && self.map_idle_seconds == other.map_idle_seconds
+            && self.save_interval_seconds == other.save_interval_seconds
     }
 
     /// The walk tolerances.

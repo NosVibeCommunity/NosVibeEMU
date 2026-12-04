@@ -103,3 +103,13 @@ pub fn reasons(refused: &Refused) -> Vec<Reason> {
         .map(|problem| problem.reason.clone())
         .collect()
 }
+
+/// The synthetic content folder (`synthetic-content/`).
+pub fn synthetic_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")
+}
+
+/// The synthetic content, loaded.
+pub fn synthetic() -> content::Content {
+    content::load(&synthetic_root()).unwrap_or_else(|refused| panic!("{refused}"))
+}
