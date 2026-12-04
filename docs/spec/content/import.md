@@ -63,8 +63,9 @@ client's sign and selects the negative meaning), and the cast type (format.md §
 
 - A slot is **exact** when writing it back (`4 × value + r`; a negative value as the client writes it: remainder 0, -3
   or -2) gives the stored values; otherwise its whole row is kept (`buff (not exact)` and the like).
-- A type `-1` holding values, a type or sub-type outside the client's table (`effects::BCardId`), or a value that does
-  not split is **unwritable**: the slot is left out and the row kept.
+- A type `0` or `-1` holding any other value (a sub-type, a value, a cast type; on a card, a chance or an interval),
+  a type or sub-type outside the client's table (`effects::BCardId`), or a value that does not split is
+  **unwritable**: the slot is left out and the row kept, so no value vanishes (council P4A).
 - Items, cards and skills write their slots as a list: a slot after an empty one keeps the row (the list cannot say
   where it was). Monsters write each slot with its number.
 

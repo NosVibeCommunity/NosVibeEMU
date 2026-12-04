@@ -113,8 +113,9 @@ fn card_dat() -> String {
     text.push_str(&row("STYLE", &[2, 2, 1, 0, 0]));
     text.push_str(&row("EFFECT", &[-1, 7000]));
     text.push_str(&row("TIME", &[600, 0]));
-    // 1ST: 3.2 x2 (stored -3: -1 × level), interval 5; then two empty slots marked -1.
-    text.push_str(&row("1ST", &[3, 1, 0, 5, -3, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0]));
+    // 1ST: 3.2 x2 (stored -3: -1 × level), interval 5; then two empty slots marked -1, the second with a chance of 7
+    // (a value without an effect: the row is kept).
+    text.push_str(&row("1ST", &[3, 1, 0, 5, -3, 0, -1, 0, 0, 0, 0, 0, -1, 0, 7, 0, 0, 0]));
     text.push_str(&row("2ST", &padded(&[], 12)));
     text.push_str(&row("LAST", &[0, 0]));
     text.push_str("\tDESC\tzts2e\n\tEND\n#====\n~\n");
@@ -388,7 +389,13 @@ fn card_skill_and_monster_rows_become_named_fields() {
     let slot = &card.effects[0];
     assert_eq!((slot.bcard.as_str(), slot.first, slot.interval), ("3.2", -1, 5));
     assert_eq!(slot.scale, Some(Name(Scale::Level)));
-    assert!(card.unknown.is_empty(), "{:?}", card.unknown);
+    // The empty slot's chance is no effect's: its row is kept whole.
+    assert_eq!(
+        card.unknown.get("1st").map(Vec::as_slice),
+        Some([3, 1, 0, 5, -3, 0, -1, 0, 0, 0, 0, 0, -1, 0, 7, 0, 0, 0].as_slice()),
+        "{:?}",
+        card.unknown
+    );
 
     let skill: SkillDoc = docs::<SkillDoc>(&scratch, "content/skills/00.toml").remove(0);
     assert_eq!(skill.kind, content::SkillKind::Player);
@@ -521,8 +528,23 @@ fn a_stored_value_splits_into_its_value_and_scale_and_writes_back() {
         Slot::Unwritable
     );
     assert_eq!(convert(Stored { sub: 5, ..slot(4, 0) }), Slot::Unwritable);
-    // Empty: type 0, or -1 with nothing else; -1 with a value is kept.
+    // Empty: type 0 or -1 with nothing else; either with a value is kept.
     assert_eq!(convert(Stored::default()), Slot::Empty);
+    assert_eq!(
+        convert(Stored {
+            sub: 2,
+            second: 8,
+            ..Stored::default()
+        }),
+        Slot::Unwritable
+    );
+    assert_eq!(
+        convert(Stored {
+            cast: 1,
+            ..Stored::default()
+        }),
+        Slot::Unwritable
+    );
     assert_eq!(
         convert(Stored {
             kind: -1,

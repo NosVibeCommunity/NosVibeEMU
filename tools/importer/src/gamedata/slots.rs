@@ -45,8 +45,8 @@ pub struct Written {
 /// What a stored slot becomes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Slot {
-    /// An empty slot: type 0, or -1 with nothing else (both mean no effect to the client's tools and the reference
-    /// server; which of the two the file writes is not kept).
+    /// An empty slot: type 0 or -1 with every other value 0 (both mean no effect to the client's tools and the
+    /// reference server; which of the two the file writes is not kept).
     Empty,
     /// A slot the content writes; `exact` is false when writing it back does not give the stored values.
     Effect {
@@ -55,27 +55,22 @@ pub enum Slot {
         /// Whether it is written exactly.
         exact: bool,
     },
-    /// A slot the content cannot write (a type or sub-type outside the client's table, a value that does not split):
-    /// its row is kept.
+    /// A slot the content cannot write (a type or sub-type outside the client's table, a value that does not split, an
+    /// empty type with values): its row is kept.
     Unwritable,
 }
 
 /// What a stored slot becomes.
 #[must_use]
 pub fn convert(stored: Stored) -> Slot {
-    if stored.kind == 0
-        || (stored.kind == -1
-            && stored
-                == Stored {
-                    kind: -1,
-                    ..Stored::default()
-                })
-    {
-        return Slot::Empty;
-    }
-    if stored.kind == -1 {
-        // An empty slot that holds values: they have no meaning without a type.
-        return Slot::Unwritable;
+    if matches!(stored.kind, 0 | -1) {
+        let blank = stored
+            == Stored {
+                kind: stored.kind,
+                ..Stored::default()
+            };
+        // An empty slot that holds values: they have no meaning without a type, so its row keeps them.
+        return if blank { Slot::Empty } else { Slot::Unwritable };
     }
     let id = u8::try_from(stored.kind)
         .ok()
