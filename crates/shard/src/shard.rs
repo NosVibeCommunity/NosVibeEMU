@@ -252,6 +252,7 @@ impl Shard {
             Inbound::Shutdown => self.shutdown(),
             Inbound::Commit(commit) => self.commit(commit),
             Inbound::ItemIds { runs } => self.state.world.item_ids_mut().grant(&runs),
+            Inbound::ItemBlock { vnums } => self.state.world.set_item_block(vnums),
         }
         self.settle();
     }

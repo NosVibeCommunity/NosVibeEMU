@@ -1,7 +1,7 @@
 //! Items in the shard: item numbers in blocks (D66), items and their events in every save until the newest is stored
 //! (`docs/spec/world/saves.md` §4), entry with stored items, recordings with items (D72).
 
-use crate::support::{Harness, TOWN, cell, record};
+use crate::support::{Harness, SAFE, TOWN, TOWN_GRID, cell, content_with, record};
 use ids::{CharacterId, EquipSlot, ItemInstanceId, ItemVnum, Pocket, Rarity, ShellOptionId, SkillVnum};
 use shard::record::{Recording, replay};
 use shard::{Inbound, Outbound, SaveFailed};
@@ -259,3 +259,51 @@ fn a_recording_with_items_reads_back_and_replays() {
     assert_eq!(read.to_text(), text);
     replay(&read, crate::support::content(), crate::support::registry()).unwrap();
 }
+
+/// The items made for the player: the vnums of its `created` events, in order.
+fn made(h: &Harness) -> Vec<u32> {
+    let world = h.shard.world();
+    let player = world.player_by_character(CharacterId::new(1)).unwrap();
+    let p = world.player(player).unwrap();
+    p.items()
+        .events()
+        .iter()
+        .filter(|pending| pending.event.kind == ItemEventKind::Created)
+        .map(|pending| pending.event.vnum.get())
+        .collect()
+}
+
+/// PR #12 P3: while the host blocks an item (`Inbound::ItemBlock`, before a removing commit's last count), no new
+/// instance of it is made, whatever makes it (every new item takes its number from `World::new_item_id`); the block is
+/// lifted by an empty block or by the next commit. A recording carries the block (its snapshot, its messages) and
+/// replays it.
+#[test]
+fn a_blocked_item_is_not_made_until_the_block_is_lifted_or_a_commit_comes() {
+    let mut h = Harness::standard();
+    grant(&mut h, 1, 1024);
+    h.enter_as(1, Role::Player, record(1, TOWN, cell(0, 0)));
+    h.take_outbound();
+    let block = |vnums: &[u32]| Inbound::ItemBlock {
+        vnums: vnums.iter().copied().map(ItemVnum::new).collect(),
+    };
+    h.handle(block(&[2024]));
+    h.shard.start_recording().unwrap();
+    h.send(1, &["make 2024 1", "make 2081 1"]);
+    assert_eq!(made(&h), [2081], "2024 is blocked, 2081 is made");
+    h.handle(block(&[]));
+    h.send(1, &["make 2024 1"]);
+    assert_eq!(made(&h), [2081, 2024], "lifted");
+    h.handle(block(&[2024]));
+    h.commit(&content_with(SAFE, TOWN_GRID, true, |world| world.portals.cooldown_ms = 5000));
+    h.send(1, &["make 2024 1"]);
+    assert_eq!(made(&h), [2081, 2024, 2024], "a commit lifts it");
+    let recording = h.shard.stop_recording().unwrap();
+    let text = recording.to_text();
+    assert!(text.contains(" item_block=2024\n"), "{text}");
+    assert!(text.contains("item_block vnums=-\n"), "{text}");
+    assert!(text.contains("item_block vnums=2024\n"), "{text}");
+    let read = Recording::from_text(&text).unwrap();
+    assert_eq!(read, recording);
+    replay(&read, crate::support::content(), crate::support::registry()).unwrap();
+}
+

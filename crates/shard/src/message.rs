@@ -3,7 +3,7 @@
 use content::{CellPos, Content, Diff};
 use core::fmt;
 use game_api::{CommandError, DisconnectReason};
-use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, ItemVnum, MapId};
 use proto::Region;
 use std::sync::Arc;
 use world::items::{IdRun, ItemsSnapshot};
@@ -157,6 +157,14 @@ pub enum Inbound {
     ItemIds {
         /// The numbers, as runs of consecutive ones.
         runs: Box<[IdRun]>,
+    },
+    /// No new instance of these items is made until the next commit or the next such message (D67, PR #12 P3): the
+    /// host blocks the items a production commit removes before it counts their instances a last time, and lifts the
+    /// block (`vnums` empty) when that commit is refused or abandoned; the commit lifts it itself
+    /// (`docs/spec/content/reload.md` §2, "Removed items").
+    ItemBlock {
+        /// The items; empty lifts the block.
+        vnums: Box<[ItemVnum]>,
     },
 }
 

@@ -152,6 +152,7 @@ impl Event {
                         character.name.len() + size_of::<ItemsSnapshot>() + character.items.heap_bytes()
                     }
                     Inbound::ItemIds { runs } => size_of_val(&**runs),
+                    Inbound::ItemBlock { vnums } => size_of_val(&**vnums),
                     _ => 0,
                 };
                 message + lines.capacity() * size_of::<Box<str>>() + lines.iter().map(|line| line.len()).sum::<usize>()
