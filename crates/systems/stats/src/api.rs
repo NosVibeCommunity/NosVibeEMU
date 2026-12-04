@@ -600,11 +600,16 @@ pub fn chat_lines(player: &Player, view: View<'_, Reads>, only: Option<Target>, 
             }
         }
     }
+    cut_to_chat(&mut lines);
+    lines
+}
+
+/// Keeps at most [`CHAT_LINES`] lines: past that, the first 19 and a last one saying where the rest is.
+pub fn cut_to_chat(lines: &mut Vec<String>) {
     if lines.len() > CHAT_LINES {
         lines.truncate(CHAT_LINES - 1);
         lines.push("... (stats.get has all)".to_owned());
     }
-    lines
 }
 
 /// A source in a few words: `base`, `main_weapon shell 2`, `tattoo 1`.
@@ -701,4 +706,50 @@ pub fn schema() -> String {
     json.end_array();
     json.end();
     json.finish()
+}
+
+/// The spec the stat and bucket names are checked against.
+pub const DOCUMENT: &str = "docs/spec/stats/api.md";
+
+const BEGIN: &str = "<!-- BEGIN GENERATED: stats.schema -->";
+const END: &str = "<!-- END GENERATED: stats.schema -->";
+
+/// `document` with its generated part replaced by `generated`; `None` when it has no markers.
+#[must_use]
+pub fn splice(document: &str, generated: &str) -> Option<String> {
+    let start = document.find(BEGIN)? + BEGIN.len();
+    let end = document.get(start..)?.find(END)? + start;
+    Some(format!("{}\n{}{}", document.get(..start)?, generated, document.get(end..)?))
+}
+
+/// The generated part of [`DOCUMENT`]: every stat, bucket and profile number of `stats.schema` with its group or
+/// stage, unit, dormant mark and description, so a rename is a visible change of the spec.
+#[must_use]
+pub fn schema_table() -> String {
+    let mut out = format!("Schema version {SCHEMA}.\n\n| Stat | Group | Unit | Dormant | Description |\n|---|---|---|---|---|\n");
+    for &stat in StatId::ALL {
+        out.push_str(&format!(
+            "| `{}` | {} | {} | {} | {} |\n",
+            stat.name(),
+            stat.group().name(),
+            unit(stat.name()),
+            if stat.dormant() { "yes" } else { "" },
+            stat.description().trim()
+        ));
+    }
+    out.push_str("\n| Bucket | Stage | Unit | Description |\n|---|---|---|---|\n");
+    for &bucket in Bucket::ALL {
+        out.push_str(&format!(
+            "| `{}` | {:?} | {} | {} |\n",
+            bucket.name(),
+            bucket.stage(),
+            unit(bucket.name()),
+            bucket.description().trim()
+        ));
+    }
+    out.push_str("\n| Profile number |\n|---|\n");
+    for &field in ProfileField::ALL {
+        out.push_str(&format!("| `{}` |\n", field.name()));
+    }
+    out
 }
