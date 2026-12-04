@@ -16,7 +16,7 @@
 //! (`record.start` / `record.stop`, `docs/spec/toolkit/recorder.md`) in the simulator on the content it was made on
 //! (default `synthetic-content/`) and names the first event that differs.
 //!
-//! Exit status: 0 when every scenario passed, 1 when one failed, 2 when they could not run.
+//! Exit status: 0 when every scenario passed, 1 when one failed, 2 when they could not run (none was found, too).
 
 use scenario::backend::Mode;
 use scenario::backend::live::LiveServer;
@@ -163,6 +163,12 @@ fn run(args: RunArgs) -> ExitCode {
         Ok(suite) => suite,
         Err(error) => return finish(&results, report, Some(&error)),
     };
+    // Nothing to run is not a pass: a path that names no script is a mistake, said before any server starts.
+    if suite.scenarios.is_empty() {
+        let paths: Vec<String> = args.paths.iter().map(|path| path.display().to_string()).collect();
+        let error = format!("no scenario in {}", paths.join(", "));
+        return finish(&results, report, Some(&error));
+    }
     let content_dir = args
         .content
         .clone()

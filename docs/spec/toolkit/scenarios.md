@@ -196,7 +196,9 @@ every `xtask check`. Rung 3: once live with `--scratch`. `xtask verify` runs bot
 when a rung fails or could not run. A rung passes only when its report lists only passes **and** the runner exited 0;
 an `error` line after passes (a teardown that failed) shows in the evidence with how many had passed. Exit status of
 `scenario run`: 0 all passed and the run ended cleanly, 1 one failed, 2 they could not run or the run did not end
-cleanly. *Plan 2.11; here: the report and the exit status must agree.*
+cleanly. A selection with no script in it (`scenario run scenarios/fixtures`) could not run: `error no scenario in
+<paths>`, status 2, before any server starts. *Plan 2.11; here: the report and the exit status must agree, and 0 of
+0 is not a pass.*
 
 ## 7. Not built
 

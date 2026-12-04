@@ -6,6 +6,7 @@ mod support;
 
 mod cases {
     mod api;
+    mod cli;
     mod fixtures;
     mod json;
     mod live_mcp;
