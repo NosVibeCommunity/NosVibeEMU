@@ -1,0 +1,847 @@
+//! The file format of a [`Recording`]: UTF-8 text, one item per line, versioned (`docs/spec/toolkit/recorder.md`,
+//! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
+//!
+//! ```text
+//! nosvibe-recording 1
+//! content version=1 maps=4 portals=4 grid_bytes=1512
+//! shard index=0 seed=1 tick_ms=100 channels=1,2
+//! snapshot now=1200 rng=<4 hex words> next_tick=-
+//! instance map=1 channel=1 base=1 warm_since=- players=0
+//! player session=1 account=1 role=player … cell=12,6
+//! timer save player=0 at=301200
+//! events
+//! @1250 packets session=1 lines=1
+//! | walk 13 6 1 11
+//! flush
+//! > 1 mv 1 1 13 6 11
+//! < Save { … }
+//! end truncated=0
+//! ```
+//!
+//! Fields are `key=value` words. In values, `\` is written `\\`, a space `\s`, a line break `\n`, a carriage return
+//! `\r` and any other control character `\u{hex}`; the rest of a `|`, `>` or `<` line keeps its spaces and escapes the
+//! others alike.
+
+use super::{ContentStamp, Event, InstanceState, PlayerState, Recording, RecordingHeader, Snapshot, TimerState};
+use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed};
+use content::CellPos;
+use core::fmt::{self, Write as _};
+use core::str::FromStr;
+use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use proto::{Codepage, Region};
+use world::{Appearance, GameTime, Levels, PlayerFlags, Role, SaveState, SessionId, Walk};
+
+/// The first word of a recording file.
+pub const MAGIC: &str = "nosvibe-recording";
+
+/// The version of the format this build writes and reads.
+pub const FORMAT_VERSION: u32 = 1;
+
+/// Why a recording file does not read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FormatError {
+    /// The line, from 1 (0: the file as a whole).
+    pub line: usize,
+    /// What is wrong.
+    pub kind: FormatErrorKind,
+}
+
+/// What is wrong in a recording file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormatErrorKind {
+    /// It does not start with [`MAGIC`].
+    NotARecording,
+    /// It is of another format version.
+    Version(u32),
+    /// A line this place does not take.
+    UnexpectedLine,
+    /// A field is missing.
+    Missing(&'static str),
+    /// A field's value does not read.
+    BadValue(&'static str),
+    /// An escape sequence does not read.
+    BadEscape,
+    /// The file ends before its `end` line.
+    Unfinished,
+}
+
+impl fmt::Display for FormatError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "recording, line {}: ", self.line)?;
+        match self.kind {
+            FormatErrorKind::NotARecording => write!(f, "not a recording (no `{MAGIC}` line)"),
+            FormatErrorKind::Version(version) => {
+                write!(f, "format version {version}; this build reads version {FORMAT_VERSION}")
+            }
+            FormatErrorKind::UnexpectedLine => f.write_str("a line this place does not take"),
+            FormatErrorKind::Missing(field) => write!(f, "field `{field}` is missing"),
+            FormatErrorKind::BadValue(field) => write!(f, "field `{field}` does not read"),
+            FormatErrorKind::BadEscape => f.write_str("an escape sequence does not read"),
+            FormatErrorKind::Unfinished => f.write_str("the file ends before its `end` line"),
+        }
+    }
+}
+
+impl std::error::Error for FormatError {}
+
+// Writing.
+
+impl Recording {
+    /// The recording as the text of its file.
+    #[must_use]
+    pub fn to_text(&self) -> String {
+        let mut out = String::new();
+        let _ = self.write_text(&mut out);
+        out
+    }
+
+    fn write_text(&self, out: &mut String) -> fmt::Result {
+        let Recording {
+            header,
+            snapshot,
+            events,
+            truncated,
+        } = self;
+        writeln!(out, "{MAGIC} {FORMAT_VERSION}")?;
+        let ContentStamp {
+            version,
+            maps,
+            portals,
+            grid_bytes,
+        } = header.content;
+        writeln!(
+            out,
+            "content version={version} maps={maps} portals={portals} grid_bytes={grid_bytes}"
+        )?;
+        writeln!(
+            out,
+            "shard index={} seed={} tick_ms={} channels={}",
+            header.shard,
+            header.seed,
+            header.tick_ms,
+            list(header.channels.iter().map(|c| c.get()))
+        )?;
+        let [a, b, c, d] = snapshot.rng;
+        writeln!(
+            out,
+            "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={}",
+            snapshot.now.as_millis(),
+            optional(snapshot.next_tick.map(GameTime::as_millis))
+        )?;
+        for instance in &snapshot.instances {
+            writeln!(
+                out,
+                "instance map={} channel={} base={} warm_since={} players={}",
+                instance.map.get(),
+                instance.channel.get(),
+                u8::from(instance.base),
+                optional(instance.warm_since.map(GameTime::as_millis)),
+                list(instance.players.iter())
+            )?;
+        }
+        for player in &snapshot.players {
+            write_player(out, player)?;
+        }
+        for timer in &snapshot.timers {
+            match *timer {
+                TimerState::Save { player, at } => writeln!(out, "timer save player={player} at={}", at.as_millis())?,
+                TimerState::WindDown { instance, at } => {
+                    writeln!(out, "timer wind_down instance={instance} at={}", at.as_millis())?;
+                }
+            }
+        }
+        out.push_str("events\n");
+        for event in events {
+            write_event(out, event)?;
+        }
+        writeln!(out, "end truncated={}", u8::from(*truncated))
+    }
+}
+
+/// One event as the text of its lines (a replay's divergence shows it).
+#[must_use]
+pub fn event_text(event: &Event) -> String {
+    let mut out = String::new();
+    let _ = write_event(&mut out, event);
+    out.truncate(out.trim_end().len());
+    out
+}
+
+fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
+    write!(
+        out,
+        "player session={} account={} role={} channel={} codepage={} character={} name=",
+        p.session.get(),
+        p.account.get(),
+        role_name(p.role),
+        p.channel.get(),
+        codepage_name(p.codepage),
+        p.character.get(),
+    )?;
+    escape_into(out, &p.name, true);
+    write!(
+        out,
+        " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} speed={} direction={} \
+         sitting={} invisible={} last_walk=",
+        p.appearance.class.code(),
+        p.appearance.gender.code(),
+        p.appearance.hair_style.code(),
+        p.appearance.hair_color.code(),
+        p.levels.level,
+        p.levels.job,
+        p.levels.hero,
+        p.hp,
+        p.mp,
+        p.speed,
+        p.direction,
+        u8::from(p.flags.sitting),
+        u8::from(p.flags.invisible),
+    )?;
+    match p.last_walk {
+        Some(walk) => write!(
+            out,
+            "{},{},{},{},{}",
+            walk.from.x,
+            walk.from.y,
+            walk.to.x,
+            walk.to.y,
+            walk.at.as_millis()
+        )?,
+        None => out.push('-'),
+    }
+    let s = p.save;
+    write!(
+        out,
+        " map_changed_at={} save={},{},{},{},{} cell=",
+        p.map_changed_at.as_millis(),
+        s.version,
+        s.sent,
+        s.answered,
+        s.confirmed,
+        u8::from(s.dirty)
+    )?;
+    match p.cell {
+        Some(cell) => writeln!(out, "{},{}", cell.x, cell.y),
+        None => writeln!(out, "-"),
+    }
+}
+
+fn write_event(out: &mut String, event: &Event) -> fmt::Result {
+    match event {
+        Event::Message { at, message, lines } => {
+            write!(out, "@{} ", at.as_millis())?;
+            write_message(out, message, lines)
+        }
+        Event::Timers { at } => writeln!(out, "@{} timers", at.as_millis()),
+        Event::Ticks { at } => writeln!(out, "@{} ticks", at.as_millis()),
+        Event::Flush => writeln!(out, "flush"),
+        Event::Output { session, line } => {
+            write!(out, "> {} ", session.get())?;
+            escape_into(out, line, false);
+            out.push('\n');
+            Ok(())
+        }
+        Event::Outbound(text) => {
+            out.push_str("< ");
+            escape_into(out, text, false);
+            out.push('\n');
+            Ok(())
+        }
+    }
+}
+
+fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt::Result {
+    match message {
+        Inbound::Enter {
+            session,
+            account,
+            role,
+            character,
+            save_floor,
+            channel,
+            region,
+        } => {
+            write!(
+                out,
+                "enter session={} account={} role={} save_floor={save_floor} channel={} region={} character={} name=",
+                session.get(),
+                account.get(),
+                role_name(*role),
+                channel.get(),
+                region.number(),
+                character.id.get(),
+            )?;
+            escape_into(out, &character.name, true);
+            writeln!(
+                out,
+                " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
+                 save_version={}",
+                character.class.code(),
+                character.gender.code(),
+                character.hair_style.code(),
+                character.hair_color.code(),
+                character.level,
+                character.job_level,
+                character.hero_level,
+                character.hp,
+                character.mp,
+                character.map.get(),
+                character.cell.x,
+                character.cell.y,
+                character.save_version,
+            )
+        }
+        Inbound::Packets { session } => {
+            writeln!(out, "packets session={} lines={}", session.get(), lines.len())?;
+            for line in lines {
+                out.push_str("| ");
+                escape_into(out, line, false);
+                out.push('\n');
+            }
+            Ok(())
+        }
+        Inbound::Exit { session } => writeln!(out, "exit session={}", session.get()),
+        Inbound::Command { id, name, args, caller } => {
+            let caller = match caller {
+                CommandCaller::Operator => "operator".to_owned(),
+                CommandCaller::Session(session) => format!("session:{}", session.get()),
+            };
+            write!(out, "command id={} caller={caller} name=", id.0)?;
+            escape_into(out, name, true);
+            out.push_str(" args=");
+            escape_into(out, args, true);
+            out.push('\n');
+            Ok(())
+        }
+        Inbound::SaveDone {
+            character,
+            version,
+            result,
+        } => {
+            let result = match result {
+                Ok(stored) => format!("ok:{stored}"),
+                Err(SaveFailed) => "failed".to_owned(),
+            };
+            writeln!(
+                out,
+                "save_done character={} version={version} result={result}",
+                character.get()
+            )
+        }
+        Inbound::Shutdown => writeln!(out, "shutdown"),
+    }
+}
+
+fn list<T: fmt::Display>(items: impl Iterator<Item = T>) -> String {
+    let mut text = String::new();
+    for (n, item) in items.enumerate() {
+        if n > 0 {
+            text.push(',');
+        }
+        let _ = write!(text, "{item}");
+    }
+    text
+}
+
+fn optional(value: Option<u64>) -> String {
+    value.map_or_else(|| "-".to_owned(), |v| v.to_string())
+}
+
+const fn role_name(role: Role) -> &'static str {
+    match role {
+        Role::Player => "player",
+        Role::Moderator => "moderator",
+        Role::TrialGameMaster => "trial-gm",
+        Role::GameMaster => "gm",
+        Role::Administrator => "admin",
+    }
+}
+
+fn role_of(name: &str) -> Option<Role> {
+    Some(match name {
+        "player" => Role::Player,
+        "moderator" => Role::Moderator,
+        "trial-gm" => Role::TrialGameMaster,
+        "gm" => Role::GameMaster,
+        "admin" => Role::Administrator,
+        _ => return None,
+    })
+}
+
+const fn codepage_name(codepage: Codepage) -> &'static str {
+    match codepage {
+        Codepage::Windows1250 => "1250",
+        Codepage::Windows1251 => "1251",
+        Codepage::Windows1252 => "1252",
+        Codepage::Windows1254 => "1254",
+    }
+}
+
+fn codepage_of(name: &str) -> Option<Codepage> {
+    Some(match name {
+        "1250" => Codepage::Windows1250,
+        "1251" => Codepage::Windows1251,
+        "1252" => Codepage::Windows1252,
+        "1254" => Codepage::Windows1254,
+        _ => return None,
+    })
+}
+
+/// Appends `text` escaped (see the module documentation); `space` escapes spaces too (a field's value).
+fn escape_into(out: &mut String, text: &str, space: bool) {
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            ' ' if space => out.push_str("\\s"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            c if c.is_control() => {
+                let _ = write!(out, "\\u{{{:x}}}", u32::from(c));
+            }
+            c => out.push(c),
+        }
+    }
+}
+
+fn unescape(text: &str) -> Option<String> {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next()? {
+            '\\' => out.push('\\'),
+            's' => out.push(' '),
+            'n' => out.push('\n'),
+            'r' => out.push('\r'),
+            'u' => {
+                if chars.next()? != '{' {
+                    return None;
+                }
+                let mut hex = String::new();
+                loop {
+                    match chars.next()? {
+                        '}' => break,
+                        digit => hex.push(digit),
+                    }
+                }
+                out.push(char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?);
+            }
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
+// Reading.
+
+/// The `key=value` words of a line.
+struct Fields<'a> {
+    line: usize,
+    words: Vec<(&'a str, &'a str)>,
+}
+
+impl<'a> Fields<'a> {
+    fn new(line: usize, text: &'a str) -> Self {
+        let words = text
+            .split(' ')
+            .filter(|word| !word.is_empty())
+            .filter_map(|word| word.split_once('='))
+            .collect();
+        Self { line, words }
+    }
+
+    fn error(&self, kind: FormatErrorKind) -> FormatError {
+        FormatError { line: self.line, kind }
+    }
+
+    fn raw(&self, key: &'static str) -> Result<&'a str, FormatError> {
+        self.words
+            .iter()
+            .find(|(name, _)| *name == key)
+            .map(|(_, value)| *value)
+            .ok_or_else(|| self.error(FormatErrorKind::Missing(key)))
+    }
+
+    fn text(&self, key: &'static str) -> Result<String, FormatError> {
+        unescape(self.raw(key)?).ok_or_else(|| self.error(FormatErrorKind::BadEscape))
+    }
+
+    fn num<T: FromStr>(&self, key: &'static str) -> Result<T, FormatError> {
+        self.raw(key)?
+            .parse()
+            .map_err(|_| self.error(FormatErrorKind::BadValue(key)))
+    }
+
+    fn optional(&self, key: &'static str) -> Result<Option<u64>, FormatError> {
+        match self.raw(key)? {
+            "-" => Ok(None),
+            _ => self.num(key).map(Some),
+        }
+    }
+
+    fn flag(&self, key: &'static str) -> Result<bool, FormatError> {
+        match self.raw(key)? {
+            "0" => Ok(false),
+            "1" => Ok(true),
+            _ => Err(self.error(FormatErrorKind::BadValue(key))),
+        }
+    }
+
+    fn time(&self, key: &'static str) -> Result<GameTime, FormatError> {
+        self.num(key).map(GameTime::from_millis)
+    }
+
+    /// A comma-separated list of numbers (empty for none).
+    fn numbers<T: FromStr>(&self, key: &'static str) -> Result<Vec<T>, FormatError> {
+        let raw = self.raw(key)?;
+        if raw.is_empty() {
+            return Ok(Vec::new());
+        }
+        raw.split(',')
+            .map(|n| n.parse().map_err(|_| self.error(FormatErrorKind::BadValue(key))))
+            .collect()
+    }
+
+    fn mapped<T>(&self, key: &'static str, map: impl FnOnce(&str) -> Option<T>) -> Result<T, FormatError> {
+        map(self.raw(key)?).ok_or_else(|| self.error(FormatErrorKind::BadValue(key)))
+    }
+
+    fn character(&self, id: &'static str) -> Result<(CharacterId, Box<str>, Appearance, Levels), FormatError> {
+        let appearance = Appearance {
+            class: self.mapped("class", |v| Class::from_code(v.parse().ok()?))?,
+            gender: self.mapped("gender", |v| Gender::from_code(v.parse().ok()?))?,
+            hair_style: HairStyle::new(self.num("hair_style")?),
+            hair_color: HairColor::new(self.num("hair_color")?),
+        };
+        let levels = Levels {
+            level: self.num("level")?,
+            job: self.num("job")?,
+            hero: self.num("hero")?,
+        };
+        Ok((
+            CharacterId::new(self.num(id)?),
+            self.text("name")?.into_boxed_str(),
+            appearance,
+            levels,
+        ))
+    }
+}
+
+/// The lines of a file, numbered from 1.
+struct Lines<'a> {
+    lines: core::iter::Peekable<core::iter::Enumerate<core::str::Lines<'a>>>,
+}
+
+impl<'a> Lines<'a> {
+    fn next(&mut self) -> Result<(usize, &'a str), FormatError> {
+        self.lines.next().map(|(n, line)| (n + 1, line)).ok_or(FormatError {
+            line: 0,
+            kind: FormatErrorKind::Unfinished,
+        })
+    }
+
+    /// The next line, which must start with `word` and a space (or be `word`); its rest.
+    fn expect(&mut self, word: &str) -> Result<(usize, &'a str), FormatError> {
+        let (n, line) = self.next()?;
+        match line.strip_prefix(word) {
+            Some(rest) if rest.is_empty() || rest.starts_with(' ') => Ok((n, rest.trim_start())),
+            _ => Err(FormatError {
+                line: n,
+                kind: FormatErrorKind::UnexpectedLine,
+            }),
+        }
+    }
+
+    fn peek_starts_with(&mut self, word: &str) -> bool {
+        self.lines
+            .peek()
+            .is_some_and(|(_, line)| line.strip_prefix(word).is_some_and(|rest| rest.starts_with(' ')))
+    }
+}
+
+impl Recording {
+    /// Reads a recording from the text of its file.
+    ///
+    /// # Errors
+    /// [`FormatError`] with the line and what is wrong.
+    pub fn from_text(text: &str) -> Result<Self, FormatError> {
+        let mut lines = Lines {
+            lines: text.lines().enumerate().peekable(),
+        };
+        let (n, version) = lines.expect(MAGIC).map_err(|_| FormatError {
+            line: 1,
+            kind: FormatErrorKind::NotARecording,
+        })?;
+        let version: u32 = version.parse().map_err(|_| FormatError {
+            line: n,
+            kind: FormatErrorKind::NotARecording,
+        })?;
+        if version != FORMAT_VERSION {
+            return Err(FormatError {
+                line: n,
+                kind: FormatErrorKind::Version(version),
+            });
+        }
+        let (n, rest) = lines.expect("content")?;
+        let f = Fields::new(n, rest);
+        let content = ContentStamp {
+            version: f.num("version")?,
+            maps: f.num("maps")?,
+            portals: f.num("portals")?,
+            grid_bytes: f.num("grid_bytes")?,
+        };
+        let (n, rest) = lines.expect("shard")?;
+        let f = Fields::new(n, rest);
+        let header = RecordingHeader {
+            content,
+            shard: f.num("index")?,
+            channels: f.numbers::<u8>("channels")?.into_iter().map(ChannelId::new).collect(),
+            seed: f.num("seed")?,
+            tick_ms: f.num("tick_ms")?,
+        };
+        let snapshot = read_snapshot(&mut lines)?;
+        lines.expect("events")?;
+        let mut events = Vec::new();
+        loop {
+            let (n, line) = lines.next()?;
+            if let Some(rest) = line.strip_prefix("end ") {
+                let truncated = Fields::new(n, rest).flag("truncated")?;
+                return Ok(Self {
+                    header,
+                    snapshot,
+                    events,
+                    truncated,
+                });
+            }
+            events.push(read_event(&mut lines, n, line)?);
+        }
+    }
+}
+
+fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
+    let (n, rest) = lines.expect("snapshot")?;
+    let f = Fields::new(n, rest);
+    let rng: Vec<u64> = f
+        .raw("rng")?
+        .split(',')
+        .map(|word| u64::from_str_radix(word, 16))
+        .collect::<Result<_, _>>()
+        .map_err(|_| f.error(FormatErrorKind::BadValue("rng")))?;
+    let rng: [u64; 4] = rng.try_into().map_err(|_| f.error(FormatErrorKind::BadValue("rng")))?;
+    let mut snapshot = Snapshot {
+        now: f.time("now")?,
+        rng,
+        next_tick: f.optional("next_tick")?.map(GameTime::from_millis),
+        instances: Vec::new(),
+        players: Vec::new(),
+        timers: Vec::new(),
+    };
+    while lines.peek_starts_with("instance") {
+        let (n, rest) = lines.expect("instance")?;
+        let f = Fields::new(n, rest);
+        snapshot.instances.push(InstanceState {
+            map: MapId::new(f.num("map")?),
+            channel: ChannelId::new(f.num("channel")?),
+            base: f.flag("base")?,
+            warm_since: f.optional("warm_since")?.map(GameTime::from_millis),
+            players: f.numbers("players")?,
+        });
+    }
+    while lines.peek_starts_with("player") {
+        let (n, rest) = lines.expect("player")?;
+        snapshot.players.push(read_player(&Fields::new(n, rest))?);
+    }
+    while lines.peek_starts_with("timer") {
+        let (n, rest) = lines.expect("timer")?;
+        let (kind, rest) = rest.split_once(' ').unwrap_or((rest, ""));
+        let f = Fields::new(n, rest);
+        snapshot.timers.push(match kind {
+            "save" => TimerState::Save {
+                player: f.num("player")?,
+                at: f.time("at")?,
+            },
+            "wind_down" => TimerState::WindDown {
+                instance: f.num("instance")?,
+                at: f.time("at")?,
+            },
+            _ => return Err(f.error(FormatErrorKind::UnexpectedLine)),
+        });
+    }
+    Ok(snapshot)
+}
+
+fn read_player(f: &Fields<'_>) -> Result<PlayerState, FormatError> {
+    let (character, name, appearance, levels) = f.character("character")?;
+    let last_walk = match f.raw("last_walk")? {
+        "-" => None,
+        raw => {
+            let n: Vec<u64> = raw
+                .split(',')
+                .map(str::parse)
+                .collect::<Result<_, _>>()
+                .map_err(|_| f.error(FormatErrorKind::BadValue("last_walk")))?;
+            let cell =
+                |x: u64, y: u64| -> Option<CellPos> { Some(CellPos::new(x.try_into().ok()?, y.try_into().ok()?)) };
+            let walk = match n.as_slice() {
+                &[fx, fy, tx, ty, at] => cell(fx, fy).zip(cell(tx, ty)).map(|(from, to)| Walk {
+                    from,
+                    to,
+                    at: GameTime::from_millis(at),
+                }),
+                _ => None,
+            };
+            Some(walk.ok_or_else(|| f.error(FormatErrorKind::BadValue("last_walk")))?)
+        }
+    };
+    let save: Vec<u64> = f.numbers("save")?;
+    let save = match save.as_slice() {
+        &[version, sent, answered, confirmed, dirty @ (0 | 1)] => SaveState {
+            version,
+            sent,
+            answered,
+            confirmed,
+            dirty: dirty == 1,
+        },
+        _ => return Err(f.error(FormatErrorKind::BadValue("save"))),
+    };
+    Ok(PlayerState {
+        session: SessionId::new(f.num("session")?),
+        account: AccountId::new(f.num("account")?),
+        role: f.mapped("role", role_of)?,
+        channel: ChannelId::new(f.num("channel")?),
+        codepage: f.mapped("codepage", codepage_of)?,
+        character,
+        name,
+        appearance,
+        levels,
+        hp: f.num("hp")?,
+        mp: f.num("mp")?,
+        speed: f.num("speed")?,
+        direction: f.num("direction")?,
+        flags: PlayerFlags {
+            sitting: f.flag("sitting")?,
+            invisible: f.flag("invisible")?,
+        },
+        last_walk,
+        map_changed_at: f.time("map_changed_at")?,
+        save,
+        cell: match f.raw("cell")? {
+            "-" => None,
+            _ => {
+                let xy: Vec<u16> = f.numbers("cell")?;
+                match xy.as_slice() {
+                    &[x, y] => Some(CellPos::new(x, y)),
+                    _ => return Err(f.error(FormatErrorKind::BadValue("cell"))),
+                }
+            }
+        },
+    })
+}
+
+fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, FormatError> {
+    let bad = |kind| FormatError { line: n, kind };
+    if line == "flush" {
+        return Ok(Event::Flush);
+    }
+    if let Some(rest) = line.strip_prefix("> ") {
+        let (session, text) = rest.split_once(' ').unwrap_or((rest, ""));
+        return Ok(Event::Output {
+            session: SessionId::new(session.parse().map_err(|_| bad(FormatErrorKind::BadValue("session")))?),
+            line: unescape(text).ok_or(bad(FormatErrorKind::BadEscape))?.into_boxed_str(),
+        });
+    }
+    if let Some(rest) = line.strip_prefix("< ") {
+        return Ok(Event::Outbound(
+            unescape(rest).ok_or(bad(FormatErrorKind::BadEscape))?.into_boxed_str(),
+        ));
+    }
+    let Some(rest) = line.strip_prefix('@') else {
+        return Err(bad(FormatErrorKind::UnexpectedLine));
+    };
+    let (at, rest) = rest.split_once(' ').ok_or(bad(FormatErrorKind::UnexpectedLine))?;
+    let at = GameTime::from_millis(at.parse().map_err(|_| bad(FormatErrorKind::BadValue("@")))?);
+    let (kind, rest) = rest.split_once(' ').unwrap_or((rest, ""));
+    let f = Fields::new(n, rest);
+    let mut packet_lines = Vec::new();
+    let message = match kind {
+        "timers" => return Ok(Event::Timers { at }),
+        "ticks" => return Ok(Event::Ticks { at }),
+        "enter" => {
+            let (id, name, appearance, levels) = f.character("character")?;
+            Inbound::Enter {
+                session: SessionId::new(f.num("session")?),
+                account: AccountId::new(f.num("account")?),
+                role: f.mapped("role", role_of)?,
+                character: CharacterRecord {
+                    id,
+                    name,
+                    class: appearance.class,
+                    gender: appearance.gender,
+                    hair_style: appearance.hair_style,
+                    hair_color: appearance.hair_color,
+                    level: levels.level,
+                    job_level: levels.job,
+                    hero_level: levels.hero,
+                    hp: f.num("hp")?,
+                    mp: f.num("mp")?,
+                    map: MapId::new(f.num("map")?),
+                    cell: CellPos::new(f.num("x")?, f.num("y")?),
+                    save_version: f.num("save_version")?,
+                },
+                save_floor: f.num("save_floor")?,
+                channel: ChannelId::new(f.num("channel")?),
+                region: f.mapped("region", |v| Region::from_number(v.parse().ok()?))?,
+            }
+        }
+        "packets" => {
+            let count: usize = f.num("lines")?;
+            for _ in 0..count {
+                let (n, line) = lines.next()?;
+                let text = line.strip_prefix("| ").ok_or(FormatError {
+                    line: n,
+                    kind: FormatErrorKind::UnexpectedLine,
+                })?;
+                let text = unescape(text).ok_or(FormatError {
+                    line: n,
+                    kind: FormatErrorKind::BadEscape,
+                })?;
+                packet_lines.push(text.into_boxed_str());
+            }
+            Inbound::Packets {
+                session: SessionId::new(f.num("session")?),
+            }
+        }
+        "exit" => Inbound::Exit {
+            session: SessionId::new(f.num("session")?),
+        },
+        "command" => Inbound::Command {
+            id: CommandId(f.num("id")?),
+            name: f.text("name")?.into_boxed_str(),
+            args: f.text("args")?.into_boxed_str(),
+            caller: f.mapped("caller", |v| match v {
+                "operator" => Some(CommandCaller::Operator),
+                other => Some(CommandCaller::Session(SessionId::new(
+                    other.strip_prefix("session:")?.parse().ok()?,
+                ))),
+            })?,
+        },
+        "save_done" => Inbound::SaveDone {
+            character: CharacterId::new(f.num("character")?),
+            version: f.num("version")?,
+            result: f.mapped("result", |v| match v {
+                "failed" => Some(Err(SaveFailed)),
+                other => Some(Ok(other.strip_prefix("ok:")?.parse().ok()?)),
+            })?,
+        },
+        "shutdown" => Inbound::Shutdown,
+        _ => return Err(bad(FormatErrorKind::UnexpectedLine)),
+    };
+    Ok(Event::Message {
+        at,
+        message,
+        lines: packet_lines,
+    })
+}

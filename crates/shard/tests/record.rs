@@ -1,0 +1,305 @@
+//! The recorder at the inbox, its file format, and the replay (`docs/spec/toolkit/recorder.md`).
+
+use crate::support::{CHANNEL, DUNGEON, FIELD, Harness, TOWN, cell, content, record, registry};
+use content::Content;
+use ids::{CharacterId, MapId};
+use shard::record::{
+    Event, FormatErrorKind, MAGIC, RecordError, Recording, ReplayError, SnapshotError, TimerState, replay,
+};
+use shard::{CommandCaller, Inbound};
+use std::sync::Arc;
+use world::{GameTime, Role, SessionId};
+
+/// Answers every save the shard asked for, as a host's worker would, at the harness's time.
+fn answer_saves(h: &mut Harness) {
+    let saves: Vec<(CharacterId, u64)> = h
+        .take_outbound()
+        .into_iter()
+        .filter_map(|message| match message {
+            shard::Outbound::Save { character, version, .. } => Some((character, version)),
+            _ => None,
+        })
+        .collect();
+    for (character, version) in saves {
+        h.handle(Inbound::SaveDone {
+            character,
+            version,
+            result: Ok(version),
+        });
+    }
+}
+
+/// A busy minute: entries on several maps, walks, map changes to random cells (the generator), a system timer, a
+/// command, a fault that drops an instance, saves and their answers, periodic saves, a wind-down and exits.
+fn busy(h: &mut Harness) {
+    h.enter(1, TOWN, cell(2, 3));
+    h.enter(2, TOWN, cell(2, 3));
+    h.send(1, &["walk 3 3", "later 40"]);
+    h.send(2, &["go 2"]);
+    answer_saves(h);
+    h.advance_to(50);
+    h.enter(3, FIELD, cell(0, 0));
+    h.send(3, &["walk 1 0", "boom"]);
+    answer_saves(h);
+    let _ = h.command("players.count", "", CommandCaller::Operator);
+    h.send(1, &["go 6", "unknown-header 1"]);
+    h.advance_to(400_000);
+    answer_saves(h);
+    h.exit(2);
+    h.advance_to(800_000);
+    answer_saves(h);
+}
+
+fn stop(h: &mut Harness) -> Recording {
+    h.shard.stop_recording().expect("a recording runs")
+}
+
+#[test]
+fn a_recording_from_the_start_replays_to_the_same_output() {
+    let mut h = Harness::standard();
+    h.shard.start_recording().unwrap();
+    busy(&mut h);
+    let recording = stop(&mut h);
+    assert!(!recording.truncated);
+    assert!(recording.snapshot.players.is_empty());
+    let outputs = recording
+        .events
+        .iter()
+        .filter(|event| matches!(event, Event::Output { .. }))
+        .count();
+    assert!(outputs > 20, "{outputs} packets recorded");
+    assert!(recording.events.iter().any(|e| matches!(e, Event::Timers { .. })));
+    let replayed = replay(&recording, content(), registry()).unwrap();
+    assert_eq!(replayed.events, recording.events.len());
+    assert_eq!(replayed.packets, outputs);
+}
+
+#[test]
+fn a_recording_started_mid_life_restores_players_timers_and_the_generator() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(2, 3));
+    h.enter(2, FIELD, cell(0, 0));
+    h.enter(3, TOWN, cell(2, 3));
+    h.send(1, &["walk 3 3"]);
+    h.send(3, &["go 2"]); // FIELD: 2 and 3 share it now, the town keeps 1.
+    h.exit(2);
+    answer_saves(&mut h);
+    h.advance_to(1_000);
+    h.shard.start_recording().unwrap();
+    let recording_start = h.shard.now();
+    // A random cell (the restored generator), the periodic saves (the restored timers), then the town emptied and
+    // wound down.
+    h.send(1, &["go 2"]);
+    h.send(3, &["walk 1 0"]);
+    h.advance_to(400_000);
+    answer_saves(&mut h);
+    h.exit(1);
+    h.advance_to(900_000);
+    let recording = stop(&mut h);
+
+    let snapshot = &recording.snapshot;
+    assert_eq!(snapshot.now, recording_start);
+    assert_eq!(snapshot.players.len(), 2);
+    assert_eq!(snapshot.instances.len(), 2, "the town and the field");
+    assert!(
+        snapshot.timers.iter().any(|t| matches!(t, TimerState::Save { .. })),
+        "{:?}",
+        snapshot.timers
+    );
+    let replayed = replay(&recording, content(), registry()).unwrap();
+    assert!(replayed.packets > 5);
+}
+
+#[test]
+fn the_file_reads_back_as_written() {
+    let mut h = Harness::standard();
+    // A name and arguments with every character the format escapes.
+    let mut odd = record(9, TOWN, cell(2, 3));
+    odd.name = "Zoë \\ back\tslash\nline".into();
+    h.enter_as(9, Role::GameMaster, odd);
+    h.shard.start_recording().unwrap();
+    h.send(9, &["walk 3 3", "say  two  spaces \\ and ünicode", ""]);
+    h.handle(Inbound::Command {
+        id: shard::CommandId(4),
+        name: "players.count".into(),
+        args: "a=1 b=two words\ntext=more\r\u{1}".into(),
+        caller: CommandCaller::Session(SessionId::new(9)),
+    });
+    h.advance_to(10);
+    h.exit(9);
+    let recording = stop(&mut h);
+    let text = recording.to_text();
+    assert!(text.starts_with(&format!("{MAGIC} 1\n")), "{text}");
+    assert!(text.ends_with("end truncated=0\n"));
+    let read = Recording::from_text(&text).unwrap();
+    assert_eq!(read, recording);
+    assert_eq!(read.to_text(), text);
+    replay(&read, content(), registry()).unwrap();
+}
+
+#[test]
+fn a_changed_packet_line_diverges_at_the_first_output_it_changes() {
+    let mut h = Harness::standard();
+    h.shard.start_recording().unwrap();
+    h.enter(1, TOWN, cell(2, 3));
+    h.enter(2, TOWN, cell(2, 3));
+    h.send(1, &["walk 3 3"]);
+    let recording = stop(&mut h);
+    // Edited in the file, as an agent cuts a recording down into a test.
+    let text = recording.to_text();
+    assert!(text.contains("\n| walk 3 3\n"), "{text}");
+    let edited = Recording::from_text(&text.replace("| walk 3 3\n", "| walk 4 3\n")).unwrap();
+    let message = edited
+        .events
+        .iter()
+        .position(|event| matches!(event, Event::Message { lines, .. } if !lines.is_empty()))
+        .unwrap();
+    let Err(ReplayError::Diverged(divergence)) = replay(&edited, content(), registry()) else {
+        panic!("the changed walk must diverge")
+    };
+    // The message is replayed as edited; the first difference is what the other player is told.
+    assert!(divergence.index > message, "{divergence}");
+    assert_eq!(divergence.expected.as_deref(), Some("> 2 mv 1 3 3"));
+    assert_eq!(divergence.found.as_deref(), Some("> 2 mv 1 4 3"));
+}
+
+#[test]
+fn an_output_the_replay_does_not_send_is_reported() {
+    let mut h = Harness::standard();
+    h.shard.start_recording().unwrap();
+    h.enter(1, TOWN, cell(2, 3));
+    h.enter(2, TOWN, cell(2, 3));
+    h.send(1, &["walk 3 3"]);
+    let mut recording = stop(&mut h);
+    let index = recording
+        .events
+        .iter()
+        .rposition(|event| matches!(event, Event::Output { .. }))
+        .unwrap();
+    recording.events[index] = Event::Output {
+        session: SessionId::new(2),
+        line: "mv 1 9 9".into(),
+    };
+    let Err(ReplayError::Diverged(divergence)) = replay(&recording, content(), registry()) else {
+        panic!()
+    };
+    assert_eq!(divergence.index, index);
+    assert_eq!(divergence.expected.as_deref(), Some("> 2 mv 1 9 9"));
+    assert_eq!(divergence.found.as_deref(), Some("> 2 mv 1 3 3"));
+}
+
+#[test]
+fn a_recording_is_refused_when_its_state_cannot_be_captured() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(2, 3));
+    // A system timer holds a handler no file can name.
+    h.send(1, &["later 30"]);
+    assert_eq!(
+        h.shard.start_recording(),
+        Err(RecordError::Snapshot(SnapshotError::SystemTimers(1)))
+    );
+    h.advance_to(40);
+    // Output not flushed yet: the host flushes first.
+    h.shard.handle(
+        Inbound::Packets {
+            session: SessionId::new(1),
+        },
+        GameTime::from_millis(40),
+        &mut shard::NoPackets,
+    );
+    h.shard.handle(
+        Inbound::Enter {
+            session: SessionId::new(2),
+            account: ids::AccountId::new(2),
+            role: Role::Player,
+            character: record(2, TOWN, cell(2, 3)),
+            save_floor: 0,
+            channel: CHANNEL,
+            region: proto::Region::English,
+        },
+        GameTime::from_millis(40),
+        &mut shard::NoPackets,
+    );
+    assert_eq!(
+        h.shard.start_recording(),
+        Err(RecordError::Snapshot(SnapshotError::OutputPending))
+    );
+    h.advance_to(40);
+    h.shard.start_recording().unwrap();
+    assert_eq!(h.shard.start_recording(), Err(RecordError::AlreadyRecording));
+}
+
+#[test]
+fn a_recording_stops_growing_at_its_limit_and_its_prefix_replays() {
+    let mut h = Harness::standard();
+    h.shard.start_recording_with_limit(2_000).unwrap();
+    busy(&mut h);
+    let recording = stop(&mut h);
+    assert!(recording.truncated);
+    assert!(!recording.events.is_empty());
+    let text = recording.to_text();
+    assert!(text.ends_with("end truncated=1\n"));
+    replay(&recording, content(), registry()).unwrap();
+}
+
+#[test]
+fn a_fault_and_its_evacuation_replay() {
+    let mut h = Harness::new(crate::support::content_with_safe(MapId::new(3)), registry(), 11);
+    h.enter(1, FIELD, cell(0, 0));
+    h.shard.start_recording().unwrap();
+    h.enter(2, FIELD, cell(0, 0));
+    h.send(1, &["boom"]);
+    // The dungeon's join breaks: a second fault, on the dungeon's fresh instance.
+    h.send(2, &[&format!("go {}", DUNGEON.get())]);
+    let recording = stop(&mut h);
+    assert!(
+        recording
+            .events
+            .iter()
+            .any(|event| matches!(event, Event::Outbound(text) if text.starts_with("Fault"))),
+        "{}",
+        recording.to_text()
+    );
+    replay(&recording, crate::support::content_with_safe(MapId::new(3)), registry()).unwrap();
+}
+
+#[test]
+fn other_content_is_refused() {
+    let mut h = Harness::standard();
+    h.shard.start_recording().unwrap();
+    h.enter(1, TOWN, cell(2, 3));
+    let recording = stop(&mut h);
+    let other: Arc<Content> = Arc::new(
+        content::load(std::path::Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../synthetic-content"
+        )))
+        .unwrap(),
+    );
+    assert!(matches!(
+        replay(&recording, other, registry()),
+        Err(ReplayError::Content { .. })
+    ));
+}
+
+#[test]
+fn a_damaged_file_names_its_line() {
+    let mut h = Harness::standard();
+    h.shard.start_recording().unwrap();
+    h.enter(1, TOWN, cell(2, 3));
+    let text = stop(&mut h).to_text();
+
+    let error = Recording::from_text("hello\n").unwrap_err();
+    assert_eq!((error.line, error.kind), (1, FormatErrorKind::NotARecording));
+    let error = Recording::from_text(&text.replacen(" 1\n", " 2\n", 1)).unwrap_err();
+    assert_eq!((error.line, error.kind), (1, FormatErrorKind::Version(2)));
+    let error = Recording::from_text(&text.replacen("seed=", "sead=", 1)).unwrap_err();
+    assert_eq!((error.line, error.kind), (3, FormatErrorKind::Missing("seed")));
+    let cut = &text[..text.len() - "end truncated=0\n".len()];
+    assert_eq!(Recording::from_text(cut).unwrap_err().kind, FormatErrorKind::Unfinished);
+    let bad = text.replacen("\n@", "\n@x", 1);
+    assert_eq!(
+        Recording::from_text(&bad).unwrap_err().kind,
+        FormatErrorKind::BadValue("@")
+    );
+}

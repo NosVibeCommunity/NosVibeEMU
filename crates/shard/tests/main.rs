@@ -6,6 +6,7 @@ mod determinism;
 mod entry;
 mod faults;
 mod maps;
+mod record;
 mod saves;
 mod support;
 mod timers;
