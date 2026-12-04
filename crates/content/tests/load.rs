@@ -158,7 +158,10 @@ type = -1
 fn files_are_read_in_name_order_and_ids_are_unique_across_files() {
     let scratch = base("order");
     scratch.write("maps/b.toml", "[[map]]\nid = 1\nname_id = 2\nmusic = 2\n");
-    scratch.write("maps/a.toml", "[[map]]\nid = 1\nname_id = 1\nmusic = 1\n");
+    scratch.write(
+        "maps/a.toml",
+        "[[map]]\nid = 1\nname_id = 1\nmusic = 1\nflags = [\"base\"]\n",
+    );
     let refused = content::load(scratch.root()).unwrap_err();
     // `a.toml` comes first, so `b.toml` and then `one.toml` repeat it.
     assert_eq!(
