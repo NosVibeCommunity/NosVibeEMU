@@ -4,7 +4,7 @@ use crate::support::{CHANNEL, player, player_in_session};
 use content::CellPos;
 use ids::{CharacterId, MapId};
 use proto::Codepage;
-use world::{GameTime, Lifecycle, Slab, World, WorldError};
+use world::{GameTime, Lifecycle, Slab, SlabKey, SlabLayoutError, World, WorldError};
 
 const TOWN: MapId = MapId::new(1);
 const FIELD: MapId = MapId::new(2);
@@ -146,4 +146,49 @@ fn evicting_a_failed_instance_frees_every_player_that_stood_on_it() {
     assert_eq!(world.base_instance(CHANNEL, TOWN), None);
     assert_eq!(world.instance(field).unwrap().players(), [keys[1]]);
     assert!(!world.evict_instance(town, &mut evicted));
+}
+
+/// A slab laid out as another one was gives the same keys to its values, then the same keys to later inserts (the
+/// freed slots in the order they were freed, at their generations) and the same iteration order.
+#[test]
+fn a_slab_laid_out_as_another_gives_the_same_keys_and_order() {
+    let mut live = Slab::new();
+    let keys: Vec<SlabKey> = (0..6).map(|n| live.insert(n)).collect();
+    live.remove(keys[1]);
+    live.remove(keys[4]);
+    let reused = live.insert(10); // slot 4, generation 1
+    live.remove(reused); // slot 4 free at generation 2
+    live.remove(keys[2]);
+    let occupied: Vec<SlabKey> = live.iter().map(|(key, _)| key).collect();
+    let free = live.free_slots();
+    assert_eq!(free.len(), 3);
+
+    let mut copy = Slab::new();
+    copy.prepare_layout(&occupied, &free).unwrap();
+    for (&key, (_, value)) in occupied.iter().zip(live.iter()) {
+        assert_eq!(copy.insert(*value), key);
+    }
+    assert_eq!(copy.free_slots(), free);
+    for n in 20..25 {
+        assert_eq!(copy.insert(n), live.insert(n));
+    }
+    assert!(copy.iter().map(|(k, v)| (k, *v)).eq(live.iter().map(|(k, v)| (k, *v))));
+
+    let mut bad = Slab::<u8>::new();
+    assert_eq!(
+        bad.prepare_layout(&[SlabKey::new(1, 0), SlabKey::new(0, 0)], &[]),
+        Err(SlabLayoutError::Unordered)
+    );
+    assert_eq!(
+        bad.prepare_layout(&[SlabKey::new(0, 0)], &[SlabKey::new(2, 0)]),
+        Err(SlabLayoutError::Slots),
+        "slot 1 is missing"
+    );
+    assert_eq!(
+        bad.prepare_layout(&[SlabKey::new(0, 0)], &[SlabKey::new(0, 1)]),
+        Err(SlabLayoutError::Slots),
+        "slot 0 twice"
+    );
+    bad.insert(1);
+    assert_eq!(bad.prepare_layout(&[], &[]), Err(SlabLayoutError::NotEmpty));
 }
