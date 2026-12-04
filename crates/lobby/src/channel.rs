@@ -104,7 +104,7 @@ pub(crate) async fn serve(shared: Arc<Shared>, channel: ChannelId, mut connectio
     };
     tracing::info!(%peer, %channel, account = %account.id, "on the character screen");
     // The handshake's lines (the session key, the account, the password) are behind: what follows may be logged.
-    connection.log_text();
+    connection.log_text(packets::carries_secret);
     let mut screen = Screen {
         shared: &shared,
         claim,

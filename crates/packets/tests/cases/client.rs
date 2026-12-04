@@ -119,3 +119,12 @@ fn refused_values_name_their_field() {
         Err((DecodeErrorKind::InvalidNumber, "SelectCharacter.slot"))
     );
 }
+
+/// A log must not show the account password `Char_DEL` carries; other lines may be shown.
+#[test]
+fn only_the_lines_with_a_password_carry_a_secret() {
+    assert!(packets::carries_secret("Char_DEL"));
+    for header in ["select", "Char_NEW", "walk", "say", "game_start", ""] {
+        assert!(!packets::carries_secret(header), "{header}");
+    }
+}

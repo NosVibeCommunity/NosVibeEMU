@@ -38,8 +38,10 @@ pub enum RuntimeError {
     NoSuchChannel(ChannelId),
     /// The shard stopped or failed and answers nothing more.
     ShardGone,
-    /// The shard's inbox holds as many commands, inspections and entries as it admits: try again later.
+    /// The shard's inbox holds as many commands, inspections, entries and clock wakes as it admits: try again later.
     Busy,
+    /// The clock is real: only a manual clock is advanced.
+    RealClock,
     /// The operating system did not start a shard thread.
     Spawn(std::io::Error),
 }
@@ -50,6 +52,7 @@ impl fmt::Display for RuntimeError {
             Self::NoSuchChannel(channel) => write!(f, "no shard owns channel {channel}"),
             Self::ShardGone => f.write_str("the shard is gone"),
             Self::Busy => f.write_str("the shard is busy"),
+            Self::RealClock => f.write_str("the clock is real and cannot be advanced"),
             Self::Spawn(error) => write!(f, "starting a shard thread: {error}"),
         }
     }
@@ -153,16 +156,38 @@ impl Runtime {
     }
 
     /// Moves a manual clock `ms` forward and wakes every shard, which runs what became due; returns the new time.
-    /// A real clock does not move (`None`). Advances from several threads are serialized with their wakes, so every
-    /// shard sees the wakes in the order of their times.
-    pub fn advance_clock(&self, ms: u64) -> Option<GameTime> {
+    /// Advances from several threads are serialized with their wakes, so every shard sees the wakes in the order of
+    /// their times.
+    ///
+    /// A wake counts against a shard's inbox bound like a command: while a shard is stalled, advances fill its place
+    /// and are then refused, before the clock moves, so a caller cannot queue wakes without bound.
+    ///
+    /// # Errors
+    /// [`RuntimeError::RealClock`]; [`RuntimeError::Busy`] when a running shard has no room (the clock did not move).
+    pub fn advance_clock(&self, ms: u64) -> Result<GameTime, RuntimeError> {
+        if self.clock.mode() != ClockMode::Manual {
+            return Err(RuntimeError::RealClock);
+        }
         // Nothing panics while holding the lock.
         let _advancing = self.advancing.lock().unwrap_or_else(PoisonError::into_inner);
-        let now = self.clock.advance(ms)?;
-        for shard in 0..self.hub.shards.len() {
-            let _ = self.hub.send(shard, Envelope::Wake(now));
+        let links = &self.hub.shards;
+        // An ended thread takes nothing more: it neither needs the wake nor holds the clock back.
+        let woken = |link: &ShardLink| link.state() != ShardState::Ended;
+        for (index, link) in links.iter().enumerate() {
+            if woken(link) && !link.admit() {
+                for admitted in links.iter().take(index).filter(|link| woken(link)) {
+                    admitted.release_place();
+                }
+                return Err(RuntimeError::Busy);
+            }
         }
-        Some(now)
+        let now = self.clock.advance(ms).ok_or(RuntimeError::RealClock)?;
+        for link in links.iter().filter(|link| woken(link)) {
+            if link.inbox.send(Envelope::Wake(now)).is_err() {
+                link.release_place();
+            }
+        }
+        Ok(now)
     }
 
     /// The clock's mode.

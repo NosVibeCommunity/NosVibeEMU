@@ -160,6 +160,10 @@ impl Shard {
             return Ok(());
         }
         self.state.world.entered_map(player, now);
+        // The instance is in use again: its wind-down, if it had one, is not needed.
+        if let Some(timer) = self.state.wind_downs.remove(&instance) {
+            self.state.timers.cancel(timer);
+        }
         if let Some(joined) = self.state.world.player_mut(player) {
             joined.last_walk = None;
         }
@@ -182,9 +186,13 @@ impl Shard {
         if let Some(epoch) = left.went_warm {
             let idle = self.env.content.world().map_idle_seconds();
             let instance = left.location.instance;
-            self.state
+            let timer = self
+                .state
                 .timers
                 .schedule(now.plus_seconds(idle), EngineTimer::WindDown { instance, epoch });
+            if let Some(old) = self.state.wind_downs.insert(instance, timer) {
+                self.state.timers.cancel(old);
+            }
         }
         let _ = self.raise(Event::LeftMap {
             player,

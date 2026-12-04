@@ -160,3 +160,32 @@ fn output_taken_back_by_a_rollback_leaves_each_buffer_as_it_was() {
         ]
     );
 }
+
+/// A crowded map join can grow a buffer far past [`world::OUTPUT_KEEP`]; a session that then goes quiet (keep-alives
+/// only, no output) must not keep that capacity.
+#[test]
+fn a_buffer_grown_by_a_burst_shrinks_once_its_session_goes_quiet() {
+    let (mut world, keys, _) = world();
+    let big = "x".repeat(OUTPUT_LIMIT / 8);
+    // The world's own scratch (one encoding of a packet) keeps a burst's size: warmed on another session first.
+    world.send(keys[3], &big);
+    flushed(&mut world);
+    flushed(&mut world);
+    let baseline = world.heap_bytes();
+    world.send(keys[0], &big);
+    flushed(&mut world);
+    assert!(
+        world.heap_bytes() > baseline + OUTPUT_LIMIT / 8,
+        "the burst's capacity is kept for the next step"
+    );
+    // A busy step keeps it; the first step without output gives it back.
+    world.send(keys[0], &big);
+    flushed(&mut world);
+    assert!(world.heap_bytes() > baseline + OUTPUT_LIMIT / 8);
+    flushed(&mut world);
+    assert!(
+        world.heap_bytes() <= baseline + world::OUTPUT_KEEP + 64,
+        "{} > {baseline} + keep",
+        world.heap_bytes()
+    );
+}

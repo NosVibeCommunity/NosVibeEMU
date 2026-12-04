@@ -109,9 +109,12 @@ pub struct Written {
 pub struct Claimed {
     /// The highest version the worker took for the character (0 when none): the session's versions start above it.
     pub floor: u64,
-    /// The last state the worker wrote, when it is newer than the version the session read: the session must enter
-    /// with it, not with the row it read.
+    /// The newest state the worker wrote or is writing, when it is newer than the version the session read: the
+    /// session must enter with it, not with the row it read.
     pub newer: Option<Written>,
+    /// Whether `newer` is recorded as stored. When it is still being written (the store may hold it already, or the
+    /// write may fail), the session takes its state but keeps the version it read, so it saves that state itself.
+    pub newer_stored: bool,
 }
 
 /// The worker's state of one character.
@@ -126,6 +129,9 @@ struct Slot {
     highest: u64,
     /// The last state written.
     written: Option<Written>,
+    /// The snapshot a task is writing now. A claim between the store's commit and the record of `written` enters
+    /// with it: the store may already hold it, and it is the newest state of the character either way.
+    writing: Option<Written>,
     /// The snapshot waiting for the one in flight (always of `claim`).
     waiting: Option<SaveJob>,
     /// Whether a task is writing the character's snapshots.
@@ -141,6 +147,7 @@ impl Slot {
             holding: true,
             highest: 0,
             written: None,
+            writing: None,
             waiting: None,
             in_flight: false,
             forget_at: None,
@@ -306,7 +313,9 @@ impl SaveWorker {
     /// `session` takes `character` in the world (`stored`: the version of the row it read): from now on it is the
     /// latest claim, and only its snapshots are written. A snapshot of another session still waiting is dropped
     /// ([`SaveOutcome::TakenOver`]); one being written finishes, but is not retried or written over a refusal.
-    /// Returns the highest version taken so far, and the last state written when it is newer than `stored`.
+    /// Returns the highest version taken so far, and the newest state the worker knows when it is newer than
+    /// `stored`: the last one written, the one being written, or the dropped one (the older session's last state,
+    /// which the new session then carries and saves itself).
     pub fn claim(&self, character: CharacterId, session: SessionId, stored: u64) -> Claimed {
         let mut state = self.shared.state();
         state.forget(Instant::now());
@@ -315,18 +324,29 @@ impl SaveWorker {
         slot.holding = true;
         slot.forget_at = None;
         let dropped = slot.waiting.take_if(|job| job.session != session);
+        let written = slot.written.clone().map(|state| (state, true));
+        let unstored = [
+            slot.writing.clone(),
+            dropped.as_ref().map(|job| Written {
+                version: job.version,
+                snapshot: job.snapshot.clone(),
+            }),
+        ];
+        let newest = written
+            .into_iter()
+            .chain(unstored.into_iter().flatten().map(|state| (state, false)))
+            .filter(|(state, _)| state.version > stored)
+            .max_by_key(|(state, _)| state.version);
         let claimed = Claimed {
             floor: slot.highest,
-            newer: slot
-                .written
-                .as_ref()
-                .filter(|written| written.version > stored)
-                .cloned(),
+            newer_stored: newest.as_ref().is_some_and(|(_, stored)| *stored),
+            newer: newest.map(|(state, _)| state),
         };
         drop(state);
         if let Some(job) = dropped {
             tracing::warn!(%character, %session, superseded = %job.session, version = job.version,
-                "a newer session took the character: an older session's save was dropped");
+                "a newer session took the character: an older session's waiting save was dropped, its state goes \
+                 with the new session");
             self.shared.answer(&job, SaveOutcome::TakenOver);
         }
         claimed
@@ -403,7 +423,14 @@ async fn write(shared: Arc<Shared>, character: CharacterId) {
     loop {
         let job = {
             let mut state = shared.state();
-            let job = state.slots.get_mut(&character).and_then(|slot| slot.waiting.take());
+            let job = state.slots.get_mut(&character).and_then(|slot| {
+                let job = slot.waiting.take();
+                slot.writing = job.as_ref().map(|job| Written {
+                    version: job.version,
+                    snapshot: job.snapshot.clone(),
+                });
+                job
+            });
             if job.is_none() {
                 if let Some(slot) = state.slots.get_mut(&character) {
                     slot.in_flight = false;
@@ -429,16 +456,16 @@ async fn write(shared: Arc<Shared>, character: CharacterId) {
             stored,
             outcome,
         };
-        // Recorded before the answer, under the lock a claim takes: a session claiming the character from now on
-        // enters with this state if it read an older row.
-        if outcome == SaveOutcome::Durable
-            && let Some(slot) = shared.state().slots.get_mut(&character)
-            && slot.written.as_ref().is_none_or(|written| written.version < stored)
-        {
-            slot.written = Some(Written {
-                version: stored,
-                snapshot: job.snapshot,
-            });
+        // Recorded before the answer, under the lock a claim takes, in one step with the end of `writing`: a session
+        // claiming the character from now on enters with this state if it read an older row.
+        if let Some(slot) = shared.state().slots.get_mut(&character) {
+            slot.writing = None;
+            if outcome == SaveOutcome::Durable && slot.written.as_ref().is_none_or(|written| written.version < stored) {
+                slot.written = Some(Written {
+                    version: stored,
+                    snapshot: job.snapshot,
+                });
+            }
         }
         (shared.answer)(answer);
     }

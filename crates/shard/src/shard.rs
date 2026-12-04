@@ -56,6 +56,9 @@ pub(crate) struct State {
     pub(crate) timer_edits: TimerEdits,
     /// Each player's next periodic save, cancelled when it leaves the world.
     pub(crate) save_timers: BTreeMap<PlayerKey, TimerKey>,
+    /// Each warm map instance's wind-down timer: one per instance, cancelled when a player arrives or a newer one
+    /// replaces it, so trips between empty maps leave no timers behind.
+    pub(crate) wind_downs: BTreeMap<MapInstanceId, TimerKey>,
     pub(crate) queue: Queue,
     pub(crate) text: String,
     pub(crate) batch: PacketBatch,
@@ -114,6 +117,7 @@ impl Shard {
                 system_timers: Timers::new(),
                 timer_edits: TimerEdits::new(),
                 save_timers: BTreeMap::new(),
+                wind_downs: BTreeMap::new(),
                 queue: Queue::new(),
                 text: String::new(),
                 batch: PacketBatch::new(),
@@ -149,6 +153,12 @@ impl Shard {
     #[must_use]
     pub const fn stats(&self) -> ShardStats {
         self.state.stats
+    }
+
+    /// How many timers it has scheduled, the engine's and the systems' (metrics, and tests that nothing piles up).
+    #[must_use]
+    pub fn pending_timers(&self) -> usize {
+        self.state.timers.len() + self.state.system_timers.len()
     }
 
     /// The time of its last step.
@@ -318,6 +328,7 @@ impl Shard {
     fn engine_timer(&mut self, timer: EngineTimer) {
         match timer {
             EngineTimer::WindDown { instance, epoch } => {
+                self.state.wind_downs.remove(&instance);
                 self.state.world.wind_down(instance, epoch);
             }
             EngineTimer::Save { player } => {

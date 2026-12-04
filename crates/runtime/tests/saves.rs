@@ -502,10 +502,22 @@ fn a_newer_session_takes_the_character_over() {
     b.worker.submit(job(OLD, 5, 10)); // held in flight
     b.started(1);
     b.worker.submit(job(OLD, 6, 11)); // the final save, waiting behind it
-    let highest = b.worker.claim(HERO, NEW, 0).floor;
+    let claimed = b.worker.claim(HERO, NEW, 0);
+    let highest = claimed.floor;
     assert_eq!(
         highest, 6,
         "the new session starts above every version the old one took"
+    );
+    // The dropped final save's state goes with the new session, which saves it itself (council round 3).
+    assert_eq!(
+        (claimed.newer, claimed.newer_stored),
+        (
+            Some(Written {
+                version: 6,
+                snapshot: job(OLD, 6, 11).snapshot
+            }),
+            false
+        )
     );
     b.worker.submit(job(OLD, 7, 12)); // a late save of the old session
     b.worker.submit(job(NEW, highest + 1, 99));
@@ -549,7 +561,14 @@ fn a_character_let_go_is_forgotten_once_written() {
         "a save taken before the release is still written"
     );
     // Nothing is kept (`remember` is zero here): the next session starts from the stored version alone.
-    assert_eq!(b.worker.claim(HERO, NEW, 0), Claimed { floor: 0, newer: None });
+    assert_eq!(
+        b.worker.claim(HERO, NEW, 0),
+        Claimed {
+            floor: 0,
+            newer: None,
+            newer_stored: false
+        }
+    );
     // A save of a session that let go is dropped.
     b.worker.submit(job(OLD, 5, 11));
     assert_eq!(b.answers().last(), Some(&(5, SaveOutcome::TakenOver)));
@@ -577,4 +596,40 @@ fn a_claim_after_a_write_landed_hands_over_the_written_state() {
     );
     b.worker.release(HERO, NEW);
     assert_eq!(b.worker.claim(HERO, THIRD, 4).newer, None, "the row read is as new");
+}
+
+/// Council round 3: a new session claims the character while the old session's write is in flight (it may already
+/// be committed, the worker has not recorded it yet). The claim hands over the snapshot being written, so the new
+/// session does not enter with the older row and later write that older position over it.
+#[test]
+fn a_claim_during_a_write_hands_over_the_snapshot_being_written() {
+    let rt = runtime();
+    let b = bench(&rt, false, REMEMBER);
+    b.worker.claim(HERO, OLD, 1);
+    b.worker.submit(job(OLD, 2, 10));
+    b.worker.release(HERO, OLD);
+    b.started(1);
+    let claimed = b.worker.claim(HERO, NEW, 1);
+    assert_eq!(claimed.floor, 2);
+    assert_eq!(
+        claimed.newer,
+        Some(Written {
+            version: 2,
+            snapshot: job(OLD, 2, 10).snapshot
+        })
+    );
+    assert!(
+        !claimed.newer_stored,
+        "still being written: the session saves it itself"
+    );
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.row(), (2, 10));
+    // Once recorded, the written state is handed over as before.
+    b.worker.release(HERO, NEW);
+    let claimed = b.worker.claim(HERO, THIRD, 1);
+    assert_eq!(
+        (claimed.newer.map(|w| w.version), claimed.newer_stored),
+        (Some(2), true)
+    );
 }

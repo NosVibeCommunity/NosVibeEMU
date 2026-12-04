@@ -516,7 +516,7 @@ Every phase ends with a system the owner reviews as a whole.
    skeletons and contracts.
 1. **Connection and identity:** framing, ciphers, login (password and pipe login), character list, create, delete,
    select; persistence base.
-2. **Presence in the world:** channels, maps, movement, visibility, basic chat; simulator, headless client, scenario
+2. **Presence in the world:** channels, maps, movement, visibility; simulator, headless client, scenario
    scripts, MCP. First memory and latency budgets switched on.
 3. **Content platform and live reload** for every kind that exists so far. Every later system plugs into it.
 4. **Combat foundation:** stats and sheets, monsters and AI, pathfinding, skills, the effect engine, buffs, the damage
@@ -524,7 +524,8 @@ Every phase ends with a system the owner reviews as a whole.
 5. **Items:** inventory, equipment, *all* upgrade systems together (upgrade, rarity, specialist upgrades, shells,
    cellons, runes, tattoos and the rest), shops, crafting.
 6. **Specialists and companions:** specialist cards and points, partners, pets.
-7. **Social and economy:** groups, friends, whisper, families, mail, trade, bazaar.
+7. **Social and economy:** chat (as the official servers behave: say, shout, whisper), groups, friends, families,
+   mail, trade, bazaar.
 8. **Quests and dialogs.**
 9. **Instances and activities:** time-spaces, raids, minigames, personal areas, arenas, scheduled events.
 10. **World assembly:** the acts, faction systems, world events.
