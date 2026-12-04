@@ -730,7 +730,11 @@ fn a_write_refused_part_way_puts_everything_back() {
         changed(&before, &snapshot(&scratch.path("content"))),
         Vec::<String>::new()
     );
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
+    let synthetic_items = content::load(synthetic()).unwrap().items().len();
+    assert_eq!(
+        content::load(&scratch.path("content")).unwrap().items().len(),
+        synthetic_items
+    );
     // A backup an earlier import could not put back is never overwritten: the next import stops until it is dealt with.
     scratch.write("content/.import-backup/items/00.toml", "kept");
     let before = snapshot(&scratch.path("content"));
