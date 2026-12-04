@@ -24,7 +24,10 @@ movement (task 2.13).
 | `inbound_packet_allocations` (per packet) | 0 | 0 | 0 | counting allocator around shard steps (§3) | every pull request |
 | `mv_broadcast_allocations` (per broadcast to 9) | 0 | 0 | 0 | the same, `mv` from the bench system (§3) | every pull request |
 | `walk_allocations` (per `walk`) | 0 | 0 | 0 | the same, movement's `walk`: accepted (`cond`, `mv` to 9) and refused (`cond`, `tp` to 10) (§3) | every pull request |
-| `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4) | 408 | `World::player_bytes` | every pull request |
+| `equip_allocations` (per `wear` with a swap) | 0 | 0 | 0 | the same, a geared player's `wear 0 0` (§3) | every pull request |
+| `stat_recompute_allocations` (per rebuild of full gear, warm) | 0 | 0 | 0 | counting allocator around `StatSheet::rebuild` (§3) | every pull request |
+| `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7) | 408 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
+| `stat_sheet_bytes` (the sheet on a player, full gear) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128 | 1692 | `World::instance_bytes` | every pull request |
 | `cold_map_bytes` | 0 beyond the grid | 0 | 0 | `World::heap_bytes` of a shard nobody visited | every pull request |
 | `idle_out_residue_bytes` | back to baseline | 0 | 0 | §5 | every pull request |
@@ -38,13 +41,16 @@ movement (task 2.13).
 | `packet_dispatch_instructions` | ~27000 (§4) | 4429 | 6644 | callgrind's instruction count of the same packet (§4) | nightly (`xtask bench`) |
 | `walk_dispatch_ns` | 2000 | 446 | 669 | wall time of one movement `walk` through the shard (§4) | nightly (`xtask bench`) |
 | `walk_dispatch_instructions` | ~27000 (§4) | 6045 | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
+| `equip_dispatch_ns` | — (§4) | 2814 (2344 again) | 4221 | wall time of one `wear` with a swap through the shard (§4) | nightly (`xtask bench`) |
+| `equip_dispatch_instructions` | — (§4) | 31246 | 46869 | callgrind's instruction count of the same `wear` (§4) | nightly (`xtask bench`) |
+| `stat_recompute_ns` (full gear, warm) | — | 1189 (1117 again) | 1784 | wall time of one `StatSheet::rebuild` (§4) | nightly (`xtask bench`) |
 | `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
 | `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043); 2983 (of 70740) with the game data | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
 | `content_version_unshared_bytes_item` (a version kept after one item changed) | — | 16327 (of 70740) | 24490 | `Content::unshared_bytes`, simulator (§8) | every pull request |
 | `content_load_full_ms` (the full content from files) | 500 (D48: the binary cache's trigger) | 34.1 (maps only); 374 with the game data (task 4.3) | 500 (ceiling) | `content::load` in the live test's process, median of 3 (§8) | nightly (`xtask mem`) |
 | `content_text_bytes` (every language) | — | 18244163 | 27366245 | `Texts::heap_bytes` of the full content (§8) | nightly (`xtask mem`) |
 | `content_reload_one_ms` (one portal, full content, every shard settled) | 50 (plan §11) | 10.9; 10.4 with the game data | 17 | `content.apply` over MCP, median of 10 (§8) | nightly (`xtask mem`) |
-| `item_reload_one_ms` (one item's stats, full content, every shard settled) | 50 (plan §11) | 25.5 | 38 | `content.apply` over MCP after the file is written, median of 10 (§8) | nightly (`xtask mem`) |
+| `item_reload_one_ms` (one item's stats, full content, 100 bots wearing it, every shard settled) | 50 (plan §11) | 25.5 (nobody wearing it); 33.3 with 100 wearers (task 4.7) | 38 | `content.apply` over MCP after the file is written, median of 10 (§8) | nightly (`xtask mem`) |
 | `content_commit_step_ns` (a shard's commit step, 100 bots) | — | 4000 (2000 and 4000 again) | 10000 | the reports' `shard_steps`, the longest (§8) | nightly (`xtask bench`) |
 | `reload_step_p99_ns` (100 bots walking, a reload every 2 s) | 2000000 | 196607 (147455, 131071 again) | 294910 | `metrics` after the swarm's second phase (§8) | nightly (`xtask bench`) |
 
@@ -79,6 +85,18 @@ the memory of later kinds (drops, spawns, shops) needs a look before they land. 
 (budget the ceiling, unchanged). The one-item reload has no wearers yet: the 100 bots wearing the item of D71 come with
 the inventory and the sheet (tasks 4.5 and 4.6), which gain the measurement then; the budget stays until that number
 replaces it.
+
+*Task 4.7 (D71), measured 2026-12-05 on the same machine.* The stats system's numbers: a rebuild of full gear (both
+weapons with shells and runes, armour, jewellery with cellons, a fairy, two tattoos; `cases::sheet::synthetic_gear`)
+allocates nothing once warm and takes about 1.2 µs optimised; one `wear` with a swap by a geared player (the equip
+rules, the move, its item events, `Equipped`, the rebuild, `ivn`, `equip`, `eq` to the ten players of the map and
+`sc`) allocates nothing and takes about 2.3–2.8 µs (31,246 instructions: a rebuild is most of it). The plan's 2 µs is
+a typical packet's; an equip is rare and its budget is its own (× 1.5, D33). The player's entity grew by the stats
+box's pointer (272 to 280 bytes); the sheet itself, measured apart (`stat_sheet_bytes`: 1.6 kB inline and its lists,
+5,040 bytes with full gear), would be above the entity's whole ceiling, so the entity's budget leaves it out
+(`docs/spec/stats/api.md` §1). The one-item reload now has its 100 wearers (bots on the full content's start, each wearing the
+first item of the first items file, `player.items` checked): 33.3 ms, inside its budget of 38 (25.5 without wearers):
+the stats system rebuilds the 100 sheets and sends their windows before the shard settles. The budget stays.
 
 ## 2. What runs where
 
@@ -129,6 +147,12 @@ replaces it.
   <speed>` like movement answers `walk`: the player moves and `mv` (the real `packets::movement::Moved`) goes to the
   nine others of the map, written once and appended per session. It measures the engine's parse, dispatch and
   broadcast path alone.
+- `equip_allocations` (task 4.7): `StepBench::geared`: ten adventurers of level 99 wearing a full set (the probe's,
+  `testkit::probe::gear`) and carrying a spare of their main weapon in the equipment pocket's slot 0; each sends
+  `wear 0 0` (`testkit::budgets::WEAR_SWAP`), which swaps the two (the worn one has a shell line and a rune, so each
+  wear changes the window and sends `sc`). The test checks no line was refused. Measured 0 at once.
+- `stat_recompute_allocations` (task 4.7): `StatSheet::rebuild` of full synthetic gear (`cases::sheet::synthetic_gear`),
+  1000 rebuilds after 10 to warm the sheet's buffers.
 - `walk_allocations`: movement's own `walk` (`testkit::budgets::WALK_EAST`, `WALK_BACK`, `WALK_TOO_FAR`): ten
   players walk one cell and back, each accepted walk checked (speed, cell, distance), answered with `cond` and shown
   to the nine others as `mv`; one walk in fifty goes 11 cells, refused with `cond` and `tp` to the map. The test
@@ -139,11 +163,13 @@ replaces it.
 
 `bench_packet_dispatch` (ignored; `xtask bench`, release): 10 000 warm steps, then 200 000 steps of one `bench_mv`
 each, mean wall time per step: queue, parse, dispatch, move, `mv` to nine, flush. `bench_walk_dispatch`: the same
-with movement's own `walk` (`walk_dispatch_ns`): its checks and the walker's `cond` besides.
+with movement's own `walk` (`walk_dispatch_ns`): its checks and the walker's `cond` besides. `bench_equip_dispatch`
+(task 4.7): 100 000 `wear` swaps of [`equip_allocations`](#3-allocations-on-the-hot-paths)'s geared players
+(`equip_dispatch_ns`); `bench_stat_recompute`: 200 000 rebuilds of full gear (`stat_recompute_ns`).
 
-`packet_dispatch_instructions` and `walk_dispatch_instructions` (`xtask bench`): the same steps counted by callgrind
-(`benches/benches/dispatch.rs`, `iai-callgrind` 0.16.2, one benchmark function each, `packet_dispatch` and
-`walk_dispatch`; `xtask` writes each function's count as `<function>_instructions`): ten players on the synthetic
+`packet_dispatch_instructions`, `walk_dispatch_instructions` and `equip_dispatch_instructions` (`xtask bench`): the
+same steps counted by callgrind (`benches/benches/dispatch.rs`, `iai-callgrind` 0.16.2, one benchmark function each,
+`packet_dispatch`, `walk_dispatch` and `equip_dispatch`; `xtask` writes each function's count as `<function>_instructions`): ten players on the synthetic
 town, warmed as above (200 packets), then one packet whose step is counted, the shard handed back so its drop is
 not. An instruction count does not move with the machine's
 load, so it catches a slower path on a noisy night. `benches/` is its own workspace (like `fuzz/`): the pull request

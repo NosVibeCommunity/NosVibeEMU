@@ -38,23 +38,24 @@ order). Presence fills these slots, the inventory `equipment`; a slot without a 
 | character mode | `c_mode` | the player, form `0`, `0`, `0`, arena `0`, size `100`, wings `0` | reference server: `c_mode` generation |
 | equipment (inventory) | `equip` | the main weapon's and armour's marks, then each worn item ([`../items/packets.md`](../items/packets.md) §2); `equip 0 0` with nothing worn | reference server: "refresh equipment" |
 | level | `lev` | level, `0`, job level, `0`, `300`, `2200` for an adventurer below job level 20 else `14500`, reputation `0`, skill points `0`, `0`, hero level, `1068540`, `0` | reference server: "refresh level"; the maxima are its experience tables at level 1 (character algorithm), plan D29 |
-| stats | `stat` | stored HP and MP as current and maximum, `0`, options `0` | reference server: "refresh stat"; plan D29 |
+| stats | `stat` | stored HP and MP as current, the stat sheet's maxima, `0`, options `0` (sent by the stats system: [`../stats/api.md`](../stats/api.md) §2) | reference server: "refresh stat"; plan D62 |
 | `at` | `at` | character, the map's client map, x, y, direction `2`, `2` for a game master else `0`, the map's music, `-1` | reference server: `at` generation |
-| condition | `cond` | the player, may attack, may move, its speed | reference server: `cond` generation |
+| condition | `cond` | the player, may attack, may move, its speed (the sheet's; the stats system) | reference server: `cond` generation |
 | equipment look | `eq` | character, `0` (player), `2` (game master) or `6` (invisible game master), gender, hair style, hair colour, class, the eleven drawn items (`-1` when empty), the main weapon's and armour's marks ([`../items/packets.md`](../items/packets.md) §2) | reference server: `eq` generation |
 | map name | `c_map` | `0`, the map's name ID, `1` | reference server: `c_map` generation |
-| stat sheet | `sc` | the class's main and secondary attack kinds (adventurer and swordsman `0`/`1`, archer `1`/`0`, mage `2`/`1`, martial artist `0`/`0`) and the statistics of a level-1 character of the class without items, whatever the level (table below) | reference server: "refresh stat char"; battle entity algorithm, base statistic; player entity, damage and hit rate by class; plan D29 |
+| stat sheet | `sc` | the window of the character's stat sheet (`rules::stats::window`: class, level, items, tattoos; sent by the stats system, task 4.7). Until task 4.7, the level-1 statistics of the class whatever the level (table below) | reference server: "refresh stat char"; plan D62 (D29 before) |
 | fairy | `pairy` | `pairy 1 <character> 0 0 0 0` without a fairy; with one `4`, element, rate, look ([`../items/packets.md`](../items/packets.md) §2); sent on every join, with or without a fairy | reference server: map join (its fairy refresh) |
 | portals | `gp` each | the portal's cell, destination map, type, number and disabled mark, in the content's order ([`portals.md`](portals.md) §1) | reference server: map join (the map's entities packets start with its portals) |
 | players | `in` each | [`visibility.md`](visibility.md); each player's worn items, marks and fairy ([`../items/packets.md`](../items/packets.md) §2) | reference server: map join |
 
-**`sc` before stat sheets** (plan D29). The reference server computes each statistic at level `l` as
+**`sc` before stat sheets** (plan D29; replaced by the sheet in task 4.7, whose formula gives this table at level 1 on
+the full content: `crates/testkit/tests/cases/sheet.rs`). The reference server computes each statistic at level `l` as
 `l + 9 + floor((l - 1) × rate / 10)` (hit rate at range twice that, defences half of it, rounded down) plus a class
 bonus (*battle entity algorithm, base statistic and its class bonus table*); at level 1 the rate term is 0. The main
 weapon's damage and hit rate are the class's own kind (melee; archer ranged; mage magic, with hit rate 0), the
 secondary's the other (*player entity: damage minimum and maximum, hit rate, by class*). With no item, specialist card,
 passive skill or buff, critical chance, critical damage, upgrades and resistances are 0 (*algorithm extensions:
-damage, hit rate, defence, dodge, resistance*). Golden lines (`crates/systems/presence/tests/entry.rs`):
+damage, hit rate, defence, dodge, resistance*). Golden lines (the full content's class constants):
 
 | Class | `sc` |
 |---|---|
@@ -64,7 +65,8 @@ damage, hit rate, defence, dodge, resistance*). Golden lines (`crates/systems/pr
 | mage | `sc 2 0 10 10 0 0 0 1 0 10 10 20 0 0 0 5 20 25 10 5 0 0 0 0` |
 | martial artist | `sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0` |
 
-The golden sequence of a level-1 swordsman is pinned in `crates/systems/presence/tests/entry.rs`.
+The golden sequence of a level-1 swordsman is pinned in `crates/systems/presence/tests/entry.rs` (its `sc` the
+synthetic content's, whose class constants are invented).
 
 **Order on the client.** `c_info` must come before `at`: the client's `at` handler looks up the player named in its
 first argument and disconnects when it is not the active player, which the end of `c_info` sets (*client notes:
@@ -109,10 +111,10 @@ packets are written, then dropped with the session.
 3. **`cond` once.** The reference server sends `cond` twice in a row in the map join and a third time after the party
    information; ours once, with the same values.
 4. **Values before their systems** (plan D29): experience and its maxima (level 1's, whatever the level), reputation
-   and skill points `0`, `stat` options `0` (the stored options are not in the world's character record), `sc` the
-   level-1 statistics of the class (§2) whatever the level (stat sheets, Phase 4, compute them per level, items and
-   skills), the reputation icon
+   and skill points `0`, `stat` options `0` (the stored options are not in the world's character record), the
+   reputation icon
    `0` (the reference server's reputation table is game data of a later phase). Each changes when its system exists.
+   *`sc`, the `stat` maxima and the speed: settled by task 4.7 (the stat sheet, `../stats/api.md`).*
 5. **`stat` in the first seconds.** The reference server writes `stat` one way during the first 5 seconds after the
    game start and another after (*"refresh stat"*); both carry the same fields for a character without
    transformation. Not modelled.

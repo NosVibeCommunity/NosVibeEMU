@@ -157,10 +157,10 @@ later (open question 1).
 - The reference server moves a new character to its NosVille respawn point with a random offset within the
   respawn's radius (the base position when that cell is blocked). Not done yet: it needs map data, so a new
   character starts at the base position ([`selection.md`](selection.md), open question 3).
-- **Starting items** (task 4.4, D77) are stored as item rows at creation, in the creation's transaction, each with a
-  `created` event (`source` `start`): an adventurer wears weapon 1, armour 12 and secondary weapon 8 and carries
-  10 × item 2024 (etc slot 0) and item 2081 (etc slot 1); a martial artist carries items 5826 and 5832 (main slots 0
-  and 1). *ref: base inventory content; martial artist creation handler.* Their numbers come from the `item_ids`
+- **Starting items** (D77) are the content's (`world.toml` `[[start.items]]`, per class; task 4.7), stored as item
+  rows at creation, in the creation's transaction, each with a `created` event (`source` `start`). The lobby asks the
+  world for them (`WorldGate::starting_items`); `StartingValues` holds none. *ref: base inventory content; martial
+  artist creation handler, for the values the content repository holds.* Their numbers come from the `item_ids`
   sequence. A creation refused for any reason stores no item. Details: [`../items/instances.md`](../items/instances.md)
   §7.
 - Starting skills (200, 201, 209 for an adventurer) and quick-list entries are not stored yet: they arrive with the
@@ -221,9 +221,8 @@ it.
 ## Open questions
 
 1. **Where starting values live.** Defaults are in code (`StartingValues`) until the content pipeline exists; they
-   should become a content kind, with the starting skills, quick list and items. The plan puts the starting items in
-   `world.toml` (`start.items`, D77); the content crate does not read such a field yet, so task 4.4 keeps them in
-   `StartingValues` too.
+   should become a content kind, with the starting skills and quick list. The starting items are content since task
+   4.7 (`world.toml` `start.items`, D77).
 2. **"UI blocked" option.** The reference server sets it on every new character and flips it from the option packet
    inverted; what it does in the client is unknown.
 3. **Hair style and colour of an existing character** are stored as any code 0 to 255; which codes the game knows is
