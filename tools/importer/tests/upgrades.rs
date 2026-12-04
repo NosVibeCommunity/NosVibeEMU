@@ -70,10 +70,10 @@ fn shell_option_codes_name_the_clients_constant_strings_in_order() {
 fn reference(scratch: &Scratch) {
     scratch.write(
         "systems/shell_option_type_configuration.yaml",
-        "# values for a level-100 shell\n- id: DamageImproved # 1\n  c_range_values: [80, 100]\n  b_range_values: \
-         [120, 150]\n  a_range_values: []\n  s_range_values: []\n- id: DamageIncreasedPlant # 9\n  c_range_values: [8, \
-         10]\n  b_range_values: []\n  a_range_values: []\n  s_range_values: []\n- id: CloseDefence # 51\n  \
-         c_range_values: [50, 70]\n  b_range_values: []\n  a_range_values: []\n  s_range_values: []\n",
+        "# values for a level-100 shell\n- id: DamageImproved # 1\n  c_range_values: [11, 17]\n  b_range_values: \
+         [21, 29]\n  a_range_values: []\n  s_range_values: []\n- id: DamageIncreasedPlant # 9\n  c_range_values: [3, \
+         5]\n  b_range_values: []\n  a_range_values: []\n  s_range_values: []\n- id: CloseDefence # 51\n  \
+         c_range_values: [13, 19]\n  b_range_values: []\n  a_range_values: []\n  s_range_values: []\n",
     );
     scratch.write(
         "systems/shell_categories_config.yaml",
@@ -103,7 +103,7 @@ fn reference(scratch: &Scratch) {
         "systems/carve_rune/carve_rune_weapon_bonus_configuration.yaml",
         format!(
             "max_bonus_count: 5\nmax_buff_count: 2\ncarve_rune_effects:\n{}{}{}",
-            rune(3, 0, "", &[(20, None), (40, None)]),
+            rune(3, 0, "", &[(7, None), (13, None)]),
             rune(4, 3, "  exception_type: 2  # OnlyWand\n", &[(1, None), (3, None)]),
             rune(105, 0, "  level_multiplier: 18\n", &[(1, None), (2, None)]),
         ),
@@ -125,9 +125,9 @@ fn reference(scratch: &Scratch) {
     }
     scratch.write(
         "systems/cellon_configuration.yaml",
-        "options:\n## LEVEL 1\n- cellon_level: 1\n  price: 700\n  options:\n  - type: Hp\n    range:\n      minimum: \
-         30\n      maximum: 100\n- cellon_level: 2\n  price: 1400\n  options:\n  - type: Hp\n    range:\n      \
-         minimum: 120\n      maximum: 200\n  - type: MpConsumption\n    range:\n      minimum: 1\n      maximum: 7\n",
+        "options:\n## LEVEL 1\n- cellon_level: 1\n  price: 500\n  options:\n  - type: Hp\n    range:\n      minimum: \
+         12\n      maximum: 40\n- cellon_level: 2\n  price: 900\n  options:\n  - type: Hp\n    range:\n      \
+         minimum: 44\n      maximum: 70\n  - type: MpConsumption\n    range:\n      minimum: 2\n      maximum: 6\n",
     );
     scratch.write(
         "systems/tattoo/tattoo_books_configuration.yaml",
@@ -159,7 +159,7 @@ fn the_reference_configuration_becomes_upgrade_files_the_server_loads() {
     let damage = shells.option(ShellOptionId::new(1)).unwrap();
     assert_eq!(
         (damage.text, damage.range(content::ShellGrade::B)),
-        (2827, Some([120, 150]))
+        (2827, Some([21, 29]))
     );
     // The plant option has no B range: left out of the B category.
     let names: Vec<(&str, usize)> = shells
@@ -191,7 +191,7 @@ fn the_reference_configuration_becomes_upgrade_files_the_server_loads() {
     assert_eq!(levels, [(1, false), (2, false), (3, true)]);
     let attack = runes.rune(RuneId::new(1)).unwrap();
     assert_eq!((attack.armor, attack.power, attack.wand), (false, false, None));
-    assert_eq!(attack.at_tier(2).unwrap().raw.first, 40);
+    assert_eq!(attack.at_tier(2).unwrap().raw.first, 13);
     assert_eq!(runes.rune(RuneId::new(2)).unwrap().wand, Some(true));
     // A weapon power: its chance is its tier, its card the stored value.
     let weapon_power = runes.rune(RuneId::new(3)).unwrap();
@@ -207,12 +207,12 @@ fn the_reference_configuration_becomes_upgrade_files_the_server_loads() {
 
     let cellons = content.cellons();
     let hp = cellons.option(CellonOptionId::new(0)).unwrap();
-    assert_eq!((hp.text, hp.range(2)), (484, Some([120, 200])));
+    assert_eq!((hp.text, hp.range(2)), (484, Some([44, 70])));
     let mp_cost = cellons.option(CellonOptionId::new(4)).unwrap();
     assert_eq!((mp_cost.text, mp_cost.from_level, mp_cost.range(1)), (2315, 2, None));
 
     let design = content.tattoos().design(ItemVnum::new(900)).unwrap();
-    assert_eq!((design.cast, design.skills.len()), (40, 2));
+    assert_eq!((design.cast, design.skills.len()), (17, 2));
 }
 
 #[test]
@@ -221,7 +221,7 @@ fn a_configuration_the_converter_cannot_read_writes_nothing() {
     reference(&scratch);
     scratch.write(
         "systems/shell_option_type_configuration.yaml",
-        "- id: DamageImproved\n  c_range_values: [80, 100]\n",
+        "- id: DamageImproved\n  c_range_values: [11, 17]\n",
     );
     scratch.copy(synthetic(), "content");
     let before = std::fs::read(scratch.path("content/upgrades/shells.toml")).unwrap();

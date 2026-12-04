@@ -61,8 +61,8 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(content.texts().templates().all().len(), 4);
     let sword = content.item(ItemVnum::new(1)).unwrap();
     assert_eq!(sword.stats().kind, ItemKind::Weapon);
-    assert_eq!(sword.stats().damage, Some([20, 28]));
-    assert_eq!(sword.attributes().price, 70);
+    assert_eq!(sword.stats().damage, Some([14, 23]));
+    assert_eq!(sword.attributes().price, 55);
     // A stackable item's default stack is the reference server's 9,999; a wearable's is 1.
     assert_eq!(
         content.item(ItemVnum::new(1001)).unwrap().attributes().stack,
@@ -178,7 +178,7 @@ fn a_one_item_change_reads_one_file_and_shares_every_other_chunk() {
 fn each_new_part_has_its_diff() {
     let content = synthetic();
     let parts = |prepared: &content::Prepared| prepared.diff().parts().collect::<Vec<_>>();
-    let stats = edited(&content, "items/00.toml", "damage = [20, 28]", "damage = [20, 30]").unwrap();
+    let stats = edited(&content, "items/00.toml", "damage = [14, 23]", "damage = [14, 25]").unwrap();
     assert_eq!(parts(&stats), [ContentPart::ItemStats]);
     assert_eq!(stats.diff().item_stats().changed(), [ItemVnum::new(1)]);
     let card = edited(&content, "cards/00.toml", "duration = 50", "duration = 60").unwrap();
@@ -191,13 +191,13 @@ fn each_new_part_has_its_diff() {
     let shells = edited(&content, "upgrades/shells.toml", "weights = [3, 1]", "weights = [2, 1]").unwrap();
     assert_eq!(parts(&shells), [ContentPart::Shells]);
     assert!(shells.diff().shell_draws() && shells.diff().shells().is_empty());
-    let option = edited(&content, "upgrades/shells.toml", "c = [80, 100]", "c = [80, 101]").unwrap();
+    let option = edited(&content, "upgrades/shells.toml", "c = [11, 17]", "c = [11, 18]").unwrap();
     assert_eq!(option.diff().shells().changed(), [ShellOptionId::new(1)]);
     let rune = edited(
         &content,
         "upgrades/runes.toml",
-        "first = [20, 40, 80]",
-        "first = [20, 40, 81]",
+        "first = [7, 13, 21]",
+        "first = [7, 13, 22]",
     )
     .unwrap();
     assert_eq!(rune.diff().runes().changed(), [RuneId::new(1)]);
@@ -217,7 +217,7 @@ fn each_new_part_has_its_diff() {
     )
     .unwrap();
     assert!(limits.diff().rune_levels() && limits.diff().runes().is_empty());
-    let cellon = edited(&content, "upgrades/cellons.toml", "[[30, 100]", "[[30, 110]").unwrap();
+    let cellon = edited(&content, "upgrades/cellons.toml", "[[12, 40]", "[[12, 41]").unwrap();
     assert_eq!(cellon.diff().cellons().changed(), [CellonOptionId::new(0)]);
     let tattoo = edited(
         &content,
@@ -227,7 +227,7 @@ fn each_new_part_has_its_diff() {
     )
     .unwrap();
     assert_eq!(tattoo.diff().tattoos().changed(), [ItemVnum::new(900)]);
-    let class = edited(&content, "classes.toml", "hp = 8", "hp = 9").unwrap();
+    let class = edited(&content, "classes.toml", "hp = 6", "hp = 5").unwrap();
     assert_eq!(class.diff().base_stats(), [Class::Swordsman]);
     let text = edited(&content, "texts/de/item.txt", "Strohhut", "Sonnenhut").unwrap();
     assert_eq!(parts(&text), [ContentPart::Texts]);
@@ -496,10 +496,10 @@ fn items_have_the_slots_and_fields_of_their_kind() {
             },
         ),
         (
-            "damage = [20, 28]",
-            "damage = [29, 28]",
+            "damage = [14, 23]",
+            "damage = [24, 23]",
             "damage",
-            Reason::Inverted { min: 29, max: 28 },
+            Reason::Inverted { min: 24, max: 23 },
         ),
         (
             "stack = 10\n\n[[item]]\nid = 901",
@@ -617,8 +617,8 @@ fn upgrades_and_classes_are_whole() {
     );
     let text = refused(&content, "upgrades/cellons.toml", "text = 5", "text = 50");
     assert_eq!(text[0].3, Reason::MissingText(TextKey::new(TextTable::Client, 50)));
-    let range = refused(&content, "upgrades/shells.toml", "c = [80, 100]", "c = [100, 80]");
-    assert_eq!(range[0].3, Reason::Inverted { min: 100, max: 80 });
+    let range = refused(&content, "upgrades/shells.toml", "c = [11, 17]", "c = [17, 11]");
+    assert_eq!(range[0].3, Reason::Inverted { min: 17, max: 11 });
     let draw = refused(&content, "upgrades/shells.toml", "weights = [3, 1]", "weights = [0, 0]");
     assert_eq!(draw[0].3, Reason::NoDraw);
     // A category with no option and no weights cannot draw either.
@@ -632,8 +632,8 @@ fn upgrades_and_classes_are_whole() {
     let grade = refused(
         &content,
         "upgrades/shells.toml",
-        "ranges = { c = [50, 70] }",
-        "ranges = { b = [50, 70] }",
+        "ranges = { c = [13, 19] }",
+        "ranges = { b = [13, 19] }",
     );
     assert_eq!(grade[0].3, Reason::NoRange { option: 51 });
     let category = refused(
@@ -662,7 +662,7 @@ fn upgrades_and_classes_are_whole() {
     assert!(edited(&content, "upgrades/runes.toml", "weight = 2", "weight = 0").is_ok());
     let runes = file(&content, "upgrades/runes.toml")
         .replace("weight = 2", "weight = 0")
-        .replacen("first = [20, 40, 80]", "first = [20, 40, 80]\nweight = 0", 1);
+        .replacen("first = [7, 13, 21]", "first = [7, 13, 21]\nweight = 0", 1);
     let none = with(&content, &[("upgrades/runes.toml", &runes)])
         .map(|_| ())
         .unwrap_err();
@@ -670,11 +670,11 @@ fn upgrades_and_classes_are_whole() {
     let tiers = refused(
         &content,
         "upgrades/runes.toml",
-        "first = [1, 2, 4]",
-        "first = [1, 2, 4]\nsecond = [1, 2]",
+        "first = [3, 5, 9]",
+        "first = [3, 5, 9]\nsecond = [1, 2]",
     );
     assert_eq!(tiers[0].3, Reason::Tiers { id: 2, tiers: 3 });
-    let empty = refused(&content, "upgrades/runes.toml", "first = [1, 2, 4]", "first = []");
+    let empty = refused(&content, "upgrades/runes.toml", "first = [3, 5, 9]", "first = []");
     assert_eq!(empty[0].3, Reason::Tiers { id: 2, tiers: 0 });
     // A rune power's second value is the card it applies (`format.md` §2): a missing card is refused.
     let power = refused(
@@ -712,10 +712,7 @@ fn texts_fall_back_to_uk_and_report_what_differs() {
     assert_eq!(view.text(Lang::Fr, hat), Some("Straw Hat"));
     let attack = BCardId::new(3, 1).unwrap();
     let positive = view.template(attack, Sign::X1, Lang::Uk).unwrap();
-    assert_eq!(
-        (positive.text, positive.format),
-        ("All attacks are increased by %s.", 1)
-    );
+    assert_eq!((positive.text, positive.format), ("Every attack rises by %s.", 1));
     assert_eq!(
         view.template(attack, Sign::X2, Lang::De).unwrap().text,
         "Alle Angriffe werden um %s verringert."
@@ -805,22 +802,19 @@ fn the_views_and_indexes_of_the_game_data() {
         (2, 1)
     );
     let rune = view.rune(RuneId::new(1)).unwrap();
-    assert_eq!(rune.at_tier(2).map(|line| line.raw.first), Some(40));
+    assert_eq!(rune.at_tier(2).map(|line| line.raw.first), Some(13));
     assert_eq!(rune.at_tier(4), None);
-    assert_eq!(
-        view.cellon_option(CellonOptionId::new(1)).unwrap().ranges[2],
-        [270, 350]
-    );
+    assert_eq!(view.cellon_option(CellonOptionId::new(1)).unwrap().ranges[2], [90, 130]);
     // An option from cellon level 2: none at level 1, its first range at 2.
     let mp_cost = view.cellon_option(CellonOptionId::new(4)).unwrap();
     assert_eq!(
         (mp_cost.range(1), mp_cost.range(2), mp_cost.range(4)),
-        (None, Some([1, 7]), None)
+        (None, Some([2, 6]), None)
     );
     let swordsman = view.class_stats(Class::Swordsman).unwrap();
     assert_eq!(
         (swordsman.growth.melee, swordsman.hit_rate.melee, swordsman.hp),
-        (8, 15, 8)
+        (7, 12, 6)
     );
 }
 
@@ -836,7 +830,7 @@ fn starting_items_are_items_a_class_can_start_with() {
         .collect();
     assert_eq!(
         adventurer,
-        [(1, 1, true), (12, 1, true), (8, 1, true), (1002, 10, false)]
+        [(1, 1, true), (12, 1, true), (8, 1, true), (1002, 6, false)]
     );
     assert_eq!(world.start_items(Class::Mage).count(), 0);
 

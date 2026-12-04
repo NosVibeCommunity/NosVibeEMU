@@ -44,7 +44,7 @@ fn item(
     buff: &[i64],
     desc: Option<u32>,
 ) -> String {
-    let mut text = row("VNUM", &[id, 70]);
+    let mut text = row("VNUM", &[id, 55]);
     text.push_str(&format!("\tNAME\tzts{name}e\n"));
     text.push_str(&row("INDEX", index));
     text.push_str(&row("TYPE", kind));
@@ -61,7 +61,7 @@ fn item(
 
 fn item_dat() -> String {
     let mut text = String::new();
-    // A sword: level 1, damage 20–28, hit 20, crit 4 % / 70 %, upgrade 0; one slot: 3.1 (all attacks) 20 × level
+    // A sword: level 1, damage 14–23, hit 17, crit 3 % / 60 %, upgrade 0; one slot: 3.1 (all attacks) 20 × level
     // (stored 81), cast 1; then an empty slot marked -1, then nothing.
     text.push_str(&item(
         1,
@@ -69,7 +69,7 @@ fn item_dat() -> String {
         &[0, 0, 0, 0, 1, 0],
         &[0, 2],
         &[],
-        &[1, 20, 28, 20, 4, 70],
+        &[1, 14, 23, 17, 3, 60],
         &[3, 81, 0, 0, 1, -1],
         Some(2),
     ));
@@ -242,12 +242,13 @@ fn client(scratch: &Scratch) {
     }
 }
 
-/// A content folder: the synthetic content without what names its items and skills (the tattoo designs, the starting
-/// items), then the client imported into it.
+/// A content folder: the synthetic content without what names its items, skills and cards (the tattoo designs, the
+/// carved runes, whose powers name cards, the starting items), then the client imported into it.
 fn imported(scratch: &Scratch) -> content::Content {
     client(scratch);
     scratch.copy(synthetic(), "content");
     std::fs::remove_file(scratch.path("content/upgrades/tattoos.toml")).unwrap();
+    std::fs::remove_file(scratch.path("content/upgrades/runes.toml")).unwrap();
     let world = std::fs::read_to_string(scratch.path("content/world.toml")).unwrap();
     let (start, rest) = world.split_once("[[start.items]]").unwrap();
     let safe = rest.find("[safe]").unwrap();
@@ -320,10 +321,10 @@ fn item_rows_become_named_fields_and_what_no_field_holds_is_kept() {
     let items: Vec<ItemDoc> = docs(&scratch, "content/items/00.toml");
     let sword = &items[0];
     assert_eq!((sword.id, sword.name, sword.description), (1, 1, Some(2)));
-    assert_eq!((sword.price, sword.icon, sword.level), (70, 1, 1));
-    assert_eq!(sword.damage, Some([20, 28]));
-    assert_eq!(sword.hit_rate, Some(20));
-    assert_eq!((sword.crit.unwrap().chance, sword.crit.unwrap().damage), (4, 70));
+    assert_eq!((sword.price, sword.icon, sword.level), (55, 1, 1));
+    assert_eq!(sword.damage, Some([14, 23]));
+    assert_eq!(sword.hit_rate, Some(17));
+    assert_eq!((sword.crit.unwrap().chance, sword.crit.unwrap().damage), (3, 60));
     assert_eq!(sword.classes, [Name(ids::Class::Swordsman)]);
     assert_eq!(sword.slot, Some(Name(ids::EquipSlot::MainWeapon)));
     assert_eq!(sword.effects.len(), 1);
@@ -552,7 +553,7 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
     };
     std::fs::create_dir_all(scratch.path("empty")).unwrap();
     assert_eq!(run(&args("empty")), ExitCode::FAILURE);
-    let bad = item_dat().replace("\tVNUM\t2\t70", "\tVNUM\ttwo\t70");
+    let bad = item_dat().replace("\tVNUM\t2\t55", "\tVNUM\ttwo\t55");
     scratch.write(
         "client/NSgtdData.NOS",
         text_archive(&[
