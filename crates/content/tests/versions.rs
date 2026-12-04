@@ -22,7 +22,10 @@ fn mage(content: &Content, speed: u8) -> ChangeSet {
 /// Commits a mage speed.
 fn commit(versions: &mut Versions, speed: u8, at_ms: u64) -> Arc<Content> {
     let prepared = versions.prepare(mage(versions.current(), speed)).unwrap();
-    versions.commit(prepared, Origin::Apply, at_ms).unwrap().content
+    versions
+        .commit(prepared, Origin::Apply, at_ms, ChangeSet::new())
+        .unwrap()
+        .content
 }
 
 fn numbers(versions: &Versions) -> Vec<(u64, bool)> {
@@ -58,29 +61,44 @@ fn versions_are_numbered_in_order_and_the_last_ones_retained() {
     assert_eq!(numbers(&versions), [(6, true)]);
 }
 
-/// A dry run is kept while the version it was prepared against is current; then it is stale.
+/// A dry run is kept while the version it was prepared against is current; then it is stale. It is taken only when
+/// committed: a plan still shared stays staged.
 #[test]
 fn a_staged_plan_commits_only_against_its_version() {
     let mut versions = Versions::new(synthetic(), Origin::Start, 0, 8);
-    let plan = versions.stage(versions.prepare(mage(versions.current(), 12)).unwrap());
+    let prepared = Arc::new(versions.prepare(mage(versions.current(), 12)).unwrap());
+    let plan = versions.stage(prepared, ChangeSet::new());
     assert_eq!(versions.staged().map(|(id, _)| id), Some(plan));
+    let other = PlanId::new(plan.get() + 1);
+    assert_eq!(versions.staged_plan(other).unwrap_err(), StageError::Unknown(other));
     assert_eq!(
-        versions.take_staged(PlanId::new(plan.get() + 1)).unwrap_err(),
-        StageError::Unknown(PlanId::new(plan.get() + 1))
+        versions.commit_staged(other, Origin::Apply, 1).unwrap_err(),
+        StageError::Unknown(other)
     );
-    let prepared = versions.take_staged(plan).unwrap();
-    assert_eq!(versions.take_staged(plan).unwrap_err(), StageError::Unknown(plan));
-    let committed = versions.commit(prepared, Origin::Apply, 1).unwrap();
+    // Shown to a shard that still holds it: not committed, still staged.
+    let shown = versions.staged_plan(plan).unwrap();
+    assert_eq!(
+        versions.commit_staged(plan, Origin::Apply, 1).unwrap_err(),
+        StageError::Held(plan)
+    );
+    assert_eq!(versions.staged().map(|(id, _)| id), Some(plan));
+    drop(shown);
+    let committed = versions.commit_staged(plan, Origin::Apply, 1).unwrap();
     assert_eq!(committed.diff.base_speed(), [Class::Mage]);
     assert_eq!(committed.changes.len(), 1);
+    assert_eq!(
+        versions.commit_staged(plan, Origin::Apply, 1).unwrap_err(),
+        StageError::Unknown(plan)
+    );
 
     // Prepared against version 2, then version 3 is committed: stale, and nothing changes.
     let old = versions.prepare(mage(versions.current(), 11)).unwrap();
-    let staged = versions.stage(versions.prepare(mage(versions.current(), 10)).unwrap());
+    let prepared = Arc::new(versions.prepare(mage(versions.current(), 10)).unwrap());
+    let staged = versions.stage(prepared, ChangeSet::new());
     commit(&mut versions, 9, 2);
     assert!(versions.staged().is_none());
-    assert_eq!(versions.take_staged(staged).unwrap_err(), StageError::Unknown(staged));
-    let error = versions.commit(old, Origin::Apply, 3).unwrap_err();
+    assert_eq!(versions.staged_plan(staged).unwrap_err(), StageError::Unknown(staged));
+    let error = versions.commit(old, Origin::Apply, 3, ChangeSet::new()).unwrap_err();
     assert_eq!(
         error,
         StageError::Stale {
@@ -89,6 +107,54 @@ fn a_staged_plan_commits_only_against_its_version() {
         }
     );
     assert_eq!(versions.current().version(), ContentVersion::new(3));
+
+    // A staged plan can be dropped.
+    let prepared = Arc::new(versions.prepare(mage(versions.current(), 8)).unwrap());
+    let plan = versions.stage(prepared, ChangeSet::new());
+    assert!(versions.drop_staged());
+    assert!(!versions.drop_staged());
+    assert_eq!(versions.staged_plan(plan).unwrap_err(), StageError::Unknown(plan));
+}
+
+/// The overlay laid and the one the current version holds are apart: laying one changes what an apply changes, not
+/// what a reload that keeps the applied one changes; a commit records the overlay it was made with, a rollback brings
+/// back its target's.
+#[test]
+fn the_overlay_laid_is_not_the_overlay_applied() {
+    let mut versions = Versions::new(synthetic(), Origin::Start, 0, 8);
+    let folder = content::read_folder(&synthetic_root()).unwrap();
+    let laid = mage(versions.current(), 12);
+    versions.add_overlay(&laid);
+    assert!(versions.applied_overlay().is_empty());
+    assert_eq!(versions.changes_from(&folder).len(), 1);
+    let applied = Versions::changes_with(versions.current(), &folder, versions.applied_overlay());
+    assert!(applied.is_empty(), "the overlay laid is not applied yet");
+    let prepared = versions.prepare(versions.changes_from(&folder)).unwrap();
+    versions.commit(prepared, Origin::Apply, 1, laid.clone()).unwrap();
+    assert_eq!(versions.applied_overlay(), &laid);
+    // Cleared but not applied: the applied one stays until the next apply.
+    versions.clear_overlay();
+    assert_eq!(versions.applied_overlay(), &laid);
+    assert!(Versions::changes_with(versions.current(), &folder, versions.applied_overlay()).is_empty());
+    let prepared = versions.prepare(versions.changes_from(&folder)).unwrap();
+    versions.commit(prepared, Origin::Apply, 2, ChangeSet::new()).unwrap();
+    assert!(versions.applied_overlay().is_empty());
+    // Back to version 2: its overlay comes back with it.
+    let rollback = versions.rollback(ContentVersion::new(2)).unwrap();
+    assert_eq!(rollback.overlay(), &laid);
+    let prepared = rollback.prepare().unwrap();
+    let overlay = rollback.overlay().clone();
+    versions
+        .commit(
+            prepared,
+            Origin::Rollback {
+                to: ContentVersion::new(2),
+            },
+            3,
+            overlay,
+        )
+        .unwrap();
+    assert_eq!(versions.applied_overlay(), &laid);
 }
 
 /// D43: a rollback is a new version with the old one's files, digest and tables.
@@ -110,6 +176,7 @@ fn a_rollback_is_a_new_version_with_the_old_ones_digest_and_tables() {
                 to: ContentVersion::FIRST,
             },
             3,
+            ChangeSet::new(),
         )
         .unwrap()
         .content;
@@ -143,7 +210,7 @@ fn the_overlay_lays_files_over_the_folder() {
         [("portals/portals.toml", false), ("world.toml", true)]
     );
     let prepared = versions.prepare(changes).unwrap();
-    versions.commit(prepared, Origin::Apply, 1).unwrap();
+    versions.commit(prepared, Origin::Apply, 1, ChangeSet::new()).unwrap();
     assert_eq!(base_speed(versions.current(), Class::Mage), 12);
     assert!(versions.changes_from(&folder).is_empty(), "the overlay is applied");
     assert_eq!(versions.overlay().len(), 2);
@@ -155,7 +222,7 @@ fn the_overlay_lays_files_over_the_folder() {
         ["portals/portals.toml", "world.toml"]
     );
     let prepared = versions.prepare(back).unwrap();
-    let committed = versions.commit(prepared, Origin::Apply, 2).unwrap();
+    let committed = versions.commit(prepared, Origin::Apply, 2, ChangeSet::new()).unwrap();
     assert_eq!(
         committed.content.digest(),
         versions.get(ContentVersion::FIRST).unwrap().digest()
@@ -198,7 +265,7 @@ fn a_rollback_shares_the_targets_grid_bytes_with_its_tables() {
     let mut changes = ChangeSet::new();
     changes.write("grids/1.bin", blocked);
     let prepared = versions.prepare(changes).unwrap();
-    versions.commit(prepared, Origin::Apply, 1).unwrap();
+    versions.commit(prepared, Origin::Apply, 1, ChangeSet::new()).unwrap();
     let portals = String::from_utf8(first.source().file("portals/portals.toml").unwrap().to_vec()).unwrap();
     let mut changes = ChangeSet::new();
     changes.write("grids/1.bin", original).write(
@@ -206,7 +273,7 @@ fn a_rollback_shares_the_targets_grid_bytes_with_its_tables() {
         portals.replacen("x = 22\ny = 6", "x = 21\ny = 6", 1).into_bytes(),
     );
     let prepared = versions.prepare(changes).unwrap();
-    versions.commit(prepared, Origin::Apply, 2).unwrap();
+    versions.commit(prepared, Origin::Apply, 2, ChangeSet::new()).unwrap();
 
     let prepared = versions.prepare_rollback(ContentVersion::FIRST).unwrap();
     let back = versions
@@ -216,6 +283,7 @@ fn a_rollback_shares_the_targets_grid_bytes_with_its_tables() {
                 to: ContentVersion::FIRST,
             },
             3,
+            ChangeSet::new(),
         )
         .unwrap()
         .content;

@@ -55,5 +55,5 @@ pub use source::{
 };
 pub use table::{Definition, Table};
 pub use version::{Content, ContentVersion};
-pub use versions::{Committed, Origin, PlanId, RollbackError, StageError, VersionInfo, Versions};
+pub use versions::{Committed, Origin, PlanId, Rollback, RollbackError, StageError, VersionInfo, Versions};
 pub use view::{PinnedView, ReadLog, ReadRecord, View};

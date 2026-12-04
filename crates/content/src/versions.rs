@@ -70,6 +70,8 @@ impl fmt::Display for PlanId {
 pub enum StageError {
     /// No staged plan has this ID (another was staged since, or it was committed).
     Unknown(PlanId),
+    /// The plan is still held elsewhere (a shard that has not answered its dry run yet): it stays staged.
+    Held(PlanId),
     /// It was prepared against another version than the current one: prepare it again.
     Stale {
         /// The version it was prepared against (none: from scratch).
@@ -83,6 +85,7 @@ impl fmt::Display for StageError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Unknown(plan) => write!(f, "there is no staged plan {plan}"),
+            Self::Held(plan) => write!(f, "plan {plan} is still being shown to a shard; try again"),
             Self::Stale {
                 prepared_against: Some(against),
                 current,
@@ -126,6 +129,8 @@ struct Kept {
     content: Arc<Content>,
     origin: Origin,
     at_ms: u64,
+    /// The development overlay the version was made with (what it holds over the folder).
+    overlay: ChangeSet,
 }
 
 /// A version no longer retained, kept alive only by whoever pinned it.
@@ -136,6 +141,46 @@ struct Released {
     origin: Origin,
     at_ms: u64,
     content: Weak<Content>,
+    overlay: ChangeSet,
+}
+
+/// A staged dry run: shared with the shards it is shown to, and the overlay it was made with.
+#[derive(Debug)]
+struct Staged {
+    plan: PlanId,
+    prepared: Arc<Prepared>,
+    overlay: ChangeSet,
+}
+
+/// What a rollback is made from, copied out of [`Versions`] ([`Versions::rollback`]) so it can be prepared without
+/// holding the store: the current version, the target and the overlay the target was made with.
+#[derive(Debug)]
+pub struct Rollback {
+    current: Arc<Content>,
+    target: Arc<Content>,
+    overlay: ChangeSet,
+}
+
+impl Rollback {
+    /// Prepares the return to the target: the change set from the current version's files to the target's, then
+    /// [`prepare`]; the result has a new number, the target's digest, and shares the target's tables and files.
+    ///
+    /// # Errors
+    ///
+    /// [`RollbackError::Refused`] when the target's files are refused now (cannot happen for a version this build
+    /// made).
+    pub fn prepare(&self) -> Result<Prepared, RollbackError> {
+        let changes = ChangeSet::between(self.current.source(), self.target.source());
+        let mut prepared = prepare(&self.current, changes).map_err(RollbackError::Refused)?;
+        prepared.share_tables_of(&self.target);
+        Ok(prepared)
+    }
+
+    /// The overlay the target was made with: the one the rollback's version holds.
+    #[must_use]
+    pub const fn overlay(&self) -> &ChangeSet {
+        &self.overlay
+    }
 }
 
 /// A version [`Versions`] knows ([`Versions::list`]).
@@ -167,7 +212,8 @@ pub struct Committed {
 
 /// The versions of the content a server keeps (decision D43): the current one and the last ones up to `retain`
 /// (current included), plus every older one something still holds (a pin), reachable while it lives. Also the
-/// development overlay (files layered over the folder until cleared) and the staged dry run.
+/// development overlay (files layered over the folder until cleared: the one laid, and the one each version was made
+/// with, apart) and the staged dry run.
 #[derive(Debug)]
 pub struct Versions {
     current: Kept,
@@ -176,7 +222,7 @@ pub struct Versions {
     released: Vec<Released>,
     retain: usize,
     overlay: ChangeSet,
-    staged: Option<(PlanId, Prepared)>,
+    staged: Option<Staged>,
     next_plan: u64,
 }
 
@@ -193,6 +239,7 @@ impl Versions {
                 content: first.into(),
                 origin,
                 at_ms,
+                overlay: ChangeSet::new(),
             },
             retained: VecDeque::new(),
             released: Vec::new(),
@@ -263,10 +310,18 @@ impl Versions {
             })
     }
 
-    /// The development overlay: files layered over the folder until cleared (a removal hides a folder file).
+    /// The development overlay laid: files layered over the folder until cleared (a removal hides a folder file).
+    /// The next apply applies it; until then the current version may hold another ([`Versions::applied_overlay`]).
     #[must_use]
     pub const fn overlay(&self) -> &ChangeSet {
         &self.overlay
+    }
+
+    /// The overlay the current version was made with: what a reload that only follows the folder (the watcher) keeps
+    /// laid over it.
+    #[must_use]
+    pub const fn applied_overlay(&self) -> &ChangeSet {
+        &self.current.overlay
     }
 
     /// Lays `files` over the overlay (each replaces the overlay's change of its path). Applies nothing.
@@ -280,12 +335,19 @@ impl Versions {
     }
 
     /// What an apply changes: the folder's files (`folder`, every file it holds, as [`crate::read_folder`] gives
-    /// them) with the overlay on top, against the current version's source.
+    /// them) with the overlay laid on top, against the current version's source.
     #[must_use]
     pub fn changes_from(&self, folder: &ChangeSet) -> ChangeSet {
+        Self::changes_with(&self.current.content, folder, &self.overlay)
+    }
+
+    /// The change set from `current`'s source to `folder`'s files with `overlay` on top: what an apply of that
+    /// overlay (laid, or the one applied) changes.
+    #[must_use]
+    pub fn changes_with(current: &Content, folder: &ChangeSet, overlay: &ChangeSet) -> ChangeSet {
         let mut wanted = folder.clone();
-        wanted.layer(&self.overlay);
-        wanted.relative_to(self.current.content.source())
+        wanted.layer(overlay);
+        wanted.relative_to(current.source())
     }
 
     /// Prepares a change set against the current version.
@@ -297,25 +359,51 @@ impl Versions {
         prepare(&self.current.content, changes)
     }
 
-    /// Prepares the return to an earlier version: the change set from the current version's files to `to`'s, then
-    /// [`prepare`]; the result has a new number, `to`'s digest, and shares `to`'s tables.
+    /// What the return to an earlier version is made from, copied out (cheap: three `Arc`s), so the caller can
+    /// prepare it ([`Rollback::prepare`]) without holding the store.
     ///
     /// # Errors
     ///
     /// [`RollbackError::NotRetained`] when `to` is neither retained nor pinned.
-    pub fn prepare_rollback(&self, to: ContentVersion) -> Result<Prepared, RollbackError> {
+    pub fn rollback(&self, to: ContentVersion) -> Result<Rollback, RollbackError> {
         let target = self.get(to).ok_or(RollbackError::NotRetained(to))?;
-        let changes = ChangeSet::between(self.current.content.source(), target.source());
-        let mut prepared = self.prepare(changes).map_err(RollbackError::Refused)?;
-        prepared.share_tables_of(&target);
-        Ok(prepared)
+        let overlay = core::iter::once(&self.current)
+            .chain(&self.retained)
+            .find(|kept| kept.content.version() == to)
+            .map(|kept| kept.overlay.clone())
+            .or_else(|| {
+                self.released
+                    .iter()
+                    .find(|released| released.version == to)
+                    .map(|released| released.overlay.clone())
+            })
+            .unwrap_or_default();
+        Ok(Rollback {
+            current: Arc::clone(&self.current.content),
+            target,
+            overlay,
+        })
     }
 
-    /// Keeps a dry run until it is committed or another replaces it.
-    pub fn stage(&mut self, prepared: Prepared) -> PlanId {
+    /// Prepares the return to an earlier version here ([`Versions::rollback`], then [`Rollback::prepare`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`Versions::rollback`] and [`Rollback::prepare`].
+    pub fn prepare_rollback(&self, to: ContentVersion) -> Result<Prepared, RollbackError> {
+        self.rollback(to)?.prepare()
+    }
+
+    /// Keeps a dry run, made with `overlay`, until it is committed, dropped, or another replaces it. It is shared: the
+    /// shards it is shown to hold it while they look at it.
+    pub fn stage(&mut self, prepared: Arc<Prepared>, overlay: ChangeSet) -> PlanId {
         let plan = PlanId(self.next_plan);
         self.next_plan += 1;
-        self.staged = Some((plan, prepared));
+        self.staged = Some(Staged {
+            plan,
+            prepared,
+            overlay,
+        });
         plan
     }
 
@@ -324,37 +412,73 @@ impl Versions {
     pub fn staged(&self) -> Option<(PlanId, &Prepared)> {
         self.staged
             .as_ref()
-            .filter(|(_, prepared)| prepared.base() == Some(self.current.content.version()))
-            .map(|(plan, prepared)| (*plan, prepared))
+            .filter(|staged| staged.prepared.base() == Some(self.current.content.version()))
+            .map(|staged| (staged.plan, &*staged.prepared))
     }
 
-    /// Takes the staged dry run `plan` to commit it.
+    /// The staged dry run `plan`, shared, to show it again before it is committed; it stays staged.
     ///
     /// # Errors
     ///
     /// [`StageError::Unknown`] when no staged plan has this ID; [`StageError::Stale`] when it was prepared against
     /// another version (it is dropped).
-    pub fn take_staged(&mut self, plan: PlanId) -> Result<Prepared, StageError> {
-        match self.staged.take() {
-            Some((staged, prepared)) if staged == plan => {
-                self.check_base(&prepared)?;
-                Ok(prepared)
-            }
-            other => {
-                self.staged = other;
-                Err(StageError::Unknown(plan))
+    pub fn staged_plan(&mut self, plan: PlanId) -> Result<Arc<Prepared>, StageError> {
+        let prepared = match &self.staged {
+            Some(staged) if staged.plan == plan => Arc::clone(&staged.prepared),
+            _ => return Err(StageError::Unknown(plan)),
+        };
+        if let Err(stale) = self.check_base(&prepared) {
+            self.staged = None;
+            return Err(stale);
+        }
+        Ok(prepared)
+    }
+
+    /// Drops the staged dry run, if any; whether there was one.
+    pub fn drop_staged(&mut self) -> bool {
+        self.staged.take().is_some()
+    }
+
+    /// Commits the staged dry run `plan` (with the overlay it was made with): it is taken only now, so a commit
+    /// refused before this leaves it staged.
+    ///
+    /// # Errors
+    ///
+    /// [`StageError::Unknown`] when no staged plan has this ID; [`StageError::Stale`] when it was prepared against
+    /// another version (it is dropped); [`StageError::Held`] when it is still shared (it stays staged). Nothing
+    /// changes then.
+    pub fn commit_staged(&mut self, plan: PlanId, origin: Origin, at_ms: u64) -> Result<Committed, StageError> {
+        match &self.staged {
+            Some(staged) if staged.plan == plan => {}
+            _ => return Err(StageError::Unknown(plan)),
+        }
+        let Some(staged) = self.staged.take() else {
+            return Err(StageError::Unknown(plan));
+        };
+        self.check_base(&staged.prepared)?;
+        match Arc::try_unwrap(staged.prepared) {
+            Ok(prepared) => self.commit(prepared, origin, at_ms, staged.overlay),
+            Err(prepared) => {
+                self.staged = Some(Staged { prepared, ..staged });
+                Err(StageError::Held(plan))
             }
         }
     }
 
-    /// Makes a prepared version the current one. The previous one is retained; the oldest retained one beyond
-    /// [`Versions::retain`] is released (kept alive only by its pins); a staged plan against the previous version is
-    /// dropped.
+    /// Makes a prepared version, made with the development overlay `overlay` (empty when none), the current one. The
+    /// previous one is retained; the oldest retained one beyond [`Versions::retain`] is released (kept alive only by
+    /// its pins); the staged plan is dropped (it was prepared against the previous version).
     ///
     /// # Errors
     ///
     /// [`StageError::Stale`] when it was not prepared against the current version: nothing changes.
-    pub fn commit(&mut self, prepared: Prepared, origin: Origin, at_ms: u64) -> Result<Committed, StageError> {
+    pub fn commit(
+        &mut self,
+        prepared: Prepared,
+        origin: Origin,
+        at_ms: u64,
+        overlay: ChangeSet,
+    ) -> Result<Committed, StageError> {
         self.check_base(&prepared)?;
         let (content, diff, changes) = prepared.into_parts();
         let content = Arc::new(content);
@@ -364,6 +488,7 @@ impl Versions {
                 content: Arc::clone(&content),
                 origin,
                 at_ms,
+                overlay,
             },
         );
         self.retained.push_front(previous);
@@ -394,6 +519,7 @@ impl Versions {
                 origin: oldest.origin,
                 at_ms: oldest.at_ms,
                 content: Arc::downgrade(&oldest.content),
+                overlay: oldest.overlay,
             });
         }
         self.released.retain(|released| released.content.strong_count() > 0);
