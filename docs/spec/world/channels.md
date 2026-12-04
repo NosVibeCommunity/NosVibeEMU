@@ -30,8 +30,14 @@ Sources are named per rule: **reference server** (the working server the owner p
    it fails).*
 6. After the step's output (what the step wrote to the player reaches it first), the host sends
    `mz <address> <port> <slot>` (the target's address, the character's slot) and `it 3`, then closes the connection
-   both ways, as for a disconnect ([`saves.md`](saves.md) §3). *Reference server: channel change event (`mz`, then
-   `it`, then a forced disconnect).*
+   both ways, as for a disconnect ([`saves.md`](saves.md) §3). `mz` and `it` go through the same path as the host's
+   other packets, so a packet capture and `wait.packet` see them ([`../toolkit/commands.md`](../toolkit/commands.md)
+   §8). A command's answer (MCP, `server control`) is released only after them (`commands.md` §3). A player that waits
+   for the answers of its own `$` lines (`$channel.move 2`) gets them first: the move waits until the last of them is
+   written in its chat (inbound lines are no longer read meanwhile), so the game master reads the move's answer before
+   `mz`; while it waits, the shard's other command answers wait with it, and those of the player's own lines go.
+   *Reference server: channel change event (`mz`, then `it`, then a forced disconnect); its command handler answers
+   before the event runs. Ours for the order of the answers (council B R6).*
 7. The connection's end reaches the shard as an exit: the player leaves its map (`out` to the others), its final save
    (nothing new, unless it changed after step 2) is written, and the exit completes. An exit completed *unsaved*
    cancels the ticket and ends the session ([`sessions.md`](../connection/sessions.md) §1).
@@ -88,7 +94,11 @@ handler is needed.
   PostgreSQL): a move saves the player (stored at the place a teleport put it), the client gets `mz` with channel 2's
   address and slot `0`, then `it 3`, then the end of the connection; it enters channel 2 with `DAC` and stands where
   the save put it; a move to a channel no shard owns is refused and the player stays; a save that is refused cancels
-  the move (no `mz`, the player stays, dirty again).
+  the move (no `mz`, the player stays, dirty again); a save replaced by a newer one before it was written makes the
+  move wait for the newer one, which granted sends `mz` (the target loads its state) and refused cancels the move.
+- `crates/testkit/tests/cases/commands.rs`: a move with no save to wait for is seen by `wait.packet` (`it`) before
+  `channel.move` answers; a game master's own `$channel.move 2` reads its chat answer, then `mz` and `it`, then the
+  connection ends.
 - `crates/testkit/tests/cases/handover.rs`: the lobby's side (ticket, `DAC`, the races).
 - `crates/testkit/tests/cases/replay.rs`: a recording with a channel move (and walks, a portal) replays
   ([`../toolkit/recorder.md`](../toolkit/recorder.md)).

@@ -230,6 +230,11 @@ pub struct Simulator {
     moves: BTreeMap<SessionId, (ChannelId, u64)>,
     /// Channel moves granted: where each session was sent.
     moved: BTreeMap<SessionId, ChannelId>,
+    /// Channel moves granted while their player waits for the answers of its own `$` lines: carried out once the last
+    /// is answered ([`Simulator::answer_line`]), as the host does.
+    granted: BTreeMap<SessionId, ChannelId>,
+    /// Each session's `$` lines taken out ([`Simulator::take_command_lines`]) and not answered yet.
+    lines: BTreeMap<SessionId, usize>,
     queues: Queues,
     store: SimStore,
     pending_saves: Vec<(usize, CharacterId, shard::SaveSnapshot, u64)>,
@@ -273,6 +278,8 @@ impl Simulator {
             held: BTreeMap::new(),
             moves: BTreeMap::new(),
             moved: BTreeMap::new(),
+            granted: BTreeMap::new(),
+            lines: BTreeMap::new(),
             queues: Queues::default(),
             store: SimStore::new(),
             pending_saves: Vec::new(),
@@ -458,10 +465,38 @@ impl Simulator {
     }
 
     /// The `$` lines the shards' sessions sent since the last call, taken out of their batches as the host takes them
-    /// (they never reach a packet handler): the caller runs them through the command front end and answers with
-    /// [`Simulator::send_from_host`].
+    /// (they never reach a packet handler): the caller runs them through the command front end and answers each with
+    /// [`Simulator::answer_line`].
     pub fn take_command_lines(&mut self) -> Vec<(SessionId, Box<str>)> {
-        core::mem::take(&mut self.queues.commands)
+        let lines = core::mem::take(&mut self.queues.commands);
+        for (session, _) in &lines {
+            *self.lines.entry(*session).or_default() += 1;
+        }
+        lines
+    }
+
+    /// Answers a `$` line taken out with [`Simulator::take_command_lines`]: its chat packets (none for a silent
+    /// answer) go to the client from the host. A channel move granted while the player waited for its lines' answers
+    /// goes out once the last is answered, after it (`mz`, `it`, the end of the connection), as the host does.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchClient`], [`SimError::Codec`].
+    pub fn answer_line(&mut self, session: SessionId, packets: &[String]) -> Result<(), SimError> {
+        for packet in packets {
+            self.send_from_host(session, packet)?;
+        }
+        let left = self.lines.get_mut(&session).map_or(0, |lines| {
+            *lines = lines.saturating_sub(1);
+            *lines
+        });
+        if left == 0 {
+            self.lines.remove(&session);
+            if let Some(channel) = self.granted.remove(&session) {
+                self.carry_out_move(session, channel);
+                self.step()?;
+            }
+        }
+        Ok(())
     }
 
     /// Sends a packet to a client from the host, outside a shard's step (the answer to a `$` line), through the real
@@ -769,7 +804,9 @@ impl Simulator {
     /// (`docs/spec/world/channels.md` §1-2): a session closed or moving already, or a channel no shard owns, takes no
     /// move; otherwise it waits for the save, or is granted at once.
     fn move_channel(&mut self, session: SessionId, channel: ChannelId, after_save: Option<u64>) {
-        let moving = self.moves.contains_key(&session) || self.moved.contains_key(&session);
+        let moving = self.moves.contains_key(&session)
+            || self.moved.contains_key(&session)
+            || self.granted.contains_key(&session);
         if self.is_closed(session) || moving || !self.shard_of.contains_key(&channel) {
             return;
         }
@@ -782,7 +819,8 @@ impl Simulator {
     }
 
     /// A granted move: the lobby's ticket refuses the session's own channel; otherwise the client gets `mz` with the
-    /// channel's address and its slot, then `it 3`, and its connection ends, which the world hears as an exit.
+    /// channel's address and its slot, then `it 3`, and its connection ends, which the world hears as an exit. While
+    /// the player waits for the answers of its own `$` lines, the move waits for them ([`Simulator::answer_line`]).
     fn grant_move(&mut self, session: SessionId, channel: ChannelId) {
         let Some(held) = self.held.get(&session).copied() else {
             return;
@@ -790,9 +828,21 @@ impl Simulator {
         if self.is_closed(session) || held.channel == channel {
             return;
         }
-        let Some(&(index, _)) = self.sessions.get(&session) else {
+        if self.lines.get(&session).is_some_and(|&lines| lines > 0) {
+            self.granted.insert(session, channel);
+            return;
+        }
+        self.carry_out_move(session, channel);
+    }
+
+    /// Sends a granted move's `mz` and `it`, then ends the connection.
+    fn carry_out_move(&mut self, session: SessionId, channel: ChannelId) {
+        let (Some(held), Some(&(index, _))) = (self.held.get(&session).copied(), self.sessions.get(&session)) else {
             return;
         };
+        if self.is_closed(session) {
+            return;
+        }
         for line in runtime::channel_move_packets(Self::channel_address(channel), held.slot) {
             // Two short ASCII lines of the server's own packets: the client's codec reads them.
             let _ = self.send_from_host(session, &line);

@@ -231,7 +231,8 @@ enum Moving {
     No,
     /// The move waits for the answer to this save; a save not written cancels it.
     AfterSave { channel: ChannelId, version: u64 },
-    /// The lobby granted it: `mz` and `it` go out after this step's flush, then the connection closes.
+    /// The lobby granted it: `mz` and `it` go out after this step's flush (or, while the player waits for the
+    /// answers of its own `$` lines, after the flush that writes the last of them), then the connection closes.
     Granted { address: SocketAddrV4 },
 }
 
@@ -477,10 +478,15 @@ pub(crate) struct ShardHost {
     /// The session of each character the shard holds (or is putting in the world).
     in_world: HashMap<CharacterId, SessionId>,
     pub(crate) queues: HostQueues,
-    replies: HashMap<CommandId, CommandReply>,
-    /// Commands answered in this step, sent after the step's flush: the answer must not overtake the command's effect
-    /// on this shard's connections (a `tp` on another shard than the caller's).
-    answered: Vec<(CommandReply, Result<String, CommandError>)>,
+    /// Where each command's answer goes, with the session whose `$` line it runs for on this shard, if any.
+    replies: HashMap<CommandId, (CommandReply, Option<SessionId>)>,
+    /// Commands answered, sent after the step's flush: the answer must not overtake the command's effect on this
+    /// shard's connections (a `tp` on another shard than the caller's, a channel move's `mz`). While a move waits for
+    /// its player's chat answers ([`ShardHost::flush_step`]), only the answers of that player's own lines go; the
+    /// others wait for the move's packets.
+    answered: Vec<(CommandReply, Result<String, CommandError>, Option<SessionId>)>,
+    /// Injected lines' completions, sent with the step's command answers (after the moves' packets).
+    line_dones: Vec<(LineDone, bool)>,
     /// Host tasks' answers sent after the step's flush, likewise (an injected line's effect).
     flushed_answers: Vec<FlushedAnswer>,
     next_command: u64,
@@ -526,6 +532,7 @@ impl ShardHost {
             queues: HostQueues::default(),
             replies: HashMap::new(),
             answered: Vec::new(),
+            line_dones: Vec::new(),
             flushed_answers: Vec::new(),
             next_command: 1,
             outbound: Vec::new(),
@@ -674,8 +681,9 @@ impl ShardHost {
     }
 
     /// The step's output to the connections' queues, the answers of `$` lines, then what the step asked, then the
-    /// connections the step ended close. The end of every step; a recording's start runs it first, so the recording
-    /// starts with nothing pending.
+    /// connections the step ended close (a channel move's `mz` and `it` last, through the captured path), and only
+    /// then the step's command answers go (`docs/spec/toolkit/commands.md` §3). The end of every step; a recording's
+    /// start runs it first, so the recording starts with nothing pending.
     pub(crate) fn flush_step(&mut self) {
         if self.poisoned {
             return;
@@ -716,36 +724,67 @@ impl ShardHost {
             queued &= self.send_text(session, &packet);
             if let Some(done) = done {
                 // Answered only when the client gets the whole answer (an output queue that refused it: not).
-                let _ = done.send(queued);
+                self.line_dones.push((done, queued));
             }
         }
         self.queues.answers = answers;
-        // The step's output is in the connections' queues: its commands' answers may go now.
-        for (reply, result) in self.answered.drain(..) {
-            let _ = reply.send(result);
-        }
-        for answer in self.flushed_answers.drain(..) {
-            answer();
-        }
         for session in self.queues.refused.drain(..) {
             if let Some(held) = self.sessions.get_mut(&session) {
                 held.refused = false;
             }
         }
         self.carry_out();
-        // The step's output is in the queues: the connections the step ended may close now, both ways.
+        // The step's output is in the queues: the connections the step ended may close now, both ways, a granted
+        // channel move's `mz` and `it` last. A move whose player still waits for the answers of its own `$` lines
+        // (`$channel.move 2`) waits for them: its chat answer reaches the client before `mz`
+        // (`docs/spec/world/channels.md` §1 step 6).
         let mut closing = std::mem::take(&mut self.queues.closing);
-        for session in closing.drain(..) {
-            if let Some(held) = self.sessions.get_mut(&session) {
-                if let Moving::Granted { address } = held.moving {
-                    held.moving = Moving::No;
-                    send_move(&held.outbox, address, held.slot);
+        let mut waiting = false;
+        closing.retain(|&session| {
+            let Some(held) = self.sessions.get_mut(&session) else {
+                self.queues.close(session);
+                return false;
+            };
+            if let Moving::Granted { address } = held.moving {
+                if held.phase == Phase::InWorld && held.lines > 0 {
+                    waiting = true;
+                    return true;
                 }
+                held.moving = Moving::No;
+                let slot = held.slot;
+                for line in channel_move_packets(address, slot) {
+                    // A closed queue is a connection that ended already: its exit follows, and the move the client
+                    // never heard of waits until its ticket expires.
+                    let _ = self.send_text(session, &line);
+                }
+            }
+            if let Some(held) = self.sessions.get(&session) {
                 held.outbox.close();
             }
             self.queues.close(session);
-        }
+            false
+        });
         self.queues.closing = closing;
+        // The step's output and its moves are in the connections' queues: its answers may go now.
+        if waiting {
+            let closing = &self.queues.closing;
+            for (reply, result, _) in self
+                .answered
+                .extract_if(.., |(_, _, session)| session.is_some_and(|session| closing.contains(&session)))
+            {
+                let _ = reply.send(result);
+            }
+        } else {
+            for (reply, result, _) in self.answered.drain(..) {
+                let _ = reply.send(result);
+            }
+        }
+        for (done, answered) in self.line_dones.drain(..) {
+            let _ = done.send(answered);
+        }
+        for answer in self.flushed_answers.drain(..) {
+            answer();
+        }
     }
 
     /// Runs `f` on the shard; a panic that escapes the shard core (the shard contains the panics of system code
@@ -928,7 +967,11 @@ impl ShardHost {
             } => {
                 let id = CommandId(self.next_command);
                 self.next_command += 1;
-                self.replies.insert(id, reply);
+                let session = match caller {
+                    CommandCaller::Session(session) => Some(session),
+                    CommandCaller::Operator => None,
+                };
+                self.replies.insert(id, (reply, session));
                 self.handle(Inbound::Command { id, name, args, caller }, now);
             }
             Envelope::Inspect(reply) => {
@@ -1276,9 +1319,9 @@ impl ShardHost {
                 after_save,
             } => self.move_channel(session, channel, after_save),
             Outbound::Reply { id, result } => {
-                if let Some(reply) = self.replies.remove(&id) {
+                if let Some((reply, session)) = self.replies.remove(&id) {
                     // Sent after the step's flush.
-                    self.answered.push((reply, result));
+                    self.answered.push((reply, result, session));
                 }
             }
             Outbound::Fault(report) => {
@@ -1404,6 +1447,7 @@ impl ShardHost {
         self.in_world.clear();
         self.replies.clear();
         self.answered.clear();
+        self.line_dones.clear();
         self.flushed_answers.clear();
         self.settling.clear();
     }
@@ -1464,14 +1508,6 @@ impl ShardHost {
         }
         self.hub.set_state(self.index, ShardState::Ended);
         tracing::debug!(shard = self.index, "shard ended");
-    }
-}
-
-/// Sends a granted channel move ([`channel_move_packets`]). A closed queue is a connection that ended already: its
-/// exit follows, and the move the client never heard of waits until its ticket expires.
-fn send_move(outbox: &Outbox, address: SocketAddrV4, slot: CharacterSlot) {
-    for line in channel_move_packets(address, slot) {
-        let _ = outbox.push_channel_packet(line.as_bytes());
     }
 }
 

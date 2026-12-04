@@ -232,6 +232,8 @@ impl SimBackend {
     fn run_command_lines(&mut self) -> Result<(), Error> {
         for (session, line) in self.sim().take_command_lines() {
             let Some(client) = self.clients.iter().find(|client| client.session == session).copied() else {
+                // No client of the script: nothing to answer, but the line's place is given back.
+                self.sim().answer_line(session, &[])?;
                 continue;
             };
             let role = self
@@ -254,9 +256,8 @@ impl SimBackend {
             let answer = run_now(self.control.game_line(caller, &line));
             self.sim = self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner).take();
             let answer = answer.unwrap_or_else(|| GameAnswer::Failed(format!("{line}: waits for the host")));
-            for packet in runtime::answer_packets(client.character, &answer) {
-                self.sim().send_from_host(session, &packet)?;
-            }
+            let packets = runtime::answer_packets(client.character, &answer);
+            self.sim().answer_line(session, &packets)?;
         }
         Ok(())
     }

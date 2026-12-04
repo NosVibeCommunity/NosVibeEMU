@@ -12,6 +12,7 @@ use persistence::{AccountStatus, Repositories, Role};
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 use testkit::client::{self, ChannelClient};
 use testkit::harness::{WorldServer, test_config};
@@ -74,6 +75,16 @@ fn an_injected_lines_answer_follows_its_refusal() {
 #[test]
 fn an_advance_that_never_settles_is_answered() {
     on_memory(an_advance_that_never_settles_is_answered_case);
+}
+
+#[test]
+fn a_channel_move_is_captured_and_answered_after_its_packets() {
+    on_memory(a_channel_move_is_captured_and_answered_after_its_packets_case);
+}
+
+#[test]
+fn a_game_masters_own_move_is_answered_in_the_chat_before_mz() {
+    on_memory(a_game_masters_own_move_is_answered_in_the_chat_before_mz_case);
 }
 
 /// The world with every system and the world's commands, and the command front end on it (development: every
@@ -986,5 +997,73 @@ async fn an_injected_lines_answer_follows_its_refusal_case(repos: Repositories) 
     let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
     assert_eq!((color, text.as_str()), (RED, TOO_MANY));
     drop((said, inject));
+    world.stop().await;
+}
+
+/// Moves the clock on until `player`'s periodic save is written and nothing changed since: a channel move then has no
+/// save to wait for and goes in the step of its command.
+async fn saved(world: &World, player: &str) {
+    world.ok("time.advance", json!({ "ms": 300_000 })).await;
+    let deadline = tokio::time::Instant::now() + CLOSE_WAIT;
+    loop {
+        let save = world.ok("player.inspect", json!({ "player": player })).await["save"].clone();
+        if save["dirty"] == json!(false) && save["answered"] == save["sent"] {
+            return;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "{save}");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
+/// Council B R6: a channel move's `mz` and `it` go through the host's captured path (a capture and `wait.packet` see
+/// them, `commands.md` §8), and the command's answer is released only after them (`commands.md` §3): the wait for
+/// `it` has its answer by the time `channel.move` answers.
+async fn a_channel_move_is_captured_and_answered_after_its_packets_case(repos: Repositories) {
+    let world = World::start(repos).await;
+    let mut alice = world.enter("alice", Role::Player).await;
+    saved(&world, "aliceHero").await;
+    let mut wait = Box::pin(world.call("wait.packet", json!({ "player": "aliceHero", "header": "it" })));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(200), wait.as_mut())
+            .await
+            .is_err(),
+        "the wait is registered and waits"
+    );
+    world
+        .ok("channel.move", json!({ "channel": 2, "player": "aliceHero" }))
+        .await;
+    let Poll::Ready(waited) = wait.as_mut().poll(&mut Context::from_waker(Waker::noop())) else {
+        panic!("the move's `it` was not captured before the command's answer");
+    };
+    assert_eq!(waited.unwrap()["line"], json!("it 3"));
+    drop(wait);
+    assert!(alice.wait_for("mz", CLOSE_WAIT).await.unwrap().starts_with("mz 127.0.0.1 "));
+    assert_eq!(alice.recv().await.unwrap(), "it 3");
+    assert!(alice.closed_within(CLOSE_WAIT).await);
+    world.stop().await;
+}
+
+/// Council B R6: a game master's own `$channel.move 2`, with no save to wait for: the move waits for the line's chat
+/// answer, so the game master reads it, then `mz` and `it`, then the connection ends (`channels.md` §1 step 6).
+async fn a_game_masters_own_move_is_answered_in_the_chat_before_mz_case(repos: Repositories) {
+    let world = World::start(repos).await;
+    let mut gm = world.enter("gm", Role::GameMaster).await;
+    saved(&world, "gmHero").await;
+    gm.send("$channel.move 2").await.unwrap();
+    let mut lines = Vec::new();
+    loop {
+        match gm.recv_within(CLOSE_WAIT).await {
+            Ok(line) => lines.push(line),
+            Err(client::ClientError::Closed) => break,
+            Err(error) => panic!("{error}: {lines:?}"),
+        }
+    }
+    // After the rest of its map join.
+    let answer = lines.iter().position(|line| line.starts_with("say ")).expect("a chat answer");
+    let headers: Vec<&str> = lines[answer..].iter().map(|line| game_api::header_of(line)).collect();
+    assert_eq!(headers, ["say", "mz", "it"], "{lines:?}");
+    let (color, text) = answer_of(&lines[answer]);
+    assert_eq!(color, GREEN);
+    assert!(text.ends_with(r#""channel":2}"#), "{text}");
     world.stop().await;
 }

@@ -71,7 +71,9 @@ checked the role. *Plan 2.10: "to the shard that owns the target, or realm-wide"
 because only the shards know where a player is, and a shard answers `NotFound` in microseconds.*
 
 A shard sends its answer after the flush of the step the command ran in, so the answer (in the chat or over MCP)
-never overtakes the command's effect on that shard's players. The step's chat answers to `$` lines (a "too many
+never overtakes the command's effect on that shard's players, a channel move's `mz` and `it` included (they go out
+with that flush; a move that waits for its player's own chat answers holds the step's other answers until it goes,
+[`../world/channels.md`](../world/channels.md) §1 step 6). The step's chat answers to `$` lines (a "too many
 commands" refusal) join the connections' queues with that flush, before any answer of the step is released. *Here
 (council G8, L7): a `tp` of a player on another shard than the caller's; an injected `$` line refused at once.*
 
