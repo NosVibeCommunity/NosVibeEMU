@@ -139,7 +139,7 @@ constant or base speed). Never per hit or per packet. *Plan D62.*
 | `rune` | each line: the rune's slot at the line's tier (`RuneDef::at_tier`), decoded by the content as a rune | catalogue §1 (runes are BCards) |
 | `cellon` | each line: its option decoded with its value by `effects::decode::cellon` | ref: cellon options |
 | `fairy` | the worn fairy's element; its definition's rate and its instance's extra rate to `element.fairy` (96.1 effects add to the same stat) | ref: element rate (fairy item rate + instance rate + fairy-element effects) |
-| `tattoo` | each of the tattoo skill's slots, decoded as a tattoo (`Container::Tattoo` with the slot's cast type: passive at cast 0, procs otherwise) | plan D57 (tattoos are skills); catalogue §4.2 |
+| `tattoo` | each of the tattoo skill's slots as the content decoded them for a tattoo (`View::tattoo_effects`: `Container::Tattoo` with the slot's cast type, passive at cast 0, procs otherwise; the reader declares `Skills` and `Tattoos`) | plan D57 (tattoos are skills); catalogue §4.2; `effects.md` §3.2 |
 
 - **Values resolve with the holder's level** (×L, L÷), for items, runes and tattoos alike. *Catalogue §0.*
 - **Inert sources add nothing**: an item whose definition is gone (D67); a shell line, rune line or cellon line whose
@@ -159,8 +159,8 @@ constant or base speed). Never per hit or per packet. *Plan D62.*
 | the same with `Stacking::Max` (`see_hidden.*`) | the totals: the highest source | catalogue §2.5 ("max") |
 | `Stat` / `Damage` with a condition | `conditional` | plan D62 (conditional apart); a total never includes them |
 | `Stat` / `Damage`, no condition, any other stacking (`UniquePerSource`: R3 chances, R4 thresholds and ids, R6 counters; `HighestLevelWins`; `Override`) or another operation (`Multiply`, `Set`, `Cap`) | `apart`, one entry per source | **R3**, **R4**: never summed |
-| `Stat` / `Damage` on a trigger | `procs` | the effect acts on its event |
-| `Proc` | `procs`, chance and amount resolved | R3: each source rolls its own chance (Phase 5) |
+| `Stat` / `Damage` on a trigger, an interval or an aura's own cadence (`Activation::Every`) | `procs` | the effect acts on its event or its clock |
+| `Proc` | `procs`, chance and amount resolved (a card applied by the holder's HP share, `Action::ApplyCardByHp`, has the proc chance 100 and rolls its own) | R3: each source rolls its own chance (Phase 5) |
 | `State`, passive, no condition | the state set | — |
 | `State` with a condition / on a trigger | `conditional` / `procs` | — |
 | `Special` | `specials` | — |
@@ -171,6 +171,12 @@ constant or base speed). Never per hit or per packet. *Plan D62.*
 - **R5** (stated caps) apply when a total is read (§3.4). **R7** (per-buff scaling) carries its condition
   (`per.buff_on_holder`, ...) and is conditional. **R8** (damage kinds): values within a bucket add; the buckets of a
   stage are the kinds the pipeline multiplies, each floored (owner decision, 2026-12-04).
+- Each kind goes where its kind says, whatever its row: a PvP stat without a condition (`dodge.pvp.magic`, shell 86)
+  is a total the pipeline reads in PvP only; the PvP guaranteed dodge (shell 87) carries `Condition::Pvp` and is
+  conditional; a rune power is a proc naming its card in its args; a double summon is its own action
+  (`Summon::Two`); a heal that skips its caster carries `Condition::TargetNotCaster`. *`effects.md` (the decode
+  table), council P4A.* Tests `the_pvp_dodge_shells_count_in_pvp_only`, `a_rune_power_is_a_proc_naming_its_card`,
+  `a_tattoo_slot_with_a_cast_type_is_a_proc`.
 - An `x2` value is its own row and its own sign (3.12 "all attacks are decreased" lowers `attack.flat.all`); the sheet
   never derives it. *Catalogue §0, D60.*
 - Tests: `crates/rules/tests/stats/stacking.rs`, one per rule.
@@ -266,8 +272,8 @@ defence, morale and the range and boss cuts are pipeline constants, not sheet va
 
 ## 7. Cost
 
-- **No allocation once warm**: the sheet keeps its buffers; a rebuild clears and refills them, decodes tattoo slots
-  and shell and cellon lines on the stack. Measured (`a_sheet_rebuild_allocates_nothing_once_warm`, testkit's counting
+- **No allocation once warm**: the sheet keeps its buffers; a rebuild clears and refills them and decodes shell and
+  cellon lines on the stack (the content holds the tattoo slots already decoded). Measured (`a_sheet_rebuild_allocates_nothing_once_warm`, testkit's counting
   allocator): **0 allocations in 2,000 warm rebuilds** of full synthetic gear (both weapons with rarity, upgrade, shell
   and rune lines, armour with a shell, a hat, a ring with three cellons, a fairy, a specialist card, two tattoos: 49
   contributions, 3,296 heap bytes). Budget `stat_recompute_allocations` = 0 (D71; task 4.7 gates it).

@@ -1,8 +1,9 @@
 //! The class and level base (`docs/spec/stats/sheet.md` §2; decision D63): the reference server's formula, evaluated
-//! by hand, and the level-1 table of `docs/spec/world/entry.md` §2 reproduced.
+//! by hand on the synthetic content's invented constants, and the level-1 table of `docs/spec/world/entry.md` §2
+//! reproduced on the full content (a fact of the real constants, which only the content repository holds).
 
-use crate::stats::support::{TestGear, sheet, synthetic};
-use content::AttackKind;
+use crate::stats::support::{TestGear, full_content, sheet, sheet_on, synthetic};
+use content::{AttackKind, Content};
 use ids::Class;
 use rules::stats::{BaseStats, HitKind, base, base_hp, base_mp, class_kinds, window};
 
@@ -14,9 +15,9 @@ const CLASSES: [Class; 5] = [
     Class::MartialArtist,
 ];
 
-/// The `sc` line of a sheet's window, as `presence` writes it today.
-fn sc(class: Class, level: u8) -> String {
-    let w = window(&sheet(class, level, &TestGear::default()));
+/// The `sc` line of a sheet's window on `content`, as `presence` writes it today.
+fn sc(content: &Content, class: Class, level: u8) -> String {
+    let w = window(&sheet_on(content, class, level, &TestGear::default()));
     let numbers = [
         i32::from(w.main.kind),
         i32::from(w.main.upgrade),
@@ -51,9 +52,14 @@ fn sc(class: Class, level: u8) -> String {
 }
 
 /// Evidence: `docs/spec/world/entry.md` §2, "`sc` before stat sheets" (plan D29): the golden lines of a level-1
-/// character of each class with nothing worn. The formula and `classes.toml` must give them unchanged.
+/// character of each class with nothing worn. The formula and the full content's `classes.toml` must give them
+/// unchanged; it runs when the machine has the full content (`NOSVIBE_FULL_CONTENT`).
 #[test]
 fn the_level_1_table_of_world_entry_comes_out_of_the_formula() {
+    let Some(content) = full_content() else {
+        println!("NOSVIBE_FULL_CONTENT is not set: the level-1 table was not checked");
+        return;
+    };
     let expected = [
         (
             Class::Adventurer,
@@ -77,7 +83,7 @@ fn the_level_1_table_of_world_entry_comes_out_of_the_formula() {
         ),
     ];
     for (class, line) in expected {
-        assert_eq!(sc(class, 1), line, "{class:?}");
+        assert_eq!(sc(content, class, 1), line, "{class:?}");
     }
 }
 
@@ -91,23 +97,23 @@ fn a_level_1_character_has_221_hp_60_mp_and_its_class_speed() {
     }
 }
 
-/// The formula at level 80 for a swordsman (growth melee 8, ranged 2, magic 0; hit rate +15 melee), evaluated by
-/// hand from the reference server's base statistic: `g(r) = 80 + 9 + ⌊79 × r / 10⌋`.
+/// The formula at level 80 for the synthetic swordsman (growth melee 7, ranged 3, magic 0; hit rate +12 melee; HP
+/// modifier 6), evaluated by hand from the reference server's base statistic: `g(r) = 80 + 9 + ⌊79 × r / 10⌋`.
 #[test]
 fn a_swordsman_of_level_80_grows_by_the_reference_formula() {
     let constants = synthetic().classes().get(Class::Swordsman).unwrap();
     let stats = base(80, constants);
-    // g(8) = 89 + 63 = 152; g(2) = 89 + 15 = 104; g(0) = 89.
+    // g(7) = 89 + 55 = 144; g(3) = 89 + 23 = 112; g(0) = 89.
     assert_eq!(
         stats,
         BaseStats {
-            attack: [152, 104, 89],
-            // Melee hit rate grows with the ranged rate (reference server): 104 + 15; ranged twice that.
-            hit: [119, 208],
-            defence: [76, 52, 44],
-            dodge: [104, 104],
-            // HP: x = 80 + ⌊79 × 8 / 10⌋ = 143, ⌊143² / 2 + 15.5 × 143 + 205⌋ = 12,646.
-            hp: 12_646,
+            attack: [144, 112, 89],
+            // Melee hit rate grows with the ranged rate (reference server): 112 + 12; ranged twice that.
+            hit: [124, 224],
+            defence: [72, 56, 44],
+            dodge: [112, 112],
+            // HP: x = 80 + ⌊79 × 6 / 10⌋ = 127, ⌊127² / 2 + 15.5 × 127 + 205⌋ = 10,238.
+            hp: 10_238,
             // MP: x = 80, ⌊9.25 × 80 + 50.75⌋ = 790, k = 18, m = 78 mod 4 = 2: 790 + 19 × 2 × 39 = 2,272.
             mp: 2_272,
         }
@@ -151,13 +157,14 @@ fn each_class_reads_its_own_attack_kinds() {
     );
 }
 
-/// The base is recorded as contributions of the base source, one per non-zero value, so the API lists it.
+/// The base is recorded as contributions of the base source, one per non-zero value, so the API lists it: the
+/// synthetic archer's ranged attack at level 1 is `g(7) = 10` plus its own 35.
 #[test]
 fn the_base_is_listed_as_its_own_source() {
     let sheet = sheet(Class::Archer, 1, &TestGear::default());
     let attack = rules::stats::Target::Stat(effects::StatId::AttackFlatRanged);
     let sources: Vec<_> = sheet.sources_of(attack).collect();
     assert_eq!(sources.len(), 1);
-    assert_eq!(sources[0].value, 60);
+    assert_eq!(sources[0].value, 45);
     assert_eq!(sources[0].source.kind_name(), "base");
 }

@@ -23,7 +23,7 @@ fn a_bcard_uses_its_template_in_the_asked_language() {
     let sheet = sheet(Class::Mage, 1, &TestGear::wearing([Worn::new(EquipSlot::Ring, 30)]));
     let target = Target::Stat(StatId::AttackFlatAll);
     let uk = text_of(&sheet, target, Lang::Uk, synthetic());
-    assert_eq!((uk.text.as_str(), uk.ours), ("All attacks are increased by 5.", false));
+    assert_eq!((uk.text.as_str(), uk.ours), ("Every attack rises by 5.", false));
     assert_eq!(
         text_of(&sheet, target, Lang::De, synthetic()).text,
         "Alle Angriffe werden um 5 erhöht."
@@ -44,7 +44,7 @@ fn a_negative_value_takes_the_negative_text() {
         &TestGear::wearing([Worn::new(EquipSlot::Ring, 2000)]),
     );
     let text = text_of(&sheet, Target::Stat(StatId::AttackFlatAll), Lang::Uk, &content);
-    assert_eq!(text.text, "All attacks are decreased by 3.");
+    assert_eq!(text.text, "Every attack falls by 3.");
 }
 
 /// Plan D64: a level-scaled value is written resolved, with "(N × level)" after it.
@@ -61,7 +61,7 @@ fn a_level_scaled_value_is_written_resolved() {
         &TestGear::wearing([Worn::new(EquipSlot::Ring, 2000)]),
     );
     let text = text_of(&sheet, Target::Stat(StatId::AttackFlatAll), Lang::Uk, &content);
-    assert_eq!(text.text, "All attacks are increased by 80 (2 × level).");
+    assert_eq!(text.text, "Every attack rises by 80 (2 × level).");
 }
 
 /// Catalogue §5, value format 4: a chance and a card's name ("[%s]"), `%%` written as `%`.
