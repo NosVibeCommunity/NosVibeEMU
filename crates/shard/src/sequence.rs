@@ -272,10 +272,18 @@ impl Shard {
         self.leave(player);
         let joined = match destination {
             Destination::Base(map) => self.join(player, map, cell, cooldown),
-            Destination::Instance(instance) if self.state.world.instance(instance).is_some() => {
-                self.join_instance(player, instance, cell, cooldown)
+            Destination::Instance(instance) => {
+                let joined = if self.state.world.instance(instance).is_some() {
+                    self.join_instance(player, instance, cell, cooldown)
+                } else {
+                    Ok(())
+                };
+                // The instance is gone, or it did not take the player: its map's base instance, else safety.
+                match joined {
+                    Ok(()) if self.is_unplaced(player) => self.join_after_a_lost_instance(player, from, cell, cooldown),
+                    joined => joined,
+                }
             }
-            Destination::Instance(_) => self.join_after_a_lost_instance(player, from, cell, cooldown),
         };
         match joined {
             // A fault's recovery placed it or disconnected it.

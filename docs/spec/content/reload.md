@@ -323,7 +323,11 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
   sent; the new music at the next join, the new cooldown at the next `preq`); every probe mutation and its undoing
   run twice with equal transcripts. `crates/shard/tests/commit.rs`: the queue's order, the budget over two steps
   and the shard kept awake, a commit before the last one's work is done, a reconciler that panics, the dry run, the
-  checkers before and after the reconcile, a pin across a commit, recordings across commits (format 5). `crates/game-api/tests`:
+  checkers before and after the reconcile, a pin across a commit, recordings across commits (format 5), and (council
+  P3A) a rejoin whose instance a `LeftMap` fault dropped, a removed map under more players than one settle runs, a
+  fault of an entity refresh a reconciler asked, the recovery from a reconciler's fault without the previous version,
+  a shard that stops with work queued; `crates/testkit/tests/cases/reload.rs` also removes the linked twin under its
+  players (the town hears them leave). `crates/game-api/tests`:
   the registry's refusals, a view of an unregistered declaration, read tracking, pins and their undoing.
 
 ## 6. Commands and the report
