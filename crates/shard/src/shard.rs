@@ -582,6 +582,7 @@ impl Shard {
             self.settle();
         }
         self.state.stopped = true;
+        self.drop_reconciles();
         self.state.outbound.push(Outbound::Stopped);
     }
 }

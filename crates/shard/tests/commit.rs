@@ -617,3 +617,164 @@ fn a_change_set_reads_back_and_a_damaged_one_names_its_line() {
         "two lines for one path"
     );
 }
+
+std::thread_local! {
+    /// Whether `brittle`'s `LeftMap` subscriber panics.
+    static LEAVING_BREAKS: Cell<bool> = const { Cell::new(false) };
+    /// Whether a `JoinedMap` subscriber was given the version before a commit.
+    static SAW_PREVIOUS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// A `LeftMap` subscriber that panics while [`LEAVING_BREAKS`] is set.
+fn brittle(r: &mut Registrar<'_>) {
+    r.on(game_api::EventKind::LeftMap, |_, _| {
+        assert!(!LEAVING_BREAKS.with(Cell::get), "the leave broke");
+    });
+}
+
+#[test]
+fn a_rejoin_whose_instance_a_leave_fault_dropped_puts_the_player_on_its_map_again() {
+    let mut h = Harness::new(content(), with(&[("brittle", brittle)]), 7);
+    h.enter(1, TWIN, cell(0, 0));
+    h.enter(2, TOWN, cell(3, 3));
+    h.take_outbound();
+
+    // The twin drawn as client map 5: its player rejoins its map on its instance; the leave's fault drops that.
+    LEAVING_BREAKS.with(|breaks| breaks.set(true));
+    h.commit(&crate::support::content_with_twin_on(5));
+    LEAVING_BREAKS.with(|breaks| breaks.set(false));
+
+    let outbound = h.take_outbound();
+    assert!(
+        !outbound.iter().any(|m| matches!(m, Outbound::Disconnect { .. })),
+        "{outbound:?}"
+    );
+    assert_eq!(faults(outbound).len(), 1);
+    // On the twin's base instance again (a fresh one), not on no map.
+    assert_eq!(h.location(1), Some((TWIN, cell(0, 0))));
+    let world = h.shard.world();
+    let player = world.player_by_character(ids::CharacterId::new(1)).unwrap();
+    assert_eq!(
+        world.player(player).unwrap().instance(),
+        world.base_instance(crate::support::CHANNEL, TWIN)
+    );
+    let report = h.shard.reconcile_report().unwrap();
+    assert!(report.settled());
+    assert_eq!(report.faults, 1, "the fault of the rejoin's leave is the reconcile's");
+}
+
+#[test]
+fn a_map_removed_under_more_players_than_one_settle_runs_moves_every_one() {
+    const PLAYERS: u64 = 4097;
+    let empty = Arc::new(RegistryBuilder::new().build().unwrap());
+    let mut h = Harness::new(content(), empty, 7);
+    for n in 1..=PLAYERS {
+        h.enter(n, FIELD, cell((n % 8) as u16, 0));
+    }
+    h.take_outbound();
+
+    h.commit(&crate::support::content_variant(SAFE, TOWN_GRID, false));
+    for step in 1..=64 {
+        if h.shard.reconciles_pending() == 0 {
+            break;
+        }
+        h.advance_to(h.now.as_millis() + step);
+    }
+    assert_eq!(h.shard.reconciles_pending(), 0);
+    assert!(faults(h.take_outbound()).is_empty());
+    assert!((1..=PLAYERS).all(|n| h.location(n).is_some_and(|(map, _)| map == SAFE)));
+    let report = h.shard.reconcile_report().unwrap();
+    assert!(report.settled());
+    assert_eq!((report.faults, report.stale), (0, 0));
+    assert_eq!(counts(&h), [("engine", ContentPart::MapGrid, 1, 1)]);
+}
+
+/// Asks every touched instance's entities to be drawn again.
+fn redraw(r: &mut Registrar<'_>) {
+    r.reads::<Watch>();
+    r.reconcile(
+        ContentPart::WorldSettings,
+        |ctx, _, instance| ctx.request(game_api::Request::RefreshEntities { instance }),
+        None,
+    );
+}
+
+#[test]
+fn a_fault_of_what_a_reconciler_asked_counts_in_the_report() {
+    let mut builder = RegistryBuilder::new();
+    builder.add("probe", crate::support::probe);
+    builder.add("drawn", crate::support::drawn);
+    builder.add("redraw", redraw);
+    let mut h = Harness::new(content(), Arc::new(builder.build().unwrap()), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, FIELD, cell(0, 0));
+    h.take_outbound();
+
+    crate::support::ENTITIES_BREAK.with(|broken| broken.set(true));
+    h.commit(&cooldown(5000));
+    crate::support::ENTITIES_BREAK.with(|broken| broken.set(false));
+
+    assert_eq!(faults(h.take_outbound()).len(), 1, "the town's entity refresh");
+    assert_eq!(h.location(1).unwrap().0, SAFE);
+    let report = h.shard.reconcile_report().unwrap();
+    assert!(report.settled());
+    assert_eq!(report.faults, 1);
+}
+
+content::declare_reads!(
+    struct Look {
+        WorldSettings: ReadAtUse,
+    }
+);
+
+/// Notes whether a `JoinedMap` subscriber gets the version before a commit.
+fn witness(r: &mut Registrar<'_>) {
+    r.reads::<Look>();
+    r.on(game_api::EventKind::JoinedMap, |ctx, _| {
+        if ctx.previous_view::<Look>().is_some() {
+            SAW_PREVIOUS.with(|saw| saw.set(true));
+        }
+    });
+}
+
+#[test]
+fn the_recovery_from_a_reconcilers_fault_does_not_see_the_previous_version() {
+    let mut h = Harness::new(content(), with(&[("fragile", fragile), ("witness", witness)]), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    SAW_PREVIOUS.with(|saw| saw.set(false));
+
+    h.commit(&cooldown(5000));
+    assert_eq!(h.location(1).unwrap().0, SAFE, "moved to safety: a map join ran");
+    assert_eq!(h.shard.reconcile_report().unwrap().faults, 1);
+    assert!(
+        !SAW_PREVIOUS.with(Cell::get),
+        "only the reconciler's own context sees the previous version"
+    );
+}
+
+#[test]
+fn a_shard_that_stops_drops_its_reconcile_work_and_the_previous_version() {
+    let systems: Vec<(&'static str, game_api::Register)> = (0..90)
+        .map(|n| {
+            (
+                &*Box::leak(format!("many{n}").into_boxed_str()),
+                many as game_api::Register,
+            )
+        })
+        .collect();
+    let first = content();
+    let mut h = Harness::new(Arc::clone(&first), with(&systems), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, FIELD, cell(0, 0));
+    h.enter(3, SAFE, cell(0, 0));
+    h.commit(&cooldown(5000));
+    assert_eq!(h.shard.reconciles_pending(), 270 - RECONCILE_BUDGET);
+    assert!(Arc::strong_count(&first) > 1, "the reconcile holds the previous version");
+
+    h.handle(Inbound::Shutdown);
+    assert_eq!(h.shard.reconciles_pending(), 0, "the commit's done does not wait");
+    let report = h.shard.reconcile_report().unwrap();
+    assert_eq!(report.stale, (270 - RECONCILE_BUDGET) as u64);
+    assert!(report.settled());
+    assert_eq!(Arc::strong_count(&first), 1, "the previous version is let go");
+}

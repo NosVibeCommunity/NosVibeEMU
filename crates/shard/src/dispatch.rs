@@ -8,7 +8,7 @@ use game_api::{Ctx, CtxParts, DisconnectReason, Event};
 use packets::entity::EntityRef;
 use packets::world::EntityOut;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use world::{Audience, MapInstanceId, Player};
+use world::{Audience, MapInstanceId, Player, PlayerKey};
 
 /// Where a call runs: whose code, doing what, and the map instance a panic poisons.
 #[derive(Clone, Copy, Debug)]
@@ -44,6 +44,17 @@ impl Shard {
     /// and cancelled, output. On success it stands; on a panic all of it is dropped and the fault is contained: the
     /// scope's map instance is dropped and its players are moved to the safe place.
     pub(crate) fn call<R>(&mut self, scope: Scope, f: impl FnOnce(&mut Ctx<'_>) -> R) -> Result<R, Faulted> {
+        self.call_seeing(scope, false, f)
+    }
+
+    /// [`Shard::call`] for a reconciler of the last commit: its context alone (`previous`) gets the version before the
+    /// commit ([`Ctx::previous_view`]); the calls its fault recovery makes do not.
+    pub(crate) fn call_seeing<R>(
+        &mut self,
+        scope: Scope,
+        previous: bool,
+        f: impl FnOnce(&mut Ctx<'_>) -> R,
+    ) -> Result<R, Faulted> {
         let Self { env, state } = self;
         let mark = state.queue.mark();
         state.world.stage_output();
@@ -60,7 +71,7 @@ impl Shard {
             settled,
             ..
         } = state;
-        let previous = if reconciling.running {
+        let previous = if previous {
             reconciling.previous.as_deref()
         } else {
             None
@@ -215,32 +226,58 @@ impl Shard {
 impl Shard {
     /// Tells the players of `instance`'s linked instance that each player of `instance` they see left (`out`), before
     /// the instance is dropped: nobody stays drawn on the twin map after a fault moved the players away
-    /// (`docs/spec/world/visibility.md` §3; council B R3). An invisible game master was never shown there. Engine code,
-    /// so no system runs during the recovery.
+    /// (`docs/spec/world/visibility.md` §3; council B R3). While a commit's reconcile runs, the players of the instance
+    /// linked under the version before it hear them too, when the commit removed that link. An invisible game master
+    /// was never shown there. Engine code, so no system runs during the recovery.
     fn depart_across_the_link(&mut self, instance: MapInstanceId) {
-        let Some(linked) = self.state.world.linked_instance(&self.env.content, instance) else {
+        let linked = self.state.world.linked_instance(&self.env.content, instance);
+        for heard in [linked, self.old_link(instance)].into_iter().flatten() {
+            let count = self.state.world.instance(instance).map_or(0, |map| map.players().len());
+            for index in 0..count {
+                let Some(&player) = self.state.world.instance(instance).and_then(|map| map.players().get(index)) else {
+                    continue;
+                };
+                self.tell_out(heard, player);
+            }
+        }
+    }
+
+    /// Tells the players of the instance linked to `instance` under the version before the last commit that `player`
+    /// left (`out`), when the commit removed that link (the linked map or the link itself is gone): they saw it, and
+    /// the departure's own `out` goes to the link of the version now. Only while the commit's reconcile runs: its
+    /// map changes are the ones that move players off a link the clients still draw.
+    pub(crate) fn depart_across_an_old_link(&mut self, instance: MapInstanceId, player: PlayerKey) {
+        if let Some(heard) = self.old_link(instance) {
+            self.tell_out(heard, player);
+        }
+    }
+
+    /// The instance linked to `instance` under the version before the last commit, while its reconcile runs, when the
+    /// version now does not link them.
+    fn old_link(&self, instance: MapInstanceId) -> Option<MapInstanceId> {
+        let previous = self.state.reconciling.previous.as_deref()?;
+        let old = self.state.world.linked_instance(previous, instance)?;
+        (self.state.world.linked_instance(&self.env.content, instance) != Some(old)).then_some(old)
+    }
+
+    /// Sends `instance`'s players the `out` of `player`, unless it is an invisible game master (never shown).
+    fn tell_out(&mut self, instance: MapInstanceId, player: PlayerKey) {
+        let Some(character) = self
+            .state
+            .world
+            .player(player)
+            .filter(|p| !p.flags.invisible)
+            .map(Player::character)
+        else {
             return;
         };
-        let count = self.state.world.instance(instance).map_or(0, |map| map.players().len());
-        for index in 0..count {
-            let world = &self.state.world;
-            let Some(character) = world
-                .instance(instance)
-                .and_then(|map| map.players().get(index))
-                .and_then(|&key| world.player(key))
-                .filter(|player| !player.flags.invisible)
-                .map(Player::character)
-            else {
-                continue;
-            };
-            let out = EntityOut {
-                entity: EntityRef::player(character),
-            };
-            let State { world, text, .. } = &mut self.state;
-            text.clear();
-            proto::encode_into(&out, text);
-            world.broadcast(&self.env.content, Audience::Instance(linked), text);
-        }
+        let out = EntityOut {
+            entity: EntityRef::player(character),
+        };
+        let State { world, text, .. } = &mut self.state;
+        text.clear();
+        proto::encode_into(&out, text);
+        world.broadcast(&self.env.content, Audience::Instance(instance), text);
     }
 }
 

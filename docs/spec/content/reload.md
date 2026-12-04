@@ -218,8 +218,9 @@ sent, is §5.
   when `view.grid` gives the same reference.) *Plan (D38).*
 - **Read tracking.** A shard with a `ReadLog` attached (`Shard::attach_read_log`, made from `Registry::reads`) notes
   every read of every view it builds, the engine's under `engine`; without one, a view costs one branch.
-- The view of the version before a commit (`Ctx::previous_view::<R>()`) exists only while a reconciler of that commit
-  runs (§5); its reads are not noted: they repair live state, they do not use the old version.
+- The view of the version before a commit (`Ctx::previous_view::<R>()`) exists only in a reconciler's own context
+  while it runs (§5): not in what it asks, nor in the recovery from its fault; its reads are not noted: they repair
+  live state, they do not use the old version.
 
 ## 4. The commit
 
@@ -234,17 +235,23 @@ sent, is §5.
 - **The reconcile queue** (D40): one item per (reconciler, open instance of a map the part's change touches,
   `Diff::maps`), the engine's reconcilers first, then the systems' in registry order; instances in key order. The
   engine's base-speed reconciler is one item for the whole shard (§5). Open instances are active and warm ones alike.
-- **Each step**, after the inbox and before the timers, the shard runs at most `RECONCILE_BUDGET` (256) items
-  (`Shard::run_reconciles`): each in its instance's fault scope (`during: "reconcile"`: a panic drops the instance and
-  moves its players to the safe place, as any handler's; the queue goes on), each followed by what it asked (map
-  changes, entity refreshes, their events). An item whose instance is gone when its turn comes (a fault dropped it, it
-  wound down) is counted as stale and skipped. While items wait, `next_deadline` is now: the host does not sleep.
+- **Each step**, after the inbox and before the timers, the shard runs at most `RECONCILE_BUDGET` (256) runs of its
+  items (`Shard::run_reconciles`): each in its instance's fault scope (`during: "reconcile"`: a panic drops the
+  instance and moves its players to the safe place, as any handler's; the queue goes on), each followed by what it
+  asked (map changes, entity refreshes, their events), settled on its own. An item is one run, but the engine's grid
+  reconciler's: it works through the players that stood on the instance when it first ran, at most 64 a run and up to
+  the first one whose map it changes, so each run's map change fits the settle budget and an instance of any size is
+  repaired whole, over as many runs and steps as it needs (*ours, council P3A*). An item whose instance is gone when
+  its turn comes (a fault dropped it, it wound down) is counted as stale and skipped; one whose instance a fault drops
+  during its work is done. While items wait, `next_deadline` is now: the host does not sleep. A shard that stops
+  drops the items left (counted as stale) and the version before the commit: `reconciles_pending` is 0.
 - **A commit before the last one's work is done** runs that work first, at once and without the budget, then switches:
   each commit is reconciled against the version just before it. *Ours: a reconciler compares two versions; mixing
   three would need each reconciler to know about the third.*
 - `Shard::reconciles_pending` (the host answers the commit's `done` once it is 0 and the output is flushed) and
   `Shard::reconcile_report`: the version and the previous one, when it was taken, per (system, part) the items queued
-  and run, stale items, faults.
+  and run, stale items, and the faults while the items ran: the reconcilers' and those of what they asked (a map
+  join's, an entity refresh's).
 - **The dry run's part** (`Shard::impact(candidate, diff)`, read-only): the open instances of touched maps with their
   players and the parts touching each (`Portals` among them means a new `gp` list), the players on maps the version
   removes, on maps drawn as another client map, on cells it blocks, the players whose speed changes, and the pins of
@@ -290,6 +297,12 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 
 - **The rejoin keeps the portal cooldown** (brain, 2026-12-04): a reload is not the player's action, so neither the
   rejoin nor its fallback to the safe place starts the cooldown again; a teleport and a portal do.
+- **A rejoin whose instance is gone** after its leave (a `LeftMap` subscriber's fault dropped it) joins the map's base
+  instance on the same cell, else the safe place, with the cooldown kept; a map change whose join places nobody
+  disconnects the player (`Fault`): a connected player never stands on no map (*ours, council P3A*).
+- **The link the commit removed** (the linked map or the link itself gone): a player a reconcile moves off its map is
+  told gone (`out`) to the players of the instance linked under the version before, who drew it, as well as to its
+  map; a fault's recovery during the reconcile does the same (*ours, council P3A*; `visibility.md` §3).
 - **The base speed is reconciled for the whole shard at once**, not per instance (*ours, amends D40*): a player that
   took a portal from an instance whose item had not run yet to one whose item had run would keep its old speed. The
   grid and the portals have no such hole: a join reads the new version (cells, `gp`s), and an item that runs on an

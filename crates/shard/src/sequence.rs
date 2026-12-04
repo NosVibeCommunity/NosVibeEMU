@@ -243,6 +243,8 @@ impl Shard {
             self.state.stats.stale_requests += 1;
             return;
         };
+        // The players who saw it across a link the commit removed hear it leave (`docs/spec/world/visibility.md` §3).
+        self.depart_across_an_old_link(at.instance, player);
         let view = self.env.view();
         let landing = view
             .grid(at.map)
@@ -256,15 +258,49 @@ impl Shard {
     }
 
     /// The end of every map change: off its map, onto the destination on `cell` (checked by the caller), then a save.
+    ///
+    /// A fault of the leave (a `LeftMap` subscriber's) drops the instance left, which may be the destination of a
+    /// rejoin: the player, off every map by then, joins the map's base instance instead, or the safe place, with the
+    /// same cooldown. A connected player is never left without a map: if a join places nobody, it is disconnected.
     fn move_to(&mut self, player: PlayerKey, destination: Destination, cell: CellPos, cooldown: Cooldown) {
+        let from = self.state.world.player(player).and_then(Player::location).map(|at| at.map);
         self.leave(player);
         let joined = match destination {
             Destination::Base(map) => self.join(player, map, cell, cooldown),
-            Destination::Instance(instance) => self.join_instance(player, instance, cell, cooldown),
+            Destination::Instance(instance) if self.state.world.instance(instance).is_some() => {
+                self.join_instance(player, instance, cell, cooldown)
+            }
+            Destination::Instance(_) => self.join_after_a_lost_instance(player, from, cell, cooldown),
         };
-        if joined.is_ok() {
-            self.save(player);
+        match joined {
+            // A fault's recovery placed it or disconnected it.
+            Err(Faulted) => {}
+            Ok(()) if self.is_unplaced(player) => self.disconnect(player, DisconnectReason::Fault),
+            Ok(()) => {
+                self.save(player);
+            }
         }
+    }
+
+    /// Whether `player` is in the world and stands on no map.
+    fn is_unplaced(&self, player: PlayerKey) -> bool {
+        self.state.world.player(player).is_some_and(|p| p.location().is_none())
+    }
+
+    /// Puts a rejoining player whose instance a fault dropped on its map again: the base instance of the map it left
+    /// (`cell`, checked against the version), else the safe place.
+    fn join_after_a_lost_instance(
+        &mut self,
+        player: PlayerKey,
+        from: Option<MapId>,
+        cell: CellPos,
+        cooldown: Cooldown,
+    ) -> Result<(), Faulted> {
+        let view = self.env.view();
+        let place = from
+            .filter(|&map| view.grid(map).is_some_and(|grid| grid.is_walkable(cell)))
+            .map_or_else(|| view.world().safe(), |map| Place { map, cell });
+        self.join(player, place.map, place.cell, cooldown)
     }
 
     /// Draws a map instance's entities again ([`Request::RefreshEntities`]): `mapclear` to the instance, then, player
