@@ -7,6 +7,7 @@
 //! [`MemoryStore`]: persistence::MemoryStore
 
 mod credential;
+mod drops;
 mod launcher;
 mod names;
 mod postgres;

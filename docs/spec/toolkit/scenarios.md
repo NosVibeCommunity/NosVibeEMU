@@ -228,7 +228,9 @@ gives up after 10 s, and a start cut after the creation was sent drops the datab
 creation, the flag is looked at again before the server process starts and while the runner waits for it to listen.
 
 The teardown's own waits are not cut by the flag; they are bounded: 15 s per leaving session, 75 s for the clock's
-release (MCP's timeout), 30 s for the scratch server's stop, 10 s to reach the administration database for a drop.
+release (MCP's timeout), 30 s for the scratch server's stop, 10 s to reach the administration database for a drop
+and 10 s of tries while PostgreSQL refuses to end a process on the database (an autovacuum worker visiting it:
+`persistence::scratch::refused_to_end`).
 A second signal exits at once with 130, without the teardown. *Here: a run stopped by hand must not leave a
 development server's clock frozen, or a scratch database and its folder behind; a stalled server must not hold it
 until a timeout.*

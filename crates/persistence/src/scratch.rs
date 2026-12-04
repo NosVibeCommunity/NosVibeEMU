@@ -253,18 +253,62 @@ impl ScratchDatabase {
     }
 }
 
+/// How long a drop is tried again while PostgreSQL refuses to end a process on the database ([`refused_to_end`]).
+pub const DROP_RETRY_WAIT: Duration = Duration::from_secs(10);
+
+/// The pause between two tries of a drop.
+const DROP_RETRY_EVERY: Duration = Duration::from_millis(50);
+
 /// Drops the scratch database `name` if it exists. `name` is one of [`ScratchSlot`]'s, so it needs no quoting beyond
-/// the double quotes.
+/// the double quotes. A drop refused because a process on the database may not be ended ([`refused_to_end`]) is
+/// tried again for [`DROP_RETRY_WAIT`].
 async fn drop_named(admin: &DatabaseConfig, name: &str) -> Result<(), DatabaseError> {
     let mut connection = admin_connection(admin).await?;
-    sqlx::raw_sql(AssertSqlSafe(format!(
-        "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
-    )))
-    .execute(&mut connection)
-    .await
-    .map_err(|e| DatabaseError::new("dropping a scratch database", e))?;
+    let sql = format!("DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)");
+    let dropped = retry_while(DROP_RETRY_WAIT, DROP_RETRY_EVERY, refused_to_end, async || {
+        sqlx::raw_sql(AssertSqlSafe(sql.as_str()))
+            .execute(&mut connection)
+            .await
+            .map(drop)
+    })
+    .await;
     let _ = connection.close().await;
-    Ok(())
+    dropped.map_err(|e| DatabaseError::new("dropping a scratch database", e))
+}
+
+/// Whether PostgreSQL refused a forced drop because it may not end a process on the database: SQLSTATE `42501`
+/// ("permission denied to terminate process"). `WITH (FORCE)` ends the other connections only where the dropping
+/// role may signal them, and the scratch databases' role is no superuser: an autovacuum worker, which runs as the
+/// bootstrap superuser, visiting the new database at that moment refuses the drop. The worker is done within
+/// moments (the database is small), so the drop is tried again.
+#[must_use]
+pub fn refused_to_end(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .and_then(|error| error.code())
+        .is_some_and(|code| code == "42501")
+}
+
+/// Runs `attempt` until it succeeds, fails with an error `again` does not take, or `wait` has passed since the first
+/// try (then its last error), pausing `every` between two tries.
+///
+/// # Errors
+/// The attempt's error.
+pub async fn retry_while<E>(
+    wait: Duration,
+    every: Duration,
+    again: impl Fn(&E) -> bool,
+    mut attempt: impl AsyncFnMut() -> Result<(), E>,
+) -> Result<(), E> {
+    let deadline = tokio::time::Instant::now() + wait;
+    loop {
+        match attempt().await {
+            Err(error) if again(&error) && tokio::time::Instant::now() + every <= deadline => {
+                tokio::time::sleep(every).await;
+            }
+            done => return done,
+        }
+    }
 }
 
 /// A connection to the administration database, made within [`ADMIN_CONNECT_WAIT`].
