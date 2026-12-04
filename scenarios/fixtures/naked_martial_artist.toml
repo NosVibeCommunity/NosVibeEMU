@@ -1,0 +1,31 @@
+# A martial artist without items at levels 1, 50 and 99 (scenarios/stats/naked_classes). Fixtures take the form of
+# `fixture.apply` (docs/spec/toolkit/commands.md §10).
+account = "scn_naked_martial_artist"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "FistOne"
+class = "martial_artist"
+level = 1
+map = 1
+x = 12
+y = 6
+
+[[characters]]
+slot = 1
+name = "FistFifty"
+class = "martial_artist"
+level = 50
+map = 1
+x = 12
+y = 6
+
+[[characters]]
+slot = 2
+name = "FistNinety"
+class = "martial_artist"
+level = 99
+map = 1
+x = 12
+y = 6

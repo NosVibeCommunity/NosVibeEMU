@@ -1,0 +1,57 @@
+# stats/full_set: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
+[    0.000] #1 < exts 0 48 48 48 0
+[    0.000] #1 < inv 0 3.12.0.0.0.0
+[    0.000] #1 < inv 1
+[    0.000] #1 < inv 2 0.1002.5.0
+[    0.000] #1 < inv 3
+[    0.000] #1 < inv 6
+[    0.000] #1 < inv 7
+[    0.000] #1 < c_info Geared - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
+[    0.000] #1 < equip 137 50 0.1.7.13.0.2 1.12.0.5.0.0 5.8.-2.0.0.0 7.30.0.0.0.0
+[    0.000] #1 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
+[    0.000] #1 < stat 221 621 221 60 0 0
+[    0.000] #1 < at 1 1 12 6 2 0 1 -1
+[    0.000] #1 < cond 1 1 0 0 14
+[    0.000] #1 < eq 1 0 0 0 0 0 -1.12.1.8.-1.-1.-1.-1.-1.-1.-1 137 50
+[    0.000] #1 < c_map 0 1001 1
+[    0.000] #1 < sc 0 13 260 268 30 4 70 1 0 55 59 25 0 0 5 17 16 15 16 13 0 0 0 0
+[    0.000] #1 < pairy 1 1 0 0 0 0
+[    0.000] #1 < gp 22 6 2 -1 1 0
+[    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #2 < exts 0 48 48 48 0
+[    0.000] #2 < inv 0
+[    0.000] #2 < inv 1
+[    0.000] #2 < inv 2
+[    0.000] #2 < inv 3
+[    0.000] #2 < inv 6
+[    0.000] #2 < inv 7
+[    0.000] #2 < c_info Keeper - -1 -1 - 2 3 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #2 < c_mode 1 2 0 0 0 0 100 0
+[    0.000] #2 < equip 0 0
+[    0.000] #2 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
+[    0.000] #2 < stat 221 221 221 60 0 0
+[    0.000] #2 < at 2 1 10 6 2 2 1 -1
+[    0.000] #2 < cond 1 2 0 0 14
+[    0.000] #2 < eq 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #2 < c_map 0 1001 1
+[    0.000] #2 < sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #2 < pairy 1 2 0 0 0 0
+[    0.000] #2 < gp 22 6 2 -1 1 0
+[    0.000] #2 < gp 1 6 3 -1 2 0
+[    0.000] #2 < in 1 Geared - 1 12 6 2 0 0 0 0 0 -1.12.1.8.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 137 50 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #1 < in 1 Keeper - 2 10 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 > $stats Geared
+[    0.000] #2 < say 1 2 12 Geared (adventurer 1): HP 621 MP 60 speed 14
+[    0.000] #2 < say 1 2 12 main: 260-268 hit 30 crit 4% 70% +13
+[    0.000] #2 < say 1 2 12 secondary: 55-59 hit 25 crit 0% 0% +0
+[    0.000] #2 < say 1 2 12 defence: melee 17 ranged 15 magic 13 dodge 16/16 +5; resistances 0/0/0/0
+[    0.000] #2 < say 1 2 12 offence: attack.flat.all 35, attack.flat.melee 25, attack.flat.ranged 10, attack.flat.magic 10, attack.flat.weapon 180, 
+[    0.000] #2 < say 1 2 12 hit.flat.melee 10, hit.flat.ranged 20
+[    0.000] #2 < say 1 2 12 defence: defence.flat.melee 17, defence.flat.ranged 15, defence.flat.magic 13, dodge.flat.melee 16, dodge.flat.ranged 16
+[    0.000] #2 < say 1 2 12 vitals: hp.max.flat 400
+[    0.000] #2 < say 1 2 12 conditional 0, apart 0, procs 1, states 0, specials 0, unknown 0
+[    0.000] #2 > $stats Geared attack.flat.weapon
+[    0.000] #2 < say 1 2 12 attack.flat.weapon = 180
+[    0.000] #2 < say 1 2 12 +180 main_weapon shell 0: Enhanced damage: 180
+[    0.000] #1 > $stats
