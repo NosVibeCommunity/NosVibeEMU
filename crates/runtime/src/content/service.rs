@@ -444,6 +444,23 @@ pub(crate) async fn reload(
     answer.insert("impact".into(), impacts_json(&impacts));
     let mut warnings = Vec::new();
     answer.insert("saved".into(), saved_json(&saved, &mut warnings));
+    // Removed item definitions (D67): their saved instances stay inert. Items are not stored before task 4.4, so their
+    // instances cannot be counted yet; production refuses what it cannot show to be safe.
+    let removed_items = prepared.diff().item_stats().removed();
+    let removal = content::removal::item_removal(removed_items, None, shared.content.config.production);
+    if !removed_items.is_empty() {
+        answer.insert(
+            "removed_items".into(),
+            removed_items
+                .iter()
+                .map(|item| json!({ "item": item.get(), "saved": null }))
+                .collect(),
+        );
+    }
+    warnings.extend(removal.warnings);
+    if dry_run && let Some(reason) = &removal.refused {
+        warnings.push(format!("an apply of this plan would be refused: {reason}"));
+    }
     let not_shown = impacts
         .iter()
         .filter(|impact| !matches!(impact, ShardImpact::Answered(_)))
@@ -473,6 +490,14 @@ pub(crate) async fn reload(
     if unanswered {
         let refusal = Refusal::because("a shard did not answer the dry run in time: nothing changed; try again");
         return run.refused(refusal, prepared.changes(), Some(prepared.diff()), stages);
+    }
+    if let Some(reason) = removal.refused {
+        return run.refused(
+            Refusal::because(reason),
+            prepared.changes(),
+            Some(prepared.diff()),
+            stages,
+        );
     }
 
     // 3. The commit. A staged plan is taken only once the commit is admitted: a refusal leaves it staged.

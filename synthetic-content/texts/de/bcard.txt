@@ -1,0 +1,8 @@
+1	Alle Angriffe werden um %s erhöht.
+2	Alle Angriffe werden um %s verringert.
+3	Nahkampfangriff wird um %s erhöht.
+4	Nahkampfangriff wird um %s verringert.
+5	Kritische Chance wird um %s%% erhöht.
+6	Kritische Chance wird um %s%% verringert.
+7	Mit %s%% Chance wird [%s] verursacht.
+8	Mit %s%% Chance wird [%s] entfernt.

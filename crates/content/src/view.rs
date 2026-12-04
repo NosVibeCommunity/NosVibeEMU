@@ -4,8 +4,16 @@
 
 use crate::grid::Grid;
 use crate::index::PortalsOn;
+use crate::kinds::card::CardDef;
+use crate::kinds::class::ClassStats;
+use crate::kinds::effect::Slot as EffectSlot;
+use crate::kinds::item::{ItemAttributes, ItemStats};
 use crate::kinds::map::{MapAttributesRef, MapDef};
+use crate::kinds::monster::MonsterDef;
 use crate::kinds::portal::PortalDef;
+use crate::kinds::skill::SkillDef;
+use crate::kinds::text::Lang;
+use crate::kinds::upgrade::{CellonOptionDef, Cellons, Runes, ShellOptionDef, Shells, TattooDef};
 use crate::kinds::world::WorldSettingsRef;
 use crate::parts::{self, Declared, ReadsNow, ReadsPinned};
 use crate::reload::{ContentPart, ReadDeclaration, ReloadPolicy, declares};
@@ -13,7 +21,219 @@ use crate::version::{Content, ContentVersion};
 use core::cell::Cell;
 use core::fmt;
 use core::marker::PhantomData;
-use ids::{Class, MapId, PortalId};
+use effects::{BCardId, Sign};
+use ids::{CardId, CellonOptionId, Class, ItemVnum, MapId, MonsterVnum, PortalId, ShellOptionId, SkillVnum, TextKey};
+
+/// A BCard sub-type's text in a language, as a view gives it ([`View::template`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TemplateText<'c> {
+    /// The text, the client's `%s` and `%%` kept.
+    pub text: &'c str,
+    /// The value format: what fills the `%s` (catalogue §5).
+    pub format: u8,
+}
+
+/// The accessors of the game-data parts, for [`View`] (`ReadsNow`) and [`PinnedView`] (`ReadsPinned`).
+macro_rules! data_accessors {
+    ($reads:ident, $pinned:literal) => {
+        /// An item's stats ([`ContentPart::ItemStats`]): what the sheet and the equip and inventory rules read.
+        #[must_use]
+        pub fn item(&self, item: ItemVnum) -> Option<&'c ItemStats>
+        where
+            R: $reads<parts::ItemStats>,
+        {
+            listed!(ItemStats, $pinned);
+            self.note(ContentPart::ItemStats);
+            self.content.item(item).map(|def| def.stats())
+        }
+
+        /// An item's attributes ([`ContentPart::ItemAttributes`]): name, description, price, icon, flags, look.
+        #[must_use]
+        pub fn item_attributes(&self, item: ItemVnum) -> Option<&'c ItemAttributes>
+        where
+            R: $reads<parts::ItemAttributes>,
+        {
+            listed!(ItemAttributes, $pinned);
+            self.note(ContentPart::ItemAttributes);
+            self.content.item(item).map(|def| def.attributes())
+        }
+
+        /// A buff card ([`ContentPart::Cards`]).
+        #[must_use]
+        pub fn card(&self, card: CardId) -> Option<&'c CardDef>
+        where
+            R: $reads<parts::Cards>,
+        {
+            listed!(Cards, $pinned);
+            self.note(ContentPart::Cards);
+            self.content.card(card)
+        }
+
+        /// A skill ([`ContentPart::Skills`]).
+        #[must_use]
+        pub fn skill(&self, skill: SkillVnum) -> Option<&'c SkillDef>
+        where
+            R: $reads<parts::Skills>,
+        {
+            listed!(Skills, $pinned);
+            self.note(ContentPart::Skills);
+            self.content.skill(skill)
+        }
+
+        /// A monster or NPC ([`ContentPart::Monsters`]).
+        #[must_use]
+        pub fn monster(&self, monster: MonsterVnum) -> Option<&'c MonsterDef>
+        where
+            R: $reads<parts::Monsters>,
+        {
+            listed!(Monsters, $pinned);
+            self.note(ContentPart::Monsters);
+            self.content.monster(monster)
+        }
+
+        /// A shell option ([`ContentPart::Shells`]).
+        #[must_use]
+        pub fn shell_option(&self, option: ShellOptionId) -> Option<&'c ShellOptionDef>
+        where
+            R: $reads<parts::Shells>,
+        {
+            listed!(Shells, $pinned);
+            self.note(ContentPart::Shells);
+            self.content.shells().option(option)
+        }
+
+        /// The shell options, categories, draw tables and the options by grade ([`ContentPart::Shells`]).
+        #[must_use]
+        pub fn shells(&self) -> &'c Shells
+        where
+            R: $reads<parts::Shells>,
+        {
+            listed!(Shells, $pinned);
+            self.note(ContentPart::Shells);
+            self.content.shells()
+        }
+
+        /// A rune line ([`ContentPart::Runes`]).
+        #[must_use]
+        pub fn rune(&self, rune: ids::RuneId) -> Option<&'c crate::kinds::upgrade::RuneDef>
+        where
+            R: $reads<parts::Runes>,
+        {
+            listed!(Runes, $pinned);
+            self.note(ContentPart::Runes);
+            self.content.runes().rune(rune)
+        }
+
+        /// The rune lines and what carving gives at each level ([`ContentPart::Runes`]).
+        #[must_use]
+        pub fn runes(&self) -> &'c Runes
+        where
+            R: $reads<parts::Runes>,
+        {
+            listed!(Runes, $pinned);
+            self.note(ContentPart::Runes);
+            self.content.runes()
+        }
+
+        /// A cellon option ([`ContentPart::Cellons`]).
+        #[must_use]
+        pub fn cellon_option(&self, option: CellonOptionId) -> Option<&'c CellonOptionDef>
+        where
+            R: $reads<parts::Cellons>,
+        {
+            listed!(Cellons, $pinned);
+            self.note(ContentPart::Cellons);
+            self.content.cellons().option(option)
+        }
+
+        /// Every cellon option ([`ContentPart::Cellons`]).
+        #[must_use]
+        pub fn cellons(&self) -> &'c Cellons
+        where
+            R: $reads<parts::Cellons>,
+        {
+            listed!(Cellons, $pinned);
+            self.note(ContentPart::Cellons);
+            self.content.cellons()
+        }
+
+        /// A tattoo design, by its item ([`ContentPart::Tattoos`]).
+        #[must_use]
+        pub fn tattoo(&self, design: ItemVnum) -> Option<&'c TattooDef>
+        where
+            R: $reads<parts::Tattoos>,
+        {
+            listed!(Tattoos, $pinned);
+            self.note(ContentPart::Tattoos);
+            self.content.tattoos().design(design)
+        }
+
+        /// The tattoo design a skill belongs to ([`ContentPart::Tattoos`]; the index "tattoo designs by skill").
+        #[must_use]
+        pub fn tattoo_of_skill(&self, skill: SkillVnum) -> Option<&'c TattooDef>
+        where
+            R: $reads<parts::Tattoos>,
+        {
+            listed!(Tattoos, $pinned);
+            self.note(ContentPart::Tattoos);
+            self.content.tattoos().design_of_skill(skill)
+        }
+
+        /// A tattoo skill's effect slots decoded as a tattoo: passive while held, procs by cast type and side
+        /// ([`ContentPart::Skills`] for the slots, [`ContentPart::Tattoos`] for which skills are tattoos); none for a
+        /// skill no design names.
+        #[must_use]
+        pub fn tattoo_effects(&self, skill: SkillVnum) -> Option<&'c [EffectSlot]>
+        where
+            R: $reads<parts::Skills> + $reads<parts::Tattoos>,
+        {
+            listed!(Skills, $pinned);
+            listed!(Tattoos, $pinned);
+            self.note(ContentPart::Skills);
+            self.note(ContentPart::Tattoos);
+            self.content.tattoo_effects().get(skill)
+        }
+
+        /// A class's base-stat constants ([`ContentPart::BaseStats`]); none when the content has no `classes.toml`.
+        #[must_use]
+        pub fn class_stats(&self, class: Class) -> Option<&'c ClassStats>
+        where
+            R: $reads<parts::BaseStats>,
+        {
+            listed!(BaseStats, $pinned);
+            self.note(ContentPart::BaseStats);
+            self.content.classes().get(class)
+        }
+
+        /// A text in a language, `uk`'s when the language lacks it ([`ContentPart::Texts`]).
+        #[must_use]
+        pub fn text(&self, lang: Lang, key: TextKey) -> Option<&'c str>
+        where
+            R: $reads<parts::Texts>,
+        {
+            listed!(Texts, $pinned);
+            self.note(ContentPart::Texts);
+            self.content.texts().get(lang, key)
+        }
+
+        /// A BCard sub-type's text for a sign (`x2`: its negative text) in a language, with its value format
+        /// ([`ContentPart::Texts`]).
+        #[must_use]
+        pub fn template(&self, id: BCardId, sign: Sign, lang: Lang) -> Option<TemplateText<'c>>
+        where
+            R: $reads<parts::Texts>,
+        {
+            listed!(Texts, $pinned);
+            self.note(ContentPart::Texts);
+            let texts = self.content.texts();
+            let template = texts.templates().get(id)?;
+            Some(TemplateText {
+                text: texts.get(lang, template.key(sign))?,
+                format: template.format,
+            })
+        }
+    };
+}
 
 /// Fails to compile when `R` does not list `part` with the policy the accessor needs (a `ReadsNow` or `ReadsPinned`
 /// implemented by hand, outside [`crate::declare_reads!`]).
@@ -174,6 +394,8 @@ impl<'c, R: Declared> View<'c, R> {
         self.note(ContentPart::BaseSpeed);
         self.content.world().base_speed(class)
     }
+
+    data_accessors!(ReadsNow, false);
 }
 
 /// A version a reader `R` pinned, seen through the parts it declared `Pin` ([`ReadsPinned`]). Otherwise as [`View`].
@@ -309,6 +531,8 @@ impl<'c, R: Declared> PinnedView<'c, R> {
         self.note(ContentPart::BaseSpeed);
         self.content.world().base_speed(class)
     }
+
+    data_accessors!(ReadsPinned, true);
 }
 
 impl Content {

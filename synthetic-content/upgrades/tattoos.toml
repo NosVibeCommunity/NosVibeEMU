@@ -1,0 +1,11 @@
+# Synthetic tattoo designs (`upgrades/tattoos.toml`): the design's item and the skills a tattoo of it can be.
+
+[[tattoo]]
+item = 900
+cast = 17
+skills = [700, 701]
+
+[[tattoo]]
+item = 901
+cast = 18
+skills = [702]

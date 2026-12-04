@@ -1,0 +1,25 @@
+# Synthetic BCard templates (`bcards.toml`): the text keys of each sub-type the synthetic content uses.
+
+[[bcard]]
+id = "3.1"
+text = 1
+negative = 2
+format = 1
+
+[[bcard]]
+id = "3.2"
+text = 3
+negative = 4
+format = 1
+
+[[bcard]]
+id = "5.1"
+text = 5
+negative = 6
+format = 1
+
+[[bcard]]
+id = "25.1"
+text = 7
+negative = 8
+format = 4

@@ -1,11 +1,16 @@
 //! Reading a content folder (`docs/spec/content/format.md` §1).
 //!
 //! ```text
-//! <root>/content.toml      the format: `format = 1`
+//! <root>/content.toml      the format: `format = 2`
 //! <root>/world.toml        the world settings
 //! <root>/maps/*.toml       map documents, any number of [[map]] per file
 //! <root>/portals/*.toml    portal documents, any number of [[portal]] per file
 //! <root>/grids/<n>.bin     the grid of client map n, as the client stores it
+//! <root>/items/<nn>.toml   items of thousands nn (also cards/, skills/, monsters/)
+//! <root>/upgrades/*.toml   shells.toml, runes.toml, cellons.toml, tattoos.toml
+//! <root>/classes.toml      the class constants of the base stats
+//! <root>/bcards.toml       the BCard templates' text keys
+//! <root>/texts/<lang>/<table>.txt   the texts of a language
 //! ```
 //!
 //! Other entries of the root are not read; names starting with `.` are skipped; a grid no map uses is not read.
@@ -16,7 +21,9 @@ use crate::kinds::map::MapDoc;
 use crate::prepare::prepare_as;
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::source::{
-    ChangeSet, FORMAT_FILE, FileKind, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, Parsed, Source, SourceFile, WORLD_FILE,
+    CARDS_FOLDER, CLASSES_FILE, ChangeSet, FORMAT_FILE, FileKind, GRIDS_FOLDER, ITEMS_FOLDER, MAPS_FOLDER,
+    MONSTERS_FOLDER, PORTALS_FOLDER, Parsed, SKILLS_FOLDER, Source, SourceFile, TEMPLATES_FILE, TEXTS_FOLDER,
+    UPGRADES_FOLDER, WORLD_FILE,
 };
 use crate::version::{Content, ContentVersion};
 use ids::MapId;
@@ -47,8 +54,9 @@ pub fn load_version(root: &Path, version: ContentVersion) -> Result<Content, Ref
 }
 
 /// Every file of a content folder but the grids no map uses, as a change set of writes (the folder's whole content):
-/// `content.toml`, `world.toml`, every file of `maps/` and `portals/`, the grid files of `grids/` that a map of the
-/// folder draws on (`format.md` §1: the importer writes every grid of the client, the maps decide which are read), and
+/// `content.toml`, `world.toml`, `classes.toml`, `bcards.toml`, every file of `maps/`, `portals/`, `items/`, `cards/`,
+/// `skills/`, `monsters/`, `upgrades/` and of each language folder of `texts/`, the grid files of `grids/` that a map
+/// of the folder draws on (`format.md` §1: the importer writes every grid of the client, the maps decide which are read), and
 /// every other file of `grids/` (badly named: [`crate::prepare`] refuses it). Its paths are relative to `root`, with
 /// `/`. A grid no map uses is listed, never read.
 ///
@@ -72,8 +80,9 @@ pub fn read_folder_under(root: &Path, over: &ChangeSet) -> Result<ChangeSet, Ref
 }
 
 /// [`read_folder_under`] with another way to get a file's bytes: `read` is given the path of each file whose bytes the
-/// result holds (`content.toml`, `world.toml`, the files of `maps/` and `portals/`, then the files of `grids/` that a
-/// map draws on, or that are badly named, in that order) and answers its bytes, or the error of reading it
+/// result holds (`content.toml`, `world.toml`, `classes.toml`, `bcards.toml`, the files of `maps/`, `portals/` and
+/// the game-data folders, then the texts, then the files of `grids/` that a map draws on, or that are badly named, in
+/// that order) and answers its bytes, or the error of reading it
 /// (`NotFound` for `content.toml` or `world.toml`: the file is not there). The grids a map draws on are found in the
 /// bytes `read` answers for the map documents, with `over` laid on them. `listed` is given the path of each grid file
 /// no map uses, in order: listed, never read, not in the result. The host's rescan uses it to read only the files
@@ -97,7 +106,7 @@ pub fn read_folder_with(
         let problem = Problem::new(Location::file(root), Reason::Read(error.kind()));
         return Err(Refused::new(vec![problem]));
     }
-    for file in [FORMAT_FILE, WORLD_FILE] {
+    for file in [FORMAT_FILE, WORLD_FILE, CLASSES_FILE, TEMPLATES_FILE] {
         match read(&root.join(file)) {
             Ok(bytes) => {
                 files.write(file, bytes);
@@ -106,8 +115,32 @@ pub fn read_folder_with(
             Err(error) => problems.push(Problem::new(Location::file(file), Reason::Read(error.kind()))),
         }
     }
-    for folder in [MAPS_FOLDER, PORTALS_FOLDER] {
+    for folder in [
+        MAPS_FOLDER,
+        PORTALS_FOLDER,
+        ITEMS_FOLDER,
+        CARDS_FOLDER,
+        SKILLS_FOLDER,
+        MONSTERS_FOLDER,
+        UPGRADES_FOLDER,
+    ] {
         for (path, entry) in list_files(root, folder, &mut problems) {
+            read_file(root, path, entry, read, &mut files, &mut problems);
+        }
+    }
+    // Texts are one folder per language: each language folder's files are listed as the other folders' are; a folder
+    // named for no language is refused, even empty (its texts would never be read).
+    for (path, entry) in list_files(root, TEXTS_FOLDER, &mut problems) {
+        if entry.as_ref().is_ok_and(fs::FileType::is_dir) {
+            let lang = path.rsplit('/').next().and_then(crate::kinds::text::Lang::from_code);
+            if lang.is_none() {
+                problems.push(Problem::new(Location::file(&path), Reason::UnexpectedFile));
+                continue;
+            }
+            for (path, entry) in list_files(root, &path, &mut problems) {
+                read_file(root, path, entry, read, &mut files, &mut problems);
+            }
+        } else {
             read_file(root, path, entry, read, &mut files, &mut problems);
         }
     }

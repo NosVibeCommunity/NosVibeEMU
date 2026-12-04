@@ -9,7 +9,7 @@
 //!   idling out); a debug build, seconds.
 //! - `mem`: those, then the live ones against the `server` binary, optimised: start time, idle server, each extra
 //!   channel, idle in-world session (100 bots), and with [`FULL_CONTENT_ENV`] set the full content's start time, idle
-//!   server, load from files and one-portal reload. Needs PostgreSQL (`persistence::scratch`).
+//!   server, load from files, texts' heap bytes, one-portal and one-item reloads. Needs PostgreSQL (`persistence::scratch`).
 //! - `bench`: optimised: the time of one packet through the shard (the bench system's walk-shaped packet, and
 //!   movement's own `walk`), the shard step p99 with 100 bots walking twice a second, then the same while the content
 //!   is reloaded every 2 s with each shard's commit step (needs PostgreSQL), and the
@@ -43,6 +43,7 @@ const SIM: Run = Run {
         "cold_map_bytes",
         "idle_out_residue_bytes",
         "content_version_unshared_bytes",
+        "content_version_unshared_bytes_item",
     ],
 };
 
@@ -80,6 +81,8 @@ const LIVE_MEMORY_FULL: Run = Run {
         "full_content_idle_server_rss_bytes",
         "content_load_full_ms",
         "content_reload_one_ms",
+        "content_text_bytes",
+        "item_reload_one_ms",
     ],
 };
 
@@ -177,9 +180,9 @@ pub fn not_measured(command: Command, full_content: bool) -> Vec<String> {
         Command::Mem => {
             if !full_content {
                 gates.push(format!(
-                    "full_content_start_ms, full_content_idle_server_rss_bytes, content_load_full_ms and \
-                     content_reload_one_ms: {FULL_CONTENT_ENV} names no content checkout on this machine, so only the \
-                     synthetic content ran (budgets.md §2)"
+                    "full_content_start_ms, full_content_idle_server_rss_bytes, content_load_full_ms, \
+                     content_reload_one_ms, content_text_bytes and item_reload_one_ms: {FULL_CONTENT_ENV} names no \
+                     content checkout on this machine, so only the synthetic content ran (budgets.md §2)"
                 ));
             }
         }

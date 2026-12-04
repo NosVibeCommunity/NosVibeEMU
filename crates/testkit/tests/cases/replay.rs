@@ -654,3 +654,65 @@ fn a_rollback_of_a_client_map_change_replays_from_the_folder_the_recording_start
     replay_file(&path, &folder).unwrap();
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Review of PR #11 (B4): a live rollback may bring back the slot gaps of the version it returns to (`format.md` §3,
+/// "Gaps"), but the replay prepared every recorded change with the ordinary rule, so a rollback that reopened a gap was
+/// refused. Recorded from a version whose item slot names a missing card: the card is added, then the change rolled
+/// back; the recording replays from the folder.
+#[test]
+fn a_rollback_that_brings_back_a_gap_replays() {
+    let dir = scratch_dir("gap-rollback");
+    let folder = dir.join("content");
+    write_folder(&synthetic_content(), &folder);
+    let items = std::fs::read_to_string(folder.join("items/00.toml")).unwrap();
+    let gap = items.replacen("second = 1, cast = 1", "second = 9, cast = 1", 1);
+    assert_ne!(gap, items);
+    std::fs::write(folder.join("items/00.toml"), gap).unwrap();
+    let first = Arc::new(content::load(&folder).unwrap());
+    assert_eq!(first.gaps().definitions.len(), 1);
+
+    let mut versions = content::Versions::new(Arc::clone(&first), content::Origin::Start, 0, 8);
+    let mut sim = Simulator::with_game(Arc::clone(&first), SimConfig::default()).unwrap();
+    sim.store_mut().insert(character(1, 1, 11, 6));
+    let one = sim.enter(login(1)).unwrap();
+    sim.advance(5_000).unwrap();
+    sim.start_recording(CH1).unwrap().unwrap();
+
+    let cards = std::fs::read_to_string(folder.join("cards/00.toml")).unwrap();
+    let mut changes = content::ChangeSet::new();
+    changes.write(
+        "cards/00.toml",
+        format!("{cards}\n[[card]]\nid = 9\nname = 1\nlevel = 1\ngroup = 9\n").into_bytes(),
+    );
+    let added = versions.prepare(changes).unwrap();
+    let added = versions
+        .commit(added, content::Origin::Apply, 1, content::ChangeSet::new())
+        .unwrap();
+    assert!(added.content.gaps().definitions.is_empty());
+    sim.commit_content(added.content, Arc::new(added.diff)).unwrap();
+    sim.send(one, &["walk 12 6 0 14"]).unwrap();
+    sim.advance(1_000).unwrap();
+
+    let back = versions.prepare_rollback(content::ContentVersion::FIRST).unwrap();
+    let back = versions
+        .commit(
+            back,
+            content::Origin::Rollback {
+                to: content::ContentVersion::FIRST,
+            },
+            2,
+            content::ChangeSet::new(),
+        )
+        .unwrap();
+    assert_eq!(back.content.digest(), first.digest());
+    assert_eq!(back.content.gaps().definitions.len(), 1);
+    sim.commit_content(back.content, Arc::new(back.diff)).unwrap();
+    sim.advance(1_000).unwrap();
+    let recording = sim.stop_recording(CH1).unwrap().unwrap();
+
+    let path = dir.join("gap.nvrec");
+    std::fs::write(&path, recording.to_text()).unwrap();
+    let replayed = replay_file(&path, &folder).unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(replayed.events, recording.events.len());
+    let _ = std::fs::remove_dir_all(dir);
+}

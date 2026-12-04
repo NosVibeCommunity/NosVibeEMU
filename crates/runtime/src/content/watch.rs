@@ -428,7 +428,7 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("maps")).unwrap();
         let write = |file: &str, text: &str| fs::write(root.join(file), text).unwrap();
-        write("content.toml", "format = 1\n");
+        write("content.toml", "format = 2\n");
         write("maps/a.toml", "");
         let first = look(&root);
         assert_eq!(look(&root), first);
@@ -465,7 +465,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("nosvibe-watch-racy-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("maps")).unwrap();
-        fs::write(root.join("content.toml"), "format = 1\n").unwrap();
+        fs::write(root.join("content.toml"), "format = 2\n").unwrap();
         let path = root.join("maps/a.toml");
         fs::write(&path, "x = 22").unwrap();
         let time = fs::metadata(&path).unwrap().modified().unwrap();
@@ -488,7 +488,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("nosvibe-watch-old-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("maps")).unwrap();
-        fs::write(root.join("content.toml"), "format = 1\n").unwrap();
+        fs::write(root.join("content.toml"), "format = 2\n").unwrap();
         fs::write(root.join("maps/a.toml"), "x = 22").unwrap();
         let looks = Looks::default();
         let now = SystemTime::now();
@@ -508,7 +508,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("nosvibe-watch-task-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("maps")).unwrap();
-        fs::write(root.join("content.toml"), "format = 1\n").unwrap();
+        fs::write(root.join("content.toml"), "format = 2\n").unwrap();
         let tokio = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .enable_time()

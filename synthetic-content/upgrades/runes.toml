@@ -1,0 +1,39 @@
+# Synthetic carved runes (`upgrades/runes.toml`): the most lines per side, rune lines by tier and the carving steps.
+
+weapon = { lines = 2, powers = 1 }
+armor = { lines = 1, powers = 1 }
+
+[[rune]]
+id = 1
+bcard = "3.1"
+first = [7, 13, 21]
+
+[[rune]]
+id = 2
+bcard = "5.1"
+first = [3, 5, 9]
+weight = 2
+
+[[rune]]
+id = 3
+armor = true
+bcard = "3.2"
+first = [10, 20, 30]
+
+[[rune]]
+id = 4
+armor = true
+power = true
+bcard = "116.3"
+first = [5, 10, 15]
+second = [2, 2, 2]
+
+[[level]]
+level = 1
+
+[[level]]
+level = 2
+
+[[level]]
+level = 3
+power = true

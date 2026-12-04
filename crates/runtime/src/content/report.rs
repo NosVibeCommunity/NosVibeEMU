@@ -42,25 +42,55 @@ fn policy_name(policy: ReloadPolicy) -> &'static str {
     }
 }
 
-/// A number of a typed ID, for JSON.
+/// A typed ID in JSON: its number, or its text for a text key (`item:zts3e`) or a BCard sub-type (`3.1`).
 trait Number: Copy {
-    fn number(self) -> u64;
+    fn json(self) -> Value;
 }
 
-impl Number for MapId {
-    fn number(self) -> u64 {
-        self.get().into()
+macro_rules! numbers {
+    ($($id:ty),*) => {$(
+        impl Number for $id {
+            fn json(self) -> Value {
+                Value::from(u64::from(self.get()))
+            }
+        }
+    )*};
+}
+
+numbers!(
+    MapId,
+    PortalId,
+    ids::ItemVnum,
+    ids::CardId,
+    ids::SkillVnum,
+    ids::MonsterVnum,
+    ids::ShellOptionId,
+    ids::RuneId,
+    ids::CellonOptionId
+);
+
+impl Number for ids::TextKey {
+    fn json(self) -> Value {
+        Value::from(self.to_string())
     }
 }
 
-impl Number for PortalId {
-    fn number(self) -> u64 {
-        self.get().into()
+impl Number for content::effects::BCardId {
+    fn json(self) -> Value {
+        Value::from(self.to_string())
     }
 }
 
 fn ids<I: Number>(ids: &[I]) -> Value {
-    ids.iter().map(|&id| Value::from(id.number())).collect()
+    ids.iter().map(|&id| id.json()).collect()
+}
+
+/// A list of classes, by their debug names.
+fn classes(list: &[ids::Class]) -> Map<String, Value> {
+    let mut value = Map::new();
+    let classes: Vec<String> = list.iter().map(|class| format!("{class:?}")).collect();
+    value.insert("classes".into(), json!(classes));
+    value
 }
 
 fn changes<I: Number>(changes: &Changes<I>) -> Map<String, Value> {
@@ -93,10 +123,32 @@ pub fn diff(diff: &Diff) -> Value {
             }
             ContentPart::Portals => changes(diff.portals()),
             ContentPart::WorldSettings => Map::new(),
-            ContentPart::BaseSpeed => {
+            ContentPart::BaseSpeed => classes(diff.base_speed()),
+            ContentPart::ItemStats => changes(diff.item_stats()),
+            ContentPart::ItemAttributes => {
                 let mut value = Map::new();
-                let classes: Vec<String> = diff.base_speed().iter().map(|class| format!("{class:?}")).collect();
-                value.insert("classes".into(), json!(classes));
+                value.insert("changed".into(), ids(diff.item_attributes().changed()));
+                value
+            }
+            ContentPart::Cards => changes(diff.cards()),
+            ContentPart::Skills => changes(diff.skills()),
+            ContentPart::Monsters => changes(diff.monsters()),
+            ContentPart::Shells => {
+                let mut value = changes(diff.shells());
+                value.insert("draws".into(), json!(diff.shell_draws()));
+                value
+            }
+            ContentPart::Runes => {
+                let mut value = changes(diff.runes());
+                value.insert("levels".into(), json!(diff.rune_levels()));
+                value
+            }
+            ContentPart::Cellons => changes(diff.cellons()),
+            ContentPart::Tattoos => changes(diff.tattoos()),
+            ContentPart::BaseStats => classes(diff.base_stats()),
+            ContentPart::Texts => {
+                let mut value = changes(diff.texts());
+                value.insert("templates".into(), Value::Object(changes(diff.templates())));
                 value
             }
         };
@@ -104,6 +156,70 @@ pub fn diff(diff: &Diff) -> Value {
         parts.insert(part_key(part), Value::Object(value));
     }
     json!({ "parts": parts, "text": diff.to_string() })
+}
+
+/// The game data's counts (`content.status`, `data`).
+pub fn data(content: &content::Content) -> Value {
+    json!({
+        "items": content.items().len(),
+        "cards": content.cards().len(),
+        "skills": content.skills().len(),
+        "monsters": content.monsters().len(),
+        "shell_options": content.shells().options().len(),
+        "runes": content.runes().runes().len(),
+        "cellon_options": content.cellons().options().len(),
+        "tattoo_designs": content.tattoos().designs().len(),
+        "classes": content.classes().all().len(),
+        "texts": content.texts().len(),
+        "bcard_templates": content.texts().templates().all().len(),
+    })
+}
+
+/// The coverage report (`content.status`, `coverage`; plan §8.1): the totals per class, and per server id the
+/// content's slots use, its uses, its class and its verification.
+pub fn coverage(content: &content::Content) -> Value {
+    use content::effects::CoverageClass;
+    let report = content.coverage();
+    let mut totals = Map::new();
+    for class in CoverageClass::ALL {
+        let class_totals = report.totals(class);
+        totals.insert(
+            class.name().into(),
+            json!({ "ids": class_totals.ids, "uses": class_totals.uses }),
+        );
+    }
+    let ids: Vec<Value> = report
+        .entries()
+        .map(|entry| {
+            json!({
+                "id": entry.id.to_string(),
+                "uses": entry.uses,
+                "class": entry.class.name(),
+                "verification": entry.status.name(),
+            })
+        })
+        .collect();
+    json!({ "totals": totals, "ids": ids })
+}
+
+/// The texts' report (`content.status`, `texts`): the languages without texts, the keys each language lacks (they
+/// fall back to `uk`), and the texts whose `%s` count differs from `uk`'s.
+pub fn texts(content: &content::Content) -> Value {
+    let report = content.texts().report();
+    let fallbacks: Map<String, Value> = report
+        .fallbacks
+        .iter()
+        .map(|(lang, missing)| (lang.code().to_owned(), json!(missing)))
+        .collect();
+    json!({
+        "absent": report.absent.iter().map(|lang| lang.code()).collect::<Vec<_>>(),
+        "fallbacks": fallbacks,
+        "placeholders": report
+            .placeholders
+            .iter()
+            .map(|(lang, key)| json!({ "lang": lang.code(), "key": key.to_string() }))
+            .collect::<Vec<_>>(),
+    })
 }
 
 /// Who reads each changed part and under which policy, and who reconciles it, in the order they run (the engine's
@@ -251,6 +367,21 @@ mod tests {
         assert_eq!(removed.len(), current.portals().len());
         assert!(!parts["portals"]["maps"].as_array().unwrap().is_empty());
         assert_eq!(value["text"], prepared.diff().to_string());
+    }
+
+    #[test]
+    fn the_status_reports_the_game_data_the_coverage_and_the_texts() {
+        let content = synthetic();
+        assert_eq!(data(&content)["items"], 12);
+        assert_eq!(data(&content)["bcard_templates"], 4);
+        let coverage = coverage(&content);
+        let ids = coverage["ids"].as_array().unwrap();
+        let proc = ids.iter().find(|entry| entry["id"] == "25.11").unwrap();
+        assert_eq!(proc["uses"], 2);
+        assert_eq!(coverage["totals"]["unknown"]["ids"], 0);
+        let texts = texts(&content);
+        assert_eq!(texts["fallbacks"]["de"], 4);
+        assert_eq!(texts["absent"].as_array().unwrap().len(), 6);
     }
 
     /// Each changed part names its readers with their policies and its reconcilers, the engine's first.

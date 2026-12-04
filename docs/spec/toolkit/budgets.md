@@ -32,16 +32,19 @@ movement (task 2.13).
 | `idle_server_rss_bytes` (1 channel) | 125829120 | 9609216 | 14413824 | `VmRSS`, live | nightly (`xtask mem`) |
 | `extra_channel_rss_bytes` | 5242880 | 63488; then 0 | 5242880 (ceiling) | `VmRSS` with 3 channels minus 1, halved, medians of 5 readings (§6) | nightly (`xtask mem`) |
 | `start_ms` | 2000 | 51 | 77 | spawn to the login port accepting | nightly (`xtask mem`) |
-| `full_content_idle_server_rss_bytes` (1 channel, every map) | 125829120 | 21729280 | 32593920 | as `idle_server_rss_bytes`, on the full content (§2) | nightly (`xtask mem`) |
+| `full_content_idle_server_rss_bytes` (1 channel, the full content) | 125829120 | 21729280 (maps only); 98361344 with the game data (task 4.3) | 125829120 (ceiling) | as `idle_server_rss_bytes`, on the full content (§2) | nightly (`xtask mem`) |
 | `full_content_start_ms` (every map) | 2000 | 103 | 2000 (ceiling, D33) | as `start_ms`, on the full content (§2) | nightly (`xtask mem`) |
 | `packet_dispatch_ns` | 2000 | 325 | 488 | wall time of one walk-shaped packet through the shard (§4) | nightly (`xtask bench`) |
 | `packet_dispatch_instructions` | ~27000 (§4) | 4429 | 6644 | callgrind's instruction count of the same packet (§4) | nightly (`xtask bench`) |
 | `walk_dispatch_ns` | 2000 | 446 | 669 | wall time of one movement `walk` through the shard (§4) | nightly (`xtask bench`) |
 | `walk_dispatch_instructions` | ~27000 (§4) | 6045 | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
 | `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
-| `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043) | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
-| `content_load_full_ms` (the full content from files) | 500 (D48: the binary cache's trigger) | 34.1 | 52 | `content::load` in the live test's process, median of 3 (§8) | nightly (`xtask mem`) |
-| `content_reload_one_ms` (one portal, full content, every shard settled) | 50 (plan §11) | 10.9 | 17 | `content.apply` over MCP, median of 10 (§8) | nightly (`xtask mem`) |
+| `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043); 2983 (of 70740) with the game data | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
+| `content_version_unshared_bytes_item` (a version kept after one item changed) | — | 16327 (of 70740) | 24490 | `Content::unshared_bytes`, simulator (§8) | every pull request |
+| `content_load_full_ms` (the full content from files) | 500 (D48: the binary cache's trigger) | 34.1 (maps only); 374 with the game data (task 4.3) | 500 (ceiling) | `content::load` in the live test's process, median of 3 (§8) | nightly (`xtask mem`) |
+| `content_text_bytes` (every language) | — | 18244163 | 27366245 | `Texts::heap_bytes` of the full content (§8) | nightly (`xtask mem`) |
+| `content_reload_one_ms` (one portal, full content, every shard settled) | 50 (plan §11) | 10.9; 10.4 with the game data | 17 | `content.apply` over MCP, median of 10 (§8) | nightly (`xtask mem`) |
+| `item_reload_one_ms` (one item's stats, full content, every shard settled) | 50 (plan §11) | 25.5 | 38 | `content.apply` over MCP after the file is written, median of 10 (§8) | nightly (`xtask mem`) |
 | `content_commit_step_ns` (a shard's commit step, 100 bots) | — | 4000 (2000 and 4000 again) | 10000 | the reports' `shard_steps`, the longest (§8) | nightly (`xtask bench`) |
 | `reload_step_p99_ns` (100 bots walking, a reload every 2 s) | 2000000 | 196607 (147455, 131071 again) | 294910 | `metrics` after the swarm's second phase (§8) | nightly (`xtask bench`) |
 
@@ -60,6 +63,18 @@ reports, in microseconds: three runs read 4, 2 and 4 µs, so × 1.5 of the first
 Its budget is 10 µs, the smallest that a tick of noise does not fail (*here*, as `extra_channel_rss_bytes`). The
 one-portal reload sits far below the plan's 50 ms; the full content's load far below the 500 ms that would bring the
 binary cache (D48).
+
+*Task 4.3 (D71), measured 2026-12-05 on the same machine, optimised, on the owner's full content (779 maps, 7,820
+items, 2,787 cards, 1,965 skills, 2,724 monsters, 248,500 texts in 8 languages).* The first reading of the load was
+1,242 ms and of the reloads 69 ms (portal) and 124 ms (item): each entry's line was counted from the start of its file,
+and every prepare rebuilt the texts' report; both fixed (`content: load and reload the full content in time`), the
+load is 374 ms, under the 500 ms that would bring the binary cache, so D48 stays deferred. Its budget is the ceiling:
+× 1.5 would pass it. The full content's idle resident size, 98.4 MB (heap 48.3 MB: texts 18.2 MB, grids 11.5 MB, the
+game data's tables most of the rest), is gated at the plan's 120 MiB for the same reason; it sits at 78 % of it, so
+the memory of later kinds (drops, spawns, shops) needs a look before they land. The full content's start is 462–564 ms
+(budget the ceiling, unchanged). The one-item reload has no wearers yet: the 100 bots wearing the item of D71 come with
+the inventory and the sheet (tasks 4.5 and 4.6), which gain the measurement then; the budget stays until that number
+replaces it.
 
 ## 2. What runs where
 
@@ -158,6 +173,13 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
 - `start_ms`: from spawning `server run` to its login port accepting a connection (content loaded, database
   migrated, shards started).
 
+- **Debug builds** (*here*, task 4.3): the live test's times and resident sizes (`start_ms`, `idle_server_rss_bytes`,
+  `extra_channel_rss_bytes`, the `full_content_*` and reload times) are gated in the optimised build `xtask mem` runs,
+  and only reported in a debug one (`cargo nextest run -p server --run-ignored only`): a debug `server` binary is
+  slower and its code alone adds megabytes of resident pages (the synthetic idle server reads about 17.6 MB in debug,
+  12.6–12.7 MB optimised, against a budget of 14.4 MB set on the optimised binary). The heap measurements
+  (`idle_session_bytes`, `content_text_bytes`) are gated in both.
+
 ## 7. Step time and the swarm
 
 - **Step**: everything a shard thread does between two waits on its inbox: the messages (at most the budget), due
@@ -198,6 +220,13 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   `Content::unshared_bytes` beside the new one: what keeping a retained version costs (the portals' file, its document,
   the portals' table, the index by map, the map of files). The grids, maps and world settings are shared (the test
   checks the unshared bytes leave the grid bytes out). `content_version_heap_bytes` is reported beside it.
+- **`content_version_unshared_bytes_item`** (the same file, every pull request; D71): the synthetic content, the
+  sword's price changed in `items/00.toml`, prepared; the first version's `Content::unshared_bytes` beside the new
+  one: one chunk (D58): the items file, its chunk (each definition's nested lists, the line numbers, the chunk's
+  coverage counts) and the item table's chunk list; the other items file and every other table are shared. Each
+  definition kind counts its own nested heap (`HeapBytes` in `content::chunk`), the upgrade tables theirs, so the
+  numbers are what the version holds, not a guess per row. First measured 2026-12-05: 16327 bytes of 70740; budget
+  × 1.5 (D33). *Plan (D71); here for the place.*
 - **`content_load_full_ms`** (`crates/server/tests/cases/budgets.rs::memory`, with `NOSVIBE_FULL_CONTENT`):
   `content::load` of the full content (read, parse, validate, digest: `prepare` from the empty version) in the test's
   process, the median of three. Not read from the server's start, which migrates and binds as well
@@ -206,6 +235,15 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   the folder's portals file, then `content.apply`, timed over MCP until every shard settled (rescan, prepare, dry run,
   commit, reconcile, report), then the overlay is cleared and applied again; five pairs, the median of the ten. A first
   apply before them reads every file once (the first rescan's cost is not a reload's). *Plan (D53).*
+- **`content_text_bytes`** (the same test, beside `content_load_full_ms`): `Texts::heap_bytes` of the full content
+  loaded: every language's text files (the bytes are the version's files, kept for the reads), their key indexes and
+  the BCard templates. *Plan (D71).*
+- **`item_reload_one_ms`** (the same test, on the full-content server): the server runs on a copy of the content
+  folder (hidden entries left out); the first item of the first `items/` file gets another `job_level` (an
+  `item_stats` change, the part worn items are reconciled for), written into the copy, then `content.apply`, timed
+  over MCP until every shard settled; then the file is written back and applied again; five pairs, the median of the
+  ten. Not an overlay: an items file of the full content (up to 430 KB, `items/00.toml` 360 KB) passes the control
+  endpoint's 256 KiB body limit (§9, question 5). *Plan (D71).*
 - **The swarm under reloads** (`step`, after its first phase, same bots): `metrics.reset`, then the bots patrol for
   10 s as in §7 while a thread applies, every 2 s, an overlay that alternates between the town with its first portal
   disabled, its music changed and a cell off the ring blocked, and the folder's town (overlay cleared), ending on the
@@ -227,3 +265,7 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
    count, step p99 with 100 walking bots) are measured since batch B (§1, §3, §4, §7).
 4. Timed numbers depend on the machine's load (another build in the other slot): the nightly runs alone at night; a
    noisy night may need a re-run before a budget is called broken.
+5. **Overlays of large files.** `content.overlay` carries a file in one MCP request, and the control endpoint takes
+   bodies up to 256 KiB: an items file of the full content (one per thousand items, up to 430 KB) cannot be overlaid,
+   only written to the folder. Phase 4 plans files of about 120 KB (D57); the client's dense thousands make them larger.
+   Either the limit grows for `content.overlay` or the files split; not decided here.

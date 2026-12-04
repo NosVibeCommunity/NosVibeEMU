@@ -12,14 +12,14 @@ The council runs after implementation and **before** the pull request is opened.
   rung is fixed first: the council reviews code that passes. `xtask council prepare` refuses an evidence block written
   at another commit, from a tree with uncommitted changes, or with a failing check;
 - the branch is a whole **batch** of related work, not a small change: one council and one Greptile review per batch.
-  A batch is normally a whole system or a large part of one. Split only above roughly **15,000 changed lines**
-  (`git diff --stat dev...<branch>`), not counting generated files and fixtures;
+  A batch is a whole system or a whole phase part, **whatever its size: there is no line limit** (owner, 2026-12-04).
+  Split only for a real reason (independent parts that should land apart, a review tool that cannot take the diff);
 - the spec exists. For a game system it is `docs/spec/<system>/`. For a Phase 0 foundation task it is the task's
   section in `docs/plan/phase-0.md`.
 
 ## 2. Reviewers
 
-Each round uses three **fresh** reviewers (new sessions, no memory of earlier rounds): GPT 6.2 Sol, Claude Opus 5.5
+The council runs **one round per batch** (owner, 2026-12-04; §4). The round uses three **fresh** reviewers (new sessions, no memory of earlier rounds): GPT 6.2 Sol, Claude Opus 5.5
 and Gemini 4 Neon, started in parallel, all at **high** effort. All three get the **identical** brief (§3), and each
 reviews **all** changes on the branch in full against every item of its "What to check" list: correctness against the
 spec, architecture and contract rules, performance, memory and live reload. There are no angles and no rotation
@@ -101,10 +101,11 @@ After the three replies:
    reviewer to be reformatted; it is not re-reviewed.
 2. **De-duplicate** findings: the same defect at the same place, reported by several reviewers, becomes one finding
    with the highest severity given and all reporters noted. Number them `R<round>-<n>` (for example `R1-3`).
-3. **Gate:** average **≥ 8** → the council stops and the pull request opens. Below 8 → send the numbered findings to
-   the implementer, and run the next round once they are answered. After round 2 the council stops whatever the score
-   (owner, 2026-12-04: a third round takes too long): round 2's findings are answered, and the pull request then opens
-   without another council review, with any unresolved findings listed.
+3. **One round, no gate** (owner, 2026-12-04: "One council round, then fix, and then PR. Greptile and Devin should
+   find the issues that were left"): the numbered findings go to the implementer, who fixes or answers each one and
+   checks every fix against each caller and concurrent path (no second round re-reviews the fixes). The pull request
+   then opens, with any unresolved findings listed; the pull request's review bots (§7) are the second look. The score
+   is recorded, not gated on. (Earlier the gate was an average of 8 over at most 3, then 2 rounds.)
 
 The brain does not drop findings it disagrees with: every finding gets an answer.
 
@@ -117,8 +118,9 @@ R1-1 fixed in <sha>
 R1-2 not fixed: <reason with evidence: spec section, file:line, test name, or measurement>
 ```
 
-"I disagree" is not evidence. All fixes of a round are pushed together, once. The next round's
-`{previous_round}` is the full list of findings with these answers; the reviewers read the new diff against `{base}`.
+"I disagree" is not evidence. All fixes of the round are pushed together, once. If the owner asks for a second round on
+a batch, its `{previous_round}` is the full list of findings with these answers; the reviewers read the new diff
+against `{base}`.
 
 ## 6. Recording the result
 
@@ -130,15 +132,14 @@ evidence block:
 | Round | GPT 6.2 Sol | Claude Opus 5.5 | Gemini 4 Neon | Average |
 |---|---|---|---|---|
 | 1 | 6 | 7 | 8 | 7.0 |
-| 2 | 8 | 9 | 8 | 8.3 |
-Gate: passed in round 1 | not passed after round 2
+Findings: <n> (R1-1 … R1-n): fixed <n>, answered <n>
 Unresolved: R1-2 [major] <file>:<line> — <defect>. Answer: not fixed: <reason>. | none
 ```
 
 ## 7. After the pull request opens: Greptile and merge
 
-1. Greptile reviews the pull request. Each Greptile finding is fixed (reply with the commit SHA) or answered with
-   evidence in the review thread, in the same format as §5.
+1. Greptile and Devin review the pull request. Collect both bots' findings, then fix (reply with the commit SHA) or
+   answer each with evidence in its review thread, in the same format as §5, and push all fixes once.
 2. The brain merges into `dev` only when **Greptile's confidence score is 5/5** and **CI is green** (once CI exists).
    Pull requests with contract changes merge the same way; the owner reviews those changes in the `dev → main` review
    of the system. Each push can trigger a new Greptile review, which costs money: push all fixes of a round at once.

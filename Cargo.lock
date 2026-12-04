@@ -144,6 +144,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 name = "content"
 version = "0.0.0"
 dependencies = [
+ "effects",
  "ids",
  "serde",
  "toml",
@@ -261,6 +262,7 @@ checksum = "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b"
 name = "effects"
 version = "0.0.0"
 dependencies = [
+ "ids",
  "workspace-hack",
 ]
 
@@ -640,7 +642,10 @@ name = "importer"
 version = "0.0.0"
 dependencies = [
  "content",
+ "ids",
  "miniz_oxide",
+ "proto",
+ "toml",
  "workspace-hack",
 ]
 

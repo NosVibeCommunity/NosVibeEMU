@@ -2,6 +2,7 @@
 //! its files came from (a folder, content built in code, a change set), so all refuse the same things
 //! (`docs/spec/content/format.md` §3).
 
+use crate::data::Data;
 use crate::grid::{CellPos, Grid};
 use crate::kinds::map::{MapDef, MapDoc};
 use crate::kinds::portal::{PortalDef, PortalDoc};
@@ -10,7 +11,7 @@ use crate::problem::{Location, Problem, Reason, Refused};
 use crate::reload::ContentKind;
 use crate::source::WORLD_FILE;
 use crate::table::Table;
-use ids::MapId;
+use ids::{Class, EquipSlot, ItemVnum, MapId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -51,6 +52,16 @@ pub(crate) struct Sources<'a> {
     pub world: WorldSlot<'a>,
     pub grids: BTreeMap<MapId, GridSlot>,
     pub problems: Vec<Problem>,
+    /// The game-data tables, each file checked alone.
+    pub data: Data,
+    /// The gaps of the version the candidate is made from; none for content read from scratch.
+    pub base_gaps: Option<Arc<crate::data::Gaps>>,
+}
+
+impl Default for Data {
+    fn default() -> Self {
+        Self::empty()
+    }
 }
 
 /// The tables of a version, checked.
@@ -59,6 +70,7 @@ pub(crate) struct Tables {
     pub maps: Table<MapDef>,
     pub portals: Table<PortalDef>,
     pub world: WorldSettings,
+    pub data: Data,
 }
 
 /// Checks everything and builds the tables, or lists every problem.
@@ -69,22 +81,27 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
         world,
         grids,
         mut problems,
+        mut data,
+        base_gaps,
     } = sources;
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
     let world = match world {
-        WorldSlot::Ready(world) => world_settings(world, &maps, &mut problems),
+        WorldSlot::Ready(world) => world_settings(world, &maps, &data, &mut problems),
         WorldSlot::Refused => None,
         WorldSlot::Missing => {
             problems.push(Problem::new(Location::file(WORLD_FILE), Reason::MissingWorld));
             None
         }
     };
+    let gaps = crate::references::check(&data, base_gaps.as_deref(), &mut problems);
+    data.gaps = std::sync::Arc::new(gaps);
     match world {
         Some(world) if problems.is_empty() => Ok(Tables {
             maps,
             portals: Table::from_sorted(portals),
             world,
+            data,
         }),
         _ => Err(Refused::new(problems)),
     }
@@ -195,6 +212,7 @@ fn portal_table(docs: Vec<&Located<PortalDoc>>, maps: &Table<MapDef>, problems: 
 fn world_settings(
     world: &Located<WorldDoc>,
     maps: &Table<MapDef>,
+    data: &Data,
     problems: &mut Vec<Problem>,
 ) -> Option<WorldSettings> {
     let (doc, location) = (&world.doc, &world.location);
@@ -232,7 +250,69 @@ fn world_settings(
             problems.push(Problem::new(location.field(field), Reason::Zero));
         }
     }
+    start_items(doc, location, data, problems);
     (problems.len() == before).then(|| WorldSettings::new(doc))
+}
+
+/// The starting items (D77): each an item of the content, 1 to its stack of it, a worn one with a slot and the only
+/// one of its class worn in that slot.
+fn start_items(doc: &WorldDoc, location: &Location, data: &Data, problems: &mut Vec<Problem>) {
+    let mut worn: BTreeSet<(Class, EquipSlot)> = BTreeSet::new();
+    for start in &doc.start.items {
+        let field = location.field("start.items");
+        let vnum = ItemVnum::new(start.item);
+        let Some(item) = data.items.get(vnum) else {
+            let reason = Reason::Unknown {
+                kind: ContentKind::Item,
+                id: start.item,
+            };
+            problems.push(Problem::new(field, reason));
+            continue;
+        };
+        let stats = item.stats();
+        let stack = item.attributes().stack;
+        if start.amount == 0 {
+            problems.push(Problem::new(field.clone(), Reason::Zero));
+        } else if start.amount > stack {
+            problems.push(Problem::new(field.clone(), Reason::Stack { most: stack }));
+        }
+        if start.worn {
+            let free = stats.slot.is_some_and(|slot| worn.insert((start.class.0, slot)));
+            if !free {
+                problems.push(Problem::new(field.clone(), Reason::NotWorn(vnum)));
+            }
+            if let Some(rule) = stats.slot.and_then(|_| start_wear_refusal(stats, start.class.0)) {
+                let reason = Reason::CannotStartWorn {
+                    item: vnum,
+                    class: start.class.0,
+                    rule,
+                };
+                problems.push(Problem::new(field, reason));
+            }
+        }
+    }
+}
+
+/// The equip rule a new character (level 1, job level 1, hero level 0, either sex) of `class` fails for an item, if
+/// any: the class (not checked for jewellery, gloves and boots), the level, the hero level, the job level, and a sex
+/// the item asks for (a new character may be of either). Source: plan phase 4, "Equip rules" (the reference server's
+/// equip handler); D77.
+fn start_wear_refusal(stats: &crate::kinds::item::ItemStats, class: Class) -> Option<&'static str> {
+    let class_free =
+        stats.kind == ids::ItemKind::Jewelry || matches!(stats.slot, Some(EquipSlot::Gloves | EquipSlot::Boots));
+    if !class_free && !stats.classes.contains(&class) {
+        Some("class")
+    } else if stats.heroic && stats.level > 0 {
+        Some("hero level")
+    } else if !stats.heroic && stats.level > 1 {
+        Some("level")
+    } else if stats.job_level > 1 {
+        Some("job level")
+    } else if stats.sex.is_some() {
+        Some("sex")
+    } else {
+        None
+    }
 }
 
 /// Checks that a place the world puts players on (the start, the safe place) is a walkable cell of a base map: positions

@@ -1,0 +1,417 @@
+//! The tables of the game-data kinds of format 2 (`docs/plan/phase-4.md`, "Kinds, files and parts"): items, monsters,
+//! the upgrade files and the class constants. Each is an `Arc` a version shares with the versions that did not change
+//! it: a large kind's table is its files' chunks (D58), a one-document kind's table is what its file was read as.
+
+use crate::chunk::{Chunk, ChunkedTable, NumberedId};
+use crate::digest::Fnv1a;
+use crate::kinds::card::CardDef;
+use crate::kinds::class::Classes;
+use crate::kinds::item::ItemDef;
+use crate::kinds::monster::MonsterDef;
+use crate::kinds::skill::SkillDef;
+use crate::kinds::text::{Templates, TextChunk, TextFile, Texts};
+use crate::kinds::upgrade::{Cellons, Runes, Shells, TattooEffects, Tattoos};
+use crate::table::{Definition, Same};
+use core::fmt::Write as _;
+use effects::Coverage;
+use std::sync::Arc;
+
+/// The game-data tables of a version.
+#[derive(Debug)]
+pub(crate) struct Data {
+    pub items: Arc<ChunkedTable<ItemDef>>,
+    pub cards: Arc<ChunkedTable<CardDef>>,
+    pub skills: Arc<ChunkedTable<SkillDef>>,
+    pub monsters: Arc<ChunkedTable<MonsterDef>>,
+    pub shells: Arc<Shells>,
+    pub runes: Arc<Runes>,
+    pub cellons: Arc<Cellons>,
+    pub tattoos: Arc<Tattoos>,
+    pub classes: Arc<Classes>,
+    pub texts: Arc<Texts>,
+    /// The coverage report: how often the content's slots use each server id (a derived index of the items, cards,
+    /// skills, monsters and runes, rebuilt when one of them is new).
+    pub coverage: Arc<Coverage>,
+    /// The tattoo skills' slots decoded as tattoos (a derived index of the skills and the tattoo designs, rebuilt with
+    /// the coverage report, which counts them).
+    pub tattoo_effects: Arc<TattooEffects>,
+    /// What the definitions name and the content lacks, reported rather than refused (`references::check`).
+    pub gaps: Arc<Gaps>,
+}
+
+/// What the definitions name and the content does not hold, reported rather than refused: the client's own data names
+/// texts its language files lack and monsters and cards its data lacks (`docs/spec/content/format.md` §3, "Gaps").
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Gaps {
+    /// The texts definitions and templates name that `uk` lacks, sorted, each once, with how many names use each.
+    pub texts: Box<[(ids::TextKey, u32)]>,
+    /// The definitions effect slots name that the content lacks (kind and ID), sorted, each once, with how many slots
+    /// name each.
+    pub definitions: Box<[(crate::reload::ContentKind, u32, u32)]>,
+}
+
+impl Gaps {
+    /// How many effect slots name the definition `id` of `kind` that the content lacks (0 when it is no gap).
+    #[must_use]
+    pub fn definition_uses(&self, kind: crate::reload::ContentKind, id: u32) -> u32 {
+        self.definitions
+            .binary_search_by(|&(k, i, _)| (k, i).cmp(&(kind, id)))
+            .ok()
+            .and_then(|index| self.definitions.get(index))
+            .map_or(0, |&(_, _, uses)| uses)
+    }
+
+    /// Whether nothing is missing.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.texts.is_empty() && self.definitions.is_empty()
+    }
+}
+
+/// The digest of each game-data table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct DataDigests {
+    pub items: u64,
+    pub cards: u64,
+    pub skills: u64,
+    pub monsters: u64,
+    pub shells: u64,
+    pub runes: u64,
+    pub cellons: u64,
+    pub tattoos: u64,
+    pub classes: u64,
+    pub texts: u64,
+}
+
+/// What the files of a candidate were read as, before the whole-candidate checks: the chunks of each large kind and
+/// each one-document kind (none when its file is absent).
+#[derive(Debug, Default)]
+pub(crate) struct DataSources {
+    pub items: Vec<Arc<Chunk<ItemDef>>>,
+    pub cards: Vec<Arc<Chunk<CardDef>>>,
+    pub skills: Vec<Arc<Chunk<SkillDef>>>,
+    pub monsters: Vec<Arc<Chunk<MonsterDef>>>,
+    pub shells: Option<Arc<Shells>>,
+    pub runes: Option<Arc<Runes>>,
+    pub cellons: Option<Arc<Cellons>>,
+    pub tattoos: Option<Arc<Tattoos>>,
+    pub classes: Option<Arc<Classes>>,
+    pub texts: Vec<TextFile>,
+    pub templates: Option<Arc<Templates>>,
+}
+
+impl Data {
+    /// The tables of the sources (checked by the caller): an absent file is an empty table. The texts are `base`'s
+    /// when they are its very files and templates: their report compares every language with `uk`, which a reload
+    /// that changed no text file need not do again.
+    pub(crate) fn new(sources: DataSources, base: Option<&Self>) -> Self {
+        let templates = sources.templates.unwrap_or_default();
+        let texts = match base {
+            Some(base) if base.texts.same_sources(&sources.texts, &templates) => Arc::clone(&base.texts),
+            _ => Arc::new(Texts::new(sources.texts, templates)),
+        };
+        let mut data = Self {
+            items: Arc::new(ChunkedTable::new(sources.items)),
+            cards: Arc::new(ChunkedTable::new(sources.cards)),
+            skills: Arc::new(ChunkedTable::new(sources.skills)),
+            monsters: Arc::new(ChunkedTable::new(sources.monsters)),
+            shells: sources.shells.unwrap_or_default(),
+            runes: sources.runes.unwrap_or_default(),
+            cellons: sources.cellons.unwrap_or_default(),
+            tattoos: sources.tattoos.unwrap_or_default(),
+            classes: sources.classes.unwrap_or_default(),
+            texts,
+            coverage: Arc::default(),
+            tattoo_effects: Arc::default(),
+            gaps: Arc::default(),
+        };
+        let (coverage, tattoo_effects) = data.coverage();
+        data.coverage = Arc::new(coverage);
+        data.tattoo_effects = Arc::new(tattoo_effects);
+        data
+    }
+
+    /// The coverage report of its tables (every chunk's counts, the runes' and the tattoo skills' as tattoos, merged)
+    /// and the tattoo skills' slots it counted.
+    fn coverage(&self) -> (Coverage, TattooEffects) {
+        let mut coverage = Coverage::new();
+        for chunk in self.items.chunks() {
+            coverage.merge(chunk.coverage());
+        }
+        for chunk in self.cards.chunks() {
+            coverage.merge(chunk.coverage());
+        }
+        for chunk in self.skills.chunks() {
+            coverage.merge(chunk.coverage());
+        }
+        for chunk in self.monsters.chunks() {
+            coverage.merge(chunk.coverage());
+        }
+        coverage.merge(self.runes.coverage());
+        let skills = &self.skills;
+        let tattoos = TattooEffects::build(
+            &self.tattoos,
+            |skill| skills.get(skill).map(|def| &*def.effects),
+            &mut coverage,
+        );
+        (coverage, tattoos)
+    }
+
+    /// Every table empty: content with no game data.
+    pub(crate) fn empty() -> Self {
+        Self::new(DataSources::default(), None)
+    }
+
+    /// The digest of each table.
+    pub(crate) fn digests(&self) -> DataDigests {
+        DataDigests {
+            items: self.items.digest(),
+            cards: self.cards.digest(),
+            skills: self.skills.digest(),
+            monsters: self.monsters.digest(),
+            shells: debug_digest(&*self.shells),
+            runes: debug_digest(&*self.runes),
+            cellons: debug_digest(&*self.cellons),
+            tattoos: debug_digest(&*self.tattoos),
+            classes: debug_digest(&*self.classes),
+            texts: self.texts.digest(),
+        }
+    }
+
+    /// Each table that is equal to `base`'s replaced by `base`'s own `Arc` (with its digest): a large kind whose
+    /// chunks are all `base`'s, or a one-document kind whose definitions are equal.
+    pub(crate) fn share(self, base: &Self, base_digests: DataDigests) -> (Self, DataDigests) {
+        let mut data = Self {
+            items: equal_chunks(self.items, &base.items),
+            cards: equal_chunks(self.cards, &base.cards),
+            skills: equal_chunks(self.skills, &base.skills),
+            monsters: equal_chunks(self.monsters, &base.monsters),
+            shells: whole(self.shells, &base.shells),
+            runes: whole(self.runes, &base.runes),
+            cellons: whole(self.cellons, &base.cellons),
+            tattoos: whole(self.tattoos, &base.tattoos),
+            classes: whole(self.classes, &base.classes),
+            texts: if self.texts.same_chunks(&base.texts) {
+                Arc::clone(&base.texts)
+            } else {
+                self.texts
+            },
+            coverage: self.coverage,
+            tattoo_effects: self.tattoo_effects,
+            gaps: if self.gaps == base.gaps {
+                Arc::clone(&base.gaps)
+            } else {
+                self.gaps
+            },
+        };
+        data.keep_coverage(base);
+        let digests = DataDigests {
+            items: if Arc::ptr_eq(&data.items, &base.items) {
+                base_digests.items
+            } else {
+                data.items.digest()
+            },
+            cards: if Arc::ptr_eq(&data.cards, &base.cards) {
+                base_digests.cards
+            } else {
+                data.cards.digest()
+            },
+            skills: if Arc::ptr_eq(&data.skills, &base.skills) {
+                base_digests.skills
+            } else {
+                data.skills.digest()
+            },
+            monsters: if Arc::ptr_eq(&data.monsters, &base.monsters) {
+                base_digests.monsters
+            } else {
+                data.monsters.digest()
+            },
+            shells: shared_digest(&data.shells, &base.shells, base_digests.shells),
+            runes: shared_digest(&data.runes, &base.runes, base_digests.runes),
+            cellons: shared_digest(&data.cellons, &base.cellons, base_digests.cellons),
+            tattoos: shared_digest(&data.tattoos, &base.tattoos, base_digests.tattoos),
+            classes: shared_digest(&data.classes, &base.classes, base_digests.classes),
+            texts: if Arc::ptr_eq(&data.texts, &base.texts) {
+                base_digests.texts
+            } else {
+                data.texts.digest()
+            },
+        };
+        (data, digests)
+    }
+
+    /// Takes `base`'s coverage report and tattoo effects when every table they are computed from is `base`'s (D55: an
+    /// index whose inputs did not change is kept).
+    fn keep_coverage(&mut self, base: &Self) {
+        let unchanged = Arc::ptr_eq(&self.items, &base.items)
+            && Arc::ptr_eq(&self.cards, &base.cards)
+            && Arc::ptr_eq(&self.skills, &base.skills)
+            && Arc::ptr_eq(&self.monsters, &base.monsters)
+            && Arc::ptr_eq(&self.runes, &base.runes)
+            && Arc::ptr_eq(&self.tattoos, &base.tattoos);
+        if unchanged {
+            self.coverage = Arc::clone(&base.coverage);
+        }
+        if Arc::ptr_eq(&self.skills, &base.skills) && Arc::ptr_eq(&self.tattoos, &base.tattoos) {
+            self.tattoo_effects = Arc::clone(&base.tattoo_effects);
+        }
+    }
+
+    /// For a rollback: every chunk and table equal to `other`'s becomes `other`'s.
+    pub(crate) fn share_with(&mut self, other: &Self, digests: &mut DataDigests, theirs: DataDigests) {
+        let items = Arc::new(self.items.sharing(&other.items));
+        self.items = chunked(items, &other.items);
+        let cards = Arc::new(self.cards.sharing(&other.cards));
+        self.cards = chunked(cards, &other.cards);
+        let skills = Arc::new(self.skills.sharing(&other.skills));
+        self.skills = chunked(skills, &other.skills);
+        let monsters = Arc::new(self.monsters.sharing(&other.monsters));
+        self.monsters = chunked(monsters, &other.monsters);
+        macro_rules! take {
+            ($($field:ident),*) => {$(
+                if self.$field.same(&other.$field) {
+                    self.$field = Arc::clone(&other.$field);
+                    digests.$field = theirs.$field;
+                }
+            )*};
+        }
+        take!(shells, runes, cellons, tattoos, classes);
+        if self.texts.same_chunks(&other.texts) {
+            self.texts = Arc::clone(&other.texts);
+            digests.texts = theirs.texts;
+        }
+        digests.items = self.items.digest();
+        digests.cards = self.cards.digest();
+        digests.skills = self.skills.digest();
+        digests.monsters = self.monsters.digest();
+        self.keep_coverage(other);
+    }
+
+    /// Every shared allocation it holds: its address and its bytes.
+    pub(crate) fn pieces(&self, add: &mut dyn FnMut(usize, usize)) {
+        chunk_pieces(&self.items, add);
+        chunk_pieces(&self.cards, add);
+        chunk_pieces(&self.skills, add);
+        chunk_pieces(&self.monsters, add);
+        add(
+            address(&self.texts),
+            size_of::<Texts>() + size_of_val(self.texts.files()),
+        );
+        for (_, chunk) in self.texts.files() {
+            add(address(chunk), size_of::<TextChunk>() + chunk.heap_bytes());
+        }
+        add(
+            address(self.texts.templates_arc()),
+            size_of_val(self.texts.templates().all()),
+        );
+        add(
+            address(&self.coverage),
+            size_of::<Coverage>() + effects::ServerId::COUNT * size_of::<u32>(),
+        );
+        add(
+            address(&self.tattoo_effects),
+            size_of::<TattooEffects>() + self.tattoo_effects.heap_bytes(),
+        );
+        add(address(&self.shells), size_of::<Shells>() + self.shells.heap_bytes());
+        add(address(&self.runes), size_of::<Runes>() + self.runes.heap_bytes());
+        add(address(&self.cellons), size_of::<Cellons>() + self.cellons.heap_bytes());
+        add(address(&self.tattoos), size_of::<Tattoos>() + self.tattoos.heap_bytes());
+        add(address(&self.classes), size_of::<Classes>() + self.classes.heap_bytes());
+    }
+
+    /// The digest over the tables' digests, in a fixed order.
+    pub(crate) fn version_digest(digests: &DataDigests, into: &mut Fnv1a) {
+        let DataDigests {
+            items,
+            cards,
+            skills,
+            monsters,
+            shells,
+            runes,
+            cellons,
+            tattoos,
+            classes,
+            texts,
+        } = digests;
+        let _ = write!(
+            into,
+            " items {items:016x} cards {cards:016x} skills {skills:016x} monsters {monsters:016x} shells {shells:016x} \
+             runes {runes:016x} cellons {cellons:016x} tattoos {tattoos:016x} classes {classes:016x} texts {texts:016x}"
+        );
+    }
+}
+
+/// The table of `new`'s chunks, each equal to `base`'s of the same thousands taken from `base` (D35: equality decides;
+/// only the chunks of changed files are compared), or `base`'s table when every chunk is then its own.
+fn equal_chunks<D: Definition + Same>(new: Arc<ChunkedTable<D>>, base: &Arc<ChunkedTable<D>>) -> Arc<ChunkedTable<D>>
+where
+    D::Id: NumberedId,
+{
+    if new.same_chunks(base) {
+        return Arc::clone(base);
+    }
+    chunked(Arc::new(new.sharing(base)), base)
+}
+
+/// The table of `new`'s chunks, or `base`'s when it holds the very same chunks.
+fn chunked<D: Definition>(new: Arc<ChunkedTable<D>>, base: &Arc<ChunkedTable<D>>) -> Arc<ChunkedTable<D>>
+where
+    D::Id: NumberedId,
+{
+    if new.same_chunks(base) { Arc::clone(base) } else { new }
+}
+
+/// `base` when `new` is equal to it, else `new`.
+fn whole<T: Same>(new: Arc<T>, base: &Arc<T>) -> Arc<T> {
+    if Arc::ptr_eq(&new, base) || new.same(base) {
+        Arc::clone(base)
+    } else {
+        new
+    }
+}
+
+/// The digest `new` will have: `base`'s when it is shared, else its own.
+fn shared_digest<T: Same + core::fmt::Debug>(new: &Arc<T>, base: &Arc<T>, theirs: u64) -> u64 {
+    if Arc::ptr_eq(new, base) || new.same(base) {
+        theirs
+    } else {
+        debug_digest(&**new)
+    }
+}
+
+/// FNV-1a over a table's debug text.
+fn debug_digest(table: &dyn core::fmt::Debug) -> u64 {
+    let mut digest = Fnv1a::new();
+    let _ = write!(digest, "{table:?}");
+    digest.finish()
+}
+
+/// The pieces of a large kind: each chunk once, and the table's chunk list.
+fn chunk_pieces<D: Definition + crate::chunk::HeapBytes>(
+    table: &Arc<ChunkedTable<D>>,
+    add: &mut dyn FnMut(usize, usize),
+) where
+    D::Id: NumberedId,
+{
+    add(address(table), size_of_val(table.chunks()));
+    for chunk in table.chunks() {
+        add(address(chunk), chunk.heap_bytes());
+    }
+}
+
+/// The address of an `Arc`'s allocation.
+fn address<T: ?Sized>(arc: &Arc<T>) -> usize {
+    Arc::as_ptr(arc).cast::<u8>().addr()
+}
+
+macro_rules! same_by_eq {
+    ($($type:ty),*) => {$(
+        impl Same for $type {
+            fn same(&self, other: &Self) -> bool {
+                self == other
+            }
+        }
+    )*};
+}
+
+same_by_eq!(Shells, Runes, Cellons, Tattoos, Classes);

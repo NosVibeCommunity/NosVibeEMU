@@ -1,0 +1,11 @@
+1	Übungsschwert
+2	Eine Klinge für den Übungsplatz.
+3	Übungsbogen
+4	Leinenhemd
+5	Strohhut
+6	Kupferring
+7	Glutfee
+8	Knappenkarte
+11	Kleiner Trank
+12	Flusskiesel
+13	Schlichte Muschel

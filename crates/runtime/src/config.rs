@@ -103,6 +103,9 @@ pub struct ContentConfig {
     /// How long the content service waits for the shards and the database ([`ContentWaits::DEFAULT`]; shorter in
     /// tests). Not in the configuration file.
     pub waits: ContentWaits,
+    /// A production server: a change that removes item definitions with saved instances is refused
+    /// (`docs/spec/content/reload.md` §2, D67); the server's mode, not a key of `[content]`.
+    pub production: bool,
 }
 
 /// How long the content service waits (`docs/spec/content/reload.md` §6).
@@ -135,7 +138,8 @@ impl Default for ContentWaits {
 }
 
 impl Default for ContentConfig {
-    /// No folder, no watcher (looking every second when on), 8 versions kept, the change log in memory only.
+    /// No folder, no watcher (looking every second when on), 8 versions kept, the change log in memory only, not
+    /// production.
     fn default() -> Self {
         Self {
             folder: None,
@@ -144,6 +148,7 @@ impl Default for ContentConfig {
             retain: content::Versions::DEFAULT_RETAIN,
             log: None,
             waits: ContentWaits::DEFAULT,
+            production: false,
         }
     }
 }

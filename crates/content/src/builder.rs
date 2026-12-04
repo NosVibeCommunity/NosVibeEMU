@@ -25,7 +25,8 @@ pub const BUILDER_PORTALS: &str = "portals/builder.toml";
 ///
 /// The documents are written as the files of a content folder: `content.toml`, `world.toml`, every map in
 /// [`BUILDER_MAPS`] and every portal in [`BUILDER_PORTALS`] (in the order given, one entry each), each grid in
-/// `grids/<n>.bin`. Problems name those files and the line of each entry.
+/// `grids/<n>.bin`, and the other files given as they are ([`ContentBuilder::file`]). Problems name those files and
+/// the line of each entry.
 ///
 /// ```
 /// use content::{ContentBuilder, Grid, MapDoc, MapFlag, WorldDoc};
@@ -45,6 +46,7 @@ pub struct ContentBuilder {
     grids: BTreeMap<MapId, Arc<[u8]>>,
     maps: Vec<MapDoc>,
     portals: Vec<PortalDoc>,
+    files: BTreeMap<String, Arc<[u8]>>,
     version: ContentVersion,
 }
 
@@ -69,6 +71,7 @@ impl ContentBuilder {
             grids: BTreeMap::new(),
             maps: Vec::new(),
             portals: Vec::new(),
+            files: BTreeMap::new(),
             version: ContentVersion::FIRST,
         }
     }
@@ -101,6 +104,14 @@ impl ContentBuilder {
         self
     }
 
+    /// Another file of the folder, as written (the game data's files: `items/00.toml`, `texts/uk/item.txt`, ...);
+    /// replaces an earlier one of the same path.
+    #[must_use]
+    pub fn file(mut self, path: &str, bytes: impl Into<Arc<[u8]>>) -> Self {
+        self.files.insert(path.to_owned(), bytes.into());
+        self
+    }
+
     /// The files of a content folder holding these documents and grids.
     ///
     /// # Errors
@@ -119,6 +130,9 @@ impl ContentBuilder {
         }
         for (client_map, grid) in &self.grids {
             files.write(grid_path(*client_map), Arc::clone(grid));
+        }
+        for (path, bytes) in &self.files {
+            files.write(path.as_str(), Arc::clone(bytes));
         }
         Ok(files)
     }

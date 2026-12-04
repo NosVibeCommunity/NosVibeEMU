@@ -2,6 +2,8 @@
 //! (`docs/spec/content/reload.md` §2). Made by [`crate::prepare`] from the comparison of the tables; it is the dry run's
 //! content section, `importer diff`'s output and the reconcilers' input.
 
+use crate::chunk;
+use crate::data::Data;
 use crate::kinds::map::MapDef;
 use crate::kinds::portal::PortalDef;
 use crate::kinds::world::WorldSettings;
@@ -9,7 +11,10 @@ use crate::reload::ContentPart;
 use crate::table::{Definition, Table};
 use crate::version::Content;
 use core::fmt;
-use ids::{Class, MapId, PortalId};
+use effects::BCardId;
+use ids::{
+    CardId, CellonOptionId, Class, ItemVnum, MapId, MonsterVnum, PortalId, RuneId, ShellOptionId, SkillVnum, TextKey,
+};
 use std::sync::Arc;
 
 /// Every class, in code order.
@@ -27,6 +32,40 @@ pub struct Changes<I> {
     added: Box<[I]>,
     removed: Box<[I]>,
     changed: Box<[I]>,
+}
+
+impl<I: Copy + Ord> Changes<I> {
+    /// The changes of two sorted lists of definitions, each by its ID.
+    fn of_lists<D: PartialEq>(old: &[D], new: &[D], id: impl Fn(&D) -> I) -> Self {
+        let (mut added, mut removed, mut changed) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut a, mut b) = (old.iter().peekable(), new.iter().peekable());
+        loop {
+            match (a.peek(), b.peek()) {
+                (None, None) => break,
+                (Some(x), Some(y)) if id(x) == id(y) => {
+                    if x != y {
+                        changed.push(id(x));
+                    }
+                    a.next();
+                    b.next();
+                }
+                (Some(x), y) if y.is_none_or(|y| id(x) < id(y)) => {
+                    removed.push(id(x));
+                    a.next();
+                }
+                (_, Some(y)) => {
+                    added.push(id(y));
+                    b.next();
+                }
+                (Some(_), None) => break,
+            }
+        }
+        Self {
+            added: added.into(),
+            removed: removed.into(),
+            changed: changed.into(),
+        }
+    }
 }
 
 impl<I> Changes<I> {
@@ -89,6 +128,23 @@ pub enum Touched<'d> {
 /// | `Portals` | a portal is added, removed or changes | the maps it stands on, before and after |
 /// | `WorldSettings` | any world setting but the base speeds | all |
 /// | `BaseSpeed` | a class's base speed | all |
+///
+/// The parts of the game data (`docs/plan/phase-4.md`, "Parts, the diff and the reconcile table") touch every map
+/// (`Touched::All`: any map may hold a wearer); their reconcilers check their players against the changed IDs:
+///
+/// | Part | Changed when |
+/// |---|---|
+/// | `ItemStats` | an item is added or removed, or its stats change (an added or removed item is a stats change only) |
+/// | `ItemAttributes` | an item both versions define changes its name, description, price, icon, flags or look |
+/// | `Cards` | a buff card is added, removed or changes |
+/// | `Skills` | a skill is added, removed or changes |
+/// | `Monsters` | a monster is added, removed or changes |
+/// | `Shells` | a shell option is added, removed or changes; a category or draw table changes |
+/// | `Runes` | a rune is added, removed or changes; a carving step or a side's limits change |
+/// | `Cellons` | a cellon option is added, removed or changes |
+/// | `Tattoos` | a tattoo design is added, removed or changes |
+/// | `BaseStats` | a class's constants (the diff lists the classes) |
+/// | `Texts` | a text of any language is added, removed or changes (by key); a BCard template changes (by sub-type) |
 #[derive(Debug, PartialEq, Eq)]
 pub struct Diff {
     map_grid: Changes<MapId>,
@@ -100,6 +156,20 @@ pub struct Diff {
     grid_maps: Box<[MapId]>,
     /// The maps the portals of `portals` stand on, before and after, in ID order.
     portal_maps: Box<[MapId]>,
+    item_stats: Changes<ItemVnum>,
+    item_attributes: Changes<ItemVnum>,
+    cards: Changes<CardId>,
+    skills: Changes<SkillVnum>,
+    monsters: Changes<MonsterVnum>,
+    shells: Changes<ShellOptionId>,
+    shell_draws: bool,
+    runes: Changes<RuneId>,
+    rune_levels: bool,
+    cellons: Changes<CellonOptionId>,
+    tattoos: Changes<ItemVnum>,
+    base_stats: Box<[Class]>,
+    texts: Changes<TextKey>,
+    templates: Changes<BCardId>,
 }
 
 impl Diff {
@@ -107,17 +177,18 @@ impl Diff {
     #[must_use]
     pub fn between(old: &Content, new: &Content) -> Self {
         Self::of(
-            Some((old.maps_arc(), old.portals_arc(), old.world_arc())),
-            (new.maps_arc(), new.portals_arc(), new.world_arc()),
+            Some((old.maps_arc(), old.portals_arc(), old.world_arc(), old.data())),
+            (new.maps_arc(), new.portals_arc(), new.world_arc(), new.data()),
         )
     }
 
     /// The diff of two sets of tables; no old tables means everything was added.
     pub(crate) fn of(old: Option<Tables<'_>>, new: Tables<'_>) -> Self {
-        let (new_maps, new_portals, new_world) = new;
-        let (no_maps, no_portals) = (Table::empty(), Table::empty());
+        let (new_maps, new_portals, new_world, new_data) = new;
+        let (no_maps, no_portals, no_data) = (Table::empty(), Table::empty(), Data::empty());
+        let old_data = old.map_or(&no_data, |(_, _, _, data)| data);
         let (maps, portals, world) = match old {
-            Some((old_maps, old_portals, old_world)) => (
+            Some((old_maps, old_portals, old_world, _)) => (
                 (!Arc::ptr_eq(old_maps, new_maps)).then_some(&**old_maps),
                 (!Arc::ptr_eq(old_portals, new_portals)).then_some(&**old_portals),
                 (!Arc::ptr_eq(old_world, new_world)).then_some(Some(&**old_world)),
@@ -149,6 +220,42 @@ impl Diff {
                 .chain(&map_grid.changed)
                 .copied(),
         );
+        let (item_stats, item_attributes) = item_changes(old_data, new_data);
+        let monsters = chunk_changes(&old_data.monsters, &new_data.monsters);
+        let cards = chunk_changes(&old_data.cards, &new_data.cards);
+        let skills = chunk_changes(&old_data.skills, &new_data.skills);
+        let (texts, templates) = if Arc::ptr_eq(&old_data.texts, &new_data.texts) {
+            (Changes::none(), Changes::none())
+        } else {
+            (
+                text_changes(&old_data.texts, &new_data.texts),
+                Changes::of_lists(
+                    old_data.texts.templates().all(),
+                    new_data.texts.templates().all(),
+                    |template| template.id,
+                ),
+            )
+        };
+        let (old_shells, new_shells) = (&old_data.shells, &new_data.shells);
+        let shells = Changes::of_lists(old_shells.options(), new_shells.options(), |option| option.id);
+        let shell_draws =
+            old_shells.categories() != new_shells.categories() || old_shells.draws() != new_shells.draws();
+        let (old_runes, new_runes) = (&old_data.runes, &new_data.runes);
+        let runes = Changes::of_lists(old_runes.runes(), new_runes.runes(), |rune| rune.id);
+        let rune_levels = old_runes.levels() != new_runes.levels()
+            || [false, true]
+                .iter()
+                .any(|&armor| old_runes.limits(armor) != new_runes.limits(armor));
+        let cellons = Changes::of_lists(old_data.cellons.options(), new_data.cellons.options(), |option| {
+            option.id
+        });
+        let tattoos = Changes::of_lists(old_data.tattoos.designs(), new_data.tattoos.designs(), |design| {
+            design.item
+        });
+        let base_stats = CLASSES
+            .into_iter()
+            .filter(|&class| old_data.classes.get(class).copied() != new_data.classes.get(class).copied())
+            .collect();
         Self {
             map_grid,
             map_attributes,
@@ -157,6 +264,20 @@ impl Diff {
             base_speed,
             grid_maps,
             portal_maps,
+            item_stats,
+            item_attributes,
+            cards,
+            skills,
+            monsters,
+            shells,
+            shell_draws,
+            runes,
+            rune_levels,
+            cellons,
+            tattoos,
+            base_stats,
+            texts,
+            templates,
         }
     }
 
@@ -175,6 +296,17 @@ impl Diff {
             ContentPart::Portals => !self.portals.is_empty(),
             ContentPart::WorldSettings => self.world_settings,
             ContentPart::BaseSpeed => !self.base_speed.is_empty(),
+            ContentPart::ItemStats => !self.item_stats.is_empty(),
+            ContentPart::ItemAttributes => !self.item_attributes.is_empty(),
+            ContentPart::Cards => !self.cards.is_empty(),
+            ContentPart::Skills => !self.skills.is_empty(),
+            ContentPart::Monsters => !self.monsters.is_empty(),
+            ContentPart::Shells => !self.shells.is_empty() || self.shell_draws,
+            ContentPart::Runes => !self.runes.is_empty() || self.rune_levels,
+            ContentPart::Cellons => !self.cellons.is_empty(),
+            ContentPart::Tattoos => !self.tattoos.is_empty(),
+            ContentPart::BaseStats => !self.base_stats.is_empty(),
+            ContentPart::Texts => !self.texts.is_empty() || !self.templates.is_empty(),
         }
     }
 
@@ -193,7 +325,19 @@ impl Diff {
             ContentPart::MapGrid => Touched::Maps(&self.grid_maps),
             ContentPart::MapAttributes => Touched::Maps(&self.map_attributes.changed),
             ContentPart::Portals => Touched::Maps(&self.portal_maps),
-            ContentPart::WorldSettings | ContentPart::BaseSpeed => Touched::All,
+            ContentPart::WorldSettings
+            | ContentPart::BaseSpeed
+            | ContentPart::ItemStats
+            | ContentPart::ItemAttributes
+            | ContentPart::Cards
+            | ContentPart::Skills
+            | ContentPart::Monsters
+            | ContentPart::Shells
+            | ContentPart::Runes
+            | ContentPart::Cellons
+            | ContentPart::Tattoos
+            | ContentPart::BaseStats
+            | ContentPart::Texts => Touched::All,
         }
     }
 
@@ -226,6 +370,196 @@ impl Diff {
     pub fn base_speed(&self) -> &[Class] {
         &self.base_speed
     }
+
+    /// The items added, removed, and whose stats changed.
+    #[must_use]
+    pub const fn item_stats(&self) -> &Changes<ItemVnum> {
+        &self.item_stats
+    }
+
+    /// The items whose attributes changed (only items both versions define).
+    #[must_use]
+    pub const fn item_attributes(&self) -> &Changes<ItemVnum> {
+        &self.item_attributes
+    }
+
+    /// The buff cards added, removed and changed.
+    #[must_use]
+    pub const fn cards(&self) -> &Changes<CardId> {
+        &self.cards
+    }
+
+    /// The skills added, removed and changed.
+    #[must_use]
+    pub const fn skills(&self) -> &Changes<SkillVnum> {
+        &self.skills
+    }
+
+    /// The text keys added (in no language before), removed (in none after) or changed (in any language).
+    #[must_use]
+    pub const fn texts(&self) -> &Changes<TextKey> {
+        &self.texts
+    }
+
+    /// The BCard templates added, removed and changed, by sub-type.
+    #[must_use]
+    pub const fn templates(&self) -> &Changes<BCardId> {
+        &self.templates
+    }
+
+    /// The monsters and NPCs added, removed and changed.
+    #[must_use]
+    pub const fn monsters(&self) -> &Changes<MonsterVnum> {
+        &self.monsters
+    }
+
+    /// The shell options added, removed and changed.
+    #[must_use]
+    pub const fn shells(&self) -> &Changes<ShellOptionId> {
+        &self.shells
+    }
+
+    /// Whether a shell category or draw table changed.
+    #[must_use]
+    pub const fn shell_draws(&self) -> bool {
+        self.shell_draws
+    }
+
+    /// The runes added, removed and changed.
+    #[must_use]
+    pub const fn runes(&self) -> &Changes<RuneId> {
+        &self.runes
+    }
+
+    /// Whether what carving gives at a level changed.
+    #[must_use]
+    pub const fn rune_levels(&self) -> bool {
+        self.rune_levels
+    }
+
+    /// The cellon options added, removed and changed.
+    #[must_use]
+    pub const fn cellons(&self) -> &Changes<CellonOptionId> {
+        &self.cellons
+    }
+
+    /// The tattoo designs added, removed and changed, by their item.
+    #[must_use]
+    pub const fn tattoos(&self) -> &Changes<ItemVnum> {
+        &self.tattoos
+    }
+
+    /// The classes whose base-stat constants changed, in code order.
+    #[must_use]
+    pub fn base_stats(&self) -> &[Class] {
+        &self.base_stats
+    }
+}
+
+/// The changes of two tables of a large kind; the chunks both share are not compared.
+fn chunk_changes<D: crate::table::Definition + crate::table::Same>(
+    old: &Arc<chunk::ChunkedTable<D>>,
+    new: &Arc<chunk::ChunkedTable<D>>,
+) -> Changes<D::Id>
+where
+    D::Id: chunk::NumberedId,
+{
+    if Arc::ptr_eq(old, new) {
+        return Changes::none();
+    }
+    let (mut added, mut removed, mut changed) = (Vec::new(), Vec::new(), Vec::new());
+    chunk::join(old, new, |id, old, new| match (old, new) {
+        (None, Some(_)) => added.push(id),
+        (Some(_), None) => removed.push(id),
+        (Some(old), Some(new)) if !old.same(new) => changed.push(id),
+        _ => {}
+    });
+    Changes {
+        added: added.into(),
+        removed: removed.into(),
+        changed: changed.into(),
+    }
+}
+
+/// The text keys that differ between two versions' texts, in any language; the files both share are not compared.
+fn text_changes(old: &crate::kinds::text::Texts, new: &crate::kinds::text::Texts) -> Changes<TextKey> {
+    use crate::kinds::text::Lang;
+    let mut differing: Vec<TextKey> = Vec::new();
+    let files = |texts: &'_ crate::kinds::text::Texts| texts.files().iter().map(|(at, _)| *at).collect::<Vec<_>>();
+    let mut places = files(old);
+    places.extend(files(new));
+    places.sort_unstable();
+    places.dedup();
+    for (lang, table) in places {
+        let (a, b) = (old.file(lang, table), new.file(lang, table));
+        if let (Some(a), Some(b)) = (a, b)
+            && Arc::ptr_eq(a, b)
+        {
+            continue;
+        }
+        let mut keys: Vec<u32> = a.iter().chain(b.iter()).flat_map(|chunk| chunk.keys()).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        for number in keys {
+            if a.and_then(|chunk| chunk.get(number)) != b.and_then(|chunk| chunk.get(number)) {
+                differing.push(TextKey::new(table, number));
+            }
+        }
+    }
+    differing.sort_unstable();
+    differing.dedup();
+    let anywhere = |texts: &crate::kinds::text::Texts, key: TextKey| {
+        Lang::ALL.into_iter().any(|lang| {
+            texts
+                .file(lang, key.table())
+                .is_some_and(|chunk| chunk.get(key.number()).is_some())
+        })
+    };
+    let (mut added, mut removed, mut changed) = (Vec::new(), Vec::new(), Vec::new());
+    for key in differing {
+        match (anywhere(old, key), anywhere(new, key)) {
+            (false, true) => added.push(key),
+            (true, false) => removed.push(key),
+            _ => changed.push(key),
+        }
+    }
+    Changes {
+        added: added.into(),
+        removed: removed.into(),
+        changed: changed.into(),
+    }
+}
+
+/// The stats and attribute changes of two item tables; the chunks both share are not compared.
+fn item_changes(old: &Data, new: &Data) -> (Changes<ItemVnum>, Changes<ItemVnum>) {
+    if Arc::ptr_eq(&old.items, &new.items) {
+        return (Changes::none(), Changes::none());
+    }
+    let (mut added, mut removed, mut stats, mut attributes) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    chunk::join(&old.items, &new.items, |id, old, new| match (old, new) {
+        (None, Some(_)) => added.push(id),
+        (Some(_), None) => removed.push(id),
+        (Some(old), Some(new)) => {
+            if !old.same_stats(new) {
+                stats.push(id);
+            }
+            if !old.same_attributes(new) {
+                attributes.push(id);
+            }
+        }
+        (None, None) => {}
+    });
+    (
+        Changes {
+            added: added.into(),
+            removed: removed.into(),
+            changed: stats.into(),
+        },
+        Changes {
+            changed: attributes.into(),
+            ..Changes::none()
+        },
+    )
 }
 
 /// The tables a diff compares.
@@ -233,6 +567,7 @@ pub(crate) type Tables<'a> = (
     &'a Arc<Table<MapDef>>,
     &'a Arc<Table<PortalDef>>,
     &'a Arc<WorldSettings>,
+    &'a Data,
 );
 
 /// Calls `each` with every ID of either table and its definitions, in ID order.
@@ -350,6 +685,26 @@ impl<I: fmt::Display> fmt::Display for Ids<'_, I> {
     }
 }
 
+/// The line of a part's added, removed and changed IDs, when it has any.
+fn write_changes<I: fmt::Display>(
+    f: &mut fmt::Formatter<'_>,
+    line: &mut dyn FnMut(&mut fmt::Formatter<'_>) -> fmt::Result,
+    name: &str,
+    changes: &Changes<I>,
+) -> fmt::Result {
+    if changes.is_empty() {
+        return Ok(());
+    }
+    line(f)?;
+    write!(
+        f,
+        "{name}: added {}; removed {}; changed {}",
+        Ids(&changes.added),
+        Ids(&changes.removed),
+        Ids(&changes.changed)
+    )
+}
+
 /// One line per changed part, `no change` when none did:
 ///
 /// ```text
@@ -358,6 +713,11 @@ impl<I: fmt::Display> fmt::Display for Ids<'_, I> {
 /// portals: added 475; removed 9; changed none; on maps 1, 2
 /// world settings: changed
 /// base speed: Adventurer, Mage
+/// item stats: added 4129; removed none; changed 1
+/// item attributes: changed 2
+/// shells: added none; removed none; changed 1
+/// shell draws: changed
+/// base stats: Swordsman
 /// ```
 impl fmt::Display for Diff {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -407,6 +767,38 @@ impl fmt::Display for Diff {
                 write!(f, "{class:?}")?;
             }
         }
+        write_changes(f, &mut line, "item stats", &self.item_stats)?;
+        if !self.item_attributes.is_empty() {
+            line(f)?;
+            write!(f, "item attributes: changed {}", Ids(&self.item_attributes.changed))?;
+        }
+        write_changes(f, &mut line, "cards", &self.cards)?;
+        write_changes(f, &mut line, "skills", &self.skills)?;
+        write_changes(f, &mut line, "monsters", &self.monsters)?;
+        write_changes(f, &mut line, "shells", &self.shells)?;
+        if self.shell_draws {
+            line(f)?;
+            f.write_str("shell draws: changed")?;
+        }
+        write_changes(f, &mut line, "runes", &self.runes)?;
+        if self.rune_levels {
+            line(f)?;
+            f.write_str("rune levels: changed")?;
+        }
+        write_changes(f, &mut line, "cellons", &self.cellons)?;
+        write_changes(f, &mut line, "tattoos", &self.tattoos)?;
+        if !self.base_stats.is_empty() {
+            line(f)?;
+            f.write_str("base stats: ")?;
+            for (index, class) in self.base_stats.iter().enumerate() {
+                if index > 0 {
+                    f.write_str(", ")?;
+                }
+                write!(f, "{class:?}")?;
+            }
+        }
+        write_changes(f, &mut line, "texts", &self.texts)?;
+        write_changes(f, &mut line, "bcard templates", &self.templates)?;
         if lines == 0 {
             f.write_str("no change")?;
         }

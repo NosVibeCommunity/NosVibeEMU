@@ -213,10 +213,15 @@ fn compile(name: &str, source: &str) -> Result<(), String> {
 #[test]
 fn an_undeclared_read_does_not_compile() {
     const DECLARED: &str = "
-        content::declare_reads!(pub struct Reads { MapGrid: ReadAtUse, Portals: Reconcile, BaseSpeed: Pin });
+        content::declare_reads!(pub struct Reads {
+            MapGrid: ReadAtUse, Portals: Reconcile, BaseSpeed: Pin, ItemStats: Reconcile, Texts: ReadAtUse, Cards: Pin
+        });
         pub fn reads(view: content::View<'_, Reads>, pinned: content::PinnedView<'_, Reads>) -> usize {
             let _ = view.grid(ids::MapId::new(1));
             let _ = pinned.base_speed(ids::Class::Mage);
+            let _ = view.item(ids::ItemVnum::new(1)).map(|item| item.level);
+            let _ = view.text(content::Lang::De, ids::TextKey::new(ids::TextTable::Item, 1));
+            let _ = pinned.card(ids::CardId::new(1));
             view.portals_on(ids::MapId::new(1)).len()
         }
     ";
@@ -230,6 +235,22 @@ fn an_undeclared_read_does_not_compile() {
                  view.map(ids::MapId::new(1)).map(content::MapAttributesRef::music)
              }",
             "ReadsNow<content::parts::MapAttributes>` is not satisfied",
+        ),
+        (
+            "undeclared-item-attributes",
+            "content::declare_reads!(pub struct Reads { ItemStats: Reconcile });
+             pub fn price(view: content::View<'_, Reads>) -> Option<u64> {
+                 view.item_attributes(ids::ItemVnum::new(1)).map(|item| item.price)
+             }",
+            "ReadsNow<content::parts::ItemAttributes>` is not satisfied",
+        ),
+        (
+            "undeclared-template",
+            "content::declare_reads!(pub struct Reads { Skills: ReadAtUse });
+             pub fn text(view: content::View<'_, Reads>, id: content::effects::BCardId) -> bool {
+                 view.template(id, content::effects::Sign::X1, content::Lang::Uk).is_some()
+             }",
+            "ReadsNow<content::parts::Texts>` is not satisfied",
         ),
         (
             "pinned-read-now",
@@ -257,6 +278,11 @@ fn an_undeclared_read_does_not_compile() {
             "whole-map",
             "pub fn same(a: &content::MapDef, b: &content::MapDef) -> bool { a == b }",
             "MapDef` does not implement `PartialEq`",
+        ),
+        (
+            "whole-item",
+            "pub fn same(a: &content::ItemDef, b: &content::ItemDef) -> bool { a == b }",
+            "ItemDef` does not implement `PartialEq`",
         ),
         (
             "whole-world",

@@ -3,6 +3,9 @@
 
 mod archive;
 mod cli;
+mod gamedata;
 mod portals;
 mod support;
+mod text_archive;
+mod upgrades;
 mod yaml;

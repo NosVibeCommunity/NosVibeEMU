@@ -1,0 +1,17 @@
+# Synthetic cellon options (`upgrades/cellons.toml`): the range of each option per cellon level, from its first level.
+
+[[option]]
+id = 0
+text = 4
+ranges = [[12, 40], [44, 70], [75, 99]]
+
+[[option]]
+id = 1
+text = 5
+ranges = [[20, 45], [50, 80], [90, 130]]
+
+[[option]]
+id = 4
+text = 4
+from_level = 2
+ranges = [[2, 6], [7, 11]]

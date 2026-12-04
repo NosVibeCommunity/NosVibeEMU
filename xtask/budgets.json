@@ -15,7 +15,7 @@
     "idle_out_residue_bytes": 0,
     "start_ms": 77,
     "full_content_start_ms": 2000,
-    "full_content_idle_server_rss_bytes": 32593920,
+    "full_content_idle_server_rss_bytes": 125829120,
     "idle_server_rss_bytes": 14413824,
     "extra_channel_rss_bytes": 5242880,
     "idle_session_bytes": 32768,
@@ -25,8 +25,11 @@
     "walk_dispatch_instructions": 9068,
     "step_p99_ns": 184319,
     "content_version_unshared_bytes": 3382,
-    "content_load_full_ms": 52,
+    "content_version_unshared_bytes_item": 24490,
+    "content_load_full_ms": 500,
     "content_reload_one_ms": 17,
+    "item_reload_one_ms": 38,
+    "content_text_bytes": 27366245,
     "content_commit_step_ns": 10000,
     "reload_step_p99_ns": 294910
   }
