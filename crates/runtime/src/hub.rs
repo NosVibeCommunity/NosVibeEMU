@@ -172,9 +172,32 @@ impl Hub {
         shard: usize,
         task: impl FnOnce(&mut ShardHost) -> T + Send + 'static,
     ) -> Result<T, RuntimeError> {
+        self.ask_when(shard, Answer::AtOnce, task).await
+    }
+
+    /// Runs `task` on the thread of `shard` as [`Hub::ask`] does, and answers `when` says: at once, or after the flush
+    /// of the step it ran in, for a task whose effect (an injected line handled) must be in the connections' queues
+    /// before the answer leaves (`docs/spec/toolkit/commands.md` §3).
+    ///
+    /// # Errors
+    /// [`RuntimeError::Busy`] or [`RuntimeError::ShardGone`] (also when the shard was poisoned before the flush).
+    pub(crate) async fn ask_when<T: Send + 'static>(
+        &self,
+        shard: usize,
+        when: Answer,
+        task: impl FnOnce(&mut ShardHost) -> T + Send + 'static,
+    ) -> Result<T, RuntimeError> {
         let (reply, answer) = oneshot::channel();
         let task = Box::new(move |host: &mut ShardHost| {
-            let _ = reply.send(task(host));
+            let value = task(host);
+            match when {
+                Answer::AtOnce => {
+                    let _ = reply.send(value);
+                }
+                Answer::AfterFlush => host.after_flush(Box::new(move || {
+                    let _ = reply.send(value);
+                })),
+            }
         });
         self.send_admitted(shard, Envelope::Task(task))
             .map_err(|refused| match refused {
@@ -241,6 +264,15 @@ impl Hub {
         drop(presences);
         self.saves.release(character, session);
     }
+}
+
+/// When a task on a shard thread answers ([`Hub::ask_when`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Answer {
+    /// As soon as it ran.
+    AtOnce,
+    /// After the flush of the step it ran in.
+    AfterFlush,
 }
 
 /// Why a message from the outside did not reach a shard's inbox.

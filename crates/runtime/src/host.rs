@@ -61,6 +61,9 @@ const SEPARATORS: [char; 2] = [' ', '^'];
 /// Work for a shard thread from a host command (`crate::commands`): it runs between two messages, with the host.
 pub(crate) type HostTask = Box<dyn FnOnce(&mut ShardHost) + Send>;
 
+/// An answer of a host task sent after the flush of the step it ran in ([`ShardHost::after_flush`]).
+pub(crate) type FlushedAnswer = Box<dyn FnOnce() + Send>;
+
 /// A message to a shard thread: the shard's own inbox messages, and what only the host knows about.
 pub(crate) enum Envelope {
     /// A character enters (the gate made its session).
@@ -325,6 +328,8 @@ pub(crate) struct ShardHost {
     /// Commands answered in this step, sent after the step's flush: the answer must not overtake the command's effect
     /// on this shard's connections (a `tp` on another shard than the caller's).
     answered: Vec<(CommandReply, Result<String, CommandError>)>,
+    /// Host tasks' answers sent after the step's flush, likewise (an injected line's effect).
+    flushed_answers: Vec<FlushedAnswer>,
     next_command: u64,
     /// What the shard asked of the host, taken out to be carried out (kept warm).
     outbound: Vec<Outbound>,
@@ -351,6 +356,7 @@ impl ShardHost {
             queues: HostQueues::default(),
             replies: HashMap::new(),
             answered: Vec::new(),
+            flushed_answers: Vec::new(),
             next_command: 1,
             outbound: Vec::new(),
             reading: clock.reading(),
@@ -487,6 +493,9 @@ impl ShardHost {
         for (reply, result) in self.answered.drain(..) {
             let _ = reply.send(result);
         }
+        for answer in self.flushed_answers.drain(..) {
+            answer();
+        }
         let mut answers = std::mem::take(&mut self.queues.answers);
         for (session, packet) in answers.drain(..) {
             self.send_text(session, &packet);
@@ -524,6 +533,12 @@ impl ShardHost {
             self.carry_out();
         }
         self.hand_over_commands();
+    }
+
+    /// Sends `answer` after the flush of this step (a host task's answer that must not overtake its effect). Dropped,
+    /// unsent, when the shard is poisoned first.
+    pub(crate) fn after_flush(&mut self, answer: FlushedAnswer) {
+        self.flushed_answers.push(answer);
     }
 
     /// The time of what the thread handles now, for a host task (between two messages).
@@ -945,6 +960,7 @@ impl ShardHost {
         self.in_world.clear();
         self.replies.clear();
         self.answered.clear();
+        self.flushed_answers.clear();
         self.settling.clear();
     }
 

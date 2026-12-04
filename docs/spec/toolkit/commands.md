@@ -66,7 +66,8 @@ never overtakes the command's effect on that shard's players. *Here (council G8)
 than the caller's.*
 
 Host commands run on the network runtime and reach shard threads with tasks (`Hub::ask`) that run between two inbox
-messages, with the host (`runtime`'s sessions, queues and captures). *Here.*
+messages, with the host (`runtime`'s sessions, queues and captures). A task with an effect on the world
+(`packets.inject`) answers after the flush of its step, like a shard command. *Here; council J12.*
 
 ## 4. Modes, and MCP in production
 
@@ -167,7 +168,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when) |
 | `map.inspect` | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances |
 | `packets.capture` (`capture`) | `player` [`action`: `start`, `read`, `stop`] [`after`] | admin | | | §8 |
-| `packets.inject` (`inject`) | `player` `direction` (`in`, `out`) `line` | admin | W | Dev | `in`: handled as if the client sent it, after its queued lines (a `$` line included); `out`: sent to the client as is |
+| `packets.inject` (`inject`) | `player` `direction` (`in`, `out`) `line` | admin | W | Dev | `in`: handled as if the client sent it, after its queued lines (a `$` line included); `out`: sent to the client as is. Answered after the flush of the step it ran in, so its effect is in the client's queue and in a capture before the answer (*here, council J12*) |
 | `wait.packet` | `player` `header` [`timeout_ms`] [`after`] | admin | | | §8 |
 | `time.freeze` | [`state`: `on`, `off`] | admin | W | Dev | §9 |
 | `time.advance` | `ms` | admin | W | Dev | §9 |

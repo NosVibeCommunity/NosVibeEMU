@@ -5,6 +5,7 @@
 use super::world::role_name;
 use crate::capture::{Capture, Captured};
 use crate::host::{Phase, ShardHost};
+use crate::hub::Answer;
 use crate::runtime::{RuntimeError, Shared};
 use content::Destination;
 use control::{Availability, CommandsBuilder, HostCall, HostFuture, HostSpec};
@@ -235,13 +236,26 @@ async fn on_player<T: Send + 'static, F>(shared: &Shared, name: &str, task: F) -
 where
     F: FnOnce(&mut ShardHost, SessionId) -> T + Send + 'static,
 {
+    on_player_when(shared, name, Answer::AtOnce, task).await
+}
+
+/// [`on_player`], answered `when` says (after the flush of the step the task ran in, for a task with an effect).
+async fn on_player_when<T: Send + 'static, F>(
+    shared: &Shared,
+    name: &str,
+    when: Answer,
+    task: F,
+) -> Result<T, CommandError>
+where
+    F: FnOnce(&mut ShardHost, SessionId) -> T + Send + 'static,
+{
     let name: Arc<str> = name.into();
     let mut task = task;
     for shard in 0..shared.hub.shards.len() {
         let name = Arc::clone(&name);
         let found = shared
             .hub
-            .ask(shard, move |host| match host.session_named(&name) {
+            .ask_when(shard, when, move |host| match host.session_named(&name) {
                 Some(session) => Ok(task(host, session)),
                 None => Err(task),
             })
@@ -451,7 +465,9 @@ async fn packets_inject(shared: Arc<Shared>, args: String) -> Result<Value, Comm
     if line.is_empty() || line.contains(['\n', '\r']) {
         return Err(CommandError::Usage(INJECT_USAGE));
     }
-    let sent = on_player(&shared, &name, move |host, session| {
+    // Answered after the flush of the step that handled the line: its effect (an answer to the client, a capture's
+    // lines) is in the connection's queue before the answer leaves (council J12, as G8 for commands).
+    let sent = on_player_when(&shared, &name, Answer::AfterFlush, move |host, session| {
         if inbound {
             // Read after whatever the session's queue holds, by the same path as the client's lines.
             host.queues.injected.push((session, line));

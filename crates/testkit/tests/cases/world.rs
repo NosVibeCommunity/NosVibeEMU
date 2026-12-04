@@ -92,6 +92,11 @@ mod host {
     }
 
     #[test]
+    fn an_injected_line_is_answered_after_its_steps_flush() {
+        crate::support::on_memory(super::an_injected_line_is_answered_after_its_steps_flush);
+    }
+
+    #[test]
     fn a_leaving_session_is_listed_with_its_name_and_save_until_its_final_save() {
         crate::support::on_memory(super::a_leaving_session_is_listed_with_its_name_and_save_until_its_final_save);
     }
@@ -1073,6 +1078,40 @@ async fn a_command_answer_waits_for_its_shards_flush(repos: Repositories) {
     drop(held);
     assert!(quick.await.unwrap().is_ok());
     assert!(hold.await.unwrap().is_ok());
+    server.stop().await;
+}
+
+/// Council J12: `packets.inject` of a line from the client answers after the flush of the step that handled the line,
+/// as a command does (G8): the inject is queued behind a `stall`, a `hold` behind it keeps the step from its flush, and
+/// the answer waits until the hold ends; the line's effect is then in the client's queue.
+async fn an_injected_line_is_answered_after_its_steps_flush(repos: Repositories) {
+    let server = start(repos).await;
+    let control = host_commands(&server);
+    server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let guard = stall(&server).await;
+    let inject = spawn_command(
+        &control,
+        "packets.inject",
+        serde_json::json!({ "player": "aliceHero", "direction": "in", "line": "echo injected" }),
+    );
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    let held = Held::new();
+    let mut hold = Box::pin(server.runtime.command(ONE, "hold", "", CommandCaller::Operator));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(20), &mut hold)
+            .await
+            .is_err()
+    );
+    drop(guard);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(!inject.is_finished(), "answered only after the step's flush");
+    drop(held);
+    let answer: Value = serde_json::from_str(&inject.await.unwrap()).unwrap();
+    assert_eq!(answer["sent"], Value::Bool(true));
+    assert!(hold.await.unwrap().is_ok());
+    assert_eq!(client.wait_for("echo", CLOSE_WAIT).await.unwrap(), "echo injected");
     server.stop().await;
 }
 
