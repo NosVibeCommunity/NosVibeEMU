@@ -15,13 +15,15 @@ instance*). There is no range rule and no spatial index in this phase.
 **Linked maps.** Two maps the content links (`linked`, [`../content/format.md`](../content/format.md): the town, map 1,
 and its sea twin, map 228, in the real data) hear each other: the audience of a map's base instance is its own players
 and those of the linked map's base instance **on the same channel** (`World::linked_instance`; a staging or later
-instance kind has none). Every map broadcast goes through that one function (`World::broadcast`, `Audience::Map` and
-`MapExcept`), so what a map is told crosses: the joiner's `in`, a leaver's `out`, `mv`, `tp`, `rest`, `dir`, a game
-master showing or hiding; chat will too (task 2.9). What goes to one player stays there: the joiner's own map join and
-its `gp`s (each map has its own portals), and later monsters' and NPCs' lines, which belong to their map (a system
-that must not cross sends to the instance's players itself; none in this phase). The joiner also gets the players of
-the linked instance (§2), each with a `cl` that draws it as invisible, and those players get the joiner's `in` with
-the same `cl`. Invisible game masters stay hidden across the link as on their own map (§4). *Owner, 2026-12-04: the
+instance kind has none; the link is read from the content version at each broadcast, nothing of it is kept:
+[`../content/format.md`](../content/format.md) §5). Every map broadcast goes through that one function
+(`World::broadcast`, `Audience::Map` and `MapExcept`), so what a map is told crosses: a leaver's `out`, `mv`, `tp`,
+`rest`, `dir`, a game master showing or hiding; chat will too (task 2.9). What goes to one player stays there: the
+joiner's own map join and its `gp`s (each map has its own portals), and later monsters' and NPCs' lines, which belong
+to their map. What must not cross, or differs across the link, goes to one instance's players (`Audience::Instance`,
+`InstanceExcept`), written once for all of them: the joiner's `in` (§2: its entry effect differs across the link) and
+the `cl` that follows it. The joiner also gets the players of the linked instance (§2), each with a `cl` that draws it
+as invisible, and those players get the joiner's `in` with the same `cl`. Invisible game masters stay hidden across the link as on their own map (§4). *Owner, 2026-12-04: the
 game's behaviour, as a map setting. Reference server: map join (the players of maps 1 and 228 get each other's `in`
 and a forced `cl`, unless invisible), walk handler (`mv` to the other map), normal chat; hard-coded for that one pair.
 It sends no `out`, `tp`, `rest` or `dir` across, which leaves a player who left the other map standing in the
@@ -34,8 +36,9 @@ When a player joins a map instance (entering the world, changing maps, moved to 
 
 | Who | Receives | Source |
 |---|---|---|
-| the joiner | one `in` per player already on the instance that it may see, in the order they arrived, after its map join packets; entry effect field `0`; then the same for the players of the linked instance (§1), each `in` followed by `cl <character> 1 <game master invisible>` | reference server: map join, "broadcast and receive join information" |
-| each player already there, and each player of the linked instance | the joiner's `in`, entry effect field `1`, unless the joiner is an invisible game master; the linked instance's players then its `cl <character> 1 0` | same |
+| the joiner | one `in` per player already on the instance that it may see, in the order they arrived, after its map join packets; entry effect field `0`; then the same for the players of the linked instance (§1), each `in` (field `0`) followed by `cl <character> 1 <game master invisible>` | reference server: map join, "broadcast and receive join information" |
+| each player already there | the joiner's `in`, entry effect field `1`, unless the joiner is an invisible game master | same |
+| each player of the linked instance | the joiner's `in` with the effect shown, field `0` (as the joiner gets theirs), then its `cl <character> 1 0`, unless the joiner is an invisible game master; each written once for all of them (`Audience::Instance`) | reference server: map join (its branch for the town and its sea twin sends both sides the `in` with the in-effect shown, then the forced `cl`) |
 
 Each receiver gets these in the reference server's order: the joiner gets its own map join, then the others' `in`;
 each other player gets one `in`. The reference server interleaves the two directions per player present; per session
