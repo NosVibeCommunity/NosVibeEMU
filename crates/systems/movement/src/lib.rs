@@ -19,18 +19,23 @@ pub mod rest;
 pub mod turn;
 pub mod walk;
 
-use content::reload::ContentPart;
 use game_api::{EventKind, Registrar};
 
 /// The system's name in the registry.
 pub const NAME: &str = "movement";
 
+content::declare_reads!(
+    /// What movement reads, at every walk: it keeps nothing derived from content (the engine keeps the cells and
+    /// reconciles them).
+    pub struct Reads {
+        MapGrid: ReadAtUse,       // walkability of the target cell
+        WorldSettings: ReadAtUse, // the walk tolerances
+    }
+);
+
 /// Registers movement: the content it reads, its packet handlers and its event subscriber.
 pub fn register(r: &mut Registrar<'_>) {
-    // Walkability of the target cell, read at every walk.
-    r.reads(ContentPart::MapGrid);
-    // The walk tolerances, read at every walk.
-    r.reads(ContentPart::WorldSettings);
+    r.reads::<Reads>();
 
     r.packet("walk", walk::walk);
     r.packet("rest", rest::rest);

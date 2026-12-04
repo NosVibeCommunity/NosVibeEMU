@@ -184,10 +184,17 @@ impl Drop for Bomb {
 /// The start cell of the synthetic content (`world.toml`).
 const START: (u16, u16) = (12, 6);
 
+content::declare_reads!(
+    struct ProbeReads {
+        WorldSettings: ReadAtUse,
+    }
+);
+
 /// Fills the `at` and `c_map` slots with the real packets, places a new character on the start cell, answers
 /// `echo <text>` with `echo <text>`, says `bye` and has itself disconnected on `bye`, breaks the engine on `poison`,
 /// has a `stall` command that waits for [`STALL`], and a `timers` command that schedules timers that do nothing.
 fn probe(r: &mut Registrar<'_>) {
+    r.reads::<ProbeReads>();
     r.command(CommandSpec {
         name: "timers",
         summary: "schedules `count` timers due in `ms` that do nothing",
@@ -221,7 +228,7 @@ fn probe(r: &mut Registrar<'_>) {
     });
     r.placement(|ctx, _, arrival| {
         if arrival.never_saved {
-            let start = ctx.content().world().start();
+            let start = ctx.view::<ProbeReads>().world().start();
             content::Place {
                 map: start.map,
                 cell: start.cell,
@@ -603,6 +610,10 @@ impl CharacterRepository for HeldSaves {
         now: Timestamp,
     ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
         self.inner.replace_characters(account, characters, save_version, now)
+    }
+
+    fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>> {
+        self.inner.count_on_maps(maps)
     }
 }
 

@@ -2,10 +2,10 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 4
+//! nosvibe-recording 5
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
-//! snapshot now=1200 rng=<4 hex words> next_tick=-
+//! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0
 //! player key=1#2 session=1 account=1 role=player … cell=12,6
 //! free players=0#3 instances=-
@@ -17,6 +17,9 @@
 //! > 1 mv 1 1 13 6 11
 //! take
 //! < Save { … }
+//! @1300 content version=2 digest=<hex> files=1
+//! file path=world.toml bytes=<hex>
+//! @1300 reconciles
 //! end truncated=0
 //! ```
 //!
@@ -24,11 +27,14 @@
 //! `\r` and any other control character `\u{hex}`; the rest of a `|`, `>` or `<` line keeps its spaces and escapes the
 //! others alike.
 
-use super::{ContentStamp, Event, InstanceState, PlayerState, Recording, RecordingHeader, Snapshot, TimerState};
+use super::{
+    ContentStamp, Event, InstanceState, PinState, PlayerState, Recording, RecordingHeader, Snapshot, TimerState,
+};
 use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed};
-use content::CellPos;
+use content::{CellPos, ChangeSet, ContentVersion};
 use core::fmt::{self, Write as _};
 use core::str::FromStr;
+use game_api::PinKey;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use proto::{Codepage, Region};
 use world::{Appearance, GameTime, Levels, PlayerFlags, Role, SaveState, SessionId, SlabKey, Walk};
@@ -40,7 +46,10 @@ pub const MAGIC: &str = "nosvibe-recording";
 ///
 /// 2: the tables' layout (each value's slot and generation, the free slots) and the content's digest.
 /// 3: every flush and every take of the shard's messages, empty ones too (`flush`, `take`); nothing after `end`.
-pub const FORMAT_VERSION: u32 = 4;
+/// 4: movement's state (a walk's expected end, the last rest).
+/// 5: content commits (`content` with its change set, `reconciles`), the pins and the next pin key, and the digest
+/// of live reload (per table, D50).
+pub const FORMAT_VERSION: u32 = 5;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -133,9 +142,10 @@ impl Recording {
         let [a, b, c, d] = snapshot.rng;
         writeln!(
             out,
-            "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={}",
+            "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={} next_pin={}",
             snapshot.now.as_millis(),
-            optional(snapshot.next_tick.map(GameTime::as_millis))
+            optional(snapshot.next_tick.map(GameTime::as_millis)),
+            snapshot.next_pin.get()
         )?;
         for instance in &snapshot.instances {
             writeln!(
@@ -165,6 +175,11 @@ impl Recording {
                     writeln!(out, "timer wind_down instance={instance} at={}", at.as_millis())?;
                 }
             }
+        }
+        for pin in &snapshot.pins {
+            write!(out, "pin key={} system=", pin.key.get())?;
+            escape_into(out, &pin.system, true);
+            writeln!(out, " since={}", pin.since.as_millis())?;
         }
         out.push_str("events\n");
         for event in events {
@@ -267,7 +282,71 @@ fn write_event(out: &mut String, event: &Event) -> fmt::Result {
             out.push('\n');
             Ok(())
         }
+        Event::Content {
+            at,
+            version,
+            digest,
+            changes,
+        } => {
+            writeln!(
+                out,
+                "@{} content version={version} digest={digest:016x} files={}",
+                at.as_millis(),
+                changes.len()
+            )?;
+            for (path, bytes) in changes.iter() {
+                match bytes {
+                    Some(bytes) => {
+                        out.push_str("file path=");
+                        escape_into(out, path, true);
+                        out.push_str(" bytes=");
+                        hex_into(out, bytes);
+                    }
+                    None => {
+                        out.push_str("removed path=");
+                        escape_into(out, path, true);
+                    }
+                }
+                out.push('\n');
+            }
+            Ok(())
+        }
+        Event::Reconciles { at } => writeln!(out, "@{} reconciles", at.as_millis()),
     }
+}
+
+/// Appends `bytes` as lowercase hex, two digits a byte (`-` for none: an empty value would not read as a field).
+fn hex_into(out: &mut String, bytes: &[u8]) {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    if bytes.is_empty() {
+        out.push('-');
+        return;
+    }
+    out.reserve(bytes.len() * 2);
+    for &byte in bytes {
+        out.push(char::from(DIGITS[usize::from(byte >> 4)]));
+        out.push(char::from(DIGITS[usize::from(byte & 0xf)]));
+    }
+}
+
+/// The bytes of [`hex_into`]'s text.
+fn hex_bytes(text: &str) -> Option<Vec<u8>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    let digit = |c: u8| match c {
+        b'0'..=b'9' => Some(c - b'0'),
+        b'a'..=b'f' => Some(c - b'a' + 10),
+        _ => None,
+    };
+    let (pairs, rest) = text.as_bytes().as_chunks::<2>();
+    if !rest.is_empty() {
+        return None;
+    }
+    pairs
+        .iter()
+        .map(|&[high, low]| Some(digit(high)? << 4 | digit(low)?))
+        .collect()
 }
 
 fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt::Result {
@@ -349,6 +428,8 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             )
         }
         Inbound::Shutdown => writeln!(out, "shutdown"),
+        // Never recorded as a message: a commit is an `Event::Content` (its change set, not the version itself).
+        Inbound::Commit(_) => Ok(()),
     }
 }
 
@@ -699,6 +780,8 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
         free_players: Vec::new(),
         free_instances: Vec::new(),
         timers: Vec::new(),
+        pins: Vec::new(),
+        next_pin: PinKey::new(f.num("next_pin")?),
     };
     while lines.peek_starts_with("instance") {
         let (n, rest) = lines.expect("instance")?;
@@ -734,6 +817,15 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
                 at: f.time("at")?,
             },
             _ => return Err(f.error(FormatErrorKind::UnexpectedLine)),
+        });
+    }
+    while lines.peek_starts_with("pin") {
+        let (n, rest) = lines.expect("pin")?;
+        let f = Fields::new(n, rest);
+        snapshot.pins.push(PinState {
+            key: PinKey::new(f.num("key")?),
+            system: f.text("system")?.into_boxed_str(),
+            since: f.time("since")?,
         });
     }
     Ok(snapshot)
@@ -810,6 +902,38 @@ fn read_player(f: &Fields<'_>) -> Result<PlayerState, FormatError> {
     })
 }
 
+/// A `content` event's header (`f`) and its change set, one `file` or `removed` line per file.
+fn read_content(lines: &mut Lines<'_>, f: &Fields<'_>, at: GameTime) -> Result<Event, FormatError> {
+    let count: usize = f.num("files")?;
+    let mut changes = ChangeSet::new();
+    for _ in 0..count {
+        let (n, line) = lines.next()?;
+        let (kind, rest) = line.split_once(' ').unwrap_or((line, ""));
+        let file = Fields::new(n, rest);
+        // The kind first: a line that is not a file's is unexpected, whatever its fields.
+        match kind {
+            "file" => {
+                let path = file.text("path")?;
+                let bytes = file.mapped("bytes", hex_bytes)?;
+                changes.write(path, bytes);
+            }
+            "removed" => {
+                changes.remove(file.text("path")?);
+            }
+            _ => return Err(file.error(FormatErrorKind::UnexpectedLine)),
+        }
+    }
+    if changes.len() != count {
+        return Err(f.error(FormatErrorKind::BadValue("files")));
+    }
+    Ok(Event::Content {
+        at,
+        version: ContentVersion::new(f.num("version")?),
+        digest: f.mapped("digest", |v| u64::from_str_radix(v, 16).ok())?,
+        changes,
+    })
+}
+
 fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, FormatError> {
     let bad = |kind| FormatError { line: n, kind };
     if line == "flush" {
@@ -841,6 +965,8 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
     let message = match kind {
         "timers" => return Ok(Event::Timers { at }),
         "ticks" => return Ok(Event::Ticks { at }),
+        "reconciles" => return Ok(Event::Reconciles { at }),
+        "content" => return read_content(lines, &f, at),
         "enter" => {
             let (id, name, appearance, levels) = f.character("character")?;
             Inbound::Enter {

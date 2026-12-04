@@ -269,7 +269,7 @@ fn step() {
     live.call("metrics.reset", Value::Object(Map::new()));
     let speed = content::load(&synthetic)
         .unwrap()
-        .world()
+        .view::<runtime::HostReads>()
         .base_speed(ids::Class::Adventurer);
     let patrol = Patrol::town(speed);
     let handled = |metrics: &Value| {

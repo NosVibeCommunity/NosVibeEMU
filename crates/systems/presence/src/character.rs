@@ -4,7 +4,8 @@
 //! reputation, equipment, statistics) is sent as the reference server sends it for a level-1 character of the class
 //! without items (plan D29); `entry.md` lists each such value as an open question until its system exists.
 
-use content::MapDef;
+use crate::Reads;
+use content::{MapAttributesRef, View};
 use game_api::{Ctx, Location, Player, PlayerKey};
 use ids::Class;
 use packets::entity::EntityRef;
@@ -147,13 +148,16 @@ pub fn send_vitals(ctx: &mut Ctx<'_>, player: PlayerKey) {
 ///
 /// Source: reference server, `at` generation.
 pub fn send_arrival(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let content = ctx.content();
-    let Some((p, at, map)) = standing(ctx, content, player) else {
+    let view = ctx.view::<Reads>();
+    let Some((p, at, map)) = standing(ctx, view, player) else {
+        return;
+    };
+    let Some(client_map) = view.client_map(at.map) else {
         return;
     };
     let packet = MapArrival {
         character: p.character(),
-        map: map.client_map(),
+        map: client_map,
         x: at.cell.x,
         y: at.cell.y,
         direction: ARRIVAL_DIRECTION,
@@ -211,8 +215,8 @@ pub fn send_look(ctx: &mut Ctx<'_>, player: PlayerKey) {
 ///
 /// Source: reference server, `c_map` generation (`entering` = 1 on a join).
 pub fn send_map_name(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let content = ctx.content();
-    let Some((_, _, map)) = standing(ctx, content, player) else {
+    let view = ctx.view::<Reads>();
+    let Some((_, _, map)) = standing(ctx, view, player) else {
         return;
     };
     let packet = ClientMap {
@@ -327,12 +331,12 @@ fn job_level_xp_max(player: &Player) -> u32 {
 /// The player, where it stands and its map's definition, when it stands on a map of the content.
 fn standing<'c, 'w>(
     ctx: &'w Ctx<'_>,
-    content: &'c content::Content,
+    view: View<'c, Reads>,
     key: PlayerKey,
-) -> Option<(&'w Player, Location, &'c MapDef)> {
+) -> Option<(&'w Player, Location, MapAttributesRef<'c>)> {
     let player = ctx.player(key)?;
     let at = player.location()?;
-    let map = content.map(at.map)?;
+    let map = view.map(at.map)?;
     Some((player, at, map))
 }
 

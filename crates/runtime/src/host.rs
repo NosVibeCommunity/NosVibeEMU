@@ -690,9 +690,11 @@ impl ShardHost {
         }
     }
 
-    /// Timers, ticks, the flush, and what they asked. Nothing more runs once one of them poisoned the shard.
+    /// A commit's reconcile work (within its budget), timers, ticks, the flush, and what they asked. Nothing more runs
+    /// once one of them poisoned the shard.
     fn end_step(&mut self, now: GameTime) {
-        if !self.guarded("timers", |shard, _| shard.run_due_timers(now))
+        if !self.guarded("reconcile", |shard, _| shard.run_reconciles(now))
+            || !self.guarded("timers", |shard, _| shard.run_due_timers(now))
             || !self.guarded("ticks", |shard, _| shard.tick_active_maps(now))
         {
             return;

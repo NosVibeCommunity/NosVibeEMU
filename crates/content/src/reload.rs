@@ -1,5 +1,7 @@
-//! Reload policies (plan §7.1): what a reader of content does when a new version is committed. Only the types and
-//! the declarations exist in Phase 2; the machinery that applies a new version is Phase 3's.
+//! Reload policies (plan §7.1, `docs/spec/content/reload.md` §3): the parts of the content, and what a reader of a
+//! part does when a new version is committed. The policy is the reader's, not the part's (decision D37): a reader that
+//! keeps state derived from a part declares `Reconcile` and registers the reconciler; one that keeps nothing declares
+//! `ReadAtUse`. Readers declare their parts with [`crate::declare_reads!`].
 
 /// A kind of content: one table of a version.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -35,22 +37,22 @@ pub enum ReloadPolicy {
     Pin,
 }
 
-/// A part of the content with a reload policy of its own: a kind, or a group of a kind's fields that live state
-/// derives from differently.
-///
-/// The policies are the plan's (`docs/plan/phase-2.md`, "Reload policies"); a system declares every part it reads.
+/// A part of the content: a kind, or a group of a kind's fields that live state derives from differently. Each reader
+/// declares every part it reads, with its own policy ([`ReadDeclaration`]); what a change of each part does to the
+/// live world is in `docs/spec/content/reload.md` §2 and `docs/plan/phase-3.md`, "Every kind and what a reload does
+/// to it".
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ContentPart {
-    /// A map's grid. Running map instances switch to the new grid; a player on a cell that became blocked moves to
-    /// the nearest walkable cell (`tp`); the players of a removed map go to the safe map.
+    /// A map's grid and the client map it is drawn as (a changed client map changes both: decision D36); the maps
+    /// that exist.
     MapGrid,
-    /// A map's other fields (client map, name, music, flags): read where they are used.
+    /// A map's name, music, flags and linked map.
     MapAttributes,
-    /// Portals. Portal checks read the current version; players on a map whose portals changed get the new `gp` list.
+    /// Portals.
     Portals,
-    /// The world settings but the base speeds: read where they are used.
+    /// The world settings but the base speeds.
     WorldSettings,
-    /// The base speed per class. Every player's speed is recomputed and sent again (`cond`).
+    /// The base speed per class.
     BaseSpeed,
 }
 
@@ -74,12 +76,15 @@ impl ContentPart {
         }
     }
 
-    /// The policy of its readers (plan, phase 2, "Reload policies").
+    /// Its name in reports: `map grid`, `map attributes`, `portals`, `world settings`, `base speed`.
     #[must_use]
-    pub const fn policy(self) -> ReloadPolicy {
+    pub const fn name(self) -> &'static str {
         match self {
-            Self::MapGrid | Self::Portals | Self::BaseSpeed => ReloadPolicy::Reconcile,
-            Self::MapAttributes | Self::WorldSettings => ReloadPolicy::ReadAtUse,
+            Self::MapGrid => "map grid",
+            Self::MapAttributes => "map attributes",
+            Self::Portals => "portals",
+            Self::WorldSettings => "world settings",
+            Self::BaseSpeed => "base speed",
         }
     }
 }
@@ -93,13 +98,33 @@ pub struct ReadDeclaration {
     pub policy: ReloadPolicy,
 }
 
-impl ReadDeclaration {
-    /// Reads `part` under the part's own policy ([`ContentPart::policy`]).
-    #[must_use]
-    pub const fn of(part: ContentPart) -> Self {
-        Self {
-            part,
-            policy: part.policy(),
+/// Whether no part is declared twice: checked at compile time by [`crate::declare_reads!`].
+#[must_use]
+pub const fn distinct_parts(reads: &[ReadDeclaration]) -> bool {
+    let mut i = 0;
+    while i < reads.len() {
+        let mut j = i + 1;
+        while j < reads.len() {
+            if reads[i].part as u8 == reads[j].part as u8 {
+                return false;
+            }
+            j += 1;
         }
+        i += 1;
     }
+    true
+}
+
+/// Whether `reads` declares `part`, to be read at the current version (`ReadAtUse` or `Reconcile`) when `pinned` is
+/// false, or at a pinned one (`Pin`) when it is true.
+#[must_use]
+pub const fn declares(reads: &[ReadDeclaration], part: ContentPart, pinned: bool) -> bool {
+    let mut i = 0;
+    while i < reads.len() {
+        if reads[i].part as u8 == part as u8 {
+            return matches!(reads[i].policy, ReloadPolicy::Pin) == pinned;
+        }
+        i += 1;
+    }
+    false
 }

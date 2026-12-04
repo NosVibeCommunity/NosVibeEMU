@@ -1,12 +1,13 @@
 # The recorder and replay
 
 A shard's packets recorded on a running server and replayed in the simulator, so an in-game bug becomes a failing
-test. Task 2.12. Code: `crates/shard/src/record/` (recorder, snapshot, file format, replay), `crates/runtime/src/record.rs`
+test. Task 2.12; content commits (format 5) task 3.4. Code: `crates/shard/src/record/` (recorder, snapshot, file format, replay), `crates/runtime/src/record.rs`
 and `commands/record.rs` (the commands, the files), `crates/testkit/src/replay.rs` (replay of a file with the server's
 systems), `Simulator::start_recording`.
 
-Sources are named per rule: **plan** (`docs/plan/phase-2.md`, "Agent toolkit", D25), **here** (a choice made in this
-task, with its reason). The recorder has no client behaviour of its own; the reference server has no recorder.
+Sources are named per rule: **plan** (`docs/plan/phase-2.md`, "Agent toolkit", D25; `docs/plan/phase-3.md`, "The
+recorder across a reload", D46), **here** (a choice made in this task, with its reason). The recorder has no client
+behaviour of its own; the reference server has no recorder.
 
 ## 1. Where it records
 
@@ -17,6 +18,14 @@ task, with its reason). The recorder has no client behaviour of its own; the ref
     the session's queue (after the host diverted `$` lines, so exactly what the shard dispatched);
   - each run of the timers (`@<ms> timers`) and the ticks (`@<ms> ticks`) in which something was due. *Here: a run
     with nothing due changes nothing a later message can see (times only grow), so it is left out;*
+  - each content commit (`Inbound::Commit`) where the shard took it, as `@<ms> content version=<n> digest=<hex>
+    files=<k>` and its **change set**: the files that turn the version the shard ran on into the new one
+    (`ChangeSet::between` their sources), one line each. *Plan D46: the commit is recorded with its whole change
+    set, so one folder replays any number of reloads and rollbacks. Here: the shard derives the change set from the
+    two versions it holds (only while recording), so the commit message carries nothing for the recorder;*
+  - each run of a commit's reconcile work (`@<ms> reconciles`) in which items waited: the host runs it after the
+    inbox, within its budget (`docs/spec/content/reload.md` §4), and where it ran decides what a later message
+    sees. *Here, as for the timers;*
   - every flush (`flush`), followed by every packet sent, per session, as the client reads it (text);
   - every take of the shard's messages by the host (`take`), followed by every message it took (`Outbound`: saves,
     leaves, replies, faults, disconnects), as its debug text.
@@ -27,14 +36,18 @@ task, with its reason). The recorder has no client behaviour of its own; the ref
 - Not recorded: what the host sends itself (answers to `$` lines, `packets.inject out`): not the shard's output.
 - A recording starts from a **snapshot** (§2), so it can start at any time, not only at the shard's start. *Plan: "the
   snapshot of every player present at the start".*
-- Off, it costs one branch per call. On, it allocates (every event is kept, `Inbound` cloned, output decoded). Its
-  memory is bounded: the events (their slots in the list, counted at the capacity the list would grow to, and every
-  byte they own: lines, names, arguments) take at most 64 MiB (`RECORDING_LIMIT`); beyond, it stops growing and says
+- Off, it costs one branch per call. On, it allocates (every event is kept, `Inbound` cloned, output decoded, a
+  commit's change set computed). Its memory is bounded: the events (their slots in the list, counted at the capacity
+  the list would grow to, and every byte they own: lines, names, arguments, a change set's paths and bytes plus 64
+  bytes per file) take at most 64 MiB (`RECORDING_LIMIT`); beyond, it stops growing and says
   `truncated=1`: its events are a prefix, and the prefix replays. Besides the events it holds the snapshot (a few
   hundred bytes per player) and two scratch buffers as large as the largest packet read back (at most 256 KiB each,
   the session output limit): nothing per session, since each flush hands it whole packets. So a recording costs at
   most 64.5 MiB plus its snapshot, and the file is about half the events' memory. *Here: bounded memory (`AGENTS.md`);
-  a test floods a shard under a 1 MiB limit and counts what the recording thread kept.*
+  a test floods a shard under a 1 MiB limit and counts what the recording thread kept.* A change set's bytes are
+  shared with the content versions, but the recording keeps them alive after those are released, so they count
+  (plan: a re-import of every grid is 23 MB of hex in the file); one that does not fit cuts the recording before it
+  (`a_change_set_counts_against_the_recording_limit`).
 
 ## 2. The snapshot
 
@@ -52,15 +65,22 @@ What decides the shard's next outputs, captured between two steps:
   expected on its target), when it last sat down or stood up, when it last changed map, save state, cell;
 - the engine's timers in firing order (deadline, then scheduling order, so ties fire as they would have): each
   player's periodic save, each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
-  woken since) are left out.
+  woken since) are left out;
+- the **pins** (D51), each with its key, its system and when it was made, all of the version the shard runs on (the
+  header's), and the key the next pin gets: a system keeps pin keys in live state, so a restored shard must give the
+  same ones. *Here (task 3.4).*
 
 Refused (the command answers why): a stopped shard; a shard with **system timers** pending (a system timer holds a
-handler function, which no file can name; Phase 2 has none); output not flushed or messages not taken by the host
-(`record.start` flushes the step first, so this happens only to a host that does not).
+handler function, which no file can name; none exist yet); output not flushed or messages not taken by the host
+(`record.start` flushes the step first, so this happens only to a host that does not); **reconcile work** of a commit
+still queued (it holds the version before the commit and the diff, which the file does not; the host runs it at the
+next steps, so `record.start` succeeds a moment later: "try again"); **pins of an older version** than the one the
+shard runs on (the file holds one version; open question 4). *Plan D40 (the reconcile queue), here (the pins).*
 
 `Shard::restore` rebuilds a shard from a snapshot without sending anything: both tables laid out as recorded
 (`World::prepare_layout`), instances opened and players inserted into their recorded slots, players attached in arrival
-order, save states set after the attach, timers scheduled in order. The keys are the live ones: `maps.list` names
+order, save states set after the attach, timers scheduled in order, pins put back under their keys (each names a system of the registry; another is refused)
+and the next pin key set. The keys are the live ones: `maps.list` names
 instances by them, so a restore that renumbered them would diverge. *Here.*
 
 ## 3. Replay
@@ -68,40 +88,52 @@ instances by them, so a restore that renumbered them would diverge. *Here.*
 `shard::record::replay(recording, content, registry)`, and `testkit::replay::replay_file(path, content)` with the
 server's systems (`game::builder` plus the world's commands, as the server registers them):
 
-1. The content must have the recording's stamp (version, maps, portals, grid bytes and the content's digest); else
-   refused. The digest (`Content::digest`, 64-bit FNV-1a) covers every map (ID, client map, name, music, flags),
-   each client map's grid (its size and cells, hashed once however many maps share it), every portal and the world
-   settings, computed once per content version when it is loaded or built, never on a shard thread (council K15):
-   an edit that keeps every size is refused too. *Here: the version alone is always 1 before live reload
-   (Phase 3); the digest reads the definitions' debug text, so like the `<` lines it ties a recording to a build
-   (open question 1).*
+1. The content must have the recording's stamp (the version it started on, maps, portals, grid bytes and the
+   content's digest); else refused. The digest (`Content::digest`, 64-bit FNV-1a, per table then over the tables:
+   `docs/spec/content/reload.md` §1, D50) covers every map, each client map's grid (hashed once however many maps
+   share it), every portal and the world settings, computed once per content version when it is made, never on a
+   shard thread (council K15): an edit that keeps every size is refused too. *Here: the digest reads the
+   definitions' debug text, so like the `<` lines it ties a recording to a build (open question 1).*
 2. The shard is restored and records itself; its snapshot must equal the recorded one (a check of the restore).
-3. Each recorded event drives it as the host did: messages at their times (with their recorded lines), timers and
-   ticks where they ran, a flush where the host flushed, the host's take of messages where it took them.
+3. Each recorded event drives it as the host did: messages at their times (with their recorded lines), timers,
+   ticks and reconcile work where they ran, a flush where the host flushed, the host's take of messages where it took
+   them. A `content` event is prepared again: its change set through `content::prepare` against the version the
+   replayed shard runs on; the result must have the recorded number and digest (else `ReplayError::ChangeDiffers`;
+   a change set `prepare` refuses is `ChangeRefused`, both naming the event), and is committed to the replayed
+   shard at the recorded time, as the host's commit (the diff `prepare` gives, so its reconcilers run alike). The
+   replayed shard records that commit itself, with the change set it derives, so the change sets are compared too.
+   *Plan D46.* The numbers follow each other: the host commits each version on the one before it (`Versions`), so a
+   replay that starts at the header's version numbers every later one as the live server did. Commits not made one
+   on the other (a test committing an old version back as it is) do not replay; a rollback is a new version and
+   does.
 4. The two recordings are compared event by event; the first difference is reported with both events as file text
    (`ReplayError::Diverged`). A truncated recording is compared on its prefix. Output still unflushed when the
    recording stopped is not compared (the live host had not flushed it either); since every flush and take is
    recorded, that is only what came after the last one.
 
-`scenario replay <recording> [--content <folder>]` calls `testkit::replay::replay_file(path, content)` on the content
-folder it is given (default `synthetic-content/`; `--content` without a folder is refused) and exits 0 when the replay did what the recording says, 1 with the
-divergence printed when it differs, 2 when it could not run (no file, a malformed file, other content).
+`scenario replay <recording> [--content <folder>]` calls `testkit::replay::replay_file(path, folder)` with the content
+folder it is given (default `synthetic-content/`; `--content` without a folder is refused), which loads the folder as
+the version the recording started on (`content::load_version`): the folder holds that version's files, the recording
+every change after it. It exits 0 when the replay did what the recording says, 1 with the divergence printed when it
+differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
+set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 4)
+## 4. File format (version 5)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 4
+nosvibe-recording 5
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
-snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=-
+snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1
 instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
   last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 cell=11,6           (one line in the file)
 free players=1#1 instances=1#1
 timer save player=0 at=301200
+pin key=3 system=buffs since=900                                                (none in Phase 3)
 events
 @1250 packets session=1 lines=1
 | walk 13 6 1 11
@@ -116,6 +148,13 @@ flush
 > 2 mv 1 13 6 11
 take
 < Save { character: CharacterId(1), snapshot: SaveSnapshot { … }, version: 2 }
+@1400 content version=2 digest=<16 hex digits> files=2
+file path=portals/portals.toml bytes=<hex>
+removed path=grids/2.bin
+@1400 reconciles
+flush
+> 1 gp 3 3 1 -1 20 0
+take
 end truncated=0
 ```
 
@@ -128,12 +167,18 @@ end truncated=0
   `trial-gm`, `gm`, `admin`. Codepages by number; regions by their wire number.
 - Messages: `enter` (the session, account, role, save floor, channel, region and the stored character), `packets`
   (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
-  (`result=ok:<version>` or `failed`), `shutdown`.
+  (`result=ok:<version>` or `failed`), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
+  after it, in path order: `file path=<p> bytes=<lowercase hex, two digits a byte; - for an empty file>` or `removed
+  path=<p>`); a run of reconcile work is `reconciles`.
 - A reader refuses another format version, an unknown line, a missing field, a bad escape, a file without its `end`
   line, and any line after it (the file ends there), naming the line (`FormatError`). *Here: an edited file must
   fail loudly, not replay something else.* Version 3 added the empty flushes and the `take` lines; a version-2 file
   is refused (it lacks the boundaries). Version 4 added movement's state (task 2.7): the walk's expected end
   (`until`) and the last rest (`rested_at`), which decide whether a walk is accepted; a version-3 file is refused.
+  Version 5 (task 3.4) added the content commits (`content`, `reconciles`), the pins (`pin`, `next_pin`) and the
+  digest of live reload (per table, D50: the values changed); a version-4 file is refused (its digest is not this
+  build's, and a version-4 recording stopped, cut, at a commit). A change set's line names its count (`files`): a
+  line missing, another kind, two lines for one path or a bad hex digit is refused with its line.
 - The `<` lines are the `Outbound`'s debug text: exact within one build, and changed by a rename in the code. *Open
   question 1.*
 
@@ -176,9 +221,14 @@ end truncated=0
 
 ## 6. Open questions
 
+*(4 is new with task 3.4.)*
+
 1. Should `Outbound` be written field by field instead of its debug text, so recordings survive renames across builds?
    Today a recording replays on the build that made it (or one where those types did not change).
 2. Phase 4 brings system timers (monster AI, buffs). The snapshot refuses them; a recording then has to start at the
    shard's start, or timers need a registry of named handlers the file can refer to.
 3. The plan's fault report "with the recorder's last seconds" needs an always-on ring of events; not built (a running
    recording holds the fault anyway).
+4. A pin of an older version than the shard's (Phase 4's buffs: an activity started before a reload) keeps
+   `record.start` refused until it is let go. The file could carry that version as a change set from the header's
+   version, prepared at the restore; it waits for the first system that pins, which shows how long pins live.

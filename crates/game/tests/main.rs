@@ -1,22 +1,40 @@
 //! The tests of `game`: the registry of every system builds.
 
+/// Every reader's policy for each part it reads is the one of the policy table (`docs/plan/phase-3.md`, "Views: only
+/// the declared parts compile"): the policy is the reader's (D37), `Reconcile` only where the reader keeps derived
+/// state. Parts and policies by name: `game` depends on the systems and `game-api` only.
 #[test]
-fn the_registry_of_every_system_builds_and_declares_what_the_engine_reads() {
+fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
     let registry = game::registry().unwrap();
     assert_eq!(registry.systems().len(), game::SYSTEMS.len());
-    for part in game_api::ENGINE_READS {
-        assert!(
-            registry.readers_of(part).any(|(reader, _)| reader == game_api::ENGINE),
-            "{part:?}"
-        );
-    }
-    // Every declaration uses its part's policy (`docs/plan/phase-2.md`, "Reload policies").
-    for (reader, declaration) in registry.reads() {
-        assert_eq!(
-            declaration.policy,
-            declaration.part.policy(),
-            "{reader}: {:?}",
-            declaration.part
-        );
-    }
+    let mut declared: Vec<(&str, String, String)> = registry
+        .reads()
+        .iter()
+        .map(|(reader, declaration)| {
+            (
+                *reader,
+                format!("{:?}", declaration.part),
+                format!("{:?}", declaration.policy),
+            )
+        })
+        .collect();
+    declared.sort_unstable();
+    let mut expected: Vec<(&str, String, String)> = [
+        (game_api::ENGINE, "MapGrid", "Reconcile"),
+        (game_api::ENGINE, "MapAttributes", "Reconcile"),
+        (game_api::ENGINE, "WorldSettings", "ReadAtUse"),
+        (game_api::ENGINE, "BaseSpeed", "Reconcile"),
+        (system_presence::NAME, "MapGrid", "ReadAtUse"),
+        (system_presence::NAME, "MapAttributes", "ReadAtUse"),
+        (system_presence::NAME, "WorldSettings", "ReadAtUse"),
+        (system_movement::NAME, "MapGrid", "ReadAtUse"),
+        (system_movement::NAME, "WorldSettings", "ReadAtUse"),
+        (system_portals::NAME, "Portals", "Reconcile"),
+        (system_portals::NAME, "WorldSettings", "ReadAtUse"),
+    ]
+    .into_iter()
+    .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))
+    .collect();
+    expected.sort_unstable();
+    assert_eq!(declared, expected);
 }

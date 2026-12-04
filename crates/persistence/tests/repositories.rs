@@ -37,6 +37,7 @@ both_backends!(
     a_replacement_creates_the_account_and_fills_its_slots,
     a_replacement_deletes_the_listed_slots_and_frees_their_names,
     a_refused_replacement_changes_nothing,
+    characters_are_counted_per_map_without_the_deleted,
 );
 
 const HOUR: Duration = Duration::from_secs(3600);
@@ -1014,4 +1015,48 @@ async fn a_refused_replacement_changes_nothing(repos: Repositories) {
         "{unknown:?}"
     );
     assert_eq!((names(&repos, owner.id).await, names(&repos, other.id).await), before);
+}
+
+/// Creates a character in `index` of `account` and saves it on `map`.
+async fn saved_on(repos: &Repositories, account: AccountId, index: u8, name: &str, map: u16) -> Character {
+    let created = repos
+        .characters
+        .create_character(new_character(account, index, name))
+        .await
+        .unwrap();
+    let mut stats = created.stats.clone();
+    stats.position.map = MapId::new(map);
+    repos
+        .characters
+        .save_character(CharacterSnapshot { id: created.id, stats }, 1)
+        .await
+        .unwrap();
+    created
+}
+
+async fn characters_are_counted_per_map_without_the_deleted(repos: Repositories) {
+    let first = account(&repos, "first").await;
+    let second = account(&repos, "second").await;
+    saved_on(&repos, first.id, 0, "Ten", 10).await;
+    saved_on(&repos, second.id, 0, "TenToo", 10).await;
+    saved_on(&repos, first.id, 1, "Twenty", 20).await;
+    saved_on(&repos, second.id, 1, "Highest", u16::MAX).await;
+    let gone = saved_on(&repos, first.id, 2, "Gone", 30).await;
+    repos
+        .characters
+        .delete_character(gone.account, gone.slot, t0())
+        .await
+        .unwrap();
+
+    let maps = [30, 20, u16::MAX, 10, 20, 99].map(MapId::new);
+    assert_eq!(
+        repos.characters.count_on_maps(&maps).await.unwrap(),
+        [(MapId::new(10), 2), (MapId::new(20), 1), (MapId::new(u16::MAX), 1)],
+        "ascending by map, a map listed twice counted once, the deleted and the empty maps left out"
+    );
+    assert_eq!(repos.characters.count_on_maps(&[]).await.unwrap(), []);
+    assert_eq!(
+        repos.characters.count_on_maps(&[MapId::new(20)]).await.unwrap(),
+        [(MapId::new(20), 1)]
+    );
 }

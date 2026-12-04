@@ -1,16 +1,20 @@
-//! [`Content`]: one immutable version of all game content.
+//! [`Content`]: one immutable version of all game content (`docs/spec/content/reload.md` §1).
 
+use crate::digest::{self, TableDigests};
+use crate::index::{PortalsByMap, PortalsOn};
 use crate::kinds::map::MapDef;
-use crate::kinds::portal::Portals;
+use crate::kinds::portal::PortalDef;
 use crate::kinds::world::WorldSettings;
-use crate::table::Table;
-use core::fmt::{self, Write as _};
-use ids::MapId;
-use std::collections::BTreeMap;
+use crate::reload::ContentKind;
+use crate::source::Source;
+use crate::table::{Same, Table};
+use core::fmt;
+use ids::{MapId, PortalId};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-/// The number of a content version: 1 for the content a server starts with, one more for each committed change
-/// (Phase 3).
+/// The number of a content version: 1 for the content a server starts with, one more for each committed change. A
+/// rollback is a change too: it gets a new number (decision D43).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ContentVersion(u64);
 
@@ -29,6 +33,12 @@ impl ContentVersion {
     pub const fn get(self) -> u64 {
         self.0
     }
+
+    /// The version after this one.
+    #[must_use]
+    pub const fn next(self) -> Self {
+        Self(self.0.saturating_add(1))
+    }
 }
 
 impl fmt::Display for ContentVersion {
@@ -37,33 +47,63 @@ impl fmt::Display for ContentVersion {
     }
 }
 
-/// One version of the content: a table per kind, each in an `Arc` so that a later version which leaves a kind
-/// unchanged shares its table. Everything in it is checked ([`crate::Problem`] lists what is refused), immutable and
-/// not `Clone`: code reads definitions by borrowing them for one step and keeps only their IDs.
-#[derive(Debug)]
+/// One version of the content: its number, its digest, the files it was built from ([`Source`]), a table per kind and
+/// the derived indexes, each table and index in an `Arc` that a later version shares when it is equal
+/// ([`crate::prepare`]). Everything in it is checked ([`crate::Problem`] lists what is refused), immutable and not
+/// `Clone`: code reads definitions by borrowing them for one step (through a [`crate::View`]) and keeps only their
+/// IDs. Its debug text is its number and digest: what it holds is read through a view.
 pub struct Content {
     version: ContentVersion,
+    source: Source,
     maps: Arc<Table<MapDef>>,
-    portals: Arc<Portals>,
+    portals: Arc<Table<PortalDef>>,
     world: Arc<WorldSettings>,
-    /// [`Content::digest`], computed when the version is made (loaded or built), off the shard threads.
+    portals_by_map: Arc<PortalsByMap>,
+    digests: TableDigests,
+    /// [`Content::digest`], computed when the version is made, off the shard threads.
     digest: u64,
 }
 
+/// The parts [`Content::new`] puts together.
+pub(crate) struct Parts {
+    pub version: ContentVersion,
+    pub source: Source,
+    pub maps: Arc<Table<MapDef>>,
+    pub portals: Arc<Table<PortalDef>>,
+    pub world: Arc<WorldSettings>,
+    pub portals_by_map: Arc<PortalsByMap>,
+    pub digests: TableDigests,
+}
+
+impl fmt::Debug for Content {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Content")
+            .field("version", &self.version)
+            .field("digest", &format_args!("{:016x}", self.digest))
+            .finish_non_exhaustive()
+    }
+}
+
 impl Content {
-    pub(crate) fn new(
-        version: ContentVersion,
-        maps: Arc<Table<MapDef>>,
-        portals: Arc<Portals>,
-        world: Arc<WorldSettings>,
-    ) -> Self {
-        let digest = digest(&maps, &portals, &world);
-        Self {
+    pub(crate) fn new(parts: Parts) -> Self {
+        let Parts {
             version,
+            source,
             maps,
             portals,
             world,
-            digest,
+            portals_by_map,
+            digests,
+        } = parts;
+        Self {
+            version,
+            source,
+            maps,
+            portals,
+            world,
+            portals_by_map,
+            digest: digest::version(&digests),
+            digests,
         }
     }
 
@@ -71,6 +111,12 @@ impl Content {
     #[must_use]
     pub const fn version(&self) -> ContentVersion {
         self.version
+    }
+
+    /// The files it was built from.
+    #[must_use]
+    pub const fn source(&self) -> &Source {
+        &self.source
     }
 
     /// Every map.
@@ -85,10 +131,22 @@ impl Content {
         self.maps.get(id)
     }
 
-    /// Every portal.
+    /// Every portal, in ID order.
     #[must_use]
-    pub fn portals(&self) -> &Portals {
+    pub fn portals(&self) -> &Table<PortalDef> {
         &self.portals
+    }
+
+    /// A portal.
+    #[must_use]
+    pub fn portal(&self, id: PortalId) -> Option<&PortalDef> {
+        self.portals.get(id)
+    }
+
+    /// The portals that stand on a map, in ID order (the index [`PortalsByMap`]).
+    #[must_use]
+    pub fn portals_on(&self, map: MapId) -> PortalsOn<'_> {
+        PortalsOn::new(&self.portals, self.portals_by_map.on(map))
     }
 
     /// The world settings.
@@ -97,15 +155,15 @@ impl Content {
         &self.world
     }
 
-    /// A digest of everything this version defines: each map (ID, client map, name, music, flags, linked map), each
-    /// client map's grid (its size and cells), each portal, and the world settings, in table order. Two versions that
-    /// differ in any definition or any cell have different digests (but for a 64-bit collision); the same content
-    /// loaded twice has the same one. A recording names the content it was made on with it
-    /// (`docs/spec/toolkit/recorder.md`).
+    /// A digest of everything this version defines (decision D50): FNV-1a over the digests of its tables (maps, with
+    /// the digest of each map's grid; portals; the world settings). Two versions that differ in any definition or any
+    /// cell have different digests (but for a 64-bit collision); the same content has the same one, whether it was
+    /// loaded, built in code or reached by any sequence of changes. A recording names the content it was made on
+    /// with it (`docs/spec/toolkit/recorder.md`).
     ///
-    /// FNV-1a over the grids' bytes and the other definitions' debug text: deterministic within a build, so a rename of
-    /// a definition's field changes it, as it changes a recording's `<` lines. Computed once, when the version is made
-    /// (the loader's or the builder's thread, never a shard's), each grid hashed once however many maps share it.
+    /// Each table's digest is computed once, when the table is made (a table a version shares keeps its digest), and
+    /// each grid's once, when its file is read; tables hash the debug text of their definitions, so the digest is
+    /// deterministic within a build and a rename of a field changes it, as it changes a recording's `<` lines.
     #[must_use]
     pub const fn digest(&self) -> u64 {
         self.digest
@@ -122,60 +180,108 @@ impl Content {
             .collect();
         grids.values().sum()
     }
-}
 
-/// [`Content::digest`] of the parts of a version.
-fn digest(maps: &Table<MapDef>, portals: &Portals, world: &WorldSettings) -> u64 {
-    let mut digest = Fnv1a::new();
-    // Each client map's grid once, in client-map order (maps of one client map share it).
-    let mut grids = BTreeMap::new();
-    for map in maps.iter() {
-        let _ = write!(
-            digest,
-            "map {} {} {} {} {:?} {:?} ",
-            map.id().get(),
-            map.client_map().get(),
-            map.name_id(),
-            map.music(),
-            map.flags(),
-            map.linked().map(MapId::get)
-        );
-        grids.entry(map.client_map()).or_insert_with(|| map.grid());
-    }
-    for (client_map, grid) in grids {
-        let _ = write!(digest, "grid {} {} {} ", client_map.get(), grid.width(), grid.height());
-        digest.bytes(grid.cells());
-    }
-    for portal in portals.iter() {
-        let _ = write!(digest, "portal {portal:?} ");
-    }
-    let _ = write!(digest, "world {world:?}");
-    digest.finish()
-}
-
-/// The 64-bit FNV-1a hash, fed bytes or formatted text (no allocation).
-struct Fnv1a(u64);
-
-impl Fnv1a {
-    const fn new() -> Self {
-        Self(0xcbf2_9ce4_8422_2325)
-    }
-
-    fn bytes(&mut self, bytes: &[u8]) {
-        for &byte in bytes {
-            self.0 ^= u64::from(byte);
-            self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
+    /// Whether this version shares a kind's table with `other` (the same `Arc`, not only equal definitions).
+    #[must_use]
+    pub fn shares_table_with(&self, other: &Self, kind: ContentKind) -> bool {
+        match kind {
+            ContentKind::Map => Arc::ptr_eq(&self.maps, &other.maps),
+            ContentKind::Portal => Arc::ptr_eq(&self.portals, &other.portals),
+            ContentKind::World => Arc::ptr_eq(&self.world, &other.world),
         }
     }
 
-    const fn finish(&self) -> u64 {
-        self.0
+    /// An estimate of the heap bytes this version holds: its files' bytes, their parsed documents, its tables, its
+    /// indexes and the map of its files, each shared allocation counted once (allocator overhead is not counted).
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.own_bytes() + self.pieces().values().sum::<usize>()
+    }
+
+    /// What [`Content::heap_bytes`] counts that `other` does not share with it: the cost of keeping this version
+    /// beside `other` (`content_version_unshared_bytes`, decision D53).
+    #[must_use]
+    pub fn unshared_bytes(&self, other: &Self) -> usize {
+        let theirs: BTreeSet<usize> = other.pieces().into_keys().collect();
+        self.own_bytes()
+            + self
+                .pieces()
+                .into_iter()
+                .filter(|(address, _)| !theirs.contains(address))
+                .map(|(_, bytes)| bytes)
+                .sum::<usize>()
+    }
+
+    /// The bytes that are this version's alone: the map of its files.
+    fn own_bytes(&self) -> usize {
+        self.source.len() * (size_of::<Arc<str>>() + size_of::<usize>() * 2)
+    }
+
+    /// Every shared allocation it holds: its address and its bytes.
+    fn pieces(&self) -> BTreeMap<usize, usize> {
+        let mut pieces = BTreeMap::new();
+        let mut add = |address: usize, bytes: usize| {
+            pieces.insert(address, bytes);
+        };
+        for (path, file) in self.source.entries() {
+            add(address(path), path.len());
+            add(address(file), size_of_val(&**file) + file.parsed_bytes());
+            add(address(&file.bytes), file.bytes.len());
+            if let Some(Ok(grid)) = file.grid_if_read() {
+                add(address(grid), size_of_val(&**grid) + grid.index_bytes());
+            }
+        }
+        add(address(&self.maps), self.maps.len() * size_of::<MapDef>());
+        add(address(&self.portals), self.portals.len() * size_of::<PortalDef>());
+        add(address(&self.world), size_of::<WorldSettings>());
+        add(address(&self.portals_by_map), self.portals_by_map.heap_bytes());
+        pieces
+    }
+
+    /// Takes `other`'s table wherever it is equal to this version's (and an index whose inputs are all shared then),
+    /// and `other`'s files when this version has the same ones (a rollback): the files and the tables then hold the
+    /// same allocations, a grid's bytes included.
+    pub(crate) fn share_tables_of(&mut self, other: &Self) {
+        if self.source.same_files(&other.source) {
+            self.source = Source::from_files(other.source.entries().clone());
+        }
+        if self.maps.same(&other.maps) {
+            self.maps = Arc::clone(&other.maps);
+            self.digests.maps = other.digests.maps;
+        }
+        if self.portals.same(&other.portals) {
+            self.portals = Arc::clone(&other.portals);
+            self.digests.portals = other.digests.portals;
+            self.portals_by_map = Arc::clone(&other.portals_by_map);
+        }
+        if self.world.same(&other.world) {
+            self.world = Arc::clone(&other.world);
+            self.digests.world = other.digests.world;
+        }
+    }
+
+    pub(crate) const fn maps_arc(&self) -> &Arc<Table<MapDef>> {
+        &self.maps
+    }
+
+    pub(crate) const fn portals_arc(&self) -> &Arc<Table<PortalDef>> {
+        &self.portals
+    }
+
+    pub(crate) const fn world_arc(&self) -> &Arc<WorldSettings> {
+        &self.world
+    }
+
+    pub(crate) const fn portals_by_map_arc(&self) -> &Arc<PortalsByMap> {
+        &self.portals_by_map
+    }
+
+    pub(crate) const fn digests(&self) -> TableDigests {
+        self.digests
     }
 }
 
-impl fmt::Write for Fnv1a {
-    fn write_str(&mut self, text: &str) -> fmt::Result {
-        self.bytes(text.as_bytes());
-        Ok(())
-    }
+/// The address of an `Arc`'s allocation: what tells a shared allocation from an equal one.
+fn address<T: ?Sized>(arc: &Arc<T>) -> usize {
+    Arc::as_ptr(arc).cast::<u8>().addr()
 }

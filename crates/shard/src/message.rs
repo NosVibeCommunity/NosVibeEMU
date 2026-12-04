@@ -1,9 +1,11 @@
 //! The messages of a shard: [`Inbound`] (its inbox) and [`Outbound`] (what the host does after a step).
 
-use content::CellPos;
+use content::{CellPos, Content, Diff};
+use core::fmt;
 use game_api::{CommandError, DisconnectReason};
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use proto::Region;
+use std::sync::Arc;
 use world::{Role, SessionId};
 
 /// A character as stored, as the shard receives it on entry. The shard's own type: the host converts from the
@@ -51,6 +53,36 @@ pub enum CommandCaller {
     Session(SessionId),
     /// The operator or an agent (MCP, the CLI).
     Operator,
+}
+
+/// A content version to switch to, and what changed from the one the shard runs on ([`Inbound::Commit`]).
+#[derive(Clone)]
+pub struct Commit {
+    /// The new version.
+    pub content: Arc<Content>,
+    /// What changed from the version before it: what the reconcilers repair.
+    pub diff: Arc<Diff>,
+}
+
+impl PartialEq for Commit {
+    /// The same version (number and digest) with the same diff.
+    fn eq(&self, other: &Self) -> bool {
+        self.content.version() == other.content.version()
+            && self.content.digest() == other.content.digest()
+            && self.diff == other.diff
+    }
+}
+
+impl Eq for Commit {}
+
+impl fmt::Debug for Commit {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Commit")
+            .field("version", &self.content.version())
+            .field("digest", &format_args!("{:016x}", self.content.digest()))
+            .field("parts", &self.diff.parts().collect::<Vec<_>>())
+            .finish()
+    }
 }
 
 /// Why a save did not reach the database (the host's save worker gave up).
@@ -113,6 +145,9 @@ pub enum Inbound {
     },
     /// The server stops: everyone still in the world leaves with a final save.
     Shutdown,
+    /// A new content version (`docs/spec/content/reload.md` §4): the shard switches to it at once and queues the
+    /// reconcile work of what changed ([`crate::Shard::run_reconciles`]). Cannot fail.
+    Commit(Commit),
 }
 
 /// The part of a character the world saves in this phase: its position on a base map (`docs/spec/world/runtime.md`,

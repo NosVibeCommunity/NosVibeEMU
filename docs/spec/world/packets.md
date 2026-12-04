@@ -228,6 +228,17 @@ line: `mapout`.*
 
 No fields.
 
+### `mapclear`: draw the map's entities anew, S→C (`MapClear`)
+
+*Source: reference server, the map clear packet (no fields) and its map clear extension: `mapclear` broadcast to the
+map instance, then every entity of the map again (each portal's `gp`, then monsters, drops and NPCs; no player),
+which its portal removal calls on a live map; client notes, the handler table lists a `mapclear` handler. Golden
+line: `mapclear`.*
+
+No fields. Sent by the engine's entity refresh (`Request::RefreshEntities`, [`runtime.md`](runtime.md) §6), to the
+instance alone (not its linked instance), followed by each player's entity slots. The player stays where it is: no
+map change. What the client removes is open (§7, 17).
+
 ## 2. Moving
 
 ### `walk`, C→S (`Walk`)
@@ -430,3 +441,7 @@ Hostile lines for every decoder are in `crates/packets/tests/cases/hostile.rs`; 
 15. **Negative coordinates.** Refused on decode; the reference server would read them and then fail its walk check.
 16. **The `walk` check.** The reference server ignores it; whether ours refuses a walk with a wrong check (an
     altered client) is for task 2.4's walk handler.
+17. **What `mapclear` clears.** The reference server sends the map's portals, monsters, drops and NPCs again after
+    it, never a player: so the client probably keeps the players it draws, but no source says what its handler
+    removes (portals only? every entity? effects on the ground?). Settled on the live rung (Phase 3: the owner removes
+    a portal of the map they stand on); until then the entity refresh sends no player again.

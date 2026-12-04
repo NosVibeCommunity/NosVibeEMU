@@ -13,10 +13,15 @@ use std::sync::Arc;
 use std::time::Duration;
 use testkit::budgets::{BENCH_MV, StepBench};
 use testkit::harness::{WorldServer, synthetic_content, test_config};
-use testkit::replay::{ReplayFileError, replay, replay_file};
+use testkit::replay::{Event, ReplayFileError, replay, replay_file};
 use testkit::sim::{Login, SimConfig, Simulator};
 
 const CH1: ChannelId = ChannelId::new(1);
+
+/// The folder of the synthetic content, which `replay_file` loads.
+fn synthetic_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")
+}
 
 fn character(n: u64, map: u16, x: u16, y: u16) -> CharacterRecord {
     CharacterRecord {
@@ -279,7 +284,7 @@ async fn a_recording_of_the_runtime_replays_from_its_file_case(repos: Repositori
     assert_eq!(answer["truncated"], json!(false));
     let path = PathBuf::from(answer["file"].as_str().unwrap());
     assert!(path.starts_with(&dir));
-    let replayed = replay_file(&path, synthetic_content()).unwrap();
+    let replayed = replay_file(&path, &synthetic_root()).unwrap();
     assert!(replayed.packets > 10, "{} packets", replayed.packets);
     assert!(replayed.recording.events.iter().any(|event| matches!(
         event,
@@ -303,7 +308,7 @@ async fn a_recording_of_the_runtime_replays_from_its_file_case(repos: Repositori
     assert!(command.contains("x=3"), "{command}");
     std::fs::write(&edited, text.replacen(command, &command.replace("x=3", "x=4"), 1)).unwrap();
     assert!(matches!(
-        replay_file(&edited, synthetic_content()),
+        replay_file(&edited, &synthetic_root()),
         Err(ReplayFileError::Replay(shard::record::ReplayError::Diverged(_)))
     ));
     drop((alice, carol));
@@ -380,7 +385,7 @@ async fn a_recording_of_walks_portals_and_a_channel_move_replays_case(repos: Rep
         .as_str()
         .unwrap_or_else(|| panic!("the shard recorded: {stopped}"));
     let path = PathBuf::from(file);
-    let replayed = replay_file(&path, synthetic_content()).unwrap();
+    let replayed = replay_file(&path, &synthetic_root()).unwrap();
     assert!(replayed.packets > 5, "{} packets", replayed.packets);
     let text = std::fs::read_to_string(&path).unwrap();
     // The snapshot holds the walk with its end and the rest's time.
@@ -398,7 +403,7 @@ async fn a_recording_of_walks_portals_and_a_channel_move_replays_case(repos: Rep
     let edited = dir.join("edited.nvrec");
     std::fs::write(&edited, text.replacen("| walk 62 6 ", "| walk 21 6 ", 1)).unwrap();
     assert!(matches!(
-        replay_file(&edited, synthetic_content()),
+        replay_file(&edited, &synthetic_root()),
         Err(ReplayFileError::Replay(shard::record::ReplayError::Diverged(_)))
     ));
     drop(alice);
@@ -451,7 +456,7 @@ async fn a_recording_that_cannot_be_written_is_kept_for_the_next_stop_case(repos
         .collect();
     assert_eq!(files.len(), shards);
     for file in &files {
-        replay_file(file, synthetic_content()).unwrap();
+        replay_file(file, &synthetic_root()).unwrap();
     }
     // Only the recordings: no temporary file is left.
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), shards);
@@ -513,9 +518,139 @@ async fn a_shard_that_is_gone_is_reported_and_the_others_record_case(repos: Repo
     assert!(stopped[0]["error"].is_string(), "{stopped:?}");
     for answer in &stopped[1..] {
         let file = answer["file"].as_str().unwrap_or_else(|| panic!("{answer}"));
-        replay_file(Path::new(file), synthetic_content()).unwrap();
+        replay_file(Path::new(file), &synthetic_root()).unwrap();
     }
     drop(alice);
     world.server.stop().await;
     let _ = std::fs::remove_dir_all(root);
+}
+
+/// Prepares `changes` against the version `sim` runs on and commits it to every shard; the new version.
+fn reload(sim: &mut Simulator, current: &Content, changes: content::ChangeSet) -> Arc<Content> {
+    let (next, diff, _) = content::prepare(current, changes).unwrap().into_parts();
+    let next = Arc::new(next);
+    sim.commit_content(Arc::clone(&next), Arc::new(diff)).unwrap();
+    next
+}
+
+/// Writes every file of a version into `dir`: the content folder a recording started on it replays with.
+fn write_folder(content: &Content, dir: &Path) {
+    for (path, bytes) in content.source().files() {
+        let file = dir.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, bytes).unwrap();
+    }
+}
+
+/// Done when (phase 3): "a recording made across two reloads and a rollback replays in the simulator with one content
+/// folder" (D46). Players walk, take portals and are moved by the reconcilers between the reloads; the recording is
+/// read from its file and replayed from the synthetic folder; one started after a reload replays from that version's
+/// folder.
+#[test]
+fn a_recording_across_two_reloads_and_a_rollback_replays_with_one_folder() {
+    let first = synthetic_content();
+    let mut sim = Simulator::with_game(Arc::clone(&first), SimConfig::default()).unwrap();
+    for n in 1..=3 {
+        sim.store_mut()
+            .insert(character(n, 1, 10 + u16::try_from(n).unwrap(), 6));
+    }
+    let one = sim.enter(login(1)).unwrap();
+    let two = sim.enter(login(2)).unwrap();
+    sim.advance(5_000).unwrap();
+    sim.start_recording(CH1).unwrap().unwrap();
+
+    let focus = content::probe::focus(&first, Class::Swordsman).unwrap();
+    // The portals, then the grid under the players.
+    let portals = content::probe::mutation(content::reload::ContentPart::Portals, &first, &focus).unwrap();
+    let second = reload(&mut sim, &first, portals);
+    sim.send(one, &["walk 13 6 0 14"]).unwrap();
+    let grid = content::probe::mutation(content::reload::ContentPart::MapGrid, &second, &focus).unwrap();
+    let third = reload(&mut sim, &second, grid);
+    let _three = sim.enter(login(3)).unwrap();
+    sim.advance(3_000).unwrap();
+    // Back to the first version's files: a fourth version with the first one's digest.
+    let back = content::ChangeSet::between(third.source(), first.source());
+    let fourth = reload(&mut sim, &third, back);
+    assert_eq!(fourth.digest(), first.digest());
+    sim.send(two, &["walk 21 6 0 14"]).unwrap();
+    sim.advance(400_000).unwrap();
+    let recording = sim.stop_recording(CH1).unwrap().unwrap();
+    assert!(!recording.truncated);
+    let versions: Vec<u64> = recording
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Content { version, .. } => Some(version.get()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(versions, [2, 3, 4]);
+
+    let dir = scratch_dir("reloads");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("reloads.nvrec");
+    std::fs::write(&path, recording.to_text()).unwrap();
+    let replayed = replay_file(&path, &synthetic_root()).unwrap();
+    assert_eq!(replayed.events, recording.events.len());
+
+    // Started on version 4: replayed from a folder holding version 4's files (written out here; the same files as the
+    // first version's, after the rollback), loaded as version 4.
+    sim.start_recording(CH1).unwrap().unwrap();
+    let music = content::probe::mutation(content::reload::ContentPart::MapAttributes, &fourth, &focus).unwrap();
+    reload(&mut sim, &fourth, music);
+    sim.send(two, &["walk 20 6 0 14"]).unwrap();
+    let later = sim.stop_recording(CH1).unwrap().unwrap();
+    assert_eq!(later.header.content.version, 4);
+    let folder = dir.join("version-4");
+    write_folder(&fourth, &folder);
+    let path = dir.join("later.nvrec");
+    std::fs::write(&path, later.to_text()).unwrap();
+    replay_file(&path, &folder).unwrap();
+    // A folder that does not load is refused before anything runs.
+    assert!(matches!(
+        replay_file(&path, &dir.join("missing")),
+        Err(ReplayFileError::Content(_))
+    ));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Council P3A r2: a version holds the grids its maps use, as a folder load does. A recording started after the field
+/// was drawn on another grid, then rolled back, replays from the folder of the version it started on: the rollback's
+/// change set carries the field's former grid, which that folder's load does not read.
+#[test]
+fn a_rollback_of_a_client_map_change_replays_from_the_folder_the_recording_started_on() {
+    let first = synthetic_content();
+    let mut sim = Simulator::with_game(Arc::clone(&first), SimConfig::default()).unwrap();
+    sim.store_mut().insert(character(1, 2, 3, 3));
+    sim.store_mut().insert(character(2, 1, 11, 6));
+    let _one = sim.enter(login(1)).unwrap();
+    let two = sim.enter(login(2)).unwrap();
+    sim.advance(5_000).unwrap();
+
+    // The field drawn on a copy of its grid under another number: no map draws on grid 2 any more.
+    let focus = content::probe::focus(&first, Class::Swordsman).unwrap();
+    let redraw = content::probe::mutation(content::reload::ContentPart::MapGrid, &first, &focus).unwrap();
+    let second = reload(&mut sim, &first, redraw);
+    assert!(
+        second.source().file("grids/2.bin").is_none(),
+        "an unused grid is not kept"
+    );
+    sim.advance(1_000).unwrap();
+    sim.start_recording(CH1).unwrap().unwrap();
+    let back = content::ChangeSet::between(second.source(), first.source());
+    assert!(back.get("grids/2.bin").is_some(), "the rollback carries the grid back");
+    let third = reload(&mut sim, &second, back);
+    assert_eq!(third.digest(), first.digest());
+    sim.send(two, &["walk 12 6 0 14"]).unwrap();
+    sim.advance(5_000).unwrap();
+    let recording = sim.stop_recording(CH1).unwrap().unwrap();
+
+    let dir = scratch_dir("redrawn");
+    let folder = dir.join("version-2");
+    write_folder(&second, &folder);
+    assert!(!folder.join("grids/2.bin").exists());
+    let path = dir.join("redrawn.nvrec");
+    std::fs::write(&path, recording.to_text()).unwrap();
+    replay_file(&path, &folder).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
 }

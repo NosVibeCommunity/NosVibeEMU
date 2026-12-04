@@ -1,6 +1,7 @@
 //! The synthetic content set (`synthetic-content/`), which every test and scenario of the server uses: it loads, and
 //! its grids are its drawings.
 
+use crate::support::grid;
 use content::{CellPos, Destination, GRIDS_FOLDER, Grid};
 use ids::{MapId, PortalId};
 use std::collections::BTreeSet;
@@ -50,7 +51,7 @@ fn the_synthetic_content_loads() {
         .filter(|portal| matches!(portal.destination(), Destination::Random { .. }));
     assert_eq!(random.map(|portal| portal.id()).collect::<Vec<_>>(), [PortalId::new(4)]);
     // The corridor's pillar, which walk tests aim at.
-    let corridor = content.map(MapId::new(3)).unwrap().grid();
+    let corridor = grid(&content, 3);
     assert!(!corridor.is_walkable(CellPos::new(20, 2)));
     assert!(corridor.is_walkable(CellPos::new(19, 2)) && corridor.is_walkable(CellPos::new(20, 1)));
     let world = content.world();
@@ -61,7 +62,10 @@ fn the_synthetic_content_loads() {
         (town.linked(), twin.linked()),
         (Some(MapId::new(5)), Some(MapId::new(1)))
     );
-    assert!(twin.shares_grid_with(town));
+    assert!(std::ptr::eq(
+        grid(&content, twin.id().get()),
+        grid(&content, town.id().get())
+    ));
 }
 
 /// The digest names the content: the same files give the same digest, and an edit that keeps every size (one cell, one

@@ -37,7 +37,14 @@ fn a_map_change_without_a_cell_lands_on_a_walkable_cell() {
     h.send(1, &["go 6"]);
     let (map, at) = h.location(1).unwrap();
     assert_eq!(map, CAVE);
-    assert!(h.shard.content().map(CAVE).unwrap().grid().is_walkable(at));
+    assert!(
+        h.shard
+            .content()
+            .view::<game_api::EngineReads>()
+            .grid(CAVE)
+            .unwrap()
+            .is_walkable(at)
+    );
 }
 
 #[test]

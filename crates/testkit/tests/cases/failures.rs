@@ -221,6 +221,10 @@ impl CharacterRepository for Stalling {
             .characters
             .replace_characters(account, characters, save_version, now)
     }
+
+    fn count_on_maps<'a>(&'a self, maps: &'a [ids::MapId]) -> RepoFuture<'a, Vec<(ids::MapId, u64)>> {
+        self.inner.characters.count_on_maps(maps)
+    }
 }
 
 /// Waits until `done` holds, at most [`CLOSE_WAIT`].

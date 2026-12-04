@@ -19,7 +19,7 @@ mod time;
 mod timers;
 mod world;
 
-pub use cells::{random_open_cell, random_walkable_cell};
+pub use cells::{LANDING_RADIUS, landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
 pub use player::{

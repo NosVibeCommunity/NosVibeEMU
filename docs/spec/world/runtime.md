@@ -45,10 +45,12 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   (virtual clock). Game crates never read a clock.
 - **Randomness** is `Rng` (xoshiro256**, seeded through SplitMix64; `below` is Lemire's unbiased method). Each shard
   gets `Rng::for_shard(seed, index)`. Test vectors in `crates/world/tests/rng.rs` were computed independently.
-- **Random walkable cell**: 64 random draws, then a scan from a random index; `None` when the map has no walkable
-  cell. *Here: the scan bounds the loop.*
+- **Random walkable cell**: 64 random draws, then one of the walkable cells drawn by number; `None` at once when the
+  map has no walkable cell. A grid counts its walkable cells, and its open ones (below), per row when it is made, so
+  the draw by number reads one row (`Grid::nth_walkable`, `Grid::nth_open`). *Here: the count bounds the search: a
+  reload that blocks a whole large map under many players costs a few reads per player (council P3A).*
 - **Random position** (`random_open_cell`): the same search for a cell whose 3×3 neighbourhood is walkable (a cell
-  outside the grid counts as blocked); a random walkable cell when no cell has that room. *Reference server: a map's
+  outside the grid counts as blocked, `Grid::is_open`); a random walkable cell when no cell has that room. *Reference server: a map's
   random position draws among the cells it can "walk around" (the cell and its eight neighbours walkable); on a map
   with none its draw fails, the fallback is ours.* Placement and a map change without a cell use it.
 
@@ -67,13 +69,16 @@ measures `incremental_system`: a one-line change in the first system crate, or i
 ## 4. What systems see (`game-api`)
 
 - **Registration.** `RegistryBuilder::add(name, register)` per system; `register` gets a `Registrar` and declares:
-  content it reads with a reload policy, packet handlers by header, world entry and map join slot contributors, event
-  subscribers, ticks, commands, and at most one placement rule. Handlers are plain `fn` pointers (no generics across
-  crates, `AGENTS.md` §6). `build` refuses every conflict at once (`RegistryErrors`): two systems with one name, a
-  header taken twice or not a header, a slot filled twice, a command name taken twice or malformed, two placement
-  rules, one content kind read with two policies. The engine (`"engine"`) declares the kinds it reads itself
-  (`ENGINE_READS`).
-- **`Ctx`** gives the time, content, the world to read, a player's row to change (`player_mut`: direction, flags,
+  the content it reads (one declaration type made by `content::declare_reads!`, `r.reads::<Reads>()`, with its own
+  policy per part) and the reconciler of each part it declares `Reconcile` (`r.reconcile`), packet handlers by
+  header, world entry and map join slot contributors, event subscribers, ticks, commands, and at most one placement
+  rule. Handlers are plain `fn` pointers (no generics across crates, `AGENTS.md` §6). `build` refuses every conflict
+  at once (`RegistryErrors`): two systems with one name, a header taken twice or not a header, a slot filled twice, a
+  command name taken twice or malformed, two placement rules, two declarations in one system, a `Reconcile` part
+  without its reconciler or a reconciler without its `Reconcile` part. The engine (`"engine"`) declares what it reads
+  itself (`EngineReads`); its reconcilers are the shard's ([`../content/reload.md`](../content/reload.md) §3, §5).
+- **`Ctx`** gives the time, the content through the parts the system declared (`view::<Reads>()`; a view of another
+  type is a fault; pins: `pin`, `view_pinned`, `unpin`), the world to read, a player's row to change (`player_mut`: direction, flags,
   last walk, last rest, ...), a move to another cell of the player's map (`move_player`: walkable cells only; it
   marks the player for saving), the shard's `Rng`, `send`/`broadcast` of packets or text, `emit` of events, `request` of engine
   actions, and `schedule`/`cancel` of system timers (each timer carries the system that scheduled it). **Systems
@@ -87,8 +92,8 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   `World` (`save_state_mut`, `entered_map`), which no handler reaches. *Ours: a handler that changed the session
   would break the session index and the exit; settles open question 10.*
 - **Events**: `EnteredWorld`, `JoinedMap`, `LeftMap { from }`, `LeavingWorld`. Subscribers run in registration order.
-- **Requests**: `ChangeMap { map, cell }`, `Save`, `Disconnect { reason }`, `MoveChannel { channel }`. Systems ask;
-  the engine does, so map changes and saves follow one sequence.
+- **Requests**: `ChangeMap { map, cell }`, `RejoinMap`, `RefreshEntities { instance }`, `Save`, `Disconnect
+  { reason }`, `MoveChannel { channel }`. Systems ask; the engine does, so map changes and saves follow one sequence.
 - **Packet handlers** get the line after the header; `decode::<P>` reads it with the real codec. `Err(Malformed)` and
   `Err(NotNow)` are counted and otherwise ignored. *Reference server: its packet handlers drop packets they cannot
   parse or that do not apply now, without an answer.* An unknown header is counted and ignored the same way.
@@ -119,23 +124,29 @@ system fills sends nothing.
 Which slots are filled in Phase 2, and why the others are left out rather than sent empty, is in
 [`entry.md`](entry.md) §2–3.
 
+**Entity slots** (`MapJoinSlot::is_entity`): `portals` and `entities` (monsters, NPCs, drops) draw things of the map,
+not the joiner or the other players; they are the slots the entity refresh (§6) sends again after a `mapclear`.
+*Reference server: a map's entity packets (portals, monsters, drops, NPCs), which its map clear sends again.*
+
 ## 6. The shard (`shard`)
 
 ### Messages
 
 Inbound: `Enter { session, account, role, character, save_floor, channel, region }`, `Packets { session }` (lines are taken from
 the host's per-session queue, `PacketQueues`), `Exit { session }`, `Command { id, name, args, caller }`,
-`SaveDone { character, version, result }`, `Shutdown`. Outbound: `Save { character, snapshot, version }`,
+`SaveDone { character, version, result }`, `Shutdown`, `Commit { content, diff }` (a new content version:
+[`../content/reload.md`](../content/reload.md) §4). Outbound: `Save { character, snapshot, version }`,
 `Refused`, `Disconnect`, `Left { final_save }`, `ChannelMove { after_save }`, `Reply`, `Fault`, `Stopped`.
 *Plan, "Shards and messages".*
 
 ### The step
 
-The host calls, in order: `handle` for each message (with the time), `run_due_timers` (engine and system timers in
+The host calls, in order: `handle` for each message (with the time), `run_reconciles` (at most 256 items of a
+commit's reconcile work: [`../content/reload.md`](../content/reload.md) §4), `run_due_timers` (engine and system timers in
 deadline order, the engine's first on a tie), `tick_active_maps` every `tick_ms` (default 100; only active instances,
 which the world keeps in a list in key order, each checked again before every handler since an earlier tick may have
 emptied or dropped it; only when some system has a tick handler; a shard that fell behind skips missed ticks instead
-of running a burst), `flush_output`, `drain_outbound`. `next_deadline` tells it when to wake. One message's handlers, then everything they queued (events first, then requests, in order) runs before the next message. *Plan,
+of running a burst), `flush_output`, `drain_outbound`. `next_deadline` tells it when to wake (now, while reconcile work waits). One message's handlers, then everything they queued (events first, then requests, in order) runs before the next message. *Plan,
 "Shards and messages".*
 
 Budgets: at most 4096 events and requests settle per message and 4096 timers fire per step; the rest is dropped (a
@@ -163,6 +174,28 @@ systems must not stall the shard.*
 - **Leave.** Detach; a warm instance gets its wind-down timer; raise `LeftMap { from }`.
 - **Change map** (request). A missing map, a blocked cell or a player who stands nowhere is counted as stale and
   ignored. No cell means a random position. Leave, join, then save.
+- **Rejoin map** (request `RejoinMap`; Phase 3, for a reload's grid reconciler). The map change to the player's own
+  map, on the instance it stands on (a player on a staging instance stays apart from the others): leave, join that
+  instance again (the whole map join, so the client draws the map anew), then save. It lands on its cell when that is
+  still walkable, else on the nearest walkable cell at most 32 steps away (`world::nearest_walkable_cell`: rings of
+  growing distance over every cell, walls included; in a ring the closest in straight line, then the lower row, then
+  the lower column), else on a random position of the map (`random_open_cell`; `world::landing_cell` is the three,
+  and answers at once for a grid with no walkable cell, so the grid reconciler's landing and the rejoin's cost one
+  search per player between them); a map that is gone, or has no walkable cell, sends it to the safe place instead (a map change there, to the safe
+  map's own instance). A player that stands nowhere is counted as stale. Neither the rejoin nor its fallback to the
+  safe place starts the portal cooldown again (the time of the last map change stays): a reload is not the player's
+  action (*brain, 2026-12-04*; a teleport and a portal start it). The leave of the instance's last player
+  schedules its wind-down and the join cancels it, so the instance stays active. *Here (`docs/plan/phase-3.md`, D41):
+  `at` tells the client which map to draw, so a changed grid or client map is drawn only through a map change; the
+  map change to one's own map exists (`player.teleport <map> <x> <y>`: reference server, a teleport with a map and a
+  cell changes map even to the same map). `player.teleport`'s forms stay the reference server's (a `<map>` without
+  a cell draws a random position); the rejoin and its map change share the engine's leave, join and save.*
+- **Refresh entities** (request `RefreshEntities { instance }`; Phase 3, for the portals' reconciler). `mapclear` to
+  the instance alone, then, player by player in the instance's order, every entity slot (§5), each in the instance's
+  fault scope. Nobody moves, nothing is saved. A fault ends it (the instance is dropped and its players join the safe
+  map with the whole join sequence, as any fault); an instance that is gone is counted as stale. *Reference server:
+  its map clear extension (map clear to the instance, then every entity of the map again; no player is sent again),
+  which its portal removal calls ([`packets.md`](packets.md), `mapclear`).*
 - **Exit.** Cancel the player's periodic save timer, save while still on the map, leave, raise `LeavingWorld`,
   remove, send `Left { final_save }`: the version of that save, or, when there was nothing new to save, the newest
   save still unanswered (a map change's or a periodic save in flight holds the last change, so the leave waits for
@@ -170,6 +203,12 @@ systems must not stall the shard.*
   server: character save on disconnect handler (leave groups and activities, then save).*
 - **Move channel** (request). Save, then `ChannelMove { after_save }` (that save, or the newest one unanswered); the
   host moves the session once that save is written ([`channels.md`](channels.md) §1).
+
+### Content reload
+
+A commit switches the shard to the new version at once and queues the reconcilers' work, run within a budget per step
+in each instance's fault scope; the dry run's impact, the checkers and the pin table are the shard's too
+([`../content/reload.md`](../content/reload.md) §4–5).
 
 ### Saves (plan D28)
 

@@ -3,7 +3,6 @@
 //! server adds them to the systems' registry ([`register`]).
 
 use content::CellPos;
-use content::reload::ContentPart;
 use game_api::{
     Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Player, PlayerKey, Reach,
     Registrar, Request, Role, random_open_cell,
@@ -21,11 +20,17 @@ const PLAYER: Param = Param::required("player", ParamKind::Player, "the characte
 
 const TELEPORT_USAGE: &str = "player.teleport <map> | <x> <y> | <map> <x> <y> [<player>]";
 
+content::declare_reads!(
+    /// What the world's commands read: the teleport checks the target cell of the map it names, at use.
+    pub struct WorldCommandReads {
+        MapGrid: ReadAtUse,
+    }
+);
+
 /// Registers `players.list`, `player.inspect`, `player.teleport` and `maps.list` (a `game_api` registration function:
 /// the server adds it to the systems', [`WORLD_COMMANDS`]).
 pub fn register_world_commands(r: &mut Registrar<'_>) {
-    // The teleport checks the target cell of the map it names.
-    r.reads(ContentPart::MapGrid);
+    r.reads::<WorldCommandReads>();
     r.command(CommandSpec {
         name: "players.list",
         aliases: &["players"],
@@ -212,8 +217,10 @@ fn player_teleport(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, C
         Destination::Map(map, cell) => {
             // The destination is settled here, so the map change cannot drop the request and the answer says where
             // the player ends up (a fault while it joins the map moves it to the safe place: `runtime.md`).
-            let content = ctx.content();
-            let grid = content.map(map).ok_or(CommandError::Refused("no such map"))?.grid();
+            let grid = ctx
+                .view::<WorldCommandReads>()
+                .grid(map)
+                .ok_or(CommandError::Refused("no such map"))?;
             let cell = match cell {
                 Some(cell) if grid.is_walkable(cell) => cell,
                 Some(_) => return Err(CommandError::Refused("the cell is not walkable")),

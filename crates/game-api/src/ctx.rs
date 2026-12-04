@@ -2,16 +2,22 @@
 
 use crate::command::SettledAnswer;
 use crate::event::Event;
+use crate::pin::{PinKey, Pins};
+use crate::reconcile::EngineReads;
+use crate::registry::ENGINE;
 use crate::request::Request;
 use crate::timer::{Scheduled, SystemTimer, TimerEdits};
-use content::{CellPos, Content};
+use content::{CellPos, Content, Declared, MapAttributesRef, PinnedView, ReadLog, ReadsNow, View, parts};
+use core::any::TypeId;
 use core::fmt;
 use proto::Packet;
 use std::collections::VecDeque;
+use std::sync::Arc;
 use world::{Audience, GameTime, MapInstanceId, Player, PlayerKey, Rng, TimerKey, Timers, World};
 
-/// What a handler sees while it runs: the time of the step, the content version, the shard's world and generator,
-/// and the ways to act on what is not its own (packets, events, requests to the engine, timers).
+/// What a handler sees while it runs: the time of the step, the content version through the parts its system declared
+/// ([`Ctx::view`]), the shard's world and generator, and the ways to act on what is not its own (packets, events,
+/// requests to the engine, timers, pins).
 ///
 /// Everything a handler does goes through it, so a run is a function of the shard's messages, its time and its seed
 /// (`AGENTS.md` §1.6). The engine builds one per dispatch ([`Ctx::new`]); systems never build one.
@@ -20,18 +26,34 @@ use world::{Audience, GameTime, MapInstanceId, Player, PlayerKey, Rng, TimerKey,
 /// only what is its to change: a player's row ([`Ctx::player_mut`]), its cell on its map ([`Ctx::move_player`]),
 /// output, events and its own timers. Putting players in or out of the world or a map, map instances and the flush
 /// are the engine's ([`Ctx::request`]); a handler never reaches them.
-#[derive(Debug)]
+///
+/// Its debug text names the system, the time and the versions, never what they hold: content is read through a view.
 pub struct Ctx<'s> {
     system: &'static str,
     now: GameTime,
-    content: &'s Content,
+    content: &'s Arc<Content>,
+    previous: Option<&'s Content>,
+    reader: Option<TypeId>,
+    read_log: Option<&'s ReadLog>,
     world: &'s mut World,
     rng: &'s mut Rng,
     timers: &'s mut Timers<Scheduled>,
     edits: &'s mut TimerEdits,
+    pins: &'s mut Pins,
     queue: &'s mut Queue,
     text: &'s mut String,
     settled: &'s mut Option<SettledAnswer>,
+}
+
+impl fmt::Debug for Ctx<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Ctx")
+            .field("system", &self.system)
+            .field("now", &self.now)
+            .field("version", &self.content.version())
+            .field("previous", &self.previous.map(Content::version))
+            .finish_non_exhaustive()
+    }
 }
 
 /// The parts the engine lends a [`Ctx`].
@@ -42,7 +64,13 @@ pub struct CtxParts<'s> {
     /// The time of the step.
     pub now: GameTime,
     /// The content version of the step.
-    pub content: &'s Content,
+    pub content: &'s Arc<Content>,
+    /// The version before the last commit, while a reconciler of that commit runs ([`Ctx::previous_view`]).
+    pub previous: Option<&'s Content>,
+    /// The type the system declared its reads with (`Registry::reader`): the only one [`Ctx::view`] accepts.
+    pub reader: Option<TypeId>,
+    /// Where views note their reads, when the shard has a log attached (the probe).
+    pub read_log: Option<&'s ReadLog>,
     /// The shard's world.
     pub world: &'s mut World,
     /// The shard's generator.
@@ -51,6 +79,8 @@ pub struct CtxParts<'s> {
     pub timers: &'s mut Timers<Scheduled>,
     /// Where the call's timer changes wait for the engine's verdict on the call.
     pub edits: &'s mut TimerEdits,
+    /// The shard's pins.
+    pub pins: &'s mut Pins,
     /// Where events and requests wait for the engine.
     pub queue: &'s mut Queue,
     /// Scratch space for a packet's text, kept by the engine so that writing a packet allocates nothing once warm.
@@ -91,10 +121,14 @@ impl<'s> Ctx<'s> {
             system,
             now,
             content,
+            previous,
+            reader,
+            read_log,
             world,
             rng,
             timers,
             edits,
+            pins,
             queue,
             text,
             settled,
@@ -103,10 +137,14 @@ impl<'s> Ctx<'s> {
             system,
             now,
             content,
+            previous,
+            reader,
+            read_log,
             world,
             rng,
             timers,
             edits,
+            pins,
             queue,
             text,
             settled,
@@ -127,10 +165,79 @@ impl<'s> Ctx<'s> {
         self.now
     }
 
-    /// The content version of the step. Read definitions here every time (live state keeps their IDs only).
+    /// The content version of the step, seen through the parts the system declared: `R` is the type its crate made
+    /// with `content::declare_reads!` and registered ([`crate::Registrar::reads`]). Read definitions here every time
+    /// (live state keeps their IDs only). The view borrows the version, not the context.
+    ///
+    /// # Panics
+    /// When `R` is not the declaration the running system registered: a view of another type would widen its reads.
+    /// The panic is contained as any fault of the system's code (`docs/spec/content/reload.md` §3).
     #[must_use]
-    pub const fn content(&self) -> &'s Content {
-        self.content
+    pub fn view<R: Declared>(&self) -> View<'s, R> {
+        self.check_reader::<R>();
+        match self.read_log {
+            Some(log) => View::noted(self.content, log, self.system),
+            None => View::new(self.content),
+        }
+    }
+
+    /// The version before the last commit, seen through the system's declaration, while a reconciler of that commit
+    /// runs: what the reconciler compares with [`Ctx::view`] to know what changed for the state it keeps. `None`
+    /// anywhere else. Its reads are not noted: they repair live state, they do not use the old version.
+    ///
+    /// # Panics
+    /// As [`Ctx::view`].
+    #[must_use]
+    pub fn previous_view<R: Declared>(&self) -> Option<View<'s, R>> {
+        self.check_reader::<R>();
+        self.previous.map(View::new)
+    }
+
+    /// Pins the step's version for the running system: live state keeps the [`PinKey`] and reads the version through
+    /// [`Ctx::view_pinned`] until [`Ctx::unpin`]. A commit never waits for a pin; `content.status` lists every pin
+    /// with its system and age. If the handler panics, the pin is let go.
+    pub fn pin(&mut self) -> PinKey {
+        self.pins.pin(self.content, self.system, self.now)
+    }
+
+    /// Lets go of a pin the running system made; whether it held one under `key`. If the handler panics, the pin
+    /// stays.
+    pub fn unpin(&mut self, key: PinKey) -> bool {
+        self.pins.unpin(key, self.system)
+    }
+
+    /// The version pinned under `key`, seen through the parts the system declared `Pin`; `None` when the key is not a
+    /// pin of the running system.
+    ///
+    /// # Panics
+    /// As [`Ctx::view`].
+    #[must_use]
+    pub fn view_pinned<R: Declared>(&self, key: PinKey) -> Option<PinnedView<'_, R>> {
+        self.check_reader::<R>();
+        let pin = self.pins.get(key).filter(|pin| pin.system() == self.system)?;
+        Some(match self.read_log {
+            Some(log) => PinnedView::noted(pin.content(), log, self.system),
+            None => PinnedView::new(pin.content()),
+        })
+    }
+
+    /// Panics unless `R` is the running system's registered declaration.
+    fn check_reader<R: Declared>(&self) {
+        if self.reader != Some(TypeId::of::<R>()) {
+            panic!(
+                "system `{}` asked for a view through `{}`, which is not the declaration it registered",
+                self.system,
+                core::any::type_name::<R>()
+            );
+        }
+    }
+
+    /// The engine's own view, for what it does on a system's behalf (the walkable check of [`Ctx::move_player`]).
+    fn engine_view(&self) -> View<'s, EngineReads> {
+        match self.read_log {
+            Some(log) => View::noted(self.content, log, ENGINE),
+            None => View::new(self.content),
+        }
     }
 
     /// The shard's world, to read. It changes through the other methods: see the type's documentation.
@@ -170,17 +277,31 @@ impl<'s> Ctx<'s> {
             .ok_or(MoveError::NoPlayer)?
             .location()
             .ok_or(MoveError::NotPlaced)?;
-        if !self.content.map(at.map).is_some_and(|map| map.grid().is_walkable(cell)) {
+        if !self
+            .engine_view()
+            .grid(at.map)
+            .is_some_and(|grid| grid.is_walkable(cell))
+        {
             return Err(MoveError::Blocked);
         }
         self.world.move_player(key, cell).map_err(|_| MoveError::NotPlaced)
     }
 
-    /// The instance linked to `instance` (`World::linked_instance`, the links of the step's content version): whose
-    /// players hear `instance`'s.
+    /// The instance linked to `instance` (`World::linked_instance`): whose players hear `instance`'s. The link is a
+    /// map's attribute, read through the system's view (`R` declares `MapAttributes`, checked and noted as any read),
+    /// but while a commit's link reconcile waits the engine holds the link the clients still draw
+    /// (`docs/spec/content/reload.md` §5).
+    ///
+    /// # Panics
+    /// As [`Ctx::view`].
     #[must_use]
-    pub fn linked_instance(&self, instance: MapInstanceId) -> Option<MapInstanceId> {
-        self.world.linked_instance(self.content, instance)
+    pub fn linked_instance<R>(&self, instance: MapInstanceId) -> Option<MapInstanceId>
+    where
+        R: Declared + ReadsNow<parts::MapAttributes>,
+    {
+        let view = self.view::<R>();
+        self.world
+            .linked_instance_by(instance, |map| view.map(map).and_then(MapAttributesRef::linked))
     }
 
     /// Sends a packet to one player.

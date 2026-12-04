@@ -8,7 +8,9 @@ mod text;
 
 pub use text::TextGridError;
 
+use crate::digest::fnv1a;
 use core::fmt;
+use std::sync::Arc;
 
 /// A cell's coordinates on a grid: `x` counts columns from the left, `y` rows from the top.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -148,33 +150,88 @@ impl std::error::Error for GridError {}
 
 /// A map's walking grid: its size and one [`CellFlags`] byte per cell. Immutable once made.
 ///
+/// It holds the bytes of its grid file (the header, then the cells) in an `Arc`: a grid read from a content source
+/// shares that file's bytes, so the cells of a client map are in memory once, however many maps and content versions
+/// use them (`docs/spec/content/reload.md` §1). Its digest is computed once, when it is made.
+///
+/// When it is made it also counts, row by row, its walkable cells and its open ones (walkable with their eight
+/// neighbours): a random draw of either ([`Grid::nth_walkable`], [`Grid::nth_open`]) then reads one row, and a grid
+/// without any is known at once (council P3A: a reload that blocks a large map under many players stays cheap).
+///
 /// Not `Clone`: maps share one grid through an `Arc`.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct Grid {
     width: u16,
     height: u16,
-    /// Row after row, `width * height` bytes.
-    cells: Box<[u8]>,
+    /// The grid file: [`Grid::HEADER_LEN`] bytes of width and height, then `width * height` cell bytes, row after row.
+    file: Arc<[u8]>,
+    /// FNV-1a of `file` ([`Grid::digest`]).
+    digest: u64,
+    /// The walkable cells of each row (a row has at most `i16::MAX` cells).
+    walkable_rows: Box<[u16]>,
+    /// The open cells of each row ([`Grid::is_open`]).
+    open_rows: Box<[u16]>,
+    /// The walkable cells of the grid.
+    walkable: u32,
+    /// The open cells of the grid.
+    open: u32,
 }
+
+impl PartialEq for Grid {
+    /// The same size and cells, whether or not the bytes are shared.
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.file, &other.file) || (self.digest == other.digest && self.file == other.file)
+    }
+}
+
+impl Eq for Grid {}
 
 impl Grid {
     /// The bytes of the width and height before the cells.
     pub const HEADER_LEN: usize = 4;
 
-    /// Reads the bytes of a grid file (the client's form).
+    /// Reads the bytes of a grid file (the client's form), copying them.
     ///
     /// # Errors
     ///
     /// [`GridError`] when the header is missing, a side is not above zero, or the cells do not match the header.
     pub fn parse(bytes: &[u8]) -> Result<Self, GridError> {
-        let [w0, w1, h0, h1, cells @ ..] = bytes else {
-            return Err(GridError::TooShort { len: bytes.len() });
+        Self::from_file(Arc::from(bytes))
+    }
+
+    /// Reads the bytes of a grid file, keeping them: the grid shares `file` with whoever else holds it.
+    ///
+    /// # Errors
+    ///
+    /// As [`Grid::parse`].
+    pub fn from_file(file: Arc<[u8]>) -> Result<Self, GridError> {
+        let [w0, w1, h0, h1, cells @ ..] = &*file else {
+            return Err(GridError::TooShort { len: file.len() });
         };
         let (width, height) = (i16::from_le_bytes([*w0, *w1]), i16::from_le_bytes([*h0, *h1]));
         let (Ok(width @ 1..), Ok(height @ 1..)) = (u16::try_from(width), u16::try_from(height)) else {
             return Err(GridError::NotPositive { width, height });
         };
-        Self::from_cells(width, height, cells.into())
+        if cells.len() != usize::from(width) * usize::from(height) {
+            return Err(GridError::WrongLength {
+                width,
+                height,
+                cells: cells.len(),
+            });
+        }
+        let digest = fnv1a(&file);
+        let (walkable_rows, open_rows) = count_rows(width, cells);
+        let total = |rows: &[u16]| rows.iter().map(|&count| u32::from(count)).sum();
+        Ok(Self {
+            width,
+            height,
+            digest,
+            walkable: total(&walkable_rows),
+            open: total(&open_rows),
+            walkable_rows,
+            open_rows,
+            file,
+        })
     }
 
     /// A grid of `width` by `height` cells, row after row.
@@ -198,7 +255,12 @@ impl Grid {
                 cells: cells.len(),
             });
         }
-        Ok(Self { width, height, cells })
+        let mut file = Vec::with_capacity(Self::HEADER_LEN + cells.len());
+        // Both sides are at most `i16::MAX` (checked above), so their unsigned bytes are the signed ones.
+        file.extend_from_slice(&width.to_le_bytes());
+        file.extend_from_slice(&height.to_le_bytes());
+        file.extend_from_slice(&cells);
+        Self::from_file(file.into())
     }
 
     /// The grid drawn as text: `.` a walkable cell, `#` a blocked one (bit 0 set), one line per row
@@ -227,7 +289,7 @@ impl Grid {
     /// Every cell byte, row after row.
     #[must_use]
     pub fn cells(&self) -> &[u8] {
-        &self.cells
+        self.file.get(Self::HEADER_LEN..).unwrap_or_default()
     }
 
     /// The flags of a cell; none outside the grid.
@@ -236,8 +298,8 @@ impl Grid {
         if pos.x >= self.width || pos.y >= self.height {
             return None;
         }
-        let index = usize::from(pos.y) * usize::from(self.width) + usize::from(pos.x);
-        self.cells.get(index).copied().map(CellFlags::new)
+        let index = Self::HEADER_LEN + usize::from(pos.y) * usize::from(self.width) + usize::from(pos.x);
+        self.file.get(index).copied().map(CellFlags::new)
     }
 
     /// Whether a player may stand on a cell: inside the grid and walkable. Source: reference server, path finding
@@ -247,20 +309,129 @@ impl Grid {
         self.cell(pos).is_some_and(CellFlags::is_walkable)
     }
 
-    /// The bytes of the grid file: the header, then the cells.
+    /// Whether a player may stand on a cell with room around it: the cell and its eight neighbours are walkable cells
+    /// of the grid (a cell outside the grid counts as blocked).
+    ///
+    /// Source: reference server, a map's random position (it draws among the cells it can "walk around").
     #[must_use]
-    pub fn to_bytes(&self) -> Vec<u8> {
-        let mut bytes = Vec::with_capacity(Self::HEADER_LEN + self.cells.len());
-        // Both sides are at most `i16::MAX` (checked when made), so their unsigned bytes are the signed ones.
-        bytes.extend_from_slice(&self.width.to_le_bytes());
-        bytes.extend_from_slice(&self.height.to_le_bytes());
-        bytes.extend_from_slice(&self.cells);
-        bytes
+    pub fn is_open(&self, pos: CellPos) -> bool {
+        let (Some(left), Some(top)) = (pos.x.checked_sub(1), pos.y.checked_sub(1)) else {
+            return false;
+        };
+        if pos.x >= self.width.saturating_sub(1) || pos.y >= self.height.saturating_sub(1) {
+            return false;
+        }
+        (0..3).all(|dy| (0..3).all(|dx| self.is_walkable(CellPos::new(left + dx, top + dy))))
     }
 
-    /// The bytes this grid holds on the heap, for the memory budgets (plan §11).
+    /// How many cells are walkable.
+    #[must_use]
+    pub const fn walkable_cells(&self) -> u32 {
+        self.walkable
+    }
+
+    /// How many cells are open ([`Grid::is_open`]).
+    #[must_use]
+    pub const fn open_cells(&self) -> u32 {
+        self.open
+    }
+
+    /// The walkable cell numbered `n` from 0, row after row; none from [`Grid::walkable_cells`] on. Reads one row's
+    /// cells after adding up the rows' counts.
+    #[must_use]
+    pub fn nth_walkable(&self, n: u32) -> Option<CellPos> {
+        self.nth(&self.walkable_rows, n, |pos| self.is_walkable(pos))
+    }
+
+    /// The open cell numbered `n` from 0, row after row ([`Grid::is_open`]); none from [`Grid::open_cells`] on.
+    #[must_use]
+    pub fn nth_open(&self, n: u32) -> Option<CellPos> {
+        self.nth(&self.open_rows, n, |pos| self.is_open(pos))
+    }
+
+    /// The cell numbered `n` among those `counted` per row, which `is` tells.
+    fn nth(&self, counted: &[u16], mut n: u32, is: impl Fn(CellPos) -> bool) -> Option<CellPos> {
+        let mut found = None;
+        for (y, &count) in counted.iter().enumerate() {
+            if n < u32::from(count) {
+                found = Some(u16::try_from(y).ok()?);
+                break;
+            }
+            n -= u32::from(count);
+        }
+        let y = found?;
+        (0..self.width)
+            .map(|x| CellPos::new(x, y))
+            .filter(|&pos| is(pos))
+            .nth(usize::try_from(n).ok()?)
+    }
+
+    /// The bytes of the grid file: the header, then the cells.
+    #[must_use]
+    pub fn file(&self) -> &[u8] {
+        &self.file
+    }
+
+    /// A copy of the bytes of the grid file.
+    #[must_use]
+    pub fn to_bytes(&self) -> Vec<u8> {
+        self.file.to_vec()
+    }
+
+    /// The FNV-1a hash of the grid file, computed once when the grid was made: part of the content digest
+    /// (`docs/spec/content/reload.md` §1).
+    #[must_use]
+    pub const fn digest(&self) -> u64 {
+        self.digest
+    }
+
+    /// Whether two grids hold the same bytes in memory (not only equal ones).
+    #[must_use]
+    pub fn shares_file_with(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.file, &other.file)
+    }
+
+    /// The bytes of cells this grid holds on the heap, for the memory budgets (plan §11).
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        self.cells.len()
+        self.cells().len()
     }
+
+    /// The bytes of its per-row counts ([`Grid::nth_walkable`]): two numbers per row.
+    #[must_use]
+    pub fn index_bytes(&self) -> usize {
+        size_of_val(&*self.walkable_rows) + size_of_val(&*self.open_rows)
+    }
+}
+
+/// The walkable and the open cells of each row of `cells` (rows of `width` cells), in one pass: for the rows above,
+/// at and below a row, whether each cell is walkable with its left and right neighbours.
+fn count_rows(width: u16, cells: &[u8]) -> (Box<[u16]>, Box<[u16]>) {
+    let width = usize::from(width).max(1);
+    let walkable = |byte: &u8| CellFlags::new(*byte).is_walkable();
+    // A row has at most `i16::MAX` cells.
+    let count = |n: usize| u16::try_from(n).unwrap_or(u16::MAX);
+    let across = |row: &[u8], line: &mut Vec<bool>| {
+        line.clear();
+        line.extend(
+            (0..row.len()).map(|x| x > 0 && row.get(x - 1..=x + 1).is_some_and(|three| three.iter().all(walkable))),
+        );
+    };
+    let rows = cells.chunks_exact(width);
+    let mut walkable_rows = Vec::with_capacity(rows.len());
+    let mut open_rows = vec![0; rows.len()];
+    let (mut above, mut here, mut below) = (Vec::new(), Vec::new(), Vec::new());
+    for (y, row) in rows.enumerate() {
+        walkable_rows.push(count(row.iter().filter(|byte| walkable(byte)).count()));
+        // The row before this one is open where it and the rows on either side are walkable across.
+        core::mem::swap(&mut above, &mut here);
+        core::mem::swap(&mut here, &mut below);
+        across(row, &mut below);
+        if y >= 2
+            && let Some(open) = open_rows.get_mut(y - 1)
+        {
+            *open = count((0..width).filter(|&x| above[x] && here[x] && below[x]).count());
+        }
+    }
+    (walkable_rows.into_boxed_slice(), open_rows.into_boxed_slice())
 }
