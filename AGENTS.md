@@ -74,6 +74,7 @@ crates: about 13 s from clean, 5.5 s with sccache).
 | `cargo xtask verify` | the full ladder; prints the evidence block and writes it to `target/evidence.md` |
 | `cargo xtask council prepare [<branch>]` | the reviewer packet for the council (`docs/process/council.md`) |
 | `cargo xtask buildtime [--check] [--compare-jobs]` | build times of the committed `HEAD`, measured in two temporary worktrees, into `target/buildtime.json`, plus sccache hits across the two; `--check` enforces `xtask/budgets.json` and the hits; `--compare-jobs` adds a clean build at 3 jobs |
+| `cargo run -p server -- control [<command> [<json>]] --config <file>` | runs a command on a running server through its MCP endpoint (`[control]` in the file, token in `NOSVIBE_CONTROL_TOKEN`) and prints the JSON answer; without a command, lists them (`docs/spec/toolkit/commands.md`) |
 
 Inner loop: `cargo check -p <crate>` on the crate you touch.
 

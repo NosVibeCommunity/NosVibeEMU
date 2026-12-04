@@ -152,6 +152,47 @@ impl From<RepoError> for CreateCharacterError {
     }
 }
 
+/// Replacing the characters of an account's slots failed ([`crate::CharacterRepository::replace_characters`]).
+/// Nothing was written.
+#[derive(Debug)]
+pub enum ReplaceCharactersError {
+    /// The new account's login name is taken, compared without case.
+    LoginTaken,
+    /// Two of the characters are for one slot.
+    SlotTwice,
+    /// A name is taken by a live character that stays (of any account, outside the replaced slots), or two of the
+    /// characters have one name, compared without case.
+    NameTaken,
+    /// The repository failed (including [`RepoError::UnknownAccount`] and [`RepoError::Unstorable`]).
+    Repo(RepoError),
+}
+
+impl fmt::Display for ReplaceCharactersError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::LoginTaken => f.write_str("the login name is taken"),
+            Self::SlotTwice => f.write_str("two characters are for one slot"),
+            Self::NameTaken => f.write_str("a character name is taken"),
+            Self::Repo(e) => e.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for ReplaceCharactersError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::LoginTaken | Self::SlotTwice | Self::NameTaken => None,
+            Self::Repo(e) => Some(e),
+        }
+    }
+}
+
+impl From<RepoError> for ReplaceCharactersError {
+    fn from(e: RepoError) -> Self {
+        Self::Repo(e)
+    }
+}
+
 /// Saving a character failed. The save worker answers each case differently: a stale save is done (a newer one is
 /// stored), a missing character is given up, a repository failure is retried.
 #[derive(Debug)]

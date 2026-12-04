@@ -17,6 +17,9 @@ fn command(name: &'static str) -> CommandSpec {
     CommandSpec {
         name,
         summary: "",
+        aliases: &[],
+        params: &[],
+        reach: game_api::Reach::Every,
         access: Access {
             role: Role::GameMaster,
             changes_state: false,
@@ -224,4 +227,143 @@ fn a_channel_line_decodes_with_carets_as_separators() {
     assert_eq!(header_of("walk 1 2"), "walk");
     assert_eq!(header_of("walk^1"), "walk");
     assert_eq!(header_of(""), "");
+}
+
+#[test]
+fn a_command_name_or_alias_taken_or_malformed_is_refused() {
+    use game_api::{Param, ParamKind};
+    let mut builder = RegistryBuilder::new();
+    builder.add("teleporter", |r| {
+        r.command(CommandSpec {
+            aliases: &["teleport", "tp"],
+            ..command("player.teleport")
+        });
+    });
+    builder.add("other", |r| {
+        // An alias taken by another command's alias, and a name taken by an alias.
+        r.command(CommandSpec {
+            aliases: &["tp"],
+            ..command("portal.use")
+        });
+        r.command(command("teleport"));
+        // Uppercase, a leading digit, a dash: not a command name.
+        r.command(command("Players.list"));
+        r.command(command("1st"));
+        r.command(command("chat-shout"));
+        // An alias equal to its own name.
+        r.command(CommandSpec {
+            aliases: &["shout"],
+            ..command("shout")
+        });
+        // Fine.
+        r.command(CommandSpec {
+            aliases: &["go"],
+            params: const { &[Param::optional("map", ParamKind::Integer, "")] },
+            ..command("map.go")
+        });
+    });
+    let errors = builder.build().unwrap_err().0;
+    let refused: Vec<_> = errors
+        .iter()
+        .map(|e| match e {
+            RegistryError::BadCommand { name, system } => (*name, *system),
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        refused,
+        [
+            ("tp", "other"),
+            ("teleport", "other"),
+            ("Players.list", "other"),
+            ("1st", "other"),
+            ("chat-shout", "other"),
+            ("shout", "other"),
+        ]
+    );
+}
+
+#[test]
+fn parameters_must_make_one_argument_line() {
+    use game_api::{Param, ParamKind};
+    const TEXT_NOT_LAST: &[Param] = &[
+        Param::required("line", ParamKind::Text, ""),
+        Param::required("player", ParamKind::Player, ""),
+    ];
+    const REQUIRED_AFTER_OPTIONAL: &[Param] = &[
+        Param::optional("x", ParamKind::Integer, ""),
+        Param::required("y", ParamKind::Integer, ""),
+    ];
+    const TWICE: &[Param] = &[
+        Param::required("x", ParamKind::Integer, ""),
+        Param::optional("x", ParamKind::Integer, ""),
+    ];
+    const MALFORMED: &[Param] = &[Param::required("to-map", ParamKind::Integer, "")];
+    const FINE: &[Param] = &[
+        Param::required("player", ParamKind::Player, ""),
+        Param::optional("x", ParamKind::Integer, ""),
+        Param::optional("line", ParamKind::Json, ""),
+    ];
+    let mut builder = RegistryBuilder::new();
+    builder.add("system", |r| {
+        for (name, params) in [
+            ("a", TEXT_NOT_LAST),
+            ("b", REQUIRED_AFTER_OPTIONAL),
+            ("c", TWICE),
+            ("d", MALFORMED),
+            ("e", FINE),
+        ] {
+            r.command(CommandSpec {
+                params,
+                ..command(name)
+            });
+        }
+    });
+    let errors = builder.build().unwrap_err().0;
+    assert_eq!(
+        errors,
+        [
+            RegistryError::BadParams {
+                command: "a",
+                param: "line"
+            },
+            RegistryError::BadParams {
+                command: "b",
+                param: "y"
+            },
+            RegistryError::BadParams {
+                command: "c",
+                param: "x"
+            },
+            RegistryError::BadParams {
+                command: "d",
+                param: "to-map"
+            },
+        ]
+    );
+}
+
+#[test]
+fn keyed_arguments_read_by_name_with_the_rest_of_the_line_after_a_line_break() {
+    use game_api::{Args, BadArg};
+    let args = Args::new("map=1 x=-4 player=Alice\nline=say a=b  c");
+    assert_eq!(args.get("map"), Some("1"));
+    assert_eq!(args.get("player"), Some("Alice"));
+    // The rest of the line keeps its spaces and `=`; a key inside it is not an argument.
+    assert_eq!(args.get("line"), Some("say a=b  c"));
+    assert_eq!(args.get("a"), None);
+    assert_eq!(args.get("y"), None);
+    assert_eq!(args.number::<u16>("map"), Ok(Some(1)));
+    assert_eq!(args.number::<i16>("x"), Ok(Some(-4)));
+    // Out of the type's range, or not a number.
+    assert_eq!(args.number::<u16>("x"), Err(BadArg("x")));
+    assert_eq!(args.number::<u16>("player"), Err(BadArg("player")));
+    assert_eq!(args.number::<u16>("y"), Ok(None));
+    assert_eq!(args.required_number::<u16>("y"), Err(BadArg("y")));
+    assert_eq!(args.required("player"), Ok("Alice"));
+    // Nothing at all, and an empty value.
+    assert_eq!(Args::new("").get("map"), None);
+    assert_eq!(Args::new("map=").get("map"), Some(""));
+    // A name is matched whole: `x` is not `xx`.
+    assert_eq!(Args::new("xx=1").get("x"), None);
 }

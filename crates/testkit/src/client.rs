@@ -317,6 +317,17 @@ impl ChannelClient {
         self.flush().await
     }
 
+    /// Sends several packets in one write (a burst the server reads at once).
+    ///
+    /// # Errors
+    /// [`ClientError::Io`] when writing fails.
+    pub async fn send_all(&mut self, lines: &[&str]) -> Result<(), ClientError> {
+        for line in lines {
+            self.encoder.encode(line, &mut self.out);
+        }
+        self.flush().await
+    }
+
     /// The next line of the server, waiting up to `wait`. [`ClientError::Closed`] when the server closed the
     /// connection.
     ///

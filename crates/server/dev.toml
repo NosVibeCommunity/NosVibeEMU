@@ -8,6 +8,9 @@ maintenance = false
 # The client build this server accepts (docs/spec/connection/login.md, "Client version"). Absent: any client.
 # client_version = "0.9.3.3207"
 workers = 2
+# `development` registers the development commands (fixtures, injected packets, the clock); `production` (the
+# default) leaves them out, and MCP runs every other command (decision D32, docs/spec/toolkit/commands.md §4).
+mode = "development"
 
 [login]
 bind = "127.0.0.1:4000"
@@ -63,3 +66,11 @@ shards = 2
 seed = 1
 # `real`, or `manual`: time moves only when told to (agents and tests).
 clock = "real"
+
+# The operator's front ends (docs/spec/toolkit/commands.md). MCP is off unless `mcp_bind` is set; it listens on a
+# loopback address only. The token (32 to 256 printable characters) is better set in NOSVIBE_CONTROL_TOKEN.
+# `server control <command> [<json>] --config <this file>` runs a command through it.
+# [control]
+# mcp_bind = "127.0.0.1:4010"
+# token = "<at least 32 characters>"
+# max_connections = 8

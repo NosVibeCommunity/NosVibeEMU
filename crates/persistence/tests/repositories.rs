@@ -4,8 +4,8 @@ use crate::support::{both_backends, hasher};
 use ids::{AccountId, CharacterId, CharacterSlot, Gender, HairColor, HairStyle, MapId};
 use persistence::{
     Account, AccountStatus, Ban, Character, CharacterName, CharacterSnapshot, ClientPasswordDigest, CreateAccountError,
-    CreateCharacterError, LoginName, NewAccount, NewCharacter, Position, RepoError, Repositories, Role,
-    SaveCharacterError, StartingValues, Timestamp,
+    CreateCharacterError, LoginName, NewAccount, NewCharacter, Position, ReplaceAccount, ReplaceCharactersError,
+    RepoError, Repositories, Role, SaveCharacterError, StartingValues, Timestamp,
 };
 use std::time::Duration;
 
@@ -34,6 +34,9 @@ both_backends!(
     a_save_of_a_missing_or_deleted_character_is_refused,
     a_save_refuses_values_beyond_the_columns,
     of_concurrent_saves_the_highest_version_stays,
+    a_replacement_creates_the_account_and_fills_its_slots,
+    a_replacement_deletes_the_listed_slots_and_frees_their_names,
+    a_refused_replacement_changes_nothing,
 );
 
 const HOUR: Duration = Duration::from_secs(3600);
@@ -828,4 +831,187 @@ async fn of_concurrent_saves_the_highest_version_stays(repos: Repositories) {
     }
     let read = stored(&repos, &created).await;
     assert_eq!((read.save_version, read.stats.position.x), (16, 16));
+}
+
+/// A new account for [`ReplaceAccount::New`].
+async fn new_account(name: &str, role: Role) -> NewAccount {
+    let credential = hasher()
+        .hash(&ClientPasswordDigest::from_password("password"))
+        .await
+        .expect("hashing");
+    NewAccount {
+        login: login(name),
+        credential,
+        role,
+        status: AccountStatus::Active,
+    }
+}
+
+/// The names of an account's live characters, by slot.
+async fn names(repos: &Repositories, account: AccountId) -> Vec<(u8, String)> {
+    let list = repos.characters.list_characters(account).await.unwrap();
+    list.iter()
+        .map(|c| (c.slot.get(), c.name.as_str().to_owned()))
+        .collect()
+}
+
+/// Council G1 (`fixture.apply`): the account and every character in one step, each saved under the version given.
+async fn a_replacement_creates_the_account_and_fills_its_slots(repos: Repositories) {
+    let ignored = AccountId::new(999);
+    let replaced = repos
+        .characters
+        .replace_characters(
+            ReplaceAccount::New(new_account("Fixed", Role::GameMaster).await),
+            vec![new_character(ignored, 0, "Alpha"), new_character(ignored, 3, "Beta")],
+            1,
+            t0(),
+        )
+        .await
+        .unwrap();
+    let account = repos.accounts.find_by_login(&login("Fixed")).await.unwrap().unwrap();
+    assert_eq!((replaced.account, account.role), (account.id, Role::GameMaster));
+    assert_eq!(
+        names(&repos, account.id).await,
+        [(0, "Alpha".into()), (3, "Beta".into())]
+    );
+    let stored = repos.characters.list_characters(account.id).await.unwrap();
+    assert_eq!(stored, replaced.characters);
+    assert!(stored.iter().all(|c| c.save_version == 1 && c.account == account.id));
+}
+
+/// The listed slots' characters are deleted (soft) and their names are free for the replacements; other slots stay.
+async fn a_replacement_deletes_the_listed_slots_and_frees_their_names(repos: Repositories) {
+    let owner = account(&repos, "owner").await;
+    let old = repos
+        .characters
+        .create_character(new_character(owner.id, 0, "Alpha"))
+        .await
+        .unwrap();
+    repos
+        .characters
+        .create_character(new_character(owner.id, 2, "Kept"))
+        .await
+        .unwrap();
+    let replaced = repos
+        .characters
+        .replace_characters(
+            ReplaceAccount::Existing(owner.id),
+            // The old slot 0's name, in another case, and a new slot.
+            vec![new_character(owner.id, 0, "ALPHA"), new_character(owner.id, 1, "Beta")],
+            1,
+            t0(),
+        )
+        .await
+        .unwrap();
+    assert_ne!(replaced.characters[0].id, old.id);
+    assert_eq!(
+        names(&repos, owner.id).await,
+        [(0, "ALPHA".into()), (1, "Beta".into()), (2, "Kept".into())]
+    );
+    // The old row is deleted, not overwritten: its save goes nowhere.
+    assert!(matches!(
+        repos
+            .characters
+            .save_character(
+                CharacterSnapshot {
+                    id: old.id,
+                    stats: old.stats.clone()
+                },
+                5
+            )
+            .await,
+        Err(SaveCharacterError::UnknownCharacter)
+    ));
+}
+
+/// Council G1: every refusal leaves the store as it was: no account, no slot emptied, no character half stored.
+async fn a_refused_replacement_changes_nothing(repos: Repositories) {
+    let owner = account(&repos, "owner").await;
+    let other = account(&repos, "other").await;
+    repos
+        .characters
+        .create_character(new_character(owner.id, 0, "Alpha"))
+        .await
+        .unwrap();
+    repos
+        .characters
+        .create_character(new_character(other.id, 0, "Taken"))
+        .await
+        .unwrap();
+    let before = (names(&repos, owner.id).await, names(&repos, other.id).await);
+
+    // A name another account keeps, after a slot that would have been emptied and refilled.
+    let refused = repos
+        .characters
+        .replace_characters(
+            ReplaceAccount::Existing(owner.id),
+            vec![new_character(owner.id, 0, "Gamma"), new_character(owner.id, 1, "taken")],
+            1,
+            t0(),
+        )
+        .await;
+    assert!(matches!(refused, Err(ReplaceCharactersError::NameTaken)), "{refused:?}");
+    // One name twice in the fixture, without case; one slot twice.
+    let twice = repos
+        .characters
+        .replace_characters(
+            ReplaceAccount::Existing(owner.id),
+            vec![new_character(owner.id, 0, "Twin"), new_character(owner.id, 1, "TWIN")],
+            1,
+            t0(),
+        )
+        .await;
+    assert!(matches!(twice, Err(ReplaceCharactersError::NameTaken)), "{twice:?}");
+    let slot_twice = repos
+        .characters
+        .replace_characters(
+            ReplaceAccount::Existing(owner.id),
+            vec![new_character(owner.id, 0, "One"), new_character(owner.id, 0, "Two")],
+            1,
+            t0(),
+        )
+        .await;
+    assert!(
+        matches!(slot_twice, Err(ReplaceCharactersError::SlotTwice)),
+        "{slot_twice:?}"
+    );
+    assert_eq!((names(&repos, owner.id).await, names(&repos, other.id).await), before);
+
+    // A new account whose character's name is taken: the account is not created either.
+    let refused = repos
+        .characters
+        .replace_characters(
+            ReplaceAccount::New(new_account("Fresh", Role::Player).await),
+            vec![new_character(owner.id, 0, "Alpha")],
+            1,
+            t0(),
+        )
+        .await;
+    assert!(matches!(refused, Err(ReplaceCharactersError::NameTaken)), "{refused:?}");
+    assert_eq!(repos.accounts.find_by_login(&login("Fresh")).await.unwrap(), None);
+    // A login taken without case; an account that does not exist.
+    let taken = repos
+        .characters
+        .replace_characters(
+            ReplaceAccount::New(new_account("OWNER", Role::Player).await),
+            Vec::new(),
+            1,
+            t0(),
+        )
+        .await;
+    assert!(matches!(taken, Err(ReplaceCharactersError::LoginTaken)), "{taken:?}");
+    let unknown = repos
+        .characters
+        .replace_characters(
+            ReplaceAccount::Existing(AccountId::new(999)),
+            vec![new_character(owner.id, 3, "Nobody")],
+            1,
+            t0(),
+        )
+        .await;
+    assert!(
+        matches!(unknown, Err(ReplaceCharactersError::Repo(RepoError::UnknownAccount))),
+        "{unknown:?}"
+    );
+    assert_eq!((names(&repos, owner.id).await, names(&repos, other.id).await), before);
 }

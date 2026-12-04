@@ -1,7 +1,12 @@
-//! The server binary: `server run`, `server account create`, `server token issue` (see [`server::commands::USAGE`]).
+//! The server binary: `server run`, `server account create`, `server token issue`, `server control` (see
+//! [`server::commands::USAGE`]).
 
 use server::commands::{self, Command};
+use server::logs::LogRing;
 use std::process::ExitCode;
+use tracing_subscriber::filter::LevelFilter;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 fn main() -> ExitCode {
     let command = match commands::parse_args(std::env::args().skip(1)) {
@@ -16,9 +21,10 @@ fn main() -> ExitCode {
             println!("{}", commands::USAGE);
             return ExitCode::SUCCESS;
         }
-        Command::Run { config } | Command::CreateAccount { config, .. } | Command::IssueToken { config, .. } => {
-            config.clone()
-        }
+        Command::Run { config }
+        | Command::CreateAccount { config, .. }
+        | Command::IssueToken { config, .. }
+        | Command::Control { config, .. } => config.clone(),
     };
     let config = match commands::load_config(&config_path) {
         Ok(config) => config,
@@ -27,11 +33,26 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    if tracing_subscriber::fmt()
-        .with_max_level(config.log_level())
+    if let Command::Control { command, arguments, .. } = &command {
+        // A client of the running server: no runtime, no log.
+        return match commands::control_command(&config, command.as_deref(), arguments.as_deref()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("{error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    // The log's recent lines are kept for `wait.log` too.
+    let logs = LogRing::new();
+    let printed = tracing_subscriber::fmt::layer()
         .with_target(false)
         // Standard output is for what a command prints (the launcher code); logs go to standard error.
-        .with_writer(std::io::stderr)
+        .with_writer(std::io::stderr);
+    if tracing_subscriber::registry()
+        .with(LevelFilter::from_level(config.log_level()))
+        .with(printed)
+        .with(logs.layer())
         .try_init()
         .is_err()
     {
@@ -54,13 +75,13 @@ fn main() -> ExitCode {
         match &command {
             Command::Run { .. } => {
                 let config_dir = config_path.parent().unwrap_or_else(|| std::path::Path::new("."));
-                commands::run(&config, config_dir).await.map(Some)
+                commands::run(&config, config_dir, logs).await.map(Some)
             }
             Command::CreateAccount { name, role, .. } => {
                 commands::create_account(&config, name, *role).await.map(|()| None)
             }
             Command::IssueToken { name, .. } => commands::issue_token(&config, name).await.map(|()| None),
-            Command::Help => Ok(None),
+            Command::Help | Command::Control { .. } => Ok(None),
         }
     });
     // Dropping the runtime would wait for whatever still runs on its blocking pool (a password hash of a connection

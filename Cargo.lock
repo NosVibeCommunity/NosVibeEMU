@@ -132,7 +132,15 @@ dependencies = [
 name = "control"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "game-api",
+ "httparse",
+ "ids",
+ "serde_json",
+ "tokio",
+ "tracing",
  "workspace-hack",
+ "world",
 ]
 
 [[package]]
@@ -473,6 +481,12 @@ checksum = "6303bc9732ae41b04cb554b844a762b4115a61bfaa81e3e83050991eeb56863f"
 dependencies = [
  "digest",
 ]
+
+[[package]]
+name = "httparse"
+version = "1.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "hybrid-array"
@@ -951,12 +965,15 @@ name = "runtime"
 version = "0.0.0"
 dependencies = [
  "content",
+ "control",
  "game-api",
  "ids",
  "lobby",
  "net",
+ "packets",
  "persistence",
  "proto",
+ "serde_json",
  "shard",
  "tokio",
  "tracing",
@@ -1060,6 +1077,7 @@ dependencies = [
  "runtime",
  "rustix",
  "serde",
+ "serde_json",
  "shard",
  "testkit",
  "tokio",
@@ -1390,6 +1408,7 @@ name = "testkit"
 version = "0.0.0"
 dependencies = [
  "content",
+ "control",
  "game",
  "game-api",
  "ids",
@@ -1399,6 +1418,7 @@ dependencies = [
  "persistence",
  "proto",
  "runtime",
+ "serde_json",
  "shard",
  "tokio",
  "workspace-hack",
@@ -1728,6 +1748,7 @@ name = "workspace-hack"
 version = "0.0.0"
 dependencies = [
  "bitflags",
+ "memchr",
  "proc-macro2",
  "quote",
  "serde_core",

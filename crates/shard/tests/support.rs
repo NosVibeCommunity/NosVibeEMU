@@ -132,6 +132,9 @@ pub fn probe(r: &mut Registrar<'_>) {
     r.command(CommandSpec {
         name: "players.count",
         summary: "how many players the shard has",
+        aliases: &[],
+        params: &[],
+        reach: game_api::Reach::Every,
         access: Access {
             role: Role::GameMaster,
             changes_state: false,
@@ -139,14 +142,58 @@ pub fn probe(r: &mut Registrar<'_>) {
         handler: count,
     });
     r.command(CommandSpec {
+        name: "goto",
+        summary: "moves a session's player to a map; answers where it ends up once the move ran",
+        aliases: &[],
+        params: &[],
+        reach: game_api::Reach::Every,
+        access: Access {
+            role: Role::GameMaster,
+            changes_state: true,
+        },
+        handler: goto,
+    });
+    r.command(CommandSpec {
         name: "crash",
         summary: "panics",
+        aliases: &[],
+        params: &[],
+        reach: game_api::Reach::Every,
         access: Access {
             role: Role::Player,
             changes_state: true,
         },
         handler: |_, _| panic!("the command crashed"),
     });
+}
+
+/// `goto session=<n> map=<m>`: asks for a map change and answers, once it ran, `<map> <x> <y>` of where the player
+/// stands then.
+fn goto(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let args = call.args();
+    let usage = |_| CommandError::Usage("goto session=<n> map=<m>");
+    let session = args.required_number::<u64>("session").map_err(usage)?;
+    let map = args.required_number::<u16>("map").map_err(usage)?;
+    let player = ctx
+        .world()
+        .player_by_session(SessionId::new(session))
+        .ok_or(CommandError::NotFound("player"))?;
+    ctx.request(Request::ChangeMap {
+        player,
+        map: MapId::new(map),
+        cell: None,
+    });
+    ctx.answer_when_settled(|ctx, session| {
+        let session = SessionId::new(session.parse().map_err(|_| CommandError::Refused("no session"))?);
+        let at = ctx
+            .world()
+            .player_by_session(session)
+            .and_then(|key| ctx.player(key))
+            .and_then(world::Player::location)
+            .ok_or(CommandError::NotFound("player"))?;
+        Ok(format!("{} {} {}", at.map.get(), at.cell.x, at.cell.y))
+    });
+    Ok(session.to_string())
 }
 
 fn name(ctx: &Ctx<'_>, player: PlayerKey) -> u64 {

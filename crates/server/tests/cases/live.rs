@@ -91,6 +91,23 @@ fn log_line(log: &Receiver<String>, text: &str) -> String {
     }
 }
 
+/// Waits for a line of the server's log that contains `text`, at most 20 s; no line up to it may contain `secret`.
+fn log_line_without(log: &Receiver<String>, text: &str, secret: &str) -> String {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let wait = deadline.saturating_duration_since(Instant::now());
+        match log.recv_timeout(wait) {
+            Ok(line) => {
+                assert!(!line.contains(secret), "the log shows a secret: {line}");
+                if line.contains(text) {
+                    return line;
+                }
+            }
+            Err(_) => panic!("no `{text}` in the server's log"),
+        }
+    }
+}
+
 async fn wait_for_port(addr: SocketAddr) {
     let deadline = Instant::now() + Duration::from_secs(20);
     while tokio::net::TcpStream::connect(addr).await.is_err() {
@@ -237,6 +254,176 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
         client.enter_world(0).await.unwrap();
         let at = on_map(&mut client).await;
         assert_eq!((at.map, at.x, at.y), (first.map, first.x, first.y));
+        client.close().await;
+    });
+    stop(server, &log);
+    runtime.block_on(scratch.drop_database()).unwrap();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+const CONTROL_TOKEN: &str = "live-test-token-0123456789abcdef0123";
+
+/// `server control <command> [<json>]` against the running server; its standard output, and whether it succeeded.
+fn control(config: &std::path::Path, command: &str, arguments: Option<&str>) -> (bool, String) {
+    let mut call = Command::new(SERVER);
+    call.args(["control", "--config"]).arg(config).arg("--").arg(command);
+    if let Some(arguments) = arguments {
+        call.arg(arguments);
+    }
+    // The token from the environment, as an operator would set it.
+    let output = call
+        .env(server::config::CONTROL_TOKEN_VAR, CONTROL_TOKEN)
+        .output()
+        .unwrap();
+    let text = if output.status.success() {
+        output.stdout
+    } else {
+        output.stderr
+    };
+    (
+        output.status.success(),
+        String::from_utf8(text).unwrap().trim().to_owned(),
+    )
+}
+
+/// The toolkit's commands on the binary (`docs/spec/toolkit/commands.md`): a development server with MCP; a fixture
+/// through `server control`, the headless client in the world with it, a `$` line, a log line waited for, a teleport.
+#[test]
+#[ignore = "starts the server binary; run with --run-ignored only"]
+fn the_binary_serves_commands_over_mcp_and_in_game() {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let scratch = runtime.block_on(ScratchDatabase::create()).unwrap();
+    let url = database_url(scratch.name());
+    let (login, channel, mcp) = (free_port(), free_port(), free_port());
+    let dir = std::env::temp_dir().join(format!("nosvibe-live-mcp-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let config = dir.join("server.toml");
+    std::fs::write(
+        &config,
+        format!(
+            "[server]\nname = \"Live\"\nlog = \"trace\"\nmode = \"development\"\n\
+             [login]\nbind = \"127.0.0.1:{login}\"\n\
+             [[channels]]\nid = 1\nbind = \"127.0.0.1:{channel}\"\npublic_address = \"127.0.0.1\"\n\
+             [database]\nurl = \"{url}\"\n\
+             [world]\ncontent = \"{content}\"\nseed = 1\n\
+             [control]\nmcp_bind = \"127.0.0.1:{mcp}\"\n",
+            content = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../synthetic-content")
+                .display()
+        ),
+    )
+    .unwrap();
+
+    // Without a token the server does not start.
+    let refused = Command::new(SERVER)
+        .args(["run", "--config"])
+        .arg(&config)
+        .env_remove(server::config::CONTROL_TOKEN_VAR)
+        .output()
+        .unwrap();
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("token"));
+
+    let (server, log) = {
+        let mut child = Command::new(SERVER)
+            .args(["run", "--config"])
+            .arg(&config)
+            .env(server::config::CONTROL_TOKEN_VAR, CONTROL_TOKEN)
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let stderr = child.stderr.take().unwrap();
+        let (lines, log_rx) = std::sync::mpsc::channel::<String>();
+        std::thread::spawn(move || {
+            for line in std::io::BufRead::lines(std::io::BufReader::new(stderr)).map_while(Result::ok) {
+                eprintln!("{line}");
+                if lines.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        (Killed(child), log_rx)
+    };
+    log_line(&log, "MCP listening");
+    let login_addr = SocketAddr::from(([127, 0, 0, 1], login));
+    runtime.block_on(wait_for_port(login_addr));
+
+    let fixture = r#"{"fixture": {"account": "gm", "password": "secret", "role": "gm",
+        "characters": [{"slot": 0, "name": "Keeper", "map": 2, "x": 3, "y": 10}]}}"#;
+    let (ok, applied) = control(&config, "fixture.apply", Some(fixture));
+    assert!(ok, "{applied}");
+    let (ok, players) = control(&config, "players_list", None);
+    assert!(ok && players == "[]", "{players}");
+    let (ok, listed) = control(&config, "", None);
+    assert!(!ok, "{listed}");
+    // Council L2: the fixture without the command's name is refused without repeating it (its password).
+    let (ok, refused) = control(&config, fixture, None);
+    assert!(
+        !ok && refused.contains("no such tool") && !refused.contains("secret"),
+        "{refused}"
+    );
+
+    runtime.block_on(async {
+        let line = client::password_login("gm", "secret", None);
+        let granted = client::login(login_addr, &line).await.unwrap().granted().unwrap();
+        let channel_addr = SocketAddr::from(([127, 0, 0, 1], granted.channels[0].port));
+        let mut client = ChannelClient::connect(channel_addr, granted.key, "gm", "secret", granted.region)
+            .await
+            .unwrap();
+        assert_eq!(client.character_list().await.unwrap().len(), 1);
+        client.enter_world(0).await.unwrap();
+        let at = on_map(&mut client).await;
+        assert_eq!((at.map.get(), at.x, at.y), (2, 3, 10));
+
+        // A log line printed already, by its number.
+        let (ok, entered) = control(&config, "wait.log", Some(r#"{"text": "entered", "after": 0}"#));
+        assert!(ok && entered.contains("entered the world"), "{entered}");
+
+        // A `$` line (`$tp <x> <y>`, on its map): answered in the chat, green.
+        client.send("$tp 5 10").await.unwrap();
+        assert!(
+            client
+                .wait_for("tp", Duration::from_secs(20))
+                .await
+                .unwrap()
+                .ends_with(" 5 10 0")
+        );
+        let say = client.wait_for("say", Duration::from_secs(20)).await.unwrap();
+        assert!(
+            say.starts_with("say 1 ") && say.split(' ').nth(3) == Some("12"),
+            "{say}"
+        );
+
+        // Council G3: a `$` line's arguments (here a fixture's password) are in neither the wire log (on at `trace`)
+        // nor a capture: the command's name only.
+        let (ok, _) = control(
+            &config,
+            "packets.capture",
+            Some(r#"{"player": "keeper", "action": "start"}"#),
+        );
+        assert!(ok);
+        client
+            .send(r#"$fixture.apply {"account":"other","password":"hunter22"}"#)
+            .await
+            .unwrap();
+        let wire = log_line_without(&log, "$fixture.apply", "hunter22");
+        assert!(wire.contains("secret not shown"), "{wire}");
+        let (ok, captured) = control(&config, "packets.capture", Some(r#"{"player": "keeper"}"#));
+        assert!(ok && captured.contains(r#""$fixture.apply""#), "{captured}");
+        assert!(!captured.contains("hunter22"), "{captured}");
+
+        let (ok, inspected) = control(&config, "player.inspect", Some(r#"{"player": "keeper"}"#));
+        assert!(ok && inspected.contains(r#""x":5"#), "{inspected}");
+        // A command error: the answer on standard error, a failure.
+        let (ok, refused) = control(
+            &config,
+            "player.teleport",
+            Some(r#"{"player": "keeper", "map": 2, "x": 0, "y": 0}"#),
+        );
+        assert!(!ok && refused.contains("not walkable"), "{refused}");
         client.close().await;
     });
     stop(server, &log);

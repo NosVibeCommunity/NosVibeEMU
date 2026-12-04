@@ -181,6 +181,20 @@ write-behind saves, `docs/spec/world/saves.md`).
 The reference server saves the whole character through its database service on logout, map change and a periodic
 timer, without a version (*ref: save on disconnect*); the version is ours, from plan §9.
 
+### Replacing an account's slots (fixtures)
+
+`CharacterRepository::replace_characters(account, characters, save_version, now)` is the write of `fixture.apply`
+(`docs/spec/toolkit/commands.md` §10): the account (an existing one, or a new one created in the same step), the soft
+deletion of the live character of each listed slot, and the new characters, each stored with `save_version`.
+
+| Rule | Source |
+|---|---|
+| All of it is written or nothing is: one transaction on PostgreSQL, one step under the lock in the memory store | ours: council G1, a fixture that fails half way left an account without its characters or an emptied slot |
+| Refused, writing nothing: a new account's login taken (`LoginTaken`); two characters for one slot (`SlotTwice`); a name kept by a live character outside the replaced slots, of any account, or given twice, without case (`NameTaken`); an existing account that is not (`UnknownAccount`); a value that does not fit (`Unstorable`) | ours; the names' rule is `create_character`'s |
+| The replaced slots' names are free for the replacements (the deletion comes first) | ours: a fixture applied twice keeps its names |
+
+Tests: `repositories::*::a_replacement_*`, `a_refused_replacement_changes_nothing`, on both backends.
+
 ## Open questions
 
 1. **Where starting values live.** Defaults are in code (`StartingValues`) until the content pipeline exists; they

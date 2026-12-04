@@ -7,6 +7,7 @@ mod support;
 mod cases {
     mod channel;
     mod characters;
+    mod commands;
     mod concurrency;
     mod failures;
     mod handover;

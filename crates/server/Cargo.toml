@@ -29,6 +29,9 @@ workspace-hack.workspace = true
 # file people edit, read into typed structs with serde. `parse` and `serde` only (no writer, no ordered maps).
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+# The server's commands answer JSON and read fixtures; `server control` sends JSON arguments
+# (`docs/spec/toolkit/commands.md`).
+serde_json = { version = "1", default-features = false, features = ["std"] }
 # The runtime of the sockets and the database: a few worker threads (plan §6); `signal` for a graceful stop on Ctrl-C.
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "signal", "sync", "time"] }
 # Logging: `tracing` events from every crate, printed by `tracing-subscriber`'s plain formatter (no colours, no

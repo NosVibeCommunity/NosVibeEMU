@@ -24,23 +24,24 @@ fn a_real_clock_is_not_moved_by_hand() {
 
 #[test]
 fn how_long_a_shard_sleeps() {
-    let real = Clock::new(ClockMode::Real);
-    let manual = Clock::new(ClockMode::Manual);
     let now = GameTime::from_millis(1000);
-    for clock in [&real, &manual] {
+    for mode in [ClockMode::Real, ClockMode::Manual] {
         // No deadline: until a message comes.
-        assert_eq!(clock.wait_until(now, None), None);
+        assert_eq!(Clock::wait_until(mode, now, None), None);
         // Due or overdue: not at all.
-        assert_eq!(clock.wait_until(now, Some(now)), Some(Duration::ZERO));
+        assert_eq!(Clock::wait_until(mode, now, Some(now)), Some(Duration::ZERO));
         assert_eq!(
-            clock.wait_until(now, Some(GameTime::from_millis(10))),
+            Clock::wait_until(mode, now, Some(GameTime::from_millis(10))),
             Some(Duration::ZERO)
         );
     }
     // A later deadline: the real clock sleeps until it; the manual clock never reaches it on its own.
     let later = Some(GameTime::from_millis(1250));
-    assert_eq!(real.wait_until(now, later), Some(Duration::from_millis(250)));
-    assert_eq!(manual.wait_until(now, later), None);
+    assert_eq!(
+        Clock::wait_until(ClockMode::Real, now, later),
+        Some(Duration::from_millis(250))
+    );
+    assert_eq!(Clock::wait_until(ClockMode::Manual, now, later), None);
 }
 
 #[test]
@@ -64,4 +65,28 @@ fn one_shard_per_channel_up_to_two() {
         [1, 1, 2, 2, 2],
         "D18: min(channels, 2), at least 1"
     );
+}
+
+/// `time.freeze` (`docs/spec/toolkit/commands.md`): a running clock frozen stands at the time it showed, moves only by
+/// hand, and resumed runs on from there; its time never goes back.
+#[test]
+fn a_running_clock_frozen_and_resumed_never_goes_back() {
+    let clock = Clock::new(ClockMode::Real);
+    std::thread::sleep(Duration::from_millis(3));
+    let frozen = clock.freeze();
+    assert!(frozen >= GameTime::from_millis(3));
+    assert_eq!(clock.mode(), ClockMode::Manual);
+    std::thread::sleep(Duration::from_millis(3));
+    assert_eq!(clock.now(), frozen);
+    // Freezing again changes nothing.
+    assert_eq!(clock.freeze(), frozen);
+    let moved = clock.advance(60_000).unwrap();
+    assert_eq!(moved.millis_since(frozen), 60_000);
+    assert_eq!(clock.resume(), moved);
+    assert_eq!(clock.mode(), ClockMode::Real);
+    assert!(clock.now() >= moved);
+    // A resumed clock is not moved by hand.
+    assert_eq!(clock.advance(1), None);
+    // Frozen again right away: it stands where it ran to, not back at the machine's clock.
+    assert!(clock.freeze() >= moved);
 }

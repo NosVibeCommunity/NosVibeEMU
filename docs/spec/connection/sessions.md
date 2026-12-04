@@ -50,6 +50,7 @@ The world's side (the save, its retries, what happens to a character still held 
 | Each login is a new issuance (`lobby::Ticket`: the key and a number no other login gets); a handshake claims, and a connection ends, its own issuance only, so a key that came free (expired, replaced) and was issued again is never taken by a handshake that read the old session; a login that replaces a waiting session never gets that session's key | ours (the reference server's keys are never reused) |
 | Keys are 31 random bits from the operating system, `1` to `2147483647` (the client reads the key as a signed 32-bit number, [`protocol.md`](protocol.md) §3.2), never two alike at once | ours: the reference server counts keys up from 2 by 2, so the next key is guessable, and the key is the first secret the handshake checks |
 | The end of the channel connection ends the session; the account may sign in again at once | reference server: channel close disconnects the session |
+| An account can be **held** (`Sessions::hold_account`) only while it has no session that has not lapsed (`Issued` included); while held, a login of it is refused as on a channel (`failc 4`). The server holds an account while `fixture.apply` rewrites its characters ([`../toolkit/commands.md`](../toolkit/commands.md) §10) | ours: council G2, a client that read the character list must not enter the world with a row the fixture replaces |
 
 ## 3. Channel handshake
 
@@ -226,7 +227,7 @@ close the database).
 | Key | Default | Meaning |
 |---|---|---|
 | `server.name` | (required) | the name in the server list; no `:`, `^` or control character (a line end would split the server list's frame); with the channels it must keep the server list within 8 KiB ([`login.md`](login.md) §5) |
-| `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error. `debug` adds each login line (its password hash or launcher code hidden). `trace` adds the wire log (target `wire`): the size of each read (not its bytes: the ciphers are fixed or have 256 keys, so raw bytes would give the secrets away); each client line after the handshake (during it only its number and length: its lines are the session key, the account and the password; a line with a password, `Char_DEL`, only its header and length, `packets::carries_secret`); each line sent on a channel, and the header of the login answer (the server list carries the session key) |
+| `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error. `debug` adds each login line (its password hash or launcher code hidden). `trace` adds the wire log (target `wire`): the size of each read (not its bytes: the ciphers are fixed or have 256 keys, so raw bytes would give the secrets away); each client line after the handshake (during it only its number and length: its lines are the session key, the account and the password; a line that may carry a secret, `Char_DEL` (a password) and every command line `$<command> ...` (its arguments may hold one: `fixture.apply`), only its header and length, `packets::carries_secret`, council G3); each line sent on a channel, and the header of the login answer (the server list carries the session key) |
 | `server.maintenance` | `false` | start in maintenance |
 | `server.client_version` | absent (any) | the pinned client build ([`login.md`](login.md) §4) |
 | `server.workers` | `4` | worker threads of the network runtime |
@@ -239,14 +240,16 @@ close the database).
 | `limits.inbound_bytes` | 32768 | packet lines waiting for the world per session (§5); at least one longest packet as the queue counts it, its decoded UTF-8 text: up to three bytes per byte of the 8 KiB frame (a Windows-125x upper-half character is three bytes in UTF-8), so 3 × 8192 + 4 = 24580; at most 1 MiB |
 | `characters.creation_cooldown_seconds`, `forbidden_names` | 1200, none | [`selection.md`](../characters/selection.md) §2 |
 | `world.content`, `shards`, `seed`, `clock` | `content`, one shard per channel up to 2, a new seed, `real` | [`../world/saves.md`](../world/saves.md) §1; the world's game values (map idle time, save interval, safe place) are content, not keys here |
+| `server.mode`, `control.mcp_bind`, `control.token`, `control.max_connections` | `production`, MCP off, none, 8 | the commands and MCP: [`../toolkit/commands.md`](../toolkit/commands.md) §4, §12; `NOSVIBE_CONTROL_TOKEN` overrides the token |
 
 At start the server loads the content (refusing to start with the problems found), registers the systems
-(`game::registry`), applies the migrations not applied yet, starts the world, then the lobby. Operator commands: `server account create <name>
+and the world's commands (`game::builder`), applies the migrations not applied yet, starts the world, then the lobby. Operator commands: `server account create <name>
 [--role player|moderator|trial-gm|gm|admin]` (password from standard input: piped as one line, or typed on the terminal
 of standard input, whose echo and signal keys are turned off and line mode turned on (also on a terminal a program left
 in character mode), a carriage return read as a line end (a terminal left raw sends one for Enter), *before* the prompt `password: ` is printed on standard error, all restored however the read ends; Ctrl-C ends the line and the command; Ctrl-D ends the command too, after some input as well (the line is refused, never read on: a second read would wait with echo off); a line over 1024 bytes is refused and its rest discarded from the terminal's input, so no shell runs it; outside Unix a terminal is refused),
 `server token issue <name>` (prints a
-launcher code). `help` is a command only as the first word (`server account create help` creates the account `help`);
+launcher code), `server control [<command> [<json>]]` (runs a command on the running server through MCP,
+[`../toolkit/commands.md`](../toolkit/commands.md) §5). `help` is a command only as the first word (`server account create help` creates the account `help`);
 options may come anywhere before `--`, and every argument after `--` is a word, so a name starting with `-` is given as
 `server account create -- -name`.
 
