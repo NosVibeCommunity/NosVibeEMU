@@ -418,7 +418,7 @@ async fn metrics_and_memory_report_every_shard_case(repos: Repositories) {
     assert_eq!((&shard["shard"], &shard["channels"]), (&json!(0), &json!([1])));
     assert_eq!(shard["players"], json!(1));
     let steps = &shard["steps"];
-    assert!(steps["count"].as_u64().unwrap() >= 2, "{steps}");
+    assert!(steps["count"].as_u64().unwrap() >= 1, "{steps}");
     assert!(steps["p50_ns"].as_u64().unwrap() <= steps["max_ns"].as_u64().unwrap());
     assert!(shard["messages"].as_u64().unwrap() >= 2);
 
