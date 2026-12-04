@@ -5,14 +5,14 @@
 //! The content is the synthetic set, or the folder `NOSVIBE_FULL_CONTENT` names (the nightly runner's checkout of the
 //! content repository).
 
-use super::live::{Killed, SERVER, database_url, free_port, wait_for_port};
+use super::live::{Killed, free_port, isolated, wait_for_port};
 use control::client::McpClient;
 use control::http::Token;
 use persistence::scratch::ScratchDatabase;
 use serde_json::{Map, Value, json};
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use testkit::budgets::{check, report};
@@ -65,9 +65,8 @@ impl Live {
         let config = dir.join("server.toml");
         std::fs::write(&config, text).unwrap();
         let started = Instant::now();
-        let child = Command::new(SERVER)
-            .args(["run", "--config"])
-            .arg(&config)
+        // Isolated: an inherited `NOSVIBE_DATABASE_URL` would put the 101 bots' fixtures in that database.
+        let child = isolated(url, &["run"], &config)
             .env(server::config::CONTROL_TOKEN_VAR, TOKEN)
             .stderr(Stdio::inherit())
             .spawn()
@@ -168,7 +167,7 @@ fn tokio() -> tokio::runtime::Runtime {
 fn memory() {
     let runtime = tokio();
     let scratch = runtime.block_on(ScratchDatabase::create()).unwrap();
-    let url = database_url(scratch.name());
+    let url = scratch.url().to_owned();
     let mut failures = Vec::new();
 
     let one = Live::start(&runtime, &url, 1, "one");
@@ -225,7 +224,7 @@ fn step() {
     const ACTING: Duration = Duration::from_secs(10);
     let runtime = tokio();
     let scratch = runtime.block_on(ScratchDatabase::create()).unwrap();
-    let url = database_url(scratch.name());
+    let url = scratch.url().to_owned();
     let live = Live::start(&runtime, &url, 1, "step");
     let accounts = live.bots(BOTS);
     let (swarm, failed) = runtime.block_on(Swarm::enter(&live.swarm(accounts)));

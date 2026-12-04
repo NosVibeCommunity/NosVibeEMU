@@ -9,10 +9,12 @@
 //!   codec, transcripts and the run-twice check (`docs/spec/world/runtime.md`, "Simulator").
 //! - [`swarm`]: N headless bots on a live server, for latency and memory (`docs/spec/toolkit/budgets.md`).
 //! - [`replay`]: a recording of a server's shard replayed and checked (`docs/spec/toolkit/recorder.md`).
+//! - [`server`]: the `server` binary's command, isolated from the caller's `NOSVIBE_*` variables.
 
 pub mod budgets;
 pub mod client;
 pub mod harness;
 pub mod replay;
+pub mod server;
 pub mod sim;
 pub mod swarm;

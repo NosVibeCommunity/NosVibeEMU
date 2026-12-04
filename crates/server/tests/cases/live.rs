@@ -5,7 +5,7 @@
 //! `cargo nextest run -p server --run-ignored only` (`docs/spec/connection/sessions.md`, "Live check").
 
 use packets::world::map::{ClientMap, MapArrival};
-use persistence::scratch::{ScratchDatabase, admin_url};
+use persistence::scratch::ScratchDatabase;
 use std::io::Write;
 use std::net::{SocketAddr, TcpListener};
 use std::process::{Child, Command, Stdio};
@@ -20,16 +20,12 @@ pub(super) fn free_port() -> u16 {
     TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
 }
 
-/// The scratch database's URL: the administration URL with the database replaced.
-pub(super) fn database_url(name: &str) -> String {
-    let admin = admin_url();
-    match admin.split_once('?') {
-        Some((base, query)) => format!(
-            "{}/{name}?{query}",
-            base.trim_end_matches(|c| c != '/').trim_end_matches('/')
-        ),
-        None => format!("{}/{name}", admin.trim_end_matches(|c| c != '/').trim_end_matches('/')),
-    }
+/// The `server` binary with `args`, isolated from this process's `NOSVIBE_*` variables (`testkit::server`) and on the
+/// scratch database `url`: every process of these tests starts through it.
+pub(super) fn isolated(url: &str, args: &[&str], config: &std::path::Path) -> Command {
+    let mut command = testkit::server::command(SERVER, url);
+    command.args(args).arg("--config").arg(config);
+    command
 }
 
 pub(super) struct Killed(pub(super) Child);
@@ -41,14 +37,9 @@ impl Drop for Killed {
     }
 }
 
-/// Starts `server run` with `config`; its log, line by line, is also shown as the test's own output.
-fn start(config: &std::path::Path) -> (Killed, Receiver<String>) {
-    let mut child = Command::new(SERVER)
-        .args(["run", "--config"])
-        .arg(config)
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
+/// Starts `server run` with `config` on `url`; its log, line by line, is also shown as the test's own output.
+fn start(url: &str, config: &std::path::Path) -> (Killed, Receiver<String>) {
+    let mut child = isolated(url, &["run"], config).stderr(Stdio::piped()).spawn().unwrap();
     let log = child.stderr.take().unwrap();
     let (lines, log_rx) = std::sync::mpsc::channel::<String>();
     std::thread::spawn(move || {
@@ -135,7 +126,7 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
         .build()
         .unwrap();
     let scratch = runtime.block_on(ScratchDatabase::create()).unwrap();
-    let url = database_url(scratch.name());
+    let url = scratch.url().to_owned();
     let (login, channel) = (free_port(), free_port());
     let dir = std::env::temp_dir().join(format!("nosvibe-live-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -155,24 +146,18 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
     )
     .unwrap();
 
-    let mut create = Command::new(SERVER)
-        .args(["account", "create", "alice", "--config"])
-        .arg(&config)
+    let mut create = isolated(&url, &["account", "create", "alice"], &config)
         .stdin(Stdio::piped())
         .spawn()
         .unwrap();
     create.stdin.take().unwrap().write_all(b"secret\n").unwrap();
     assert!(create.wait().unwrap().success());
-    let token = Command::new(SERVER)
-        .args(["token", "issue", "alice", "--config"])
-        .arg(&config)
-        .output()
-        .unwrap();
+    let token = isolated(&url, &["token", "issue", "alice"], &config).output().unwrap();
     assert!(token.status.success());
     let code = String::from_utf8(token.stdout).unwrap().trim().to_owned();
 
     let login_addr = SocketAddr::from(([127, 0, 0, 1], login));
-    let (server, log) = start(&config);
+    let (process, log) = start(&url, &config);
     let first = runtime.block_on(async {
         wait_for_port(login_addr).await;
         // An old client is refused, the pinned one gets in.
@@ -201,7 +186,7 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
     // it brings saves the character before the database closes (`saves.md` §7). The database holds the place the
     // client was shown, under a save version (a restart alone would place a new character on the same cell again,
     // with the same seed, saved or not)...
-    let left = stop_seeing(server, &log, &["character left the world"]);
+    let left = stop_seeing(process, &log, &["character left the world"]);
     assert!(
         left[0].contains("final_save=Some("),
         "the stop's exit saved: {}",
@@ -229,7 +214,7 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
     let at = stored.stats.position;
     assert_eq!((at.map, at.x, at.y), (first.map, first.x, first.y));
     // ...and after a restart it stands where it stood.
-    let (server, log) = start(&config);
+    let (process, log) = start(&url, &config);
     runtime.block_on(async {
         wait_for_port(login_addr).await;
         let (mut client, list) = enter_channel(login_addr, &code).await;
@@ -239,7 +224,7 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
         assert_eq!((at.map, at.x, at.y), (first.map, first.x, first.y));
         client.close().await;
     });
-    stop(server, &log);
+    stop(process, &log);
     runtime.block_on(scratch.drop_database()).unwrap();
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -247,9 +232,9 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
 const CONTROL_TOKEN: &str = "live-test-token-0123456789abcdef0123";
 
 /// `server control <command> [<json>]` against the running server; its standard output, and whether it succeeded.
-fn control(config: &std::path::Path, command: &str, arguments: Option<&str>) -> (bool, String) {
-    let mut call = Command::new(SERVER);
-    call.args(["control", "--config"]).arg(config).arg("--").arg(command);
+fn control(url: &str, config: &std::path::Path, command: &str, arguments: Option<&str>) -> (bool, String) {
+    let mut call = isolated(url, &["control"], config);
+    call.arg("--").arg(command);
     if let Some(arguments) = arguments {
         call.arg(arguments);
     }
@@ -279,7 +264,7 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
         .build()
         .unwrap();
     let scratch = runtime.block_on(ScratchDatabase::create()).unwrap();
-    let url = database_url(scratch.name());
+    let url = scratch.url().to_owned();
     let (login, channel, mcp) = (free_port(), free_port(), free_port());
     let dir = std::env::temp_dir().join(format!("nosvibe-live-mcp-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -301,19 +286,12 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
     .unwrap();
 
     // Without a token the server does not start.
-    let refused = Command::new(SERVER)
-        .args(["run", "--config"])
-        .arg(&config)
-        .env_remove(server::config::CONTROL_TOKEN_VAR)
-        .output()
-        .unwrap();
+    let refused = isolated(&url, &["run"], &config).output().unwrap();
     assert!(!refused.status.success());
     assert!(String::from_utf8_lossy(&refused.stderr).contains("token"));
 
-    let (server, log) = {
-        let mut child = Command::new(SERVER)
-            .args(["run", "--config"])
-            .arg(&config)
+    let (process, log) = {
+        let mut child = isolated(&url, &["run"], &config)
             .env(server::config::CONTROL_TOKEN_VAR, CONTROL_TOKEN)
             .stderr(Stdio::piped())
             .spawn()
@@ -336,11 +314,11 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
 
     let fixture = r#"{"fixture": {"account": "gm", "password": "secret", "role": "gm",
         "characters": [{"slot": 0, "name": "Keeper", "map": 2, "x": 3, "y": 10}]}}"#;
-    let (ok, applied) = control(&config, "fixture.apply", Some(fixture));
+    let (ok, applied) = control(&url, &config, "fixture.apply", Some(fixture));
     assert!(ok, "{applied}");
-    let (ok, players) = control(&config, "players_list", None);
+    let (ok, players) = control(&url, &config, "players_list", None);
     assert!(ok && players == "[]", "{players}");
-    let (ok, listed) = control(&config, "", None);
+    let (ok, listed) = control(&url, &config, "", None);
     assert!(!ok, "{listed}");
 
     runtime.block_on(async {
@@ -356,7 +334,7 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
         assert_eq!((at.map.get(), at.x, at.y), (2, 3, 10));
 
         // A log line printed already, by its number.
-        let (ok, entered) = control(&config, "wait.log", Some(r#"{"text": "entered", "after": 0}"#));
+        let (ok, entered) = control(&url, &config, "wait.log", Some(r#"{"text": "entered", "after": 0}"#));
         assert!(ok && entered.contains("entered the world"), "{entered}");
 
         // A `$` line: answered in the chat, green.
@@ -374,10 +352,11 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
             "{say}"
         );
 
-        let (ok, inspected) = control(&config, "player.inspect", Some(r#"{"player": "keeper"}"#));
+        let (ok, inspected) = control(&url, &config, "player.inspect", Some(r#"{"player": "keeper"}"#));
         assert!(ok && inspected.contains(r#""x":5"#), "{inspected}");
         // A command error: the answer on standard error, a failure.
         let (ok, refused) = control(
+            &url,
             &config,
             "player.teleport",
             Some(r#"{"player": "keeper", "map": 2, "x": 0, "y": 0}"#),
@@ -385,7 +364,7 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
         assert!(!ok && refused.contains("not walkable"), "{refused}");
         client.close().await;
     });
-    stop(server, &log);
+    stop(process, &log);
     runtime.block_on(scratch.drop_database()).unwrap();
     let _ = std::fs::remove_dir_all(dir);
 }

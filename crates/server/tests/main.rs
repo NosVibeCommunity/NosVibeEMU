@@ -5,6 +5,7 @@ mod cases {
     mod args;
     mod budgets;
     mod config;
+    mod isolation;
     mod live;
     mod logs;
     #[cfg(unix)]

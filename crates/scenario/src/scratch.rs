@@ -4,14 +4,15 @@
 //! operator stops it (SIGTERM), its database dropped afterwards. The binary's own live test starts one the same way
 //! (`crates/server/tests/cases/live.rs`).
 //!
-//! The child gets no `NOSVIBE_*` variable from the runner's environment: the scratch values are set explicitly, so a
-//! shell set up for a shared database (`NOSVIBE_DATABASE_URL`) cannot point the scratch server at it. Dropped without
+//! The child gets no `NOSVIBE_*` variable from the runner's environment (`testkit::server`, shared with every place
+//! that starts the binary): the scratch values are set explicitly, so a shell set up for a shared database
+//! (`NOSVIBE_DATABASE_URL`) cannot point the scratch server at it. Dropped without
 //! [`ScratchServer::stop`] (a panic), it still kills the process and drops the database.
 
 use control::http::Token;
 use persistence::scratch::{ScratchDatabase, admin_url};
 use std::collections::VecDeque;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::io::{BufRead, BufReader};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -25,12 +26,7 @@ const START_WAIT: Duration = Duration::from_secs(30);
 const STOP_WAIT: Duration = Duration::from_secs(30);
 /// How many of its last log lines are kept, to show when it fails.
 const LOG_KEEP: usize = 200;
-/// The variable the server reads its MCP token from (`server::config::CONTROL_TOKEN_VAR`).
-pub const TOKEN_VAR: &str = "NOSVIBE_CONTROL_TOKEN";
-/// The variable that overrides the server's database URL (`server::config::DATABASE_URL_VAR`).
-pub const DATABASE_URL_VAR: &str = "NOSVIBE_DATABASE_URL";
-/// The prefix of every variable the server reads.
-const SERVER_VARS: &str = "NOSVIBE_";
+pub use testkit::server::{CONTROL_TOKEN_VAR as TOKEN_VAR, DATABASE_URL_VAR};
 
 /// A running scratch server.
 #[derive(Debug)]
@@ -53,16 +49,6 @@ pub struct ScratchServer {
 fn free_port() -> Result<u16, String> {
     let port = TcpListener::bind("127.0.0.1:0").and_then(|listener| listener.local_addr());
     port.map(|addr| addr.port()).map_err(|e| format!("a free port: {e}"))
-}
-
-/// The scratch database's URL: the administration URL with the database replaced.
-fn database_url(name: &str) -> String {
-    let admin = admin_url();
-    let base = |url: &str| url.trim_end_matches(|c| c != '/').trim_end_matches('/').to_owned();
-    match admin.split_once('?') {
-        Some((url, query)) => format!("{}/{name}?{query}", base(url)),
-        None => format!("{}/{name}", base(&admin)),
-    }
 }
 
 /// A token nobody else knows: the process and the time, in hexadecimal, long enough for MCP's rule (32 or more).
@@ -94,7 +80,7 @@ impl ScratchServer {
             .block_on(ScratchDatabase::create())
             .map_err(|e| format!("the scratch database ({}): {e}", admin_url()))?;
         let dir = std::env::temp_dir().join(format!("nosvibe-scenario-{}", std::process::id()));
-        let started = Self::spawn(binary, content, &dir, database.name());
+        let started = Self::spawn(binary, content, &dir, database.url());
         let (child, login, mcp, token, log) = match started {
             Ok(started) => started,
             Err(error) => {
@@ -125,7 +111,7 @@ impl ScratchServer {
         binary: &Path,
         content: &Path,
         dir: &Path,
-        database: &str,
+        url: &str,
     ) -> Result<(Child, SocketAddr, SocketAddr, Token, Arc<Mutex<VecDeque<String>>>), String> {
         let (login, first, second, mcp) = (free_port()?, free_port()?, free_port()?, free_port()?);
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -140,13 +126,11 @@ impl ScratchServer {
              [control]\nmcp_bind = \"127.0.0.1:{mcp}\"\n\
              [limits]\nconnection_burst = 1000\nconnection_refill_ms = 1\n\
              login_attempt_burst = 1000\nlogin_attempt_refill_ms = 1\n",
-            url = database_url(database),
             content = content.display(),
         );
         std::fs::write(&config, text).map_err(|e| format!("{}: {e}", config.display()))?;
         let token = fresh_token()?;
-        let url = database_url(database);
-        let mut child = server_command(binary, &config, &token, &url, std::env::vars_os().map(|(name, _)| name))
+        let mut child = server_command(binary, &config, &token, url, std::env::vars_os().map(|(name, _)| name))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -263,7 +247,7 @@ impl Drop for ScratchServer {
 
 /// The command that starts the scratch server: `binary run --config <config>` with every variable the server reads
 /// (`NOSVIBE_*`) of `inherited` removed, then the scratch database's URL and MCP's token set, so nothing in the
-/// runner's environment can point the server elsewhere.
+/// runner's environment can point the server elsewhere (`testkit::server::command_from`).
 pub fn server_command(
     binary: &Path,
     config: &Path,
@@ -271,15 +255,10 @@ pub fn server_command(
     database_url: &str,
     inherited: impl Iterator<Item = OsString>,
 ) -> Command {
-    let mut command = Command::new(binary);
-    command.args(["run", "--config"]).arg(config);
-    for name in inherited {
-        if name.to_str().is_some_and(|name| name.starts_with(SERVER_VARS)) {
-            command.env_remove(&name);
-        }
-    }
+    let mut command = testkit::server::command_from(binary, database_url, inherited);
     command
-        .env(OsStr::new(DATABASE_URL_VAR), database_url)
-        .env(OsStr::new(TOKEN_VAR), token.expose());
+        .args(["run", "--config"])
+        .arg(config)
+        .env(TOKEN_VAR, token.expose());
     command
 }

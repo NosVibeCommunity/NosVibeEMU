@@ -2,7 +2,7 @@
 //! the server reaches it.
 
 use scenario::scratch::{DATABASE_URL_VAR, TOKEN_VAR, server_command};
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::path::Path;
 
 /// A shell set up for a shared development database (`NOSVIBE_DATABASE_URL`, a token, any other `NOSVIBE_*`): the
@@ -25,12 +25,7 @@ fn an_inherited_override_does_not_reach_the_scratch_server() {
         "postgres://localhost/nosvibe_scratch_1",
         inherited.into_iter(),
     );
-    let envs: Vec<(&OsStr, Option<&OsStr>)> = command.get_envs().collect();
-    let value = |name: &str| {
-        envs.iter()
-            .find(|(key, _)| *key == OsStr::new(name))
-            .map(|(_, value)| value.map(|v| v.to_string_lossy().into_owned()))
-    };
+    let value = |name: &str| testkit::server::child_value(&command, name);
     assert_eq!(
         value(DATABASE_URL_VAR),
         Some(Some("postgres://localhost/nosvibe_scratch_1".to_owned()))

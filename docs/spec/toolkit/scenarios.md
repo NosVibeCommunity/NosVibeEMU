@@ -147,8 +147,12 @@ loopback ports, a fresh token, the manual clock, generous login rates; stopped w
 *Plan 2.11 ("live against a scratch dev server, as Phase 1's live test starts one").*
 
 - The server gets none of the runner's `NOSVIBE_*` variables: the scratch database's URL and the token are set
-  explicitly. *Here: `NOSVIBE_DATABASE_URL` overrides the configuration's database, so a shell set up for a shared
-  development database would otherwise let `fixture.apply` replace characters there.*
+  explicitly. Every place that starts the binary does it through one helper (`testkit::server`): this runner, the
+  server's live tests and the budget measurements (`xtask mem`, `xtask bench`). The scratch database's URL is the
+  administration URL's parsed options with the database replaced (`persistence::scratch::database_url`), so a
+  `dbname` parameter in `NOSVIBE_TEST_DATABASE_URL` cannot name another database. *Here: `NOSVIBE_DATABASE_URL`
+  overrides the configuration's database, so a shell set up for a shared development database would otherwise let
+  `fixture.apply` replace characters there.*
 - The teardown is part of the run: a server that does not stop within 30 s of SIGTERM (it is killed), exits with a
   failure, or whose database is not dropped makes the run end with an `error teardown: …` line in the report and exit
   status 2, whatever the scenarios gave; so does a live run that cannot let the server's clock run again. A runner

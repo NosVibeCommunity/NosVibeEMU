@@ -48,7 +48,8 @@ measured 0, against a budget of 1.5 × 63 KB): the × 1.5 rule would gate on noi
 - **Nightly** (`.github/workflows/budgets.yml`, the self-hosted runner, after the nightly check): `xtask mem` (the
   simulator's again, then `crates/server/tests/cases/budgets.rs::memory`, release) and `xtask bench`
   (`bench_packet_dispatch` and `server … budgets::step`, release, then `benches/`'s `dispatch` under callgrind). The
-  live ones need PostgreSQL (`persistence::scratch`) and start the `server` binary on free loopback ports; the
+  live ones need PostgreSQL (`persistence::scratch`) and start the `server` binary on free loopback ports, isolated
+  from the caller's `NOSVIBE_*` variables (`testkit::server`: a shared database's URL never reaches it); the
   instruction count needs valgrind and `iai-callgrind-runner` 0.16.2 (the workflow installs the runner when missing).
   *Plan.*
 - **Not measured, said**: each of `xtask mem` and `xtask bench` ends with the gates of the plan's table it did not

@@ -8,7 +8,7 @@
 use crate::error::DatabaseError;
 use crate::postgres::{Database, DatabaseConfig};
 use sqlx::postgres::PgConnection;
-use sqlx::{AssertSqlSafe, Connection};
+use sqlx::{AssertSqlSafe, ConnectOptions, Connection};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -30,6 +30,30 @@ pub fn admin_url() -> String {
         .unwrap_or_else(|| DEFAULT_ADMIN_URL.to_owned())
 }
 
+/// The URL of the database `name` on the server the administration URL `admin` reaches, for another process (a
+/// scratch server) to connect with: built from `admin`'s options as parsed, with the database replaced. Nothing of
+/// `admin` can name another database: a `dbname` parameter (which PostgreSQL's URL reader applies after the path) is
+/// read into the options and replaced like the path.
+///
+/// # Errors
+/// [`DatabaseError`] when `admin` is not a PostgreSQL URL.
+pub fn database_url(admin: &str, name: &str) -> Result<String, DatabaseError> {
+    let options = DatabaseConfig::new(admin).connect_options()?.database(name);
+    // The options as a URL: host or socket, port, user, password, database, TLS, the statement cache. Two parameters
+    // it leaves out are added back, so the child connects as the parent did.
+    let mut url = options.to_url_lossy();
+    {
+        let mut query = url.query_pairs_mut();
+        if let Some(application) = options.get_application_name() {
+            query.append_pair("application_name", application);
+        }
+        if let Some(extra) = options.get_options() {
+            query.append_pair("options", extra);
+        }
+    }
+    Ok(url.to_string())
+}
+
 /// A database of its own, migrated, dropped by [`ScratchDatabase::drop_database`].
 ///
 /// Dropping the value without calling it leaves the database behind (its name starts with [`NAME_PREFIX`]); a test
@@ -38,6 +62,7 @@ pub fn admin_url() -> String {
 pub struct ScratchDatabase {
     admin: DatabaseConfig,
     name: String,
+    url: String,
     database: Database,
 }
 
@@ -68,6 +93,7 @@ impl ScratchDatabase {
             COUNTER.fetch_add(1, Ordering::Relaxed)
         );
         let admin = DatabaseConfig::new(admin_url());
+        let url = database_url(&admin.url, &name)?;
         let mut connection = admin_connection(&admin).await?;
         // The name is ours (a prefix, digits and underscores), so it needs no quoting beyond the double quotes.
         sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE \"{name}\" {options}")))
@@ -77,7 +103,12 @@ impl ScratchDatabase {
         let _ = connection.close().await;
         let options = admin.connect_options()?.database(&name);
         let database = Database::connect_with(&admin, options).await?;
-        let scratch = Self { admin, name, database };
+        let scratch = Self {
+            admin,
+            name,
+            url,
+            database,
+        };
         scratch.database.migrate().await?;
         Ok(scratch)
     }
@@ -92,6 +123,12 @@ impl ScratchDatabase {
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// Its URL, for a process of its own (a scratch server): [`database_url`] of the administration URL.
+    #[must_use]
+    pub fn url(&self) -> &str {
+        &self.url
     }
 
     /// Closes the pool and drops the database, ending any connection still open to it.
