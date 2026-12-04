@@ -148,3 +148,21 @@ fn the_probe_item_can_be_removed() {
     let prepared = content::prepare(&content, changes).unwrap_or_else(|refused| panic!("{refused}"));
     assert!(prepared.content().tattoos().design(design).is_none());
 }
+
+/// The card mutation keeps a card's duration within its type (`i32`): at the top it goes down.
+#[test]
+fn the_card_mutation_stays_within_the_duration_type() {
+    let content = synthetic();
+    let cards = String::from_utf8(content.source().file("cards/00.toml").unwrap().to_vec()).unwrap();
+    let mut changes = content::ChangeSet::new();
+    changes.write(
+        "cards/00.toml",
+        cards.replacen("duration = 50", "duration = 2147483647", 1).into_bytes(),
+    );
+    let top = content::prepare(&content, changes).unwrap().into_content();
+    let focus = probe::focus(&top, Class::Adventurer).unwrap();
+    let changes = probe::mutation(ContentPart::Cards, &top, &focus).unwrap();
+    let prepared = content::prepare(&top, changes).unwrap_or_else(|refused| panic!("{refused}"));
+    let card = prepared.content().card(ids::CardId::new(1)).unwrap();
+    assert_eq!(card.duration, i32::MAX - 1);
+}

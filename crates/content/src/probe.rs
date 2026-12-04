@@ -290,7 +290,7 @@ fn game_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus:
             bump(
                 edits.entry(CARDS_FOLDER, "card", u32::from(card.get()))?,
                 "duration",
-                i64::from(u32::MAX),
+                i64::from(i32::MAX),
             );
         }
         ContentPart::Skills => {
