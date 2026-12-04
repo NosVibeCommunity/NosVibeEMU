@@ -280,6 +280,7 @@ impl Runtime {
                 Ok(thread) => threads.push(thread),
                 Err(error) => {
                     // The threads already started hold the hub that holds their inboxes: end them.
+                    hub.begin_stop();
                     for shard in 0..hub.shards.len() {
                         let _ = hub.send(shard, Envelope::Halt);
                     }
@@ -410,8 +411,9 @@ impl Runtime {
     /// stopped (its connections' exits are then already in the shards' inboxes) and before the database closes.
     pub async fn shutdown(mut self, deadline: Instant) -> Stopped {
         // No `$` line goes to the front end any more; its task ends once its queue is drained, which breaks the cycle
-        // through the hub (the queue's sender) and the front end (the commands that hold the runtime).
-        self.shared.hub.clear_game_commands();
+        // through the hub (the queue's sender) and the front end (the commands that hold the runtime). No shard holds
+        // its inbox back for due work: the stop is in it.
+        self.shared.hub.begin_stop();
         for shard in 0..self.shared.hub.shards.len() {
             let _ = self.shared.hub.send(shard, Envelope::Message(Inbound::Shutdown));
         }

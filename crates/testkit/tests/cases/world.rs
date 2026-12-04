@@ -9,8 +9,8 @@
 use crate::support::{CLOSE_WAIT, both_backends};
 use control::{CallError, CommandsBuilder, Control, Mode};
 use game_api::{
-    Access, CommandError, CommandSpec, DisconnectReason, MapJoinSlot, PacketError, Registrar, RegistryBuilder, Request,
-    Role,
+    Access, CommandError, CommandSpec, DisconnectReason, MapJoinSlot, PacketError, Param, ParamKind, Registrar,
+    RegistryBuilder, Request, Role, SystemTimer, TimerTarget,
 };
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
 use lobby::LobbyConfig;
@@ -74,6 +74,11 @@ mod host {
     #[test]
     fn clock_changes_take_effect_in_inbox_order_and_time_never_goes_back() {
         crate::support::on_memory(super::clock_changes_take_effect_in_inbox_order_and_time_never_goes_back);
+    }
+
+    #[test]
+    fn a_clock_change_runs_all_it_made_due_before_the_next_message() {
+        crate::support::on_memory(super::a_clock_change_runs_all_it_made_due_before_the_next_message);
     }
 
     #[test]
@@ -160,8 +165,39 @@ const START: (u16, u16) = (12, 6);
 
 /// Fills the `at` and `c_map` slots with the real packets, places a new character on the start cell, answers
 /// `echo <text>` with `echo <text>`, says `bye` and has itself disconnected on `bye`, breaks the engine on `poison`,
-/// and has a `stall` command that waits for [`STALL`].
+/// has a `stall` command that waits for [`STALL`], and a `timers` command that schedules timers that do nothing.
 fn probe(r: &mut Registrar<'_>) {
+    r.command(CommandSpec {
+        name: "timers",
+        summary: "schedules `count` timers due in `ms` that do nothing",
+        aliases: &[],
+        params: const {
+            &[
+                Param::required("count", ParamKind::Integer, "how many"),
+                Param::required("ms", ParamKind::Integer, "when"),
+            ]
+        },
+        reach: game_api::Reach::Every,
+        access: Access {
+            role: Role::Administrator,
+            changes_state: true,
+        },
+        handler: |ctx, call| {
+            let args = call.args();
+            let usage = |_| CommandError::Usage("timers <count> <ms>");
+            let count = args.required_number::<u64>("count").map_err(usage)?;
+            let ms = args.required_number::<u64>("ms").map_err(usage)?;
+            for n in 0..count {
+                let timer = SystemTimer {
+                    handler: |_, _, _| {},
+                    target: TimerTarget::Shard,
+                    data: n,
+                };
+                ctx.schedule(ms, timer);
+            }
+            Ok(String::new())
+        },
+    });
     r.placement(|ctx, _, arrival| {
         if arrival.never_saved {
             let start = ctx.content().world().start();
@@ -925,6 +961,43 @@ async fn clock_changes_take_effect_in_inbox_order_and_time_never_goes_back(repos
     }
     let after = server.runtime.inspect(ONE).await.unwrap().now;
     assert!(after >= resumed);
+    server.stop().await;
+}
+
+/// Council J6, saves.md §2: a clock change that makes more timers due than a step fires (4096) runs every one of them
+/// before the next message: an inspection queued behind it sees them all fired, and a second change queued behind
+/// that cannot move the time on before they ran.
+async fn a_clock_change_runs_all_it_made_due_before_the_next_message(repos: Repositories) {
+    const TIMERS: u64 = 5000;
+    let server = start(repos).await;
+    let scheduled = server
+        .runtime
+        .command(
+            ONE,
+            "timers",
+            &format!("count={TIMERS} ms=1000"),
+            CommandCaller::Operator,
+        )
+        .await
+        .unwrap();
+    assert!(scheduled.is_ok(), "{scheduled:?}");
+    let before = server.runtime.inspect(ONE).await.unwrap();
+    let guard = stall(&server).await;
+    server.runtime.advance_clock(1000).unwrap();
+    let first = queue_inspect(&server).await;
+    server.runtime.advance_clock(1000).unwrap();
+    let second = queue_inspect(&server).await;
+    drop(guard);
+    let first = first.await.unwrap();
+    assert_eq!(first.now, before.now.plus_millis(1000));
+    assert_eq!(
+        first.stats.timers - before.stats.timers,
+        TIMERS,
+        "every timer due by the change's time ran before the inspection queued after it"
+    );
+    let second = second.await.unwrap();
+    assert_eq!(second.now, before.now.plus_millis(2000));
+    assert_eq!(second.stats.timers, first.stats.timers);
     server.stop().await;
 }
 

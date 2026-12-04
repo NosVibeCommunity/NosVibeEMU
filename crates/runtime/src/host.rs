@@ -50,6 +50,11 @@ const CHAT_LINES: usize = 20;
 /// the timers or hold the output back.
 pub(crate) const MESSAGE_BUDGET: usize = 1024;
 
+/// The most batches of due work (each at most the shard's timer budget, then the ticks and the flush) a clock change
+/// runs before the next inbox message: work that is still due after them keeps scheduling itself at no delay (a bug of
+/// a system), and the shard goes back to its inbox rather than hang the world.
+const DRAIN_BATCHES: usize = 256;
+
 /// What separates the words of a client's line (`proto::Reader::channel_line`): what comes before its header.
 const SEPARATORS: [char; 2] = [' ', '^'];
 
@@ -406,6 +411,32 @@ impl ShardHost {
         self.finish();
     }
 
+    /// Runs everything due at the shard's time, in batches of the step's budgets, each flushed, before the thread takes
+    /// another message (`docs/spec/world/saves.md` §2: a clock change runs what became due by its time at once, before
+    /// the messages queued after it); then completes the changes taken. Only the stop ([`Hub::stopping`]) or
+    /// [`DRAIN_BATCHES`] batches end it early: the rest then runs in the next steps, between messages.
+    fn drain_due(&mut self) {
+        for batch in 0.. {
+            if self.halted || self.poisoned {
+                break;
+            }
+            self.end_step(self.now);
+            if !self.shard.next_deadline().is_some_and(|due| due <= self.now) || self.hub.stopping() {
+                break;
+            }
+            if batch + 1 == DRAIN_BATCHES {
+                tracing::error!(
+                    shard = self.index,
+                    batches = DRAIN_BATCHES,
+                    "work is still due after a clock change's batches (a timer keeps scheduling itself at no delay?): \
+                     the shard takes its next message before the rest"
+                );
+                break;
+            }
+        }
+        self.settle();
+    }
+
     /// Completes the clock changes taken once nothing is due any more at the shard's time: every timer, tick and save
     /// that became due ran and its output was flushed. Work a step's budget left runs in the next steps first (the
     /// loop does not sleep while something is due).
@@ -614,16 +645,13 @@ impl ShardHost {
             Envelope::Task(task) => task(self),
             Envelope::GameAnswer { session, answer } => self.answer_game_line(session, &answer),
             // The shard reads time the new way from here on (its time never goes back: a shard frozen while it ran
-            // ahead of the freeze stands where it was). What became due runs now, before the messages queued after
-            // the change (an inspection sees it done) and not before those queued ahead of a later change.
+            // ahead of the freeze stands where it was). What became due runs now, all of it, before the messages
+            // queued after the change (an inspection sees it done) and so before a later change moves the time on.
             Envelope::ClockChange { reading, done } => {
                 self.reading = reading;
                 self.sample();
                 self.settling.extend(done);
-                if !self.halted {
-                    self.end_step(self.now);
-                    self.settle();
-                }
+                self.drain_due();
             }
             Envelope::Halt => self.halted = true,
         }

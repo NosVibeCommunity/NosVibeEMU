@@ -11,7 +11,7 @@ use ids::{ChannelId, CharacterId};
 use lobby::{ExitCompletion, LinkId, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
 use shard::Inbound;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU8, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Wake, Waker};
@@ -98,6 +98,9 @@ pub(crate) struct Hub {
     pub(crate) changed: Notify,
     /// Where `$` lines go: the in-game command front end, once one is there ([`crate::Runtime::game_commands`]).
     game_commands: Mutex<Option<mpsc::Sender<GameCommand>>>,
+    /// The runtime stops (or is dropped): a shard running a clock change's due work goes back to its inbox, where the
+    /// stop waits.
+    stopping: AtomicBool,
 }
 
 impl Hub {
@@ -110,7 +113,21 @@ impl Hub {
             next_session: AtomicU64::new(1),
             changed: Notify::new(),
             game_commands: Mutex::new(None),
+            stopping: AtomicBool::new(false),
         }
+    }
+
+    /// The runtime stops: from now on no shard holds its inbox back for due work ([`Hub::stopping`]), and no `$` line
+    /// goes to the front end any more (its queue, and the front end's task waiting on it, which holds the runtime
+    /// through its commands, are let go).
+    pub(crate) fn begin_stop(&self) {
+        self.stopping.store(true, Ordering::Release);
+        self.clear_game_commands();
+    }
+
+    /// Whether the runtime stops.
+    pub(crate) fn stopping(&self) -> bool {
+        self.stopping.load(Ordering::Acquire)
     }
 
     /// Sends the `$` lines from now on to `sender` (the in-game front end).
@@ -120,7 +137,7 @@ impl Hub {
 
     /// Stops sending `$` lines to the front end: its queue (and the front end's task waiting on it, which holds the
     /// runtime through its commands) is let go.
-    pub(crate) fn clear_game_commands(&self) {
+    fn clear_game_commands(&self) {
         *self.game_commands.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
