@@ -15,8 +15,9 @@ pub enum ArgError {
     Missing(&'static str),
     /// An argument is not of its parameter's kind (the parameter, what it takes).
     Invalid(&'static str, &'static str),
-    /// A `$` line holds more words than the command has parameters for (the first word left).
-    Extra(String),
+    /// A `$` line holds more words than the command has parameters for: the position of the first word left (1 for
+    /// the first word after the command's name). Never the word itself: an error is no place for an argument's value.
+    Extra(usize),
 }
 
 impl fmt::Display for ArgError {
@@ -25,7 +26,7 @@ impl fmt::Display for ArgError {
             Self::Unknown(name) => write!(f, "no parameter `{name}`"),
             Self::Missing(name) => write!(f, "`{name}` is missing"),
             Self::Invalid(name, takes) => write!(f, "`{name}` takes {takes}"),
-            Self::Extra(word) => write!(f, "too many arguments, from `{word}`"),
+            Self::Extra(word) => write!(f, "too many arguments, from word {word}"),
         }
     }
 }
@@ -154,7 +155,9 @@ pub fn from_line(params: &[Param], line: &str, self_name: Option<&str>) -> Resul
     let mut values: Vec<Option<String>> = vec![None; params.len()];
     let mut next = 0;
     let mut rest = line.trim_start();
+    let mut position = 0;
     while !rest.is_empty() {
+        position += 1;
         let (word, after) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
         let explicit = word
             .split_once('=')
@@ -211,7 +214,7 @@ pub fn from_line(params: &[Param], line: &str, self_name: Option<&str>) -> Resul
             next += 1;
         }
         if !placed {
-            return Err(ArgError::Extra(word.to_owned()));
+            return Err(ArgError::Extra(position));
         }
     }
     for (param, value) in params.iter().zip(values.iter_mut()) {

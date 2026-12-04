@@ -94,8 +94,12 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, Usa
     let mut role = Role::Player;
     let mut words = Vec::new();
     let mut options_ended = false;
+    // Errors name arguments by position and count only, never by value: an argument may be a secret (a fixture's
+    // password in `server control fixture.apply <json>`), and the error goes to standard error (council J5).
+    let mut position = 0;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
+        position += 1;
         if options_ended {
             words.push(arg);
             continue;
@@ -103,19 +107,25 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, Usa
         match arg.as_str() {
             "--" => options_ended = true,
             "--config" => {
+                position += 1;
                 config = args
                     .next()
                     .ok_or_else(|| UsageError("--config needs a file".into()))?
-                    .into()
+                    .into();
             }
             "--role" => {
+                position += 1;
                 let text = args.next().ok_or_else(|| UsageError("--role needs a role".into()))?;
-                role = parse_role(&text).ok_or_else(|| UsageError(format!("unknown role {text}")))?;
+                role = parse_role(&text).ok_or_else(|| {
+                    UsageError(format!(
+                        "argument {position}: --role takes player, moderator, trial-gm, gm or admin"
+                    ))
+                })?;
             }
             "-h" | "--help" => return Ok(Command::Help),
             flag if flag.starts_with('-') => {
                 return Err(UsageError(format!(
-                    "unknown option {flag} (put `--` before a name that starts with `-`)"
+                    "argument {position} is not an option (put `--` before a name that starts with `-`)"
                 )));
             }
             _ => words.push(arg),
@@ -149,7 +159,18 @@ pub fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Command, Usa
             command: Some((*command).to_owned()),
             arguments: Some((*arguments).to_owned()),
         }),
-        other => Err(UsageError(format!("unknown command `{}`", other.join(" ")))),
+        other => Err(UsageError(wrong_words(other))),
+    }
+}
+
+/// What is wrong with words no command takes, by count: the words themselves are never repeated (council J5).
+fn wrong_words(words: &[&str]) -> String {
+    let given = words.len();
+    match words {
+        ["account", "create", ..] => format!("`account create` takes one name ({given} words given)"),
+        ["token", "issue", ..] => format!("`token issue` takes one name ({given} words given)"),
+        ["control", ..] => format!("`control` takes a command and at most one JSON object ({given} words given)"),
+        _ => format!("no such command ({given} words given)"),
     }
 }
 

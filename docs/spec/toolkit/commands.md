@@ -125,7 +125,9 @@ JSON-RPC 2.0 over the Streamable HTTP transport, JSON answers only (no event str
 `server control [<command> [<json>]] [--config <file>]` is an MCP client of the running server: it reads the endpoint
 and the token from the configuration (the token variable overrides), calls the command with the JSON object as its
 arguments and prints the answer; a command error goes to standard error and the exit status is 1. Without a command it
-lists the commands. It waits up to 75 s (the longest `wait.*` wait and some). *Plan 2.10.*
+lists the commands. It waits up to 75 s (the longest `wait.*` wait and some). *Plan 2.10.* Its usage errors name
+arguments by position and count, never by value (an extra word after a fixture's JSON must not print the fixture's
+password); so does a `$` line's "too many arguments" (the word's position). *Here (council J5).*
 
 ## 6. The `$` line
 
