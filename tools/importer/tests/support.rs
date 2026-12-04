@@ -1,5 +1,6 @@
 //! Synthetic client archives and scratch folders.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -66,6 +67,25 @@ pub fn grid(drawing: &str) -> Vec<u8> {
     content::Grid::from_text(drawing).unwrap().to_bytes()
 }
 
+/// Every file under `dir` (hidden ones too), by path relative to it, with its bytes: a folder compared before and after
+/// a command that must leave it as it was.
+pub fn snapshot(dir: &Path) -> BTreeMap<String, Vec<u8>> {
+    fn walk(top: &Path, relative: &Path, out: &mut BTreeMap<String, Vec<u8>>) {
+        for entry in fs::read_dir(top.join(relative)).unwrap() {
+            let entry = entry.unwrap();
+            let path = relative.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                walk(top, &path, out);
+            } else {
+                out.insert(path.to_string_lossy().into_owned(), fs::read(entry.path()).unwrap());
+            }
+        }
+    }
+    let mut out = BTreeMap::new();
+    walk(dir, Path::new(""), &mut out);
+    out
+}
+
 /// A folder of its own under the system's temporary folder, removed when dropped.
 pub struct Scratch {
     root: PathBuf,
@@ -107,4 +127,14 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.root);
     }
+}
+
+/// The paths whose bytes differ between two snapshots (added, removed or changed): empty when the folder is unchanged.
+pub fn changed(before: &BTreeMap<String, Vec<u8>>, after: &BTreeMap<String, Vec<u8>>) -> Vec<String> {
+    let paths: std::collections::BTreeSet<&String> = before
+        .keys()
+        .chain(after.keys())
+        .filter(|path| before.get(*path) != after.get(*path))
+        .collect();
+    paths.into_iter().cloned().collect()
 }

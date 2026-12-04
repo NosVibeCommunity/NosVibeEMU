@@ -1,7 +1,7 @@
 //! `importer game-data` on a client built here (`docs/spec/content/import.md`): rows to named fields, the BCard
 //! slots, what is kept in `unknown`, the texts in UTF-8, and the result a content folder the server loads.
 
-use crate::support::{Scratch, text_archive};
+use crate::support::{Scratch, changed, snapshot, text_archive};
 use content::effects::Scale;
 use content::{CardDoc, ItemDoc, MonsterDoc, Name, SkillDoc};
 use ids::{CardId, ItemVnum, MonsterVnum, SkillVnum, TextKey, TextTable};
@@ -243,9 +243,9 @@ fn client(scratch: &Scratch) {
     }
 }
 
-/// A content folder: the synthetic content without what names its items, skills and cards (the tattoo designs, the
-/// carved runes, whose powers name cards, the starting items), then the client imported into it.
-fn imported(scratch: &Scratch) -> content::Content {
+/// The client, and a content folder the client can be imported into: the synthetic content without what names its
+/// items, skills and cards (the tattoo designs, the carved runes, whose powers name cards, the starting items).
+fn prepared(scratch: &Scratch) {
     client(scratch);
     scratch.copy(synthetic(), "content");
     std::fs::remove_file(scratch.path("content/upgrades/tattoos.toml")).unwrap();
@@ -254,6 +254,11 @@ fn imported(scratch: &Scratch) -> content::Content {
     let (start, rest) = world.split_once("[[start.items]]").unwrap();
     let safe = rest.find("[safe]").unwrap();
     scratch.write("content/world.toml", format!("{start}{}", &rest[safe..]));
+}
+
+/// [`prepared`], then the client imported into the content folder.
+fn imported(scratch: &Scratch) -> content::Content {
+    prepared(scratch);
     let args: Vec<OsString> = [
         "game-data".into(),
         scratch.path("client").into(),
@@ -642,6 +647,49 @@ fn a_refused_import_replaces_nothing() {
     assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
     assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
     assert!(!scratch.path("content/.import-staging").exists());
+}
+
+/// Review of PR #11 (B2): a definition record (or `BCard.dat`) without a single `VNUM` block gave no file of its kind,
+/// so the re-import removed that whole folder and succeeded. Each such record is refused, and nothing is replaced.
+#[test]
+fn a_record_without_definitions_replaces_nothing() {
+    let scratch = Scratch::new("game-data-empty-record");
+    imported(&scratch);
+    let before = snapshot(&scratch.path("content"));
+    let records = [
+        ("Item.dat", item_dat()),
+        ("Card.dat", card_dat()),
+        ("Skill.dat", skill_dat()),
+        ("monster.dat", monster_dat()),
+        ("BCard.dat", bcard_dat()),
+    ];
+    for empty in 0..records.len() {
+        let texts: Vec<(&str, &[u8])> = records
+            .iter()
+            .enumerate()
+            .map(|(index, (name, text))| {
+                let text: &[u8] = if index == empty {
+                    b"#========================================================\n~\n"
+                } else {
+                    text.as_bytes()
+                };
+                (*name, text)
+            })
+            .collect();
+        scratch.write("client/NSgtdData.NOS", text_archive(&texts));
+        let args: Vec<OsString> = vec![
+            "game-data".into(),
+            scratch.path("client").into(),
+            scratch.path("content").into(),
+        ];
+        assert_eq!(run(&args), ExitCode::FAILURE, "{} empty", records[empty].0);
+        assert_eq!(
+            changed(&before, &snapshot(&scratch.path("content"))),
+            Vec::<String>::new(),
+            "{} empty",
+            records[empty].0
+        );
+    }
 }
 
 /// A `BASIC` row's positions past the sixth (what a slot reads) are kept: a non-zero one keeps the rows in
