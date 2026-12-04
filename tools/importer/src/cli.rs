@@ -24,6 +24,9 @@ commands:
       Writes the grid of a drawing ('.' walkable, '#' blocked; one line per row).
   check <content-dir>
       Loads and validates a content directory and lists every problem.
+  diff <old-content-dir> <new-content-dir>
+      Prints what changed from the first content directory to the second: the files, then each part's added,
+      removed and changed IDs and the maps they touch (a content pull request's description).
   help
       Prints this text.";
 
@@ -70,6 +73,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
         (Some("portals"), [folder, content]) => import_portals(folder, content),
         (Some("grid-from-text"), [drawing, grid]) => grid_from_text(drawing, grid),
         (Some("check"), [content]) => check(content),
+        (Some("diff"), [old, new]) => diff(old, new).map(|text| println!("{text}")),
         (Some("help" | "--help" | "-h"), []) => {
             println!("{USAGE}");
             Ok(())
@@ -193,4 +197,44 @@ fn check(content: &Path) -> Result<(), String> {
         loaded.grid_bytes()
     );
     Ok(())
+}
+
+/// The most paths a file list shows; the rest are counted.
+const SHOWN_PATHS: usize = 20;
+
+/// What changed from the content under `old` to the content under `new`, as `importer diff` prints it: the files
+/// written and removed, then the diff per part (`content::Diff`). The second folder is prepared against the first, as
+/// a reload would.
+///
+/// # Errors
+/// A message when either folder is refused (with every problem) or cannot be read.
+pub fn diff(old: &Path, new: &Path) -> Result<String, String> {
+    let before = content::load(old).map_err(|refused| format!("{}: {refused}", old.display()))?;
+    let files = content::read_folder(new).map_err(|refused| format!("{}: {refused}", new.display()))?;
+    let prepared = content::prepare(&before, files.relative_to(before.source()))
+        .map_err(|refused| format!("{}: {refused}", new.display()))?;
+    let (written, removed): (Vec<_>, Vec<_>) = prepared.changes().iter().partition(|(_, bytes)| bytes.is_some());
+    let list = |paths: &[(&str, Option<&std::sync::Arc<[u8]>>)]| {
+        if paths.is_empty() {
+            return "none".to_owned();
+        }
+        let mut text = paths
+            .iter()
+            .take(SHOWN_PATHS)
+            .map(|(path, _)| *path)
+            .collect::<Vec<_>>()
+            .join(", ");
+        if paths.len() > SHOWN_PATHS {
+            text.push_str(&format!(" and {} more", paths.len() - SHOWN_PATHS));
+        }
+        text
+    };
+    Ok(format!(
+        "{} -> {}\nfiles written: {}\nfiles removed: {}\n{}",
+        old.display(),
+        new.display(),
+        list(&written),
+        list(&removed),
+        prepared.diff()
+    ))
 }

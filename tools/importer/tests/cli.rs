@@ -109,6 +109,50 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
     assert_eq!(command(&[&"help"]), ExitCode::SUCCESS);
 }
 
+/// `docs/spec/content/format.md` §6: `importer diff` prints the files and the diff per part from one folder to another.
+#[test]
+fn diff_prints_what_changed_between_two_folders() {
+    let scratch = Scratch::new("diff");
+    scratch.copy(synthetic(), "new");
+    let portals = fs::read_to_string(scratch.path("new/portals/portals.toml")).unwrap();
+    scratch.write(
+        "new/portals/portals.toml",
+        portals.replace("x = 22\ny = 6", "x = 21\ny = 6"),
+    );
+    let maps = fs::read_to_string(scratch.path("new/maps/maps.toml")).unwrap();
+    scratch.write("new/maps/maps.toml", maps.replace("music = 3\n", "music = 30\n"));
+    fs::remove_file(scratch.path("new/grids/6.bin")).unwrap();
+    let text = importer::cli::diff(synthetic(), &scratch.path("new")).unwrap();
+    let lines: Vec<&str> = text.lines().skip(1).collect();
+    assert_eq!(
+        lines,
+        [
+            "files written: maps/maps.toml, portals/portals.toml",
+            "files removed: grids/6.bin",
+            "map attributes: changed 3",
+            "portals: added none; removed none; changed 1; on maps 1",
+        ]
+    );
+    assert_eq!(
+        command(&[&"diff", &synthetic(), &scratch.path("new")]),
+        ExitCode::SUCCESS
+    );
+    // A refused folder: a failure that says why.
+    scratch.write("new/content.toml", "format = 2\n");
+    let refused = importer::cli::diff(synthetic(), &scratch.path("new")).unwrap_err();
+    assert!(refused.contains("format 2"), "{refused}");
+    assert_eq!(
+        command(&[&"diff", &synthetic(), &scratch.path("new")]),
+        ExitCode::FAILURE
+    );
+    // The same folder: no change.
+    let same = importer::cli::diff(synthetic(), synthetic()).unwrap();
+    assert!(
+        same.ends_with("files written: none\nfiles removed: none\nno change"),
+        "{same}"
+    );
+}
+
 /// Review of PR #4: the archive was read whole before any check, so a huge file could exhaust memory. Files are read up
 /// to their limit and refused beyond it.
 #[test]
