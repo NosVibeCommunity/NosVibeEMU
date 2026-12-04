@@ -141,8 +141,8 @@ impl<'a> Field<'a> for CellonList<'a> {
     }
 }
 
-/// `e_info` of a weapon (`kind` `0`; `1` for an archer's main or a swordsman's or archer's secondary weapon, `5` for
-/// a martial artist's main weapon).
+/// `e_info` of a weapon (`kind` `0`; `1` for a main weapon of archers alone or a secondary weapon of adventurers or
+/// swordsmen alone, `5` for a main weapon of mages alone).
 #[derive(Packet, Clone, Debug, PartialEq, Eq)]
 #[packet(header = "e_info")]
 pub struct WeaponInfo<'a> {
