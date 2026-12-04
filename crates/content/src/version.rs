@@ -150,6 +150,7 @@ impl Content {
                 classes: Arc::clone(&self.data.classes),
                 texts: Arc::clone(&self.data.texts),
                 coverage: Arc::clone(&self.data.coverage),
+                gaps: Arc::clone(&self.data.gaps),
             },
             data_digests: self.data_digests,
             digest: self.digest,
@@ -251,6 +252,13 @@ impl Content {
     #[must_use]
     pub fn coverage(&self) -> &Coverage {
         &self.data.coverage
+    }
+
+    /// What the definitions name and the content lacks (texts `uk` lacks, definitions effect slots name): reported,
+    /// not refused (`docs/spec/content/format.md` §3, "Gaps").
+    #[must_use]
+    pub fn gaps(&self) -> &crate::data::Gaps {
+        &self.data.gaps
     }
 
     /// Every monster and NPC, in ID order.

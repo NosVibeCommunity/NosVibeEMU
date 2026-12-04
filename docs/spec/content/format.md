@@ -416,7 +416,7 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | one definition per ID within a kind (across files, also within a one-document kind: shell options, runes, cellon options, tattoo designs by item, templates by sub-type) | `Duplicate`, `DuplicateName` | plan |
 | a `bcard` is in the client's table; `scale` and `second_scale` are known names | `BCard`, `Syntax` | plan; catalogue §0 |
 | a slot decodes in its container (a value the decode table refuses, an option code the client does not have) | `Decode` (the decoder's message) | 4.1 (`effects::decode`) |
-| a value a slot's decode names as a card, skill, monster or item (value formats 3, 4, 6, 7: `25.1` a card, `46.x` a monster, `70.5` a skill) exists | `Unknown` | plan; `effects::Decoded::references` |
+| a value a rune line's decode names as a card, skill, monster or item exists (the other definitions' slots: §3, "Gaps") | `Unknown` | plan; `effects::Decoded::references` |
 | at most 5 effects on an item or a skill, 3 effects and 2 side effects on a card, 5 skills and 5 combos | `TooMany` | reference server: the client's row sizes |
 | a monster's slot numbers are in their row (basic 1–10, card 1–4, mode 1–5), each once | `Slot` | the client's `monster.dat` rows |
 | a wearable item has a slot its kind can have; another kind has none | `MissingSlot`, `SlotNotForKind` | plan; `ids::ItemKind::slots` |
@@ -431,7 +431,16 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
-| every text a definition names (names, descriptions, option texts, template texts) exists in `uk` | `MissingText` | plan (D59) |
+| every shell and cellon option text exists in `uk` (names, descriptions and template texts: §3, "Gaps") | `MissingText` | plan (D59) |
+
+**Gaps.** The client's own data names texts its language files do not have (the names and descriptions of about 900
+items, 50 skills, 14 cards, 25 BCard template texts) and effect slots name monsters and cards its data does not have
+(119 slots), so these two are reported, not refused: `Content::gaps()` lists each missing text key and definition with
+its uses, `importer check` prints them, and a reader finds no text (the API falls back to `<table> <number>`) or no
+definition (Phase 5's effect code skips the slot). Everything a field names by itself (a card on expiry, a monster's
+skill, a skill's base, a tattoo design's item and skills, an option's text, a rune line's card) is still refused.
+*Source:* the owner's client (task 4.3's import); plan D59 and "Validation" refused both, which the client's own data
+cannot pass; question 16.
 
 Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
 inert effect marked `unknown` in the coverage report: plan §8.1); a key a language lacks (it falls back to `uk`); a
@@ -593,3 +602,6 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 15. **Counting the instances of a removed item.** Saved instances can be counted only once item instances are
     persisted (task 4.4). Until then the dry run cannot count them, so production refuses every item removal
     ([`reload.md`](reload.md) §2).
+16. **Gaps.** A card or monster named only by effect slots can now be removed without a refusal (it shows in the gaps),
+    where the plan refused it; Phase 5's buffs and spawns, which read those slots, decide whether to pin them. The
+    client's own data has 119 such slots and 2,100 names without text (§3, "Gaps").

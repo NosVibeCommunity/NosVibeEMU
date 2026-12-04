@@ -48,6 +48,7 @@ pub use effects;
 
 pub use builder::{BUILDER_MAPS, BUILDER_PORTALS, ContentBuilder};
 pub use chunk::{ChunkedTable, IDS_PER_FILE, NumberedId};
+pub use data::Gaps;
 pub use diff::{Changes, Diff, Touched};
 pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};

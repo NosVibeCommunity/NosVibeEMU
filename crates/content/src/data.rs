@@ -32,6 +32,27 @@ pub(crate) struct Data {
     /// The coverage report: how often the content's slots use each server id (a derived index of the items, cards,
     /// skills, monsters and runes, rebuilt when one of them is new).
     pub coverage: Arc<Coverage>,
+    /// What the definitions name and the content lacks, reported rather than refused (`references::check`).
+    pub gaps: Arc<Gaps>,
+}
+
+/// What the definitions name and the content does not hold, reported rather than refused: the client's own data names
+/// texts its language files lack and monsters and cards its data lacks (`docs/spec/content/format.md` §3, "Gaps").
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Gaps {
+    /// The texts definitions and templates name that `uk` lacks, sorted, each once, with how many names use each.
+    pub texts: Box<[(ids::TextKey, u32)]>,
+    /// The definitions effect slots name that the content lacks (kind and ID), sorted, each once, with how many slots
+    /// name each.
+    pub definitions: Box<[(crate::reload::ContentKind, u32, u32)]>,
+}
+
+impl Gaps {
+    /// Whether nothing is missing.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.texts.is_empty() && self.definitions.is_empty()
+    }
 }
 
 /// The digest of each game-data table.
@@ -81,6 +102,7 @@ impl Data {
             classes: sources.classes.unwrap_or_default(),
             texts: Arc::new(Texts::new(sources.texts, sources.templates.unwrap_or_default())),
             coverage: Arc::default(),
+            gaps: Arc::default(),
         };
         data.coverage = Arc::new(data.coverage());
         data
@@ -145,6 +167,11 @@ impl Data {
                 self.texts
             },
             coverage: self.coverage,
+            gaps: if self.gaps == base.gaps {
+                Arc::clone(&base.gaps)
+            } else {
+                self.gaps
+            },
         };
         data.keep_coverage(base);
         let digests = DataDigests {

@@ -101,3 +101,44 @@ impl fmt::Display for TextsText<'_> {
         Ok(())
     }
 }
+
+/// The gaps as text: how many texts `uk` lacks and definitions effect slots name that the content lacks, then up to
+/// [`GAPS_SHOWN`] of each.
+///
+/// ```text
+/// gaps: 2 texts uk lacks (3 names), 1 definitions effect slots name (1 slots)
+///   text item:zts5e (2)
+///   monster 900 (1)
+/// ```
+#[derive(Clone, Copy, Debug)]
+pub struct GapsText<'c>(pub &'c Content);
+
+/// The most entries of each list [`GapsText`] writes.
+pub const GAPS_SHOWN: usize = 20;
+
+impl fmt::Display for GapsText<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let gaps = self.0.gaps();
+        let names: u32 = gaps.texts.iter().map(|&(_, uses)| uses).sum();
+        let slots: u32 = gaps.definitions.iter().map(|&(_, _, uses)| uses).sum();
+        write!(
+            f,
+            "gaps: {} texts uk lacks ({names} names), {} definitions effect slots name ({slots} slots)",
+            gaps.texts.len(),
+            gaps.definitions.len()
+        )?;
+        for (key, uses) in gaps.texts.iter().take(GAPS_SHOWN) {
+            write!(f, "\n  text {key} ({uses})")?;
+        }
+        if gaps.texts.len() > GAPS_SHOWN {
+            write!(f, "\n  ... {} more texts", gaps.texts.len() - GAPS_SHOWN)?;
+        }
+        for (kind, id, uses) in gaps.definitions.iter().take(GAPS_SHOWN) {
+            write!(f, "\n  {} {id} ({uses})", kind.name())?;
+        }
+        if gaps.definitions.len() > GAPS_SHOWN {
+            write!(f, "\n  ... {} more definitions", gaps.definitions.len() - GAPS_SHOWN)?;
+        }
+        Ok(())
+    }
+}

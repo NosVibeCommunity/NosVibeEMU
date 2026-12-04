@@ -79,7 +79,7 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
         world,
         grids,
         mut problems,
-        data,
+        mut data,
     } = sources;
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
@@ -91,7 +91,8 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
             None
         }
     };
-    crate::references::check(&data, &mut problems);
+    let gaps = crate::references::check(&data, &mut problems);
+    data.gaps = std::sync::Arc::new(gaps);
     match world {
         Some(world) if problems.is_empty() => Ok(Tables {
             maps,

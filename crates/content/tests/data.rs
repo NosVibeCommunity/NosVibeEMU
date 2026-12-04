@@ -283,23 +283,16 @@ fn bcards_are_the_clients_and_name_what_exists() {
         matches!(&scale[0].3, Reason::Syntax(message) if message.contains("scale")),
         "{scale:?}"
     );
-    let missing = refused(
+    // An effect slot naming a card the content lacks is reported, not refused: the client's own data has such slots.
+    let missing = edited(
         &content,
         "items/00.toml",
         "second = 1, cast = 1",
         "second = 9, cast = 1",
-    );
-    assert_eq!(
-        missing[0].3,
-        Reason::Unknown {
-            kind: ContentKind::Card,
-            id: 9
-        }
-    );
-    assert_eq!(
-        (missing[0].0.as_str(), missing[0].1, missing[0].2),
-        ("items/00.toml", Some(3), Some("effects"))
-    );
+    )
+    .unwrap();
+    assert_eq!(*missing.content().gaps().definitions, [(ContentKind::Card, 9, 1)]);
+    assert!(content.gaps().is_empty());
     let bad = refused(
         &content,
         "items/00.toml",
@@ -540,9 +533,9 @@ fn texts_fall_back_to_uk_and_report_what_differs() {
     assert_eq!(report.absent.len(), 6);
     assert!(report.placeholders.is_empty());
 
-    let missing = refused(&content, "texts/uk/item.txt", "5\tStraw Hat\n", "");
-    assert_eq!(missing[0].3, Reason::MissingText(hat));
-    assert_eq!((missing[0].0.as_str(), missing[0].2), ("items/00.toml", Some("name")));
+    // A name uk lacks is reported, not refused: the client's own items name texts its language files lack.
+    let missing = edited(&content, "texts/uk/item.txt", "5\tStraw Hat\n", "").unwrap();
+    assert_eq!(*missing.content().gaps().texts, [(hat, 1)]);
     let placeholders = edited(&content, "texts/de/bcard.txt", "um %s erhöht.", "erhöht.").unwrap();
     assert_eq!(
         placeholders.content().texts().report().placeholders,
