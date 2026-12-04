@@ -61,7 +61,7 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// of live reload (per table, D50).
 /// 6: items (D72): each player's and each entering character's items, tattoos and item events waiting to be stored
 /// (`item` and `event` lines after its line), the shard's item numbers, and the `item_ids` messages.
-pub const FORMAT_VERSION: u32 = 6;
+pub const FORMAT_VERSION: u32 = 7;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -259,7 +259,7 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     let s = p.save;
     write!(
         out,
-        " rested_at={} map_changed_at={} save={},{},{},{},{}",
+        " rested_at={} map_changed_at={} save={},{},{},{},{} saved_at=",
         optional(p.rested_at.map(GameTime::as_millis)),
         p.map_changed_at.as_millis(),
         s.version,
@@ -268,6 +268,10 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         s.confirmed,
         u8::from(s.dirty)
     )?;
+    match s.saved_at {
+        Some((map, cell)) => write!(out, "{},{},{}", map.get(), cell.x, cell.y)?,
+        None => out.push('-'),
+    }
     let items = &p.items;
     write!(
         out,
@@ -1236,6 +1240,16 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             answered,
             confirmed,
             dirty: dirty == 1,
+            saved_at: match f.raw("saved_at")? {
+                "-" => None,
+                _ => {
+                    let place: Vec<u16> = f.numbers("saved_at")?;
+                    match place.as_slice() {
+                        &[map, x, y] => Some((MapId::new(map), CellPos::new(x, y))),
+                        _ => return Err(f.error(FormatErrorKind::BadValue("saved_at"))),
+                    }
+                }
+            },
         },
         _ => return Err(f.error(FormatErrorKind::BadValue("save"))),
     };

@@ -132,8 +132,11 @@ pub struct SaveState {
     pub answered: u64,
     /// The version the database confirmed last.
     pub confirmed: u64,
-    /// Whether something saved changed since the last snapshot.
+    /// Whether its position changed since the last snapshot (or that snapshot failed).
     pub dirty: bool,
+    /// The place the newest snapshot sent holds, else the stored one at entry: a save off a base map keeps it, since
+    /// only a base map's place is saved (`docs/spec/world/saves.md`).
+    pub saved_at: Option<(MapId, CellPos)>,
 }
 
 impl SaveState {
@@ -319,6 +322,7 @@ impl Player {
                 answered: save_version,
                 confirmed: save_version,
                 dirty: false,
+                saved_at: None,
             },
             location: None,
         }

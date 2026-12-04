@@ -130,20 +130,20 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 6)
+## 4. File format (version 7)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 6
+nosvibe-recording 7
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0
 instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
-  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 tattoos=-,700:9 items=2 events=1 changed=1
-  cell=11,6                                                                     (one line in the file)
+  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 tattoos=-,700:9 items=2 events=1
+  changed=1 cell=11,6                                                           (one line in the file)
 item place=worn:main_weapon id=40 vnum=1 amount=1 rarity=7 upgrade=13 bonus=0,30,0,0,0,0,0 bound=1 expires=-
   lines=1 shell=s,85,1:180 runes=2,4:1 cellons=- fairy=-                        (one line in the file)
 item place=etc:0 id=1024 vnum=2024 amount=10 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
@@ -182,7 +182,8 @@ end truncated=0
   keeps its spaces and escapes the rest alike.
 - `-` is "none" (`next_tick`, `warm_since`, `last_walk`, `rested_at`, `cell`, an empty free list). A table slot is
   `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is
-  `from_x,from_y,to_x,to_y,at,until`; `save` is `version,sent,answered,confirmed,dirty`. Roles: `player`, `moderator`,
+  `from_x,from_y,to_x,to_y,at,until`; `save` is `version,sent,answered,confirmed,dirty`, `saved_at` the place the newest snapshot holds
+  (`map,x,y`, `-` before entry). Roles: `player`, `moderator`,
   `trial-gm`, `gm`, `admin`. Codepages by number; regions by their wire number.
 - Items (version 6): `item_ids` on the `snapshot` line is the runs the shard holds, `<first>+<count>` each, comma
   separated, `-` for none, and `asked` whether it asked for a block. A `player` line and an `enter` line carry
@@ -210,7 +211,8 @@ end truncated=0
   digest of live reload (per table, D50: the values changed); a version-4 file is refused (its digest is not this
   build's, and a version-4 recording stopped, cut, at a commit). Version 6 (task 4.4) added the items: the snapshot's
   item numbers, each player's and each entry's inventory, the `item_ids` message; a version-5 file is refused (its
-  players have no items, and its shard no numbers). A change set's line names its count (`files`): a
+  players have no items, and its shard no numbers). Version 7 (council P4B) added `saved_at` (Y5: a save off a
+  base map keeps the last saved place); a version-6 file is refused. A change set's line names its count (`files`): a
   line missing, another kind, two lines for one path or a bad hex digit is refused with its line.
 - The `<` lines are the `Outbound`'s debug text: exact within one build, and changed by a rename in the code. *Open
   question 1.*
