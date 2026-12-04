@@ -633,3 +633,66 @@ fn a_claim_during_a_write_hands_over_the_snapshot_being_written() {
         (Some(2), true)
     );
 }
+
+/// Review of PR #5: a write renumbered above a refusal (the session read version 1, the row holds 5, so its save 2 is
+/// written as 6) is still in flight when the session's final save 3 waits behind it and a new session claims the
+/// character, having read version 5. The claim orders the old session's states by when they were taken, not by their
+/// numbers: the dropped final save is the newest, and goes with the new session.
+#[test]
+fn a_claim_hands_over_the_newest_state_even_after_a_renumbered_write() {
+    let rt = runtime();
+    let b = bench(&rt, false, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    b.worker.claim(HERO, OLD, 1);
+    b.worker.submit(job(OLD, 2, 10));
+    b.release_one(); // version 2 is refused as stale; written again as 6, held
+    b.started(2);
+    b.worker.submit(job(OLD, 3, 30)); // the final save, waiting behind it
+    let claimed = b.worker.claim(HERO, NEW, 5);
+    assert_eq!(claimed.floor, 6);
+    assert_eq!(
+        (claimed.newer, claimed.newer_stored),
+        (
+            Some(Written {
+                version: 3,
+                snapshot: job(OLD, 3, 30).snapshot
+            }),
+            false
+        ),
+        "the final save, though numbered below the row read"
+    );
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(2, 10), (6, 10)]);
+    assert_eq!(
+        b.answers_stored(),
+        [(3, 3, SaveOutcome::TakenOver), (2, 6, SaveOutcome::Durable)]
+    );
+}
+
+/// The same renumbered write with nothing behind it: the claim hands it over under the version it is written as.
+#[test]
+fn a_claim_during_a_renumbered_write_hands_it_over() {
+    let rt = runtime();
+    let b = bench(&rt, false, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    b.worker.claim(HERO, OLD, 1);
+    b.worker.submit(job(OLD, 2, 10));
+    b.worker.release(HERO, OLD);
+    b.release_one();
+    b.started(2);
+    let claimed = b.worker.claim(HERO, NEW, 5);
+    assert_eq!(
+        (claimed.newer, claimed.newer_stored),
+        (
+            Some(Written {
+                version: 6,
+                snapshot: job(OLD, 2, 10).snapshot
+            }),
+            false
+        )
+    );
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.row(), (6, 10));
+}

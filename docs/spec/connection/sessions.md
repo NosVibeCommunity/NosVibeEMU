@@ -313,7 +313,8 @@ list, and that the entry sequence draws the character and the map ([`../world/en
 7. **Leave bound.** 30 s for the world's final save (§1) is ours; it covers a save with its retries (about 7 s of
    waits, [`../world/saves.md`](../world/saves.md) §4) on a healthy database. *Settled for what happens when it
    lapses:* the new session takes the character over, the old session's later saves are dropped and the new session's
-   versions start above them ([`../world/saves.md`](../world/saves.md) §5).
+   versions start above them; while the old session's shard still runs and has not handled its exit, the entry is
+   refused instead, since the final state exists only there ([`../world/saves.md`](../world/saves.md) §5).
 8. **Inbound limit.** 32 KiB of lines per session (§5) is ours. What the real client sends in its largest burst (after
    entering a map, while walking fast) is not measured yet; the live rung should check it stays far below.
 9. **`failc` on a channel connection.** The reference server answers refused cross-channel handshakes with `failc`
