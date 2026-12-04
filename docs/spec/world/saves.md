@@ -89,7 +89,12 @@ before a channel move, at the stop; the position on a base map). The host writes
 
 **Items in saves** (task 4.4, [`../items/instances.md`](../items/instances.md) §6). *Ours.*
 
-- The shard saves a player when its position, items, tattoos or item events changed. **Every snapshot holds every
+- The shard saves a player when its position, items, tattoos or item events changed. **Only the position is gated
+  by the map**: off a base map (or on no map) a snapshot holds the place of the last snapshot sent (the stored one
+  at entry), and is still sent when the items, tattoos or events changed, so the periodic, channel-move and exit
+  saves never drop what changed on a dungeon map; a save failure marks the items changed again so it is retried
+  there too. *Council P4B, Y5; the reference server saves the inventory on leave wherever the player stands.*
+  **Every snapshot holds every
   item**, never only the changed ones: the worker may write a newer snapshot instead of an older one (*superseded*),
   write a snapshot above a stale refusal, or hand a dropped one to a new session (§5), and whichever it writes must be
   the whole state.

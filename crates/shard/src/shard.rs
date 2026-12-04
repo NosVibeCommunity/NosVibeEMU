@@ -580,8 +580,14 @@ impl Shard {
                     self.state.world.items_stored(player);
                 }
             }
-            // Saved again at the next save (the host's worker already retried), the events with it.
-            Err(SaveFailed) => save.dirty = true,
+            // Saved again at the next save (the host's worker already retried), the events with it: the items are
+            // marked changed too, so a save off a base map (which saves no position) still writes them.
+            Err(SaveFailed) => {
+                save.dirty = true;
+                if let Some(saving) = self.state.world.player_mut(player) {
+                    saving.items_mut().mark_changed();
+                }
+            }
         }
     }
 

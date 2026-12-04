@@ -242,3 +242,63 @@ fn a_save_stored_under_a_higher_version_moves_the_numbering_past_it() {
         final_save: Some(8)
     }));
 }
+
+/// Y5: off a base map only the position is not saved: an exit there with a changed inventory saves the items, at the
+/// place of the last save (here the stored one), and the periodic save does too.
+#[test]
+fn a_changed_inventory_is_saved_off_a_base_map_at_the_last_saved_place() {
+    let interval = 300_000;
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.handle(Inbound::ItemIds {
+        runs: vec![world::items::IdRun { first: 1, count: 1024 }].into_boxed_slice(),
+    });
+    h.send(1, &["go 6 0 0", "walk 1 1"]);
+    assert!(saves(&h.take_outbound()).is_empty(), "nothing changed but the position");
+    h.send(1, &["make 2024"]);
+    h.advance_to(interval);
+    let periodic = h.take_outbound();
+    assert_eq!(saves(&periodic), [(1, 1, (0, 0), 4)], "the stored place");
+    assert_eq!(items_of(&periodic), [vec![1]]);
+    h.send(1, &["make 2081"]);
+    h.exit(1);
+    let outbound = h.take_outbound();
+    assert_eq!(saves(&outbound), [(1, 1, (0, 0), 5)]);
+    assert_eq!(items_of(&outbound), [vec![1, 2]]);
+    assert!(outbound.contains(&Outbound::Left {
+        session: SessionId::new(1),
+        character: CharacterId::new(1),
+        final_save: Some(5)
+    }));
+}
+
+/// Y5: a failed save off a base map is retried there: the failure marks the items changed again.
+#[test]
+fn a_failed_save_off_a_base_map_is_retried_there() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.handle(Inbound::ItemIds {
+        runs: vec![world::items::IdRun { first: 1, count: 1024 }].into_boxed_slice(),
+    });
+    h.send(1, &["walk 2 2", "go 2 4 1"]);
+    h.send(1, &["go 6 0 0", "make 2024", "burst 1"]);
+    let first = saves(&h.take_outbound());
+    assert_eq!(first.last(), Some(&(1, 2, (4, 1), 5)), "the last saved place: {first:?}");
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(1),
+        version: 5,
+        result: Err(SaveFailed),
+    });
+    h.exit(1);
+    assert_eq!(saves(&h.take_outbound()), [(1, 2, (4, 1), 6)]);
+}
+
+fn items_of(outbound: &[Outbound]) -> Vec<Vec<u64>> {
+    outbound
+        .iter()
+        .filter_map(|message| match message {
+            Outbound::Save { snapshot, .. } => Some(snapshot.items.items.iter().map(|(_, item)| item.id.get()).collect()),
+            _ => None,
+        })
+        .collect()
+}

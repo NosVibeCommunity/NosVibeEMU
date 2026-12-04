@@ -215,16 +215,18 @@ in each instance's fault scope; the dry run's impact, the checkers and the pin t
 
 ### Saves (plan D28)
 
-- A save is sent only when the player stands on a **base** map and is dirty, or stands on a cell the current grid
-  blocks (a commit blocked it before its grid reconcile moved the player): a save never writes a blocked cell. It
+- A save is sent when the items, tattoos or item events changed, or the player stands on a **base** map and is
+  dirty (moved), or stands on a cell the current grid blocks (a commit blocked it before its grid reconcile moved the player): a save never writes a blocked cell. It
   takes the place the reconcile would land the player on, in its order, without a draw: the nearest walkable cell at
   most 32 steps away, else the grid's first open cell, row after row (`world::first_open_cell`: the rows' counts give
   it; its first walkable cell when none is open), else the safe place (map and cell); even for a player who has not
   moved since its last save. The snapshot is the map and cell. *Here (council P3B r2, W4): a save draws nothing
   from the shard's generator, so the reconcile's random position is the first one.* The version goes up by one per save, and the store refuses a version that is not newer. *Here: a
   save from an instance map would put the character back into a map that is gone; a stored blocked cell would make
-  the next entry draw a random place (PR #9 review).*
-- The dirty flag clears when the save is sent; `SaveDone` with an error sets it again, so the next save retries.
+  the next entry draw a random place (PR #9 review).* Off a base map (or on no map) only the position is not saved:
+  the snapshot holds the place of the last snapshot sent (the stored one at entry), and the dirty flag stays set
+  for the next save on a base map (council P4B, Y5).
+- The dirty flag clears when a save on a base map is sent; `SaveDone` with an error sets it again and marks the items changed, so the next save retries.
   The shard tracks the highest version sent and the highest answered (durable, replaced or failed alike), so a
   failed save never leaves a leave waiting. `SaveDone` Ok carries the version the state is stored under: above the
   one sent when the host's worker had to write it over an older session's later save (saves.md §5); the next save
@@ -281,8 +283,8 @@ in each instance's fault scope; the dry run's impact, the checkers and the pin t
    system code) would still unwind out of `handle`. The host (2.5) should decide whether to contain that too.
 5. **Packets from a player who stands nowhere** (between leave and join) reach handlers; handlers answer `NotNow`.
    Should the engine drop them instead?
-6. **Instance maps** (time-spaces, raids) are not modelled: only base instances exist. Saves already refuse non-base
-   maps. *Settled for linked maps* (owner, 2026-12-04): a map setting (`linked`), read by the world's audience
+6. **Instance maps** (time-spaces, raids) are not modelled: only base instances exist. Saves already keep the last
+   base-map place off them (Y5). *Settled for linked maps* (owner, 2026-12-04): a map setting (`linked`), read by the world's audience
    function; only base instances are linked ([`visibility.md`](visibility.md) §1).
 7. *Settled:* **Slots that need an empty form** (the client may expect a packet even when there is nothing in it):
    none in Phase 2; slots without a system are left out ([`entry.md`](entry.md) §3), to be confirmed on the live rung
