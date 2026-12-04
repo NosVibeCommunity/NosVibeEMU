@@ -1,4 +1,7 @@
-# Synthetic carved runes (`upgrades/runes.toml`): rune lines by tier and what carving gives at each level.
+# Synthetic carved runes (`upgrades/runes.toml`): the most lines per side, rune lines by tier and the carving steps.
+
+weapon = { lines = 2, powers = 1 }
+armor = { lines = 1, powers = 1 }
 
 [[rune]]
 id = 1
@@ -19,16 +22,10 @@ first = [10, 20, 30]
 
 [[level]]
 level = 1
-tier = 1
-lines = 1
 
 [[level]]
 level = 2
-tier = 2
-lines = 2
 
 [[level]]
 level = 3
-tier = 3
-lines = 2
-powers = 1
+power = true

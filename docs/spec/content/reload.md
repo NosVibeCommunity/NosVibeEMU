@@ -103,7 +103,7 @@ prepare only when the table of one of its inputs is new (D55) (`content::index::
 | portals by map | `Portals` | the portals standing on each map, in ID order, as positions in the portal table (`Content::portals_on(map)`, an iterator that allocates nothing) |
 | tattoo designs by skill | `Tattoos` | the design a tattoo skill belongs to (`View::tattoo_of_skill`) |
 | shell options by grade and item kind | `Shells` | the options with a range at a grade, on weapons or on armour (`Shells::options_for`) |
-| runes by level | `Runes` | the tier, lines and powers of a carved level (`Runes::level`) |
+| runes by level | `Runes` | the carving step of a level, plain line or rune power (`Runes::level`), and the side limits (`Runes::limits`) |
 | coverage report | `ItemStats`, `Cards`, `Skills`, `Monsters`, `Runes` | per server id its uses (`Content::coverage`), merged from the chunks' counts |
 
 The portal table itself is in ID order.
@@ -161,7 +161,7 @@ which choose the reconcile work:
 | `Skills` | a skill is added, removed or changed | all | plan |
 | `Monsters` | a monster is added, removed or changed | all | plan |
 | `Shells` | a shell option is added, removed or changed (the IDs), or a category or draw table changes (`shell draws: changed`) | all | plan |
-| `Runes` | a rune line is added, removed or changed, or the carving levels change (`rune levels: changed`) | all | plan |
+| `Runes` | a rune line is added, removed or changed, or the carving steps or a side's limits change (`rune levels: changed`) | all | plan |
 | `Cellons` | a cellon option is added, removed or changed | all | plan |
 | `Tattoos` | a design (by its item) is added, removed or changed | all | plan |
 | `BaseStats` | a class's constants (the diff lists the classes) | all | plan (D63) |

@@ -301,24 +301,35 @@ configuration, converted once by the importer (`import.md` §6); the codes from 
 ### `upgrades/runes.toml`
 
 ```toml
+weapon = { lines = 5, powers = 2 }   # the most plain lines and rune powers a weapon holds
+armor = { lines = 3, powers = 2 }    # and an armour
+
 [[rune]]                  # a carved rune line (`RuneId`)
 id = 1
 armor = false             # an armour rune, else a weapon rune
 bcard = "3.1"
-first = [20, 40, 80]      # the value at each tier, from tier 1; `second`, `scale`, `second_scale`, `cast` as effects
+first = [20, 40, 80, 150, 200, 250]  # the value at each tier, from tier 1; `second`, `scale`, `second_scale`, `cast` as effects
 power = false             # a rune power (counted apart from plain lines)
 wand = true               # only on a wand (true), never on one (false); any weapon when absent
 weight = 1                # its weight in the draw; 1 when absent
 
-[[level]]                 # what carving gives at a level
-level = 1
-tier = 1                  # the tier of the values
-lines = 1                 # plain lines
-powers = 0                # rune powers
+[[level]]                 # a carving step: reaching this level draws one line
+level = 3
+power = true              # a rune power, else a plain line
 ```
 
-*Source:* server-side data (D69): the reference server's carving configuration. Every rune has a value at every tier
-the levels use.
+- **Carving** (reference server: its carving handlers and rune generation): each successful carving step raises the
+  item's carved level by one and draws one rune of the step's kind (plain or power), of the item's side, by weight
+  (wand rules on weapons). A rune the item already has rises one tier (up to its last); a new one comes in at tier 1,
+  unless the item already holds the side's most lines of that kind, when the draw is repeated among the runes it has.
+  In the reference data every third step (3, 6, …, 21) draws a power, the others a plain line; weapons hold 5 plain
+  lines, armours 3, both 2 powers; every rune has 6 tiers.
+- A rune power's `first` is the chance of the power and `second` the card it applies (catalogue: 105.x–106.x, 116.x–117.x
+  "f = chance %; s = card id"); the reference server stores the line's tier as the weapon powers' chance.
+
+*Source:* server-side data (D69): the reference server's carving configuration (bonus and power values per tier, the
+side limits, the wand exceptions; the steps from its carving handler), converted once by the importer (`import.md` §6).
+A rune without values, or with `second` values of another length than `first`, is refused (`Tiers`).
 
 ### `upgrades/cellons.toml` and `upgrades/tattoos.toml`
 
@@ -417,7 +428,7 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a shell option's code is a client option; a category names options with a range at its grade; a draw names known categories; categories and draws are unique | `Decode`, `Unknown`, `NoRange`, `UnknownName`, `DuplicateName` | plan; D69 |
 | weights are one per option, and a draw (a category, the weapon or the armour runes) can draw: not every weight 0 | `Weights`, `NoDraw` | plan |
 | a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: the reference server's optional lines (D69) |
-| a rune has a value at every tier the levels use (`second` as many as `first`); levels are unique, not 0, with a tier above 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a carved level must have its values |
+| a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
 | every text a definition names (names, descriptions, option texts, template texts) exists in `uk` | `MissingText` | plan (D59) |
@@ -567,8 +578,9 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 9. *Settled for the reference data* (§2, `upgrades/shells.toml`). **Shell option level scaling.** The ranges are those of
    a level-100 shell and scale linearly with the shell's level (reference server, shell generation). Whether the
    official game scales the same way is not known.
-10. **Carving levels.** Which tier and how many lines and powers each carved level gives comes from the reference
-    server's configuration (D69); the official values are unknown and win when the owner finds them.
+10. *Settled for the reference data* (§2, `upgrades/runes.toml`). **Carving levels.** The reference server draws one line
+    per carving step (a power every third step), raising a line it draws again one tier; the official values (tiers,
+    limits, the power steps) are unknown and win when the owner finds them.
 11. **Monster AI rows.** `ai` is a map of named integers whose names 4.3 sets from the reference server's monster
     reader; which ones Phase 5 reads, and their units, are its question.
 12. **Class constants.** `classes.toml` holds the reference server's per-class constants; the HP and MP curves

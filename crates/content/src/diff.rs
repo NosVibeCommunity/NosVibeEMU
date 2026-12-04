@@ -140,7 +140,7 @@ pub enum Touched<'d> {
 /// | `Skills` | a skill is added, removed or changes |
 /// | `Monsters` | a monster is added, removed or changes |
 /// | `Shells` | a shell option is added, removed or changes; a category or draw table changes |
-/// | `Runes` | a rune is added, removed or changes; what carving gives at a level changes |
+/// | `Runes` | a rune is added, removed or changes; a carving step or a side's limits change |
 /// | `Cellons` | a cellon option is added, removed or changes |
 /// | `Tattoos` | a tattoo design is added, removed or changes |
 /// | `BaseStats` | a class's constants (the diff lists the classes) |
@@ -242,7 +242,10 @@ impl Diff {
             old_shells.categories() != new_shells.categories() || old_shells.draws() != new_shells.draws();
         let (old_runes, new_runes) = (&old_data.runes, &new_data.runes);
         let runes = Changes::of_lists(old_runes.runes(), new_runes.runes(), |rune| rune.id);
-        let rune_levels = old_runes.levels() != new_runes.levels();
+        let rune_levels = old_runes.levels() != new_runes.levels()
+            || [false, true]
+                .iter()
+                .any(|&armor| old_runes.limits(armor) != new_runes.limits(armor));
         let cellons = Changes::of_lists(old_data.cellons.options(), new_data.cellons.options(), |option| {
             option.id
         });

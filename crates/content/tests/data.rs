@@ -180,8 +180,16 @@ fn each_new_part_has_its_diff() {
     )
     .unwrap();
     assert_eq!(rune.diff().runes().changed(), [RuneId::new(1)]);
-    let levels = edited(&content, "upgrades/runes.toml", "powers = 1", "powers = 2").unwrap();
+    let levels = edited(&content, "upgrades/runes.toml", "power = true", "power = false").unwrap();
     assert!(levels.diff().rune_levels() && levels.diff().runes().is_empty());
+    let limits = edited(
+        &content,
+        "upgrades/runes.toml",
+        "lines = 2, powers = 1",
+        "lines = 3, powers = 1",
+    )
+    .unwrap();
+    assert!(limits.diff().rune_levels() && limits.diff().runes().is_empty());
     let cellon = edited(&content, "upgrades/cellons.toml", "[[30, 100]", "[[30, 110]").unwrap();
     assert_eq!(cellon.diff().cellons().changed(), [CellonOptionId::new(0)]);
     let tattoo = edited(
@@ -465,9 +473,19 @@ fn upgrades_and_classes_are_whole() {
     );
     assert_eq!(category[0].3, Reason::UnknownName("d_armor".into()));
     // A line's chance is a percent of 1 to 100, one per line.
-    let chance = refused(&content, "upgrades/shells.toml", "chances = [100, 50]", "chances = [100, 0]");
+    let chance = refused(
+        &content,
+        "upgrades/shells.toml",
+        "chances = [100, 50]",
+        "chances = [100, 0]",
+    );
     assert_eq!(chance[0].3, Reason::Chance(0));
-    let chances = refused(&content, "upgrades/shells.toml", "chances = [100, 50]", "chances = [100]");
+    let chances = refused(
+        &content,
+        "upgrades/shells.toml",
+        "chances = [100, 50]",
+        "chances = [100]",
+    );
     assert_eq!(chances[0].3, Reason::Weights { weights: 1, options: 2 });
     // One rune of a kind at weight 0 still leaves a draw; every weapon rune at 0 does not.
     assert!(edited(&content, "upgrades/runes.toml", "weight = 2", "weight = 0").is_ok());
@@ -478,8 +496,15 @@ fn upgrades_and_classes_are_whole() {
         .map(|_| ())
         .unwrap_err();
     assert_eq!(problems(&none)[0].3, Reason::NoDraw);
-    let tiers = refused(&content, "upgrades/runes.toml", "first = [1, 2, 4]", "first = [1, 2]");
+    let tiers = refused(
+        &content,
+        "upgrades/runes.toml",
+        "first = [1, 2, 4]",
+        "first = [1, 2, 4]\nsecond = [1, 2]",
+    );
     assert_eq!(tiers[0].3, Reason::Tiers { id: 2, tiers: 3 });
+    let empty = refused(&content, "upgrades/runes.toml", "first = [1, 2, 4]", "first = []");
+    assert_eq!(empty[0].3, Reason::Tiers { id: 2, tiers: 0 });
     let class = refused(&content, "classes.toml", "class = \"mage\"", "class = \"archer\"");
     assert!(
         class
@@ -581,8 +606,12 @@ fn the_views_and_indexes_of_the_game_data() {
         "enhanced_damage"
     );
     let level = view.runes().level(3).unwrap();
-    assert_eq!((level.tier, level.lines, level.powers), (3, 2, 1));
+    assert!(level.power && !view.runes().level(2).unwrap().power);
     assert_eq!(view.runes().max_level(), 3);
+    assert_eq!(
+        (view.runes().limits(false).lines, view.runes().limits(true).lines),
+        (2, 1)
+    );
     let rune = view.rune(RuneId::new(1)).unwrap();
     assert_eq!(rune.at_tier(2).map(|line| line.raw.first), Some(40));
     assert_eq!(rune.at_tier(4), None);

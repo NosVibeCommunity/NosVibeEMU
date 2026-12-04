@@ -195,11 +195,11 @@ pub enum Reason {
         /// The option's code.
         option: u32,
     },
-    /// A rune with fewer values than the levels' highest tier, or second values of another length.
+    /// A rune without values, or with second values of another length than its first values.
     Tiers {
         /// The rune's number.
         id: u32,
-        /// The highest tier the levels use.
+        /// How many first values it has.
         tiers: u8,
     },
     /// A draw that cannot draw: every weight is 0.
@@ -284,7 +284,7 @@ impl fmt::Display for Reason {
             Self::NoRange { option } => write!(f, "shell option {option} has no range at the category's grade"),
             Self::Tiers { id, tiers } => write!(
                 f,
-                "rune {id} needs a first value for each of the {tiers} tiers (and as many second values, if any)"
+                "rune {id} has {tiers} first values: it needs at least one, and as many second values, if any"
             ),
             Self::NoDraw => f.write_str("cannot draw: every weight is 0"),
             Self::Weights { weights, options } => write!(f, "{weights} weights for {options} options"),
