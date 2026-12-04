@@ -220,7 +220,8 @@ pub fn probe_item(content: &Content) -> Option<ItemVnum> {
 }
 
 /// The change set that removes an item definition (while the probe players wear it: its instances become inert,
-/// `docs/plan/phase-4.md`, D67), and the tattoo designs it is.
+/// `docs/plan/phase-4.md`, D67), the tattoo designs it is, and the starting items that give it (`world.toml`'s
+/// `[[start.items]]`, which must name an item that exists).
 ///
 /// # Errors
 ///
@@ -234,6 +235,19 @@ pub fn remove_item(content: &Content, item: ItemVnum) -> Result<ChangeSet, Probe
         edits
             .entries(TATTOOS_FILE, "tattoo")?
             .retain(|entry| entry.get("item").and_then(toml::Value::as_integer) != Some(i64::from(item.get())));
+    }
+    let gives =
+        |entry: &toml::Value| entry.get("item").and_then(toml::Value::as_integer) == Some(i64::from(item.get()));
+    let starts = edits
+        .document(WORLD_FILE)?
+        .get_mut("start")
+        .and_then(|start| start.get_mut("items"))
+        .and_then(toml::Value::as_array_mut);
+    if let Some(starts) = starts
+        && starts.iter().any(gives)
+    {
+        starts.retain(|entry| !gives(entry));
+        edits.edited.insert(WORLD_FILE.to_owned());
     }
     edits.finish()
 }

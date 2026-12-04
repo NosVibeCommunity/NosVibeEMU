@@ -119,3 +119,32 @@ fn every_mutation_changes_its_part_on_the_full_content() {
     let content = content::load(Path::new(&folder)).unwrap_or_else(|refused| panic!("{refused}"));
     every_mutation_changes_its_part(&content);
 }
+
+/// The probe's item removal takes the item out with what must name an existing item: its tattoo designs and the
+/// starting items that give it (`world.toml`), so removing the probe item (a starting weapon) is accepted.
+#[test]
+fn the_probe_item_can_be_removed() {
+    let content = synthetic();
+    let item = probe::probe_item(&content).expect("a probe item");
+    assert!(
+        content
+            .world()
+            .start_items(Class::Adventurer)
+            .any(|start| start.item == item)
+    );
+    let changes = probe::remove_item(&content, item).unwrap();
+    let prepared = content::prepare(&content, changes).unwrap_or_else(|refused| panic!("{refused}"));
+    let new = prepared.content();
+    assert!(new.item(item).is_none());
+    assert!(
+        !new.world()
+            .start_items(Class::Adventurer)
+            .any(|start| start.item == item)
+    );
+    assert!(new.world().start_items(Class::Adventurer).count() > 0);
+    // A tattoo design is removed with its item.
+    let design = content.tattoos().designs()[0].item;
+    let changes = probe::remove_item(&content, design).unwrap();
+    let prepared = content::prepare(&content, changes).unwrap_or_else(|refused| panic!("{refused}"));
+    assert!(prepared.content().tattoos().design(design).is_none());
+}
