@@ -10,7 +10,7 @@ use crate::lobby::Shared;
 use crate::rules;
 use crate::sessions::{ChannelMove, ClaimError, LoginMethod, Session, SessionGuard, SessionState};
 use crate::world::{WorldEntry, WorldLink};
-use ids::{AccountId, ChannelId, CharacterSlot, ItemVnum};
+use ids::{AccountId, ChannelId, CharacterSlot, EquipSlot, ItemVnum};
 use net::{ChannelConnection, Closed, RecvError, WhenFull};
 use packets::character_screen::{
     CharacterListEnd, CharacterListEntry, CharacterListEquipment, CharacterListMates, CharacterListStart,
@@ -20,8 +20,8 @@ use packets::handshake::LAUNCHER_PASSWORD;
 use packets::login::{LoginRefusal, LoginRefused};
 use packets::ui::Info;
 use persistence::{
-    Account, AccountStatus, Character, ClientPasswordDigest, CreateCharacterError, NewCharacter, Role, StartingValues,
-    Timestamp,
+    Account, AccountStatus, Character, ClientPasswordDigest, CreateCharacterError, ItemPlace, NewCharacter, Role,
+    StartingValues, Timestamp,
 };
 use proto::channel::SessionKey;
 use proto::{Nullable, Packet, Reader, Rest};
@@ -844,15 +844,30 @@ struct Creation<'a> {
     appearance: (ids::Gender, ids::HairStyle, ids::HairColor),
 }
 
-/// The `clist` line of a character.
+/// The `clist` line of a character: what it wears from its worn items (the list reads only those).
+///
+/// Source: reference server, its character list (the worn hat, armour, weapon skin over the main weapon, secondary
+/// weapon, mask, fairy, costume and costume hat by their items; `-1` for an empty slot; a hidden hat and costume hat
+/// show as `0`).
 fn list_entry(character: &Character) -> CharacterListEntry<'_> {
-    // Items are not stored before Phase 2: every slot is empty, except that a hidden hat shows as `0`, as the
-    // reference server writes it (packets spec, `clist`).
+    let worn = |slot: EquipSlot| {
+        Nullable(
+            character
+                .items
+                .iter()
+                .find(|item| item.place == ItemPlace::Worn(slot))
+                .map(|item| item.values.vnum),
+        )
+    };
     let hidden = Nullable(Some(ItemVnum::new(0)));
     let (hat, costume_hat) = if character.stats.extra.options.hide_hat {
         (hidden, hidden)
     } else {
-        (Nullable(None), Nullable(None))
+        (worn(EquipSlot::Hat), worn(EquipSlot::CostumeHat))
+    };
+    let weapon = match worn(EquipSlot::WeaponSkin) {
+        Nullable(None) => worn(EquipSlot::MainWeapon),
+        skin => skin,
     };
     CharacterListEntry {
         slot: character.slot,
@@ -867,8 +882,13 @@ fn list_entry(character: &Character) -> CharacterListEntry<'_> {
         hero_level: character.stats.hero_level,
         equipment: CharacterListEquipment {
             hat,
+            armor: worn(EquipSlot::Armor),
+            weapon,
+            secondary_weapon: worn(EquipSlot::SecondaryWeapon),
+            mask: worn(EquipSlot::Mask),
+            fairy: worn(EquipSlot::Fairy),
+            costume_suit: worn(EquipSlot::CostumeSuit),
             costume_hat,
-            ..CharacterListEquipment::default()
         },
         job_level: character.stats.job_level,
         act_progress_1: 1,
