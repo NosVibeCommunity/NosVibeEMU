@@ -9,8 +9,8 @@ use crate::error::DatabaseError;
 use crate::postgres::{Database, DatabaseConfig};
 use sqlx::postgres::PgConnection;
 use sqlx::{AssertSqlSafe, ConnectOptions, Connection};
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The environment variable that overrides [`DEFAULT_ADMIN_URL`].
 pub const ADMIN_URL_VAR: &str = "NOSVIBE_TEST_DATABASE_URL";
@@ -90,6 +90,104 @@ pub fn database_url(admin: &str, name: &str) -> Result<String, DatabaseError> {
     Ok(url.to_string())
 }
 
+/// How long a connection to the administration database may take (connecting and signing in): a server that accepts
+/// and never answers cannot hold a scratch database's creation or drop forever.
+pub const ADMIN_CONNECT_WAIT: Duration = Duration::from_secs(10);
+
+/// A scratch database before it exists: its name, chosen first, and whether its creation was sent. A creation cut
+/// short (an error, or a caller that stops waiting for [`ScratchSlot::create`]) may still have made the database:
+/// [`ScratchSlot::discard`] drops it then, by name.
+#[derive(Debug)]
+pub struct ScratchSlot {
+    admin: DatabaseConfig,
+    name: String,
+    /// Set just before `CREATE DATABASE` is sent: from then on the database may exist.
+    attempted: AtomicBool,
+}
+
+impl ScratchSlot {
+    /// A fresh name (starting with [`NAME_PREFIX`]) next to the administration database ([`admin_url`]). Nothing is
+    /// made yet.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::at(admin_url())
+    }
+
+    /// As [`ScratchSlot::new`], next to the administration database at `admin_url`.
+    #[must_use]
+    pub fn at(admin_url: impl Into<String>) -> Self {
+        static COUNTER: AtomicU32 = AtomicU32::new(0);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.subsec_nanos());
+        let name = format!(
+            "{NAME_PREFIX}{}_{nanos}_{}",
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::Relaxed)
+        );
+        Self {
+            admin: DatabaseConfig::new(admin_url),
+            name,
+            attempted: AtomicBool::new(false),
+        }
+    }
+
+    /// The database's name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Whether its creation was sent: the database may exist.
+    #[must_use]
+    pub fn attempted(&self) -> bool {
+        self.attempted.load(Ordering::SeqCst)
+    }
+
+    /// Creates the database, with `options` appended to `CREATE DATABASE`, and applies the migrations.
+    ///
+    /// # Errors
+    /// As [`ScratchDatabase::create_with`]. The database may exist after an error: [`ScratchSlot::discard`].
+    pub async fn create(&self, options: &'static str) -> Result<ScratchDatabase, DatabaseError> {
+        let url = database_url(&self.admin.url, &self.name)?;
+        let mut connection = admin_connection(&self.admin).await?;
+        self.attempted.store(true, Ordering::SeqCst);
+        // The name is ours (a prefix, digits and underscores), so it needs no quoting beyond the double quotes.
+        sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE \"{}\" {options}", self.name)))
+            .execute(&mut connection)
+            .await
+            .map_err(|e| DatabaseError::new("creating a scratch database", e))?;
+        let _ = connection.close().await;
+        let connect = self.admin.connect_options()?.database(&self.name);
+        let database = Database::connect_with(&self.admin, connect).await?;
+        let scratch = ScratchDatabase {
+            admin: self.admin.clone(),
+            name: self.name.clone(),
+            url,
+            database,
+        };
+        scratch.database.migrate().await?;
+        Ok(scratch)
+    }
+
+    /// Drops the database if its creation was sent (ending any connection still open to it); nothing otherwise.
+    ///
+    /// # Errors
+    /// [`DatabaseError`] when the administration database cannot be reached or the drop fails.
+    pub async fn discard(&self) -> Result<(), DatabaseError> {
+        if self.attempted() {
+            drop_named(&self.admin, &self.name).await?;
+        }
+        Ok(())
+    }
+}
+
+impl Default for ScratchSlot {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// A database of its own, migrated, dropped by [`ScratchDatabase::drop_database`].
 ///
 /// Dropping the value without calling it leaves the database behind (its name starts with [`NAME_PREFIX`]); a test
@@ -106,47 +204,25 @@ impl ScratchDatabase {
     /// Creates a new empty database next to the administration database and applies the migrations.
     ///
     /// # Errors
-    /// [`DatabaseError`] when the administration database cannot be reached, the user may not create databases, or a
-    /// migration fails.
+    /// [`DatabaseError`] when the administration database cannot be reached (within [`ADMIN_CONNECT_WAIT`]), the
+    /// user may not create databases, or a migration fails.
     pub async fn create() -> Result<Self, DatabaseError> {
         Self::create_with("").await
     }
 
     /// As [`ScratchDatabase::create`], with `options` appended to `CREATE DATABASE` (for example a template and a
     /// locale, to check that the schema does not depend on the database's collation). `options` is SQL: pass only
-    /// text the test itself writes.
+    /// text the test itself writes. A creation that fails after the database was made drops it again (best effort).
     ///
     /// # Errors
     /// As [`ScratchDatabase::create`]; also when the server refuses the options (an unknown locale).
     pub async fn create_with(options: &'static str) -> Result<Self, DatabaseError> {
-        static COUNTER: AtomicU32 = AtomicU32::new(0);
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.subsec_nanos());
-        let name = format!(
-            "{NAME_PREFIX}{}_{nanos}_{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::Relaxed)
-        );
-        let admin = DatabaseConfig::new(admin_url());
-        let url = database_url(&admin.url, &name)?;
-        let mut connection = admin_connection(&admin).await?;
-        // The name is ours (a prefix, digits and underscores), so it needs no quoting beyond the double quotes.
-        sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE \"{name}\" {options}")))
-            .execute(&mut connection)
-            .await
-            .map_err(|e| DatabaseError::new("creating a scratch database", e))?;
-        let _ = connection.close().await;
-        let options = admin.connect_options()?.database(&name);
-        let database = Database::connect_with(&admin, options).await?;
-        let scratch = Self {
-            admin,
-            name,
-            url,
-            database,
-        };
-        scratch.database.migrate().await?;
-        Ok(scratch)
+        let slot = ScratchSlot::new();
+        let created = slot.create(options).await;
+        if created.is_err() {
+            let _ = slot.discard().await;
+        }
+        created
     }
 
     /// The database, migrated.
@@ -173,21 +249,30 @@ impl ScratchDatabase {
     /// [`DatabaseError`] when the administration database cannot be reached or the drop fails.
     pub async fn drop_database(self) -> Result<(), DatabaseError> {
         self.database.close().await;
-        let mut connection = admin_connection(&self.admin).await?;
-        sqlx::raw_sql(AssertSqlSafe(format!(
-            "DROP DATABASE IF EXISTS \"{}\" WITH (FORCE)",
-            self.name
-        )))
-        .execute(&mut connection)
-        .await
-        .map_err(|e| DatabaseError::new("dropping a scratch database", e))?;
-        let _ = connection.close().await;
-        Ok(())
+        drop_named(&self.admin, &self.name).await
     }
 }
 
+/// Drops the scratch database `name` if it exists. `name` is one of [`ScratchSlot`]'s, so it needs no quoting beyond
+/// the double quotes.
+async fn drop_named(admin: &DatabaseConfig, name: &str) -> Result<(), DatabaseError> {
+    let mut connection = admin_connection(admin).await?;
+    sqlx::raw_sql(AssertSqlSafe(format!(
+        "DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"
+    )))
+    .execute(&mut connection)
+    .await
+    .map_err(|e| DatabaseError::new("dropping a scratch database", e))?;
+    let _ = connection.close().await;
+    Ok(())
+}
+
+/// A connection to the administration database, made within [`ADMIN_CONNECT_WAIT`].
 async fn admin_connection(admin: &DatabaseConfig) -> Result<PgConnection, DatabaseError> {
-    PgConnection::connect_with(&admin.connect_options()?)
-        .await
-        .map_err(|e| DatabaseError::new("connecting to the administration database", e))
+    const CONTEXT: &str = "connecting to the administration database";
+    let options = admin.connect_options()?;
+    match tokio::time::timeout(ADMIN_CONNECT_WAIT, PgConnection::connect_with(&options)).await {
+        Ok(connected) => connected.map_err(|e| DatabaseError::new(CONTEXT, e)),
+        Err(elapsed) => Err(DatabaseError::new(CONTEXT, elapsed)),
+    }
 }

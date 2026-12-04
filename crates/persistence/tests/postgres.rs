@@ -131,6 +131,71 @@ fn a_scratch_database_is_gone_after_the_drop() {
     });
 }
 
+/// How many databases are named `name`.
+async fn databases_named(name: &str) -> i64 {
+    let mut admin = PgConnection::connect(&admin_url()).await.unwrap();
+    sqlx::query("SELECT count(*) FROM pg_database WHERE datname = $1")
+        .bind(name)
+        .fetch_one(&mut admin)
+        .await
+        .unwrap()
+        .get(0)
+}
+
+#[test]
+fn a_slot_drops_what_its_creation_may_have_made() {
+    use persistence::scratch::ScratchSlot;
+    runtime().block_on(async {
+        // Made, then abandoned by its caller (a start cut short after the creation): the slot still drops it by name.
+        let slot = ScratchSlot::new();
+        let made = slot.create("").await.unwrap();
+        made.database().close().await;
+        assert!(slot.attempted());
+        assert_eq!(databases_named(slot.name()).await, 1);
+        slot.discard().await.unwrap();
+        assert_eq!(databases_named(slot.name()).await, 0);
+        // Refused by the server after it was sent: nothing to drop, and dropping nothing is fine.
+        let refused = ScratchSlot::new();
+        assert!(refused.create("LOCALE 'no-such-locale'").await.is_err());
+        assert!(refused.attempted());
+        refused.discard().await.unwrap();
+        assert_eq!(databases_named(refused.name()).await, 0);
+    });
+}
+
+/// A listener that accepts connections and never says anything; its address.
+fn silent_listener() -> std::net::SocketAddr {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        let held: Vec<_> = listener.incoming().take(4).collect();
+        std::thread::sleep(std::time::Duration::from_secs(60));
+        drop(held);
+    });
+    addr
+}
+
+#[test]
+fn a_slot_never_sent_has_nothing_to_drop_and_its_connection_wait_is_bounded() {
+    use persistence::scratch::{ADMIN_CONNECT_WAIT, ScratchSlot};
+    runtime().block_on(async {
+        // A server that accepts and never speaks PostgreSQL: the creation gives up at the connection wait, before it
+        // sent anything, so the discard does not even connect (it would wait again, and fail).
+        let slot = ScratchSlot::at(format!("postgres://scratch@{}/postgres", silent_listener()));
+        let started = std::time::Instant::now();
+        let error = slot.create("").await.unwrap_err();
+        let took = started.elapsed();
+        assert!(
+            took >= ADMIN_CONNECT_WAIT && took < ADMIN_CONNECT_WAIT * 2,
+            "{took:?}: {error}"
+        );
+        assert!(!slot.attempted());
+        let started = std::time::Instant::now();
+        slot.discard().await.unwrap();
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    });
+}
+
 /// The administration URL as a test environment may give it, with the database named by a `dbname` parameter (which
 /// PostgreSQL's URL reader applies after the path): the scratch database's URL still connects to the scratch database,
 /// not to the administration database (council K2).

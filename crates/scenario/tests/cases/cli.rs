@@ -39,7 +39,7 @@ fn a_selection_without_scenarios_is_an_error_before_any_server_starts() {
 }
 
 /// A scenario folder of this test's own (with `fixtures/`) holding one script, `spin`, that never ends.
-fn spinning_suite(name: &str) -> PathBuf {
+pub fn spinning_suite(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("nosvibe-scenario-cli-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("fixtures")).unwrap();
