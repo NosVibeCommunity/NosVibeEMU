@@ -413,7 +413,7 @@ impl ChannelConnection {
         }
         self.last_number = Some(number);
         if tracing::enabled!(target: "wire", tracing::Level::TRACE) {
-            let header = text.split(' ').next().unwrap_or_default();
+            let header = line_header(text);
             match self.log_text {
                 Some(secret) if !secret(header) => {
                     tracing::trace!(target: "wire", peer = %self.link.peer, number, text, "recv");
@@ -476,5 +476,29 @@ impl ChannelConnection {
     /// Sends what is queued and closes the connection.
     pub async fn finish(self) {
         self.link.finish().await;
+    }
+}
+
+/// The header of a client line as the handlers read it (separators `' '` and `'^'`, leading ones skipped), so a line
+/// the lobby takes for a secret one is never shown whole in the wire log.
+fn line_header(text: &str) -> &str {
+    proto::Reader::channel_line(text).next_token().unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::line_header;
+
+    #[test]
+    fn the_logged_header_is_the_one_the_handlers_read() {
+        for line in [
+            "Char_DEL 0 secret",
+            "Char_DEL^0^secret",
+            " Char_DEL 0 secret",
+            "^Char_DEL 0 secret",
+        ] {
+            assert_eq!(line_header(line), "Char_DEL", "{line:?}");
+        }
+        assert_eq!(line_header(""), "");
     }
 }
