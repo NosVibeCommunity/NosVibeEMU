@@ -150,6 +150,8 @@ pub struct BotFailed {
 #[derive(Debug, Default)]
 struct Counters {
     received: AtomicU64,
+    moves: AtomicU64,
+    teleports: AtomicU64,
     actions: AtomicU64,
     lost: AtomicU64,
 }
@@ -163,6 +165,10 @@ pub struct SwarmReport {
     pub enter: Histogram,
     /// Packets the bots received.
     pub received: u64,
+    /// Of those, the `mv`s: another player's accepted walk (a refused one is a `tp`).
+    pub moves: u64,
+    /// Of those, the `tp`s: a refused walk puts its walker back, seen by the walker and its map.
+    pub teleports: u64,
     /// Actions the bots took.
     pub actions: u64,
     /// Bots whose connection ended while in the world.
@@ -306,8 +312,16 @@ impl Swarm {
                 // macros are not in the tree).
                 let slice = wait.saturating_duration_since(Instant::now()).min(PHASE_CHECK);
                 match client.recv_within(slice).await {
-                    Ok(_) => {
+                    Ok(line) => {
                         counters.received.fetch_add(1, Ordering::Relaxed);
+                        let counted = match line.split(' ').next() {
+                            Some("mv") => Some(&counters.moves),
+                            Some("tp") => Some(&counters.teleports),
+                            _ => None,
+                        };
+                        if let Some(counter) = counted {
+                            counter.fetch_add(1, Ordering::Relaxed);
+                        }
                         continue;
                     }
                     Err(ClientError::TimedOut) => {}
@@ -366,6 +380,8 @@ impl Swarm {
             bots: self.bots.len(),
             enter: self.enter.clone(),
             received: self.counters.received.load(Ordering::Relaxed),
+            moves: self.counters.moves.load(Ordering::Relaxed),
+            teleports: self.counters.teleports.load(Ordering::Relaxed),
             actions: self.counters.actions.load(Ordering::Relaxed),
             lost: self.counters.lost.load(Ordering::Relaxed),
         }

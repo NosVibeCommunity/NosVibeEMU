@@ -169,9 +169,11 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   only under the planned load: the swarm must have sent at least 90 % of the planned 2000 actions, no bot lost,
   every bot still in the world when `metrics` is read, `metrics` is read once the shard handled every action sent
   (its packet counters, from a baseline taken before the walk; up to 5 s), and the walks were accepted: every bot
-  stands on the ring afterwards, and the bots read at least 90 % of the walks' `mv`s (refused walks would be one
-  `tp` each, a lighter load). A swarm that fell behind would measure p99 under a lighter load and pass.
-  `swarm_actions`, `swarm_actions_planned` and `swarm_received` are reported. The budget gates the optimised build
+  stands on the ring afterwards, the bots read at least 90 % of the walks' `mv`s, counted by header (`SwarmReport::
+  moves`, not all packets: refused walks answer `cond` and `tp`, which would pass a count of everything), and no `tp`
+  at all (`SwarmReport::teleports`: a refused walk, a lighter load). A swarm that fell behind would measure p99 under
+  a lighter load and pass. `swarm_actions`, `swarm_actions_planned`, `swarm_received` and `swarm_moves` are reported
+  (council B R9). The budget gates the optimised build
   `xtask bench` runs; the same test in a debug build (`cargo nextest run -p server --run-ignored only`) checks the
   load conditions and only reports p99 (several times the optimised one). *Here.* First measured with walking bots
   2026-12-04: 1999 of 2000 walks sent, 199 900 packets read (a `cond` and 99 `mv`s each), p99 122 879 ns (p50

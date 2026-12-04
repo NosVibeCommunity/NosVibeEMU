@@ -250,7 +250,8 @@ fn memory() {
 /// The number counts only under the planned load: every bot is in the world when it is sampled, the swarm sent at
 /// least 90 % of the planned actions, the shard handled all of them before the sample (a swarm that fell behind
 /// would measure p99 under a lighter load), and the walks were accepted: every bot stands on the ring, and the bots
-/// read at least 90 % of the `mv`s the walks make (refused walks would be a `tp` each, a lighter load).
+/// read at least 90 % of the `mv`s the walks make, counted as `mv`s (refused walks would be a `cond` and a `tp` each,
+/// a lighter load: none may come).
 #[test]
 #[ignore = "starts the server binary; run optimised with `xtask bench`"]
 fn step() {
@@ -277,7 +278,7 @@ fn step() {
     };
     // The shard's packet counters run since its start: what the bots' entries sent is the baseline.
     let baseline = handled(&live.call("metrics", Value::Object(Map::new())));
-    let read_before = swarm.report().received;
+    let before = swarm.report();
     runtime.block_on(swarm.act(Arc::new(patrol.clone()), PERIOD, ACTING));
     let sent = swarm.report();
     let planned = BOTS as f64 * ACTING.as_secs_f64() / PERIOD.as_secs_f64();
@@ -321,16 +322,19 @@ fn step() {
     // within a few seconds.
     let shown = (sent.actions * (BOTS as u64 - 1)) as f64 * 0.9;
     let deadline = Instant::now() + Duration::from_secs(5);
-    while ((swarm.report().received - read_before) as f64) < shown && Instant::now() < deadline {
+    while ((swarm.report().moves - before.moves) as f64) < shown && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
     }
     let left = runtime.block_on(swarm.leave());
     assert_eq!(left.lost, 0, "{left:?}");
-    let read = (left.received - read_before) as f64;
-    report("swarm_received", read);
-    assert!(
-        read >= shown,
-        "the bots read {read} packets of the walks, below {shown}"
+    report("swarm_received", (left.received - before.received) as f64);
+    let moves = (left.moves - before.moves) as f64;
+    report("swarm_moves", moves);
+    assert!(moves >= shown, "the bots read {moves} `mv`s of the walks, below {shown}");
+    assert_eq!(
+        left.teleports - before.teleports,
+        0,
+        "walks were refused (each a `tp`): {left:?}"
     );
     let steps = &shard["steps"];
     report("step_count", number(&steps["count"]));
