@@ -8,7 +8,8 @@
 use crate::error::DatabaseError;
 use crate::postgres::{Database, DatabaseConfig};
 use sqlx::postgres::PgConnection;
-use sqlx::{AssertSqlSafe, ConnectOptions, Connection};
+use sqlx::{AssertSqlSafe, ConnectOptions, Connection, Row};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -103,7 +104,20 @@ pub struct ScratchSlot {
     name: String,
     /// Set just before `CREATE DATABASE` is sent: from then on the database may exist.
     attempted: AtomicBool,
+    /// The server process that runs `CREATE DATABASE`, known before it is sent: a creation whose caller stopped
+    /// waiting may still run there, and commit after a drop ([`ScratchSlot::discard`] ends it first).
+    creator: Mutex<Option<Backend>>,
 }
+
+/// A server process of PostgreSQL: its number, and when it started (a number is reused once its process ended).
+#[derive(Clone, Debug)]
+struct Backend {
+    pid: i32,
+    started: String,
+}
+
+/// How long [`ScratchSlot::discard`] waits for a creation still running on the server to end once it is cancelled.
+pub const CREATION_END_WAIT: Duration = Duration::from_secs(10);
 
 impl ScratchSlot {
     /// A fresh name (starting with [`NAME_PREFIX`]) next to the administration database ([`admin_url`]). Nothing is
@@ -129,6 +143,7 @@ impl ScratchSlot {
             admin: DatabaseConfig::new(admin_url),
             name,
             attempted: AtomicBool::new(false),
+            creator: Mutex::new(None),
         }
     }
 
@@ -151,6 +166,16 @@ impl ScratchSlot {
     pub async fn create(&self, options: &'static str) -> Result<ScratchDatabase, DatabaseError> {
         let url = database_url(&self.admin.url, &self.name)?;
         let mut connection = admin_connection(&self.admin).await?;
+        let creator = sqlx::query(
+            "SELECT pid, backend_start::text FROM pg_stat_activity WHERE pid = pg_backend_pid()",
+        )
+        .fetch_one(&mut connection)
+        .await
+        .map_err(|e| DatabaseError::new("reading the administration connection's process", e))?;
+        *self.creator.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Backend {
+            pid: creator.get(0),
+            started: creator.get(1),
+        });
         self.attempted.store(true, Ordering::SeqCst);
         // The name is ours (a prefix, digits and underscores), so it needs no quoting beyond the double quotes.
         sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE \"{}\" {options}", self.name)))
@@ -170,15 +195,28 @@ impl ScratchSlot {
         Ok(scratch)
     }
 
-    /// Drops the database if its creation was sent (ending any connection still open to it); nothing otherwise.
+    /// Drops the database if its creation was sent (ending any connection still open to it); nothing otherwise. A
+    /// creation whose caller stopped waiting (a signal dropped [`ScratchSlot::create`]) may still run on the server,
+    /// which does not notice the closed connection before the statement ends: it would commit after the drop and
+    /// leave the database. So the creation's process is first cancelled and waited for (at most
+    /// [`CREATION_END_WAIT`]) until it no longer runs a statement, then the database is dropped.
     ///
     /// # Errors
-    /// [`DatabaseError`] when the administration database cannot be reached or the drop fails.
+    /// [`DatabaseError`] when the administration database cannot be reached, the creation still runs after
+    /// [`CREATION_END_WAIT`], or the drop fails.
     pub async fn discard(&self) -> Result<(), DatabaseError> {
-        if self.attempted() {
-            drop_named(&self.admin, &self.name).await?;
+        if !self.attempted() {
+            return Ok(());
         }
-        Ok(())
+        let creator = self
+            .creator
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let Some(creator) = creator {
+            end_creation(&self.admin, &creator).await?;
+        }
+        drop_named(&self.admin, &self.name).await
     }
 }
 
@@ -274,6 +312,47 @@ async fn drop_named(admin: &DatabaseConfig, name: &str) -> Result<(), DatabaseEr
     .await;
     let _ = connection.close().await;
     dropped.map_err(|e| DatabaseError::new("dropping a scratch database", e))
+}
+
+/// Cancels the statement `creator` runs, if any, and waits until it runs none (its process idle or gone), at most
+/// [`CREATION_END_WAIT`]. The scratch role may cancel its own processes (`pg_cancel_backend`).
+async fn end_creation(admin: &DatabaseConfig, creator: &Backend) -> Result<(), DatabaseError> {
+    const CONTEXT: &str = "ending a scratch database's creation";
+    let mut connection = admin_connection(admin).await?;
+    let deadline = tokio::time::Instant::now() + CREATION_END_WAIT;
+    let ended = loop {
+        let running: bool = sqlx::query(
+            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity \
+             WHERE pid = $1 AND backend_start::text = $2 AND state <> 'idle')",
+        )
+        .bind(creator.pid)
+        .bind(&creator.started)
+        .fetch_one(&mut connection)
+        .await
+        .map_err(|e| DatabaseError::new(CONTEXT, e))?
+        .get(0);
+        if !running {
+            break Ok(());
+        }
+        if tokio::time::Instant::now() >= deadline {
+            break Err(DatabaseError::new(
+                CONTEXT,
+                std::io::Error::other(format!(
+                    "process {} still runs it after {} s",
+                    creator.pid,
+                    CREATION_END_WAIT.as_secs()
+                )),
+            ));
+        }
+        sqlx::query("SELECT pg_cancel_backend($1)")
+            .bind(creator.pid)
+            .execute(&mut connection)
+            .await
+            .map_err(|e| DatabaseError::new(CONTEXT, e))?;
+        tokio::time::sleep(DROP_RETRY_EVERY).await;
+    };
+    let _ = connection.close().await;
+    ended
 }
 
 /// Whether PostgreSQL refused a forced drop because it may not end a process on the database: SQLSTATE `42501`

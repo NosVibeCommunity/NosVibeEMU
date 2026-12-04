@@ -163,6 +163,36 @@ fn a_slot_drops_what_its_creation_may_have_made() {
     });
 }
 
+/// Council B R5: a creation whose caller stopped waiting (a signal drops the future) still runs on the server, which
+/// does not notice the closed connection before the statement ends. Here it waits (PostgreSQL waits up to 5 s for the
+/// other sessions of its template to leave): a drop before it ended found nothing, and the creation committed after
+/// it. The discard now cancels the creation and waits for it to end before the drop, so nothing is left.
+#[test]
+fn a_creation_cut_short_while_it_runs_on_the_server_leaves_nothing() {
+    use persistence::scratch::{ScratchDatabase, ScratchSlot};
+    runtime().block_on(async {
+        let template = ScratchDatabase::create().await.unwrap();
+        // A session on the template holds the creation from it.
+        let holding = PgConnection::connect(template.url()).await.unwrap();
+        let options: &'static str = Box::leak(format!("TEMPLATE \"{}\"", template.name()).into_boxed_str());
+        let slot = ScratchSlot::new();
+        let cut = tokio::time::timeout(std::time::Duration::from_millis(1000), slot.create(options)).await;
+        assert!(cut.is_err(), "the creation waits for the template's session");
+        assert!(slot.attempted());
+        slot.discard().await.unwrap();
+        // The template is free now: a creation still running would go on and commit.
+        holding.close().await.unwrap();
+        template.database().close().await;
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        let left = databases_named(slot.name()).await;
+        if left > 0 {
+            slot.discard().await.unwrap();
+        }
+        template.drop_database().await.unwrap();
+        assert_eq!(left, 0, "the creation committed after the discard");
+    });
+}
+
 /// A listener that accepts connections and never says anything; its address.
 fn silent_listener() -> std::net::SocketAddr {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

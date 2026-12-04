@@ -229,7 +229,10 @@ command reports before it acts leaves the clock alone (`live::refused_before_cha
 production server, not allowed, arguments that do not read, a shard without room for the change; council B R4). A scratch start makes its
 database's name before anything else (`persistence::scratch::ScratchSlot`) and notes when `CREATE DATABASE` is
 sent; the creation and the migrations observe the flag (every 100 ms), the connection to the administration database
-gives up after 10 s, and a start cut after the creation was sent drops the database by name (within 30 s). After the
+gives up after 10 s, and a start cut after the creation was sent drops the database by name (within 30 s). The
+server may still run that `CREATE DATABASE` (it notices the closed connection only when the statement ends) and would
+commit it after the drop: the drop first cancels it and waits until its process runs no statement (at most 10 s,
+`ScratchSlot::discard`; council B R5). After the
 creation, the flag is looked at again before the server process starts and while the runner waits for it to listen.
 
 The teardown's own waits are not cut by the flag; they are bounded: 15 s per leaving session, 75 s for the clock's
