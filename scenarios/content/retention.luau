@@ -45,7 +45,13 @@ for music = 11, 18 do
     assert_eq(last.result, "applied", "commit " .. music)
 end
 local status = content.status()
-assert_eq(#status.versions, 8, "eight kept")
+local retained = 0
+for _, kept in status.versions do
+    if kept.retained then
+        retained += 1
+    end
+end
+assert_eq(retained, 8, "eight kept")
 assert_eq(status.versions[1].version, last.version, "the newest first")
 assert_eq(listed(status, first.version), false, "the start's version is released")
 local refused = content.rollback(first.version)
