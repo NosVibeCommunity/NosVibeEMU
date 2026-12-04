@@ -1,50 +1,31 @@
 //! The content commands in the simulator (`content.status`, `content.plan`, `content.apply`, `content.rollback`,
 //! `content.check`, `content.overlay`; `docs/spec/toolkit/scenarios.md` §2): the host's content service as a script
 //! sees it, over the same `content::Versions` store and `Simulator::commit_content`, answered with the host's own JSON
-//! builders (`runtime::content_answers`), so a script reads one shape in both modes.
+//! builders (`runtime::content_answers`), so a script reads one shape in both modes. The simulator's command front
+//! end registers them with the host's specs and reads their arguments with the host's parser
+//! (`runtime::content_answers::ContentCall`): a script's call and a player's `$` line are checked as live.
 //!
 //! The simulator has no folder: an apply lays the overlay over the files the world started with, as a server without
 //! a folder does (`docs/spec/content/reload.md` §6). Every answer is deterministic: no `timings_us`, the simulator's
 //! time for `at_ms`, no change log.
 
-use crate::error::Error;
 use content::{ChangeSet, Content, ContentVersion, Origin, PlanId, Prepared, RollbackError, Versions};
 use game_api::Registry;
 use ids::{CharacterId, MapId};
-use runtime::content_answers as answers;
+use runtime::content_answers::{self as answers, ContentCall};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use testkit::sim::{SimError, Simulator};
 
-/// Who asks, in every answer: the script's commands run as the operator, as MCP calls do live.
-const CALLER: &str = "operator";
-
-/// The content commands the simulator answers, with their usage.
-const COMMANDS: &[(&str, &str)] = &[
-    ("content.status", "content.status"),
-    ("content.plan", "content.plan [full=yes]"),
-    ("content.apply", "content.apply [plan=<id>] [full=yes]"),
-    ("content.rollback", "content.rollback <version>"),
-    ("content.check", "content.check"),
-    (
-        "content.overlay",
-        "content.overlay [clear=yes] [files=<JSON object: path → text or null>]",
-    ),
-];
-
 /// The dotted name of a content command, from its name, alias (`reload`) or MCP tool name (`content_apply`).
 #[must_use]
 pub fn content_command(name: &str) -> Option<&'static str> {
-    let name = match name {
-        "reload" => "content.apply",
-        other => other,
-    };
-    COMMANDS
-        .iter()
-        .find(|(dotted, _)| *dotted == name || dotted.replace('.', "_") == name)
-        .map(|(dotted, _)| *dotted)
+    answers::content_specs()
+        .into_iter()
+        .find(|spec| spec.name == name || spec.aliases.contains(&name) || spec.name.replace('.', "_") == name)
+        .map(|spec| spec.name)
 }
 
 /// What a reload works from.
@@ -63,7 +44,8 @@ enum Wanted {
 #[derive(Debug)]
 pub struct SimContent {
     versions: Versions,
-    start_files: ChangeSet,
+    /// Without a folder, the files the world started with.
+    start_files: Option<ChangeSet>,
     /// The content folder: an apply reads it again as the host's rescan does (the grids the maps with the overlay on
     /// top draw on); without one, an apply lays the overlay over the files the world started with.
     folder: Option<PathBuf>,
@@ -84,10 +66,13 @@ impl SimContent {
     /// [`Versions::DEFAULT_RETAIN`] versions as a server does by default.
     #[must_use]
     pub fn new(first: &Arc<Content>, folder: Option<PathBuf>) -> Self {
-        let mut start_files = ChangeSet::new();
-        for (path, bytes) in first.source().files() {
-            start_files.write(path, Arc::clone(bytes));
-        }
+        let start_files = folder.is_none().then(|| {
+            let mut files = ChangeSet::new();
+            for (path, bytes) in first.source().files() {
+                files.write(path, Arc::clone(bytes));
+            }
+            files
+        });
         Self {
             versions: Versions::new(Arc::clone(first), Origin::Start, 0, Versions::DEFAULT_RETAIN),
             start_files,
@@ -101,76 +86,29 @@ impl SimContent {
         self.versions.current()
     }
 
-    /// Runs the content command `dotted` ([`content_command`]) with its JSON arguments.
-    ///
-    /// # Errors
-    /// [`Error::Command`] with the command's usage when the arguments do not read.
-    pub fn command(
-        &mut self,
-        dotted: &'static str,
-        args: &Map<String, Value>,
-        world: World<'_>,
-    ) -> Result<Value, Error> {
-        let usage = COMMANDS
-            .iter()
-            .find(|(name, _)| *name == dotted)
-            .map_or(dotted, |(_, usage)| usage);
-        let bad = || Error::Command {
-            name: dotted.to_owned(),
-            message: format!("usage: {usage}"),
-        };
-        let allowed: &[&str] = match dotted {
-            "content.plan" => &["full"],
-            "content.apply" => &["plan", "full"],
-            "content.rollback" => &["version"],
-            "content.overlay" => &["clear", "drop_plan", "files"],
-            _ => &[],
-        };
-        if args.keys().any(|key| !allowed.contains(&key.as_str())) {
-            return Err(bad());
-        }
-        // `full` reads every file of a folder: the simulator has none, so it changes nothing here.
-        if let Some(full) = args.get("full")
-            && !matches!(full.as_str(), Some("yes" | "no"))
-        {
-            return Err(bad());
-        }
-        match dotted {
-            "content.status" => Ok(self.status(world.sim)),
-            "content.check" => Ok(self.check(world.sim)),
-            "content.overlay" => {
-                let yes = |name| match args.get(name).map(Value::as_str) {
-                    None | Some(Some("no")) => Ok(false),
-                    Some(Some("yes")) => Ok(true),
-                    Some(_) => Err(bad()),
-                };
-                let (clear, drop_plan) = (yes("clear")?, yes("drop_plan")?);
-                Ok(answers::apply_overlay(
-                    &mut self.versions,
-                    clear,
-                    drop_plan,
-                    args.get("files"),
-                ))
+    /// Runs a content command, read by the host's parser, for `caller` (`operator`, or a player's name).
+    pub fn command(&mut self, call: ContentCall, caller: &str, world: World<'_>) -> Value {
+        // `full` reads every file of a folder: the rescan here reads every file anyway.
+        match call {
+            ContentCall::Status => self.status(world.sim),
+            ContentCall::Check => self.check(world.sim),
+            ContentCall::Overlay {
+                clear,
+                drop_plan,
+                files,
+            } => answers::apply_overlay(&mut self.versions, clear, drop_plan, files.as_ref()),
+            ContentCall::Plan { .. } => self.reload(world, Wanted::Files, caller, true),
+            ContentCall::Apply { plan, .. } => {
+                let wanted = plan.map_or(Wanted::Files, Wanted::Staged);
+                self.reload(world, wanted, caller, false)
             }
-            "content.plan" => Ok(self.reload(world, Wanted::Files, true)),
-            "content.apply" => {
-                let wanted = match args.get("plan") {
-                    None => Wanted::Files,
-                    Some(plan) => Wanted::Staged(PlanId::new(plan.as_u64().ok_or_else(bad)?)),
-                };
-                Ok(self.reload(world, wanted, false))
-            }
-            "content.rollback" => {
-                let to = args.get("version").and_then(Value::as_u64).ok_or_else(bad)?;
-                Ok(self.reload(world, Wanted::Rollback(ContentVersion::new(to)), false))
-            }
-            _ => Err(Error::NotInSimulator(dotted.to_owned())),
+            ContentCall::Rollback { to } => self.reload(world, Wanted::Rollback(to), caller, false),
         }
     }
 
     /// One reload, as the host's service runs it (`runtime`'s `service::reload`): the candidate, the dry run, and
     /// unless `dry_run` the commit to every shard until each settled.
-    fn reload(&mut self, world: World<'_>, wanted: Wanted, dry_run: bool) -> Value {
+    fn reload(&mut self, world: World<'_>, wanted: Wanted, caller: &str, dry_run: bool) -> Value {
         let previous = self.versions.current().version();
         let origin = match wanted {
             Wanted::Rollback(to) => Origin::Rollback { to },
@@ -180,7 +118,7 @@ impl SimContent {
             let mut answer = Map::new();
             answer.insert("result".into(), json!("refused"));
             answer.insert("version".into(), json!(previous.get()));
-            insert_origin(&mut answer, origin);
+            insert_origin(&mut answer, origin, caller);
             answer.insert("reason".into(), json!(reason));
             answer.insert("problems".into(), problems);
             Value::Object(answer)
@@ -200,10 +138,14 @@ impl SimContent {
                             );
                         }
                     },
-                    None => self.start_files.clone(),
+                    None => self.start_files.clone().unwrap_or_default(),
                 };
                 let changes = Versions::changes_with(self.versions.current(), &files, &overlay);
                 if changes.is_empty() {
+                    // As the host: an apply that changes nothing records the overlay it was made with.
+                    if !dry_run {
+                        self.versions.applied_unchanged(overlay);
+                    }
                     return unchanged(previous);
                 }
                 match self.versions.prepare(changes) {
@@ -240,6 +182,9 @@ impl SimContent {
             }
         };
         if prepared.changes().is_empty() {
+            if !dry_run && staged.is_none() {
+                self.versions.applied_unchanged(overlay);
+            }
             return unchanged(previous);
         }
 
@@ -248,7 +193,7 @@ impl SimContent {
         answer.insert("version".into(), json!(prepared.content().version().get()));
         answer.insert("previous".into(), json!(previous.get()));
         answer.insert("digest".into(), json!(answers::hex(prepared.content().digest())));
-        insert_origin(&mut answer, origin);
+        insert_origin(&mut answer, origin, caller);
         answer.insert("files".into(), answers::files(prepared.changes()));
         answer.insert("diff".into(), answers::diff(prepared.diff()));
         answer.insert("readers".into(), answers::readers(world.registry, prepared.diff()));
@@ -442,13 +387,13 @@ fn unchanged(version: ContentVersion) -> Value {
     json!({ "result": "unchanged", "version": version.get() })
 }
 
-fn insert_origin(answer: &mut Map<String, Value>, origin: Origin) {
+fn insert_origin(answer: &mut Map<String, Value>, origin: Origin, caller: &str) {
     let (name, to) = answers::origin_name(origin);
     answer.insert("origin".into(), json!(name));
     if let Some(to) = to {
         answer.insert("rollback_to".into(), json!(to));
     }
-    answer.insert("caller".into(), json!(CALLER));
+    answer.insert("caller".into(), json!(caller));
 }
 
 /// How many of `characters` are saved on each of `removed` (the store's place: `CharacterRepository::count_on_maps`

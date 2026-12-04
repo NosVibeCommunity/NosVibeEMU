@@ -1,0 +1,11 @@
+# An administrator in the town: runs the content commands from the `$` line.
+account = "scn_root"
+password = "secret"
+role = "admin"
+
+[[characters]]
+slot = 0
+name = "Root"
+map = 1
+x = 14
+y = 6

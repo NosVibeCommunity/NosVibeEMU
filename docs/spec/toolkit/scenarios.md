@@ -180,8 +180,13 @@ in both modes. *Plan (phase 3, "Scenario API").*
   files it started with, as a server without a folder does. The saved references of a removed
   map count the script's characters by the simulator's store. `content.status` has no folder, git commit, watcher or
   change log (`null`, `[]`); `at_ms` is the simulator's time. `world.command` reaches them too, by their names, tool
-  names or alias (`reload`). *Plan ("in the simulator through the same `content::Versions` store and
-  `Simulator::commit_content`").*
+  names or alias (`reload`). The simulator's command front end registers them with the server's specs
+  (`runtime::content_answers::content_specs`: names, the `reload` alias, parameters, roles, `content.overlay` in
+  development only) and reads their arguments with its parser (`ContentCall::read`, one usage text per command): a
+  script's call goes through it as MCP's does, and a player's `$reload plan=<id>` is parsed and its role checked as
+  live. Each of the runner's two runs starts on a version object of its own (`Content::share`, the tables shared),
+  so a run releases its start version past `retain` as a server does. *Plan ("in the simulator through the same
+  `content::Versions` store and `Simulator::commit_content`"); council P3B r2 (W6, W8, W15).*
 - **What differs between the modes**, so scripts do not assert it: version numbers grow per server, so a script
   compares with a version it read (`content.status().version + 1`), never with a number; a live server's `saved`
   counts every character of its database on a removed map, earlier scripts' too (a script checks its own is
@@ -194,7 +199,8 @@ in both modes. *Plan (phase 3, "Scenario API").*
 `scenarios/content/` covers each row of the reconcile table (`reload.md` §5): `grid_blocked` (a standing and a
 walking player, the map told), `map_removed`, `client_map`, `portal_added`, `portal_changed`, `portal_moved`,
 `portal_removed`, `base_speed`; a refused change set (`refused`), a dry run that changes nothing and its plan
-committed once (`dry_run`), rollbacks (`rollback`), and the live probe (`probe`, `reload.md` §7: every part changed
+committed once (`dry_run`), rollbacks (`rollback`), the release of a version past `retain` (`retention`), `$reload` in
+game by an administrator, refused to a game master (`reload_in_game`, fixture `root`), and the live probe (`probe`, `reload.md` §7: every part changed
 and rolled back, each checked by the reports, `content.check` and a client model per player). Fixtures `eve`, `fin`
 and `gus` are the probe's players on channel 2.
 

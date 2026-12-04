@@ -218,7 +218,10 @@ pub fn run_simulated(
     };
     let fixtures = suite.fixtures();
     let run = || -> Result<String, String> {
-        let backend = SimBackend::new(Arc::clone(content), Some(folder.to_owned())).map_err(|e| e.to_string())?;
+        // Each run's world gets a version object of its own (the tables shared): the suite's stays out of its store,
+        // so the run releases its start version past `retain` as a server does.
+        let start = Arc::new(content.share());
+        let backend = SimBackend::new(start, Some(folder.to_owned())).map_err(|e| e.to_string())?;
         run_script(&scenario.name, &source, &fixtures, Box::new(backend)).map(Option::unwrap_or_default)
     };
     let first = match run() {
