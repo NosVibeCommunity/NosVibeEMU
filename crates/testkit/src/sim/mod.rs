@@ -794,7 +794,7 @@ impl Simulator {
             return;
         };
         for line in runtime::channel_move_packets(Self::channel_address(channel), held.slot) {
-            // A client that cannot read it fails at its next call, as any line the world sends.
+            // Two short ASCII lines of the server's own packets: the client's codec reads them.
             let _ = self.send_from_host(session, &line);
         }
         self.moved.insert(session, channel);
@@ -821,12 +821,7 @@ impl Simulator {
                 })
                 .map(|(&session, &(channel, _))| (session, channel))
                 .collect();
-            for (session, channel) in waiting {
-                self.moves.remove(&session);
-                if applied {
-                    self.grant_move(session, channel);
-                }
-            }
+            // The shard hears the answer first, then the move goes on (its exit follows), as the host does.
             let result = if applied { Ok(version) } else { Err(shard::SaveFailed) };
             self.push(
                 index,
@@ -836,6 +831,12 @@ impl Simulator {
                     result,
                 },
             );
+            for (session, channel) in waiting {
+                self.moves.remove(&session);
+                if applied {
+                    self.grant_move(session, channel);
+                }
+            }
         }
     }
 }

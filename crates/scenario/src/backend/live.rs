@@ -524,7 +524,13 @@ impl Backend for LiveBackend {
             .channels
             .iter()
             .find(|listed| listed.port == addr.port())
-            .map_or(0, |listed| listed.channel);
+            .map(|listed| listed.channel)
+            .ok_or_else(|| {
+                Error::Client(ClientError::Unexpected(format!(
+                    "mz names port {}, which the server list does not",
+                    addr.port()
+                )))
+            })?;
         let (until, cut) = self.until(ENTRY_WAIT);
         let dac = format!("DAC {} {slot} 0", session.account);
         let connect = async {
