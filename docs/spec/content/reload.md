@@ -625,7 +625,7 @@ rollback to the version before (the files back: a new version with the first one
 - **The client model** (`ClientModel`), per probe client, from what it was sent: its cell (`at`, its own `tp`, the
   target of each walk it sends: a refused walk is answered with `tp`), its speed (its own `cond`), the client map it
   draws (`at`), the `gp` lines drawn on its map by portal ID, cleared by `mapclear` and by a map join (`at`), and
-  the players drawn (`in 1` until `out 1`, cleared by a map join; `mapclear` keeps them: open question 2), its
+  the players drawn (`in 1` until `out 1`, cleared by a map join; `mapclear` keeps them: settled, §9 question 2), its
   character window (its last `sc`, the maxima of its last `stat`) and its worn items (its last `equip`).
 - **A stage** (the change, then the rollback): a read log is attached to every shard (a slot per declaration of the
   registry) and the first client pins the version; the change set is prepared (`content::prepare`) and committed to
@@ -794,10 +794,12 @@ configuration file's folder; its folder is made when needed), and the last **64*
 ## 9. Open questions
 
 1. *Settled* (owner, 2026-12-04): **a changed name or music on a live map** is seen at the player's next map change.
-2. **What the client does with a reload's packets** (the live rung, with the owner): whether `mapclear` also clears
-   the players drawn on the map ([`../world/packets.md`](../world/packets.md) open question 17); whether a `gp` for a
-   portal already drawn redraws it in place (a changed type or disabled mark); whether the map change to one's own
-   map (`RejoinMap`) draws the new client map without a flicker the player would notice.
+2. *Settled* (owner's Phase 3 play test with the real client, 2026-12-04): **what the client does with a reload's
+   packets.** A `gp` for a portal already drawn updates it in place (a disabled portal is hidden by the client);
+   `mapclear` plus `gp` do not clear the players drawn on the map ([`../world/packets.md`](../world/packets.md)
+   question 17); a forced rejoin to a map drawn as another client map (`RejoinMap`) redraws cleanly, players and
+   portals shown. The client keeps its own grid: a cell newly blocked is walked into client-side, and the server puts
+   the player back.
 3. **What "changed" means for a text in many languages.** A text key is reported changed when any language's text
    differs; the stats API (task 4.6) renders texts per language, so a German-only fix redraws nothing for English
    players. Whether a reader needs the language in the diff is the stats system's question.

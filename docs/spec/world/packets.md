@@ -441,7 +441,10 @@ Hostile lines for every decoder are in `crates/packets/tests/cases/hostile.rs`; 
 15. **Negative coordinates.** Refused on decode; the reference server would read them and then fail its walk check.
 16. **The `walk` check.** The reference server ignores it; whether ours refuses a walk with a wrong check (an
     altered client) is for task 2.4's walk handler.
-17. **What `mapclear` clears.** The reference server sends the map's portals, monsters, drops and NPCs again after
-    it, never a player: so the client probably keeps the players it draws, but no source says what its handler
-    removes (portals only? every entity? effects on the ground?). Settled on the live rung (Phase 3: the owner removes
-    a portal of the map they stand on); until then the entity refresh sends no player again.
+17. *Settled* (owner's Phase 3 play test with the real client, 2026-12-04): **what `mapclear` clears.** `mapclear`
+    plus the `gp` list do not clear the players drawn on the map, so the entity refresh sends no player again, as the
+    reference server (which sends the map's portals, monsters, drops and NPCs again after it, never a player). A `gp`
+    for a portal already drawn updates it in place (a disabled portal is hidden by the client); a forced rejoin to a
+    map drawn as another client map redraws cleanly, players and portals shown; the client keeps its own grid, so a
+    cell newly blocked is walked into client-side and the server puts the player back
+    ([`../content/reload.md`](../content/reload.md) §9, question 2).
