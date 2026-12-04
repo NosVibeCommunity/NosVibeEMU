@@ -2,7 +2,7 @@
 
 use crate::clock::Clock;
 use crate::config::{ClockMode, RuntimeConfig};
-use crate::host::{Envelope, ShardHost, ShardView};
+use crate::host::{ChangeRun, Envelope, ShardHost, ShardView};
 use crate::hub::{Admission, Gate, Hub, ShardLink, ShardState};
 use crate::saves::{AnswerSink, SaveWorker};
 use content::Content;
@@ -175,8 +175,9 @@ impl Shared {
 #[derive(Debug)]
 pub(crate) struct ClockChanged {
     pub(crate) now: GameTime,
-    /// Per shard, answered once it took the change, ran what became due and flushed; `None` when its thread ended.
-    done: Vec<Option<oneshot::Receiver<()>>>,
+    /// Per shard, answered once it took the change, ran what became due and flushed (or gave up on work that stays
+    /// due); `None` when its thread ended.
+    done: Vec<Option<oneshot::Receiver<ChangeRun>>>,
 }
 
 impl ClockChanged {
@@ -184,18 +185,25 @@ impl ClockChanged {
     /// clock's time after the change.
     ///
     /// # Errors
-    /// [`RuntimeError::ShardGone`] when a shard ended or was poisoned before it ran the change (the clock changed all
-    /// the same; the other shards ran it).
+    /// [`RuntimeError::ShardGone`] when a shard ended or was poisoned before it ran the change;
+    /// [`RuntimeError::Unsettled`] when a shard ran it but work stayed due after its batches (council L5). The clock
+    /// changed all the same, and the other shards ran it.
     pub(crate) async fn settled(self) -> Result<GameTime, RuntimeError> {
-        let mut gone = false;
+        let (mut gone, mut unsettled) = (false, false);
         for done in self.done {
             match done {
-                Some(done) => gone |= done.await.is_err(),
+                Some(done) => match done.await {
+                    Ok(ChangeRun::Settled) => {}
+                    Ok(ChangeRun::Unsettled) => unsettled = true,
+                    Err(_) => gone = true,
+                },
                 None => gone = true,
             }
         }
         if gone {
             Err(RuntimeError::ShardGone)
+        } else if unsettled {
+            Err(RuntimeError::Unsettled)
         } else {
             Ok(self.now)
         }
@@ -213,6 +221,9 @@ pub enum RuntimeError {
     Busy,
     /// The clock is real: only a manual clock is advanced.
     RealClock,
+    /// A shard took a clock change, but work was still due after the batches it runs for one (a timer that keeps
+    /// scheduling itself at no delay, a bug): the change did not settle there.
+    Unsettled,
     /// The operating system did not start a shard thread.
     Spawn(std::io::Error),
 }
@@ -224,6 +235,7 @@ impl fmt::Display for RuntimeError {
             Self::ShardGone => f.write_str("the shard is gone"),
             Self::Busy => f.write_str("the shard is busy"),
             Self::RealClock => f.write_str("the clock is real and cannot be advanced"),
+            Self::Unsettled => f.write_str("a shard did not settle after the clock change: work is still due"),
             Self::Spawn(error) => write!(f, "starting a shard thread: {error}"),
         }
     }

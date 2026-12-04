@@ -220,7 +220,9 @@ clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The 
   ahead of them.*
 - Both commands answer once every shard took the change, ran what became due (timers, saves, map wind-downs) and
   flushed its output; a shard gone or poisoned before it ran the change makes the answer an error (the clock changed
-  all the same). *Here (council G4): the next command sees the changed world.*
+  all the same), and so does a shard that did not settle: work still due after 256 batches of the change (a timer
+  that keeps scheduling itself at no delay) ends the batches, and the change is answered at once ("did not settle")
+  rather than never (`saves.md` §2). *Here (council G4, L5): the next command sees the changed world.*
 
 ## 10. Fixtures
 

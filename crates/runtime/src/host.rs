@@ -99,7 +99,7 @@ pub(crate) enum Envelope {
     /// its output; dropped when the shard is poisoned or ends first.
     ClockChange {
         reading: Reading,
-        done: Option<oneshot::Sender<()>>,
+        done: Option<oneshot::Sender<ChangeRun>>,
     },
     /// The runtime stops: end the thread.
     Halt,
@@ -131,6 +131,16 @@ impl std::fmt::Debug for Envelope {
             Self::Halt => f.write_str("Halt"),
         }
     }
+}
+
+/// How a shard ran a clock change: the answer of [`Envelope::ClockChange`]'s completion.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ChangeRun {
+    /// It ran everything due by the change's time and flushed its output.
+    Settled,
+    /// Work was still due after [`DRAIN_BATCHES`] batches (a timer that keeps scheduling itself at no delay): the
+    /// shard went back to its inbox with it, and the change is answered at once rather than never (council L5).
+    Unsettled,
 }
 
 /// A character entering, with the host's end of its session.
@@ -378,8 +388,9 @@ pub(crate) struct ShardHost {
     reading: Reading,
     /// The time of what the thread handles now; it never goes back.
     now: GameTime,
-    /// Clock changes taken whose completion waits until nothing is due any more (a step's budget left work).
-    settling: Vec<oneshot::Sender<()>>,
+    /// Clock changes taken whose completion waits until nothing is due any more (a step's budget left work). At most
+    /// the one being drained: a drain that reaches [`DRAIN_BATCHES`] answers every change it holds.
+    settling: Vec<oneshot::Sender<ChangeRun>>,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -461,7 +472,9 @@ impl ShardHost {
     /// Runs everything due at the shard's time, in batches of the step's budgets, each flushed, before the thread takes
     /// another message (`docs/spec/world/saves.md` §2: a clock change runs what became due by its time at once, before
     /// the messages queued after it); then completes the changes taken. Only the stop ([`Hub::stopping`]) or
-    /// [`DRAIN_BATCHES`] batches end it early: the rest then runs in the next steps, between messages.
+    /// [`DRAIN_BATCHES`] batches end it early: the rest then runs in the next steps, between messages, and at the
+    /// limit the changes taken are answered [`ChangeRun::Unsettled`] at once, so none waits on work that never ends
+    /// and their completions do not pile up while it runs.
     fn drain_due(&mut self) {
         for batch in 0.. {
             if self.halted || self.poisoned {
@@ -478,6 +491,9 @@ impl ShardHost {
                     "work is still due after a clock change's batches (a timer keeps scheduling itself at no delay?): \
                      the shard takes its next message before the rest"
                 );
+                for done in self.settling.drain(..) {
+                    let _ = done.send(ChangeRun::Unsettled);
+                }
                 break;
             }
         }
@@ -500,7 +516,7 @@ impl ShardHost {
             return;
         }
         for done in self.settling.drain(..) {
-            let _ = done.send(());
+            let _ = done.send(ChangeRun::Settled);
         }
     }
 

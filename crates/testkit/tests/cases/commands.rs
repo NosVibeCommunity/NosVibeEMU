@@ -61,6 +61,11 @@ fn the_clock_is_frozen_advanced_and_resumed() {
     on_memory(the_clock_is_frozen_advanced_and_resumed_case);
 }
 
+#[test]
+fn an_advance_that_never_settles_is_answered() {
+    on_memory(an_advance_that_never_settles_is_answered_case);
+}
+
 /// The world with every system and the world's commands, and the command front end on it (development: every
 /// command), serving the `$` lines.
 struct World {
@@ -139,6 +144,23 @@ impl World {
 /// player to the safe place (`runtime.md` §6, "Faults").
 static BROKEN_FIELD: AtomicBool = AtomicBool::new(false);
 
+/// While set, the `test.spin` timer schedules itself again at no delay: work that is due for ever (council L5).
+static SPINNING: AtomicBool = AtomicBool::new(false);
+
+/// The `test.spin` timer: again at no delay while [`SPINNING`] is set.
+fn spin(ctx: &mut game_api::Ctx<'_>, target: game_api::TimerTarget, data: u64) {
+    if SPINNING.load(Ordering::Relaxed) {
+        ctx.schedule(
+            0,
+            game_api::SystemTimer {
+                handler: spin,
+                target,
+                data,
+            },
+        );
+    }
+}
+
 /// While set, joining the safe room's (map 4) base instance breaks, and only it: fault recovery puts the player on a
 /// staging instance of the safe room, at the safe cell, which joins (council L3).
 static BROKEN_SAFE_BASE: AtomicBool = AtomicBool::new(false);
@@ -194,6 +216,35 @@ fn test_commands(r: &mut Registrar<'_>) {
                 .ok_or(CommandError::NotFound("player"))?;
             let line = format!("flood {}", "x".repeat(bytes));
             ctx.send_text(key, &line);
+            Ok("true".into())
+        },
+    });
+    r.command(CommandSpec {
+        name: "test.spin",
+        aliases: &[],
+        summary: "starts a timer that schedules itself at no delay while the test lets it",
+        params: const { &[Param::required("player", ParamKind::Player, "a player of the shard")] },
+        access: Access {
+            role: GameRole::Administrator,
+            changes_state: true,
+        },
+        reach: Reach::Find,
+        handler: |ctx, call| {
+            let name = call
+                .args()
+                .required("player")
+                .map_err(|_| CommandError::Usage("test.spin <player>"))?;
+            if !ctx.world().players().any(|(_, p)| p.name.eq_ignore_ascii_case(name)) {
+                return Err(CommandError::NotFound("player"));
+            }
+            ctx.schedule(
+                0,
+                game_api::SystemTimer {
+                    handler: spin,
+                    target: game_api::TimerTarget::Shard,
+                    data: 0,
+                },
+            );
             Ok("true".into())
         },
     });
@@ -761,5 +812,30 @@ async fn the_clock_is_frozen_advanced_and_resumed_case(repos: Repositories) {
         world.call("time.advance", json!({ "ms": 86_400_001 })).await,
         Err(CallError::Command(CommandError::Usage(_)))
     ));
+    world.stop().await;
+}
+
+/// Council L5, `saves.md` §2: a clock change whose due work never ends (a timer that schedules itself at no delay) is
+/// answered, as not settled, once the shard gave up on it after its batches; every further change is answered too
+/// (none waits for ever, so their completions do not pile up). Once the work ends, an advance settles again.
+async fn an_advance_that_never_settles_is_answered_case(repos: Repositories) {
+    let world = World::start(repos).await;
+    let _alice = world.enter("alice", Role::Player).await;
+    SPINNING.store(true, Ordering::Relaxed);
+    world.ok("test.spin", json!({ "player": "aliceHero" })).await;
+    for _ in 0..2 {
+        let advanced = tokio::time::timeout(Duration::from_secs(60), world.call("time.advance", json!({ "ms": 10 })))
+            .await
+            .expect("the advance is answered");
+        assert!(
+            matches!(&advanced, Err(CallError::Command(CommandError::Refused(m))) if m.contains("did not settle")),
+            "{advanced:?}"
+        );
+    }
+    SPINNING.store(false, Ordering::Relaxed);
+    let advanced = tokio::time::timeout(Duration::from_secs(60), world.call("time.advance", json!({ "ms": 10 })))
+        .await
+        .expect("the advance is answered");
+    assert!(advanced.is_ok(), "{advanced:?}");
     world.stop().await;
 }

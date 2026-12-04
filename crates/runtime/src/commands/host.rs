@@ -525,15 +525,22 @@ fn clock_error(error: RuntimeError) -> CommandError {
     }
 }
 
-/// What a clock command answers when the clock changed but a shard did not run the change.
-const NOT_SETTLED: CommandError =
-    CommandError::Refused("the clock changed, but a shard is gone or poisoned and did not run the change");
+/// What a clock command answers when the clock changed but a shard did not run the change, or did not settle.
+fn not_settled(error: RuntimeError) -> CommandError {
+    match error {
+        RuntimeError::Unsettled => CommandError::Refused(
+            "the clock changed, but a shard did not settle: work is still due after the change (a timer that keeps \
+             scheduling itself at no delay?); see the log",
+        ),
+        _ => CommandError::Refused("the clock changed, but a shard is gone or poisoned and did not run the change"),
+    }
+}
 
 async fn time_freeze(shared: Arc<Shared>, args: String) -> Result<Value, CommandError> {
     let frozen = Args::new(&args).get("state").unwrap_or("on") != "off";
     let changed = shared.set_frozen(frozen).map_err(clock_error)?;
     // Every shard took the change (and ran what was due by then) before the answer.
-    let now = changed.settled().await.map_err(|_| NOT_SETTLED)?;
+    let now = changed.settled().await.map_err(not_settled)?;
     Ok(json!({ "frozen": frozen, "now_ms": now.as_millis() }))
 }
 
@@ -546,6 +553,6 @@ async fn time_advance(shared: Arc<Shared>, args: String) -> Result<Value, Comman
     }
     let changed = shared.advance_clock(ms).map_err(clock_error)?;
     // Everything that became due has run on every shard, and its output is flushed, before the answer.
-    let now = changed.settled().await.map_err(|_| NOT_SETTLED)?;
+    let now = changed.settled().await.map_err(not_settled)?;
     Ok(json!({ "now_ms": now.as_millis() }))
 }
