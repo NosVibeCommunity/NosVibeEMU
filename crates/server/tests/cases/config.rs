@@ -219,9 +219,16 @@ fn the_world_section_reaches_the_runtime() {
         Path::new("/srv/nosvibe/content")
     );
 
+    // The manual clock is refused in production (owner, 2026-12-04), the default mode, and taken in development.
+    let world = "\n[world]\ncontent = \"/data/content\"\nshards = 3\nseed = 7\nclock = \"manual\"\n";
+    let production = format!("{}{world}", with_channels("W", 3));
+    assert!(
+        matches!(Config::parse(&production), Err(ConfigError::Invalid(message)) if message.contains("world.clock")),
+        "the manual clock in production"
+    );
     let text = format!(
-        "{}\n[world]\ncontent = \"/data/content\"\nshards = 3\nseed = 7\nclock = \"manual\"\n",
-        with_channels("W", 3)
+        "{}{world}",
+        with_channels("W", 3).replace("[server]\n", "[server]\nmode = \"development\"\n")
     );
     let config = Config::parse(&text).unwrap();
     let runtime = config.runtime(42);

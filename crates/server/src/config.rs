@@ -406,6 +406,14 @@ impl Config {
                 self.channels.len().max(1)
             ));
         }
+        // The manual clock bends a live world (time stands still until told to move): development only (owner,
+        // 2026-12-04; `docs/spec/world/saves.md` §1).
+        if self.world.clock == ClockSetting::Manual && self.server.mode == ServerMode::Production {
+            return invalid(
+                "world.clock = \"manual\" is for development: set server.mode = \"development\" or use the real clock"
+                    .into(),
+            );
+        }
         if self.database.max_connections == 0 {
             return invalid("database.max_connections must be at least 1".into());
         }
