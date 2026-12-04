@@ -344,7 +344,14 @@ fn a_version_prepared_in_another_store_does_not_commit() {
     ));
     let rollback = theirs.rollback(ContentVersion::new(1)).unwrap().prepare().unwrap();
     assert!(matches!(
-        mine.commit(rollback, Origin::Rollback { to: ContentVersion::new(1) }, 2, ChangeSet::new()),
+        mine.commit(
+            rollback,
+            Origin::Rollback {
+                to: ContentVersion::new(1)
+            },
+            2,
+            ChangeSet::new()
+        ),
         Err(StageError::Stale { .. })
     ));
     assert_eq!(base_speed(mine.current(), Class::Mage), 12);

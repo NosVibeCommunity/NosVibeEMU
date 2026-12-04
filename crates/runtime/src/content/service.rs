@@ -733,7 +733,9 @@ fn settled_json(settled: &[Settled], version: ContentVersion) -> Value {
             Settled::Ran(run) => match &run.report {
                 Some(report) if report.version == version => {
                     let mut value = json!({ "shard": shard, "state": "settled" });
-                    if let (Value::Object(detail), Value::Object(value)) = (report::reconciled(report, &run.places), &mut value) {
+                    if let (Value::Object(detail), Value::Object(value)) =
+                        (report::reconciled(report, &run.places), &mut value)
+                    {
                         value.extend(detail);
                     }
                     value
