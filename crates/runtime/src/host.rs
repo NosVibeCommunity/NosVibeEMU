@@ -582,6 +582,11 @@ impl ShardHost {
         self.flushed_answers.push(answer);
     }
 
+    /// Whether the host holds a session of `account` on this shard, in the world or leaving.
+    pub(crate) fn holds_account(&self, account: AccountId) -> bool {
+        self.sessions.values().any(|held| held.account == account)
+    }
+
     /// The time of what the thread handles now, for a host task (between two messages).
     pub(crate) const fn task_time(&self) -> GameTime {
         self.now

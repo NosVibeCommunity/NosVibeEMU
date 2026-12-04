@@ -283,6 +283,7 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
         hasher: hasher()?,
         logs,
         dispatch: world.dispatch(),
+        world_sessions: world.sessions(),
         sessions: Arc::clone(&sessions),
     };
     let control = match admin::build_control(mode, &registry, &world, state) {

@@ -20,4 +20,4 @@ pub use clock::Clock;
 pub use commands::{WORLD_COMMANDS, register_world_commands};
 pub use config::{ClockMode, DEFAULT_INBOX_LIMIT, RuntimeConfig, SavePolicy, default_shards};
 pub use host::{PlayerView, ShardView};
-pub use runtime::{ContentReader, Runtime, RuntimeError, Stopped};
+pub use runtime::{ContentReader, Runtime, RuntimeError, SessionsReader, Stopped};

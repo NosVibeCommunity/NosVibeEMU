@@ -4,7 +4,7 @@
 use crate::logs::LogRing;
 use control::http::{HttpConfig, HttpLimits, RunningMcp, Token};
 use control::mcp::Mcp;
-use control::{Availability, Caller, CommandsBuilder, Control, Dispatch, HostCall, HostFuture, HostSpec, Mode};
+use control::{Availability, CommandsBuilder, Control, Dispatch, HostCall, HostFuture, HostSpec, Mode};
 use game_api::{Access, Args, CommandError, Param, ParamKind, Role as CommandRole};
 use ids::{CharacterSlot, Gender, HairColor, HairStyle, MapId};
 use lobby::rules::password_allowed;
@@ -47,8 +47,10 @@ pub struct ServerState {
     pub hasher: CredentialHasher,
     /// The log's recent lines.
     pub logs: Arc<LogRing>,
-    /// The way to the shards (a fixture checks that nobody plays the account).
+    /// The way to the shards (the command front ends').
     pub dispatch: Arc<dyn Dispatch>,
+    /// The world's sessions, in the world or leaving (a fixture checks that the world holds none of the account).
+    pub world_sessions: runtime::SessionsReader,
     /// The lobby's sessions: a fixture holds its account out of the lobby while it applies.
     pub sessions: Arc<lobby::Sessions>,
 }
@@ -392,9 +394,19 @@ async fn fixture_apply(state: Arc<ServerState>, args: String) -> Result<Value, C
                     lobby::HoldError::HasSession => bad("the account has a session: sign it out first"),
                     lobby::HoldError::Held => bad("another fixture is being applied to the account"),
                 })?;
-            // The world may still hold a character whose session the lobby let go (its final save is late).
-            if in_world(state.dispatch.as_ref(), account.id).await? {
-                return Err(bad("a character of the account is in the world: leave first"));
+            // The world may still hold a session the lobby let go: in the world, or leaving with its final save late
+            // (council J3: `players.list` no longer shows that one). Its save must not land on a row the fixture
+            // replaces.
+            let held = state
+                .world_sessions
+                .holds_account(account.id)
+                .await
+                .map_err(|_| CommandError::Refused("a shard did not answer; try again"))?;
+            if held {
+                return Err(bad(
+                    "the world still holds a session of the account (in the world, or leaving with its last save): \
+                     try again once it left",
+                ));
             }
             for character in &mut characters {
                 character.account = account.id;
@@ -446,21 +458,4 @@ async fn fixture_apply(state: Arc<ServerState>, args: String) -> Result<Value, C
         "created": created,
         "characters": answer,
     }))
-}
-
-/// Whether a character of `account` is in the world (`players.list` on every shard).
-async fn in_world(dispatch: &dyn Dispatch, account: ids::AccountId) -> Result<bool, CommandError> {
-    let answers = dispatch.every_shard("players.list", "", &Caller::Operator).await;
-    for answer in answers {
-        let players = answer.map_err(|_| CommandError::Refused("a shard did not answer; try again"))??;
-        let players: Value =
-            serde_json::from_str(&players).map_err(|_| CommandError::Refused("a shard answered badly"))?;
-        let found = players
-            .as_array()
-            .is_some_and(|players| players.iter().any(|player| player["account"] == json!(account.get())));
-        if found {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }

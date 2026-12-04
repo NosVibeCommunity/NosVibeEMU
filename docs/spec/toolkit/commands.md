@@ -241,9 +241,11 @@ clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The 
   below the slot count), names (valid, distinct without case), classes, genders, levels, maps and cells. Unknown keys
   are refused. At most 16 KiB.
 - Refused while the account has a session in the lobby (signed in, on the character screen, in the world, leaving,
-  moving) or a character in the world; while it applies, the account is **held**: a login of it is refused
-  (`sessions.md` §2). *Here (council G2): a client that read the character list must not enter the world with a row
-  the fixture replaces.*
+  moving) or the world holds one of its sessions on any shard (`Runtime::sessions`, the host's records): in the world,
+  or leaving with its final save not answered yet after the lobby let it go, which `players.list` does not show;
+  while it applies, the account is **held**: a login of it is refused (`sessions.md` §2). *Here (council G2): a client
+  that read the character list must not enter the world with a row the fixture replaces; council J3: a late final
+  save must not land on a row the fixture soft-deleted.*
 - Then the account (when new), the soft deletion of every listed slot and the new characters are written in one step
   (`CharacterRepository::replace_characters`, `data.md`): a name another character keeps, or an account created in
   the meantime, refuses the whole fixture and nothing changes. *Here (council G1).*

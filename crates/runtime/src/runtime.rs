@@ -7,7 +7,7 @@ use crate::hub::{Admission, Gate, Hub, ShardLink, ShardState};
 use crate::saves::{AnswerSink, SaveWorker};
 use content::Content;
 use game_api::{CommandError, Registry};
-use ids::ChannelId;
+use ids::{AccountId, ChannelId};
 use lobby::WorldGate;
 use persistence::Repositories;
 use shard::{CommandCaller, Inbound, Shard, ShardConfig, assign_channels};
@@ -59,6 +59,30 @@ impl ContentReader {
     #[must_use]
     pub fn current(&self) -> Arc<Content> {
         self.0.content()
+    }
+}
+
+/// The host's records of the sessions, for the server's commands (`fixture.apply`): read on the shard threads at each
+/// use.
+#[derive(Clone, Debug)]
+pub struct SessionsReader(Arc<Shared>);
+
+impl SessionsReader {
+    /// Whether a shard holds a session of `account`: its character in the world, or leaving (out of the world, its
+    /// final save not answered yet), which `players.list` no longer shows. A shard that is gone (poisoned, ended)
+    /// holds none: it let every session go.
+    ///
+    /// # Errors
+    /// [`RuntimeError::Busy`] when a shard has no room for the question.
+    pub async fn holds_account(&self, account: AccountId) -> Result<bool, RuntimeError> {
+        for shard in 0..self.0.hub.shards.len() {
+            match self.0.hub.ask(shard, move |host| host.holds_account(account)).await {
+                Ok(true) => return Ok(true),
+                Ok(false) | Err(RuntimeError::ShardGone) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(false)
     }
 }
 
@@ -328,6 +352,12 @@ impl Runtime {
     #[must_use]
     pub fn content(&self) -> ContentReader {
         ContentReader(Arc::clone(&self.shared))
+    }
+
+    /// The host's records of the sessions, read at each use.
+    #[must_use]
+    pub fn sessions(&self) -> SessionsReader {
+        SessionsReader(Arc::clone(&self.shared))
     }
 
     /// The way to the shards for the command front ends (`control`).
