@@ -1234,6 +1234,7 @@ dependencies = [
  "content",
  "game-api",
  "ids",
+ "packets",
  "proto",
  "workspace-hack",
  "world",

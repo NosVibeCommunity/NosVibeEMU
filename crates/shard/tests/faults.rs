@@ -1,6 +1,8 @@
 //! Fault containment: a panic drops its map instance, moves its players to safety, and the shard keeps running.
 
-use crate::support::{CHANNEL, DUNGEON, FIELD, Harness, SAFE, TOWN, cell, content, content_with_safe, lines, registry};
+use crate::support::{
+    CHANNEL, DUNGEON, FIELD, Harness, SAFE, TOWN, TWIN, cell, content, content_with_safe, lines, registry,
+};
 use game_api::DisconnectReason;
 use game_api::{MapJoinSlot, RegistryBuilder};
 use shard::{FaultReport, Outbound};
@@ -54,6 +56,25 @@ fn a_panicking_packet_handler_drops_its_map_and_moves_its_players_to_the_safe_pl
     h.send(1, &["go 1 0 0"]);
     assert_eq!(h.location(1), Some((TOWN, cell(0, 0))));
     assert_ne!(h.shard.world().base_instance(CHANNEL, TOWN), Some(town));
+}
+
+/// Council B R3: the players of the failed instance's linked instance saw its players; they are told each left
+/// (`out`) before the instance is dropped, so nobody stays drawn on the twin (`visibility.md` §3).
+#[test]
+fn a_failed_instance_tells_its_linked_instance_that_its_players_left() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, TOWN, cell(1, 0));
+    h.enter(3, TWIN, cell(0, 0));
+    for n in 1..=3 {
+        h.take(n);
+    }
+    h.take_outbound();
+
+    h.send(1, &["boom"]);
+    assert_eq!(faults(&h.take_outbound()).len(), 1);
+    assert_eq!(h.location(3), Some((TWIN, cell(0, 0))));
+    assert_eq!(h.take(3), lines(&["out 1 1", "out 1 2"]));
 }
 
 #[test]

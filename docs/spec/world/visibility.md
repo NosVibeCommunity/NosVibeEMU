@@ -58,7 +58,10 @@ When a player leaves a map instance (changing maps, leaving the world):
 | the leaver | `c_map 0 <name> 0`, then `mapout` | reference server: map leave event |
 | each player left on the instance, and each player of the linked instance (§1) | `out 1 <character>`, unless the leaver is an invisible game master | same; across the link: owner (§1) |
 
-A player whose map instance fails is moved with everyone of that instance; nobody is left there to tell.
+A player whose map instance fails is moved with everyone of that instance; nobody is left there to tell. The
+players of its linked instance saw them: each gets the `out` of every evacuee it saw (not of an invisible game
+master) before the instance is dropped, sent by the engine itself so that no system runs during the recovery
+(`crates/shard`, `dispatch`). *Here (council B R3): otherwise the twin's clients keep drawing players who are gone.*
 
 ## 4. Invisible game masters
 
