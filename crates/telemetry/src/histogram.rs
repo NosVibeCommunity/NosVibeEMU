@@ -16,13 +16,20 @@ const SUB_BITS: u32 = 3;
 pub const BUCKETS: usize = (SUB as usize) * (64 - SUB_BITS as usize + 1);
 
 /// Durations in fixed buckets (see the module documentation). About 4 KiB; owned by the thread that records.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Histogram {
     counts: [u64; BUCKETS],
     count: u64,
     sum: u128,
     min: u64,
     max: u64,
+}
+
+impl core::fmt::Debug for Histogram {
+    /// Its percentiles, not its buckets.
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_tuple("Histogram").field(&self.percentiles()).finish()
+    }
 }
 
 impl Default for Histogram {

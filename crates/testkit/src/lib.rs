@@ -5,9 +5,11 @@
 //! - [`harness`]: a lobby on loopback ports with a recording world, or with the real world's runtime.
 //! - [`sim`]: the deterministic simulator: every shard on one thread, a virtual clock, fake sessions through the real
 //!   codec, transcripts and the run-twice check (`docs/spec/world/runtime.md`, "Simulator").
+//! - [`swarm`]: N headless bots on a live server, for latency and memory (`docs/spec/toolkit/budgets.md`).
 //! - [`replay`]: a recording of a server's shard replayed and checked (`docs/spec/toolkit/recorder.md`).
 
 pub mod client;
 pub mod harness;
 pub mod replay;
 pub mod sim;
+pub mod swarm;
