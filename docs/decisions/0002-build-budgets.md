@@ -66,3 +66,24 @@ target that first package-set build recompiles `proto-derive` and every crate ab
 `-C metadata` hash changes; the flags do not). `xtask buildtime` now builds each probe's package set once, unmeasured,
 before the change, so the number is the inner loop's cost. The budgets stay as they are; they are re-tuned at the end of
 the phase.
+
+## Note, 2026-12-04: the Luau VM in the clean build
+
+Task 2.11 adds `mlua` with Luau (decision D24), whose VM and compiler build from C++ (`luau0-src`) in the `scenario`
+crate only. Two runs of `cargo xtask buildtime --check` at a39be81 measured the clean build without sccache at 72.1 s
+and 72.5 s at 6 jobs (budget 52 s; the C++ build alone takes about 46 s at 3 jobs), so `clean_no_sccache_jobs6` is
+re-tuned by this decision's rule to 109 s (72.5 × 1.5, rounded up); a third run at 86688a7, with the other build slot
+busy, gave 103.9 s. The warm-cache build measured 14.1 s, 12.8 s and 14.0 s against 14 s: sccache does not cache the
+C++ objects, which build in every clean build, so `clean_sccache_warm` is re-tuned to 22 s (14.1 × 1.5, rounded up).
+The other budgets stay: the incremental builds 1.0–1.1 s (`systems`) and 1.9–2.2 s (`ids`, budget 2 s). The `ids` probe gave 1.8–2.7 s on
+the base commit too, with the other build slot busy (load average 8): machine noise, not this change. Nothing in the
+game crates' inner loop rebuilds `mlua`.
+
+## Note, 2026-12-04: task 2.12's re-tune
+
+The note above says the incremental budgets stayed; task 2.12 (the `telemetry` crate, the recorder, the swarm and the
+budget code) then re-tuned two by this decision's rule (1f8844f), on its branch: the clean build with a warm sccache
+measured 14.6 s and 13.6 s against 14 s, so `clean_sccache_warm` became 22 s (14.6 × 1.5, rounded up: the value 2.11's
+note also reached), and the incremental build after a one-line change in `ids` measured 2.0 s and 2.2 s against 2 s
+(the rebuild now includes the larger `shard` and `testkit`), so `incremental_ids` became 4 s (2.2 × 1.5 = 3.3, rounded
+up). `clean_no_sccache_jobs6` (109 s) and `incremental_system` (4 s) stay.

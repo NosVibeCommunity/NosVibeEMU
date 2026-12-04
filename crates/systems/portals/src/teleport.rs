@@ -1,5 +1,5 @@
-//! Putting a player on a cell: on its own map at once (`tp`), or on another map through the engine's map change.
-//! Portals and `player.teleport` share it (`docs/spec/world/portals.md` §3).
+//! Putting a player on a portal's destination cell: on its own map at once (`tp`), or on another map through the
+//! engine's map change (`docs/spec/world/portals.md` §3).
 
 use content::CellPos;
 use game_api::{Audience, Ctx, MoveError, PlayerKey, Request};

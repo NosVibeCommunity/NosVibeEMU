@@ -6,12 +6,49 @@ use crate::character::{
     CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterSnapshot, CharacterStats, NewCharacter,
     Position,
 };
-use crate::error::{CreateCharacterError, RepoError, SaveCharacterError};
-use crate::repository::{CharacterRepository, RepoFuture};
+use crate::error::{CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
+use crate::repository::{CharacterRepository, ReplaceAccount, Replaced, RepoFuture, check_replacements};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
 use sqlx::Row;
-use sqlx::postgres::PgRow;
+use sqlx::postgres::{PgArguments, PgRow};
+
+/// A query whose parameters are bound.
+type PgQuery = sqlx::query::Query<'static, sqlx::Postgres, PgArguments>;
+
+/// Binds a new character's columns to `query` as `$1` to `$22`, for `account`, in the order of the `INSERT`s below
+/// (`account_id, slot, name, class, gender, hair_style, hair_color, level, level_xp, job_level, job_level_xp,
+/// hero_level, hero_xp, hp, mp, gold, reputation, map_id, map_x, map_y, extra, extra_version`); the character's values
+/// were checked to fit ([`NewCharacter::check_storable`]).
+fn bind_new_character(query: PgQuery, account: i64, character: &NewCharacter) -> Result<PgQuery, RepoError> {
+    let stats = &character.stats;
+    let extra = serde_json::to_string(&stats.extra).map_err(|_| RepoError::Corrupt {
+        column: "characters.extra",
+    })?;
+    Ok(query
+        .bind(account)
+        .bind(i16::from(character.slot.get()))
+        .bind(character.name.as_str())
+        .bind(i16::from(character.class.code()))
+        .bind(i16::from(character.gender.code()))
+        .bind(i16::from(character.hair_style.code()))
+        .bind(i16::from(character.hair_color.code()))
+        .bind(i16::from(stats.level))
+        .bind(unsigned(stats.level_xp))
+        .bind(i16::from(stats.job_level))
+        .bind(unsigned(stats.job_level_xp))
+        .bind(i16::from(stats.hero_level))
+        .bind(unsigned(stats.hero_xp))
+        .bind(i64::from(stats.hp))
+        .bind(i64::from(stats.mp))
+        .bind(unsigned(stats.gold))
+        .bind(stats.reputation)
+        .bind(i32::from(stats.position.map.get()))
+        .bind(i32::from(stats.position.x))
+        .bind(i32::from(stats.position.y))
+        .bind(extra)
+        .bind(CharacterExtra::VERSION))
+}
 
 /// The columns [`character_from_row`] reads (a macro, because `concat!` takes only literals).
 macro_rules! character_columns {
@@ -133,33 +170,7 @@ impl CharacterRepository for Database {
             let Some(account) = db_id(character.account.get()) else {
                 return Err(RepoError::UnknownAccount.into());
             };
-            let stats = &character.stats;
-            let extra = serde_json::to_string(&stats.extra).map_err(|_| RepoError::Corrupt {
-                column: "characters.extra",
-            })?;
-            let inserted = sqlx::query(SQL)
-                .bind(account)
-                .bind(i16::from(character.slot.get()))
-                .bind(character.name.as_str())
-                .bind(i16::from(character.class.code()))
-                .bind(i16::from(character.gender.code()))
-                .bind(i16::from(character.hair_style.code()))
-                .bind(i16::from(character.hair_color.code()))
-                .bind(i16::from(stats.level))
-                .bind(unsigned(stats.level_xp))
-                .bind(i16::from(stats.job_level))
-                .bind(unsigned(stats.job_level_xp))
-                .bind(i16::from(stats.hero_level))
-                .bind(unsigned(stats.hero_xp))
-                .bind(i64::from(stats.hp))
-                .bind(i64::from(stats.mp))
-                .bind(unsigned(stats.gold))
-                .bind(stats.reputation)
-                .bind(i32::from(stats.position.map.get()))
-                .bind(i32::from(stats.position.x))
-                .bind(i32::from(stats.position.y))
-                .bind(extra)
-                .bind(CharacterExtra::VERSION)
+            let inserted = bind_new_character(sqlx::query(SQL), account, &character)?
                 .fetch_optional(self.pool())
                 .await;
             match inserted {
@@ -262,6 +273,96 @@ impl CharacterRepository for Database {
                 (false, true) => Err(SaveCharacterError::Stale),
                 (false, false) => Err(SaveCharacterError::UnknownCharacter),
             }
+        })
+    }
+
+    fn replace_characters(
+        &self,
+        account: ReplaceAccount,
+        characters: Vec<NewCharacter>,
+        save_version: u64,
+        now: Timestamp,
+    ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
+        Box::pin(async move {
+            const CREATE_ACCOUNT: &str =
+                "INSERT INTO accounts (login, credential, role, status) VALUES ($1, $2, $3, $4) RETURNING id";
+            const FIND_ACCOUNT: &str = "SELECT id FROM accounts WHERE id = $1";
+            const DELETE_SLOTS: &str = concat!(
+                "UPDATE characters SET deleted_at = ",
+                ts_param!(3),
+                " WHERE account_id = $1 AND slot = ANY($2) AND deleted_at IS NULL"
+            );
+            const INSERT: &str = concat!(
+                "INSERT INTO characters (account_id, slot, name, class, gender, hair_style, hair_color, level, ",
+                "level_xp, job_level, job_level_xp, hero_level, hero_xp, hp, mp, gold, reputation, map_id, map_x, ",
+                "map_y, extra, extra_version, save_version) ",
+                "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, ",
+                "$21::jsonb, $22, $23) RETURNING id"
+            );
+            check_replacements(&characters, save_version)?;
+            let version = unsigned(save_version);
+            // One transaction: an error on the way drops it, which rolls everything back.
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
+            let id = match &account {
+                ReplaceAccount::Existing(id) => {
+                    let Some(id) = db_id(id.get()) else {
+                        return Err(RepoError::UnknownAccount.into());
+                    };
+                    sqlx::query(FIND_ACCOUNT)
+                        .bind(id)
+                        .fetch_optional(&mut *tx)
+                        .await
+                        .map_err(database("reading an account"))?
+                        .ok_or(RepoError::UnknownAccount)?;
+                    id
+                }
+                ReplaceAccount::New(new) => {
+                    let inserted = sqlx::query(CREATE_ACCOUNT)
+                        .bind(new.login.as_str())
+                        .bind(new.credential.as_str())
+                        .bind(new.role.code())
+                        .bind(new.status.code())
+                        .fetch_one(&mut *tx)
+                        .await
+                        .map_err(|e| match rows::violation(&e) {
+                            Some(Violation::Unique("accounts_login_unique")) => ReplaceCharactersError::LoginTaken,
+                            _ => database("creating an account")(e).into(),
+                        })?;
+                    rows::value::<i64, i64>(&inserted, "id", "accounts.id")?
+                }
+            };
+            let slots: Vec<i16> = characters.iter().map(|c| i16::from(c.slot.get())).collect();
+            sqlx::query(DELETE_SLOTS)
+                .bind(id)
+                .bind(slots)
+                .bind(rows::ts(now))
+                .execute(&mut *tx)
+                .await
+                .map_err(database("deleting characters"))?;
+            let account_id = AccountId::new(u64::try_from(id).unwrap_or_default());
+            let mut stored = Vec::with_capacity(characters.len());
+            for mut character in characters {
+                character.account = account_id;
+                let row = bind_new_character(sqlx::query(INSERT), id, &character)?
+                    .bind(version)
+                    .fetch_one(&mut *tx)
+                    .await
+                    .map_err(|e| match rows::violation(&e) {
+                        Some(Violation::Unique("characters_name_unique")) => ReplaceCharactersError::NameTaken,
+                        Some(Violation::Unique("characters_slot_unique")) => ReplaceCharactersError::SlotTwice,
+                        Some(Violation::ForeignKey) => RepoError::UnknownAccount.into(),
+                        _ => database("creating a character")(e).into(),
+                    })?;
+                let mut created =
+                    character.into_character(CharacterId::new(rows::value::<i64, u64>(&row, "id", "characters.id")?));
+                created.save_version = save_version;
+                stored.push(created);
+            }
+            tx.commit().await.map_err(database("committing the characters"))?;
+            Ok(Replaced {
+                account: account_id,
+                characters: stored,
+            })
         })
     }
 }

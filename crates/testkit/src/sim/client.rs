@@ -63,6 +63,13 @@ impl FakeSession {
         Ok(())
     }
 
+    /// Appends `text` packed as the server sends it, in the client's codepage.
+    pub(crate) fn encode_from_server(&self, text: &str, out: &mut Vec<u8>) {
+        let mut encoded = Vec::with_capacity(text.len());
+        self.codepage.encode_into(text, &mut encoded);
+        proto::channel::encode_server_packet(&encoded, out);
+    }
+
     /// Reads what the server sent, packet by packet, into the inbox; `seen` gets each packet first.
     pub(crate) fn receive(&mut self, bytes: &[u8], seen: &mut dyn FnMut(&str)) -> Result<(), FrameError> {
         self.client.feed(bytes)?;

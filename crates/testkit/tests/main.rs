@@ -4,17 +4,25 @@
 
 mod support;
 
+/// The counting allocator, for the allocation budgets (`cases::budgets`) and the `memory` command's counters.
+#[global_allocator]
+static ALLOCATOR: telemetry::CountingAllocator = telemetry::CountingAllocator::new();
+
 mod cases {
+    mod budgets;
     mod channel;
     mod channel_move;
     mod characters;
+    mod commands;
     mod concurrency;
     mod failures;
     mod handover;
     mod headless;
     mod launcher;
     mod login;
+    mod replay;
     mod selection;
     mod sim;
+    mod swarm;
     mod world;
 }

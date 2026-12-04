@@ -1,4 +1,4 @@
-//! Secrets drawn from the operating system: session keys and launcher codes.
+//! Secrets drawn from the operating system: session keys, launcher codes and tokens.
 
 use proto::channel::SessionKey;
 
@@ -46,6 +46,21 @@ pub fn launcher_code() -> Result<String, RandomUnavailable> {
         code.push(char::from(HEX[usize::from(byte & 0x0F)]));
     }
     Ok(code)
+}
+
+/// A random token: 32 random bytes as 64 lower-case hex digits (a scratch server's MCP token).
+///
+/// # Errors
+/// [`RandomUnavailable`] when the generator fails.
+pub fn hex_token() -> Result<String, RandomUnavailable> {
+    let mut bytes = [0_u8; 32];
+    getrandom::fill(&mut bytes).map_err(|_| RandomUnavailable)?;
+    let mut token = String::with_capacity(64);
+    for byte in bytes {
+        token.push(char::from(HEX[usize::from(byte >> 4)]));
+        token.push(char::from(HEX[usize::from(byte & 0x0F)]));
+    }
+    Ok(token)
 }
 
 const HEX: &[u8; 16] = b"0123456789abcdef";

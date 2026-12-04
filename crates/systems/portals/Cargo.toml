@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "Portals and moves between maps and channels: preq, gp, player.teleport, channel.move."
+description = "Portals and moves between maps and channels: preq, gp, channel.move."
 # One integration-test binary (AGENTS.md §5).
 autotests = false
 

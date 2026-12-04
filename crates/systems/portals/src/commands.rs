@@ -1,83 +1,50 @@
-//! The commands of portals: `player.teleport` and `channel.move` (`docs/spec/world/portals.md` §4,
-//! `docs/spec/world/channels.md` §2).
+//! The command of portals: `channel.move` (`docs/spec/world/channels.md` §2, `docs/spec/toolkit/commands.md` §7).
 //!
-//! **Arguments** are keyed words, `name=value` separated by one space, in any order (`player=Alice map=2 x=3 y=10`):
-//! the form the command front ends of task 2.10 hand to every handler. `player` is a character's name, matched
-//! without case; a game master in game may leave it out to name itself. **Answers** are one JSON object as text.
+//! It declares its parameters, so every front end (MCP, `server control`, the `$` line) reads its arguments the same
+//! way and hands them over as keyed arguments (`game_api::Args`). `player` is a character's name, matched without
+//! case; in game, left out, the front end puts the caller's own. The answer is one JSON object as text.
+//!
+//! `player.teleport` is the world's command (`runtime`'s world commands): the teleport reads and moves any player,
+//! which no single system owns; portals keep their own move on a map ([`crate::teleport`]) for same-map portals.
 
-use content::CellPos;
 use core::fmt::Write as _;
 use game_api::{
-    Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, MoveError, PlayerKey, Request, Role, random_open_cell,
+    Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Request, Role,
 };
-use ids::{ChannelId, MapId};
+use ids::ChannelId;
 
-/// `player.teleport player=<name> map=<id> [x=<x> y=<y>]`: puts a player on a cell of a map of its channel, or on a
-/// random open cell of the map without `x` and `y`. On the player's own map it stands there at once (`tp`); on
-/// another map the engine changes its map (out on the old one, the map join on the new one, a save).
-///
-/// Source: reference server, teleport commands (to a map's random position, to a cell of the current map, to a cell
-/// of a map); game masters and above.
-pub const TELEPORT: CommandSpec = CommandSpec {
-    name: "player.teleport",
-    summary: "puts a player on a cell of a map (player=<name> map=<id> [x=<x> y=<y>]; a random open cell without x and y)",
-    access: Access {
-        role: Role::GameMaster,
-        changes_state: true,
-    },
-    handler: teleport,
-};
+const MOVE_USAGE: &str = "channel.move <channel> [<player>]";
 
-/// `channel.move player=<name> channel=<id>`: moves a player to another channel. The engine saves it, then the host
-/// hands its session a cross-channel ticket, sends `mz` and `it` and ends the connection; the client reconnects to
-/// the target channel and enters with `DAC` (`docs/spec/connection/sessions.md` §3.1).
+/// `channel.move <channel> [<player>]`: moves a player to another channel. The engine saves it, then the host hands its
+/// session a cross-channel ticket, sends `mz` and `it` and ends the connection; the client reconnects to the target
+/// channel and enters with `DAC` (`docs/spec/connection/sessions.md` §3.1).
 ///
-/// Source: reference server, channel change command and channel change event; the plan gives it to game masters
-/// (`channels.md` open question 1).
+/// Source: reference server, the channel change event; game masters (owner, 2026-12-04: `channels.md` §5).
 pub const MOVE_CHANNEL: CommandSpec = CommandSpec {
     name: "channel.move",
-    summary: "moves a player to another channel after saving it (player=<name> channel=<id>)",
+    aliases: &[],
+    summary: "Moves a player to another channel after saving it: the client reconnects there (mz, it).",
+    params: const {
+        &[
+            Param::required("channel", ParamKind::Integer, "the target channel"),
+            Param::optional("player", ParamKind::Player, "the character's name (in game: yourself)"),
+        ]
+    },
     access: Access {
         role: Role::GameMaster,
         changes_state: true,
     },
+    reach: Reach::Find,
     handler: move_channel,
 };
 
-const TELEPORT_USAGE: &str = "player=<name> map=<id> [x=<x> y=<y>]";
-const MOVE_USAGE: &str = "player=<name> channel=<id>";
-
-fn teleport(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
-    let usage = CommandError::Usage(TELEPORT_USAGE);
-    let target = target(ctx, call, usage)?;
-    let map = number(call.args, "map", usage)?.ok_or(usage).map(MapId::new)?;
-    let x = number(call.args, "x", usage)?;
-    let y = number(call.args, "y", usage)?;
-    let content = ctx.content();
-    let grid = content.map(map).ok_or(CommandError::NotFound("map"))?.grid();
-    let cell = match (x, y) {
-        (Some(x), Some(y)) => {
-            let cell = CellPos::new(x, y);
-            if !grid.is_walkable(cell) {
-                return Err(CommandError::Refused("the cell is not walkable"));
-            }
-            cell
-        }
-        (None, None) => {
-            random_open_cell(grid, ctx.rng()).ok_or(CommandError::Refused("the map has no walkable cell"))?
-        }
-        _ => return Err(usage),
-    };
-    crate::teleport::put(ctx, target, map, cell).map_err(moved)?;
-    let mut answer = player_answer(ctx, target);
-    let _ = write!(answer, ",\"map\":{},\"x\":{},\"y\":{}}}", map.get(), cell.x, cell.y);
-    Ok(answer)
-}
-
 fn move_channel(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
-    let usage = CommandError::Usage(MOVE_USAGE);
-    let target = target(ctx, call, usage)?;
-    let channel = number(call.args, "channel", usage)?.ok_or(usage).map(ChannelId::new)?;
+    let usage = |_| CommandError::Usage(MOVE_USAGE);
+    let args = call.args();
+    // The player first: every shard but its own answers `NotFound` before anything else (`Reach::Find`).
+    let name = args.required("player").map_err(usage)?;
+    let target = by_name(ctx, name).ok_or(CommandError::NotFound("player"))?;
+    let channel = ChannelId::new(args.required_number::<u8>("channel").map_err(usage)?);
     let moving = ctx.player(target).ok_or(CommandError::NotFound("player"))?;
     if moving.channel() == channel {
         return Err(CommandError::Refused("the player is on that channel already"));
@@ -96,15 +63,6 @@ fn move_channel(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comm
     Ok(answer)
 }
 
-/// The player a command names: `player=<name>`, or the game master who runs it in game when left out.
-fn target(ctx: &Ctx<'_>, call: CommandCall<'_>, usage: CommandError) -> Result<PlayerKey, CommandError> {
-    match (keyed(call.args, "player"), call.caller) {
-        (Some(name), _) => by_name(ctx, name).ok_or(CommandError::NotFound("player")),
-        (None, Caller::Player(caller)) => Ok(caller),
-        (None, Caller::Operator) => Err(usage),
-    }
-}
-
 /// The player of the shard named `name`, without case: names are unique without case
 /// (`docs/spec/characters/selection.md` §2).
 fn by_name(ctx: &Ctx<'_>, name: &str) -> Option<PlayerKey> {
@@ -112,31 +70,6 @@ fn by_name(ctx: &Ctx<'_>, name: &str) -> Option<PlayerKey> {
         .players()
         .find(|(_, player)| player.name.eq_ignore_ascii_case(name))
         .map(|(key, _)| key)
-}
-
-/// The value of `name=` among the keyed words of `args`.
-fn keyed<'a>(args: &'a str, name: &str) -> Option<&'a str> {
-    args.split(' ').find_map(|word| {
-        word.split_once('=')
-            .filter(|(key, _)| *key == name)
-            .map(|(_, value)| value)
-    })
-}
-
-/// The whole number `name=`, if given.
-fn number<T: core::str::FromStr>(args: &str, name: &str, usage: CommandError) -> Result<Option<T>, CommandError> {
-    keyed(args, name)
-        .map(|text| text.parse().map_err(|_| usage))
-        .transpose()
-}
-
-/// Why a teleport did not move the player, for the caller.
-const fn moved(error: MoveError) -> CommandError {
-    match error {
-        MoveError::NoPlayer => CommandError::NotFound("player"),
-        MoveError::NotPlaced => CommandError::Refused("the player stands on no map"),
-        MoveError::Blocked => CommandError::Refused("the cell is not walkable"),
-    }
 }
 
 /// The start of an answer about a player: `{"player":"<name>","character":<id>`, without the closing brace.

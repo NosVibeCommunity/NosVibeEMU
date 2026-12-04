@@ -5,5 +5,7 @@
 //! (`persistence`) handing characters to the world, and stops them in order. The binary is in `main.rs`; the library
 //! holds the configuration and the commands so the tests can reach them.
 
+pub mod admin;
 pub mod commands;
 pub mod config;
+pub mod logs;

@@ -8,8 +8,8 @@ use content::CellPos;
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
 use lobby::LobbyConfig;
 use persistence::{
-    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, RepoError, RepoFuture,
-    Repositories, SaveCharacterError, Timestamp,
+    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, ReplaceAccount,
+    ReplaceCharactersError, Replaced, RepoError, RepoFuture, Repositories, SaveCharacterError, Timestamp,
 };
 use runtime::PlayerView;
 use shard::CommandCaller;
@@ -64,6 +64,16 @@ impl CharacterRepository for RefusedSaves {
         }
         self.inner.save_character(snapshot, version)
     }
+
+    fn replace_characters(
+        &self,
+        account: ReplaceAccount,
+        characters: Vec<NewCharacter>,
+        save_version: u64,
+        now: Timestamp,
+    ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
+        self.inner.replace_characters(account, characters, save_version, now)
+    }
 }
 
 fn lobby_config() -> LobbyConfig {
@@ -75,7 +85,7 @@ fn lobby_config() -> LobbyConfig {
 async fn start(repos: Repositories) -> WorldServer {
     let config = lobby_config();
     let world = WorldServer::world_config(&config);
-    let registry = Arc::new(game::registry().expect("the game's systems register"));
+    let registry = Arc::new(testkit::replay::server_registry().expect("the server's systems register"));
     WorldServer::start(config, repos, registry, &world)
         .await
         .expect("binding loopback ports")
@@ -130,8 +140,11 @@ async fn players_until(
 
 /// Puts `aliceHero` on (13, 6) of the town with `player.teleport`: it is dirty, so the move saves it.
 async fn step_aside(server: &WorldServer, client: &mut ChannelClient) {
-    let answer = command(server, "player.teleport", "player=aliceHero map=1 x=13 y=6").await;
-    assert!(answer.ends_with(r#""map":1,"x":13,"y":6}"#), "{answer}");
+    let answer = command(server, "player.teleport", "x=13 y=6 player=aliceHero").await;
+    assert!(
+        answer.contains(r#""map":1,"#) && answer.ends_with(r#""x":13,"y":6}"#),
+        "{answer}"
+    );
     assert_eq!(client.wait_for("tp", CLOSE_WAIT).await.unwrap(), "tp 1 1 13 6 0");
 }
 
@@ -140,7 +153,7 @@ async fn a_channel_move_saves_then_sends_the_client_to_the_target_channel(repos:
     let (mut client, granted, account) = alice_in_world(&server).await;
     step_aside(&server, &mut client).await;
 
-    let answer = command(&server, "channel.move", "player=aliceHero channel=2").await;
+    let answer = command(&server, "channel.move", "channel=2 player=aliceHero").await;
     assert!(answer.starts_with(r#"{"player":"aliceHero","character":"#), "{answer}");
     assert!(answer.ends_with(r#","channel":2}"#), "{answer}");
     // The save first (the host waits for it), then `mz` with channel 2's address and the character's slot, `it 3`,
@@ -188,7 +201,7 @@ async fn a_move_to_a_channel_the_world_cannot_send_the_client_to_is_refused(repo
     let (mut client, _, _) = alice_in_world(&server).await;
     // No shard owns channel 9: the command answers (the system does not know the realm's channels), the host refuses
     // the move after the save, and the player stays.
-    command(&server, "channel.move", "player=aliceHero channel=9").await;
+    command(&server, "channel.move", "channel=9 player=aliceHero").await;
     let quiet = client.recv_within(Duration::from_millis(200)).await;
     assert!(matches!(quiet, Err(ClientError::TimedOut)), "{quiet:?}");
     step_aside(&server, &mut client).await;
@@ -211,7 +224,7 @@ async fn a_save_that_is_not_written_cancels_the_move(repos: Repositories) {
     let (mut client, _, _) = alice_in_world(&server).await;
     step_aside(&server, &mut client).await;
     refused.refusing.store(true, Ordering::Release);
-    command(&server, "channel.move", "player=aliceHero channel=2").await;
+    command(&server, "channel.move", "channel=2 player=aliceHero").await;
     // The save is refused: no ticket, no `mz`; the player stays on channel 1, dirty again.
     let still = players_until(&server, ONE, |p| p.first().is_some_and(|p| p.save.dirty)).await;
     assert_eq!(still[0].position, Some((TOWN, CellPos::new(13, 6))));

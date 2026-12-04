@@ -8,7 +8,7 @@
 use crate::error::DatabaseError;
 use crate::postgres::{Database, DatabaseConfig};
 use sqlx::postgres::PgConnection;
-use sqlx::{AssertSqlSafe, Connection};
+use sqlx::{AssertSqlSafe, ConnectOptions, Connection};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -30,6 +30,73 @@ pub fn admin_url() -> String {
         .unwrap_or_else(|| DEFAULT_ADMIN_URL.to_owned())
 }
 
+/// The administration URL as it may be shown (a message, a log, a panic): [`admin_url`] without credentials
+/// ([`without_credentials`]).
+#[must_use]
+pub fn shown_admin_url() -> String {
+    without_credentials(&admin_url())
+}
+
+/// `url` without what may be a secret: its user info (`user:password@`) and every `password` parameter. Text that
+/// is not a URL (no `://`) is not shown at all: `"the URL in NOSVIBE_TEST_DATABASE_URL"` stands for it.
+#[must_use]
+pub fn without_credentials(url: &str) -> String {
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return format!("the URL in {ADMIN_URL_VAR}");
+    };
+    // The authority ends at the first `/`, `?` or `#`; its user info at its last `@`.
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, tail) = rest.split_at(authority_end);
+    let host = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
+    let (path, query_and_fragment) = tail.split_at(tail.find('?').unwrap_or(tail.len()));
+    let mut shown = format!("{scheme}://{host}{path}");
+    if let Some(query_and_fragment) = query_and_fragment.strip_prefix('?') {
+        let (query, fragment) = query_and_fragment
+            .split_once('#')
+            .map_or((query_and_fragment, None), |(query, fragment)| (query, Some(fragment)));
+        let kept: Vec<&str> = query
+            .split('&')
+            .filter(|pair| {
+                let key = pair.split_once('=').map_or(*pair, |(key, _)| key);
+                !key.eq_ignore_ascii_case("password")
+            })
+            .collect();
+        if !kept.is_empty() {
+            shown.push('?');
+            shown.push_str(&kept.join("&"));
+        }
+        if let Some(fragment) = fragment {
+            shown.push('#');
+            shown.push_str(fragment);
+        }
+    }
+    shown
+}
+
+/// The URL of the database `name` on the server the administration URL `admin` reaches, for another process (a
+/// scratch server) to connect with: built from `admin`'s options as parsed, with the database replaced. Nothing of
+/// `admin` can name another database: a `dbname` parameter (which PostgreSQL's URL reader applies after the path) is
+/// read into the options and replaced like the path.
+///
+/// # Errors
+/// [`DatabaseError`] when `admin` is not a PostgreSQL URL.
+pub fn database_url(admin: &str, name: &str) -> Result<String, DatabaseError> {
+    let options = DatabaseConfig::new(admin).connect_options()?.database(name);
+    // The options as a URL: host or socket, port, user, password, database, TLS, the statement cache. Two parameters
+    // it leaves out are added back, so the child connects as the parent did.
+    let mut url = options.to_url_lossy();
+    {
+        let mut query = url.query_pairs_mut();
+        if let Some(application) = options.get_application_name() {
+            query.append_pair("application_name", application);
+        }
+        if let Some(extra) = options.get_options() {
+            query.append_pair("options", extra);
+        }
+    }
+    Ok(url.to_string())
+}
+
 /// A database of its own, migrated, dropped by [`ScratchDatabase::drop_database`].
 ///
 /// Dropping the value without calling it leaves the database behind (its name starts with [`NAME_PREFIX`]); a test
@@ -38,6 +105,7 @@ pub fn admin_url() -> String {
 pub struct ScratchDatabase {
     admin: DatabaseConfig,
     name: String,
+    url: String,
     database: Database,
 }
 
@@ -68,6 +136,7 @@ impl ScratchDatabase {
             COUNTER.fetch_add(1, Ordering::Relaxed)
         );
         let admin = DatabaseConfig::new(admin_url());
+        let url = database_url(&admin.url, &name)?;
         let mut connection = admin_connection(&admin).await?;
         // The name is ours (a prefix, digits and underscores), so it needs no quoting beyond the double quotes.
         sqlx::raw_sql(AssertSqlSafe(format!("CREATE DATABASE \"{name}\" {options}")))
@@ -77,7 +146,12 @@ impl ScratchDatabase {
         let _ = connection.close().await;
         let options = admin.connect_options()?.database(&name);
         let database = Database::connect_with(&admin, options).await?;
-        let scratch = Self { admin, name, database };
+        let scratch = Self {
+            admin,
+            name,
+            url,
+            database,
+        };
         scratch.database.migrate().await?;
         Ok(scratch)
     }
@@ -92,6 +166,12 @@ impl ScratchDatabase {
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// Its URL, for a process of its own (a scratch server): [`database_url`] of the administration URL.
+    #[must_use]
+    pub fn url(&self) -> &str {
+        &self.url
     }
 
     /// Closes the pool and drops the database, ending any connection still open to it.

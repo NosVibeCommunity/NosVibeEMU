@@ -1,6 +1,6 @@
 //! Commands: lookup, roles, answers, a command that fails; shutdown.
 
-use crate::support::{Harness, TOWN, cell, record};
+use crate::support::{FIELD, Harness, SAFE, TOWN, cell, record};
 use game_api::{CommandError, DisconnectReason};
 use ids::CharacterId;
 use shard::{CommandCaller, Inbound, Outbound};
@@ -63,6 +63,22 @@ fn a_command_that_panics_answers_an_error_and_is_reported_without_touching_the_c
     assert_eq!(h.location(1), Some((TOWN, cell(0, 0))));
     assert_eq!(h.location(2), Some((TOWN, cell(1, 0))));
     assert!(h.take(2).is_empty());
+}
+
+/// Council J7, runtime.md §4: a command that asks for a map change answers once the change ran, from the world as it
+/// left it: the map it asked for, or the safe place when joining it failed (the dungeon's join breaks).
+#[test]
+fn a_command_answer_finished_when_settled_reads_where_its_request_left_the_player() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    let answer = h.command("goto", "session=1 map=2", CommandCaller::Operator).unwrap();
+    let (x, y) = h.location(1).map(|(_, at)| (at.x, at.y)).unwrap();
+    assert_eq!(answer, format!("2 {x} {y}"));
+    assert_eq!(h.location(1).map(|(map, _)| map), Some(FIELD));
+    // The join of the dungeon faults: the player is moved to the safe place, and the answer says so.
+    let answer = h.command("goto", "session=1 map=5", CommandCaller::Operator).unwrap();
+    assert_eq!(answer, "3 1 1");
+    assert_eq!(h.location(1), Some((SAFE, cell(1, 1))));
 }
 
 #[test]

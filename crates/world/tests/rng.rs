@@ -72,3 +72,18 @@ fn small_ranges_are_fair() {
         assert!((9_700..=10_300).contains(&count), "{counts:?}");
     }
 }
+
+/// A recording restores the generator where it stood: the same numbers follow.
+#[test]
+fn a_generator_continues_from_its_state() {
+    let mut rng = Rng::seeded(42);
+    for _ in 0..5 {
+        rng.next_u64();
+    }
+    let mut restored = Rng::from_state(rng.state());
+    for _ in 0..100 {
+        assert_eq!(restored.next_u64(), rng.next_u64());
+    }
+    // The all-zero state would give zeros for ever: it is refused.
+    assert_ne!(Rng::from_state([0; 4]).next_u64(), 0);
+}

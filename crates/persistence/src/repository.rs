@@ -7,7 +7,7 @@
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
-use crate::error::{CreateAccountError, CreateCharacterError, RepoError, SaveCharacterError};
+use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot};
@@ -92,6 +92,65 @@ pub trait CharacterRepository: Send + Sync {
     /// [`SaveCharacterError::UnknownCharacter`] when no live character has the ID, and [`RepoError::Unstorable`] when
     /// a value or the version does not fit its column.
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError>;
+
+    /// Puts `characters` in their slots of one account in one atomic step (a fixture, `fixture.apply`), creating the
+    /// account first when it is [`ReplaceAccount::New`]: the live character of each listed slot is deleted at `now`
+    /// (soft, as [`Self::delete_character`]: its name is free for the replacements), then each character is stored
+    /// with save version `save_version`. Each character's `account` is set to the account's ID. All of it is stored,
+    /// or nothing is.
+    ///
+    /// Fails, writing nothing, with [`ReplaceCharactersError::LoginTaken`] when the new account's login name is taken,
+    /// [`ReplaceCharactersError::SlotTwice`] when two characters are for one slot,
+    /// [`ReplaceCharactersError::NameTaken`] when a live character that stays has a name, or two characters share
+    /// one (without case), [`RepoError::UnknownAccount`] when an existing account does not exist, and
+    /// [`RepoError::Unstorable`] when a value or the version does not fit its column.
+    fn replace_characters(
+        &self,
+        account: ReplaceAccount,
+        characters: Vec<NewCharacter>,
+        save_version: u64,
+        now: Timestamp,
+    ) -> RepoFuture<'_, Replaced, ReplaceCharactersError>;
+}
+
+/// The account of [`CharacterRepository::replace_characters`].
+#[derive(Debug, Clone)]
+pub enum ReplaceAccount {
+    /// An account that exists.
+    Existing(AccountId),
+    /// An account to create in the same step.
+    New(NewAccount),
+}
+
+/// What [`CharacterRepository::replace_characters`] stored.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Replaced {
+    /// The account.
+    pub account: AccountId,
+    /// The stored characters, in the order given.
+    pub characters: Vec<Character>,
+}
+
+/// The checks of [`CharacterRepository::replace_characters`] that need no storage, shared by the backends: every
+/// value fits its column, no slot or name (without case) is given twice.
+pub(crate) fn check_replacements(characters: &[NewCharacter], save_version: u64) -> Result<(), ReplaceCharactersError> {
+    if i64::try_from(save_version).is_err() {
+        return Err(RepoError::Unstorable {
+            column: "characters.save_version",
+        }
+        .into());
+    }
+    for (index, character) in characters.iter().enumerate() {
+        character.check_storable()?;
+        let before = characters.get(..index).unwrap_or_default();
+        if before.iter().any(|other| other.slot == character.slot) {
+            return Err(ReplaceCharactersError::SlotTwice);
+        }
+        if before.iter().any(|other| other.name.same_as(&character.name)) {
+            return Err(ReplaceCharactersError::NameTaken);
+        }
+    }
+    Ok(())
 }
 
 /// Both repositories of one backend, shared.

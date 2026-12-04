@@ -117,6 +117,17 @@ pub fn game_on(content: Arc<Content>, seed: u64) -> Simulator {
     Simulator::with_game(content, config).expect("the game's registry builds")
 }
 
+/// The server's systems (the game's and the world's commands, `player.teleport` among them) on the synthetic content,
+/// `seed`.
+pub fn server(seed: u64) -> Simulator {
+    let config = SimConfig {
+        seed,
+        ..SimConfig::default()
+    };
+    let registry = testkit::replay::server_registry().expect("the server's systems register");
+    Simulator::new(content(), Arc::new(registry), &config)
+}
+
 /// Portals alone and a probe: `hide` makes the player an invisible game master (the command that does it comes with
 /// the game master commands). No other map join packet than `gp`: presence is not in it.
 pub fn with_probe(content: Arc<Content>) -> Simulator {

@@ -397,10 +397,11 @@ Open questions already known, each with a test that tells the options apart:
 
 1. **One admin command registry, three front ends:** MCP tools, a CLI and in-game GM commands, generated from typed
    command structs. Every system ships its own commands.
-2. **MCP inside the server** (dev; read-only by default in production): inspect maps, entities, players, sessions;
-   spawn, give, teleport, apply character fixtures; capture and inject packets; `wait.packet` / `wait.event` /
-   `wait.log` so agents assert instead of sleeping; `content.plan / apply / status / rollback`; `combat.explain`;
-   logs, metrics, memory per subsystem; freeze and advance time in dev.
+2. **MCP inside the server** (off unless configured, loopback only, with a token; in production every command but
+   the development-only ones, D32 in [phase 2](plan/phase-2.md) and `docs/spec/toolkit/commands.md` §4): inspect
+   maps, entities, players, sessions; spawn, give, teleport, apply character fixtures; capture and inject packets;
+   `wait.packet` / `wait.event` / `wait.log` so agents assert instead of sleeping; `content.plan / apply / status /
+   rollback`; `combat.explain`; logs, metrics, memory per subsystem; freeze and advance time in dev.
 3. **Deterministic simulator:** the real game code on one thread with a virtual clock, seeded randomness, in-memory
    persistence and fake connections. Golden packet transcripts make behaviour changes visible in review.
 4. **Headless client and scenario scripts**, the main way agents test:

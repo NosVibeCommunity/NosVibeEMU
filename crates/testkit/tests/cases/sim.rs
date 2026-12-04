@@ -83,6 +83,16 @@ fn probe(r: &mut Registrar<'_>) {
         });
         Ok(())
     });
+    // `spin <n>`: a timer that schedules itself at no delay `n` times more (`max`: for ever), work a step's timer
+    // budget leaves due.
+    r.packet("spin", |ctx, _, line| {
+        let times = match line.split(' ').nth(1) {
+            Some("max") => u64::MAX,
+            word => word.and_then(|w| w.parse().ok()).ok_or(PacketError::NotNow)?,
+        };
+        ctx.schedule(0, spin_timer(times));
+        Ok(())
+    });
     r.packet("kick", |ctx, player, _| {
         ctx.request(Request::Disconnect {
             player,
@@ -90,6 +100,18 @@ fn probe(r: &mut Registrar<'_>) {
         });
         Ok(())
     });
+}
+
+fn spin_timer(times: u64) -> game_api::SystemTimer {
+    game_api::SystemTimer {
+        handler: |ctx, _, left| {
+            if left > 0 {
+                ctx.schedule(0, spin_timer(left - 1));
+            }
+        },
+        target: game_api::TimerTarget::Shard,
+        data: times,
+    }
 }
 
 fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
@@ -213,6 +235,56 @@ fn virtual_time_lets_maps_idle_out_in_no_time() {
     sim.advance(1).unwrap();
     assert_eq!(sim.shard(0).unwrap().world().instance_count(), 1);
     assert_eq!(sim.now().as_millis(), 300_000);
+}
+
+/// `jump` moves the clock as a live server's `time.advance` does: a recurring timer (the periodic save) runs once
+/// however many intervals passed, at the new time, where `advance` stops at each of its deadlines.
+#[test]
+fn a_jump_runs_what_became_due_once_at_the_new_time() {
+    let timers = |sim: &Simulator| sim.shard(0).unwrap().stats().timers;
+    let mut stepped = simulator(SimConfig::default());
+    stepped.enter(login(1, CH1, Region::English)).unwrap();
+    let mut jumped = simulator(SimConfig::default());
+    jumped.enter(login(1, CH1, Region::English)).unwrap();
+    let before = timers(&jumped);
+    stepped.advance(1_000_000).unwrap();
+    jumped.jump(1_000_000).unwrap();
+    assert_eq!(timers(&jumped) - before, 1, "the periodic save, once");
+    assert!(
+        timers(&stepped) - before >= 3,
+        "at each interval: {}",
+        timers(&stepped) - before
+    );
+    assert_eq!(jumped.now(), stepped.now());
+    // The next one is an interval after the jump.
+    let after = timers(&jumped);
+    jumped.jump(299_999).unwrap();
+    assert_eq!(timers(&jumped), after);
+    jumped.jump(1).unwrap();
+    assert_eq!(timers(&jumped), after + 1);
+}
+
+/// A jump drains what became due before it returns, as a live shard drains a clock change before it answers it:
+/// work beyond one step's timer budget runs too; work that never ends is `Unsettled` after the drain's batches, and
+/// the clock moved all the same (`docs/spec/world/saves.md` §2, council L5).
+#[test]
+fn a_jump_settles_or_says_it_did_not() {
+    let timers = |sim: &Simulator| sim.shard(0).unwrap().stats().timers;
+    let mut sim = simulator(SimConfig::default());
+    let a = sim.enter(login(1, CH1, Region::English)).unwrap();
+    // Three budgets' worth: more than one step runs.
+    let start = timers(&sim);
+    sim.send(a, &["spin 12000"]).unwrap();
+    sim.jump(1).unwrap();
+    assert!(timers(&sim) - start > 12_000, "{}", timers(&sim) - start);
+    let before = timers(&sim);
+    sim.jump(0).unwrap();
+    assert_eq!(timers(&sim), before, "nothing was left due");
+
+    sim.send(a, &["spin max"]).unwrap();
+    let at = sim.now();
+    assert_eq!(sim.jump(10), Err(testkit::sim::SimError::Unsettled));
+    assert_eq!(sim.now(), at.plus_millis(10));
 }
 
 #[test]

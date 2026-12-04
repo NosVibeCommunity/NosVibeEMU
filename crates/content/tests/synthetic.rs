@@ -56,3 +56,54 @@ fn the_synthetic_content_loads() {
     let world = content.world();
     assert_eq!((world.start().map, world.safe().map), (MapId::new(1), MapId::new(4)));
 }
+
+/// The digest names the content: the same files give the same digest, and an edit that keeps every size (one cell, one
+/// world setting) gives another.
+#[test]
+fn the_digest_changes_with_any_definition_or_cell() {
+    use content::{ContentBuilder, MapDoc, MapFlag};
+    let build = |grid: &str, safe: (u16, u16)| {
+        ContentBuilder::new(content::testing::world_doc(1, safe))
+            .grid(1, Grid::from_text(grid).unwrap())
+            .map(MapDoc {
+                flags: vec![MapFlag::Base],
+                ..MapDoc::new(1, 1001, 1)
+            })
+            .build()
+            .unwrap()
+    };
+    let base = build("....\n....", (1, 1));
+    assert_eq!(base.digest(), build("....\n....", (1, 1)).digest());
+    let cell = build("....\n..#.", (1, 1));
+    assert_eq!(cell.grid_bytes(), base.grid_bytes());
+    assert_ne!(cell.digest(), base.digest());
+    assert_ne!(build("....\n....", (2, 1)).digest(), base.digest());
+    let loaded = content::load(&root()).unwrap();
+    assert_eq!(loaded.digest(), content::load(&root()).unwrap().digest());
+
+    // Maps that share a client map's grid (hashed once): a cell of the shared grid, or which grid a map uses, still
+    // changes the digest (council K15).
+    let shared = |grid: &str, second_client_map: u16| {
+        ContentBuilder::new(content::testing::world_doc(1, (1, 1)))
+            .grid(1, Grid::from_text(grid).unwrap())
+            .grid(2, Grid::from_text("....\n....").unwrap())
+            .map(MapDoc {
+                flags: vec![MapFlag::Base],
+                ..MapDoc::new(1, 1001, 1)
+            })
+            .map(MapDoc {
+                client_map: Some(second_client_map),
+                ..MapDoc::new(2, 1002, 1)
+            })
+            .build()
+            .unwrap()
+    };
+    let one = shared("....\n....", 1);
+    assert_eq!(one.digest(), shared("....\n....", 1).digest());
+    assert_ne!(one.digest(), shared("....\n...#", 1).digest());
+    assert_ne!(
+        one.digest(),
+        shared("....\n....", 2).digest(),
+        "the same cells under another client map"
+    );
+}

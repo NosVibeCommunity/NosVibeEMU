@@ -1,0 +1,104 @@
+# Nightly runtime budgets on `dev` (task 2.12, plan §11, docs/spec/toolkit/budgets.md): the live memory budgets and
+# the latency benches, optimised, against the `server` binary with 100 bots of the swarm, and the instruction count of
+# one packet under callgrind (the `benches/` workspace). The budgets of every pull request (allocations, the
+# simulator's estimators, maps idling out) run in `xtask check` already (nextest). The full content's start time and
+# idle RSS run on the runner's read-only content checkout. The gates this machine cannot measure (the walking budgets
+# until batch B) are listed by `xtask` in target/budgets/not-measured-<command>.txt and shown here as warnings: never a
+# silent pass. The budgets are regression alarms, not targets (decision D33).
+# A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
+#
+# GitHub runs scheduled workflows only from the default branch (`main`), so this starts working once it reaches
+# `main`; until then it runs by hand (workflow_dispatch) where the file exists.
+name: budgets
+
+on:
+  schedule:
+    - cron: "47 3 * * *" # 03:47 UTC, after the nightly check (nightly.yml, 02:17)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: budgets
+  cancel-in-progress: false
+
+jobs:
+  budgets:
+    # The self-hosted runner on the agent machine (docs/process/self-hosted-runner.md): measurements on the same
+    # machine every night, PostgreSQL 18 on port 5433 for the scratch databases of the live tests.
+    runs-on: [self-hosted, nosvibe-heavy]
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      NEXTEST_PROFILE: ci
+      # The full content (plan §13.2: only on this runner): the content repository's `dev`, checked out read-only and
+      # refreshed hourly on the machine (docs/process/self-hosted-runner.md). `xtask mem` gates its start time and
+      # idle RSS under keys of their own; every other measurement stays on the synthetic content.
+      NOSVIBE_FULL_CONTENT: /srv/nosvibe/content
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+          clean: false
+      - name: Remove untracked files, keep target/
+        run: git clean -ffd
+      # Start time, idle server, each extra idle channel, idle in-world session (and the simulator's budgets again).
+      - name: cargo xtask mem
+        run: cargo xtask mem
+      # The instruction count needs valgrind (installed on the runner) and iai-callgrind's runner binary, of the
+      # version benches/Cargo.toml pins; installed into the runner's cargo once, then kept. The runner binary has no
+      # `--version` (only the benchmark harness starts it), so cargo's own list of what it installed says which
+      # version is there. Installing compiles: it holds one of the machine-wide build slots with the job cap
+      # (AGENTS.md §3), as the nightly fuzz build does (nightly.yml): an exclusive `flock` on
+      # `/var/lib/nosvibe/build-slots/{0,1}` (xtask's fallback under ~/.cache when they are missing), trying both every
+      # second. The kernel drops the lock when cargo exits.
+      - name: iai-callgrind-runner 0.16.2
+        env:
+          CARGO_BUILD_JOBS: "2"
+        run: |
+          valgrind --version
+          if cargo install --list | grep -qx 'iai-callgrind-runner v0\.16\.2:'; then
+            echo "iai-callgrind-runner 0.16.2 is installed"
+            exit 0
+          fi
+          slots=/var/lib/nosvibe/build-slots
+          if [ ! -f "$slots/0" ] || [ ! -f "$slots/1" ]; then
+            slots="$HOME/.cache/nosvibe/build-slots"
+            mkdir -p "$slots"
+            touch "$slots/0" "$slots/1"
+          fi
+          waiting=
+          while :; do
+            for slot in 0 1; do
+              status=0
+              flock --nonblock --conflict-exit-code 75 "$slots/$slot" \
+                cargo install iai-callgrind-runner --version 0.16.2 --locked || status=$?
+              if [ "$status" -ne 75 ]; then
+                exit "$status"
+              fi
+            done
+            if [ -z "$waiting" ]; then
+              echo "both build slots in $slots are taken; waiting for the first one to free up"
+              waiting=1
+            fi
+            sleep 1
+          done
+      # The benches/ workspace's licences, as fuzz/'s: the main workspace's `cargo deny` does not see it.
+      - name: cargo deny (benches/)
+        run: cargo deny --manifest-path benches/Cargo.toml --locked check licenses bans sources
+      # One packet through the shard (time, and instructions under callgrind); the shard step p99 with 100 bots acting
+      # twice a second.
+      - name: cargo xtask bench
+        run: cargo xtask bench
+      - name: Gates not measured
+        if: always()
+        run: |
+          for listed in target/budgets/not-measured-*.txt; do
+            [ -s "$listed" ] || continue
+            while IFS= read -r gate; do echo "::warning title=Budget not measured::$gate"; done < "$listed"
+          done
+      - name: Keep the measurements
+        if: always()
+        run: find target/budgets -type f -print -exec cat {} \;

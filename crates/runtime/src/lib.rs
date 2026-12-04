@@ -6,15 +6,22 @@
 //! it after the lobby and before the database. Game code never runs here: the shards run the systems of the
 //! registry they are given (`game::registry` in the server).
 
+mod capture;
 mod clock;
+mod commands;
 mod config;
 mod convert;
 mod host;
 mod hub;
+mod metrics;
+mod record;
 mod runtime;
 pub mod saves;
+#[cfg(test)]
+mod shutdown_tests;
 
 pub use clock::Clock;
-pub use config::{ClockMode, DEFAULT_INBOX_LIMIT, RuntimeConfig, SavePolicy, default_shards};
-pub use host::{PlayerView, ShardView};
-pub use runtime::{Runtime, RuntimeError, Stopped};
+pub use commands::{MAX_ADVANCE_MS, UNSETTLED, WORLD_COMMANDS, register_world_commands};
+pub use config::{ClockMode, DEFAULT_INBOX_LIMIT, DEFAULT_RECORDINGS, RuntimeConfig, SavePolicy, default_shards};
+pub use host::{PlayerView, ShardView, answer_packets, command_line};
+pub use runtime::{ContentReader, RECORDING_BUDGET, Runtime, RuntimeError, SessionsReader, Stopped};

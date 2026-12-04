@@ -1,0 +1,11 @@
+# A game master in the town.
+account = "scn_keeper"
+password = "secret"
+role = "gm"
+
+[[characters]]
+slot = 0
+name = "Keeper"
+map = 1
+x = 10
+y = 6

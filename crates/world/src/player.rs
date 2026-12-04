@@ -13,6 +13,14 @@ use proto::Codepage;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PlayerKey(pub(crate) SlabKey);
 
+impl PlayerKey {
+    /// Its slot in the players table (a recording's snapshot writes it down).
+    #[must_use]
+    pub const fn slab_key(self) -> SlabKey {
+        self.0
+    }
+}
+
 impl fmt::Display for PlayerKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "player {}#{}", self.0.index(), self.0.generation())

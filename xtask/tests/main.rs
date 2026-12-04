@@ -30,6 +30,15 @@ mod args {
     }
 
     #[test]
+    fn mem_and_bench() {
+        assert_eq!(parse(&words("mem")), Ok(Command::Mem { sim: false }));
+        assert_eq!(parse(&words("mem --sim")), Ok(Command::Mem { sim: true }));
+        assert_eq!(parse(&words("bench")), Ok(Command::Bench));
+        assert!(parse(&words("mem --live")).is_err());
+        assert!(parse(&words("bench --sim")).is_err());
+    }
+
+    #[test]
     fn check_flags() {
         assert_eq!(
             parse(&words("check")),
@@ -835,5 +844,164 @@ mod buildtime {
             "{worktrees}"
         );
         assert!(!scratch_left, "{} is left", scratch.display());
+    }
+}
+
+mod scenarios {
+    use xtask::scenarios::{Outcome, outcome, parse_report};
+    use xtask::verify::not_verified;
+
+    #[test]
+    fn the_runner_s_report_gives_the_evidence_lines() {
+        let all = parse_report("mode simulator\npass presence/a\npass presence/b\n");
+        assert!(all.passed());
+        assert_eq!(all.evidence(), "2/2 (presence/a, presence/b)");
+        let some = parse_report("mode live\npass presence/a\nfail presence/b no `in` packet within 5000 ms\n");
+        assert!(!some.passed());
+        assert_eq!(some.evidence(), "1/2 (failed: presence/b)");
+        let none = parse_report("mode live\nerror the scratch database (postgres): refused\n");
+        assert_eq!(none.evidence(), "not run: the scratch database (postgres): refused");
+        assert!(!parse_report("mode simulator\n").passed(), "no scenario is no evidence");
+        assert_eq!(not_verified(&all, &all), "nothing the ladder covers");
+        assert_eq!(
+            not_verified(&all, &none),
+            "scenarios, live (not run: the scratch database (postgres): refused)"
+        );
+        assert_eq!(
+            Outcome::Ran {
+                passed: vec![],
+                failed: vec![]
+            }
+            .evidence(),
+            "0/0 (none found)"
+        );
+    }
+
+    /// A rung passes only when its report passes and its runner exited 0: a scratch server that does not stop, or a
+    /// database that is not dropped, fails the rung even after every scenario passed.
+    #[test]
+    fn a_rung_needs_a_passing_report_and_a_clean_exit() {
+        let passes = "mode live\npass presence/a\n";
+        assert!(outcome(Some(passes), Ok(())).passed());
+        let failed_exit = outcome(Some(passes), Err("`cargo run` failed (exit status: 1)".into()));
+        assert!(!failed_exit.passed());
+        assert_eq!(
+            failed_exit.evidence(),
+            "not run: the runner failed although its report lists only passes: `cargo run` failed (exit status: 1)"
+        );
+        let teardown = "mode live\npass presence/a\nerror the scratch server did not stop cleanly\n";
+        let teardown = outcome(Some(teardown), Err("exit status: 2".into()));
+        assert_eq!(
+            teardown.evidence(),
+            "not run: the scratch server did not stop cleanly (after 1 of 1 scenarios passed)"
+        );
+        assert!(!outcome(None, Ok(())).passed());
+        let failed = outcome(Some("mode live\nfail presence/a why\n"), Err("exit status: 1".into()));
+        assert_eq!(failed.evidence(), "0/1 (failed: presence/a)");
+    }
+}
+
+/// `xtask mem` and `xtask bench`: the measurements read from their folder and set beside the budgets.
+mod measure {
+    use xtask::buildtime::Times;
+    use xtask::measure::{missing, over_budget, read_measurements, table};
+
+    fn budgets() -> Times {
+        [("player_entity_bytes", 264.0), ("inbound_packet_allocations", 0.0)]
+            .into_iter()
+            .map(|(name, value)| (name.to_owned(), value))
+            .collect()
+    }
+
+    #[test]
+    fn measurements_are_read_from_one_file_each() {
+        let dir = std::env::temp_dir().join(format!("xtask-measure-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("player_entity_bytes"), "176\n").unwrap();
+        std::fs::write(dir.join("inbound_packet_allocations"), "0.001\n").unwrap();
+        std::fs::write(dir.join("garbage"), "not a number").unwrap();
+        let measured = read_measurements(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(
+            measured,
+            [
+                ("inbound_packet_allocations".to_owned(), 0.001),
+                ("player_entity_bytes".to_owned(), 176.0)
+            ]
+        );
+        // A zero budget allows nothing: one allocation in a thousand packets is over.
+        assert_eq!(
+            over_budget(&measured, &budgets()),
+            ["inbound_packet_allocations: 0.001 exceeds its budget of 0"]
+        );
+        let shown = table(&measured, &budgets());
+        assert!(shown.contains("OVER") && shown.contains("ok"), "{shown}");
+        assert_eq!(
+            missing(&["player_entity_bytes", "step_p99_ns"], &measured),
+            ["step_p99_ns"]
+        );
+    }
+
+    /// Council K12: a measurement `xtask mem` or `xtask bench` requires must have a budget, or the command fails
+    /// before it runs; the committed file has one for each.
+    #[test]
+    fn every_required_measurement_has_a_budget() {
+        use xtask::measure::{required, unbudgeted};
+        let mut without = budgets();
+        without.remove("player_entity_bytes");
+        assert_eq!(
+            unbudgeted(["player_entity_bytes", "inbound_packet_allocations"], &without),
+            ["player_entity_bytes"]
+        );
+        let runtime = xtask::buildtime::load_section(&xtask::root(), "runtime").unwrap();
+        assert!(required().contains(&"packet_dispatch_instructions"));
+        assert_eq!(unbudgeted(required(), &runtime), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn a_measurement_without_a_budget_is_only_reported() {
+        let measured = vec![("swarm_actions".to_owned(), 2000.0)];
+        assert!(over_budget(&measured, &budgets()).is_empty());
+        assert!(table(&measured, &budgets()).contains("reported only"));
+    }
+
+    #[test]
+    fn the_budgets_file_has_both_sections() {
+        let root = xtask::root();
+        assert!(
+            xtask::buildtime::load_budgets(&root)
+                .unwrap()
+                .contains_key("incremental_system")
+        );
+        let runtime = xtask::buildtime::load_section(&root, "runtime").unwrap();
+        assert_eq!(runtime.get("inbound_packet_allocations"), Some(&0.0));
+        assert!(runtime.contains_key("packet_dispatch_instructions"));
+        assert!(xtask::buildtime::load_section(&root, "nothing").is_err());
+    }
+
+    #[test]
+    fn the_instruction_count_is_read_from_the_benchmark_s_report() {
+        use xtask::measure::instruction_count;
+        let report = "dispatch::dispatch::packet_dispatch walk_shaped:warm_shard()\n  \
+                      Instructions:                        4321|N/A             (*********)\n  \
+                      L1 Hits:                             5000|N/A             (*********)\n";
+        assert_eq!(instruction_count(report), Some(4321));
+        assert_eq!(instruction_count("Instructions: 12|10 (+20%)"), Some(12));
+        assert_eq!(instruction_count("nothing here"), None);
+    }
+
+    /// The gates a command cannot measure here are listed, never left out silently.
+    #[test]
+    fn the_unmeasured_gates_are_named() {
+        use xtask::measure::{Command, not_measured};
+        let mem = not_measured(Command::Mem, false);
+        assert!(mem.iter().any(|gate| gate.contains("full_content_start_ms")), "{mem:?}");
+        assert!(
+            !not_measured(Command::Mem, true)
+                .iter()
+                .any(|gate| gate.contains("full_content")),
+            "a checkout set measures it"
+        );
+        assert!(!not_measured(Command::Bench, false).is_empty());
     }
 }

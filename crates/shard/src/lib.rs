@@ -10,6 +10,7 @@
 mod config;
 mod dispatch;
 mod message;
+pub mod record;
 mod sequence;
 mod shard;
 
@@ -18,4 +19,5 @@ pub use message::{
     CharacterRecord, CommandCaller, CommandId, FaultReport, Inbound, NoPackets, Outbound, PacketBatch, PacketQueues,
     SaveFailed, SaveSnapshot,
 };
+pub use record::{RECORDING_LIMIT, RecordError, Recording};
 pub use shard::{Shard, ShardStats};

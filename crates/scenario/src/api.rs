@@ -1,0 +1,850 @@
+//! The scenario API: what a script calls, as one registration table ([`FUNCTIONS`], [`METHODS`], [`FIELDS`],
+//! [`TYPES`], with the packet shapes of [`crate::shapes`]). [`install`] binds it into a Luau VM; [`crate::docs`]
+//! writes `scenarios/api.d.luau` and `docs/spec/toolkit/scenario-api.md` from the same table, so the types and the
+//! document cannot drift from what runs.
+//!
+//! Every function is written once over [`Backend`]: the two modes differ only in how long a packet may take to come
+//! (`docs/spec/toolkit/scenarios.md` §2).
+
+use crate::backend::{Backend, ClientId, Setup};
+use crate::error::Error;
+use crate::fixture::{self, Fixture, Place};
+use crate::json;
+use crate::shapes::{FieldValue, header_of, shape_of};
+use mlua::{FromLuaMulti, IntoLuaMulti, Lua, MultiValue, Table, UserData, UserDataFields, UserDataMethods, Value};
+use serde_json::{Map, Value as Json, json};
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+/// How long `expect` waits for a packet by default, in milliseconds (live mode; the simulator never waits).
+pub const EXPECT_MS: u64 = 5_000;
+/// How long `expect_none` watches by default, in milliseconds (live mode).
+pub const ABSENT_MS: u64 = 1_000;
+/// The most channels a script may ask for.
+pub const MAX_CHANNELS: u8 = 8;
+
+/// One parameter of a function, as the documentation and the types show it.
+#[derive(Clone, Copy, Debug)]
+pub struct Param {
+    /// Its name.
+    pub name: &'static str,
+    /// Its Luau type (`string`, `number?`).
+    pub ty: &'static str,
+}
+
+const fn param(name: &'static str, ty: &'static str) -> Param {
+    Param { name, ty }
+}
+
+/// A global function, or one of a namespace (`world.players`).
+#[derive(Clone, Copy, Debug)]
+pub struct Function {
+    /// Its name, dotted when in a namespace.
+    pub name: &'static str,
+    /// Its parameters.
+    pub params: &'static [Param],
+    /// Its result's Luau type, if any.
+    pub returns: Option<&'static str>,
+    /// What it does.
+    pub summary: &'static str,
+    /// What runs.
+    pub call: fn(&Lua, MultiValue) -> mlua::Result<MultiValue>,
+}
+
+/// A method of a [`Client`].
+#[derive(Clone, Copy, Debug)]
+pub struct Method {
+    /// Its name.
+    pub name: &'static str,
+    /// Its parameters (without `self`).
+    pub params: &'static [Param],
+    /// Its result's Luau type, if any.
+    pub returns: Option<&'static str>,
+    /// What it does.
+    pub summary: &'static str,
+    /// What runs.
+    pub call: fn(&Lua, &Client, MultiValue) -> mlua::Result<MultiValue>,
+}
+
+/// A field of a [`Client`], read-only.
+#[derive(Clone, Copy, Debug)]
+pub struct Field {
+    /// Its name.
+    pub name: &'static str,
+    /// Its Luau type.
+    pub ty: &'static str,
+    /// What it holds.
+    pub summary: &'static str,
+    /// Reads it.
+    pub get: fn(&Lua, &Client) -> mlua::Result<Value>,
+}
+
+/// A named Luau type of the API.
+#[derive(Clone, Copy, Debug)]
+pub struct TypeDef {
+    /// Its name.
+    pub name: &'static str,
+    /// Its definition.
+    pub body: &'static str,
+    /// What it is.
+    pub summary: &'static str,
+}
+
+/// The types the functions take and give (the packets' come from [`crate::shapes::SHAPES`]).
+pub const TYPES: &[TypeDef] = &[
+    TypeDef {
+        name: "Setup",
+        body: "{ channels: number?, seed: number? }",
+        summary: "The world of a script: how many channels (1 to 8, default 1) and the simulator's seed (default 1; a \
+                  live server keeps its own).",
+    },
+    TypeDef {
+        name: "QuickLogin",
+        body: "{ map: number?, x: number?, y: number?, slot: number?, channel: number? }",
+        summary: "Where `quick_login` puts the character (`map`, `x` and `y` together, else the fixture's place), \
+                  which of the fixture's characters plays (`slot`, default its first), on which channel (default 1).",
+    },
+    TypeDef {
+        name: "Login",
+        body: "{ slot: number?, channel: number? }",
+        summary: "Which stored character `login` plays and on which channel.",
+    },
+    TypeDef {
+        name: "Wait",
+        body: "{ within_ms: number? }",
+        summary: "How long live mode waits for a packet (`expect`, default 5000) or watches for one (`expect_none`, \
+                  default 1000). The simulator never waits: what the world sends without time passing has arrived \
+                  when a call returns.",
+    },
+    TypeDef {
+        name: "Packet",
+        body: "{ header: string, line: string, words: { string }, [string]: any }",
+        summary: "A packet the client received: its header, the whole line, its words after the header, and the \
+                  named fields of its shape when it has one (below).",
+    },
+    TypeDef {
+        name: "Json",
+        body: "any",
+        summary: "A command's JSON answer: `null` is `nil`, an array a sequence, an object a table \
+                  (`docs/spec/toolkit/commands.md` §7 lists each command's).",
+    },
+];
+
+/// The global functions and namespaces.
+pub const FUNCTIONS: &[Function] = &[
+    Function {
+        name: "setup",
+        params: &[param("options", "Setup")],
+        returns: None,
+        summary: "Lays the world out; only before anything else.",
+        call: setup,
+    },
+    Function {
+        name: "quick_login",
+        params: &[param("fixture", "string"), param("options", "QuickLogin?")],
+        returns: Some("Client"),
+        summary: "Applies the fixture `scenarios/fixtures/<fixture>.toml` (`fixture.apply`), the character put on \
+                  the place given, and enters the world with it. Returns once the client is on its map; its packets \
+                  from the map join on are unread.",
+        call: quick_login,
+    },
+    Function {
+        name: "login",
+        params: &[param("fixture", "string"), param("options", "Login?")],
+        returns: Some("Client"),
+        summary: "Enters the world with the account of a fixture applied before and its stored character, as it was \
+                  saved: how a script checks what the world saved.",
+        call: login,
+    },
+    Function {
+        name: "assert_eq",
+        params: &[
+            param("actual", "any"),
+            param("expected", "any"),
+            param("what", "string?"),
+        ],
+        returns: None,
+        summary: "Fails unless the two are equal (tables: the same keys with equal values), saying what differs.",
+        call: assert_eq,
+    },
+    Function {
+        name: "world.players",
+        params: &[],
+        returns: Some("{ Json }"),
+        summary: "Every player in the world (`players.list`).",
+        call: world_players,
+    },
+    Function {
+        name: "world.player",
+        params: &[param("name", "string")],
+        returns: Some("Json"),
+        summary: "One player in detail (`player.inspect`).",
+        call: world_player,
+    },
+    Function {
+        name: "world.teleport",
+        params: &[
+            param("name", "string"),
+            param("map", "number?"),
+            param("x", "number?"),
+            param("y", "number?"),
+        ],
+        returns: Some("Json"),
+        summary: "Moves a player (`player.teleport`'s three forms): `map` alone, to a random walkable cell of the map; \
+                  `map, x, y`, to that cell by a map change, even on its own map; `nil, x, y`, on its own map at once \
+                  (`tp`).",
+        call: world_teleport,
+    },
+    Function {
+        name: "world.maps",
+        params: &[param("map", "number?")],
+        returns: Some("{ Json }"),
+        summary: "The open map instances, of one map or all (`maps.list`).",
+        call: world_maps,
+    },
+    Function {
+        name: "world.invisible",
+        params: &[param("name", "string"), param("on", "boolean?")],
+        returns: Some("Json"),
+        summary: "Makes a game master invisible (`true`), visible (`false`), or the other of the two \
+                  (`player.invisible`).",
+        call: world_invisible,
+    },
+    Function {
+        name: "world.command",
+        params: &[param("name", "string"), param("args", "{ [string]: any }?")],
+        returns: Some("Json"),
+        summary: "Any command by name with JSON arguments. In the simulator, the commands that run on the shards \
+                  only (those of the systems and the world); live, every command the server offers.",
+        call: world_command,
+    },
+    Function {
+        name: "time.advance",
+        params: &[param("ms", "number")],
+        returns: Some("number"),
+        summary: "Moves the world's clock forward in one jump: everything due by then (timers, saves, maps idling \
+                  out) runs once, at the new time, and is done (its saves answered) when it returns. Returns the \
+                  time then. Time moves only this way, the same in both modes. `ms` is at most 86400000 (a day, \
+                  the live server's `time.advance` limit); more is an error in both modes.",
+        call: time_advance,
+    },
+    Function {
+        name: "time.now",
+        params: &[],
+        returns: Some("number"),
+        summary: "The time the world's clock shows, in milliseconds (from the simulator's start; a live server's own).",
+        call: time_now,
+    },
+];
+
+/// The methods of a [`Client`].
+pub const METHODS: &[Method] = &[
+    Method {
+        name: "send",
+        params: &[param("line", "string")],
+        returns: None,
+        summary: "Sends a packet line as the game client would (a `$` line is a command).",
+        call: client_send,
+    },
+    Method {
+        name: "expect",
+        params: &[param("header", "string"), param("options", "Wait?")],
+        returns: Some("Packet"),
+        summary: "The first unread packet with this header; it and every packet before it are read. Fails, naming \
+                  the unread headers, when none comes.",
+        call: client_expect,
+    },
+    Method {
+        name: "expect_none",
+        params: &[param("header", "string"), param("options", "Wait?")],
+        returns: None,
+        summary: "Fails if an unread packet has this header (live: watching for the time given). Reads nothing.",
+        call: client_expect_none,
+    },
+    Method {
+        name: "received",
+        params: &[],
+        returns: Some("{ Packet }"),
+        summary: "Every unread packet, in order; all are read.",
+        call: client_received,
+    },
+    Method {
+        name: "leave",
+        params: &[],
+        returns: None,
+        summary: "Ends the connection; returns once the world let the character go, its final save done.",
+        call: client_leave,
+    },
+];
+
+/// The fields of a [`Client`].
+pub const FIELDS: &[Field] = &[
+    Field {
+        name: "name",
+        ty: "string",
+        summary: "Its character's name.",
+        get: |lua, client| Ok(Value::String(lua.create_string(&client.name)?)),
+    },
+    Field {
+        name: "id",
+        ty: "number",
+        summary: "Its character's ID: the ID packets carry (`in`, `out`, `at`).",
+        get: |_, client| Ok(Value::Number(client.character as f64)),
+    },
+    Field {
+        name: "account",
+        ty: "number",
+        summary: "Its account's ID.",
+        get: |_, client| Ok(Value::Number(client.account as f64)),
+    },
+    Field {
+        name: "channel",
+        ty: "number",
+        summary: "The channel it entered.",
+        get: |_, client| Ok(Value::Number(f64::from(client.channel))),
+    },
+];
+
+/// A client of the world, as a script holds it.
+#[derive(Clone, Debug)]
+pub struct Client {
+    id: ClientId,
+    name: String,
+    character: u64,
+    account: u64,
+    channel: u8,
+}
+
+impl UserData for Client {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        for field in FIELDS {
+            fields.add_field_method_get(field.name, |lua, this| (field.get)(lua, this));
+        }
+    }
+
+    fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
+        for method in METHODS {
+            methods.add_method(method.name, |lua, this, args: MultiValue| {
+                (method.call)(lua, this, args)
+            });
+        }
+    }
+}
+
+/// What a client received and the script has not read.
+#[derive(Debug, Default)]
+struct Inbox {
+    unread: VecDeque<String>,
+}
+
+/// A script's state, held by its VM: the world and the clients' inboxes.
+pub struct Session {
+    backend: Box<dyn Backend>,
+    fixtures: PathBuf,
+    inboxes: Vec<Inbox>,
+    /// Whether the world was used (`setup` comes before).
+    started: bool,
+    /// When the run must end: every wait is cut there (the VM's interrupt cannot stop a wait inside the API).
+    deadline: Instant,
+}
+
+impl Session {
+    /// A session on `backend`, reading fixtures from `fixtures`, its waits ending by `deadline` at the latest.
+    #[must_use]
+    pub fn new(mut backend: Box<dyn Backend>, fixtures: PathBuf, deadline: Instant) -> Self {
+        backend.set_deadline(deadline);
+        Self {
+            backend,
+            fixtures,
+            inboxes: Vec::new(),
+            started: false,
+            deadline,
+        }
+    }
+
+    /// The end of a wait of `within_ms` from now, cut at the run's deadline; whether it was cut.
+    fn wait_until(&self, within_ms: u64) -> (Instant, bool) {
+        let wanted = Instant::now() + Duration::from_millis(within_ms);
+        if wanted > self.deadline {
+            (self.deadline, true)
+        } else {
+            (wanted, false)
+        }
+    }
+
+    /// The world, to end it.
+    pub fn backend(&mut self) -> &mut dyn Backend {
+        self.backend.as_mut()
+    }
+
+    fn fixture(&self, name: &str) -> Result<Fixture, Error> {
+        Ok(fixture::load(&self.fixtures, name)?)
+    }
+
+    fn inbox(&mut self, client: ClientId) -> Result<&mut Inbox, Error> {
+        self.inboxes
+            .get_mut(client)
+            .ok_or_else(|| Error::Usage(format!("no client {client}")))
+    }
+
+    fn enter(&mut self, fixture: &Fixture, slot: u8, channel: u8) -> Result<Client, Error> {
+        self.started = true;
+        let entered = self.backend.enter(fixture, slot, channel)?;
+        debug_assert_eq!(entered.client, self.inboxes.len());
+        self.inboxes.push(Inbox {
+            unread: entered.received.into(),
+        });
+        Ok(Client {
+            id: entered.client,
+            name: entered.name,
+            character: entered.character,
+            account: entered.account,
+            channel,
+        })
+    }
+
+    /// The first unread packet with `header`, everything before it read.
+    fn expect(&mut self, client: ClientId, header: &str, within_ms: u64) -> Result<String, Error> {
+        let (deadline, cut) = self.wait_until(within_ms);
+        loop {
+            let inbox = self.inbox(client)?;
+            if let Some(at) = inbox.unread.iter().position(|line| header_of(line) == header) {
+                inbox.unread.drain(..at);
+                return inbox
+                    .unread
+                    .pop_front()
+                    .ok_or_else(|| Error::Usage("an empty inbox".into()));
+            }
+            let mut unread = core::mem::take(&mut inbox.unread);
+            let came = self.backend.receive(client, deadline, &mut unread);
+            self.inbox(client)?.unread = unread;
+            if !came? {
+                let simulated = self.backend.mode() == crate::backend::Mode::Simulator;
+                let closed = self.backend.is_closed(client);
+                // A connection that closed answers for itself: nothing more can come, whether or not the run's
+                // deadline cut the wait too. Only an open one whose wait was cut ran out of time.
+                if cut && !simulated && !closed {
+                    return Err(Error::OutOfTime);
+                }
+                let unread = self
+                    .inbox(client)?
+                    .unread
+                    .iter()
+                    .map(|l| header_of(l).to_owned())
+                    .collect();
+                return Err(Error::NoPacket {
+                    header: header.to_owned(),
+                    within_ms: if simulated { 0 } else { within_ms },
+                    closed,
+                    unread,
+                });
+            }
+        }
+    }
+
+    /// Fails if a packet with `header` is unread (live: watching until `within_ms` passed).
+    fn expect_none(&mut self, client: ClientId, header: &str, within_ms: u64) -> Result<(), Error> {
+        let (deadline, cut) = self.wait_until(within_ms);
+        let mut unread = core::mem::take(&mut self.inbox(client)?.unread);
+        // Live mode returns at each packet that comes: watch on until the deadline.
+        let watched = loop {
+            match self.backend.receive(client, deadline, &mut unread) {
+                Ok(true) if Instant::now() < deadline => {}
+                Ok(_) => break Ok(()),
+                Err(error) => break Err(error),
+            }
+        };
+        let found = unread.iter().find(|line| header_of(line) == header).cloned();
+        self.inbox(client)?.unread = unread;
+        watched?;
+        let closed = self.backend.is_closed(client);
+        match found {
+            Some(line) => Err(Error::Unwanted { line }),
+            // The window was cut short on an open connection: nothing was proven. A closed one can send nothing
+            // more, so its absence is proven however short the window was.
+            None if cut && !closed && self.backend.mode() == crate::backend::Mode::Live => Err(Error::OutOfTime),
+            None => Ok(()),
+        }
+    }
+
+    fn received(&mut self, client: ClientId) -> Result<Vec<String>, Error> {
+        let mut unread = core::mem::take(&mut self.inbox(client)?.unread);
+        let came = self.backend.receive(client, Instant::now(), &mut unread);
+        came?;
+        Ok(unread.into())
+    }
+}
+
+/// Binds the API into `lua` as globals and namespaces. The script's [`Session`] goes into the VM's app data.
+///
+/// # Errors
+/// [`mlua::Error`] when the VM is out of memory.
+pub fn install(lua: &Lua) -> mlua::Result<()> {
+    let globals = lua.globals();
+    for function in FUNCTIONS {
+        let bound = lua.create_function(move |lua, args: MultiValue| (function.call)(lua, args))?;
+        match function.name.split_once('.') {
+            None => globals.raw_set(function.name, bound)?,
+            Some((namespace, name)) => {
+                let table: Table = match globals.raw_get::<Option<Table>>(namespace)? {
+                    Some(table) => table,
+                    None => {
+                        let table = lua.create_table()?;
+                        globals.raw_set(namespace, &table)?;
+                        table
+                    }
+                };
+                table.raw_set(name, bound)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Runs `body` with the script's session.
+fn with_session<T>(lua: &Lua, body: impl FnOnce(&mut Session) -> Result<T, Error>) -> mlua::Result<T> {
+    let mut session = lua
+        .app_data_mut::<Session>()
+        .ok_or_else(|| mlua::Error::runtime("the scenario API runs only inside the runner"))?;
+    body(&mut session).map_err(mlua::Error::from)
+}
+
+fn args<T: FromLuaMulti>(lua: &Lua, args: MultiValue) -> mlua::Result<T> {
+    T::from_lua_multi(args, lua)
+}
+
+/// A whole number of a table's field, within `T`.
+fn number<T: TryFrom<i64>>(table: Option<&Table>, key: &str) -> mlua::Result<Option<T>> {
+    let Some(table) = table else {
+        return Ok(None);
+    };
+    match table.get::<Option<f64>>(key)? {
+        None => Ok(None),
+        Some(n) if n.fract() == 0.0 && n.abs() < 9.0e15 => T::try_from(n as i64)
+            .map(Some)
+            .map_err(|_| mlua::Error::runtime(format!("`{key}` is out of range"))),
+        Some(_) => Err(mlua::Error::runtime(format!("`{key}` must be a whole number"))),
+    }
+}
+
+/// A Luau number as `u64` (the time, milliseconds).
+fn whole(n: f64, what: &str) -> mlua::Result<u64> {
+    if n.fract() == 0.0 && (0.0..9.0e15).contains(&n) {
+        Ok(n as u64)
+    } else {
+        Err(mlua::Error::runtime(format!(
+            "`{what}` must be a whole number, 0 or more"
+        )))
+    }
+}
+
+fn setup(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let options: Table = args(lua, values)?;
+    let channels = number::<u8>(Some(&options), "channels")?.unwrap_or(1);
+    if !(1..=MAX_CHANNELS).contains(&channels) {
+        return Err(mlua::Error::runtime("`channels` must be 1 to 8"));
+    }
+    let seed = number::<u64>(Some(&options), "seed")?.unwrap_or(1);
+    with_session(lua, |session| {
+        if session.started {
+            return Err(Error::Usage("setup comes before anything else".into()));
+        }
+        session.started = true;
+        session.backend.setup(Setup { channels, seed })
+    })?;
+    ().into_lua_multi(lua)
+}
+
+fn quick_login(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (name, options): (String, Option<Table>) = args(lua, values)?;
+    let options = options.as_ref();
+    let place = Place {
+        map: number(options, "map")?,
+        x: number(options, "x")?,
+        y: number(options, "y")?,
+    };
+    let (slot, channel) = (number(options, "slot")?, number(options, "channel")?.unwrap_or(1));
+    let client = with_session(lua, |session| {
+        session.started = true;
+        let fixture = session.fixture(&name)?;
+        let slot = fixture.slot(slot)?;
+        let placed = fixture.placed(slot, place);
+        session.backend.apply(&placed)?;
+        session.enter(&placed, slot, channel)
+    })?;
+    client.into_lua_multi(lua)
+}
+
+fn login(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (name, options): (String, Option<Table>) = args(lua, values)?;
+    let options = options.as_ref();
+    let (slot, channel) = (number(options, "slot")?, number(options, "channel")?.unwrap_or(1));
+    let client = with_session(lua, |session| {
+        let fixture = session.fixture(&name)?;
+        let slot = fixture.slot(slot)?;
+        session.enter(&fixture, slot, channel)
+    })?;
+    client.into_lua_multi(lua)
+}
+
+fn assert_eq(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (actual, expected, what): (Value, Value, Option<String>) = args(lua, values)?;
+    let mut budget = json::Budget::new(json::Limits::until(run_deadline(lua)));
+    let same = equal(&actual, &expected, 0, &mut budget).map_err(|error| match error {
+        json::NotJson::OutOfTime => mlua::Error::from(Error::OutOfTime),
+        json::NotJson::TooDeep => mlua::Error::runtime("assert_eq: tables nested too deep"),
+        other => mlua::Error::runtime(format!("assert_eq: {other}")),
+    })?;
+    if !same {
+        let what = what.map_or_else(String::new, |what| format!("{what}: "));
+        return Err(mlua::Error::runtime(format!(
+            "{what}expected {}, got {}",
+            show(lua, &expected),
+            show(lua, &actual)
+        )));
+    }
+    ().into_lua_multi(lua)
+}
+
+/// The run's deadline, when the API runs inside the runner.
+fn run_deadline(lua: &Lua) -> Option<Instant> {
+    lua.app_data_ref::<Session>().map(|session| session.deadline)
+}
+
+/// Whether two values are equal; tables by content, at most 32 deep, within `budget` (the values compared count, a
+/// table held in several places at each; the run's deadline). The same table is equal to itself without a look
+/// inside: a shared child is compared once per pair of places, not expanded.
+fn equal(a: &Value, b: &Value, depth: usize, budget: &mut json::Budget) -> Result<bool, json::NotJson> {
+    if depth > 32 {
+        return Err(json::NotJson::TooDeep);
+    }
+    budget.spend(0)?;
+    Ok(match (a, b) {
+        (Value::Table(a), Value::Table(b)) if a.to_pointer() == b.to_pointer() => true,
+        (Value::Table(a), Value::Table(b)) => {
+            budget.enter(a)?;
+            let same = equal_tables(a, b, depth, budget);
+            budget.leave();
+            same?
+        }
+        (a, b) => match (as_number(a), as_number(b)) {
+            (Some(a), Some(b)) => a == b,
+            _ => a == b,
+        },
+    })
+}
+
+fn equal_tables(a: &Table, b: &Table, depth: usize, budget: &mut json::Budget) -> Result<bool, json::NotJson> {
+    for pair in a.pairs::<Value, Value>() {
+        let (key, item) = pair.map_err(|_| json::NotJson::Key)?;
+        let other = b.raw_get::<Value>(key).map_err(|_| json::NotJson::Key)?;
+        if !equal(&item, &other, depth + 1, budget)? {
+            return Ok(false);
+        }
+    }
+    // Every key of `b` must be in `a` too.
+    for pair in b.pairs::<Value, Value>() {
+        let (key, _) = pair.map_err(|_| json::NotJson::Key)?;
+        budget.spend(0)?;
+        if a.raw_get::<Value>(key).map_err(|_| json::NotJson::Key)?.is_nil() {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn as_number(value: &Value) -> Option<f64> {
+    match value {
+        Value::Integer(i) => Some(*i as f64),
+        Value::Number(n) => Some(*n),
+        _ => None,
+    }
+}
+
+/// A value for a message: JSON when it has a JSON form within the limits.
+fn show(lua: &Lua, value: &Value) -> String {
+    match value {
+        Value::String(s) => format!("{:?}", s.to_string_lossy()),
+        other => json::from_lua_within(other, json::Limits::until(run_deadline(lua)))
+            .map_or_else(|_| format!("a {}", other.type_name()), |json| json.to_string()),
+    }
+}
+
+/// Runs a command with arguments as JSON.
+fn command(lua: &Lua, name: &str, arguments: Json) -> mlua::Result<MultiValue> {
+    let Json::Object(arguments) = arguments else {
+        return Err(mlua::Error::runtime(
+            "a command's arguments are a table with string keys",
+        ));
+    };
+    let answer = with_session(lua, |session| {
+        session.started = true;
+        session.backend.command(name, arguments)
+    })?;
+    json::to_lua(lua, &answer)?.into_lua_multi(lua)
+}
+
+fn world_players(lua: &Lua, _: MultiValue) -> mlua::Result<MultiValue> {
+    command(lua, "players.list", json!({}))
+}
+
+fn world_player(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let name: String = args(lua, values)?;
+    command(lua, "player.inspect", json!({ "player": name }))
+}
+
+fn world_teleport(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (name, map, x, y): (String, Option<f64>, Option<f64>, Option<f64>) = args(lua, values)?;
+    let mut arguments = json!({ "player": name });
+    if let Some(map) = map {
+        arguments["map"] = json!(whole(map, "map")?);
+    }
+    match (x, y) {
+        (Some(x), Some(y)) => {
+            arguments["x"] = json!(whole(x, "x")?);
+            arguments["y"] = json!(whole(y, "y")?);
+        }
+        (None, None) if map.is_some() => {}
+        (None, None) => return Err(mlua::Error::runtime("world.teleport: a map, a cell, or both")),
+        _ => return Err(mlua::Error::runtime("world.teleport: x and y go together")),
+    }
+    command(lua, "player.teleport", arguments)
+}
+
+fn world_maps(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let map: Option<f64> = args(lua, values)?;
+    let arguments = match map {
+        Some(map) => json!({ "map": whole(map, "map")? }),
+        None => json!({}),
+    };
+    command(lua, "maps.list", arguments)
+}
+
+fn world_invisible(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (name, on): (String, Option<bool>) = args(lua, values)?;
+    let mut arguments = json!({ "player": name });
+    if let Some(on) = on {
+        arguments["state"] = json!(if on { "on" } else { "off" });
+    }
+    command(lua, "player.invisible", arguments)
+}
+
+fn world_command(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (name, arguments): (String, Option<Value>) = args(lua, values)?;
+    let arguments = match arguments {
+        None => Json::Object(Map::new()),
+        Some(value) => {
+            json::from_lua_within(&value, json::Limits::until(run_deadline(lua))).map_err(|error| match error {
+                json::NotJson::OutOfTime => mlua::Error::from(Error::OutOfTime),
+                other => mlua::Error::external(other),
+            })?
+        }
+    };
+    // An empty table reads as an empty sequence.
+    let arguments = match arguments {
+        Json::Array(items) if items.is_empty() => Json::Object(Map::new()),
+        other => other,
+    };
+    command(lua, &name, arguments)
+}
+
+fn time_advance(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let ms: f64 = args(lua, values)?;
+    let ms = whole(ms, "ms")?;
+    // The live server's limit, checked before either backend: a step the simulator would take must not pass there
+    // and fail live.
+    if ms > runtime::MAX_ADVANCE_MS {
+        return Err(mlua::Error::runtime(format!(
+            "time.advance: `ms` is at most {} (a day), as on a live server",
+            runtime::MAX_ADVANCE_MS
+        )));
+    }
+    let now = with_session(lua, |session| {
+        session.started = true;
+        session.backend.advance(ms)
+    })?;
+    (now as f64).into_lua_multi(lua)
+}
+
+fn time_now(lua: &Lua, _: MultiValue) -> mlua::Result<MultiValue> {
+    let now = with_session(lua, |session| {
+        session.started = true;
+        session.backend.now()
+    })?;
+    (now as f64).into_lua_multi(lua)
+}
+
+/// The `within_ms` of a [`Wait`] table, or `default`.
+fn within(options: Option<&Table>, default: u64) -> mlua::Result<u64> {
+    Ok(number::<u64>(options, "within_ms")?.unwrap_or(default))
+}
+
+fn client_send(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let line: String = args(lua, values)?;
+    with_session(lua, |session| session.backend.send(client.id, &line))?;
+    ().into_lua_multi(lua)
+}
+
+fn client_expect(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (header, options): (String, Option<Table>) = args(lua, values)?;
+    let within_ms = within(options.as_ref(), EXPECT_MS)?;
+    let line = with_session(lua, |session| session.expect(client.id, &header, within_ms))?;
+    packet(lua, &line)?.into_lua_multi(lua)
+}
+
+fn client_expect_none(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (header, options): (String, Option<Table>) = args(lua, values)?;
+    let within_ms = within(options.as_ref(), ABSENT_MS)?;
+    with_session(lua, |session| session.expect_none(client.id, &header, within_ms))?;
+    ().into_lua_multi(lua)
+}
+
+fn client_received(lua: &Lua, client: &Client, _: MultiValue) -> mlua::Result<MultiValue> {
+    let lines = with_session(lua, |session| session.received(client.id))?;
+    let table = lua.create_table_with_capacity(lines.len(), 0)?;
+    for line in &lines {
+        table.raw_push(packet(lua, line)?)?;
+    }
+    table.into_lua_multi(lua)
+}
+
+fn client_leave(lua: &Lua, client: &Client, _: MultiValue) -> mlua::Result<MultiValue> {
+    with_session(lua, |session| {
+        if session.backend.is_closed(client.id) {
+            return Err(Error::Left(client.name.clone()));
+        }
+        session.backend.leave(client.id)
+    })?;
+    ().into_lua_multi(lua)
+}
+
+/// A received line as a [`Packet`](TYPES) table: header, line, words, and its shape's fields.
+///
+/// # Errors
+/// [`Error::Shape`] when the line does not fit its header's shape.
+pub fn packet(lua: &Lua, line: &str) -> mlua::Result<Table> {
+    let table = lua.create_table()?;
+    let header = header_of(line);
+    table.raw_set("header", header)?;
+    table.raw_set("line", line)?;
+    let words = lua.create_table()?;
+    for word in line.split(' ').skip(1) {
+        words.raw_push(word)?;
+    }
+    table.raw_set("words", words)?;
+    if let Some(shape) = shape_of(line) {
+        let values = shape.read(line).map_err(|error| Error::Shape {
+            line: line.to_owned(),
+            why: error.describe(),
+        })?;
+        for (name, value) in values {
+            match value {
+                FieldValue::Integer(n) => table.raw_set(name, n as f64)?,
+                FieldValue::Bool(b) => table.raw_set(name, b)?,
+                FieldValue::Text(text) => table.raw_set(name, text)?,
+            }
+        }
+    }
+    Ok(table)
+}

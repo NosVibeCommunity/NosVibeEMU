@@ -172,8 +172,18 @@ pub fn cross_worktree_problem(cross: Option<&CacheCounts>) -> Option<String> {
     }
 }
 
+/// The `build` section of `xtask/budgets.json` (seconds by measurement).
 pub fn load_budgets(root: &Path) -> crate::Result<Times> {
-    serde_json::from_str(&read(&root.join("xtask/budgets.json"))?).map_err(|e| format!("xtask/budgets.json: {e}"))
+    load_section(root, "build")
+}
+
+/// One section of `xtask/budgets.json`: `build` (seconds), `runtime` (the budgets of plan §11, units in the names,
+/// `docs/spec/toolkit/budgets.md`).
+pub fn load_section(root: &Path, section: &str) -> crate::Result<Times> {
+    let mut file: BTreeMap<String, Times> = serde_json::from_str(&read(&root.join("xtask/budgets.json"))?)
+        .map_err(|e| format!("xtask/budgets.json: {e}"))?;
+    file.remove(section)
+        .ok_or_else(|| format!("xtask/budgets.json has no `{section}` section"))
 }
 
 /// The last measurements, if `xtask buildtime` ran in this target directory.

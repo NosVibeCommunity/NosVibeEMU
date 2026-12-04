@@ -40,7 +40,10 @@ mod request;
 mod slot;
 mod timer;
 
-pub use command::{Access, Caller, CommandCall, CommandError, CommandHandler, CommandSpec};
+pub use command::{
+    Access, Args, BadArg, Caller, CommandCall, CommandError, CommandHandler, CommandSpec, Param, ParamKind, Reach,
+    SettledAnswer, is_command_name,
+};
 pub use ctx::{Ctx, CtxParts, MoveError, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
 pub use registry::{

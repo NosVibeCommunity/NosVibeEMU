@@ -53,6 +53,7 @@ impl Shard {
             timer_edits,
             queue,
             text,
+            settled,
             ..
         } = state;
         let outcome = catch_unwind(AssertUnwindSafe(|| {
@@ -66,6 +67,7 @@ impl Shard {
                 edits: timer_edits,
                 queue,
                 text,
+                settled,
             });
             f(&mut ctx)
         }));

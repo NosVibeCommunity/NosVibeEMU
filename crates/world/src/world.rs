@@ -4,7 +4,7 @@
 use crate::instance::{MapInstance, MapInstanceId};
 use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
-use crate::slab::Slab;
+use crate::slab::{Slab, SlabKey, SlabLayoutError};
 use crate::time::GameTime;
 use content::CellPos;
 use core::fmt;
@@ -215,6 +215,38 @@ impl World {
     #[must_use]
     pub const fn player_count(&self) -> usize {
         self.players.len()
+    }
+
+    // Table layout (a recording's snapshot and its restore).
+
+    /// The players table's free slots, in free-list order ([`Slab::free_slots`]).
+    #[must_use]
+    pub fn free_player_slots(&self) -> Vec<SlabKey> {
+        self.players.free_slots()
+    }
+
+    /// The instances table's free slots, in free-list order ([`Slab::free_slots`]).
+    #[must_use]
+    pub fn free_instance_slots(&self) -> Vec<SlabKey> {
+        self.instances.free_slots()
+    }
+
+    /// Lays out an empty world's tables as another world's were ([`Slab::prepare_layout`]): the next players
+    /// inserted take the keys `players` in order, the next instances opened the keys `instances`, and the slots
+    /// freed in between are reused in the order they were. A restored shard then gives the keys, the replies that
+    /// name them and the table order of the shard it was recorded from.
+    ///
+    /// # Errors
+    /// [`SlabLayoutError`] when the world is not empty or a layout contradicts itself.
+    pub fn prepare_layout(
+        &mut self,
+        players: &[SlabKey],
+        free_players: &[SlabKey],
+        instances: &[SlabKey],
+        free_instances: &[SlabKey],
+    ) -> Result<(), SlabLayoutError> {
+        self.players.prepare_layout(players, free_players)?;
+        self.instances.prepare_layout(instances, free_instances)
     }
 
     // Map instances.
@@ -500,6 +532,7 @@ impl World {
             };
             flush(Flushed {
                 session: entry.player.session,
+                codepage: entry.player.codepage,
                 bytes: &entry.output.bytes,
                 overflowed: entry.output.overflowed,
             });
