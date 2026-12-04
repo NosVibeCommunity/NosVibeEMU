@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use ids::{CharacterId, Class, Gender, HairColor, HairStyle, ItemVnum};
+use ids::{CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle, ItemVnum};
 use proto::{DecodeError, DecodeErrorKind, Field, Nullable, Reader, Writer};
 use proto_derive::Packet;
 
@@ -48,6 +48,26 @@ pub struct WornItems {
     /// The mini-pet.
     #[packet(as = u32)]
     pub mini_pet: Nullable<ItemVnum>,
+}
+
+impl WornItems {
+    /// The items of what is worn in each slot (`worn` gives a slot's item, if any), in the client's order.
+    #[must_use]
+    pub fn from_worn(worn: impl Fn(EquipSlot) -> Option<ItemVnum>) -> Self {
+        Self {
+            hat: Nullable(worn(EquipSlot::Hat)),
+            armor: Nullable(worn(EquipSlot::Armor)),
+            main_weapon: Nullable(worn(EquipSlot::MainWeapon)),
+            secondary_weapon: Nullable(worn(EquipSlot::SecondaryWeapon)),
+            mask: Nullable(worn(EquipSlot::Mask)),
+            fairy: Nullable(worn(EquipSlot::Fairy)),
+            costume_suit: Nullable(worn(EquipSlot::CostumeSuit)),
+            costume_hat: Nullable(worn(EquipSlot::CostumeHat)),
+            weapon_skin: Nullable(worn(EquipSlot::WeaponSkin)),
+            wings: Nullable(worn(EquipSlot::Wings)),
+            mini_pet: Nullable(worn(EquipSlot::MiniPet)),
+        }
+    }
 }
 
 /// An item's upgrade and rarity in one field: the upgrade's digits, then the rarity's (`57` for upgrade 5, rarity 7;

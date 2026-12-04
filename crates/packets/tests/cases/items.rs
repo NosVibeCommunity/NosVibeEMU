@@ -4,6 +4,7 @@
 use std::borrow::Cow;
 
 use ids::{CharacterId, ItemVnum, Pocket, SkillVnum};
+use packets::chat::ChatText;
 use packets::items::{
     AmuletInfo, ArmorInfo, CellonEntry, CellonList, CostumeHatInfo, CostumeSuitInfo, DestroyItem, FairyInfo,
     FashionInfo, ItemInfoRequest, JewelryInfo, MoveBetweenPockets, MoveItem, Numbers, PocketEntry, PocketList,
@@ -12,7 +13,7 @@ use packets::items::{
 };
 use packets::ui::{Dialog, DialogAnswer, Question};
 use packets::world::FairyLook;
-use proto::{DecodeErrorKind, Nullable, Rest, decode_line};
+use proto::{DecodeErrorKind, Nullable, decode_line};
 
 use crate::support::{Rng, channel_packet, round_trip, wire};
 
@@ -532,7 +533,7 @@ fn dialogs_and_the_fairy() {
             header: "wear",
             arguments: Cow::Borrowed(&[3, 0, 1]),
         },
-        message: Rest("Do you want to wear that item?"),
+        message: ChatText::new("Do you want to wear that item?"),
     };
     wire!(question, "qna #wear^3^0^1 Do you want to wear that item?", Question<'_>);
     let dialog = Dialog {
@@ -544,7 +545,7 @@ fn dialogs_and_the_fairy() {
             header: "b_i",
             arguments: Cow::Borrowed(&[0, 0, 5]),
         },
-        message: Rest("Do you want to delete this item?"),
+        message: ChatText::new("Do you want to delete this item?"),
     };
     wire!(
         dialog,
@@ -696,7 +697,7 @@ fn item_packets_round_trip() {
                     header: "wear",
                     arguments: Cow::Owned(answer),
                 },
-                message: Rest("a b"),
+                message: ChatText::new("a b"),
             },
             Question<'_>
         );

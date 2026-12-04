@@ -5,6 +5,8 @@ use std::borrow::Cow;
 use proto::{DecodeError, DecodeErrorKind, Field, Reader, Rest, Writer};
 use proto_derive::Packet;
 
+use crate::chat::ChatText;
+
 /// `info`, server to client: a dialog with a message, closed with OK. The character screen answers every refused
 /// creation or deletion with one.
 ///
@@ -71,7 +73,7 @@ pub struct Question<'a> {
     /// What Yes sends.
     pub answer: DialogAnswer<'a>,
     /// The question, in the client's language.
-    pub message: Rest<'a>,
+    pub message: ChatText<'a>,
 }
 
 /// `dlg`, server to client: a dialog whose Yes and No each send a packet back.
@@ -85,5 +87,5 @@ pub struct Dialog<'a> {
     /// What No sends.
     pub no: DialogAnswer<'a>,
     /// The question, in the client's language.
-    pub message: Rest<'a>,
+    pub message: ChatText<'a>,
 }
