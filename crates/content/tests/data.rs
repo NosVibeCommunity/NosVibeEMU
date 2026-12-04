@@ -261,6 +261,19 @@ fn ids_are_once_and_in_their_thousands_file() {
             id: 1001
         }
     );
+    // A first definition refused by its own check still holds its ID: a second one of that ID is a duplicate too.
+    let text = file(&content, "items/01.toml")
+        .replacen("price = 25", "price = 25\nstack = 0", 1)
+        .replacen("id = 1002", "id = 1001", 1);
+    let both = problems(&with(&content, &[("items/01.toml", &text)]).map(|_| ()).unwrap_err());
+    assert!(
+        both.iter().any(|problem| problem.3
+            == Reason::Duplicate {
+                kind: ContentKind::Item,
+                id: 1001
+            }),
+        "{both:?}"
+    );
     let wrong = refused(&content, "items/01.toml", "id = 1002", "id = 2002");
     assert_eq!(
         wrong[0].3,
