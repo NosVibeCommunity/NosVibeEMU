@@ -41,11 +41,17 @@ Every function is written once over a backend per mode; the modes differ only wh
   script's actions cause, so an `expect` never takes a packet of the join for an answer (the join's `cond` for a
   walk's). `follow` returns the same way. Several clients per script. *Plan §10.2.4 ("`quick_login(fixture, { map, x,
   y })`", "several clients in one script"); council B R7: a join read in part raced the rest live.*
-- **Where a map join ends.** A join has no fixed last packet (its `gp`s and `in`s vary). Live, once its first packet
-  (`c_info`) came, the backend has the host write a line of its own after it (`packets.inject`, `out`, `JOIN_END`):
-  the join's step was flushed before, so the line follows the whole join in the connection's queue. The simulator puts
-  the same line after the step's output that holds a join (`Simulator::mark_join_ends`). Scripts never see it. A map
-  change is read the same way with `client:expect_join()`: the next join, whole (everything before it read too).
+- **Where a map join ends.** A join has no fixed last packet (its `gp`s and `in`s vary). A join ends with the output
+  of the step that joined the map (the step whose output to the client holds its `c_info`), and a line of the
+  runner's own, `JOIN_END` (`scenario_join_end`), marks that place in both modes. Live, before a client enters, the
+  backend names its character to the server (`packets.mark_joins`, development only); the host then writes the line
+  right after that step's output to it, read back from the flushed packets as a capture reads them (only named
+  characters cost anything; never captured), and the backend lets the name go when the script ends. The simulator
+  puts the same line at the same place (`Simulator::mark_join_ends`). Scripts never see it. A map change is read the
+  same way with `client:expect_join()`: the next join, whole (everything before it read too); two joins queued before
+  the client reads either come back one per call. *Council B S2: the backend once had the line written when it read
+  the `c_info`, which put it after everything queued by then: a second join queued behind the first was read as part
+  of it.*
 - **Reading packets.** Each client keeps what it received and the script has not read. `expect(header)` takes the first
   unread packet with that header and reads everything before it too; when none comes it fails, naming the unread
   headers. `expect_next(header)` takes the next packet, which must have the header: a client's lines are handled in

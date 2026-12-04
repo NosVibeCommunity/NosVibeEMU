@@ -58,10 +58,11 @@ pub struct Applied {
 }
 
 /// The line that follows a map join in a client's stream, so a reader knows the join ended (it never reaches a
-/// script): live, the backend has the host write it (`packets.inject`, `out`) once the join's first packet (`c_info`)
-/// came, which puts it after everything the join's step wrote; the simulator puts it right after that step's output
-/// (`testkit::sim::Simulator::mark_join_ends`). The server never sends such a header.
-pub const JOIN_END: &str = "scenario_join_end";
+/// script): right after the output of the step that joined the character (the step whose output to it holds a
+/// `c_info`), in both modes. Live, a development server writes it for the characters the backend names before they
+/// enter (`packets.mark_joins`); the simulator puts it at the same place
+/// (`testkit::sim::Simulator::mark_join_ends`). No other client is ever sent such a header.
+pub const JOIN_END: &str = runtime::JOIN_END;
 
 /// A client that entered the world.
 #[derive(Clone, Debug, PartialEq, Eq)]

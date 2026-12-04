@@ -475,8 +475,9 @@ impl Simulator {
     }
 
     /// From now on, puts `marker` in a client's inbox (not in the transcript) after each step's output to it that holds
-    /// a map join (a `c_info`): a reader knows where the join ends, as a live reader learns it from a line the host
-    /// writes after the join's flush (the scenario runner's `JOIN_END`).
+    /// a map join (a `c_info`): a reader knows where the join ends, at the place where a development host writes
+    /// `runtime::JOIN_END` for a character named by `packets.mark_joins` (the scenario runner's boundary in both
+    /// modes).
     pub fn mark_join_ends(&mut self, marker: &'static str) {
         self.join_end = Some(marker);
     }

@@ -1,7 +1,7 @@
 //! [`LiveBackend`]: a script's world on a running dev server: the headless client over TCP, the world's commands, the
 //! clock and the fixtures through MCP (`docs/spec/toolkit/scenarios.md` §3).
 
-use super::{Applied, Backend, ClientId, Entered, JOIN_END, Mode, Setup};
+use super::{Applied, Backend, ClientId, Entered, Mode, Setup};
 use crate::cancel;
 use crate::error::Error;
 use crate::fixture::Fixture;
@@ -280,6 +280,9 @@ pub struct LiveBackend {
     clients: Vec<LiveClient>,
     /// Every account the script used: their sessions must be gone when it ends.
     accounts: BTreeSet<u64>,
+    /// The characters whose map joins the host marks ([`LiveBackend::mark_joins`]), by name without case: no longer
+    /// when the script ends.
+    marked: BTreeSet<String>,
     /// When the run must end: every wait of the script stops there ([`Backend::set_deadline`]).
     deadline: Option<Instant>,
 }
@@ -296,6 +299,7 @@ impl LiveBackend {
             runtime,
             clients: Vec::new(),
             accounts: BTreeSet::new(),
+            marked: BTreeSet::new(),
             deadline: None,
         })
     }
@@ -437,7 +441,6 @@ impl LiveBackend {
         let line = received.last().map_or("", String::as_str);
         let info = client::decode::<CharacterInfo<'_>>(line)?;
         let (character, name) = (info.character.get(), info.name.to_owned());
-        self.mark_join_end(&name)?;
         let players = self.call("players.list", Map::new())?;
         let account = players
             .as_array()
@@ -461,11 +464,21 @@ impl LiveBackend {
         })
     }
 
-    /// Has the host write [`JOIN_END`] to the client of `name` (`packets.inject`, `out`): called once its map join's
-    /// first packet came, so the whole join was flushed before, and the line follows it in the connection's queue.
-    fn mark_join_end(&self, name: &str) -> Result<(), Error> {
-        let args = object(json!({ "player": name, "direction": "out", "line": JOIN_END }));
-        self.call("packets.inject", args).map(drop)
+    /// Has the host mark the end of each map join of the fixture's character in `slot` with [`super::JOIN_END`]
+    /// (`packets.mark_joins`), from its entry on: the host writes it after the output of the step that joined the
+    /// character, the place where the simulator puts it, so joins queued one after the other stay apart.
+    fn mark_joins(&mut self, fixture: &Fixture, slot: u8) -> Result<(), Error> {
+        let name = fixture
+            .characters
+            .iter()
+            .find(|character| character.slot == slot)
+            .map(|character| character.name.to_ascii_lowercase())
+            .ok_or_else(|| Error::Usage(format!("{} has no character in slot {slot}", fixture.account)))?;
+        if !self.marked.contains(&name) {
+            self.call("packets.mark_joins", object(json!({ "player": name })))?;
+            self.marked.insert(name);
+        }
+        Ok(())
     }
 
     /// Signs in with the fixture's account, enters `channel`, selects `slot` and sends `game_start`.
@@ -546,6 +559,7 @@ impl Backend for LiveBackend {
     }
 
     fn enter(&mut self, fixture: &Fixture, slot: u8, channel: u8) -> Result<Entered, Error> {
+        self.mark_joins(fixture, slot)?;
         let (connection, granted) = self.sign_in(fixture, slot, channel)?;
         self.entered(connection, Arc::new(granted))
     }
@@ -626,19 +640,11 @@ impl Backend for LiveBackend {
                 while let Ok(line) = runtime.block_on(connection.recv_within(Duration::ZERO)) {
                     lines.push(line);
                 }
-                let mut joined = false;
                 for line in lines {
-                    match header_of(&line) {
-                        ChannelMove::HEADER => live.moved = move_target(&line),
-                        CharacterInfo::HEADER => joined = true,
-                        _ => {}
+                    if header_of(&line) == ChannelMove::HEADER {
+                        live.moved = move_target(&line);
                     }
                     into.push_back(line);
-                }
-                // A map join (a map change): the line that ends it follows it.
-                if joined {
-                    let name = live.name.clone();
-                    self.mark_join_end(&name)?;
                 }
                 Ok(true)
             }
@@ -697,6 +703,9 @@ impl Backend for LiveBackend {
         }
         for &account in &self.accounts {
             self.wait_gone(account, &format!("account {account}"), false)?;
+        }
+        for name in core::mem::take(&mut self.marked) {
+            self.call("packets.mark_joins", object(json!({ "player": name, "state": "off" })))?;
         }
         Ok(None)
     }
