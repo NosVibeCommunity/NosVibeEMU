@@ -170,7 +170,8 @@ JSON (a fixture with its password). *Here (council J5, L2).*
 - The answer comes back as `say 1 <character> <colour> <text>` lines to the caller only: colour 12 (green) for an
   answer, 11 (red) for an error, `<command>: ` before the error. Long answers are cut into lines of 120 characters, at
   most 20 lines, the last saying how much was left out. An answer that is a JSON array of strings is shown one string
-  per line (each cut at 120 characters, 20 lines in all): a command that answers short lines this way (`stats.show`)
+  per line (each cut at 120 characters, 20 lines in all, counted after the cut; when lines are left out the last line
+  is the array's own notice when it ends with one, `...`, else `... (<n> more lines)`: council P4B, Y16): a command that answers short lines this way (`stats.show`)
   serves both front ends, MCP getting the array (*task 4.7, `docs/spec/stats/api.md` §4*). *Reference server: the command handler answers in the chat,
   green for success, red for failure; here: the line width and count.*
 - At most 64 `$` lines wait for the front end and 16 run at once; beyond, "try again". One session has at most 2
