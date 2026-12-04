@@ -149,6 +149,21 @@ pub struct ItemsSnapshot {
     pub events: Vec<PendingEvent>,
 }
 
+impl ItemsSnapshot {
+    /// The bytes it holds on the heap: its lists (as allocated), each item's lines and each event's texts.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.items.capacity() * size_of::<(ItemPlace, ItemInstance)>()
+            + self.items.iter().map(|(_, item)| item.heap_bytes()).sum::<usize>()
+            + self.events.capacity() * size_of::<PendingEvent>()
+            + self
+                .events
+                .iter()
+                .map(|pending| pending.event.heap_bytes())
+                .sum::<usize>()
+    }
+}
+
 /// What a character carries and wears, and its tattoos: one list of items sorted by place, so it costs per item held
 /// (a pocket slot holds no memory while empty), and every move is a change of place within that list: nothing is
 /// allocated to move, swap, merge, wear or take off; only an item that did not exist before (a creation, a split) may

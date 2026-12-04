@@ -31,6 +31,7 @@ use proto::Codepage;
 use proto::channel::pack;
 #[cfg(doc)]
 use world::OUTPUT_LIMIT;
+use world::items::ItemsSnapshot;
 use world::{GameTime, SessionId};
 
 /// The most bytes of memory a recording's events take (their slots and what they own; the file is about half this):
@@ -146,7 +147,11 @@ impl Event {
             Self::Message { message, lines, .. } => {
                 let message = match message {
                     Inbound::Command { name, args, .. } => name.len() + args.len(),
-                    Inbound::Enter { character, .. } => character.name.len(),
+                    // The name, and the items, tattoos and events it enters with (boxed).
+                    Inbound::Enter { character, .. } => {
+                        character.name.len() + size_of::<ItemsSnapshot>() + character.items.heap_bytes()
+                    }
+                    Inbound::ItemIds { runs } => size_of_val(&**runs),
                     _ => 0,
                 };
                 message + lines.capacity() * size_of::<Box<str>>() + lines.iter().map(|line| line.len()).sum::<usize>()
