@@ -152,6 +152,7 @@ struct Counters {
     received: AtomicU64,
     moves: AtomicU64,
     teleports: AtomicU64,
+    portals: AtomicU64,
     actions: AtomicU64,
     lost: AtomicU64,
 }
@@ -169,6 +170,9 @@ pub struct SwarmReport {
     pub moves: u64,
     /// Of those, the `tp`s: a refused walk puts its walker back, seen by the walker and its map.
     pub teleports: u64,
+    /// Of those, the `gp`s: the portals drawn, at the map join and again when a content reload changes the map's
+    /// portals (`docs/spec/content/reload.md` §5).
+    pub portals: u64,
     /// Actions the bots took.
     pub actions: u64,
     /// Bots whose connection ended while in the world.
@@ -317,6 +321,7 @@ impl Swarm {
                         let counted = match line.split(' ').next() {
                             Some("mv") => Some(&counters.moves),
                             Some("tp") => Some(&counters.teleports),
+                            Some("gp") => Some(&counters.portals),
                             _ => None,
                         };
                         if let Some(counter) = counted {
@@ -382,6 +387,7 @@ impl Swarm {
             received: self.counters.received.load(Ordering::Relaxed),
             moves: self.counters.moves.load(Ordering::Relaxed),
             teleports: self.counters.teleports.load(Ordering::Relaxed),
+            portals: self.counters.portals.load(Ordering::Relaxed),
             actions: self.counters.actions.load(Ordering::Relaxed),
             lost: self.counters.lost.load(Ordering::Relaxed),
         }

@@ -23,6 +23,11 @@
     "packet_dispatch_instructions": 6644,
     "walk_dispatch_ns": 669,
     "walk_dispatch_instructions": 9068,
-    "step_p99_ns": 184319
+    "step_p99_ns": 184319,
+    "content_version_unshared_bytes": 3382,
+    "content_load_full_ms": 52,
+    "content_reload_one_ms": 17,
+    "content_commit_step_ns": 10000,
+    "reload_step_p99_ns": 294910
   }
 }
