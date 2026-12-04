@@ -225,7 +225,8 @@ pub const FUNCTIONS: &[Function] = &[
         returns: Some("number"),
         summary: "Moves the world's clock forward in one jump: everything due by then (timers, saves, maps idling \
                   out) runs once, at the new time, and is done (its saves answered) when it returns. Returns the \
-                  time then. Time moves only this way, the same in both modes.",
+                  time then. Time moves only this way, the same in both modes. `ms` is at most 86400000 (a day, \
+                  the live server's `time.advance` limit); more is an error in both modes.",
         call: time_advance,
     },
     Function {
@@ -751,6 +752,14 @@ fn world_command(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
 fn time_advance(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
     let ms: f64 = args(lua, values)?;
     let ms = whole(ms, "ms")?;
+    // The live server's limit, checked before either backend: a step the simulator would take must not pass there
+    // and fail live.
+    if ms > runtime::MAX_ADVANCE_MS {
+        return Err(mlua::Error::runtime(format!(
+            "time.advance: `ms` is at most {} (a day), as on a live server",
+            runtime::MAX_ADVANCE_MS
+        )));
+    }
     let now = with_session(lua, |session| {
         session.started = true;
         session.backend.advance(ms)

@@ -22,7 +22,7 @@ What a scenario script calls, in both modes. How scenarios run, their transcript
 
 ## `time`
 
-- `time.advance(ms: number): number`: Moves the world's clock forward in one jump: everything due by then (timers, saves, maps idling out) runs once, at the new time, and is done (its saves answered) when it returns. Returns the time then. Time moves only this way, the same in both modes.
+- `time.advance(ms: number): number`: Moves the world's clock forward in one jump: everything due by then (timers, saves, maps idling out) runs once, at the new time, and is done (its saves answered) when it returns. Returns the time then. Time moves only this way, the same in both modes. `ms` is at most 86400000 (a day, the live server's `time.advance` limit); more is an error in both modes.
 - `time.now(): number`: The time the world's clock shows, in milliseconds (from the simulator's start; a live server's own).
 
 ## `Client`

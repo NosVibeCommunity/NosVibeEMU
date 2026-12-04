@@ -176,6 +176,31 @@ fn time_moves_only_when_the_script_says() {
     .unwrap();
 }
 
+/// A step longer than the live server takes fails in both modes with the same error, before the world moves.
+#[test]
+fn a_time_step_over_a_day_fails_the_same_in_both_modes() {
+    let limit = runtime::MAX_ADVANCE_MS;
+    let over = format!("time.advance({})", limit + 1);
+    let expected = format!("`ms` is at most {limit}");
+    simulate(&format!("assert_eq(time.advance({limit}), {limit})")).unwrap();
+    fails_with(&over, &expected);
+    let live = scenario::runner::run_script(
+        "over",
+        &over,
+        &crate::support::root().join("scenarios/fixtures"),
+        Box::new(QuietWorld),
+    );
+    let error = live.unwrap_err();
+    assert!(error.contains(&expected), "{error}");
+    // The document says so, with the server's own number.
+    let summary = scenario::api::FUNCTIONS
+        .iter()
+        .find(|function| function.name == "time.advance")
+        .map(|function| function.summary)
+        .unwrap_or_default();
+    assert!(summary.contains(&format!("at most {limit}")), "{summary}");
+}
+
 #[test]
 fn assert_eq_compares_tables_by_content_and_says_what_differs() {
     simulate(r#"assert_eq({ 1, "a", { b = true } }, { 1, "a", { b = true } })"#).unwrap();

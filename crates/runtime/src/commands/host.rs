@@ -28,8 +28,8 @@ const MAX_WAIT_MS: u64 = 60_000;
 /// The `wait.packet` wait when none is given.
 const DEFAULT_WAIT_MS: u64 = 5_000;
 
-/// The longest `time.advance` step: a day.
-const MAX_ADVANCE_MS: u64 = 86_400_000;
+/// The longest `time.advance` step: a day. The scenario runner refuses longer steps in both modes with it.
+pub const MAX_ADVANCE_MS: u64 = 86_400_000;
 
 const PLAYER: Param = Param::required("player", ParamKind::Player, "the character's name");
 
