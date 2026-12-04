@@ -31,6 +31,22 @@ use world::GameTime;
 const SYNTHETIC: &str = "../../synthetic-content";
 const WAIT: Duration = Duration::from_secs(10);
 
+/// Copies a content folder's files (`.toml`, `.bin`, `.txt`) and folders, but its drawings.
+fn copy_content(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name();
+        let text = name.to_string_lossy();
+        let kind = entry.file_type().unwrap();
+        if kind.is_dir() && text != "drawings" {
+            copy_content(&entry.path(), &to.join(&name));
+        } else if kind.is_file() && [".toml", ".bin", ".txt"].iter().any(|end| text.ends_with(end)) {
+            fs::copy(entry.path(), to.join(&name)).unwrap();
+        }
+    }
+}
+
 /// A copy of the synthetic content's files in a scratch folder, removed when dropped.
 struct Folder(PathBuf);
 
@@ -39,17 +55,7 @@ impl Folder {
         let root = std::env::temp_dir().join(format!("nosvibe-service-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let from = Path::new(env!("CARGO_MANIFEST_DIR")).join(SYNTHETIC);
-        for folder in ["", "maps", "portals", "grids"] {
-            fs::create_dir_all(root.join(folder)).unwrap();
-            for entry in fs::read_dir(from.join(folder)).unwrap() {
-                let entry = entry.unwrap();
-                let name = entry.file_name();
-                let text = name.to_string_lossy();
-                if entry.file_type().unwrap().is_file() && (text.ends_with(".toml") || text.ends_with(".bin")) {
-                    fs::copy(entry.path(), root.join(folder).join(&name)).unwrap();
-                }
-            }
-        }
+        copy_content(&from, &root);
         Self(root)
     }
 
@@ -692,6 +698,56 @@ fn removing_a_map_warns_about_the_characters_saved_on_it() {
     let answer = world.ok("content.apply", json!({ "plan": plan["plan"].clone() }));
     assert_eq!(answer["result"], "applied", "{answer}");
     assert!(world.runtime().shared.content.current().map(CORRIDOR).is_none());
+}
+
+/// `reload.md` §2 (D67): removing an item definition is a warning in development; production refuses it while its
+/// saved instances cannot be counted (items are stored from task 4.4 on), and nothing changes.
+#[test]
+fn removing_an_item_warns_and_production_refuses_it() {
+    let remove_potion = |world: &World| {
+        let items = world.folder.read("items/01.toml");
+        let start = items.find("[[item]]\nid = 1001").unwrap();
+        let end = items[start + 1..]
+            .find("[[item]]")
+            .map_or(items.len(), |at| start + 1 + at);
+        world
+            .folder
+            .write("items/01.toml", &format!("{}{}", &items[..start], &items[end..]));
+    };
+    let world = World::start("item-dev");
+    remove_potion(&world);
+    let answer = world.ok("content.apply", json!({}));
+    assert_eq!(answer["result"], "applied", "{answer}");
+    assert_eq!(answer["removed_items"], json!([{ "item": 1001, "saved": null }]));
+    let warnings = answer["warnings"].as_array().unwrap();
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| warning.as_str().unwrap().starts_with("item 1001 is removed")),
+        "{answer}"
+    );
+
+    let world = World::start_with("item-production", |config| config.content.production = true, Vec::new());
+    remove_potion(&world);
+    let version = world.runtime().shared.content.current().version();
+    let plan = world.ok("content.plan", json!({}));
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .unwrap()
+            .starts_with("an apply of this plan would be refused")),
+        "{plan}"
+    );
+    let answer = world.ok("content.apply", json!({}));
+    assert_eq!(answer["result"], "refused", "{answer}");
+    assert!(
+        answer["reason"]
+            .as_str()
+            .unwrap()
+            .starts_with("production refuses removing item definitions")
+    );
+    assert_eq!(world.runtime().shared.content.current().version(), version);
 }
 
 /// The change log's file gets one line per change; `content.status` shows the last ones.

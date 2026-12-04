@@ -489,7 +489,7 @@ mod tests {
     fn folder(name: &str) -> Scratch {
         let scratch = Scratch::new(name);
         scratch
-            .write("content.toml", "format = 1\n")
+            .write("content.toml", "format = 2\n")
             .write("maps/a.toml", MAP)
             .write("grids/1.bin", [1, 0, 1, 0, 0]);
         for file in ["content.toml", "maps/a.toml", "grids/1.bin"] {
