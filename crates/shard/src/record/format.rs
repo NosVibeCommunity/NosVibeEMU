@@ -910,14 +910,15 @@ fn read_content(lines: &mut Lines<'_>, f: &Fields<'_>, at: GameTime) -> Result<E
         let (n, line) = lines.next()?;
         let (kind, rest) = line.split_once(' ').unwrap_or((line, ""));
         let file = Fields::new(n, rest);
-        let path = file.text("path")?;
+        // The kind first: a line that is not a file's is unexpected, whatever its fields.
         match kind {
             "file" => {
+                let path = file.text("path")?;
                 let bytes = file.mapped("bytes", hex_bytes)?;
                 changes.write(path, bytes);
             }
             "removed" => {
-                changes.remove(path);
+                changes.remove(file.text("path")?);
             }
             _ => return Err(file.error(FormatErrorKind::UnexpectedLine)),
         }

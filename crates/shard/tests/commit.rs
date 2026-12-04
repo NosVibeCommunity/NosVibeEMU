@@ -610,6 +610,9 @@ fn a_change_set_reads_back_and_a_damaged_one_names_its_line() {
         (error.line, error.kind),
         (line_of("removed path="), FormatErrorKind::UnexpectedLine)
     );
+    // A missing change-set line: the next event's line is not a file's (not a missing path).
+    let error = Recording::from_text(&text.replacen("removed path=grids/2.bin\n", "", 1)).unwrap_err();
+    assert_eq!(error.kind, FormatErrorKind::UnexpectedLine, "{error:?}");
     let error = Recording::from_text(&text.replacen("removed path=grids/2.bin", "removed path=world.toml", 1));
     assert_eq!(
         error.unwrap_err().kind,
