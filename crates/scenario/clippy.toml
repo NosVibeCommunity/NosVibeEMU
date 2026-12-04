@@ -1,0 +1,4 @@
+# Relaxed lint policy: this crate is allowed I/O, so it does not inherit the strict root `clippy.toml` (clippy stops at
+# the nearest file). It may use the wall clock, files, sockets, the environment, processes, threads and `HashMap`.
+# Nothing from the strict list is kept: every entry there exists for determinism, which only the game crates need.
+# See docs/architecture/crate-graph.md, "Lint policy".

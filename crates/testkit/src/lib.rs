@@ -1,4 +1,5 @@
-//! Testing tools: the deterministic simulator, the headless client, the scenario runner and packet replay.
+//! Testing tools: the deterministic simulator and the headless client. The Luau scenario runner built on them is the
+//! `scenario` crate, which keeps the Luau VM out of every crate that only needs these.
 //!
 //! - [`client`]: the game client's login and channel sides over TCP; the `headless` binary runs it against a live
 //!   server (`docs/spec/connection/sessions.md`, "Live check").

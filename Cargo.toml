@@ -18,6 +18,7 @@ members = [
     "crates/proto-derive",
     "crates/rules",
     "crates/runtime",
+    "crates/scenario",
     "crates/server",
     "crates/shard",
     "crates/systems/*",

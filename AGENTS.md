@@ -48,7 +48,8 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
 | `control` | admin command front ends, MCP, metrics |
 | `runtime` | the host: shard threads, inbound queues, the clock, output flush, write-behind saves |
 | `server` | composition and the binary |
-| `testkit` | simulator, headless client, scenario runner, replay |
+| `testkit` | simulator, headless client, replay |
+| `scenario` | the Luau scenario runner and its binary (`mlua` lives only here) |
 | `tools/damage-lab`, `tools/importer` | formula lab; reads a user's own client files into the content format |
 
 Dependency rules (`xtask deps-check` enforces them):
