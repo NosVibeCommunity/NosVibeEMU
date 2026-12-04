@@ -15,7 +15,7 @@ server the owner provides; handler named in prose), **here** (a choice made in t
 | `world` | players table, map instances and their lifecycle, `Timers`, `GameTime`, `Rng`, output buffers and audiences, `heap_bytes` estimators | plan D17 |
 | `game-api` | `Ctx`, events, requests, timers of systems, entry slots, packet handlers by header, commands, content declarations | plan D17 |
 | `shard` | inbox messages, dispatch, the step, engine timers, ticks, map changes, saves, fault containment | plan D17 |
-| `game` | `SYSTEMS` (every system: `presence`, `movement` so far) and `registry()` | plan D17 |
+| `game` | `SYSTEMS` (every system: `presence`, `movement`, `portals` so far) and `registry()` | plan D17 |
 | `testkit::sim` | shards on one thread, virtual clock, fake sessions through the real codec, `SimStore`, transcripts, `run_twice` | plan 2.4 |
 
 All five but `testkit` are strict (`docs/architecture/crate-graph.md`): no clock, no threads, no I/O, no hash order.
@@ -162,7 +162,7 @@ systems must not stall the shard.*
   it; D22, saves.md §5). *Reference
   server: character save on disconnect handler (leave groups and activities, then save).*
 - **Move channel** (request). Save, then `ChannelMove { after_save }` (that save, or the newest one unanswered); the
-  host moves the session.
+  host moves the session once that save is written ([`channels.md`](channels.md) §1).
 
 ### Saves (plan D28)
 

@@ -319,8 +319,8 @@ list, and that the entry sequence draws the character and the map ([`../world/en
 9. **`failc` on a channel connection.** The reference server answers refused cross-channel handshakes with `failc`
    before closing (§3.1); whether the client shows the dialog there or just goes back to the server list is unknown.
 10. **Cross-channel capacity.** As the reference server, a channel move ignores the target's capacity (§3.1 step 10):
-    whoever grants the move decides. If the client's own channel menu turns out to use this path (task 2.8), the grant
-    must check the target's load first.
+    whoever grants the move decides. If the client's own channel menu turns out to use this path
+    ([`../world/channels.md`](../world/channels.md) §4), the grant must check the target's load first.
 11. **Cross-channel slot.** The reference server enters with whatever character is in the `DAC` slot; ours only with
     the one that moved (§3.1 step 11). The real client sends the slot `mz` gave it, so this should never refuse it.
 12. **An account named `DAC`.** An account line whose first word is `DAC`, followed by two more words, is taken as

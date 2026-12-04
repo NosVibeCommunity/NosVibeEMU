@@ -17,7 +17,8 @@ use rules::position::within_reach;
 /// player does not take, or is disabled. Otherwise the player goes where the portal leads: a fixed cell of another map
 /// or a random open cell of a map through the engine's map change, a fixed cell of its own map at once (`tp`).
 ///
-/// The dialog answer `#preq^1` reads the same: no portal of this phase asks to confirm.
+/// `preq 1` (confirmed) reads the same: no portal of this phase asks to confirm. The dialog form `#preq^1` does not
+/// reach this handler yet: nothing strips the leading `#` (`portals.md` open question 4).
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not a `preq`; [`PacketError::NotNow`] for every refusal above.

@@ -18,7 +18,7 @@ by the reference server's own deserializer.
 | Rule | Source |
 |---|---|
 | A client line's `^` is a space: the server reads it with `Reader::channel_line`, which splits on both. | reference server: channel session (replaces every `^` with a space before reading a packet) |
-| A client line whose first word starts with `#` is a dialog answer; the dispatcher drops the `#` and reads the rest as the packet (`#preq^1` is `preq 1`). | reference server: channel session (strips a leading `#`); client notes (dialog return packets) |
+| A client line whose first word starts with `#` is a dialog answer; the dispatcher drops the `#` and reads the rest as the packet (`#preq^1` is `preq 1`). Not done yet: the shard's dispatcher reads `#preq` as an unknown header ([`portals.md`](portals.md) open question 4). | reference server: channel session (strips a leading `#`); client notes (dialog return packets) |
 | A client line whose first word starts with `$` is a command line, not a packet (§3, the command line). | reference server: channel session (routes `$` and `%` lines to the command handler, with the original text) |
 | Booleans are written `0` and `1`; read, any other number is `InvalidValue`. | ours (the reference server reads any non-zero as true; open question 10) |
 | `-1` is "none" (`Nullable`). | reference server: packet generator (writes `-1` for a missing value) |
@@ -59,7 +59,7 @@ handler, the part that sends the join information*):
 | 12 | `c_map` | yes | `entering` = 1 |
 | 13 | `sc` | yes | "refresh stat char" |
 | 14 | fairy, mini pet, buffs, zoom, party, `cond` again, map objects | no | later phases |
-| 15 | entities on the map, then one `gp` per portal | `gp` yes | monsters and NPCs later |
+| 15 | the map's entities: one `gp` per portal first, then monsters, drops, NPCs | `gp` yes | monsters and NPCs later; *reference server: map instance entities packets* |
 | 16 | `in` for each player already there, to the newcomer; the newcomer's `in` to each of them | yes | *reference server: the broadcast and receive part of the same handler* |
 
 Leaving a map, the leaver receives `c_map 0 <name> 0` and `mapout`, the others `out 1 <id>` (*reference server: map
@@ -403,8 +403,8 @@ Hostile lines for every decoder are in `crates/packets/tests/cases/hostile.rs`; 
 5. **`rest` capacity.** Three pairs (the player and two mates). Can a player sit with more?
 6. **The first entry.** Which other packets the client needs on its first map entry (skills `ski`, friends `fd`,
    `gold`, `tit`, quick slots, ...) to be playable is for tasks 2.4 to 2.6 and the live rung.
-7. **`gp` destination.** The destination is our `MapId`; whether the client needs the map's client number when the two
-   differ (copies of a map) is for task 2.8.
+7. *Settled (task 2.8):* **`gp` destination.** Our `MapId`, as the reference server sends its server map number; a
+   copy of a map keeps its `MapId` ([`portals.md`](portals.md) open question 7).
 8. **`it` for a plain channel move.** The reference server sends `3` (to Port Alveus) for every channel change; the
    client's default is `2`. What the client does with each in a plain move is for the live rung.
 9. **A speaker-less `say`.** The reference server sends `say 1 -1 ...` for some system lines; `EntityRef` cannot hold

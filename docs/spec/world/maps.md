@@ -132,8 +132,9 @@ New characters appear around the start point of the world settings (`[start]`: m
    of the game stands on a walkable cell of its grid is unknown until real grids and portals are loaded together; if
    not, the rule becomes "the portal's cell or one within reach is walkable".
 2. **Disabled portals.** The reference server reads `is_disabled` from its portal files but never passes it to the
-   portal it creates, so every file portal is sent with `gp` disabled = 0. Our content keeps the mark; whether the
-   game shows such portals disabled, or the mark should be dropped, is for task 2.8 and the owner.
+   portal it creates, so every file portal is sent with `gp` disabled = 0. Our content keeps the mark: task 2.8 sends
+   it in `gp` and refuses `preq` on such a portal ([`portals.md`](portals.md) open question 5). Whether the mark should
+   be dropped is the owner's.
 3. *Settled:* **the `gp` portal number.** The client never reads it ([`packets.md`](packets.md), `gp`), so it may stay
    0 as in the reference server.
 4. **Grids changed at run time.** The reference server sets bit 0 on cells of a miniland instance's own grid when

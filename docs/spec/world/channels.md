@@ -1,0 +1,99 @@
+# Channels: moving a player to another channel
+
+How the world moves a player from its channel to another of the same realm, and what the client then does. Code:
+`crates/systems/portals` (`commands`: `channel.move`), `crates/shard` (`Request::MoveChannel`, the save before it),
+`crates/runtime` (`host`: carrying the move out; `Runtime::publish_channels`), `crates/lobby` (the cross-channel
+ticket and `DAC`). The handshake on the target channel is [`../connection/sessions.md`](../connection/sessions.md)
+§3.1; `mz`, `it` and `DAC` are in [`packets.md`](packets.md) §5; saves are [`saves.md`](saves.md).
+
+Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
+**game** (the client), **plan** (`docs/plan/phase-2.md`), **ours** (a choice made in this task, with its reason).
+
+## 1. The flow
+
+1. Something in the world asks for the move: `ctx.request(Request::MoveChannel { player, channel })`. In this phase
+   only the `channel.move` command does (§3).
+2. The engine saves the player at once if it changed since its last save; otherwise the move waits for the newest of
+   its saves still unanswered, if any (`Outbound::ChannelMove { after_save }`). *Plan D22: the target channel must
+   load what the world stored.*
+3. The host waits for that save's answer. *Durable* or *superseded* (a newer save of the same session is written in
+   its place): the move goes on. *Taken over* or *failed*: the move is cancelled, the player stays (logged). *Ours:
+   [`saves.md`](saves.md) §4, a save that is not written never lets a move go on.*
+4. The host checks the target: a shard of this runtime owns it and still takes characters, and its address is
+   published (§2). Otherwise the move is cancelled, the player stays (logged). *Ours.*
+5. The lobby grants the session a **cross-channel ticket** for the target (`SessionHandle::grant_channel_move`); a
+   session no longer in the world in that entry, already moving, or on that channel already refuses it, and the move
+   is cancelled. *Reference server: channel change event (activates cross-channel authentication first and stops when
+   it fails).*
+6. After the step's output (what the step wrote to the player reaches it first), the host sends
+   `mz <address> <port> <slot>` (the target's address, the character's slot) and `it 3`, then closes the connection
+   both ways, as for a disconnect ([`saves.md`](saves.md) §3). *Reference server: channel change event (`mz`, then
+   `it`, then a forced disconnect).*
+7. The connection's end reaches the shard as an exit: the player leaves its map (`out` to the others), its final save
+   (nothing new, unless it changed after step 2) is written, and the exit completes. An exit completed *unsaved*
+   cancels the ticket and ends the session ([`sessions.md`](../connection/sessions.md) §1).
+8. The client connects to the target channel and sends its session key, then `DAC <account> <slot> <region>`; the
+   target takes the session there (`OK`), and `game_start` enters the world on the target channel's shard, where the
+   save put the character. *Game: the client's `mz`, `it` and reconnect; reference server: cross-channel
+   authentication; [`sessions.md`](../connection/sessions.md) §3.1.*
+
+The reference server saves on the disconnect, after `mz`; ours saves before it and waits (step 2–3), so the target
+never loads an older state. The move answers its caller before it is carried out: the command's answer says the move
+was asked for, not that it happened (open question 3).
+
+## 2. What the host checks
+
+| Rule | Source |
+|---|---|
+| The address in `mz` is the one the lobby lists for the channel (its public IPv4 address) with the port it bound. `Runtime::publish_channels` records them once the lobby listens (the server does it at start, the test harness too); a channel with no published address, or an IPv6 one, takes no move | ours: the world does not know the listeners otherwise |
+| A port above `32767` is published with a warning at start: the client keeps the port as a signed 16-bit number and could not follow the move. Configure channel ports at or below `32767` ([`packets.md`](packets.md) open question 13) | game: the `mz` handler; ours for the warning |
+| The target's shard must be running (not stopped, not poisoned) when the save is answered | ours |
+| A second move asked for while one waits for its save, or for a session that is leaving, is dropped (logged) | ours |
+| The target's capacity is not checked: a move ignores the target's load, as the reference server does ([`sessions.md`](../connection/sessions.md) open question 10) | reference server: cross-channel connect |
+| `it` is always `3` (to Port Alveus), as the reference server sends for every channel change; the client's own default is `2` ([`packets.md`](packets.md) open question 8) | reference server: channel change command |
+
+## 3. `channel.move`
+
+`channel.move player=<name> channel=<id>`, keyed words in any order, answered with one JSON object:
+`{"player":"<name>","character":<id>,"channel":<id>}`.
+
+| Rule | Source |
+|---|---|
+| Game master and above; it changes state. A game master in game may leave `player` out to move itself; an operator must name it | plan 2.8; the reference server's channel change command is an administrator's (open question 1) |
+| `player` is a character's name on the channel's shard, matched without case | ours, as `player.teleport` ([`portals.md`](portals.md) §3) |
+| Refused: the player's own channel (`Refused("the player is on that channel already")`), a player on no map (`Refused("the player stands on no map")`). `NotFound("player")`; `Usage("player=<name> channel=<id>")` for a missing or unreadable channel (above 255 included) | ours |
+| Whether the channel exists and takes players is the host's (§2): the system does not know the realm. A move to a channel the host refuses is answered, then cancelled with a warning in the log | ours (open question 3) |
+
+## 4. The client's own channel menu
+
+The client has a channel menu in game. What it sends is **not known here**: the reference server has no handler for
+a client-initiated channel change (its client-side `mz` packet class exists, with no handler; its channel change
+event is raised only by an administrator command and by its Act 4 travel: going there, coming back, and a character
+loaded on an Act 4 map), so it expects nothing from that menu. The live check is
+the owner's (open question 2): with the real client on a dev server, open the menu, pick another channel and record
+the line it sends (the wire log at `trace`, target `wire`). If the menu sends a packet, a handler for it raises
+`Request::MoveChannel` like `channel.move` and must then check the target's capacity
+([`sessions.md`](../connection/sessions.md) open question 10). If the menu goes back to the server list instead, no
+handler is needed.
+
+## 5. Tests
+
+- `crates/systems/portals/tests` (simulator): `channel.move` sends the walk's save and asks the host for the move;
+  its refusals.
+- `crates/testkit/tests/cases/channel_move.rs` (over TCP, the game's systems and the real runtime, memory and
+  PostgreSQL): a move saves the player (stored at the place a teleport put it), the client gets `mz` with channel 2's
+  address and slot `0`, then `it 3`, then the end of the connection; it enters channel 2 with `DAC` and stands where
+  the save put it; a move to a channel no shard owns is refused and the player stays; a save that is refused cancels
+  the move (no `mz`, the player stays, dirty again).
+- `crates/testkit/tests/cases/handover.rs`: the lobby's side (ticket, `DAC`, the races).
+
+## 6. Open questions
+
+1. **Who may move a player.** The reference server's channel change command needs its administrator authority; the
+   plan gives `channel.move` to game masters. Kept at game master (the plan); the owner decides.
+2. **The client's channel menu** (§4): what it sends, if anything. Live check by the owner.
+3. **The answer before the outcome.** `channel.move` answers when the move is asked for; a cancelled move (a save not
+   written, a target refused) is only in the log. A command that waits for the outcome needs the host to answer it
+   later (task 2.10's front ends could poll the session).
+4. **Moves between realms or to Act 4.** Out of scope: every channel of this server is one realm. The reference
+   server's Act 4 travel (`it 1`/`it 2`, its own channel type) is custom to its Act 4 and not copied (D31).
