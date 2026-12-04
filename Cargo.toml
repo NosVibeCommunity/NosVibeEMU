@@ -53,6 +53,7 @@ proto-derive = { path = "crates/proto-derive" }
 rules = { path = "crates/rules" }
 runtime = { path = "crates/runtime" }
 shard = { path = "crates/shard" }
+system-movement = { path = "crates/systems/movement" }
 system-presence = { path = "crates/systems/presence" }
 testkit = { path = "crates/testkit" }
 world = { path = "crates/world" }
