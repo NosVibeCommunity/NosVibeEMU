@@ -275,14 +275,25 @@ fn create(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     let mut detail = format!("{{\"rarity\":{},\"upgrade\":{upgrade}", rarity.get());
     bonus_json(&mut detail, &bonus);
     detail.push('}');
+    // A new item is `created` with its amount; one that went onto a stack made nothing new: the stack is `changed`
+    // by the amount added (council P4B, Y14).
+    let (kind, logged, event_detail) = if stacked {
+        (
+            ItemEventKind::Changed,
+            amount,
+            format!("{{\"added\":{amount},\"amount\":{held}}}"),
+        )
+    } else {
+        (ItemEventKind::Created, held, detail.clone())
+    };
     p.items_mut().log(ItemEvent {
         at: now,
-        kind: ItemEventKind::Created,
+        kind,
         item: instance,
         vnum,
-        amount: held,
+        amount: logged,
         source,
-        detail: Some(detail.clone().into()),
+        detail: Some(event_detail.into()),
     });
     listing::send_slot(ctx, player, place);
     let mut answer = player_answer(ctx, player);

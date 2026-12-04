@@ -1,10 +1,13 @@
-//! The game masters' item commands' rules (`docs/spec/items/commands.md`): rune carving and the cellon bound.
+//! The game masters' item commands' rules (`docs/spec/items/commands.md`): rune carving, the cellon bound and the
+//! events of `item.create`.
 
-use crate::support::content;
+use crate::support::{CH1, content, entered, hero};
 use content::ChangeSet;
 use game_api::Rng;
-use ids::CellonOptionId;
+use game_api::items::ItemEventKind;
+use ids::{CellonOptionId, CharacterId};
 use system_inventory::commands::{carve, cellon_most};
+use testkit::sim::CommandCaller;
 
 /// Y12: a rune at its last tier is never drawn again, so every step of a carving raises a tier while one can rise:
 /// a weapon's two plain runes (three tiers each, the side's limit two) carved to 6 end at tiers 3 and 3, whatever the
@@ -59,5 +62,48 @@ fn a_cellon_line_is_bounded_by_the_jewels_cellon_level() {
     assert_eq!(
         [1, 2, 3, 4].map(|level| cellon_most(option(4), level)),
         [None, Some(6), Some(11), Some(11)]
+    );
+}
+
+/// Y14: an item made onto a stack is no new item: the stack's event is `changed`, by the amount added; a new stack is
+/// `created` with its amount.
+#[test]
+fn an_item_made_onto_a_stack_logs_a_change_of_the_stack() {
+    let (mut sim, _) = entered(hero(1, Vec::new()));
+    for amount in [10, 5] {
+        let answer = sim
+            .command(
+                CH1,
+                "item.create",
+                &format!("vnum=1002 amount={amount} player=Hero1"),
+                CommandCaller::Operator,
+            )
+            .unwrap();
+        assert!(answer.is_ok(), "{answer:?}");
+    }
+    let shard = sim.shard(0).unwrap();
+    let world = shard.world();
+    let player = world.player_by_character(CharacterId::new(1)).unwrap();
+    let events: Vec<_> = world
+        .player(player)
+        .unwrap()
+        .items()
+        .events()
+        .iter()
+        .map(|pending| {
+            let event = &pending.event;
+            (event.kind, event.item, event.amount, event.detail.clone())
+        })
+        .collect();
+    assert_eq!(events.len(), 2, "{events:?}");
+    assert_eq!((events[0].0, events[0].2), (ItemEventKind::Created, 10));
+    assert_eq!(
+        events[1],
+        (
+            ItemEventKind::Changed,
+            events[0].1,
+            5,
+            Some(r#"{"added":5,"amount":15}"#.into())
+        )
     );
 }

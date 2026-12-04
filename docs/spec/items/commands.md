@@ -34,7 +34,9 @@ made here, with its reason.
 `item.create <vnum> [amount] [rarity] [upgrade] [player=<name>]`
 
 - Into the first free slot of the definition's pocket (`ItemAttributes::pocket`), stacking onto a stack of the same
-  item first (`Inventory::add`); `ivn` of the slot. A full pocket is refused.
+  item first (`Inventory::add`); `ivn` of the slot. A full pocket is refused. A new item is logged `created` with its
+  amount; an amount that went onto a stack made no item: the stack is logged `changed` with the amount added and
+  `{"added", "amount"}` as detail (council P4B, Y14).
 - `amount`: 1 to the definition's stack (1 for wearables). `rarity`: −2 to 8, only for wearables and shells (other
   kinds refuse anything but 0). `upgrade`: up to the highest: **+13 for weapons and armour** (the official game; the
   sheet's +11/+12/+13 are 225/245/300 %, `sheet.md`), +15 for a specialist card (open question 2), a shell's
