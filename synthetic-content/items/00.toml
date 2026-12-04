@@ -83,6 +83,151 @@ resistances = { fire = 5, water = 0, light = 0, dark = 3 }
 specialist = { morph = 1, points = 5, speed = 2 }
 
 [[item]]
+id = 60
+name = 14
+price = 500
+pocket = "equipment"
+kind = "fashion"
+slot = "costume_suit"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]
+duration = 2592000
+
+[[item]]
+id = 61
+name = 15
+pocket = "equipment"
+kind = "fashion"
+slot = "costume_hat"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]
+resistances = { fire = 1, water = 1, light = 1, dark = 1 }
+
+[[item]]
+id = 62
+name = 16
+price = 40
+pocket = "equipment"
+kind = "fashion"
+slot = "gloves"
+defence = { melee = 3, ranged = 3, magic = 3 }
+resistances = { fire = 5, water = 0, light = 0, dark = 2 }
+
+[[item]]
+id = 63
+name = 17
+pocket = "equipment"
+kind = "fashion"
+slot = "boots"
+defence = { dodge = 4 }
+
+[[item]]
+id = 64
+name = 18
+pocket = "equipment"
+kind = "fashion"
+slot = "mask"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]
+sex = "female"
+
+[[item]]
+id = 65
+name = 19
+pocket = "equipment"
+kind = "weapon"
+slot = "main_weapon"
+classes = ["adventurer", "swordsman"]
+level = 10
+heroic = true
+attack = "melee"
+damage = [300, 340]
+hit_rate = 120
+
+[[item]]
+id = 66
+name = 20
+pocket = "equipment"
+kind = "armor"
+slot = "armor"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]
+level = 50
+defence = { melee = 90, ranged = 80, magic = 70, dodge = 40 }
+
+[[item]]
+id = 67
+name = 21
+price = 90
+pocket = "equipment"
+kind = "weapon"
+slot = "main_weapon"
+classes = ["archer"]
+level = 1
+attack = "ranged"
+damage = [18, 24]
+hit_rate = 30
+
+[[item]]
+id = 68
+name = 22
+price = 300
+pocket = "equipment"
+kind = "jewelry"
+slot = "necklace"
+cellons = { slots = 3, level = 5 }
+duration = 604800
+
+[[item]]
+id = 69
+name = 23
+pocket = "equipment"
+kind = "jewelry"
+slot = "amulet"
+uses = 3
+
+[[item]]
+id = 70
+name = 24
+pocket = "equipment"
+kind = "jewelry"
+slot = "mini_pet"
+duration = 86400
+
+[[item]]
+id = 71
+name = 25
+pocket = "equipment"
+kind = "fashion"
+slot = "wings"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]
+
+[[item]]
+id = 72
+name = 26
+pocket = "equipment"
+kind = "fashion"
+slot = "weapon_skin"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]
+duration = 3600
+
+[[item]]
+id = 73
+name = 27
+pocket = "equipment"
+kind = "jewelry"
+slot = "bracelet"
+level = 1
+
+[[item]]
+id = 74
+name = 28
+pocket = "equipment"
+kind = "weapon"
+slot = "secondary_weapon"
+classes = ["adventurer", "swordsman"]
+job_level = 30
+attack = "ranged"
+damage = [12, 16]
+hit_rate = 25
+
+[[item]]
 id = 900
 name = 9
 pocket = "main"

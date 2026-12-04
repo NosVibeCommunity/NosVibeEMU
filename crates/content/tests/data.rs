@@ -48,7 +48,7 @@ fn refused(
 #[test]
 fn the_synthetic_content_holds_every_kind() {
     let content = synthetic();
-    assert_eq!(content.items().len(), 12);
+    assert_eq!(content.items().len(), 27);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
     assert_eq!(content.cards().len(), 2);
     assert_eq!(content.skills().len(), 5);

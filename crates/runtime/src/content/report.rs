@@ -373,7 +373,7 @@ mod tests {
     #[test]
     fn the_status_reports_the_game_data_the_coverage_and_the_texts() {
         let content = synthetic();
-        assert_eq!(data(&content)["items"], 12);
+        assert_eq!(data(&content)["items"], 27);
         assert_eq!(data(&content)["bcard_templates"], 4);
         let coverage = coverage(&content);
         let ids = coverage["ids"].as_array().unwrap();
