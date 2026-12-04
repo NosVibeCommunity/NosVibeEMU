@@ -750,7 +750,7 @@ configuration file's folder; its folder is made when needed), and the last **64*
 | `result` | `applied` (with `version` and `digest`, 16 hex digits) or `refused` (with `reason`, one line, and `problems`: every `{file, line, field, reason}` of the content, empty when the refusal was not the content's) |
 | `commit` | `{commit, ref}` of the folder (above), or `null` |
 | `files` | every file written (`{path, fnv1a}`: the FNV-1a hash of its new bytes, 16 hex digits) or removed (`{path, removed: true}`), in path order |
-| `diff` | per part, `map_grid`, `map_attributes`, `portals`: `{added, removed, changed}` counts; `world_settings`: whether it changed; `base_speed`: the classes changed; `null` when the change did not get as far as the diff |
+| `diff` | per part, `map_grid`, `map_attributes`, `portals`, `item_stats`, `item_attributes`, `cards`, `skills`, `monsters`, `cellons`, `tattoos`: `{added, removed, changed}` counts; `shells` with `draws` (the categories and draw tables changed), `runes` with `levels` (the carving steps or side limits changed), `texts` with `templates` (the BCard templates' counts); `world_settings`: whether it changed; `base_speed`, `base_stats`: the classes changed; `null` when the change did not get as far as the diff |
 | `stages_us` | microseconds per stage: `read`, `parse`, `validate`, `diff`, `plan`, `commit` (sent to every shard settled); `null` for a stage not run |
 
 - A reload that finds no file to change is not a change: no line.
