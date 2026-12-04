@@ -36,8 +36,30 @@ pub(crate) struct Shared {
     /// Held while the clock is moved, frozen or resumed and the shards' wakes are queued: two changes at once queue
     /// their wakes in the same order on every shard.
     advancing: Mutex<()>,
-    /// The content the shards run on.
-    pub(crate) content: Arc<Content>,
+    /// The content the shards run on. Host commands read it at each use (`ReadAtUse`, plan §7): the live reload
+    /// (Phase 3) replaces it at its commit, and nothing keeps the old version.
+    content: Mutex<Arc<Content>>,
+}
+
+impl Shared {
+    /// The content the world runs now.
+    pub(crate) fn content(&self) -> Arc<Content> {
+        // Nothing panics while holding the lock.
+        Arc::clone(&self.content.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+}
+
+/// The way to the content the world runs, for the server's commands (`content.status`): read at each use, never kept
+/// (`ReadAtUse`, plan §7).
+#[derive(Clone, Debug)]
+pub struct ContentReader(Arc<Shared>);
+
+impl ContentReader {
+    /// The content the world runs now.
+    #[must_use]
+    pub fn current(&self) -> Arc<Content> {
+        self.0.content()
+    }
 }
 
 impl Shared {
@@ -238,7 +260,7 @@ impl Runtime {
             hub: Arc::clone(&hub),
             clock: Arc::clone(&clock),
             advancing: Mutex::new(()),
-            content: Arc::clone(&content),
+            content: Mutex::new(Arc::clone(&content)),
         });
 
         let mut threads = Vec::with_capacity(assigned.len());
@@ -299,6 +321,12 @@ impl Runtime {
     #[must_use]
     pub fn clock_mode(&self) -> ClockMode {
         self.shared.clock.mode()
+    }
+
+    /// The way to the content the world runs, read at each use.
+    #[must_use]
+    pub fn content(&self) -> ContentReader {
+        ContentReader(Arc::clone(&self.shared))
     }
 
     /// The way to the shards for the command front ends (`control`).

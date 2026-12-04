@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use testkit::client;
-use testkit::harness::{WorldServer, synthetic_content, test_config, test_hasher};
+use testkit::harness::{WorldServer, test_config, test_hasher};
 
 const WAIT: Duration = Duration::from_secs(30);
 
@@ -44,7 +44,7 @@ async fn world(repos: Repositories, mode: Mode) -> World {
         .await
         .unwrap();
     let state = ServerState {
-        content: synthetic_content(),
+        content: server.runtime.content(),
         content_path: PathBuf::from("synthetic-content"),
         repos: repos.clone(),
         hasher: test_hasher(),

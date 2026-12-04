@@ -357,7 +357,9 @@ async fn map_inspect(shared: Arc<Shared>, args: String) -> Result<Value, Command
             .map_err(usage("map.inspect <map>"))?,
     );
     let definition = {
-        let content = &shared.content;
+        // Read at use (`ReadAtUse`): the version the world runs now, not one kept since the start.
+        let content = shared.content();
+        let content = &*content;
         let map = content.map(id).ok_or(CommandError::NotFound("map"))?;
         let grid = map.grid();
         let walkable = grid

@@ -155,6 +155,12 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
 
+**Content.** The world's commands declare what they read like any system (`player.teleport`: `MapGrid`, under its
+own policy). The host's and the server's commands that read content (`map.inspect`: grids, map attributes, portals;
+`content.status`: the version and its counts) keep nothing: each call reads the content the world runs at that moment
+(`Runtime::content`), so their reload policy is `ReadAtUse` (plan §7.1) and the live reload (Phase 3) replaces what
+they read at its commit. *Here (council G18).*
+
 Names are found without regard to case (*`persistence`: names are unique without case*). *Roles: here; reading the
 world is a game master's work, packets, the log and fixtures an administrator's.*
 

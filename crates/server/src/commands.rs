@@ -253,7 +253,7 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
         tracing::warn!("development mode: the development commands are on (fixtures, injected packets, the clock)");
     }
     let state = ServerState {
-        content,
+        content: world.content(),
         content_path,
         repos: repos.clone(),
         hasher: hasher()?,

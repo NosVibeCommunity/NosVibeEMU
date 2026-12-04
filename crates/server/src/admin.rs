@@ -38,8 +38,8 @@ const MAX_FIXTURE_BYTES: usize = 16 * 1024;
 
 /// What the server's commands read.
 pub struct ServerState {
-    /// The content the world runs.
-    pub content: Arc<content::Content>,
+    /// The content the world runs, read at each use (`ReadAtUse`): never a version kept since the start.
+    pub content: runtime::ContentReader,
     /// Where it was loaded from.
     pub content_path: PathBuf,
     /// The accounts and characters.
@@ -180,7 +180,7 @@ where
 }
 
 async fn content_status(state: Arc<ServerState>, _: String) -> Result<Value, CommandError> {
-    let content = &state.content;
+    let content = state.content.current();
     Ok(json!({
         "version": content.version().get(),
         "path": state.content_path.display().to_string(),
@@ -397,10 +397,11 @@ async fn fixture_apply(state: Arc<ServerState>, args: String) -> Result<Value, C
             (account, true)
         }
     };
+    let content = state.content.current();
     let characters: Vec<NewCharacter> = fixture
         .characters
         .iter()
-        .map(|character| new_character(&state.content, account.id, character))
+        .map(|character| new_character(&content, account.id, character))
         .collect::<Result<_, _>>()?;
     if in_world(state.dispatch.as_ref(), account.id).await? {
         return Err(bad("a character of the account is in the world: leave first"));
