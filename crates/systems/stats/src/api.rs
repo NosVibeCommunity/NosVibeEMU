@@ -358,7 +358,7 @@ pub fn render(player: &Player, view: View<'_, Reads>, only: Option<Target>, lang
         "bucket",
         &mut Bucket::ALL
             .iter()
-            .map(|&bucket| (Target::Bucket(bucket), sheet.bucket(bucket), sheet.bucket(bucket))),
+            .map(|&bucket| (Target::Bucket(bucket), sheet.bucket(bucket), sheet.raw_bucket(bucket))),
     );
     list(
         &mut json,

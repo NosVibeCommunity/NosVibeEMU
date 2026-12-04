@@ -71,3 +71,15 @@ fn stats_get_gives_a_procs_condition() {
     let procs = &procs[..procs.find("],\"states\"").expect("the end of procs")];
     assert!(procs.contains("\"condition\":{\"kind\":\"weapon.main\""), "{procs}");
 }
+
+/// Y15: `raw=yes` gives each bucket's sum before its bounds (`StatSheet::raw_bucket`), not the bounded total. (No
+/// source today can push the one bounded bucket past its floor always-on: its sources all count in PvP only.)
+#[test]
+fn stats_get_raw_gives_each_buckets_uncapped_sum() {
+    let (mut sim, _) = entered(vec![hero(1, 10, Vec::new())]);
+    let answer = operator(&mut sim, "stats.get", "player=Hero1 stat=dmg.total.pvp_taken raw=yes").unwrap();
+    assert!(
+        answer.contains("{\"bucket\":\"dmg.total.pvp_taken\",\"stage\":\"TypeA\",\"total\":0,\"uncapped\":0,"),
+        "{answer}"
+    );
+}

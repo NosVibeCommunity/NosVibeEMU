@@ -563,8 +563,14 @@ impl StatSheet {
     /// its stated bounds ([`bucket_bounds`]).
     #[must_use]
     pub fn bucket(&self, bucket: Bucket) -> i32 {
-        let raw = self.buckets.get(bucket.index()).copied().unwrap_or(0);
+        let raw = self.raw_bucket(bucket);
         bucket_bounds(bucket).map_or(raw, |(low, high)| raw.clamp(low, high))
+    }
+
+    /// A damage bucket's always-on sum before its bounds (`stats.get raw=yes` shows it as `uncapped`).
+    #[must_use]
+    pub fn raw_bucket(&self, bucket: Bucket) -> i32 {
+        self.buckets.get(bucket.index()).copied().unwrap_or(0)
     }
 
     /// A profile number's sum.

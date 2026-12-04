@@ -52,7 +52,8 @@ player.rs` (`CharacterStats`, `Player::rebuild_stats`), `crates/control/src/game
 
 `stats.get [player] [stat=<name>] [lang=<code>] [raw=yes|no]` (gm, read-only, `Reach::Find`). `stat` is a stat, bucket
 or profile number by name (§5); an unknown name is refused. `lang`: `cz`, `de`, `es`, `fr`, `it`, `pl`, `tr`, `uk`
-(default `uk`: open question 2). `raw=yes` lists every stat and bucket, zeros included, with its uncapped total.
+(default `uk`: open question 2). `raw=yes` lists every stat and bucket, zeros included, with its uncapped total
+(`uncapped`: a stat's sum before its cap, a bucket's before its bounds, `StatSheet::raw_bucket`; council P4B, Y15).
 
 ```json
 {"schema": 1, "player": "Geared", "character": 1, "content": 1, "class": "adventurer", "level": 1, "lang": "uk",
