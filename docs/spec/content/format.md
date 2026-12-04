@@ -187,7 +187,7 @@ client's rows (`import.md`), in named fields; a field whose value is the default
 | `heal` | table | none | `{ hp, mp }` |
 | `usage` | table | none | `{ effect, value }`: the client's use effect code |
 | `duration`, `uses` | u32 | none | seconds it lasts once made; uses (amulets) |
-| `morph`, `color` | u16, u8 | 0 | the look it gives; its colour |
+| `morph`, `color` | i32, u8 | 0 | the look it gives (-1, the client's none, on most items); its colour |
 | `miniland` | table | none | `{ points, width, height }` of a miniland object (sizes 1 when absent) |
 | `effects` | list | none | at most 5 slots |
 

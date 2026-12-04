@@ -117,9 +117,9 @@ pub struct ItemDoc {
     /// How many uses it has (amulets that count uses).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uses: Option<u32>,
-    /// The look it gives (costumes, wings) or the morph of a specialist.
+    /// The look it gives (costumes, wings); -1 (the client's none) on most items.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub morph: u16,
+    pub morph: i32,
     /// Its colour.
     #[serde(default, skip_serializing_if = "is_default")]
     pub color: u8,
@@ -518,8 +518,8 @@ pub struct ItemAttributes {
     pub price: u64,
     /// The client's flags, sorted.
     pub flags: Box<[ItemFlag]>,
-    /// Its look or morph.
-    pub morph: u16,
+    /// Its look or morph (-1: none).
+    pub morph: i32,
     /// Its colour.
     pub color: u8,
     /// A miniland object's points and size.
