@@ -1092,8 +1092,22 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "scenario"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "control",
+ "game",
+ "game-api",
+ "ids",
+ "lobby",
  "mlua",
+ "packets",
+ "persistence",
+ "proto",
+ "runtime",
+ "serde",
+ "serde_json",
  "testkit",
+ "tokio",
+ "toml",
  "workspace-hack",
 ]
 

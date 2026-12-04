@@ -1,1 +1,13 @@
-//! The one integration-test binary of `scenario` (`AGENTS.md` §5).
+//! The one integration-test binary of `scenario` (`AGENTS.md` §5): the repository's scenarios twice in the simulator
+//! against their golden transcripts (the ladder's second rung, on every `xtask check`), the API's generated files,
+//! the packet shapes, the API's rules on small scripts, fixtures and JSON values.
+
+mod support;
+
+mod cases {
+    mod api;
+    mod fixtures;
+    mod json;
+    mod shapes;
+    mod suite;
+}

@@ -15,8 +15,29 @@ path = "tests/main.rs"
 [lints]
 workspace = true
 
+[[bin]]
+name = "scenario"
+path = "src/main.rs"
+
 [dependencies]
+content.workspace = true
+control.workspace = true
+game.workspace = true
+game-api.workspace = true
+ids.workspace = true
+lobby.workspace = true
+packets.workspace = true
+persistence.workspace = true
+proto.workspace = true
+runtime.workspace = true
 testkit.workspace = true
+# Fixtures are TOML files (D20), read with serde into the form `fixture.apply` takes; live mode sends them as JSON
+# and reads the commands' JSON answers (`docs/spec/toolkit/scenarios.md`).
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+# Live mode: the headless client's sockets, and the scratch database of the live rung.
+tokio = { version = "1", default-features = false, features = ["net", "rt", "time"] }
 # The Luau VM of the scenarios (plan §10.2.4, decision D24): `luau` builds Luau's VM and compiler from C++ sources it
 # always carries (`luau0-src`), the largest compile item of Phase 2, kept in this crate so it never rebuilds with game
 # code. Not `vendored`: for Luau it changes nothing and only adds the sources of Lua 5.x and LuaJIT (`lua-src`,
