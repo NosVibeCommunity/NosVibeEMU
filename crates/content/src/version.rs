@@ -97,8 +97,8 @@ impl Content {
         &self.world
     }
 
-    /// A digest of everything this version defines: each map (ID, client map, name, music, flags), each client map's
-    /// grid (its size and cells), each portal, and the world settings, in table order. Two versions that differ in any
+    /// A digest of everything this version defines: each map (ID, client map, name, music, flags, linked map), each
+    /// client map's grid (its size and cells), each portal, and the world settings, in table order. Two versions that differ in any
     /// definition or any cell have different digests (but for a 64-bit collision); the same content loaded twice has
     /// the same one. A recording names the content it was made on with it (`docs/spec/toolkit/recorder.md`).
     ///
@@ -131,12 +131,13 @@ fn digest(maps: &Table<MapDef>, portals: &Portals, world: &WorldSettings) -> u64
     for map in maps.iter() {
         let _ = write!(
             digest,
-            "map {} {} {} {} {:?} ",
+            "map {} {} {} {} {:?} {:?} ",
             map.id().get(),
             map.client_map().get(),
             map.name_id(),
             map.music(),
-            map.flags()
+            map.flags(),
+            map.linked().map(MapId::get)
         );
         grids.entry(map.client_map()).or_insert_with(|| map.grid());
     }

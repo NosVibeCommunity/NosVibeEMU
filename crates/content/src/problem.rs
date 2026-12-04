@@ -112,6 +112,17 @@ pub enum Reason {
     /// The start or the safe place is on a map without the `base` flag, where positions are not saved: a character
     /// put there would come back to its previous saved place, or a new one would never be saved.
     NotBase(MapId),
+    /// A map linked to itself.
+    LinkedToItself,
+    /// A map links to another that does not link back to it: a link is mutual.
+    LinkNotMutual {
+        /// The map that links.
+        map: MapId,
+        /// The map it names.
+        linked: MapId,
+    },
+    /// A linked map without the `base` flag: only base maps' players hear each other.
+    LinkedNotBase(MapId),
 }
 
 impl fmt::Display for Reason {
@@ -134,6 +145,14 @@ impl fmt::Display for Reason {
             Self::NotBase(map) => write!(
                 f,
                 "map {map} is not a base map (flag `base`): positions there are not saved"
+            ),
+            Self::LinkedToItself => f.write_str("a map cannot be linked to itself"),
+            Self::LinkNotMutual { map, linked } => {
+                write!(f, "map {map} is linked to map {linked}, which does not link back to it")
+            }
+            Self::LinkedNotBase(map) => write!(
+                f,
+                "map {map} is not a base map (flag `base`): only base maps are linked"
             ),
         }
     }

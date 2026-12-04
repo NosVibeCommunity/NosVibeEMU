@@ -63,9 +63,11 @@ The walk keys describe the reference server's check (its numbers in integer form
 | `name_id` | u32 | yes | the text ID of its name (`c_map`) |
 | `music` | u32 | yes | its music (`at`) |
 | `flags` | list | no (none) | `"base"`: a permanent map; positions are saved only on one |
+| `linked` | u16 | no (none) | the map linked to this one: the players of each see and hear those of the other on the same channel (the town and its sea twin, [`../world/visibility.md`](../world/visibility.md) §1); both maps name each other |
 
 Source: reference server, configured map object (`map_id`, `map_vnum`, `map_name_id`, `map_music_id`, `flags`). Its
-ambient sound ID is left out until a packet needs it.
+ambient sound ID is left out until a packet needs it. `linked` is ours: the reference server hard-codes its one pair
+(maps 1 and 228) in its walk, map join and chat handlers; the owner (2026-12-04) wants the game's behaviour as map data.
 
 ### `[[portal]]` (`portals/*.toml`)
 
@@ -97,6 +99,7 @@ entry when known, the field, and a reason (`content::Reason`):
 | a destination has `to_x` and `to_y`, or neither | `HalfDestination` | reference server: portal trigger (`-1, -1` is random) |
 | the start centre and the safe cell are walkable cells of known maps | `UnknownMap`, `NotWalkable`, `OutsideGrid` | plan |
 | the start and the safe maps are base maps (flag `base`): positions are saved only there (`docs/spec/world/saves.md`) | `NotBase` | plan |
+| a map's `linked` map exists, is not the map itself, names it back, and both are base maps (links join base instances) | `UnknownMap`, `LinkedToItself`, `LinkNotMutual`, `LinkedNotBase` | ours: a one-way link would show players who cannot see back |
 | base speeds, `walk.cell_ms_at_speed_1` and `saves.interval_seconds` are above zero | `Zero` | ours: they divide or repeat |
 | `world.toml` exists (a file that exists but cannot be read or parsed is reported once, for that, not also as missing) | `MissingWorld` | ours |
 
@@ -120,6 +123,7 @@ policy }` per part it reads (`content::reload`):
 |---|---|---|
 | `MapGrid` | `Reconcile` | instances switch grid at the commit step; a player on a cell that became blocked moves to the nearest walkable cell (`tp`); a removed map's players go to the safe place |
 | `MapAttributes` (client map, name, music, flags) | `ReadAtUse` | — |
+| `MapAttributes` (`linked`) | `Reconcile` | the shard gives its world the new links at the commit; players already on the maps keep the `in`s they got until they join a map again |
 | `Portals` | `Reconcile` | portal checks read the current version; players on a map whose portals changed get the new `gp` list |
 | `WorldSettings` (all but base speeds) | `ReadAtUse` | — |
 | `BaseSpeed` | `Reconcile` | speeds recomputed, `cond` sent |
