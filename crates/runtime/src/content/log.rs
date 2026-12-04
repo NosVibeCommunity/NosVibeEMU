@@ -379,12 +379,16 @@ impl Sink for File {
     }
 }
 
-/// The writer's file: opened at the first line, and again after a failed write.
+/// How the writer opens its file (a test's stand-in gives its own).
+type Open<S> = Box<dyn FnMut(&Path) -> io::Result<S> + Send>;
+
+/// The writer's file: opened at the first line, and again at the line after a failed write (the handle is let go: a
+/// remount, a rotation or a replaced file is found again by its path).
 struct LogFile<S = File> {
     path: PathBuf,
-    open: fn(&Path) -> io::Result<S>,
+    open: Open<S>,
     file: Option<S>,
-    /// The file may not end with a line break (a failed write could not be cut back, or it was just opened).
+    /// The file may not end with a line break (it was just opened: a failed write, a crash).
     unsure: bool,
 }
 
@@ -392,7 +396,7 @@ impl LogFile {
     fn new(path: PathBuf) -> Self {
         Self {
             path,
-            open,
+            open: Box::new(open),
             file: None,
             unsure: true,
         }
@@ -406,6 +410,9 @@ impl<S: Sink> LogFile<S> {
         let written = self.try_write(text);
         if let Err(error) = &written {
             tracing::error!(path = %self.path.display(), %error, "the content change log could not be written");
+            // Whatever failed, the handle goes: the next line opens the path again and looks at its last byte.
+            self.file = None;
+            self.unsure = true;
         }
         written
     }
@@ -423,10 +430,9 @@ impl<S: Sink> LogFile<S> {
         }
         let before = file.len()?;
         if let Err(error) = file.append(text) {
-            // Cut the part written back; if that fails too, the next line starts with a line break.
-            if file.cut(before).is_err() {
-                self.unsure = true;
-            }
+            // Cut the part written back; if that fails too, the next line starts with a line break (it looks at the
+            // file's last byte when it opens it again).
+            let _ = file.cut(before);
             return Err(error);
         }
         Ok(())
@@ -633,77 +639,134 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
-    /// A file that writes a few bytes, then fails; whose cut may fail too.
+    /// A file's bytes: its next write may write a few bytes, then fail; its cut may fail too.
     #[derive(Default)]
-    struct Flaky {
+    struct Disk {
         bytes: Vec<u8>,
         fail_after: Option<usize>,
         cut_fails: bool,
     }
 
+    type Shared = Arc<Mutex<Disk>>;
+
+    /// A handle on a [`Disk`]; a broken one fails at everything (a file system gone under it).
+    struct Flaky {
+        disk: Shared,
+        broken: bool,
+    }
+
+    impl Flaky {
+        fn disk(&self) -> io::Result<std::sync::MutexGuard<'_, Disk>> {
+            if self.broken {
+                return Err(io::Error::other("the handle is stale"));
+            }
+            Ok(self.disk.lock().unwrap())
+        }
+    }
+
     impl Sink for Flaky {
         fn len(&mut self) -> io::Result<u64> {
-            Ok(self.bytes.len() as u64)
+            Ok(self.disk()?.bytes.len() as u64)
         }
 
         fn ends_a_line(&mut self) -> io::Result<bool> {
-            Ok(self.bytes.last().is_none_or(|&last| last == b'\n'))
+            Ok(self.disk()?.bytes.last().is_none_or(|&last| last == b'\n'))
         }
 
         fn append(&mut self, bytes: &[u8]) -> io::Result<()> {
-            match self.fail_after.take() {
+            let mut disk = self.disk()?;
+            match disk.fail_after.take() {
                 Some(after) => {
-                    self.bytes.extend_from_slice(&bytes[..after.min(bytes.len())]);
+                    disk.bytes.extend_from_slice(&bytes[..after.min(bytes.len())]);
                     Err(io::Error::other("the disk is full"))
                 }
                 None => {
-                    self.bytes.extend_from_slice(bytes);
+                    disk.bytes.extend_from_slice(bytes);
                     Ok(())
                 }
             }
         }
 
         fn cut(&mut self, len: u64) -> io::Result<()> {
-            if self.cut_fails {
+            let mut disk = self.disk()?;
+            if disk.cut_fails {
                 return Err(io::Error::other("cannot cut"));
             }
-            self.bytes.truncate(usize::try_from(len).unwrap());
+            disk.bytes.truncate(usize::try_from(len).unwrap());
             Ok(())
         }
     }
 
-    fn flaky(cut_fails: bool, start: &[u8]) -> LogFile<Flaky> {
+    /// A log whose path names the disk `path` holds (another can be put there: a replaced file).
+    fn flaky(path: &Arc<Mutex<Shared>>) -> LogFile<Flaky> {
+        let path = Arc::clone(path);
         LogFile {
             path: PathBuf::from("flaky.jsonl"),
-            open: |_| Err(io::Error::other("not opened here")),
-            file: Some(Flaky {
-                bytes: start.to_vec(),
-                fail_after: None,
-                cut_fails,
+            open: Box::new(move |_| {
+                Ok(Flaky {
+                    disk: Arc::clone(&path.lock().unwrap()),
+                    broken: false,
+                })
             }),
+            file: None,
             unsure: true,
         }
+    }
+
+    fn disk(start: &[u8], cut_fails: bool) -> Arc<Mutex<Shared>> {
+        Arc::new(Mutex::new(Arc::new(Mutex::new(Disk {
+            bytes: start.to_vec(),
+            fail_after: None,
+            cut_fails,
+        }))))
+    }
+
+    fn bytes(path: &Arc<Mutex<Shared>>) -> Vec<u8> {
+        path.lock().unwrap().lock().unwrap().bytes.clone()
     }
 
     /// A write that fails half-way is cut back; when it cannot be, the next line starts with a line break. A file
     /// left without one (a crash) gets one before the first line.
     #[test]
     fn a_write_that_fails_half_way_leaves_no_partial_line() {
-        let mut log = flaky(false, b"{\"a\":1}\n");
-        log.file.as_mut().unwrap().fail_after = Some(4);
+        let path = disk(b"{\"a\":1}\n", false);
+        let mut log = flaky(&path);
+        path.lock().unwrap().lock().unwrap().fail_after = Some(4);
         assert!(log.write_line(b"{\"b\":2}\n").is_err());
         log.write_line(b"{\"c\":3}\n").unwrap();
-        assert_eq!(log.file.unwrap().bytes, b"{\"a\":1}\n{\"c\":3}\n");
+        assert_eq!(bytes(&path), b"{\"a\":1}\n{\"c\":3}\n");
 
-        let mut log = flaky(true, b"");
-        log.file.as_mut().unwrap().fail_after = Some(4);
+        let path = disk(b"", true);
+        let mut log = flaky(&path);
+        path.lock().unwrap().lock().unwrap().fail_after = Some(4);
         assert!(log.write_line(b"{\"b\":2}\n").is_err());
         log.write_line(b"{\"c\":3}\n").unwrap();
-        assert_eq!(log.file.unwrap().bytes, b"{\"b\"\n{\"c\":3}\n");
+        assert_eq!(bytes(&path), b"{\"b\"\n{\"c\":3}\n");
 
-        let mut log = flaky(false, b"{\"cut");
+        let path = disk(b"{\"cut", false);
+        let mut log = flaky(&path);
         log.write_line(b"{\"c\":3}\n").unwrap();
-        assert_eq!(log.file.unwrap().bytes, b"{\"cut\n{\"c\":3}\n");
+        assert_eq!(bytes(&path), b"{\"cut\n{\"c\":3}\n");
+    }
+
+    /// Council P3B r2 (W7): after a failed write the handle is let go: the next line opens the path again, so a file
+    /// replaced under it (a remount, a rotation) gets the lines from then on.
+    #[test]
+    fn after_a_failed_write_the_next_line_opens_the_path_again() {
+        let path = disk(b"", false);
+        let mut log = flaky(&path);
+        log.write_line(b"{\"a\":1}\n").unwrap();
+        let first = Arc::clone(&path.lock().unwrap());
+        // The handle goes stale, and the path names another file (that does not end a line).
+        log.file.as_mut().unwrap().broken = true;
+        *path.lock().unwrap() = Arc::new(Mutex::new(Disk {
+            bytes: b"{\"rotated".to_vec(),
+            ..Disk::default()
+        }));
+        assert!(log.write_line(b"{\"b\":2}\n").is_err());
+        log.write_line(b"{\"c\":3}\n").unwrap();
+        assert_eq!(first.lock().unwrap().bytes, b"{\"a\":1}\n");
+        assert_eq!(bytes(&path), b"{\"rotated\n{\"c\":3}\n");
     }
 
     /// The queue holds [`QUEUE`] lines: beyond, a line is dropped from the file and counted, never waited for.
