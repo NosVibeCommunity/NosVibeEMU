@@ -28,7 +28,18 @@ settles open questions 1 and 2 of [`../content/format.md`](../content/format.md)
 | `seed` | a new one per start (from the clock, logged at `info`) | the seed of every shard's generator | plan, "Determinism" |
 | `clock` | `real` | `real`: game time follows the machine's monotonic clock from the start; `manual`: it stands still until told to move (development, agents). `manual` is refused when the configuration is read unless `server.mode` is `development`, and the clock commands (`time.freeze`, `time.advance`) exist in development only ([`../toolkit/commands.md`](../toolkit/commands.md) §4) | plan 2.5; owner, 2026-12-04: the manual clock is refused in production |
 
-`crates/server/dev.toml` points `content` at the repository's `synthetic-content/` and sets `seed = 1`. The two lobby
+`[content]` (all optional; unknown keys are refused): the content's live reload,
+[`../content/reload.md`](../content/reload.md) §8. The folder stays `world.content`.
+
+| Key | Default | Meaning | Source |
+|---|---|---|---|
+| `watch` | `false` | the development watcher applies the folder's changes once it is quiet for 300 ms; refused when the configuration is read unless `server.mode` is `development` | plan D45 (production applies a release by command) |
+| `watch_ms` | 1000 | how often the watcher looks at the folder; 100 to 60000 | plan 3.6; ours for the range: a look is a `stat` per file |
+| `retain` | 8 | versions kept, the current one included (what `content.rollback` can go back to); 1 to 64 | plan D43 |
+| `log` | `content-changes.jsonl` | the change log's file (JSON lines); a relative path is read from the configuration file's folder | plan D44 |
+
+`crates/server/dev.toml` points `content` at the repository's `synthetic-content/` and sets `seed = 1`; it watches the
+folder and writes the change log to `target/content-changes.jsonl`. The scratch server of the live rung watches too. The two lobby
 settings of task 2.2 got their keys too: `timeouts.leave_seconds` (30) and `limits.inbound_bytes` (32768),
 [`sessions.md`](../connection/sessions.md) §8.
 

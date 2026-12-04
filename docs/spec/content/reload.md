@@ -240,7 +240,103 @@ The probe world, the client model, the activity and the checks are task 3.4's.
 
 ## 8. Sources and the change log
 
-*Task 3.6.*
+Code: `crates/runtime/src/content/` (`source.rs`, `watch.rs`, `log.rs`), configuration in `crates/server/src/config.rs`
+(`[content]`, [`../world/saves.md`](../world/saves.md) §1). Everything here reads or writes files, so it runs off the
+game threads, on a blocking thread of the network runtime.
+
+The host keeps `content::Versions` (§1) from its start: the current version is what the shards run and what the host's
+commands read (`Shared::content`), and the overlay lives there. *Task 3.5* runs the rescan and the commit in its
+content service, starts the watcher with its apply, and writes the change log's lines.
+
+### The folder rescan
+
+`content.apply` and the watcher read the content folder (`[world] content`) again; the result is every file the folder
+holds, which `Versions::changes_from` lays the overlay over and compares with the current version (§1).
+
+| Rule | Source |
+|---|---|
+| The folder is listed as at start (`content::read_folder_with`: the same entries count, the same are refused, §1) | ours: one set of folder rules |
+| A file whose length and modification time are those it had when the rescan last read it is not read again: its bytes are the ones read then. Any other file is read; read bytes equal to the ones it had keep the earlier allocation | plan (D45: "length and time, then bytes") |
+| `full` reads every file | plan |
+| A file modified less than **2 s** before the scan that read it is read again by the next scan, whatever its length and time | ours: a coarse file system clock (2 s on FAT, 1 s on some network file systems) lets a second write in the same tick keep both; a version control index treats such files the same way ("racily clean") |
+| The rescan's bytes are the version's: once a version is made from them (or at start, from the files the server loaded: `FolderScan::share`), a file that did not change is one allocation in both, and comparing it is a pointer comparison | ours (D35: bytes once in memory) |
+| A folder that cannot be read whole is refused, as at start; the files read are kept for the next rescan | §1 |
+
+A change that keeps a file's length and modification time (a tool that restores the time) is seen only by `full`.
+
+### The overlay (development)
+
+`content.overlay [clear=yes] [files=<JSON>]` (administrator, development only: D54) lays files over the folder until
+they are cleared. It applies nothing: `content.apply` applies the folder with the overlay on top.
+
+| Rule | Source |
+|---|---|
+| `files` is a JSON object: a path of the content folder → the file's text, or `null` to remove the file (a removal hides the folder's file; one the folder does not have changes nothing) | plan |
+| Paths: `content.toml`, `world.toml`, `maps/<name>.toml`, `portals/<name>.toml` (`name` not empty, not starting with `.`, no `/`); a grid is sent as a **drawing**, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row: [`format.md`](format.md), "Grid drawings"), which becomes `grids/<n>.bin`; `n` a client map number without leading zeros. Anything else is refused | plan; ours for the paths: the overlay holds content files only (a `README` would be ignored by prepare, silently) |
+| A file laid over replaces the overlay's earlier change of its path | plan (`ChangeSet::layer`) |
+| `clear=yes` empties the overlay first (then the folder's files count again) | plan |
+| A refused path refuses the call: the answer lists every refused path with why (`<path>: <reason>`), and nothing changes, the clear asked with it included | ours: a call is all or nothing |
+| The answer: the overlay's paths in order, each with its length in bytes or `removed` | plan ("the overlay's paths") |
+| The overlay is in memory: a restart forgets it. The scenario runner clears it in `setup` (task 3.7) | ours |
+
+In production the command does not exist: content changes by a checked-out release and `content.apply` (D45).
+
+### The watcher (development)
+
+With `[content] watch = true` (refused at configuration unless `server.mode = "development"`: D45), a task on the
+network runtime looks at the folder every `[content] watch_ms` (default 1000 ms) and asks for a reload once it is quiet.
+
+| Rule | Source |
+|---|---|
+| A **look** lists the folder as the rescan does and reads each content file's length and modification time, no bytes: a hash of every path, length and time (or of the refusal, when the folder cannot be listed). Files that are not content (a `README`, `drawings/`, hidden names such as an editor's swap file) are not looked at | plan (D45: polling, no dependency) |
+| A look that differs from the one of the last reload starts a wait: the watcher looks again every 300 ms until it sees the same look 300 ms after it first saw it (another look starts the wait again), then asks for a reload (`content.apply`, origin `watch`, caller `watcher`) and waits for it to end | plan ("once it is quiet for 300 ms"); ours for the rule: an editor saving several files or a checkout is one reload |
+| A change undone before the quiet time reloads nothing | ours |
+| A refused reload is not asked again until the folder changes again | ours: no loop of refusals |
+| The first look after the start counts as a change: the first reload brings in whatever changed between the start's load and the watcher (usually nothing: a reload that changes no file commits nothing) | ours |
+| One reload at a time: the watcher waits for the service's lock (§6), it is never refused as busy | plan |
+| An edit is applied within `watch_ms` + 300 ms + the reload itself: about 1.3 s at the default | plan ("within 2 s") |
+| The watcher stops with the runtime; a reload it asked for runs to its end in the service | ours |
+| `content.status` shows its state: looks, reloads asked, whether a change waits for quiet, whether a reload runs | plan |
+
+Its cost: one directory listing per content folder and one `stat` per content file per look, on a blocking thread.
+Measured on the full content (786 files, release build, 2026-12-04): a look takes 2.1 ms; a rescan of the unchanged
+folder 3.6 ms, reading no file; the first rescan, which reads every file, 59 ms.
+
+### The folder's git commit
+
+`content.status` and every line of the change log name the commit the folder is checked out at, read from the
+repository's files, no `git` process (plan, "The content repository": a play-test server runs a checkout of a release
+tag).
+
+| Rule | Source |
+|---|---|
+| The repository is the folder's `.git`, or the nearest parent folder's: a folder, or a file `gitdir: <path>` (a worktree, a submodule); a worktree's `commondir` names the folder of the shared references | git's repository layout |
+| `HEAD` holds a hash (a detached head: a checked-out tag), or `ref: <name>`: the name is followed through loose references (the worktree's, then the shared ones) and `packed-refs` (`<hash> <name>` lines; comments and peeled `^` lines skipped), up to 5 symbolic steps | git's repository layout |
+| A name must be `refs/…` without empty, `.` or `..` parts, and a hash 40 or 64 hex digits (SHA-1, SHA-256): anything else is no commit | ours: `HEAD` cannot make the server read outside the repository |
+| No commit when there is no repository, the branch has no commit yet, or the references are in the reftable format | ours |
+| The commit says which commit is checked out, not whether the folder has changes not committed (that needs the index) | ours |
+
+### The change log (D44)
+
+Every applied or refused change is one JSON line appended to `[content] log` (default `content-changes.jsonl` in the
+configuration file's folder; its folder is made when needed), and the last **64** are kept in memory for
+`content.status`.
+
+| Field | Value |
+|---|---|
+| `at_ms` | when, in milliseconds since the Unix epoch (the wall clock: the log is for people) |
+| `origin` | `start`, `apply`, `watch`, `rollback` (with `rollback_to`: the version brought back) or `scenario` |
+| `caller` | who asked: `operator`, a player's name, `watcher`, `scenario` |
+| `previous` | the version current before |
+| `result` | `applied` (with `version` and `digest`, 16 hex digits) or `refused` (with `reason`, one line, and `problems`: every `{file, line, field, reason}` of the content, empty when the refusal was not the content's) |
+| `commit` | `{commit, ref}` of the folder (above), or `null` |
+| `files` | every file written (`{path, fnv1a}`: the FNV-1a hash of its new bytes, 16 hex digits) or removed (`{path, removed: true}`), in path order |
+| `diff` | per part, `map_grid`, `map_attributes`, `portals`: `{added, removed, changed}` counts; `world_settings`: whether it changed; `base_speed`: the classes changed; `null` when the change did not get as far as the diff |
+| `stages_us` | microseconds per stage: `read`, `parse`, `validate`, `diff`, `plan`, `commit` (sent to every shard settled); `null` for a stage not run |
+
+- A reload that finds no file to change is not a change: no line.
+- A line that cannot be written (the folder cannot be made, the disk is full) is logged at `error` and still kept in
+  memory; the file is opened again at the next change. *Ours: a log failure never blocks a reload.*
 
 ## 9. Open questions
 

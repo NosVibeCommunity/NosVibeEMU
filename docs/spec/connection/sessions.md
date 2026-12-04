@@ -247,6 +247,7 @@ close the database).
 | `limits.inbound_bytes` | 32768 | packet lines waiting for the world per session (§5); at least one longest packet as the queue counts it, its decoded UTF-8 text: up to three bytes per byte of the 8 KiB frame (a Windows-125x upper-half character is three bytes in UTF-8), so 3 × 8192 + 4 = 24580; at most 1 MiB |
 | `characters.creation_cooldown_seconds`, `forbidden_names` | 1200, none | [`selection.md`](../characters/selection.md) §2 |
 | `world.content`, `shards`, `seed`, `clock` | `content`, one shard per channel up to 2, a new seed, `real` | [`../world/saves.md`](../world/saves.md) §1; the world's game values (map idle time, save interval, safe place) are content, not keys here |
+| `content.watch`, `watch_ms`, `retain`, `log` | off, 1000, 8, `content-changes.jsonl` | the content's live reload: [`../world/saves.md`](../world/saves.md) §1, [`../content/reload.md`](../content/reload.md) §8 |
 | `server.mode`, `control.mcp_bind`, `control.token`, `control.max_connections` | `production`, MCP off, none, 8 | the commands and MCP: [`../toolkit/commands.md`](../toolkit/commands.md) §4, §12; `NOSVIBE_CONTROL_TOKEN` overrides the token |
 
 At start the server loads the content (refusing to start with the problems found), registers the systems

@@ -207,6 +207,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `record.start` | [`channel`] | admin | W | | starts the recorder of every shard, or of the channel's (`recorder.md` §5) |
 | `record.stop` | [`channel`] | admin | W | | stops them and writes each recording to a file; answers per shard its file, or the error (the recording is then kept for the next `record.stop`) |
 | `content.status` | | gm | | | the content's version, folder, maps, portals and grid bytes; `reload: none` until live reload (Phase 3) |
+| `content.overlay` | [`clear`: `yes`, `no`] [`files` (JSON: path → text, or `null` to remove; `grids/<n>.txt` is a grid drawing)] | admin | W | Dev | the overlay's paths (each with its bytes, or removed), or every path refused (then nothing changed); applies nothing ([`../content/reload.md`](../content/reload.md) §8). Registered by `runtime` |
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
 
