@@ -9,7 +9,7 @@
 //! (the stats system rebuilds the sheet), and the client gets the item's line again (`ivn`, or `equip` when worn).
 
 use crate::{Reads, listing, rarity};
-use content::{CellonOptionDef, ItemStats, ShellCategory, ShellGrade, ShellKind, ShellOptionDef, View};
+use content::{CellonOptionDef, ItemStats, Runes, ShellCategory, ShellGrade, ShellKind, ShellOptionDef, View};
 use core::fmt::Write as _;
 use game_api::items::{
     Added, CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, Lines, MAX_EQUIPMENT_UPGRADE, RuneLine,
@@ -17,7 +17,7 @@ use game_api::items::{
 };
 use game_api::{
     Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar,
-    Role,
+    Rng, Role,
 };
 use ids::{CellonOptionId, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum};
 
@@ -656,49 +656,7 @@ fn runes(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
             "the level is above the content's highest carving level",
         ));
     }
-    let limits = table.limits(armor);
-    let wand = is_wand(stats);
-    let mut lines: Vec<RuneLine> = Vec::new();
-    for at in 1..=level {
-        let Some(step) = table.level(at) else { continue };
-        let fits = |rune: &&content::RuneDef| {
-            rune.armor == armor
-                && rune.power == step.power
-                && rune.weight > 0
-                && rune.wand.is_none_or(|only| only == wand || armor)
-        };
-        let held = |id: RuneId| lines.iter().any(|line| line.rune == id);
-        let kind_count = lines
-            .iter()
-            .filter(|line| table.rune(line.rune).is_some_and(|rune| rune.power == step.power))
-            .count();
-        let most = usize::from(if step.power { limits.powers } else { limits.lines });
-        // A full side draws again among the runes the item has.
-        let full = kind_count >= most;
-        let candidates: Vec<&content::RuneDef> = table
-            .runes()
-            .iter()
-            .filter(fits)
-            .filter(|rune| !full || held(rune.id))
-            .collect();
-        let total: u64 = candidates.iter().map(|rune| u64::from(rune.weight)).sum();
-        if total == 0 {
-            continue;
-        }
-        let mut roll = ctx.rng().below(total);
-        let Some(rune) = candidates.iter().find(|rune| {
-            let hit = roll < u64::from(rune.weight);
-            roll = roll.saturating_sub(u64::from(rune.weight));
-            hit
-        }) else {
-            continue;
-        };
-        let tiers = u8::try_from(rune.tiers.len()).unwrap_or(u8::MAX);
-        match lines.iter_mut().find(|line| line.rune == rune.id) {
-            Some(line) => line.tier = (line.tier + 1).min(tiers),
-            None => lines.push(RuneLine { rune: rune.id, tier: 1 }),
-        }
-    }
+    let lines = carve(table, armor, is_wand(stats), level, ctx.rng());
     let carved = (level > 0).then(|| RuneLines {
         level,
         lines: lines.clone().into_boxed_slice(),
@@ -726,6 +684,58 @@ fn runes(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
     let mut answer = player_answer(ctx, player);
     let _ = write!(answer, ",\"place\":\"{place}\",{}", detail.trim_start_matches('{'));
     Ok(answer)
+}
+
+/// Carves runes to `level` on an item of a side (`armor`; `wand` for a mage's main weapon): for each step from 1, a
+/// rune of the step's kind (plain or power) and the side, drawn by weight; a rune held goes one tier up, a new one
+/// starts at tier 1. A side with as many runes of the kind as its limit draws among the ones it holds. A rune already
+/// at its last tier is never drawn (the reference re-draws then), so no step is lost to it; a step with nothing left
+/// to draw carves nothing (council P4B, Y12).
+pub fn carve(table: &Runes, armor: bool, wand: bool, level: u8, rng: &mut Rng) -> Vec<RuneLine> {
+    let limits = table.limits(armor);
+    let mut lines: Vec<RuneLine> = Vec::new();
+    for at in 1..=level {
+        let Some(step) = table.level(at) else { continue };
+        let fits = |rune: &&content::RuneDef| {
+            rune.armor == armor
+                && rune.power == step.power
+                && rune.weight > 0
+                && rune.wand.is_none_or(|only| only == wand || armor)
+        };
+        let tiers = |rune: &content::RuneDef| u8::try_from(rune.tiers.len()).unwrap_or(u8::MAX);
+        let tier_held = |id: RuneId| lines.iter().find(|line| line.rune == id).map(|line| line.tier);
+        let kind_count = lines
+            .iter()
+            .filter(|line| table.rune(line.rune).is_some_and(|rune| rune.power == step.power))
+            .count();
+        let most = usize::from(if step.power { limits.powers } else { limits.lines });
+        // A full side draws again among the runes the item has.
+        let full = kind_count >= most;
+        let candidates: Vec<&content::RuneDef> = table
+            .runes()
+            .iter()
+            .filter(fits)
+            .filter(|rune| !full || tier_held(rune.id).is_some())
+            .filter(|rune| tier_held(rune.id).is_none_or(|tier| tier < tiers(rune)))
+            .collect();
+        let total: u64 = candidates.iter().map(|rune| u64::from(rune.weight)).sum();
+        if total == 0 {
+            continue;
+        }
+        let mut roll = rng.below(total);
+        let Some(rune) = candidates.iter().find(|rune| {
+            let hit = roll < u64::from(rune.weight);
+            roll = roll.saturating_sub(u64::from(rune.weight));
+            hit
+        }) else {
+            continue;
+        };
+        match lines.iter_mut().find(|line| line.rune == rune.id) {
+            Some(line) => line.tier += 1,
+            None => lines.push(RuneLine { rune: rune.id, tier: 1 }),
+        }
+    }
+    lines
 }
 
 /// `item.cellon`.

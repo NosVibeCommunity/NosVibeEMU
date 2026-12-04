@@ -82,8 +82,9 @@ A weapon or an armour only (its side: weapon options or armour options).
 
 A weapon or an armour only. Carves the item to `level` (1 to the content's highest carving step; `random` draws one):
 for each step from 1 to the level, a rune of the step's kind (plain or power) and the item's side is drawn by weight;
-a rune already held goes one tier up (to its last), a new one starts at tier 1. A side with as many runes of the kind
-as its limit (`Runes::limits`) draws again among the ones it holds. Runes for wands only fit a wand (a main weapon of
+a rune already held goes one tier up, a new one starts at tier 1. A side with as many runes of the kind as its limit
+(`Runes::limits`) draws again among the ones it holds. **A rune at its last tier is not drawn** (the reference
+re-draws then), so no step is lost to it; a step with nothing left to draw carves nothing (council P4B, Y12). Runes for wands only fit a wand (a main weapon of
 mages only) and those for other weapons only fit others (open question 4). `clear` removes the carving. *Ref: rune
 carving (the steps, the limits, the re-draw when full); the weights and powers from the content.*
 
