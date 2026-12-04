@@ -71,7 +71,7 @@ pub struct Walker {
 
 impl Behaviour for Walker {
     fn action(&self, _: usize, step: u64) -> Action {
-        let (x, y) = if step % 2 == 0 { self.b } else { self.a };
+        let (x, y) = if step.is_multiple_of(2) { self.b } else { self.a };
         Action::Walk {
             x,
             y,
