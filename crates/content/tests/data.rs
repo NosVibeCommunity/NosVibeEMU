@@ -322,15 +322,6 @@ fn bcards_are_the_clients_and_name_what_exists() {
         matches!(&scale[0].3, Reason::Syntax(message) if message.contains("scale")),
         "{scale:?}"
     );
-    // An effect slot naming a card the content lacks is reported, not refused: the client's own data has such slots.
-    let missing = edited(
-        &content,
-        "items/00.toml",
-        "second = 1, cast = 1",
-        "second = 9, cast = 1",
-    )
-    .unwrap();
-    assert_eq!(*missing.content().gaps().definitions, [(ContentKind::Card, 9, 1)]);
     assert!(content.gaps().is_empty());
     let bad = refused(
         &content,
@@ -342,6 +333,82 @@ fn bcards_are_the_clients_and_name_what_exists() {
         matches!(&bad[0].3, Reason::Decode(message) if message.contains("25.11")),
         "{bad:?}"
     );
+}
+
+/// `format.md` §3, "Gaps" (D67): a slot naming a definition the content lacks is a gap only when the version it is
+/// made from had it already; a change that adds such a slot, or removes a definition a slot names, is refused.
+#[test]
+fn a_change_cannot_open_a_gap_but_the_clients_own_gaps_load() {
+    let content = synthetic();
+    let added = refused(
+        &content,
+        "items/00.toml",
+        "second = 1, cast = 1",
+        "second = 9, cast = 1",
+    );
+    assert_eq!(
+        added[0].3,
+        Reason::Unknown {
+            kind: ContentKind::Card,
+            id: 9
+        }
+    );
+    assert_eq!((added[0].0.as_str(), added[0].2), ("items/00.toml", Some("effects")));
+    // Card 1 is named by the sword's proc: removing it is refused at the slot that names it.
+    let cards = file(&content, "cards/00.toml");
+    let without_one = cards.replacen("id = 1\n", "id = 3\n", 1);
+    let removed = match with(&content, &[("cards/00.toml", &without_one)]) {
+        Ok(_) => panic!("removing a card a slot names is accepted"),
+        Err(refused) => problems(&refused),
+    };
+    assert!(
+        removed.iter().any(|problem| problem.3
+            == Reason::Unknown {
+                kind: ContentKind::Card,
+                id: 1
+            }
+            && problem.0 == "items/00.toml"),
+        "{removed:?}"
+    );
+    // Content read from scratch keeps the client's own gaps as reported gaps, and a change that keeps them is taken.
+    let scratch = crate::support::Scratch::new("own-gap");
+    copy_folder(&synthetic_root(), scratch.root());
+    let items = file(&content, "items/00.toml").replacen("second = 1, cast = 1", "second = 9, cast = 1", 1);
+    scratch.write("items/00.toml", &items);
+    let loaded = content::load(scratch.root()).unwrap();
+    assert_eq!(*loaded.gaps().definitions, [(ContentKind::Card, 9, 1)]);
+    let kept = edited(&loaded, "items/01.toml", "price = 25", "price = 26").unwrap();
+    assert_eq!(*kept.content().gaps().definitions, [(ContentKind::Card, 9, 1)]);
+    // The gap may close, but not grow: a second slot naming card 9 is refused.
+    let closed = edited(&loaded, "items/00.toml", "second = 9, cast = 1", "second = 1, cast = 1").unwrap();
+    assert!(closed.content().gaps().definitions.is_empty());
+    let grown = refused(
+        &loaded,
+        "items/00.toml",
+        "{ bcard = \"25.1\", first = 4, second = 9, cast = 1 }",
+        "{ bcard = \"25.1\", first = 4, second = 9, cast = 1 }, { bcard = \"25.1\", first = 2, second = 9, cast = 1 }",
+    );
+    assert_eq!(
+        grown[0].3,
+        Reason::Unknown {
+            kind: ContentKind::Card,
+            id: 9
+        }
+    );
+}
+
+/// Copies a folder and everything under it.
+fn copy_folder(from: &std::path::Path, to: &std::path::Path) {
+    for entry in std::fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            std::fs::create_dir_all(&target).unwrap();
+            copy_folder(&entry.path(), &target);
+        } else {
+            std::fs::copy(entry.path(), target).unwrap();
+        }
+    }
 }
 
 /// `format.md` §3, items.

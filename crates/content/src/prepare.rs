@@ -209,6 +209,7 @@ pub(crate) fn prepare_as(
         }
     }
     sources.data = Data::new(data, base.map(Content::data));
+    sources.base_gaps = base.map(|base| Arc::clone(&base.data().gaps));
     if refused_world {
         sources.world = WorldSlot::Refused;
     }

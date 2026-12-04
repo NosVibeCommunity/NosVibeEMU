@@ -453,12 +453,16 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 
 **Gaps.** The client's own data names texts its language files do not have (2,105 keys named 2,148 times: the names and
 descriptions of about 1,600 items, 387 skill names, 41 monster names, 27 card texts, 25 BCard template texts) and an
-effect slot names a card its data does not have (one: card 292, `import.md` §12), so these two are reported, not refused: `Content::gaps()` lists each missing text key and definition with
-its uses, `importer check` prints them, and a reader finds no text (the API falls back to `<table> <number>`) or no
-definition (Phase 5's effect code skips the slot). Everything a field names by itself (a card on expiry, a monster's
-skill, a skill's base, a tattoo design's item and skills, an option's text, a rune line's card) is still refused.
-*Source:* the owner's client (task 4.3's import); plan D59 and "Validation" refused both, which the client's own data
-cannot pass; question 16.
+effect slot names a card its data does not have (one: card 292, `import.md` §12), so these two are reported, not
+refused: `Content::gaps()` lists each missing text key and definition with its uses, `importer check` prints them,
+and a reader finds no text (the API falls back to `<table> <number>`) or no definition (Phase 5's effect code skips
+the slot). A slot's missing definition is a gap only while the version a change is made from had it, named by as
+many slots or more: a change that removes a card, skill or monster a slot still names (card 1483, which card 1482's
+aura applies), or adds a slot naming one that does not exist, is refused (`Unknown`, at the first slot naming it;
+D67, the plan's validation table). Content read from scratch (a folder at start, content built in code) keeps the
+client's own gaps as reported gaps. Everything a field names by itself (a card on expiry, a monster's skill, a
+skill's base, a tattoo design's item and skills, an option's text, a rune line's card) is always refused.
+*Source:* the owner's client (task 4.3's import); plan D59, D67 and "Validation"; question 16.
 
 Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
 inert effect marked `unknown` in the coverage report: plan §8.1); a key a language lacks (it falls back to `uk`); a
@@ -630,6 +634,7 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 15. **Counting the instances of a removed item.** Saved instances can be counted only once item instances are
     persisted (task 4.4). Until then the dry run cannot count them, so production refuses every item removal
     ([`reload.md`](reload.md) §2).
-16. **Gaps.** A card or monster named only by effect slots can now be removed without a refusal (it shows in the gaps),
-    where the plan refused it; Phase 5's buffs and spawns, which read those slots, decide whether to pin them. The
-    client's own data has one such slot and 2,148 names without text (§3, "Gaps").
+16. **Gaps.** The client's own data has one slot naming a missing card and 2,148 names without text (§3, "Gaps"):
+    they load as reported gaps, and a change may close them but never open or widen one (a removal of a definition a
+    slot names is refused, as the plan says). Whether a reload from the folder that starts from scratch (no base
+    version) should refuse new slot gaps too is open: today it cannot tell the client's gaps from new ones.

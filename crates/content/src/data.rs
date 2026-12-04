@@ -51,6 +51,16 @@ pub struct Gaps {
 }
 
 impl Gaps {
+    /// How many effect slots name the definition `id` of `kind` that the content lacks (0 when it is no gap).
+    #[must_use]
+    pub fn definition_uses(&self, kind: crate::reload::ContentKind, id: u32) -> u32 {
+        self.definitions
+            .binary_search_by(|&(k, i, _)| (k, i).cmp(&(kind, id)))
+            .ok()
+            .and_then(|index| self.definitions.get(index))
+            .map_or(0, |&(_, _, uses)| uses)
+    }
+
     /// Whether nothing is missing.
     #[must_use]
     pub fn is_empty(&self) -> bool {

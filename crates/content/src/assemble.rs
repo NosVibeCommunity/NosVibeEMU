@@ -54,6 +54,8 @@ pub(crate) struct Sources<'a> {
     pub problems: Vec<Problem>,
     /// The game-data tables, each file checked alone.
     pub data: Data,
+    /// The gaps of the version the candidate is made from; none for content read from scratch.
+    pub base_gaps: Option<Arc<crate::data::Gaps>>,
 }
 
 impl Default for Data {
@@ -80,6 +82,7 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
         grids,
         mut problems,
         mut data,
+        base_gaps,
     } = sources;
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
@@ -91,7 +94,7 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
             None
         }
     };
-    let gaps = crate::references::check(&data, &mut problems);
+    let gaps = crate::references::check(&data, base_gaps.as_deref(), &mut problems);
     data.gaps = std::sync::Arc::new(gaps);
     match world {
         Some(world) if problems.is_empty() => Ok(Tables {
