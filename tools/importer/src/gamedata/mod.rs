@@ -299,10 +299,10 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
             imported.files.insert(path, body.into_bytes());
         }
     };
-    let header = |what: &str| {
+    let header = |what: &str, file: &str| {
         format!(
-            "{what} imported from the client's {} by `importer game-data` (docs/spec/content/import.md).\nA re-import rewrites this file.",
-            what.split(' ').next_back().unwrap_or(what)
+            "{what} imported from the client's {file} by `importer game-data` (docs/spec/content/import.md).\nA \
+             re-import rewrites this file."
         )
     };
     let table = |value: Result<Table, toml::ser::Error>| {
@@ -317,7 +317,7 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         item::FILE,
         "item",
         ITEM_KEYS,
-        &header("Items of Item.dat"),
+        &header("Items", item::FILE),
         &|block, notes| {
             let doc: ItemDoc = item::item(block, notes)?;
             Ok((
@@ -333,7 +333,7 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         card::FILE,
         "card",
         CARD_KEYS,
-        &header("Buff cards of Card.dat"),
+        &header("Buff cards", card::FILE),
         &|block, notes| {
             let doc: CardDoc = card::card(block, notes)?;
             let slots = doc.effects.len() + doc.side_effects.len();
@@ -350,7 +350,7 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         skill::FILE,
         "skill",
         SKILL_KEYS,
-        &header("Skills of Skill.dat"),
+        &header("Skills", skill::FILE),
         &|block, notes| {
             let doc: SkillDoc = skill::skill(block, notes)?;
             Ok((
@@ -366,7 +366,7 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         monster::FILE,
         "monster",
         MONSTER_KEYS,
-        &header("Monsters and NPCs of monster.dat"),
+        &header("Monsters and NPCs", monster::FILE),
         &|block, notes| {
             let doc: MonsterDoc = monster::monster(block, notes)?;
             let slots = doc.basic_effects.len() + doc.card_effects.len() + doc.mode_effects.len();
@@ -387,7 +387,7 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
                     .map_err(|error| error.to_string())
                     .and_then(|table| {
                         write::document(
-                            &header("BCard templates of BCard.dat"),
+                            &header("BCard templates", templates::FILE),
                             &table,
                             &[("bcard", &["id", "text", "negative", "format"])],
                         )
