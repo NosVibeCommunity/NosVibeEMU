@@ -53,20 +53,31 @@ impl Shard {
             rng,
             system_timers,
             timer_edits,
+            pins,
+            reconciling,
             queue,
             text,
             settled,
             ..
         } = state;
+        let previous = if reconciling.running {
+            reconciling.previous.as_deref()
+        } else {
+            None
+        };
         let outcome = catch_unwind(AssertUnwindSafe(|| {
             let mut ctx = Ctx::new(CtxParts {
                 system: scope.system,
                 now: *now,
                 content: &env.content,
+                previous,
+                reader: env.registry.reader(scope.system),
+                read_log: env.read_log.as_deref(),
                 world,
                 rng,
                 timers: system_timers,
                 edits: timer_edits,
+                pins,
                 queue,
                 text,
                 settled,
@@ -76,12 +87,14 @@ impl Shard {
         match outcome {
             Ok(value) => {
                 self.state.timer_edits.commit(&mut self.state.system_timers);
+                self.state.pins.commit();
                 self.state.world.commit_output();
                 Ok(value)
             }
             Err(payload) => {
                 self.state.queue.rollback(mark);
                 self.state.timer_edits.rollback(&mut self.state.system_timers);
+                self.state.pins.rollback();
                 self.state.world.rollback_output();
                 self.fault(scope, payload.as_ref());
                 Err(Faulted)
@@ -176,12 +189,12 @@ impl Shard {
         if evicted.is_empty() {
             return;
         }
-        let safe = self.env.content.world().safe();
+        let safe = self.env.view().world().safe();
         let staging = self.state.world.open_instance(channel, safe.map, self.state.now);
         self.state.recovering += 1;
         for player in evicted {
             if self.state.world.instance(staging).is_some() {
-                let _ = self.join_instance(player, staging, safe.cell);
+                let _ = self.join_instance(player, staging, safe.cell, crate::sequence::Cooldown::Restart);
             } else {
                 // An evacuee before broke it: the rest are not sent into a failed instance.
                 self.disconnect(player, DisconnectReason::Fault);

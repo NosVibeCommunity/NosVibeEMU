@@ -239,6 +239,12 @@ impl Recorder {
         self.events.push(event);
     }
 
+    /// Stops the recording where it is, marked as cut: what follows cannot be recorded (a content change, until
+    /// format 5).
+    pub(crate) fn cut(&mut self) {
+        self.truncated = true;
+    }
+
     /// A message handled at `at`.
     pub(crate) fn message(&mut self, at: GameTime, message: &Inbound, mut lines: Vec<Box<str>>) {
         if self.truncated {

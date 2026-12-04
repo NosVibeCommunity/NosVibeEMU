@@ -48,11 +48,18 @@ pub const TOWN_GRID: &str = "......\n..#...\n......\n......";
 /// The maps of [`content`] with the town drawn as `town` and, unless `field`, without the field: what a reload may
 /// change under players (a shard restored from a snapshot on it stands where it stood).
 pub fn content_variant(safe: MapId, town: &str, field: bool) -> Arc<Content> {
+    content_with(safe, town, field, |_| {})
+}
+
+/// [`content_variant`] with world settings changed by `world`.
+pub fn content_with(safe: MapId, town: &str, field: bool, world: impl FnOnce(&mut content::WorldDoc)) -> Arc<Content> {
     let base = |id: u16| MapDoc {
         flags: vec![MapFlag::Base],
         ..MapDoc::new(id, 1000 + u32::from(id), u32::from(id))
     };
-    let mut builder = ContentBuilder::new(content::testing::world_doc(safe.get(), (1, 1)))
+    let mut settings = content::testing::world_doc(safe.get(), (1, 1));
+    world(&mut settings);
+    let mut builder = ContentBuilder::new(settings)
         .grid(1, Grid::from_text(town).unwrap())
         .grid(3, Grid::from_text("...\n...\n...").unwrap())
         .grid(5, Grid::from_text("...\n...").unwrap())
@@ -611,7 +618,27 @@ impl Harness {
         self.finish_step();
     }
 
+    /// Commits `content` (as the host does: its diff from the version the shard runs on) and runs one step of its
+    /// reconcile work.
+    pub fn commit(&mut self, content: &Content) {
+        let commit = self.prepare(content);
+        self.handle(Inbound::Commit(commit));
+    }
+
+    /// The commit of `content` as the host prepares it: the files that differ from the version the shard runs on,
+    /// prepared against it (the next version number, the diff).
+    pub fn prepare(&self, content: &Content) -> shard::Commit {
+        let current = self.shard.content();
+        let changes = content::ChangeSet::between(current.source(), content.source());
+        let (content, diff, _) = content::prepare(current, changes).unwrap().into_parts();
+        shard::Commit {
+            content: Arc::new(content),
+            diff: Arc::new(diff),
+        }
+    }
+
     fn finish_step(&mut self) {
+        self.shard.run_reconciles(self.now);
         let received = &mut self.received;
         self.shard.flush_output(&mut |flushed| {
             let mut decoder = ChannelDecoder::from_server(1 << 20);

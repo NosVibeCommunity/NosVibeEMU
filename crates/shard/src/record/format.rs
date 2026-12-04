@@ -349,6 +349,8 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             )
         }
         Inbound::Shutdown => writeln!(out, "shutdown"),
+        // Never recorded: a commit cuts the recording (format 5, task 3.4, records it).
+        Inbound::Commit(_) => Ok(()),
     }
 }
 

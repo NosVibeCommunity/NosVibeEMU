@@ -1,0 +1,637 @@
+//! Live reload in a shard (`docs/spec/content/reload.md` §4–5, decisions D39–D41, D51): the commit of a new content
+//! version, the reconcile queue and its budget, the engine's reconcilers, the dry run's impact, the checkers, the pin
+//! table as the host sees it, and read tracking.
+
+use crate::dispatch::{ENGINE, Scope};
+use crate::message::Commit;
+use crate::shard::Shard;
+use content::reload::{ContentPart, ReloadPolicy};
+use content::{Content, ContentVersion, Declared, Diff, ReadLog, Touched, View};
+use game_api::{Ctx, EngineReads, PinKey, Reconciler, Request};
+use ids::{ChannelId, CharacterId, MapId};
+use packets::entity::EntityRef;
+use packets::movement::{Condition, Teleported};
+use std::collections::VecDeque;
+use std::sync::Arc;
+use world::{Audience, GameTime, MapInstance, MapInstanceId, Player, PlayerKey, landing_cell};
+
+/// The most reconcile items a shard runs per step, after its inbox (D40): a commit that touches many open instances
+/// spreads over steps rather than holding one.
+pub const RECONCILE_BUDGET: usize = 256;
+
+/// A reconciler of the engine that repairs the whole shard at once: its state is per player, and a player may move
+/// between instances before a per-instance item reached it.
+type ShardReconciler = for<'s> fn(&mut Ctx<'s>, &Diff);
+
+/// What an engine reconciler runs on.
+#[derive(Clone, Copy, Debug)]
+enum EngineRun {
+    /// Each open instance of a touched map.
+    Instance(Reconciler),
+    /// The whole shard, once.
+    Shard(ShardReconciler),
+}
+
+/// One of the engine's reconcilers (`docs/spec/content/reload.md` §5).
+#[derive(Clone, Copy, Debug)]
+struct EngineReconciler {
+    part: ContentPart,
+    run: EngineRun,
+    check: game_api::Checker,
+}
+
+/// The engine's reconcilers, in the order they run (before the systems'): the grid (players on a removed map, a map
+/// drawn as another client map, a cell no longer walkable) and the base speeds.
+const ENGINE_RECONCILERS: [EngineReconciler; 2] = [
+    EngineReconciler {
+        part: ContentPart::MapGrid,
+        run: EngineRun::Instance(reconcile_grid),
+        check: check_grid,
+    },
+    EngineReconciler {
+        part: ContentPart::BaseSpeed,
+        run: EngineRun::Shard(reconcile_speed),
+        check: check_speed,
+    },
+];
+
+/// Every part the engine declares `Reconcile` has its reconciler above, and only those (D37, as the registry checks
+/// the systems).
+const _: () = {
+    let reads = <EngineReads as Declared>::READS;
+    let mut i = 0;
+    while i < reads.len() {
+        let reconcile = matches!(reads[i].policy, ReloadPolicy::Reconcile);
+        let mut found = false;
+        let mut j = 0;
+        while j < ENGINE_RECONCILERS.len() {
+            found |= ENGINE_RECONCILERS[j].part as u8 == reads[i].part as u8;
+            j += 1;
+        }
+        assert!(
+            reconcile == found,
+            "the engine reconciles exactly the parts it declares `Reconcile`"
+        );
+        i += 1;
+    }
+    assert!(ENGINE_RECONCILERS.len() == 2);
+};
+
+/// The parts the engine reconciles itself, in the order its reconcilers run (the systems' are in the registry).
+pub fn engine_reconcilers() -> impl Iterator<Item = ContentPart> {
+    ENGINE_RECONCILERS.into_iter().map(|reconciler| reconciler.part)
+}
+
+/// Whose reconciler an item runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Which {
+    /// The engine's, by index in [`ENGINE_RECONCILERS`].
+    Engine(usize),
+    /// A system's, by index in the registry's reconcilers.
+    System(usize),
+}
+
+/// One unit of reconcile work: a reconciler on an instance (or the whole shard), and the count it adds to.
+#[derive(Clone, Copy, Debug)]
+struct Item {
+    which: Which,
+    instance: Option<MapInstanceId>,
+    count: usize,
+}
+
+/// What a commit's reconcile did so far ([`Shard::reconcile_report`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReconcileReport {
+    /// The version committed.
+    pub version: ContentVersion,
+    /// The version before it.
+    pub previous: ContentVersion,
+    /// When the shard took the commit.
+    pub at: GameTime,
+    /// Per (reconciler, part), in the order they run: the items queued and run.
+    pub counts: Vec<ReconcileCount>,
+    /// Items whose instance was gone when their turn came (dropped by a fault, wound down).
+    pub stale: u64,
+    /// Items whose reconciler panicked (contained: its instance was dropped and its players moved to safety).
+    pub faults: u64,
+}
+
+impl ReconcileReport {
+    /// Whether every item queued ran or was found stale.
+    #[must_use]
+    pub fn settled(&self) -> bool {
+        self.counts.iter().map(|c| c.queued).sum::<u64>() == self.counts.iter().map(|c| c.ran).sum::<u64>() + self.stale
+    }
+}
+
+/// The work of one reconciler of one part in a commit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReconcileCount {
+    /// The system ([`game_api::ENGINE`] for the engine's).
+    pub system: &'static str,
+    /// The part.
+    pub part: ContentPart,
+    /// Items queued: one per open instance of a touched map, one for a reconciler of the whole shard.
+    pub queued: u64,
+    /// Items run (faulted ones included).
+    pub ran: u64,
+}
+
+/// The reconcile work of the last commit.
+#[derive(Debug, Default)]
+pub(crate) struct Reconciling {
+    items: VecDeque<Item>,
+    diff: Option<Arc<Diff>>,
+    /// The version before the commit, for [`Ctx::previous_view`] while an item runs.
+    pub(crate) previous: Option<Arc<Content>>,
+    /// Whether a reconciler runs now: the only time a context gets the previous version.
+    pub(crate) running: bool,
+    report: Option<ReconcileReport>,
+}
+
+/// A violation a checker found: the state a reconciler keeps does not agree with the current version.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Violation {
+    /// The reconciler's system ([`game_api::ENGINE`] for the engine's).
+    pub system: &'static str,
+    /// Its part.
+    pub part: ContentPart,
+    /// What is wrong.
+    pub message: String,
+}
+
+/// What a commit of a version would touch in a shard ([`Shard::impact`]): the live part of the dry run. Read-only.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Impact {
+    /// Open instances of touched maps, by key, with the parts that touch each.
+    pub instances: Vec<InstanceImpact>,
+    /// Players on a map the version removes: moved to the safe place.
+    pub on_removed_maps: Vec<CharacterId>,
+    /// Players on a map drawn as another client map: their map is changed to itself.
+    pub on_redrawn_maps: Vec<CharacterId>,
+    /// Players on a cell the version blocks: moved to the nearest walkable cell.
+    pub on_blocked_cells: Vec<CharacterId>,
+    /// Players whose speed changes.
+    pub speed_changes: Vec<CharacterId>,
+    /// Pins of versions older than the one committed (they keep reading theirs).
+    pub pins: Vec<PinInfo>,
+}
+
+/// An open instance a commit touches.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstanceImpact {
+    /// Its map.
+    pub map: MapId,
+    /// Its channel.
+    pub channel: ChannelId,
+    /// How many players stand on it.
+    pub players: usize,
+    /// The parts whose change touches its map, in [`ContentPart::ALL`] order: `Portals` means a new `gp` list.
+    pub parts: Vec<ContentPart>,
+}
+
+/// A pin, as the host lists it (`content.status`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PinInfo {
+    /// Its key.
+    pub key: PinKey,
+    /// The system that holds it.
+    pub system: &'static str,
+    /// The version it keeps.
+    pub version: ContentVersion,
+    /// When it was made.
+    pub since: GameTime,
+}
+
+/// Whether a part's change touches `map`.
+fn touches(touched: Touched<'_>, map: MapId) -> bool {
+    match touched {
+        Touched::None => false,
+        Touched::All => true,
+        Touched::Maps(maps) => maps.binary_search(&map).is_ok(),
+    }
+}
+
+impl Shard {
+    /// Switches to a new version ([`crate::Inbound::Commit`], D39) and queues its reconcile work (D40): one item per
+    /// (reconciler, open instance of a map the part's change touches), the engine's reconcilers first, then the
+    /// systems' in registry order, instances in key order; the engine's base-speed reconciler is one item for the
+    /// whole shard. Work a commit before left unfinished runs first, at once: each commit is reconciled against the
+    /// version before it.
+    pub(crate) fn commit(&mut self, commit: Commit) {
+        while self.run_reconcile_item() {}
+        let Commit { content, diff } = commit;
+        let previous = core::mem::replace(&mut self.env.content, content);
+        let mut report = ReconcileReport {
+            version: self.env.content.version(),
+            previous: previous.version(),
+            at: self.state.now,
+            counts: Vec::new(),
+            stale: 0,
+            faults: 0,
+        };
+        let engine = ENGINE_RECONCILERS.iter().enumerate().map(|(index, r)| {
+            (
+                Which::Engine(index),
+                ENGINE,
+                r.part,
+                matches!(r.run, EngineRun::Shard(_)),
+            )
+        });
+        let systems = self
+            .env
+            .registry
+            .reconcilers()
+            .iter()
+            .enumerate()
+            .map(|(index, r)| (Which::System(index), r.system, r.part, false));
+        let mut items = VecDeque::new();
+        for (which, system, part, whole_shard) in engine.chain(systems) {
+            let touched = diff.maps(part);
+            if touched == Touched::None {
+                continue;
+            }
+            let count = report.counts.len();
+            let before = items.len();
+            if whole_shard {
+                items.push_back(Item {
+                    which,
+                    instance: None,
+                    count,
+                });
+            } else {
+                for (instance, open) in self.state.world.instances() {
+                    if touches(touched, open.map()) {
+                        items.push_back(Item {
+                            which,
+                            instance: Some(instance),
+                            count,
+                        });
+                    }
+                }
+            }
+            report.counts.push(ReconcileCount {
+                system,
+                part,
+                queued: (items.len() - before) as u64,
+                ran: 0,
+            });
+        }
+        self.state.reconciling = Reconciling {
+            items,
+            diff: Some(diff),
+            previous: Some(previous),
+            running: false,
+            report: Some(report),
+        };
+        self.release_finished_reconcile();
+    }
+
+    /// Runs at most [`RECONCILE_BUDGET`] items of the reconcile queue at `now`, each under its instance's fault scope
+    /// (a panic poisons the instance as any handler's does: its players go to the safe place; the reconcile goes on),
+    /// each followed by what it asked (map changes, entity refreshes). The host calls it after the inbox, before the
+    /// timers; a stopped shard runs none.
+    pub fn run_reconciles(&mut self, now: GameTime) {
+        self.advance(now);
+        if self.state.stopped {
+            return;
+        }
+        for _ in 0..RECONCILE_BUDGET {
+            if !self.run_reconcile_item() {
+                break;
+            }
+        }
+    }
+
+    /// How many reconcile items wait: the commit's `done` is answered once none does and the output is flushed.
+    #[must_use]
+    pub fn reconciles_pending(&self) -> usize {
+        self.state.reconciling.items.len()
+    }
+
+    /// What the last commit's reconcile did so far; `None` before the first commit.
+    #[must_use]
+    pub fn reconcile_report(&self) -> Option<&ReconcileReport> {
+        self.state.reconciling.report.as_ref()
+    }
+
+    /// Runs the next reconcile item; whether there was one.
+    fn run_reconcile_item(&mut self) -> bool {
+        let Some(item) = self.state.reconciling.items.pop_front() else {
+            return false;
+        };
+        let Some(diff) = self.state.reconciling.diff.clone() else {
+            return false;
+        };
+        if let Some(instance) = item.instance
+            && self.state.world.instance(instance).is_none()
+        {
+            if let Some(report) = &mut self.state.reconciling.report {
+                report.stale += 1;
+            }
+            self.release_finished_reconcile();
+            return true;
+        }
+        let (system, run) = match item.which {
+            Which::Engine(index) => {
+                let Some(reconciler) = ENGINE_RECONCILERS.get(index) else {
+                    return true;
+                };
+                (ENGINE, reconciler.run)
+            }
+            Which::System(index) => {
+                let Some(reconciler) = self.env.registry.reconcilers().get(index) else {
+                    return true;
+                };
+                (reconciler.system, EngineRun::Instance(reconciler.reconcile))
+            }
+        };
+        let scope = Scope {
+            system,
+            during: "reconcile",
+            instance: item.instance,
+        };
+        self.state.reconciling.running = true;
+        let outcome = match (run, item.instance) {
+            (EngineRun::Instance(reconcile), Some(instance)) => self.call(scope, |ctx| reconcile(ctx, &diff, instance)),
+            (EngineRun::Shard(reconcile), _) => self.call(scope, |ctx| reconcile(ctx, &diff)),
+            (EngineRun::Instance(_), None) => Ok(()),
+        };
+        self.state.reconciling.running = false;
+        if let Some(report) = &mut self.state.reconciling.report {
+            if let Some(count) = report.counts.get_mut(item.count) {
+                count.ran += 1;
+            }
+            report.faults += u64::from(outcome.is_err());
+        }
+        self.settle();
+        self.release_finished_reconcile();
+        true
+    }
+
+    /// Lets go of the previous version and the diff once the queue is empty: nothing reads them any more.
+    fn release_finished_reconcile(&mut self) {
+        let reconciling = &mut self.state.reconciling;
+        if reconciling.items.is_empty() {
+            reconciling.diff = None;
+            reconciling.previous = None;
+        }
+    }
+
+    /// What committing `content` (whose difference from the version the shard runs on is `diff`) would touch here:
+    /// the open instances of touched maps and their players, the players it moves (on removed maps, on maps drawn as
+    /// another client map, on cells it blocks), the players whose speed it changes, and the pins of older versions.
+    /// Changes nothing (`content.plan`, D39).
+    #[must_use]
+    pub fn impact(&self, content: &Content, diff: &Diff) -> Impact {
+        let before = View::<EngineReads>::new(&self.env.content);
+        let after = View::<EngineReads>::new(content);
+        let mut impact = Impact::default();
+        for (_, open) in self.state.world.instances() {
+            let map = open.map();
+            let parts: Vec<ContentPart> = diff.parts().filter(|&part| touches(diff.maps(part), map)).collect();
+            if !parts.is_empty() {
+                impact.instances.push(InstanceImpact {
+                    map,
+                    channel: open.channel(),
+                    players: open.players().len(),
+                    parts,
+                });
+            }
+        }
+        let grid_touched = diff.maps(ContentPart::MapGrid);
+        for (_, player) in self.state.world.players() {
+            let character = player.character();
+            if diff.base_speed().contains(&player.appearance.class)
+                && after.base_speed(player.appearance.class) != player.speed
+            {
+                impact.speed_changes.push(character);
+            }
+            let Some(at) = player.location() else {
+                continue;
+            };
+            if !touches(grid_touched, at.map) {
+                continue;
+            }
+            match after.grid(at.map) {
+                None => impact.on_removed_maps.push(character),
+                Some(_) if after.client_map(at.map) != before.client_map(at.map) => {
+                    impact.on_redrawn_maps.push(character);
+                }
+                Some(grid) if !grid.is_walkable(at.cell) => impact.on_blocked_cells.push(character),
+                Some(_) => {}
+            }
+        }
+        impact.pins = self.pins().filter(|pin| pin.version < content.version()).collect();
+        impact
+    }
+
+    /// Runs every checker on the state the reconcilers keep, against the version the shard runs on: the engine's
+    /// (every player on a walkable cell of a map the version defines; every speed its class's base speed), then the
+    /// systems' in registry order (`content.check`, the probe). A checker that panics is reported as a fault and as a
+    /// violation.
+    pub fn check_content(&mut self) -> Vec<Violation> {
+        let engine = ENGINE_RECONCILERS.iter().map(|r| (ENGINE, r.part, Some(r.check)));
+        let systems = self
+            .env
+            .registry
+            .reconcilers()
+            .iter()
+            .map(|r| (r.system, r.part, r.check));
+        let checkers: Vec<_> = engine.chain(systems).collect();
+        let mut violations = Vec::new();
+        let mut found = Vec::new();
+        for (system, part, check) in checkers {
+            let Some(check) = check else {
+                continue;
+            };
+            found.clear();
+            let scope = Scope {
+                system,
+                during: "check",
+                instance: None,
+            };
+            if self.call(scope, |ctx| check(ctx, &mut found)).is_err() {
+                found.push("the checker failed; the fault is logged".to_owned());
+            }
+            violations.extend(found.drain(..).map(|message| Violation { system, part, message }));
+        }
+        violations
+    }
+
+    /// Every pin the shard holds, by key: its system, the version it keeps and its age (`content.status`).
+    pub fn pins(&self) -> impl Iterator<Item = PinInfo> + '_ {
+        self.state.pins.iter().map(|(key, pin)| PinInfo {
+            key,
+            system: pin.system(),
+            version: pin.version(),
+            since: pin.since(),
+        })
+    }
+
+    /// Attaches a read log: from now on every view the shard builds notes its reader, part and version in it (the
+    /// probe, D47). Build it from the registry's declarations (`Registry::reads`).
+    pub fn attach_read_log(&mut self, log: ReadLog) {
+        self.env.read_log = Some(Box::new(log));
+    }
+
+    /// The read log attached, if any.
+    #[must_use]
+    pub fn read_log(&self) -> Option<&ReadLog> {
+        self.env.read_log.as_deref()
+    }
+
+    /// Detaches the read log and hands it back: views note nothing any more.
+    pub fn detach_read_log(&mut self) -> Option<ReadLog> {
+        self.env.read_log.take().map(|log| *log)
+    }
+}
+
+/// The engine's grid reconciler, on one open instance of a map whose grid part changed (D41): every player of a map
+/// the version removed, or now drawn as another client map, has its map changed to itself (`RejoinMap`: on a removed
+/// map, to the safe place; the client loads the map again); every other player whose cell is no longer walkable is
+/// put on the nearest walkable cell (at most 32 steps away, else a random position of the map: `world::landing_cell`;
+/// a map with no walkable cell left sends it to the safe place), its walk in flight forgotten, and the map sees it
+/// there (`tp`; an invisible game master's to itself only). The others keep their cell and walk.
+///
+/// Source: here (`docs/plan/phase-3.md`, "Every kind and what a reload does to it"); `tp` as a refused walk and a
+/// teleport on the map send it (`movement.md` §2.6, `portals.md` §3).
+fn reconcile_grid(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId) {
+    let Some(map) = ctx.world().instance(instance).map(MapInstance::map) else {
+        return;
+    };
+    let now = ctx.view::<EngineReads>();
+    let Some(before) = ctx.previous_view::<EngineReads>() else {
+        return;
+    };
+    let grid = now.grid(map).filter(|_| now.client_map(map) == before.client_map(map));
+    // A request runs after the reconciler and a move keeps the instance's players, so the list stays as it is.
+    for index in 0.. {
+        let Some(player) = ctx
+            .world()
+            .instance(instance)
+            .and_then(|open| open.players().get(index).copied())
+        else {
+            break;
+        };
+        let Some(grid) = grid else {
+            ctx.request(Request::RejoinMap { player });
+            continue;
+        };
+        let Some(at) = ctx.player(player).and_then(Player::location) else {
+            continue;
+        };
+        if grid.is_walkable(at.cell) {
+            continue;
+        }
+        match landing_cell(grid, at.cell, ctx.rng()) {
+            Some(cell) => put_on_cell(ctx, player, cell),
+            None => ctx.request(Request::RejoinMap { player }),
+        }
+    }
+}
+
+/// Puts a player on another cell of its map at once: its walk in flight ends, and the map sees it there (`tp`; an
+/// invisible game master's to itself only).
+fn put_on_cell(ctx: &mut Ctx<'_>, player: PlayerKey, cell: content::CellPos) {
+    if ctx.move_player(player, cell).is_err() {
+        return;
+    }
+    let Some(moved) = ctx.player_mut(player) else {
+        return;
+    };
+    moved.last_walk = None;
+    let (character, invisible, instance) = (moved.character(), moved.flags.invisible, moved.instance());
+    let Some(instance) = instance else {
+        return;
+    };
+    let tp = Teleported {
+        entity: EntityRef::player(character),
+        x: cell.x,
+        y: cell.y,
+        unknown_4: 0,
+    };
+    let audience = if invisible {
+        Audience::Player(player)
+    } else {
+        Audience::Map(instance)
+    };
+    ctx.broadcast(audience, &tp);
+}
+
+/// The engine's base-speed reconciler, once for the whole shard: every player of a class whose base speed changed
+/// gets the new one (no other speed source exists before Phase 4's stat sheets, which take this reconciler over) and,
+/// when it stands on a map and its speed changed, a `cond` to itself; the others see the speed in its next `mv`.
+/// Whole-shard rather than per instance: a player that took a portal from an instance not reconciled yet to one
+/// reconciled already would keep its old speed.
+///
+/// Source: plan (phase 2 reload table), `movement.md` §7; `cond` is how the client learns its speed (`entry.md`).
+fn reconcile_speed(ctx: &mut Ctx<'_>, diff: &Diff) {
+    let view = ctx.view::<EngineReads>();
+    let players: Vec<PlayerKey> = ctx
+        .world()
+        .players()
+        .filter(|(_, player)| diff.base_speed().contains(&player.appearance.class))
+        .map(|(key, _)| key)
+        .collect();
+    for player in players {
+        let Some(row) = ctx.player_mut(player) else {
+            continue;
+        };
+        let speed = view.base_speed(row.appearance.class);
+        if row.speed == speed {
+            continue;
+        }
+        row.speed = speed;
+        if row.location().is_none() {
+            continue;
+        }
+        let condition = Condition {
+            entity: EntityRef::player(row.character()),
+            cannot_attack: false,
+            cannot_move: false,
+            speed,
+        };
+        ctx.send(player, &condition);
+    }
+}
+
+/// The grid's checker: every placed player stands on a map the version defines, on a walkable cell.
+fn check_grid(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
+    let view = ctx.view::<EngineReads>();
+    for (_, player) in ctx.world().players() {
+        let Some(at) = player.location() else {
+            continue;
+        };
+        match view.grid(at.map) {
+            None => violations.push(format!(
+                "character {} stands on map {}, which the version does not define",
+                player.character(),
+                at.map
+            )),
+            Some(grid) if !grid.is_walkable(at.cell) => violations.push(format!(
+                "character {} stands on ({}, {}) of map {}, which is not walkable",
+                player.character(),
+                at.cell.x,
+                at.cell.y,
+                at.map
+            )),
+            Some(_) => {}
+        }
+    }
+}
+
+/// The base speed's checker: every player's speed is its class's base speed.
+fn check_speed(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
+    let view = ctx.view::<EngineReads>();
+    for (_, player) in ctx.world().players() {
+        let base = view.base_speed(player.appearance.class);
+        if player.speed != base {
+            violations.push(format!(
+                "character {} has speed {}, its class's base speed is {base}",
+                player.character(),
+                player.speed
+            ));
+        }
+    }
+}
