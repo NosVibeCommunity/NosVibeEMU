@@ -1,0 +1,49 @@
+# Nightly runtime budgets on `dev` (task 2.12, plan §11, docs/spec/toolkit/budgets.md): the live memory budgets and
+# the latency benches, optimised, against the `server` binary with 100 bots of the swarm. The budgets of every pull
+# request (allocations, the simulator's estimators, maps idling out) run in `xtask check` already (nextest).
+# A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
+#
+# GitHub runs scheduled workflows only from the default branch (`main`), so this starts working once it reaches
+# `main`; until then it runs by hand (workflow_dispatch) where the file exists.
+name: budgets
+
+on:
+  schedule:
+    - cron: "47 3 * * *" # 03:47 UTC, after the nightly check (nightly.yml, 02:17)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: budgets
+  cancel-in-progress: false
+
+jobs:
+  budgets:
+    # The self-hosted runner on the agent machine (docs/process/self-hosted-runner.md): measurements on the same
+    # machine every night, PostgreSQL 18 on port 5433 for the scratch databases of the live tests.
+    runs-on: [self-hosted, nosvibe-heavy]
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      NEXTEST_PROFILE: ci
+      # The live tests use the synthetic content unless NOSVIBE_FULL_CONTENT names a content checkout (plan §13.2:
+      # full content only on this runner). Set it here once the runner has its read-only checkout.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+          clean: false
+      - name: Remove untracked files, keep target/
+        run: git clean -ffd
+      # Start time, idle server, each extra idle channel, idle in-world session (and the simulator's budgets again).
+      - name: cargo xtask mem
+        run: cargo xtask mem
+      # One packet through the shard; the shard step p99 with 100 bots acting twice a second.
+      - name: cargo xtask bench
+        run: cargo xtask bench
+      - name: Keep the measurements
+        if: always()
+        run: find target/budgets -type f -print -exec cat {} \;
