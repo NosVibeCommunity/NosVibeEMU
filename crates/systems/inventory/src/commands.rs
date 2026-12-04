@@ -127,6 +127,18 @@ pub fn register(r: &mut Registrar<'_>) {
         handler: cellon,
     });
     r.command(CommandSpec {
+        name: "player.items",
+        aliases: &["items"],
+        summary: "A player's items, pocket by pocket then worn, with their values and lines, and its tattoos.",
+        params: const { &[PLAYER] },
+        access: Access {
+            role: Role::GameMaster,
+            changes_state: false,
+        },
+        reach: Reach::Find,
+        handler: list,
+    });
+    r.command(CommandSpec {
         name: "player.tattoo",
         aliases: &["tattoo"],
         summary: "Gives a tattoo skill at a level 0 to 9 (a tattoo of the same design is replaced), or clears one \
@@ -826,6 +838,96 @@ fn tattoo(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     let mut answer = player_answer(ctx, player);
     answer.push_str(",\"tattoos\":[");
     for (index, tattoo) in next.iter().enumerate() {
+        if index > 0 {
+            answer.push(',');
+        }
+        match tattoo {
+            Some(t) => {
+                let _ = write!(answer, "{{\"skill\":{},\"level\":{}}}", t.skill.get(), t.level);
+            }
+            None => answer.push_str("null"),
+        }
+    }
+    answer.push_str("]}");
+    Ok(answer)
+}
+
+/// `player.items`: every item in place order (pockets by code and slot, then worn slots), with its values and lines,
+/// then the tattoos.
+fn list(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let player = target(ctx, &call, "player.items [player=<name>]")?;
+    let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
+    let mut answer = player_answer(ctx, player);
+    answer.push_str(",\"items\":[");
+    for (index, (place, item)) in p.items().items().enumerate() {
+        if index > 0 {
+            answer.push(',');
+        }
+        let (pocket, slot) = match place {
+            ItemPlace::Pocket(pocket, slot) => (pocket.name(), i64::from(slot)),
+            ItemPlace::Worn(slot) => ("worn", i64::from(slot.code())),
+        };
+        let _ = write!(
+            answer,
+            "{{\"pocket\":\"{pocket}\",\"slot\":{slot},\"place\":\"{place}\",\"instance\":{},\"vnum\":{},\"amount\":{},\
+             \"rarity\":{},\"upgrade\":{}",
+            item.id.get(),
+            item.vnum.get(),
+            item.amount,
+            item.rarity.get(),
+            item.upgrade
+        );
+        bonus_json(&mut answer, &item.bonus);
+        match item.bound {
+            Some(character) => {
+                let _ = write!(answer, ",\"bound\":{}", character.get());
+            }
+            None => answer.push_str(",\"bound\":null"),
+        }
+        let lines = item.lines.as_deref();
+        match lines.and_then(|lines| lines.shell.as_ref()) {
+            Some(shell) => {
+                let _ = write!(
+                    answer,
+                    ",\"shell\":{{\"grade\":\"{}\",\"level\":{},\"lines\":[",
+                    grade_name(shell.grade),
+                    shell.level
+                );
+                for (n, line) in shell.lines.iter().enumerate() {
+                    let comma = if n > 0 { "," } else { "" };
+                    let _ = write!(answer, "{comma}[{},{}]", line.option.get(), line.value);
+                }
+                answer.push_str("]}");
+            }
+            None => answer.push_str(",\"shell\":null"),
+        }
+        match lines.and_then(|lines| lines.runes.as_ref()) {
+            Some(runes) => {
+                let _ = write!(answer, ",\"runes\":{{\"level\":{},\"lines\":[", runes.level);
+                for (n, line) in runes.lines.iter().enumerate() {
+                    let comma = if n > 0 { "," } else { "" };
+                    let _ = write!(answer, "{comma}[{},{}]", line.rune.get(), line.tier);
+                }
+                answer.push_str("]}");
+            }
+            None => answer.push_str(",\"runes\":null"),
+        }
+        answer.push_str(",\"cellons\":[");
+        for (n, line) in lines.map_or(&[][..], |lines| &lines.cellons).iter().enumerate() {
+            let comma = if n > 0 { "," } else { "" };
+            let _ = write!(answer, "{comma}[{},{}]", line.option.get(), line.value);
+        }
+        answer.push(']');
+        match lines.and_then(|lines| lines.fairy_rate) {
+            Some(rate) => {
+                let _ = write!(answer, ",\"fairy_rate\":{rate}");
+            }
+            None => answer.push_str(",\"fairy_rate\":null"),
+        }
+        answer.push('}');
+    }
+    answer.push_str("],\"tattoos\":[");
+    for (index, tattoo) in p.items().tattoos().iter().enumerate() {
         if index > 0 {
             answer.push(',');
         }
