@@ -253,6 +253,29 @@ sent, is §5.
 - **A recording** in format 4 cannot hold a content change: a commit cuts it there (it ends marked cut). *Task 3.4
   brings format 5, which records the commit.*
 
+### Across the shards (the host)
+
+*Task 3.5.* Code: `crates/runtime/src/content/service.rs` (`Shared::commit_content`), `crates/runtime/src/host.rs`
+(`Envelope::Content`).
+
+| Rule | Source |
+|---|---|
+| A commit takes **the lock clock changes take** (`Shared::global_change`) while it is admitted and sent: commits and clock changes reach every shard in one order, the same on every shard | plan (D39) |
+| **All or none**: a place in the inbox of every shard whose thread still runs (as a clock change is admitted, `saves.md` §2); one shard without room gives every place back and refuses the commit (`a shard is busy`): nothing changed, neither the host nor a shard | plan (D39) |
+| Then the host's version switches (`Versions::commit`: `content.status`, `map.inspect` and the next prepare read the new one), and every shard is sent `Envelope::Content { commit, done }` | plan (D39) |
+| Once sent, the commit **cannot fail**: a shard whose thread ended is not sent it, and a poisoned shard drops it; both are reported `gone` | plan (D39), as for clock changes |
+| A shard takes it as `Inbound::Commit` at its next message (in inbox order: after what was queued before it, at the time of the last clock change before it) and answers `done` once its reconcile queue is empty and that step's output is flushed, with the time the commit step took and its `ReconcileReport`. A stopped shard ignores the commit (its report is an older one's: reported `stopped`) | plan (D40) |
+| The service waits **10 s** at most for every `done`; a shard that has not answered by then is reported `unsettled` (its work goes on, the commit stays) | plan ("after 10 s") |
+| A commit is refused once the world stops (`Runtime::shutdown` began) | ours: the shards are letting their players go |
+| A version prepared against another than the current one is refused (`Stale`), after the places were taken and before anything switched: they are given back | ours (`Versions::commit`) |
+| A commit that finds the last one's `done` still waiting answers it first with what was done by then; the shard runs that work at once (above) | ours: the service waits for one commit at a time; a late `done` has no reader |
+
+Tests: `crates/runtime/src/content/service_tests.rs` (two shards: a commit between two clock changes while both shards
+are held takes effect between them, at the first one's time; a busy shard refuses, nothing changes, and the same
+change applies once it caught up; a poisoned shard is `gone` and the other commits; refused while the world stops or
+stale) and `crates/testkit/tests/cases/content_live.rs` (a client over TCP, the game's systems: its cell blocked by
+the overlay, `content.apply`, its `tp`, the engine's grid item run on its instance, `content.check` clean).
+
 ### Pins
 
 *Plan (D51).* A handler pins the step's version (`ctx.pin()`, a `PinKey` its live state keeps), reads it through
@@ -309,7 +332,66 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 
 ## 6. Commands and the report
 
-*Task 3.5.*
+*Task 3.5.* Code: `crates/runtime/src/content/` (`service.rs`, `commands.rs`, `report.rs`). The commands are
+`runtime`'s, which owns the content service (D54); the table is in
+[`../toolkit/commands.md`](../toolkit/commands.md) §7.
+
+### The service
+
+| Rule | Source |
+|---|---|
+| **One reload at a time**: the service's lock is held from the change set to the report. `content.plan`, `content.apply` and `content.rollback` that find it taken are refused at once ("another content change is running"); the watcher waits for it | plan (pipeline step 1) |
+| **The change set**: `content.apply` and `content.plan` rescan the folder (`full=yes`: every file) and lay the overlay over it (§8, `Versions::changes_from`); `content.apply plan=<id>` takes the staged plan; `content.rollback version=<k>` the files from the current source to `k`'s (`Versions::prepare_rollback`) | plan |
+| A server without a folder (content built in code: tests) applies the overlay over **the files it started with** | ours: the overlay works on every server |
+| **No file to change** is not a change: the answer is `{"result": "unchanged", "version": <current>}`, nothing is committed, no line is logged | plan (§8: "a reload that finds no file to change is not a change") |
+| **Prepare** runs on a blocking thread of the network runtime (`content::prepare` against the current version); a rollback is prepared there too, under the versions' lock (it shares the target's tables, which only `Versions` may do) | plan (step 2) |
+| **The dry run** (every `content.plan` and the first half of every apply): the diff; per shard, `Shard::impact` asked as a task on its thread (all at once, 10 s at most: a shard that does not answer is `unanswered`, a full one `busy`, an ended or poisoned one `gone`); the readers of each changed part with their policies and its reconcilers, the engine's first (from the registry); the characters saved on the maps the version removes (`CharacterRepository::count_on_maps`), each map a **warning** | plan (step 3); the owner's answer 2 |
+| `content.plan` **stages** the candidate (`Versions::stage`): its `plan` ID commits exactly what was shown (`content.apply plan=<id>`) while the current version is the one it was prepared against, once; a newer plan or commit replaces it. A plan whose question a shard still holds (it did not answer) is not staged (`plan: null`, with a warning) | plan |
+| An apply whose dry run a shard did not answer in time is **refused**: the shard still holds the candidate, and it cannot take a commit either | ours |
+| A **refusal** (the content's problems, a full shard, a stale plan, a version not retained, the world stopping) changes nothing; it is logged, unless it was a dry run | plan (step 6: "a refusal answers every problem") |
+| A dry run is **not logged**: the change log holds changes, applied or refused | ours: an operator's look is not a change |
+| After a commit the rescan takes the new version's bytes (`FolderScan::share`): the next rescan compares unchanged files by pointer | ours (D35) |
+
+### The report
+
+`content.apply` and `content.rollback` answer one JSON object; `content.plan` the same without the commit's part.
+
+| Key | Value |
+|---|---|
+| `result` | `applied`, `planned`, `unchanged` or `refused` |
+| `version`, `previous` | the new (or candidate) version and the one before |
+| `digest` | the new version's, 16 hex digits |
+| `origin`, `caller` (`rollback_to`) | as in the change log (§8) |
+| `files` | the files written (`{path, bytes}`) or removed (`{path, removed}`), in path order |
+| `diff` | `parts`: per part that changed, its `added`, `removed`, `changed` IDs (map grid, portals), `changed` (map attributes), `classes` (base speed), and `maps`: the maps it touches, or `"all"`; `text`: the diff as `importer diff` prints it |
+| `readers` | per changed part: `readers` (`{system, policy}`) and `reconcilers` (systems, in the order they run) |
+| `impact` | per shard: `state` (`answered`, `busy`, `gone`, `unanswered`) and, answered, `instances` (`{map, channel, players, parts}`), the characters `on_removed_maps`, `on_redrawn_maps`, `on_blocked_cells`, the `speed_changes`, and the `pins` of older versions |
+| `saved` | `{map, characters}` per removed map with characters saved on it; `null` when the store could not be read (a warning) |
+| `plan` | (`content.plan`) the staged plan's ID, or `null` |
+| `shards` | (applied) per shard: `state` — `settled` with `items` (`{system, part, queued, ran}` per reconciler, in the order they ran), `stale`, `faults` and `at_ms` (the shard's time when it took the commit); `stopped`; `gone`; `unsettled` |
+| `warnings` | saved references, shards that did not answer the dry run, shards `gone` or `unsettled` |
+| `timings_us` | microseconds per stage: `read`, `parse`, `validate`, `diff`, `plan`, `commit` (sent → every shard settled), and `shard_steps` (each shard's commit step); the only part that is not deterministic, so a transcript drops it whole |
+| `reason`, `problems` | (refused) why, in one line, and every `{file, line, field, reason}` of the content |
+
+### `content.status` and `content.check`
+
+- `content.status` (game master): `version`, `digest`, `folder` and its git `commit` (§8), `maps`, `portals`,
+  `grid_bytes`; `versions`: every version kept, newest first (`version`, `digest`, `origin`, `rollback_to`, `at_ms`,
+  `retained`, and the `pins` every shard holds on it: `{shard, key, system, version, since_ms}`); `pins_unknown`: the
+  shards that did not answer; the staged `plan` (`{plan, version, files, diff}` or `null`); the `overlay`'s files; the
+  `watcher`'s state (`looks`, `reloads`, `waiting`, `reloading`; `null` when it does not run); `reloading` (the
+  service's lock is taken); `changes`: the change log's last 8 lines (64 are kept, `changes_kept`). *Plan (D54).*
+- `content.check` (game master): every checker of every shard (`Shard::check_content`), in shard order:
+  `{version, violations: [{shard, system, part, message}], unchecked: [{shard, why}]}` (a shard busy or gone is
+  unchecked). *Plan.*
+- In production every content command runs but `content.overlay` (D32, D54): a release is checked out into the folder,
+  then `content.plan` and `content.apply`.
+
+Tests: `crates/runtime/src/content/service_tests.rs` (an apply and its report, its log line, `content.status`,
+`content.check`, an unchanged rescan; a refused folder changes nothing and its dry run is not logged; a dry run, its
+plan committed as shown and only once; a rollback with the old digest, and one to a version not kept; the lock refusing
+a second reload; a removed map with saved characters, warned; the log's file; the watcher applying an edit),
+`crates/runtime/src/content/report.rs` (the diff and the readers).
 
 ## 7. The proof
 
@@ -343,8 +425,8 @@ Code: `crates/runtime/src/content/` (`source.rs`, `watch.rs`, `log.rs`), configu
 game threads, on a blocking thread of the network runtime.
 
 The host keeps `content::Versions` (§1) from its start: the current version is what the shards run and what the host's
-commands read (`Shared::content`), and the overlay lives there. *Task 3.5* runs the rescan and the commit in its
-content service, starts the watcher with its apply, and writes the change log's lines.
+commands read (`Shared::content`), and the overlay lives there. The content service (§6) runs the rescan and the
+commit, starts the watcher with its apply, and writes the change log's lines.
 
 ### The folder rescan
 
