@@ -15,7 +15,7 @@ server the owner provides; handler named in prose), **here** (a choice made in t
 | `world` | players table, map instances and their lifecycle, `Timers`, `GameTime`, `Rng`, output buffers and audiences, `heap_bytes` estimators | plan D17 |
 | `game-api` | `Ctx`, events, requests, timers of systems, entry slots, packet handlers by header, commands, content declarations | plan D17 |
 | `shard` | inbox messages, dispatch, the step, engine timers, ticks, map changes, saves, fault containment | plan D17 |
-| `game` | `SYSTEMS` (every system: `presence` so far) and `registry()` | plan D17 |
+| `game` | `SYSTEMS` (every system: `presence`, `movement` so far) and `registry()` | plan D17 |
 | `testkit::sim` | shards on one thread, virtual clock, fake sessions through the real codec, `SimStore`, transcripts, `run_twice` | plan 2.4 |
 
 All five but `testkit` are strict (`docs/architecture/crate-graph.md`): no clock, no threads, no I/O, no hash order.
