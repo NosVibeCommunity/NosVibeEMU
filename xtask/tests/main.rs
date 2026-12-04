@@ -959,6 +959,33 @@ mod measure {
         );
         let runtime = xtask::buildtime::load_section(&root, "runtime").unwrap();
         assert_eq!(runtime.get("inbound_packet_allocations"), Some(&0.0));
+        assert!(runtime.contains_key("packet_dispatch_instructions"));
         assert!(xtask::buildtime::load_section(&root, "nothing").is_err());
+    }
+
+    #[test]
+    fn the_instruction_count_is_read_from_the_benchmark_s_report() {
+        use xtask::measure::instruction_count;
+        let report = "dispatch::dispatch::packet_dispatch walk_shaped:warm_shard()\n  \
+                      Instructions:                        4321|N/A             (*********)\n  \
+                      L1 Hits:                             5000|N/A             (*********)\n";
+        assert_eq!(instruction_count(report), Some(4321));
+        assert_eq!(instruction_count("Instructions: 12|10 (+20%)"), Some(12));
+        assert_eq!(instruction_count("nothing here"), None);
+    }
+
+    /// The gates a command cannot measure here are listed, never left out silently.
+    #[test]
+    fn the_unmeasured_gates_are_named() {
+        use xtask::measure::{Command, not_measured};
+        let mem = not_measured(Command::Mem, false);
+        assert!(mem.iter().any(|gate| gate.contains("full content")), "{mem:?}");
+        assert!(
+            !not_measured(Command::Mem, true)
+                .iter()
+                .any(|gate| gate.contains("full content")),
+            "a checkout set measures it"
+        );
+        assert!(!not_measured(Command::Bench, false).is_empty());
     }
 }

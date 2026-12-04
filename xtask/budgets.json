@@ -17,6 +17,7 @@
     "extra_channel_rss_bytes": 5242880,
     "idle_session_bytes": 32768,
     "packet_dispatch_ns": 488,
+    "packet_dispatch_instructions": 6644,
     "step_p99_ns": 86015
   }
 }
