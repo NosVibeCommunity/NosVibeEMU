@@ -202,14 +202,25 @@ cleanly. A selection with no script in it (`scenario run scenarios/fixtures`) co
 
 **Ctrl-C and SIGTERM** (`scenario::cancel`). `scenario run` turns the first SIGINT or SIGTERM into a cancellation
 flag, looked at where the run's deadline is: the Luau interrupt, and every wait of live mode (packets, writes, the
-sign-in, MCP calls, the waits for saves and for a leaving session), at least every 100 ms. The scenario running then
-ends as `fail <name> interrupted by a signal`, no other one starts, and the teardown runs as after any failure: a live
-run lets the server's clock run again (`time.freeze off`), a scratch run stops the server and drops its database and
-folder (also when the signal comes while the server starts). The report ends with `error interrupted by a signal`
-and the exit status is 130. The teardown's own waits are not cut by the flag (they are bounded: 15 s per leaving
-session, 30 s for the scratch server's stop). A second signal exits at once with 130, without the teardown. *Here: a
-run stopped by hand must not leave a development server's clock frozen, or a scratch database and its folder
-behind.*
+sign-in, MCP calls, the waits for saves and for a leaving session), at least every 100 ms. An MCP call cut by the
+flag ends at once, also in the middle of writing its request or reading its answer (`control::client`). The scenario
+running then ends as `fail <name> interrupted by a signal`, no other one starts, and the teardown runs as after any
+failure: a live run lets the server's clock run again (`time.freeze off`), a scratch run stops the server and drops
+its database and folder. The report ends with `error interrupted by a signal` and the exit status is 130.
+
+The start is cut the same way, and undoes what it may have done by then. A live start's two calls (the probe
+`time.advance 0` and `time.freeze`) observe the flag; a freeze that may have reached the server (cut by the signal,
+or its answer lost; not one the server refused) is followed by `time.freeze off`. A scratch start makes its
+database's name before anything else (`persistence::scratch::ScratchSlot`) and notes when `CREATE DATABASE` is
+sent; the creation and the migrations observe the flag (every 100 ms), the connection to the administration database
+gives up after 10 s, and a start cut after the creation was sent drops the database by name (within 30 s). After the
+creation, the flag is looked at again before the server process starts and while the runner waits for it to listen.
+
+The teardown's own waits are not cut by the flag; they are bounded: 15 s per leaving session, 75 s for the clock's
+release (MCP's timeout), 30 s for the scratch server's stop, 10 s to reach the administration database for a drop.
+A second signal exits at once with 130, without the teardown. *Here: a run stopped by hand must not leave a
+development server's clock frozen, or a scratch database and its folder behind; a stalled server must not hold it
+until a timeout.*
 
 ## 7. Not built
 

@@ -27,8 +27,11 @@ serde_json = { version = "1", default-features = false, features = ["std"] }
 sha2 = { version = "0.11", default-features = false }
 # PostgreSQL with runtime queries (no `macros`: docs/decisions/0003-runtime-queries.md) and embedded migrations.
 sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "migrate"] }
-# Password hashing runs on the blocking pool, bounded by a semaphore.
-tokio = { version = "1", default-features = false, features = ["rt", "sync"] }
+# Password hashing runs on the blocking pool, bounded by a semaphore; scratch databases bound their connection wait.
+tokio = { version = "1", default-features = false, features = ["rt", "sync", "time"] }
+
+# Parsing a database URL to show it without its credentials (already in the tree through `sqlx`).
+url = { version = "2.5", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["rt", "sync", "time"] }

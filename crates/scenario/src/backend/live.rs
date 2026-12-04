@@ -56,24 +56,45 @@ pub struct LiveServer {
 
 impl LiveServer {
     /// Connects to the server whose login listens on `login` and MCP on `mcp` (with `token`), and freezes its clock.
+    /// Both calls end when a signal stops the run ([`Error::Interrupted`]); a freeze that may have reached the server
+    /// (cut short by the signal or a lost answer, not refused) is undone: the clock is let go as at
+    /// [`LiveServer::release`], which the first signal does not cut.
     ///
     /// # Errors
     /// [`Error`] when MCP does not answer or the clock cannot be frozen (a production server: `time.*` and
-    /// `fixture.apply` exist in development mode only, decision D32).
+    /// `fixture.apply` exist in development mode only, decision D32); [`Error::Undo`] when the clock may be left
+    /// frozen.
     pub fn connect(login: SocketAddr, mcp: SocketAddr, token: Token) -> Result<Self, Error> {
-        let (mcp_addr, mcp) = (mcp, McpClient::new(mcp, token.clone(), MCP_TIMEOUT));
-        // Advancing by nothing works on a frozen clock and is refused on a running one: it tells which this is.
-        let running = mcp.call("time.advance", object(json!({ "ms": 0 })))?.is_error;
-        if running {
-            answer(&mcp, "time.freeze", object(json!({ "state": "on" })))?;
-        }
-        Ok(Self {
+        let mut server = Self {
             login,
-            mcp,
-            mcp_addr,
+            mcp: McpClient::new(mcp, token.clone(), MCP_TIMEOUT),
+            mcp_addr: mcp,
             token,
-            thaw: running,
-        })
+            thaw: false,
+        };
+        let start = server.mcp.clone().cancelled_by(&cancel::CANCELLED);
+        let interrupted = |error: Error| if cancel::requested() { Error::Interrupted } else { error };
+        // Advancing by nothing works on a frozen clock and is refused on a running one: it tells which this is.
+        let probe = start.call("time.advance", object(json!({ "ms": 0 })));
+        if !probe.map_err(|error| interrupted(error.into()))?.is_error {
+            return Ok(server);
+        }
+        server.thaw = true;
+        match answer(&start, "time.freeze", object(json!({ "state": "on" }))) {
+            Ok(_) => Ok(server),
+            // Refused: the clock runs as before.
+            Err(error @ Error::Command { .. }) => Err(error),
+            Err(error) => {
+                let error = interrupted(error);
+                match server.release() {
+                    Ok(()) => Err(error),
+                    Err(undo) => Err(Error::Undo {
+                        error: Box::new(error),
+                        undo: Box::new(undo),
+                    }),
+                }
+            }
+        }
     }
 
     /// Lets the clock run again if the run froze it.

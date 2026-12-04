@@ -92,3 +92,43 @@ fn a_signal_while_the_scratch_server_starts_still_tears_it_down() {
         .collect();
     assert!(left.is_empty(), "{left:?}");
 }
+
+/// A signal while the scratch database is made, its server accepting and never speaking PostgreSQL: the start ends
+/// soon with the interrupted outcome, nothing left behind (no creation was sent, no folder made, no process started).
+#[test]
+fn a_signal_while_the_scratch_database_connection_hangs_stops_the_start() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        let held: Vec<_> = listener.incoming().take(4).collect();
+        std::thread::sleep(std::time::Duration::from_secs(60));
+        drop(held);
+    });
+    let slot = persistence::scratch::ScratchSlot::at(format!("postgres://scratch@{addr}/postgres"));
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        scenario::cancel::request();
+    });
+    let started = std::time::Instant::now();
+    // The binary is never started: the start ends before it.
+    let error = scenario::scratch::ScratchServer::start_in(
+        &slot,
+        Path::new("/nonexistent/server"),
+        Path::new("synthetic-content"),
+    )
+    .unwrap_err();
+    assert_eq!(error, scenario::cancel::INTERRUPTED);
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(2),
+        "{:?}",
+        started.elapsed()
+    );
+    assert!(!slot.attempted(), "no creation was sent");
+    let prefix = format!("nosvibe-scenario-{}-", std::process::id());
+    let left: Vec<_> = std::fs::read_dir(std::env::temp_dir())
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+}

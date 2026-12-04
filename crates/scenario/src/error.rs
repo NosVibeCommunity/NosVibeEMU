@@ -65,6 +65,14 @@ pub enum Error {
     OutOfTime,
     /// A signal stopped the run ([`crate::cancel`]).
     Interrupted,
+    /// A step failed, and undoing what it may have done failed too (live mode: letting the clock run again after a
+    /// freeze cut short).
+    Undo {
+        /// Why the step failed.
+        error: Box<Error>,
+        /// Why the undoing failed.
+        undo: Box<Error>,
+    },
 }
 
 impl fmt::Display for Error {
@@ -112,6 +120,7 @@ impl fmt::Display for Error {
             ),
             Self::OutOfTime => f.write_str("the scenario ran past its wall-clock limit while it waited"),
             Self::Interrupted => f.write_str(crate::cancel::INTERRUPTED),
+            Self::Undo { error, undo } => write!(f, "{error}; teardown: {undo}"),
         }
     }
 }

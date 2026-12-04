@@ -150,3 +150,92 @@ fn a_busy_shard_is_not_a_character_that_left() {
     );
     assert!(saves_answered(Ok(json!({}))).is_err());
 }
+
+/// Sets the cancellation flag after `after`, from another thread. (The flag is the process's: nextest runs each test
+/// in a process of its own.)
+fn signal_after(after: Duration) {
+    std::thread::spawn(move || {
+        std::thread::sleep(after);
+        scenario::cancel::request();
+    });
+}
+
+fn connect_to(mcp: SocketAddr) -> Result<LiveServer, Error> {
+    let token = control::http::Token::new("scenario-test-token-0123456789abcdef0123").unwrap();
+    LiveServer::connect(SocketAddr::from(([127, 0, 0, 1], 9)), mcp, token)
+}
+
+/// A signal while the live start waits for an MCP that accepts and never answers: the start ends soon with the
+/// interrupted outcome, not after MCP's 75 s timeout.
+#[test]
+fn a_signal_stops_a_live_start_whose_mcp_never_answers() {
+    let (mcp, calls) = endpoint(|_, _| None);
+    signal_after(Duration::from_millis(300));
+    let started = Instant::now();
+    let error = connect_to(mcp).unwrap_err();
+    assert!(matches!(error, Error::Interrupted), "{error}");
+    assert!(started.elapsed() < Duration::from_secs(2), "{:?}", started.elapsed());
+    // Only the probe was sent: nothing to undo.
+    assert_eq!(calls.lock().unwrap().get("time.freeze"), None);
+}
+
+/// A signal while the freeze waits for its answer: the freeze may have reached the server, so the start lets the
+/// clock run again before it ends (that call is not cut by the signal).
+#[test]
+fn a_freeze_cut_short_by_a_signal_is_undone() {
+    let (mcp, calls) = endpoint(|name, n| match name {
+        "time.advance" => Some(("the clock runs".into(), true)),
+        // The freeze is never answered; the release is.
+        "time.freeze" if n == 0 => None,
+        "time.freeze" => Some((json!({}).to_string(), false)),
+        _ => None,
+    });
+    signal_after(Duration::from_millis(300));
+    let started = Instant::now();
+    let error = connect_to(mcp).unwrap_err();
+    assert!(matches!(error, Error::Interrupted), "{error}");
+    assert!(started.elapsed() < Duration::from_secs(2), "{:?}", started.elapsed());
+    assert_eq!(
+        calls.lock().unwrap().get("time.freeze").copied(),
+        Some(2),
+        "frozen, then let go"
+    );
+}
+
+/// A freeze the server refused froze nothing: no release follows.
+#[test]
+fn a_refused_freeze_is_not_undone() {
+    let (mcp, calls) = endpoint(|name, _| match name {
+        "time.advance" => Some(("the clock runs".into(), true)),
+        "time.freeze" => Some(("no such command".into(), true)),
+        _ => None,
+    });
+    let error = connect_to(mcp).unwrap_err();
+    assert!(matches!(error, Error::Command { .. }), "{error}");
+    assert_eq!(calls.lock().unwrap().get("time.freeze").copied(), Some(1));
+}
+
+/// A signal after the start froze the clock and before the first scenario: no scenario starts, and the clock is let
+/// go.
+#[test]
+fn a_signal_before_the_first_scenario_still_releases_the_clock() {
+    let (mcp, calls) = endpoint(|name, _| match name {
+        "time.advance" => Some(("the clock runs".into(), true)),
+        "time.freeze" => Some((json!({}).to_string(), false)),
+        _ => None,
+    });
+    let server = Arc::new(connect_to(mcp).unwrap());
+    scenario::cancel::request();
+    let folder = crate::cases::cli::spinning_suite("before-first");
+    let suite = scenario::runner::discover(std::slice::from_ref(&folder)).unwrap();
+    let mut ran = Vec::new();
+    let released = scenario::runner::run_live_suite(&suite, &server, |scenario, _| ran.push(scenario.name.clone()));
+    let _ = std::fs::remove_dir_all(&folder);
+    released.unwrap();
+    assert!(ran.is_empty(), "{ran:?}");
+    assert_eq!(
+        calls.lock().unwrap().get("time.freeze").copied(),
+        Some(2),
+        "frozen, then let go"
+    );
+}
