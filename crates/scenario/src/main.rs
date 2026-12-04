@@ -183,10 +183,8 @@ fn run(args: RunArgs) -> ExitCode {
             let token = std::env::var(TOKEN_VAR)
                 .map_err(|_| format!("{TOKEN_VAR} holds MCP's token"))
                 .and_then(|text| control::http::Token::new(&text).map_err(|_| format!("{TOKEN_VAR} is not a token")));
-            match token {
-                Ok(token) => live(&suite, login, mcp, token, &mut results, report),
-                Err(error) => finish(&results, report, Some(&error)),
-            }
+            let error = token.and_then(|token| live(&suite, login, mcp, token, &mut results)).err();
+            finish(&results, report, error.as_deref())
         }
         Target::Scratch(binary) => {
             let content_dir = content_dir.canonicalize().unwrap_or(content_dir);
@@ -195,40 +193,37 @@ fn run(args: RunArgs) -> ExitCode {
                 Err(error) => return finish(&results, report, Some(&error)),
             };
             let (login, mcp, token) = (server.login, server.mcp, server.token.clone());
-            let code = live(&suite, login, mcp, token, &mut results, report);
-            let failed = results.passed != results.total;
-            if failed {
+            let ran = live(&suite, login, mcp, token, &mut results);
+            if ran.is_err() || results.passed != results.total {
                 eprintln!("scenario: the scratch server's last log lines:\n{}", server.last_log());
             }
-            if !server.stop() {
-                eprintln!("scenario: the scratch server did not stop cleanly");
-                return ExitCode::FAILURE;
-            }
-            code
+            // The teardown is part of the run: a server that does not stop cleanly, or a database left behind, is
+            // an error in the report and the exit status, whatever the scenarios gave.
+            let error = ran.err().or_else(|| server.stop().err().map(|why| format!("teardown: {why}")));
+            finish(&results, report, error.as_deref())
         }
     }
 }
 
+/// Runs the scenarios once against a live server, then lets its clock run again if the run froze it.
+///
+/// # Errors
+/// Why the run could not start (MCP unreachable, the clock not frozen) or end (the clock not given back).
 fn live(
     suite: &Suite,
     login: SocketAddr,
     mcp: SocketAddr,
     token: control::http::Token,
     results: &mut Results,
-    report: Option<&Path>,
-) -> ExitCode {
-    let server = match LiveServer::connect(login, mcp, token) {
-        Ok(server) => Arc::new(server),
-        Err(error) => return finish(results, report, Some(&error.to_string())),
-    };
+) -> Result<(), String> {
+    let server = Arc::new(LiveServer::connect(login, mcp, token).map_err(|error| error.to_string())?);
     for scenario in &suite.scenarios {
         let outcome = runner::run_live(suite, scenario, &server);
         results.add(&scenario.name, &outcome);
     }
-    if let Err(error) = server.release() {
-        eprintln!("scenario: letting the server's clock run again: {error}");
-    }
-    finish(results, report, None)
+    server
+        .release()
+        .map_err(|error| format!("teardown: letting the server's clock run again: {error}"))
 }
 
 fn api(check: bool) -> ExitCode {
@@ -267,7 +262,13 @@ fn replay(mut args: impl Iterator<Item = String>) -> ExitCode {
     let (mut recording, mut content) = (None, None);
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--content" => content = args.next().map(PathBuf::from),
+            "--content" => match args.next() {
+                Some(folder) if !folder.starts_with("--") => content = Some(PathBuf::from(folder)),
+                _ => {
+                    eprintln!("scenario: --content needs a folder\n{USAGE}");
+                    return ExitCode::from(2);
+                }
+            },
             flag if flag.starts_with("--") => {
                 eprintln!("scenario: unknown option {flag}\n{USAGE}");
                 return ExitCode::from(2);

@@ -87,6 +87,15 @@ fn a_recording_replays_and_a_changed_one_names_where_it_differs() {
     let (code, output) = replay(&changed_path);
     assert_eq!(code, Some(1), "{output}");
 
+    // `--content` without its folder is refused, not read as the default content.
+    let output = Command::new(env!("CARGO_BIN_EXE_scenario"))
+        .arg("replay")
+        .arg(&good)
+        .arg("--content")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+
     let (code, output) = replay(Path::new("/nonexistent/recording.nvrec"));
     assert_eq!(code, Some(2), "{output}");
     for path in [good, changed_path] {

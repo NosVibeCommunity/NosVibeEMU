@@ -78,7 +78,7 @@ server's systems (`game::builder` plus the world's commands, as the server regis
    recording stopped is not compared (the live host had not flushed it either).
 
 `scenario replay <recording> [--content <folder>]` calls `testkit::replay::replay_file(path, content)` on the content
-folder it is given (default `synthetic-content/`) and exits 0 when the replay did what the recording says, 1 with the
+folder it is given (default `synthetic-content/`; `--content` without a folder is refused) and exits 0 when the replay did what the recording says, 1 with the
 divergence printed when it differs, 2 when it could not run (no file, a malformed file, other content).
 
 ## 4. File format (version 2)

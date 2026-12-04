@@ -56,19 +56,44 @@ impl Outcome {
     }
 }
 
-/// Reads the runner's report: `mode <rung>`, then `pass <name>`, `fail <name> <why>` or `error <why>` lines.
+/// Reads the runner's report: `mode <rung>`, then `pass <name>`, `fail <name> <why>` or `error <why>` lines. An
+/// `error` line (they could not run, or the run's teardown failed after its scenarios) makes the rung not run, naming
+/// how many had passed before it.
 pub fn parse_report(text: &str) -> Outcome {
-    let (mut passed, mut failed) = (Vec::new(), Vec::new());
+    let (mut passed, mut failed, mut error) = (Vec::new(), Vec::new(), None);
     for line in text.lines() {
         let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
         match word {
             "pass" => passed.push(rest.to_owned()),
             "fail" => failed.push(rest.split(' ').next().unwrap_or(rest).to_owned()),
-            "error" => return Outcome::NotRun(rest.to_owned()),
+            "error" => error = error.or_else(|| Some(rest.to_owned())),
             _ => {}
         }
     }
-    Outcome::Ran { passed, failed }
+    match error {
+        Some(why) if passed.is_empty() && failed.is_empty() => Outcome::NotRun(why),
+        Some(why) => Outcome::NotRun(format!(
+            "{why} (after {} of {} scenarios passed)",
+            passed.len(),
+            passed.len() + failed.len()
+        )),
+        None => Outcome::Ran { passed, failed },
+    }
+}
+
+/// A rung's outcome from its report and the runner's exit status: a run whose report passes but whose runner failed
+/// (it exits 0 only when every scenario passed and the run ended cleanly) did not pass.
+pub fn outcome(report: Option<&str>, exit: Result<(), String>) -> Outcome {
+    let Some(text) = report else {
+        return Outcome::NotRun("the scenario runner wrote no report (it did not build or start)".to_owned());
+    };
+    let outcome = parse_report(text);
+    match exit {
+        Err(why) if outcome.passed() => Outcome::NotRun(format!(
+            "the runner failed although its report lists only passes: {why}"
+        )),
+        _ => outcome,
+    }
 }
 
 /// Runs a rung with the `scenario` binary (built here; rung 3 builds the `server` binary too).
@@ -93,10 +118,8 @@ pub fn run(root: &Path, target: &Path, rung: Rung) -> Outcome {
         if rung == Rung::Simulator { 2 } else { 3 },
         rung.name()
     );
-    // The exit status says less than the report: a failure is in it, and a run that could not start writes `error`.
-    let _ = crate::proc::status(crate::proc::cargo(root).args(&args));
-    match std::fs::read_to_string(&report) {
-        Ok(text) => parse_report(&text),
-        Err(_) => Outcome::NotRun("the scenario runner wrote no report (it did not build or start)".to_owned()),
-    }
+    // Both must pass: the report (which names the scenarios and why one failed or the run could not run or end), and
+    // the exit status (0 only when every scenario passed and the run ended cleanly).
+    let exit = crate::proc::status(crate::proc::cargo(root).args(&args));
+    outcome(std::fs::read_to_string(&report).ok().as_deref(), exit)
 }

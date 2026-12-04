@@ -126,14 +126,25 @@ PostgreSQL database (`persistence::scratch`, as the tests), the synthetic conten
 loopback ports, a fresh token, the manual clock, generous login rates; stopped with SIGTERM, its database dropped.
 *Plan 2.11 ("live against a scratch dev server, as Phase 1's live test starts one").*
 
+- The server gets none of the runner's `NOSVIBE_*` variables: the scratch database's URL and the token are set
+  explicitly. *Here: `NOSVIBE_DATABASE_URL` overrides the configuration's database, so a shell set up for a shared
+  development database would otherwise let `fixture.apply` replace characters there.*
+- The teardown is part of the run: a server that does not stop within 30 s of SIGTERM (it is killed), exits with a
+  failure, or whose database is not dropped makes the run end with an `error teardown: …` line in the report and exit
+  status 2, whatever the scenarios gave; so does a live run that cannot let the server's clock run again. A runner
+  that panics still kills the server and drops its database. *Here: a scratch server or database left behind is a
+  failure, not a footnote.*
+
 ## 6. The ladder
 
 `AGENTS.md` §4. Rung 2: every scenario twice in the simulator against its golden file; a test of `scenario` runs it in
 every `xtask check`. Rung 3: once live with `--scratch`. `xtask verify` runs both after `check` (it builds the
 `server` binary for rung 3), reads the runner's report (`target/scenarios-<mode>.txt`: `pass <name>`, `fail <name>
 <why>`, or `error <why>` when they could not run) and writes the counts and names into the evidence block; it fails
-when a rung fails or could not run. Exit status of `scenario run`: 0 all passed, 1 one failed, 2 they could not run.
-*Plan 2.11.*
+when a rung fails or could not run. A rung passes only when its report lists only passes **and** the runner exited 0;
+an `error` line after passes (a teardown that failed) shows in the evidence with how many had passed. Exit status of
+`scenario run`: 0 all passed and the run ended cleanly, 1 one failed, 2 they could not run or the run did not end
+cleanly. *Plan 2.11; here: the report and the exit status must agree.*
 
 ## 7. Not built
 

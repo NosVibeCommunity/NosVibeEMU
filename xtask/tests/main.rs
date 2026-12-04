@@ -848,7 +848,7 @@ mod buildtime {
 }
 
 mod scenarios {
-    use xtask::scenarios::{Outcome, parse_report};
+    use xtask::scenarios::{Outcome, outcome, parse_report};
     use xtask::verify::not_verified;
 
     #[test]
@@ -875,6 +875,29 @@ mod scenarios {
             .evidence(),
             "0/0 (none found)"
         );
+    }
+
+    /// A rung passes only when its report passes and its runner exited 0: a scratch server that does not stop, or a
+    /// database that is not dropped, fails the rung even after every scenario passed.
+    #[test]
+    fn a_rung_needs_a_passing_report_and_a_clean_exit() {
+        let passes = "mode live\npass presence/a\n";
+        assert!(outcome(Some(passes), Ok(())).passed());
+        let failed_exit = outcome(Some(passes), Err("`cargo run` failed (exit status: 1)".into()));
+        assert!(!failed_exit.passed());
+        assert_eq!(
+            failed_exit.evidence(),
+            "not run: the runner failed although its report lists only passes: `cargo run` failed (exit status: 1)"
+        );
+        let teardown = "mode live\npass presence/a\nerror the scratch server did not stop cleanly\n";
+        let teardown = outcome(Some(teardown), Err("exit status: 2".into()));
+        assert_eq!(
+            teardown.evidence(),
+            "not run: the scratch server did not stop cleanly (after 1 of 1 scenarios passed)"
+        );
+        assert!(!outcome(None, Ok(())).passed());
+        let failed = outcome(Some("mode live\nfail presence/a why\n"), Err("exit status: 1".into()));
+        assert_eq!(failed.evidence(), "0/1 (failed: presence/a)");
     }
 }
 

@@ -3,10 +3,15 @@
 //! let one address sign in many times in a row (every scenario signs in from 127.0.0.1); stopped as an
 //! operator stops it (SIGTERM), its database dropped afterwards. The binary's own live test starts one the same way
 //! (`crates/server/tests/cases/live.rs`).
+//!
+//! The child gets no `NOSVIBE_*` variable from the runner's environment: the scratch values are set explicitly, so a
+//! shell set up for a shared database (`NOSVIBE_DATABASE_URL`) cannot point the scratch server at it. Dropped without
+//! [`ScratchServer::stop`] (a panic), it still kills the process and drops the database.
 
 use control::http::Token;
 use persistence::scratch::{ScratchDatabase, admin_url};
 use std::collections::VecDeque;
+use std::ffi::{OsStr, OsString};
 use std::io::{BufRead, BufReader};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -22,11 +27,16 @@ const STOP_WAIT: Duration = Duration::from_secs(30);
 const LOG_KEEP: usize = 200;
 /// The variable the server reads its MCP token from (`server::config::CONTROL_TOKEN_VAR`).
 pub const TOKEN_VAR: &str = "NOSVIBE_CONTROL_TOKEN";
+/// The variable that overrides the server's database URL (`server::config::DATABASE_URL_VAR`).
+pub const DATABASE_URL_VAR: &str = "NOSVIBE_DATABASE_URL";
+/// The prefix of every variable the server reads.
+const SERVER_VARS: &str = "NOSVIBE_";
 
 /// A running scratch server.
 #[derive(Debug)]
 pub struct ScratchServer {
-    child: Child,
+    /// `None` once stopped.
+    child: Option<Child>,
     database: Option<ScratchDatabase>,
     runtime: tokio::runtime::Runtime,
     dir: PathBuf,
@@ -94,7 +104,7 @@ impl ScratchServer {
             }
         };
         let mut server = Self {
-            child,
+            child: Some(child),
             database: Some(database),
             runtime,
             dir,
@@ -104,7 +114,7 @@ impl ScratchServer {
             token,
         };
         if let Err(error) = server.wait_listening() {
-            server.stop();
+            let _ = server.stop();
             return Err(error);
         }
         Ok(server)
@@ -135,10 +145,8 @@ impl ScratchServer {
         );
         std::fs::write(&config, text).map_err(|e| format!("{}: {e}", config.display()))?;
         let token = fresh_token()?;
-        let mut child = Command::new(binary)
-            .args(["run", "--config"])
-            .arg(&config)
-            .env(TOKEN_VAR, token.expose())
+        let url = database_url(database);
+        let mut child = server_command(binary, &config, &token, &url, std::env::vars_os().map(|(name, _)| name))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -166,7 +174,7 @@ impl ScratchServer {
         let deadline = Instant::now() + START_WAIT;
         for addr in [self.login, self.mcp] {
             while TcpStream::connect_timeout(&addr, Duration::from_millis(200)).is_err() {
-                if let Ok(Some(status)) = self.child.try_wait() {
+                if let Some(Ok(Some(status))) = self.child.as_mut().map(Child::try_wait) {
                     return Err(format!("the server ended ({status}):\n{}", self.last_log()));
                 }
                 if Instant::now() > deadline {
@@ -185,33 +193,93 @@ impl ScratchServer {
     }
 
     /// Stops it as an operator does (SIGTERM; killed if it does not stop in time), drops its database and its
-    /// folder. Whether it stopped cleanly.
-    pub fn stop(mut self) -> bool {
-        let pid = self.child.id().to_string();
-        let asked = Command::new("kill")
-            .args(["-TERM", &pid])
-            .status()
-            .is_ok_and(|status| status.success());
-        let deadline = Instant::now() + STOP_WAIT;
-        let mut clean = false;
-        while asked && Instant::now() < deadline {
-            match self.child.try_wait() {
-                Ok(Some(status)) => {
-                    clean = status.success();
-                    break;
+    /// folder.
+    ///
+    /// # Errors
+    /// What did not end cleanly: the server did not stop on SIGTERM in time or exited with a failure, or its database
+    /// was not dropped (the database is named, to drop by hand).
+    pub fn stop(mut self) -> Result<(), String> {
+        let mut problems = Vec::new();
+        if let Some(mut child) = self.child.take() {
+            let pid = child.id().to_string();
+            let asked = Command::new("kill")
+                .args(["-TERM", &pid])
+                .status()
+                .is_ok_and(|status| status.success());
+            let deadline = Instant::now() + STOP_WAIT;
+            let mut ended = None;
+            while asked && Instant::now() < deadline {
+                match child.try_wait() {
+                    Ok(Some(status)) => {
+                        ended = Some(status);
+                        break;
+                    }
+                    Ok(None) => std::thread::sleep(Duration::from_millis(50)),
+                    Err(_) => break,
                 }
-                Ok(None) => std::thread::sleep(Duration::from_millis(50)),
-                Err(_) => break,
+            }
+            match ended {
+                Some(status) if status.success() => {}
+                Some(status) => problems.push(format!("the scratch server exited with {status}")),
+                None => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    problems.push(format!(
+                        "the scratch server did not stop within {} s of SIGTERM and was killed",
+                        STOP_WAIT.as_secs()
+                    ));
+                }
             }
         }
-        if self.child.try_wait().ok().flatten().is_none() {
-            let _ = self.child.kill();
-            let _ = self.child.wait();
-        }
         if let Some(database) = self.database.take() {
-            clean &= self.runtime.block_on(database.drop_database()).is_ok();
+            let name = database.name().to_owned();
+            if let Err(error) = self.runtime.block_on(database.drop_database()) {
+                problems.push(format!("the scratch database {name} was not dropped: {error}"));
+            }
         }
         let _ = std::fs::remove_dir_all(&self.dir);
-        clean
+        if problems.is_empty() {
+            Ok(())
+        } else {
+            Err(problems.join("; "))
+        }
     }
+}
+
+impl Drop for ScratchServer {
+    /// Best effort after a panic: the process killed, the database dropped, the folder removed. [`ScratchServer::stop`]
+    /// took them already when it ran.
+    fn drop(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        if let Some(database) = self.database.take() {
+            let _ = self.runtime.block_on(database.drop_database());
+        }
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// The command that starts the scratch server: `binary run --config <config>` with every variable the server reads
+/// (`NOSVIBE_*`) of `inherited` removed, then the scratch database's URL and MCP's token set, so nothing in the
+/// runner's environment can point the server elsewhere.
+pub fn server_command(
+    binary: &Path,
+    config: &Path,
+    token: &Token,
+    database_url: &str,
+    inherited: impl Iterator<Item = OsString>,
+) -> Command {
+    let mut command = Command::new(binary);
+    command.args(["run", "--config"]).arg(config);
+    for name in inherited {
+        if name.to_str().is_some_and(|name| name.starts_with(SERVER_VARS)) {
+            command.env_remove(&name);
+        }
+    }
+    command
+        .env(OsStr::new(DATABASE_URL_VAR), database_url)
+        .env(OsStr::new(TOKEN_VAR), token.expose());
+    command
 }

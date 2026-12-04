@@ -9,6 +9,7 @@ mod cases {
     mod fixtures;
     mod json;
     mod replay;
+    mod scratch;
     mod shapes;
     mod suite;
 }
