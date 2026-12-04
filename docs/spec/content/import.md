@@ -219,12 +219,17 @@ into `upgrades/*.toml`, then ours and edited by hand. Each file says so in its h
 *Source:* reference server (its configuration folder; its shell generation, carving handlers and rune generation for
 what the values mean: format.md §2). Tests: `tests/upgrades.rs`.
 
-## 11. `classes.toml`
+## 11. `classes.toml` and the starting items
 
 Written **by hand once** from the reference server's per-class constants (its battle entity algorithms: per class the
 growth of melee, ranged and magic values in tenths per level, the values added to attack, hit rate, defence and dodge,
 and the HP and MP curve modifiers), with a header comment saying so (D63; owner, 2026-12-04: its data is right). The
 formula itself stays in `rules::stats::base` (task 4.6). No importer command: five short tables.
+
+`world.toml`'s `[[start.items]]` (D77) were written the same way from the reference server's starting inventory
+(`base_inventory.yaml`: items 1, 12, 8 worn, 10 × 2024 and 2081 in etc, for every new character but a martial artist;
+`base_inventory_martial_artist.yaml`: 5826 and 5832 in main, for a martial artist; its character creation handlers
+give one set or the other). Each item is in the client import.
 
 ## 12. The owner's client, imported (2026-12-05)
 
@@ -251,8 +256,10 @@ configuration, then `classes.toml`; `importer check` accepts the result.
 - **Gaps** (format.md §3): 2,105 text keys uk lacks, named 2,148 times (item names 856 and descriptions 812, skill
   names 387, monster names 41, card names 20 and descriptions 7, BCard texts 25); one definition: card 292, named by a
   skill's slot 25.1 (`skills/01.toml`), which `Card.dat` does not have.
-- **Load:** `importer check` of the whole folder takes 1.3 s (release build, maps and grids included); the server's
-  load time and memory are measured by `xtask mem` ([`../toolkit/budgets.md`](../toolkit/budgets.md)).
+- **Load:** `content::load` of the whole folder takes 374 ms (release build; 1,242 ms before two fixes in the content
+  crate, so the binary cache of D48 is not needed), the server idles at 98.4 MB resident, the texts take 18.2 MB; a
+  one-portal reload takes 10.4 ms and a one-item reload 25.5 ms end to end
+  ([`../toolkit/budgets.md`](../toolkit/budgets.md) §1).
 
 ## 13. The client against the reference server's content
 
