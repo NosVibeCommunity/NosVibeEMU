@@ -1,0 +1,295 @@
+# Content: importing the client's data
+
+How `tools/importer` turns the owner's own client files into content format 2 ([`format.md`](format.md)), and how the
+server-side data the client does not hold (upgrades, class constants) came in once. The importer is run by the owner on
+their own files; the content repository (`NosVibeEMU-content`) holds the result. No game data is in this repository:
+the tests build small archives themselves (`tools/importer/tests/`). Plan: task 4.3 of
+[`../../plan/phase-4.md`](../../plan/phase-4.md) (D57–D59, D63, D69, D75).
+
+Sources: **client** (the owner's client files, read by the importer: what they hold is the evidence), **reference
+server** (file and method in prose: its client file codecs and resource adapters for what the client's positions mean,
+its configuration folder for server-side data), **catalogue** (the owner's BCard catalogue, outside the repositories),
+**ours** (a choice of this repository, with its reason).
+
+## 1. Text archives and packed text
+
+`NSgtdData.NOS` (the data files), `NSlangData_<LANG>.NOS` (the texts of each data file) and `NScliData_<LANG>.NOS`
+(the client's constant strings) are text archives:
+
+```text
+i32 LE   record count (0–4096)
+count × { i32 ID; i32 name length, name; i32 packed (1) or stored (0); i32 payload length, payload }
+12 bytes, when present: a date (f64) and the marker EE 3E 32 01 (not read)
+```
+
+- A **packed** payload is a run of rows: control byte `0xFF` ends a row; a control byte `0x80 | n` is followed by
+  `(n + 1) / 2` bytes holding `n` characters two per byte, high nibble first, from the table
+  `[none, ' ', '-', '.', '0'–'9', row end, none]`; any other control byte `n` is followed by `n` bytes, each XOR `0x33`.
+  A run cut by the end of the payload is refused with its offset.
+- A **stored** payload is text up to its first NUL; its `\r\n` and `\r` line ends become `\n`.
+- Records are found by name without ASCII case (`item.DAT` finds `Item.dat`).
+
+*Source:* reference server (its text archive reader and text decoder); client: every packed record of the owner's
+archives decodes to the full length of its payload. Tests: `tests/text_archive.rs` (the encoder `text_archive::encode`
+exists only so tests can build archives).
+
+## 2. Rows, blocks and what is kept
+
+A data file's line starting with a tab is a **row**: its key, then values separated by tabs. Other lines are
+separators (`#====`), the end mark `~`, or **text lines** (an item's or a skill's description keys). A definition is the
+block from its `VNUM` row to the next; lines before the first block (`Card.dat`'s header of `KIT` and `Z_ETC` text
+tables) are not a definition. The data files are ASCII; any other byte is kept as one Latin-1 character. *Source:*
+reference server (its codecs of `Item.dat`, `Card.dat`, `Skill.dat`, `monster.dat`, `BCard.dat`).
+
+**Nothing is dropped** (plan D57): each mapping takes its rows by key and their values by position
+(`dat::Take`). A row goes whole, as stored, to `unknown.<row>` (key in lower case, `/` as `_`: `hp_mp`) when:
+
+- a position no field takes holds anything but 0 (noted `<row>[<position>]`);
+- a value is not written exactly: out of its field's range, a code outside the field's names, a slot that does not
+  come back to its stored values (noted `<row> (not exact)`);
+- no mapping reads the row at all (noted `<row> (row)`; a row of only zeros says nothing and is not kept; a second row
+  of a key becomes `<row>_2`).
+
+A short row reads as zeros past its end, as the client reads it. What the import does not keep, on purpose: which of
+the two empty-slot markers (`0` or `-1`, §3) a slot used; a text's trailing carriage return (§8); rows of only zeros.
+The import report counts every kept row and why (§12).
+
+## 3. BCard slots
+
+The client stores a slot as a type (1–132; `0` or `-1` with every other value 0 is an empty slot), a 0-based sub-type,
+two values times 4 whose remainder is the scaling, and a cast type. The content writes `"<type>.<sub-type + 1>"`, each
+value split by `effects::Scale::split_stored` (remainder 0 flat, 1 level, 2 level ÷ value; a negative value keeps the
+client's sign and selects the negative meaning), and the cast type (format.md §2, "Effects").
+
+- A slot is **exact** when writing it back (`4 × value + r`; a negative value as the client writes it: remainder 0, -3
+  or -2) gives the stored values; otherwise its whole row is kept (`buff (not exact)` and the like).
+- A type `-1` holding values, a type or sub-type outside the client's table (`effects::BCardId`), or a value that does
+  not split is **unwritable**: the slot is left out and the row kept.
+- Items, cards and skills write their slots as a list: a slot after an empty one keeps the row (the list cannot say
+  where it was). Monsters write each slot with its number.
+
+*Source:* catalogue §0 (the stored form); reference server (its readers of the four kinds: the field order of each
+slot, `-1` as empty in its writers). Tests: `tests/gamedata.rs`.
+
+## 4. `Item.dat` → `items/<nn>.toml`
+
+| Row | Positions → fields |
+|---|---|
+| `VNUM` | 0 `id`, 1 `price` |
+| `NAME` | `name` (`zts<n>e`) |
+| `INDEX` | 0 the inventory tab → `pocket` (0 equipment, 1 main, 2 etc, 3 miniland; 4, 8 equipment, 9 main, 10 etc: kept), 1 the item type → `kind` (`pocket code × 10 + type`, `-1` a weapon), 2 `sub_kind`, 3 `slot` (wearable kinds; else kept when not 0), 4 `icon`, 5 `morph` |
+| `TYPE` | 0 a weapon's `attack` (0 melee, 1 ranged, 2 magic), 1 the class mask → `classes` (1 adventurer, 2 swordsman, 4 archer, 8 mage, 16 martial artist) |
+| `FLAG` | 3 `cannot_sell`, 4 `cannot_drop`, 5 `cannot_trade`, 6 `miniland_actionable`, 7 `warehouse`, 8 `warn_on_use`, 9 `time_space_reward_box`, 10 `show_description_on_hover`, 12 `follow_mouse_on_use`, 13 `bound_when_equipped`, 14 `colorable`, 15/16 `sex` (female/male), 18 `play_sound_on_pickup`, 19 `price_in_reputation`, 20 `heroic`, 22 `limited` |
+| `DATA` | by kind and slot, below |
+| `BUFF` | five slots of (type, first, second, sub-type, cast) → `effects` |
+| `LINEDESC` | 0 the description's line count; the text line after it → `description` (a count other than 1 keeps the row) |
+
+`DATA` (reference server: its item adapter, by item type):
+
+| Kind or slot | Positions → fields |
+|---|---|
+| weapon | 0 `level`, 1–2 `damage`, 3 `hit_rate`, 4–5 `crit`, 8 `upgrade` |
+| armour | 0 `level`, 1–4 `defence` (melee, ranged, magic, dodge), 8 `upgrade` |
+| fashion | 0 `level`, 1–4 `defence`; costume hat, suit and weapon skin: 11 hours → `duration` |
+| amulet | 0 `level`; 2 what it counts: 100 uses (1 → `uses`), 1000 and above hours (11 → `duration`), else tenths of a second (1 → `duration`); a count kind other than 0 or 100 keeps the row (it has no field) |
+| fairy | 0 `element`, 1 rate; `max_rate` from the reference server's table (by item and rate: server-side data) |
+| mini pet | 0 `level`; 2 ≥ 1000: 11 seconds → `duration` (kept: the count kind) |
+| other jewels | 0 `level`, 1 cellon level, 2 cellon slots → `cellons` |
+| specialist | 3 speed, 11 points, 12 morph (a partner's + 1), 13–16 `resistances`; a partner's (sub-type 4): 1–2 element and rate, 17 partner class, 18 `level`; a player's: 18 `job_level`, 19 `reputation_level` |
+| shell | 1–2 levels, 3 kind (0 half, 1 full, 2 special, 3 pvp, 4 perfect), sub-type 1 an armour shell |
+| box | 0–1 `usage`, 2 `level`; a speed booster (sub-type 7): 2 hours → `duration` too |
+| food, potion, snack | 0 `heal.hp`, 2 `heal.mp` |
+| event | 0–1 `usage` |
+| magical | 0 effect; effect 99: 2 `level`, 3 value; else 2 value |
+| special | 0 effect; effect 305: 2 `morph`, 3 value; else 2 value |
+| upgrade, main, production, map, partner item, fish | 0 effect, 2 value → `usage` |
+| any miniland-pocket item | 0 points, 6 → `usage.value`, 7–8 width and height → `miniland` |
+| gloves and boots of the equipment pocket | 5 fire, 6 water, 7 light, 9 dark → `resistances` |
+
+What the reference server derives or overrides by item number is not imported (§13).
+
+## 5. `Card.dat` → `cards/<nn>.toml`
+
+| Row | Positions → fields |
+|---|---|
+| `VNUM`, `NAME`, `DESC` | `id`, `name`, `description` |
+| `GROUP` | 0 `group`, 1 `level` |
+| `STYLE` | 0 `category` (0 none, 1 magic, 2 poison, 3 disease), 1 `disposition` (0 good, 1 neutral, 2 bad), 2 `element` (0 none), 3 `constant`, 4 `partner_level` |
+| `EFFECT` | 0 `visual_effect`, 1 `icon` |
+| `TIME` | 0 `duration` (tenths of a second: question 7 of format.md), 1 `side_effects_delay` |
+| `1ST`, `2ST` | 3 and 2 slots of (type, sub-type, chance, interval, first, second) → `effects`, `side_effects` |
+| `LAST` | 0 the card on expiry, 1 its chance → `on_expiry` |
+
+*Source:* reference server (its card codec and adapter). The category and disposition codes are the client's own: the
+`KIT` tables of `Card.dat`'s header name them (general, magic, poison, disease; good, neutral, bad, in code order).
+
+## 6. `Skill.dat` → `skills/<nn>.toml`
+
+| Row | Positions → fields |
+|---|---|
+| `VNUM`, `NAME` | `id`, `name` |
+| `TYPE` | 0 `kind`, 1 `cast_id`, 2 `class`, 3 `attack`, 4 `secondary_weapon`, 5 `element` |
+| `COST` | 0 `cp_cost`, 1 `price`, 2 `special_cost`, then cells 30–39 |
+| `LEVEL` | 0 `level`, 1–4 `class_levels` (adventurer, swordsman, archer, mage) |
+| `EFFECT` | 0 `icon`, 1 `cast_effect`, 2 `cast_animation`, 3 `hit_effect`, 4 `hit_animation` |
+| `TARGET` | 0 `target`, 1 `hit`, 2 `range`, 3 `area`, 4 `affects` |
+| `DATA` | 0 an upgrade's `upgrade_of`, a passive skill's `passive_bonus`; 1 `upgrade_type`; 4 `cast_time`; 5 `cooldown`; 8 `mp_cost`; 9 `dash_speed` |
+| `BASIC` | five rows of (slot, type, sub-type, first, second, cast) → `effects` (a row whose slot number is not its place keeps the rows) |
+| `FCOMBO` | 0 whether it uses combos, then five steps of (hit, animation, effect) → `combos` (trailing empty steps left out) |
+| `CELL` | 0–1 width and height (kept when set), cells 0–29 as (x, y, flag) → `cells` with `COST`'s cells 30–39 (trailing empty cells left out), 92 one more value (kept) |
+| `Z_DESC` | 0 the line count; the text lines after it → `description` (a count other than the keys' keeps the row) |
+
+*Source:* reference server (its skill codec and adapter; the client reads `COST`'s and `CELL`'s cells as one table of
+40). The five `BASIC` rows are read as one row `basic` (30 values) for `unknown`.
+
+## 7. `monster.dat` → `monsters/<nn>.toml`
+
+| Row | Positions → fields |
+|---|---|
+| `VNUM`, `NAME`, `LEVEL` | `id`, `name`, `level` |
+| `RACE` | 0–1 `race` |
+| `ATTRIB` | 0–1 `element`, 2–5 `resistances` |
+| `HP/MP`, `EXP` | `hp`, `mp`; `xp`, `job_xp` |
+| `PREATT` | 3 `speed`; 0 `ai.hostility`, 1 `ai.group_attack`, 2 `ai.notice_range`, 4 `ai.respawn_time` |
+| `SETTING` | 0 `ai.icon`, 1 `ai.spawn_or_color`, 2 `ai.required_item` (race 8, sub-types 6 and 7 only), 3 `ai.sprite_size`, 4 `ai.cell_size` |
+| `ETC` | 0 `ai.behaviour` (a bit mask), 2 `ai.percent_damage`, 3 `ai.last_skill_only`, 5 `ai.drops_to_inventory` |
+| `PETINFO` | race 8 sub-type 7: `ai.collect_tries`, `collect_cooldown`, `collect_amount`, `collect_dance_time`; race 8 sub-type 5: `ai.teleport_item`, `teleport_amount`, `teleport_consumes`; other races: 0 `ai.hp_factor`, 1 `ai.ranged_dodge_factor`, 2 `ai.mp_factor` |
+| `EFF` | `ai.attack_effect`, `ai.permanent_effect`, `ai.death_effect` |
+| `ZSKILL` | 0 `attack.kind`, 1 `attack.range`, 2 `ai.basic_hit_chance`, 3 `ai.basic_cast_time`, 4 `attack.cooldown`, 5 `ai.basic_dash_speed` |
+| `WINFO` | 1 `ai.weapon_info`, 2 `attack.upgrade` |
+| `WEAPON` | 0 `attack.level`, 2–3 `attack.damage` (added, not a range), 4 `attack.hit_rate`, 5–6 `attack.crit` |
+| `AINFO` | 1 `defence.upgrade` |
+| `ARMOR` | 0 `defence.level`, 1–4 `defence.added` |
+| `SKILL` | five (skill, chance, kind) → `skills` (skill 0 empty; a kind other than 0 has no field and keeps the row) |
+| `BASIC`, `CARD`, `MODE` | 10, 4 and 5 slots → `basic_effects`, `card_effects`, `mode_effects`; `MODE` 25–31: `ai.mode_trigger`, `mode_limiter`, `mode_threshold`, `mode_range`, `mode_morph`, `min_attack_range`, `hits_required` |
+| `ITEM` | 20 drops of (item, chance, amount): kept whole (`unknown.item`): drops are Phase 5's (D75) |
+
+`ai` values of 0 are left out. *Source:* reference server (its monster codec and adapter; the `ai` names are its
+fields' names in `snake_case`; which ones Phase 5 reads, and their units, are its question: format.md question 11).
+
+## 8. Texts
+
+For each language of `content::Lang` (cz, de, es, fr, it, pl, tr, uk) whose archives exist:
+
+- `NSlangData_<LANG>.NOS`: records `_code_<lang>_Item.txt`, `_Card`, `_Skill`, `_monster`, `_BCard` → `texts/<lang>/`
+  `item.txt`, `card.txt`, `skill.txt`, `monster.txt`, `bcard.txt`. Rows are `zts<n>e\t<text>`.
+- `NScliData_<LANG>.NOS`: record `conststring.dat` → `texts/<lang>/client.txt`. Rows are `<n>\v<text>` (a vertical tab),
+  the number decimal without leading zeros.
+- Each text is decoded from its language's code page to UTF-8 (`proto::Codepage`): cz and pl Windows-1250, tr
+  Windows-1254, de, es, fr, it, uk Windows-1252. *Source:* reference server (its client tools' encoding per locale);
+  client: the Czech, Italian and Turkish texts read as words in these code pages and not in the others.
+- A row without the separator or with a key the client does not read is skipped (counted); a key twice keeps its first
+  text (the client's lookup finds the first); a text's trailing carriage return is dropped (counted: the text file
+  cannot keep one at a line end). Texts are kept as written, markers included (`[n]`, `%s`).
+
+## 9. `BCard.dat` → `bcards.toml`
+
+Per type's block: `LIST<k>-1` is sub-type `k`'s text, `LIST<k>-2` its negative text (the text itself when absent),
+`DESC`'s `k`-th value its value format. A sub-type without a text row, or outside the client's table, is left out
+(counted). *Source:* reference server (its BCard codec); catalogue §5 (formats 0–8).
+
+## 10. `importer upgrades`: shells, carved runes, cellons, tattoos
+
+Server-side data the client does not hold (D69), converted **once** from the reference server's configuration folder
+into `upgrades/*.toml`, then ours and edited by hand. Each file says so in its header comment.
+
+| Reference file | Becomes |
+|---|---|
+| `shell_option_type_configuration.yaml` | `shells.toml` `[[option]]`: the code from each `- id: <Name> # <code>` line, ranges per grade (`c_range_values`, ... `pvp`) |
+| `shell_categories_config.yaml` | `[[category]]`: `CNormalWeapon` → `c_normal_weapon`, grade C; an option without a range at the category's grade is left out of it |
+| `shell_level_effect_configuration.yaml` | `[[draw]]` per shell type (`FullShellWeapon` → full, weapon), rarity: its lines' categories; `is_random: true` → chance 50 |
+| `carve_rune/carve_rune_{weapon,armor}_bonus_configuration.yaml` | `runes.toml`: `max_bonus_count`/`max_buff_count` → `weapon`/`armor` `{ lines, powers }`; each effect a `[[rune]]` with its six tiers; types 105, 106, 116, 117 are powers; `exception_type` 1 → `wand = false`, 2 → `wand = true` |
+| `carve_rune/carve_rune_{weapon,armor}_upgrade_configuration.yaml` | `[[level]]`: one carving step per upgrade from 1; every third step a power |
+| `cellon_configuration.yaml` | `cellons.toml` `[[option]]`: per cellon type its range at each level, from its first |
+| `tattoo/tattoo_books_configuration.yaml` | `tattoos.toml` `[[tattoo]]`: the pattern item, its skills, the skills' cast number (from the content's `skills/`) |
+
+- **Shell option texts** are the client's constant strings: weapon codes 1–48 are keys 2827–2874, armour codes 51–92
+  keys 2875–2916, in code order (client: each text names its option, "Enhanced Damage: %s" for 1, "Increased all
+  elemental resistances" for 78). **Cellon option texts:** HP 484, MP 485, HP recovery 486, MP recovery 487, MP cost
+  2315, critical damage decrease 2316 (client: the cellon labels and the two templates after the cellon summary).
+- **Rune powers:** a weapon power's first value is its tier (the reference server's chance of the power is the line's
+  tier) and its second the card; an armour power's first is the reference's secondary value (its chance), the second
+  the card (reference server: its rune generation; catalogue: 105.x–106.x and 116.x–117.x "f = chance %; s = card id").
+- Not converted, reported: a rune's `level_multiplier` (105.1, 105.3, 105.4, 105.5, 106.2, 106.4 have one: the
+  client's rune texts carry the scaling), the gold and items each carving step costs (task 4.7 sets prices).
+- The YAML is read by a small reader of its own (`upgrades/yaml.rs`): block mappings and sequences, flow lists of
+  scalars, comments, quoted scalars without escapes; anything else is refused at its line, and nothing is written
+  when a file cannot be read.
+
+*Source:* reference server (its configuration folder; its shell generation, carving handlers and rune generation for
+what the values mean: format.md §2). Tests: `tests/upgrades.rs`.
+
+## 11. `classes.toml`
+
+Written **by hand once** from the reference server's per-class constants (its battle entity algorithms: per class the
+growth of melee, ranged and magic values in tenths per level, the values added to attack, hit rate, defence and dodge,
+and the HP and MP curve modifiers), with a header comment saying so (D63; owner, 2026-12-04: its data is right). The
+formula itself stays in `rules::stats::base` (task 4.6). No importer command: five short tables.
+
+## 12. The owner's client, imported (2026-12-05)
+
+`importer game-data` on the owner's `NostaleData` (8 languages), then `importer upgrades` on the reference
+configuration, then `classes.toml`; `importer check` accepts the result.
+
+| Kind | Definitions | Effect slots | Kept in `unknown` (row: definitions) |
+|---|---|---|---|
+| items | 7,820 | 5,333 | `linedesc` 4,777, `index` 2,102, `flag` 1,684, `data` 1,112, `type` 243, `buff` 225 |
+| cards | 2,787 | 5,670 | `1st` 141, `effect` 66, `2st` 37 |
+| skills | 1,965 | 3,917 | `data` 1,412, `z_desc` 464, `basic` 231, `effect` 179, `cell` 155, `level` 5 |
+| monsters | 2,724 | 2,669 | `item` 2,724, `weapon` 2,684, `winfo` 864, `setting` 500, `race` 447, `etc` 429, `skill` 333, `petinfo` 279, `zskill` 13, `ainfo` 3 |
+
+- **BCard templates:** 656 (3 sub-types without a text, 1 outside the table, 277 whose negative text is their text).
+- **Texts:** 248,500 in all; per language about 11,540 item, 4,190 card, 3,250 skill (tr 2,867), 2,798 monster, 1,398
+  BCard and 7,922 constant strings (uk 7,967). Rows the client skips: 0–2 per language; trailing carriage returns
+  dropped: 5–6 per language.
+- **Upgrades:** 80 shell options (codes 1–40, 42, 43, 51–88), 48 runes, 21 carving steps, 6 cellon options, 5 tattoo
+  designs; classes 5.
+- **Coverage** (`importer check`): decoded 709 server ids (17,441 uses), dormant 23 (167), inert 5 (25: 27.51, 44.41,
+  49.11, 49.21, 51.11), unknown 3 (4: 61.11, 63.21, 74.21).
+- **Texts report:** keys a language lacks, falling back to uk: cz 122, de 50, es 62, fr 54, it 64, pl 60, tr 449; 29
+  texts whose `%s` count differs from uk's.
+- **Gaps** (format.md §3): 2,105 text keys uk lacks, named 2,148 times (item names 856 and descriptions 812, skill
+  names 387, monster names 41, card names 20 and descriptions 7, BCard texts 25); one definition: card 292, named by a
+  skill's slot 25.1 (`skills/01.toml`), which `Card.dat` does not have.
+- **Load:** `importer check` of the whole folder takes 1.3 s (release build, maps and grids included); the server's
+  load time and memory are measured by `xtask mem` ([`../toolkit/budgets.md`](../toolkit/budgets.md)).
+
+## 13. The client against the reference server's content
+
+The client import was compared with the reference server's own converted content (its `definitions/`), item by item:
+
+- **The client is newer:** items 8919–8931, 13861, 13862 (15), cards 4454–4462 (9), skill 2018 and monster 1750 are
+  only in the client; nothing is only in the reference content.
+- **Agreeing:** the price, name and icon of every item both have; every monster's level, HP, XP and speed; every
+  skill's cast number, MP cost, cooldown and range; every card's level, duration and group.
+- **Not imported, the reference server's own overrides** (in its code, not its data: each is an open question, §14,
+  question 2): items 4101–4105 get a forced equipment slot; amulets 4503 and 4504 forced effect values; the effects and
+  values of special items set by item number; the effect values of upgrade scrolls by item number; fairies' class
+  forced to 15; specialists 901, 903, 906, 909 forced elements (a player specialist's element is otherwise its highest
+  resistance: derived, not stored); skills of a specialist given least levels by their order; skill 1316's extra
+  summons; posture skills normalised; monsters' drops read from 19 of the 20 slots; combos read for 4 of the 5 steps.
+
+## 14. Open questions
+
+1. **Unknown positions** (format.md question 14). Every position kept, with its definitions: items `data[0]` 424 (titles
+   214, specialists 139, quest items 66), `data[1]` 42, `data[2]` 236 (titles 208), `data[3]` 448 (titles 201, food
+   71), `data[4]` 242 (titles 108, food 66), `data[5]` 63, `data[7]` 66, `data[8]` 61, `data[9]` 14, `data[10]` 69
+   (weapons 57), `data[11]` 95 (masks 72, wings 22), `data[16]` 20 (costume hats), `data` not exact 96 (amulet and mini
+   pet count kinds), `flag[2]` 3, `flag[11]` 1,426, `flag[21]` 19, `flag[24]` 236, `type[0]` 243 (a non-weapon's attack
+   type), `index` 2,102 (tabs 4, 8, 9, 10; a slot on a kind that is not worn), `linedesc` 4,777 (description line
+   counts above 1: not the text's `[n]` count), `buff` 225 (slots not exact); cards `effect[2]` 66, `1st` 141 and `2st`
+   37 (slots not exact or after a gap); skills `data[0]` 24 (other kinds), `data[2]` 35, `data[3]` 68, `data[6]` 2,
+   `data[7]` 13, `data[10]` 4 (an item, by the reference server), `data[11]` 1,058, `data[12]` 935, `data[13]` 10,
+   `data[14]` 10, `effect[5]` 15, `effect[6]` 161, `effect[7]` 6, `cell[0]`/`[1]` 88 (width, height), `cell[92]` 84,
+   `level` 5 and `basic` 231 (not exact), `z_desc` 464 (a count other than the keys'); monsters `race[2]` 447,
+   `setting[2]` 500 (outside race 8), `etc[1]` 242, `etc[6]` 192, `etc[7]` 14, `petinfo[0–4]` 41/41/40/113/212 (race
+   8 others and position 3–4), `weapon[1]` 2,684, `winfo[0]` 864, `ainfo[0]` 3, `zskill[6]` 13, `skill` 333 (a skill
+   kind). The reference server names most of them only by position (`winfo 0`, `etc 6`); a source that settles one
+   gives it a field and a re-import moves it out of `unknown`.
+2. **The reference server's overrides** (§13). Each is a server rule in its code, not data; the system that reads the
+   item, skill or monster (4.5–4.7, Phase 5) decides whether it is right, against the official game.
+3. **Monster drops.** `unknown.item` holds the client's 20 drop slots; Phase 5's drops decide whether they become a
+   field or the content's own drop tables replace them (D75).
+4. **Rune level multipliers and carving costs** (§10): not converted; task 4.7 and the rune system decide.
+5. **The texts the client lacks** (§12, "Gaps"): 856 item names among them; whether the official client shows a
+   fallback for them is not known.

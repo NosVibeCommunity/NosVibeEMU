@@ -6,7 +6,7 @@ Phase 4 (items, buff cards, skills, monsters, the upgrade files, the class const
 `docs/plan/phase-2.md`, settled in phase 3; D57–D59 in `docs/plan/phase-4.md`), numbered (§1). What maps and grids mean
 to the game is [`../world/maps.md`](../world/maps.md); how a running server changes its content is
 [`reload.md`](reload.md); what the effect slots decode to is [`../combat/effects.md`](../combat/effects.md); how the
-importer maps the client's rows is `import.md` (task 4.3).
+importer maps the client's rows is [`import.md`](import.md).
 
 Sources: **reference server** (file and method in prose), **plan** (`docs/plan.md`, `docs/plan/phase-2.md`,
 `docs/plan/phase-4.md`), **catalogue** (the owner's BCard catalogue, outside the repositories), **ours** (a choice of
@@ -291,7 +291,7 @@ chances = [100, 100, 50]  # per line, in percent; all 100 when absent (a line be
 
 The option's meaning and side come from its code (`effects::ShellOption`), not from a field: a name could disagree with
 it. *Source:* server-side data (D69): the reference server's shell option ranges (`c_range_values`, ...) and draw
-configuration, converted once by the importer (`import.md` §6); the codes from the client's option texts.
+configuration, converted once by the importer (`import.md` §10); the codes from the client's option texts.
 
 - **Ranges are for a level-100 shell.** A line of a shell of level `L` draws `floor(uniform(least × L, most × L) / 100)`,
   at least 1 (reference server: the shell generation algorithm; its option configuration says the values are those of
@@ -330,7 +330,7 @@ power = true              # a rune power, else a plain line
   "f = chance %; s = card id"); the reference server stores the line's tier as the weapon powers' chance.
 
 *Source:* server-side data (D69): the reference server's carving configuration (bonus and power values per tier, the
-side limits, the wand exceptions; the steps from its carving handler), converted once by the importer (`import.md` §6).
+side limits, the wand exceptions; the steps from its carving handler), converted once by the importer (`import.md` §10).
 A rune without values, or with `second` values of another length than `first`, is refused (`Tiers`).
 
 ### `upgrades/cellons.toml` and `upgrades/tattoos.toml`
@@ -436,9 +436,9 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
 | every shell and cellon option text exists in `uk` (names, descriptions and template texts: §3, "Gaps") | `MissingText` | plan (D59) |
 
-**Gaps.** The client's own data names texts its language files do not have (the names and descriptions of about 900
-items, 50 skills, 14 cards, 25 BCard template texts) and effect slots name monsters and cards its data does not have
-(119 slots), so these two are reported, not refused: `Content::gaps()` lists each missing text key and definition with
+**Gaps.** The client's own data names texts its language files do not have (2,105 keys named 2,148 times: the names and
+descriptions of about 1,600 items, 387 skill names, 41 monster names, 27 card texts, 25 BCard template texts) and an
+effect slot names a card its data does not have (one: card 292, `import.md` §12), so these two are reported, not refused: `Content::gaps()` lists each missing text key and definition with
 its uses, `importer check` prints them, and a reader finds no text (the API falls back to `<table> <number>`) or no
 definition (Phase 5's effect code skips the slot). Everything a field names by itself (a card on expiry, a monster's
 skill, a skill's base, a tattoo design's item and skills, an option's text, a rune line's card) is still refused.
@@ -500,6 +500,8 @@ What the readers that read at use see after a change:
 |---|---|
 | `importer maps <NStcData.NOS> <content-dir>` | writes every grid of the client's archive to `grids/<n>.bin`; skipped entries are listed ([`maps.md`](../world/maps.md) §2) |
 | `importer portals <map_portals-dir> <content-dir>` | converts the reference server's portal folder to `portals/imported.toml` |
+| `importer game-data <NostaleData-dir> <content-dir>` | reads the client's `NSgtdData.NOS`, `NSlangData_<LANG>.NOS` and `NScliData_<LANG>.NOS` and rewrites `items/`, `cards/`, `skills/`, `monsters/`, `texts/` and `bcards.toml` ([`import.md`](import.md) §1–9); prints what it kept in `unknown` and why; writes nothing when a file cannot be read |
+| `importer upgrades <reference-systems-dir> <content-dir>` | converts the reference server's configuration of shells, carved runes, cellons and tattoo designs into `upgrades/*.toml`, once (D69; [`import.md`](import.md) §10) |
 | `importer grid-from-text <drawing.txt> <grid.bin>` | writes the grid of a drawing (synthetic content) |
 | `importer check <content-dir>` | loads and validates a directory, lists every problem; exit code 1 when refused. When accepted it prints the game data's counts, the coverage report and the texts' report (below) |
 | `importer diff <old-dir> <new-dir>` | prints what changed from the first directory to the second: the files written and removed, then the diff per part ([`reload.md`](reload.md) §2), for a content pull request's description; the second directory is prepared against the first, as a reload would; exit code 1 when either is refused |
@@ -510,7 +512,9 @@ How the owner fills `NosVibeEMU-content` from their own client (paths are exampl
 
 ```sh
 cargo run -p importer --release -- maps "<game folder>/NostaleData/NStcData.NOS" ../NosVibeEMU-content
-# write maps/*.toml and world.toml by hand (or from later importers), then:
+cargo run -p importer --release -- game-data "<game folder>/NostaleData" ../NosVibeEMU-content
+# write maps/*.toml and world.toml by hand; upgrades/*.toml and classes.toml came once from the reference server
+# (import.md §10–11) and are edited by hand. Then:
 cargo run -p importer --release -- check ../NosVibeEMU-content
 ```
 
@@ -581,30 +585,36 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
    symmetric, `[-radius, radius]`, with the same fallback ([`../world/maps.md`](../world/maps.md) §5).
 6. **Stack sizes.** The client's item data has no stack size. Ours: 1 in the equipment, specialist and costume pockets,
    else 9999 (the official inventory's limit; the reference server's 999 is its own setting). An item may write
-   `stack`. To check against the official client when the inventory lands (task 4.5).
-7. **Units of card durations and intervals, skill cast times and cooldowns.** Written as the client stores them; the
-   reference server reads them as tenths of a second, which the cards system (Phase 5) must confirm in game.
-8. **The plan's combo rule.** The plan refuses "a combo naming a missing skill", but a combo row (`hit`, `animation`,
+   `stack`. To check against the official client when the inventory lands (task 4.5). The import confirms the client
+   holds none: no position of `Item.dat` is a stack size ([`import.md`](import.md) §4).
+7. *Settled for card durations.* **Units of card durations and intervals, skill cast times and cooldowns.** Written as
+   the client stores them. A card's duration is in tenths of a second: the 14 cards whose description says how long
+   they last ("for 10 minutes", "for 3200 seconds") store exactly ten times it (client, `Card.dat` and the uk card
+   texts; the 5 others store 0 and are timed by their item). Intervals, skill cast times and cooldowns: no client text
+   states them; the reference server reads them as tenths too, which Phase 5 confirms in game.
+8. *Settled* (no rule). **The plan's combo rule.** The plan refuses "a combo naming a missing skill", but a combo row (`hit`, `animation`,
    `effect`) names no skill in the client's `Skill.dat`: there is nothing to check. If the importer (4.3) finds a
-   combo position that is a skill, it gets a field and the rule.
+   combo position that is a skill, it gets a field and the rule. It found none: `FCOMBO` is a flag and five steps of
+   (hit, animation, effect) (reference server: its skill codec; [`import.md`](import.md) §6).
 9. *Settled for the reference data* (§2, `upgrades/shells.toml`). **Shell option level scaling.** The ranges are those of
    a level-100 shell and scale linearly with the shell's level (reference server, shell generation). Whether the
    official game scales the same way is not known.
 10. *Settled for the reference data* (§2, `upgrades/runes.toml`). **Carving levels.** The reference server draws one line
     per carving step (a power every third step), raising a line it draws again one tier; the official values (tiers,
     limits, the power steps) are unknown and win when the owner finds them.
-11. **Monster AI rows.** `ai` is a map of named integers whose names 4.3 sets from the reference server's monster
-    reader; which ones Phase 5 reads, and their units, are its question.
-12. **Class constants.** `classes.toml` holds the reference server's per-class constants; the HP and MP curves
+11. *Names settled* ([`import.md`](import.md) §7). **Monster AI rows.** `ai` is a map of named integers, named after
+    the reference server's monster reader; which ones Phase 5 reads, and their units, are its question.
+12. *Written* ([`import.md`](import.md) §11). **Class constants.** `classes.toml` holds the reference server's per-class constants; the HP and MP curves
     themselves and the critical constants stay in the formula (`rules::stats::base`, task 4.6). A difference the owner
     finds in the official character window wins (D63).
 13. **BCard 85.6.** The plan bounds sub-types at 5 (1 for type 132), but the client's table has a sixth sub-type of
-    type 85 (`effects::BCardId`, 4.1); the content accepts it.
-14. **Unknown positions.** Every `unknown.<row>` the importer writes (4.3) is a question until a source settles it;
-    the content keeps any row name and never reads it.
+    type 85 (`effects::BCardId`, 4.1); the content accepts it. The client's data never uses it: `BCard.dat` gives type
+    85 six value formats but five texts (`LIST1`–`LIST5`), and no slot of the import names 85.6 (`import.md` §12).
+14. **Unknown positions.** Every `unknown.<row>` the importer writes is a question until a source settles it; the
+    content keeps any row name and never reads it. [`import.md`](import.md) §14 lists each position with its count.
 15. **Counting the instances of a removed item.** Saved instances can be counted only once item instances are
     persisted (task 4.4). Until then the dry run cannot count them, so production refuses every item removal
     ([`reload.md`](reload.md) §2).
 16. **Gaps.** A card or monster named only by effect slots can now be removed without a refusal (it shows in the gaps),
     where the plan refused it; Phase 5's buffs and spawns, which read those slots, decide whether to pin them. The
-    client's own data has 119 such slots and 2,100 names without text (§3, "Gaps").
+    client's own data has one such slot and 2,148 names without text (§3, "Gaps").
