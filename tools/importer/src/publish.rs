@@ -92,7 +92,8 @@ fn link_retained(top: &Path, staging: &Path, relative: &Path, whole: &[&str]) ->
         // the result is checked: the importer does not follow links (review of PR #11).
         if kind.is_symlink() {
             return Err(io::Error::other(format!(
-                "{} is a symbolic link: the importer replaces files only in real folders; replace the link with the                  folder it points at",
+                "{} is a symbolic link: the importer replaces files only in real folders; replace the link with the \
+                 folder it points at",
                 top.join(&path).display()
             )));
         }
