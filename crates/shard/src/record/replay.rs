@@ -74,7 +74,7 @@ pub enum ReplayError {
     ChangeRefused {
         /// The content event's index in the events.
         index: usize,
-        /// Why `content::prepare` refused it.
+        /// Why `content::prepare_recorded` refused it.
         refused: Refused,
     },
     /// A recorded change set gives another version than the recorded one (another build's digest, or versions not
@@ -133,15 +133,17 @@ impl PacketQueues for RecordedLines {
 }
 
 /// The commit of a recorded change set, prepared against `current` as the live host prepared it, once it gives the
-/// recorded version and digest.
+/// recorded version and digest. A recording does not say which change was a rollback, so each is prepared with the
+/// rollback rule, the recorded version as its target (`content::prepare_recorded`): a rollback that brought back its
+/// target's slot gaps replays, and the digest proves the result is the recorded version (review of PR #11).
 fn prepare_commit(
     current: &Content,
     changes: &content::ChangeSet,
     index: usize,
     recorded: (ContentVersion, u64),
 ) -> Result<Commit, ReplayError> {
-    let prepared =
-        content::prepare(current, changes.clone()).map_err(|refused| ReplayError::ChangeRefused { index, refused })?;
+    let prepared = content::prepare_recorded(current, changes.clone())
+        .map_err(|refused| ReplayError::ChangeRefused { index, refused })?;
     let got = (prepared.content().version(), prepared.content().digest());
     if got != recorded {
         return Err(ReplayError::ChangeDiffers {

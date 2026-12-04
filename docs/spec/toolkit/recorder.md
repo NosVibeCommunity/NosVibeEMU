@@ -106,15 +106,18 @@ server's systems (`game::builder` plus the world's commands, as the server regis
 2. The shard is restored and records itself; its snapshot must equal the recorded one (a check of the restore).
 3. Each recorded event drives it as the host did: messages at their times (with their recorded lines), timers,
    ticks and reconcile work where they ran, a flush where the host flushed, the host's take of messages where it took
-   them. A `content` event is prepared again: its change set through `content::prepare` against the version the
-   replayed shard runs on; the result must have the recorded number and digest (else `ReplayError::ChangeDiffers`;
-   a change set `prepare` refuses is `ChangeRefused`, both naming the event), and is committed to the replayed
+   them. A `content` event is prepared again: its change set through `content::prepare_recorded` against the version
+   the replayed shard runs on; the result must have the recorded number and digest (else `ReplayError::ChangeDiffers`;
+   a change set it refuses is `ChangeRefused`, both naming the event), and is committed to the replayed
    shard at the recorded time, as the host's commit (the diff `prepare` gives, so its reconcilers run alike). The
    replayed shard records that commit itself, with the change set it derives, so the change sets are compared too.
    *Plan D46.* The numbers follow each other: the host commits each version on the one before it (`Versions`), so a
    replay that starts at the header's version numbers every later one as the live server did. Commits not made one
    on the other (a test committing an old version back as it is) do not replay; a rollback is a new version and
-   does.
+   does. `prepare_recorded` is `prepare` with the rollback's gap rule (`format.md` §3, "Gaps"), the recorded version
+   as the target: the candidate may keep its own slot gaps. Format 5 does not say which commit was a rollback, and a
+   rollback may return to a version older than the recording, which the replay never held; the recorded digest, which
+   only the target has, stands in for the gap check the live store made (review of PR #11).
 4. The two recordings are compared event by event; the first difference is reported with both events as file text
    (`ReplayError::Diverged`). A truncated recording is compared on its prefix. Output still unflushed when the
    recording stopped is not compared (the live host had not flushed it either); since every flush and take is
