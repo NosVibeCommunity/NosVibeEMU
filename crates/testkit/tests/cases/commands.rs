@@ -44,6 +44,11 @@ fn a_capture_keeps_only_what_reached_the_connection() {
 }
 
 #[test]
+fn the_front_end_ends_when_the_runtime_is_dropped() {
+    on_memory(the_front_end_ends_when_the_runtime_is_dropped_case);
+}
+
+#[test]
 fn the_clock_is_frozen_advanced_and_resumed() {
     on_memory(the_clock_is_frozen_advanced_and_resumed_case);
 }
@@ -618,6 +623,20 @@ async fn a_capture_keeps_only_what_reached_the_connection_case(repos: Repositori
         "{waited:?}"
     );
     world.stop().await;
+}
+
+/// Council J8: a runtime dropped without its stop, on a tokio runtime that stays up, still lets the `$` lines' queue
+/// go: the front end's task ends although the commands (here also the test's) hold the hub that held the sender.
+async fn the_front_end_ends_when_the_runtime_is_dropped_case(repos: Repositories) {
+    let World { server, control, lines } = World::start(repos).await;
+    let WorldServer { server, runtime } = server;
+    drop(runtime);
+    tokio::time::timeout(CLOSE_WAIT, lines)
+        .await
+        .expect("the front end's task ends with the runtime")
+        .unwrap();
+    drop(control);
+    server.stop().await;
 }
 
 async fn the_clock_is_frozen_advanced_and_resumed_case(repos: Repositories) {

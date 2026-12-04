@@ -343,7 +343,7 @@ impl Runtime {
 
     /// From now on, hands every `$` line of a player to the returned queue, for the in-game front end
     /// (`control::game::serve_game_lines`). Until a front end takes them, a `$` line is answered that commands are not
-    /// available. [`Runtime::shutdown`] lets the queue go.
+    /// available. [`Runtime::shutdown`] lets the queue go, and so does dropping the runtime.
     #[must_use]
     pub fn game_commands(&self) -> tokio::sync::mpsc::Receiver<control::game::GameCommand> {
         let (sender, receiver) = tokio::sync::mpsc::channel(control::game::GAME_QUEUE);
@@ -476,9 +476,12 @@ fn admission_error(refused: Admission) -> RuntimeError {
 }
 
 impl Drop for Runtime {
-    /// A runtime dropped without [`Runtime::shutdown`] (a test that ends early) still ends its threads: they hold the
-    /// hub that holds their inboxes, so they would otherwise wait for ever.
+    /// A runtime dropped without [`Runtime::shutdown`] (a test that ends early, an embedder) still ends its threads:
+    /// they hold the hub that holds their inboxes, so they would otherwise wait for ever. It lets the `$` lines' queue
+    /// go too: the front end's task waiting on it holds the hub through its commands, which holds the queue's sender
+    /// (council J8), so on a tokio runtime that stays up it would otherwise wait for ever as well.
     fn drop(&mut self) {
+        self.shared.hub.begin_stop();
         for shard in 0..self.shared.hub.shards.len() {
             let _ = self.shared.hub.send(shard, Envelope::Halt);
         }

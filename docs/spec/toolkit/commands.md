@@ -149,9 +149,9 @@ password); so does a `$` line's "too many arguments" (the word's position). *Her
   most 20 lines, the last saying how much was left out. *Reference server: the command handler answers in the chat,
   green for success, red for failure; here: the line width and count.*
 - At most 64 `$` lines wait for the front end and 16 run at once; beyond, "try again". *Here.*
-- The runtime's stop lets the queue go, so the front end's task ends; a server whose start fails after the task began
-  (MCP or the lobby cannot start) ends it too. *Here (council G22): the task holds the commands, which hold the
-  runtime.*
+- The runtime's stop lets the queue go, so the front end's task ends, and so does a runtime dropped without its stop
+  (an embedder whose tokio runtime stays up); a server whose start fails after the task began (MCP or the lobby
+  cannot start) ends it too. *Here (council G22, J8): the task holds the commands, which hold the runtime.*
 - `%` (the reference server's second prefix) is not taken yet: open question 2.
 
 ## 7. The commands
