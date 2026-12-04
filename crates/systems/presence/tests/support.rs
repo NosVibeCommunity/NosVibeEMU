@@ -8,7 +8,6 @@ use std::sync::{Arc, OnceLock};
 use testkit::sim::{CharacterRecord, Login, Region, SessionId, SimConfig, Simulator};
 
 pub const TOWN: MapId = MapId::new(1);
-pub const FIELD: MapId = MapId::new(2);
 pub const SAFE_ROOM: MapId = MapId::new(4);
 pub const CH1: ChannelId = ChannelId::new(1);
 

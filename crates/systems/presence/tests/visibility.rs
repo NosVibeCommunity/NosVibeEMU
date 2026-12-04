@@ -76,14 +76,14 @@ fn a_map_change_is_an_out_on_the_old_map_and_an_in_on_the_new() {
     let lines = sim.received(b).unwrap();
     assert_eq!(
         lines.len(),
-        12,
-        "the leave pair and the join of the empty field: {lines:?}"
+        9,
+        "the leave pair and the join of the empty field (presence's slots): {lines:?}"
     );
 
     sim.send(c, &["go 2 6 5"]).unwrap();
     assert_eq!(sim.received(a).unwrap(), ["out 1 3"]);
     assert_eq!(sim.received(b).unwrap(), [hero_in(3, 6, 5, 1)]);
-    assert_eq!(sim.received(c).unwrap()[12..], [hero_in(2, 5, 5, 0)]);
+    assert_eq!(sim.received(c).unwrap()[9..], [hero_in(2, 5, 5, 0)]);
 }
 
 #[test]
@@ -103,7 +103,7 @@ fn an_invisible_game_master_is_in_no_ones_view_but_sees_everyone() {
     sim.send(a, &["go 2 6 5"]).unwrap();
     assert_eq!(
         sim.received(a).unwrap().len(),
-        12,
+        9,
         "the leave pair and the join, no `in`"
     );
     assert_eq!(sim.received(g).unwrap(), [hero_in(1, 6, 5, 1)]);

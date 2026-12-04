@@ -16,6 +16,7 @@ pub const SYSTEMS: &[(&str, Register)] = &[
     (system_movement::NAME, system_movement::register),
     (system_portals::NAME, system_portals::register),
     (system_inventory::NAME, system_inventory::register),
+    (system_stats::NAME, system_stats::register),
 ];
 
 /// The registry of every system, checked (the engine's own content declarations come first).

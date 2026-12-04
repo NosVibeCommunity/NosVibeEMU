@@ -1,7 +1,7 @@
 //! The map join sequence the joiner receives (`docs/spec/world/entry.md` §2): the packets of the reference server's
 //! map join, in its order, with the values of a character without items (plan D29).
 
-use crate::support::{FIELD, TOWN, character, game, headers, login, login_as, with_probe};
+use crate::support::{TOWN, character, game, headers, login, login_as, with_probe};
 use content::CellPos;
 use game_api::Role;
 use ids::Class;
@@ -44,25 +44,25 @@ fn entering_an_empty_map_sends_the_map_join_and_nothing_else() {
 
 #[test]
 fn a_game_master_is_drawn_as_one_and_an_invisible_one_as_invisible() {
-    // Presence alone (no inventory: no world entry, no `equip`).
+    // Presence alone (no inventory: no world entry, no `equip`; no stats: no `stat`, `cond`, `sc`).
     let mut sim = with_probe();
     let g = sim.enter(login_as(1, Role::GameMaster)).unwrap();
     let lines = sim.received(g).unwrap();
     assert_eq!(lines[0], "c_info Hero1 - -1 -1 - 1 3 0 0 0 1 0 0 0 0 0 0 0 0");
-    assert_eq!(lines[4], "at 1 1 11 6 2 2 1 -1");
-    assert_eq!(lines[6], "eq 1 2 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00");
+    assert_eq!(lines[3], "at 1 1 11 6 2 2 1 -1");
+    assert_eq!(lines[4], "eq 1 2 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00");
 
     sim.send(g, &["hide", "go 2 5 5"]).unwrap();
     let lines = sim.received(g).unwrap();
     assert_eq!(
         headers(&lines),
         [
-            "c_map", "mapout", "c_info", "c_mode", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy"
+            "c_map", "mapout", "c_info", "c_mode", "lev", "at", "eq", "c_map", "pairy"
         ]
     );
     assert_eq!(lines[2], "c_info Hero1 - -1 -1 - 1 3 0 0 0 1 0 0 0 1 0 0 0 0");
-    assert_eq!(lines[6], "at 1 2 5 5 2 2 2 -1");
-    assert_eq!(lines[8], "eq 1 6 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00");
+    assert_eq!(lines[5], "at 1 2 5 5 2 2 2 -1");
+    assert_eq!(lines[6], "eq 1 6 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00");
 }
 
 #[test]
@@ -93,37 +93,6 @@ fn an_adventurer_needs_the_adventurer_job_experience_below_job_level_20() {
     }
 }
 
-/// Plan D29: `sc` carries the reference server's statistics of a level-1 character of the class without items (its
-/// base statistic formula at level 1 with the class bonuses; `entry.md` §2), whatever the level.
-#[test]
-fn the_statistics_window_carries_the_level_one_statistics_of_the_class() {
-    let mut sim = game(1);
-    let cases = [
-        (
-            Class::Archer,
-            "sc 1 0 60 60 35 0 0 0 0 10 10 25 0 0 0 5 20 5 20 5 0 0 0 0",
-        ),
-        (
-            Class::Mage,
-            "sc 2 0 10 10 0 0 0 1 0 10 10 20 0 0 0 5 20 25 10 5 0 0 0 0",
-        ),
-        (
-            Class::MartialArtist,
-            "sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0",
-        ),
-    ];
-    for (n, (class, sc)) in (5..).zip(cases) {
-        sim.store_mut().insert(testkit::sim::CharacterRecord {
-            class,
-            level: 40,
-            ..character(n, FIELD, CellPos::new(3, 3))
-        });
-        let session = sim.enter(login(n)).unwrap();
-        let lines = sim.received(session).unwrap();
-        assert_eq!(lines[WORLD_ENTRY + 9], sc, "{class:?}");
-    }
-}
-
 #[test]
 fn a_map_change_sends_the_leave_pair_then_the_join_of_the_new_map() {
     let mut sim = with_probe();
@@ -131,10 +100,10 @@ fn a_map_change_sends_the_leave_pair_then_the_join_of_the_new_map() {
     sim.received(a).unwrap();
     sim.send(a, &["go 2 5 5"]).unwrap();
     let lines = sim.received(a).unwrap();
-    // Presence alone (no `equip`).
+    // Presence alone (no `equip`; no `stat`, `cond`, `sc`: the stats system's).
     assert_eq!(lines[..2], ["c_map 0 1001 0", "mapout"]);
-    assert_eq!(lines[6], "at 1 2 5 5 2 0 2 -1");
-    assert_eq!(lines[9], "c_map 0 1002 1");
-    assert_eq!(lines[11], "pairy 1 1 0 0 0 0");
-    assert_eq!(lines.len(), 12);
+    assert_eq!(lines[5], "at 1 2 5 5 2 0 2 -1");
+    assert_eq!(lines[7], "c_map 0 1002 1");
+    assert_eq!(lines[8], "pairy 1 1 0 0 0 0");
+    assert_eq!(lines.len(), 9);
 }

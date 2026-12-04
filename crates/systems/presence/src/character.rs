@@ -1,17 +1,16 @@
 //! The map join slots that draw the joiner's own character and its map (`docs/spec/world/entry.md` §2).
 //!
 //! Each contributor sends one packet to the player who joins. What the world does not hold yet (experience,
-//! reputation, statistics) is sent as the reference server sends it for a level-1 character of the class without
-//! items (plan D29); `entry.md` lists each such value as an open question until its system exists. What it wears is
-//! [`crate::look`]'s.
+//! reputation) is sent as the reference server sends it for a level-1 character (plan D29); `entry.md` lists each
+//! such value as an open question until its system exists. What it wears is [`crate::look`]'s; the character window
+//! (`stat`, `cond`, `sc`) is the stats system's, from the stat sheet (task 4.7).
 
 use crate::Reads;
 use content::{MapAttributesRef, View};
 use game_api::{Ctx, Location, Player, PlayerKey};
 use ids::Class;
 use packets::entity::EntityRef;
-use packets::movement::Condition;
-use packets::world::{CharacterInfo, CharacterMode, ClientMap, Levels, MapArrival, Statistics, Vitals};
+use packets::world::{CharacterInfo, CharacterMode, ClientMap, Levels, MapArrival};
 
 /// The size a character is drawn at unless something changed it (reference server: player entity's default size).
 pub const DEFAULT_SIZE: u8 = 100;
@@ -110,24 +109,6 @@ pub fn send_levels(ctx: &mut Ctx<'_>, player: PlayerKey) {
     ctx.send(player, &packet);
 }
 
-/// `stat`: hit and mana points, the stored ones as both current and maximum until stat sheets exist (plan D29).
-///
-/// Source: reference server, `stat` generation ("refresh stat").
-pub fn send_vitals(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(p) = ctx.player(player) else {
-        return;
-    };
-    let packet = Vitals {
-        hp: p.hp,
-        hp_max: p.hp,
-        mp: p.mp,
-        mp_max: p.mp,
-        transformed: false,
-        options: 0,
-    };
-    ctx.send(player, &packet);
-}
-
 /// `at`: the map to load (the client map it is drawn as) and the cell the character stands on.
 ///
 /// Source: reference server, `at` generation.
@@ -152,23 +133,6 @@ pub fn send_arrival(ctx: &mut Ctx<'_>, player: PlayerKey) {
     ctx.send(player, &packet);
 }
 
-/// `cond`: the character may move and attack, at its speed.
-///
-/// Source: reference server, `cond` generation. It sends `cond` twice in a row here and once more after the party
-/// information; once carries the same (`entry.md`, open questions).
-pub fn send_condition(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(p) = ctx.player(player) else {
-        return;
-    };
-    let packet = Condition {
-        entity: EntityRef::player(p.character()),
-        cannot_attack: false,
-        cannot_move: false,
-        speed: p.speed,
-    };
-    ctx.send(player, &packet);
-}
-
 /// `c_map`: the name of the map entered.
 ///
 /// Source: reference server, `c_map` generation (`entering` = 1 on a join).
@@ -183,90 +147,6 @@ pub fn send_map_name(ctx: &mut Ctx<'_>, player: PlayerKey) {
         entering: true,
     };
     ctx.send(player, &packet);
-}
-
-/// `sc`: the statistics window: the class's attack kinds and the statistics of a level-1 character of the class
-/// without items (plan D29; [`level_one_statistics`]), whatever its level, until stat sheets exist (`entry.md`, open
-/// questions).
-///
-/// Source: reference server, `sc` generation ("refresh stat char"), attack kinds by class.
-pub fn send_statistics(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(class) = ctx.player(player).map(|p| p.appearance.class) else {
-        return;
-    };
-    ctx.send(player, &level_one_statistics(class));
-}
-
-/// What `sc` shows for a level-1 character of `class` with no item, no specialist card, no passive skill and no buff.
-///
-/// Source: reference server, battle entity algorithm (base statistic): each statistic at level `l` is
-/// `l + 9 + floor((l - 1) * rate / 10)` (hit rate at range twice that, defences half of it, rounded down) plus a
-/// class bonus; at level 1 the rate term is 0, so a statistic is 10 (20, 5) plus the bonus. Which statistic is the
-/// main and which the secondary weapon's follows the class (player entity: damage, hit rate); a mage's main hit
-/// rate, critical chance and critical damage are 0, and so is every critical value and resistance without items.
-/// The bonuses (melee attack, melee hit, ranged attack, ranged hit, magic attack, melee defence, melee dodge, ranged
-/// defence, ranged dodge, magic defence): adventurer none; swordsman melee hit 15; archer melee hit 15, ranged attack
-/// 50, ranged hit 15, melee dodge 10, ranged dodge 10; mage melee dodge 10, ranged defence 20; martial artist ranged
-/// attack 20, melee dodge 20, ranged defence 10, ranged dodge 10.
-#[must_use]
-pub const fn level_one_statistics(class: Class) -> Statistics {
-    // (melee attack, ranged attack, magic attack, melee hit, ranged hit, melee defence, melee dodge, ranged defence,
-    // ranged dodge, magic defence) at level 1.
-    let (
-        melee,
-        ranged,
-        magic,
-        melee_hit,
-        ranged_hit,
-        melee_defense,
-        melee_dodge,
-        ranged_defense,
-        ranged_dodge,
-        magic_defense,
-    ) = match class {
-        Class::Adventurer => (10, 10, 10, 10, 20, 5, 10, 5, 10, 5),
-        Class::Swordsman => (10, 10, 10, 25, 20, 5, 10, 5, 10, 5),
-        Class::Archer => (10, 60, 10, 25, 35, 5, 20, 5, 20, 5),
-        Class::Mage => (10, 10, 10, 10, 20, 5, 20, 25, 10, 5),
-        Class::MartialArtist => (10, 30, 10, 10, 20, 5, 30, 15, 20, 5),
-    };
-    // (main damage, main hit rate, secondary damage, secondary hit rate).
-    let (main, main_hit, secondary, secondary_hit) = match class {
-        Class::Adventurer | Class::MartialArtist => (melee, melee_hit, ranged, melee_hit),
-        Class::Swordsman => (melee, melee_hit, ranged, ranged_hit),
-        Class::Archer => (ranged, ranged_hit, melee, melee_hit),
-        Class::Mage => (magic, 0, ranged, ranged_hit),
-    };
-    let (main_attack_type, secondary_attack_type) = attack_types(class);
-    Statistics {
-        main_attack_type,
-        main_min_damage: main,
-        main_max_damage: main,
-        main_hit_rate: main_hit,
-        secondary_attack_type,
-        secondary_min_damage: secondary,
-        secondary_max_damage: secondary,
-        secondary_hit_rate: secondary_hit,
-        melee_defense,
-        melee_dodge,
-        ranged_defense,
-        ranged_dodge,
-        magic_defense,
-        ..NO_STATISTICS
-    }
-}
-
-/// The main and secondary attack kinds of a class (`0` melee, `1` ranged, `2` magic).
-///
-/// Source: reference server, `sc` generation (a martial artist matches none of its cases: `0`, `0`).
-#[must_use]
-pub const fn attack_types(class: Class) -> (u8, u8) {
-    match class {
-        Class::Adventurer | Class::Swordsman => (0, 1),
-        Class::Archer => (1, 0),
-        Class::Mage => (2, 1),
-        Class::MartialArtist => (0, 0),
-    }
 }
 
 /// `2` for a game master, `0` otherwise, as `at` and `in` carry it (reference server: `at` and `in` generation).
@@ -297,31 +177,3 @@ fn standing<'c, 'w>(
     let map = view.map(at.map)?;
     Some((player, at, map))
 }
-
-/// `sc` with every number 0.
-const NO_STATISTICS: Statistics = Statistics {
-    main_attack_type: 0,
-    main_weapon_upgrade: 0,
-    main_min_damage: 0,
-    main_max_damage: 0,
-    main_hit_rate: 0,
-    main_critical_chance: 0,
-    main_critical_damage: 0,
-    secondary_attack_type: 0,
-    secondary_weapon_upgrade: 0,
-    secondary_min_damage: 0,
-    secondary_max_damage: 0,
-    secondary_hit_rate: 0,
-    secondary_critical_chance: 0,
-    secondary_critical_damage: 0,
-    armor_upgrade: 0,
-    melee_defense: 0,
-    melee_dodge: 0,
-    ranged_defense: 0,
-    ranged_dodge: 0,
-    magic_defense: 0,
-    fire_resistance: 0,
-    water_resistance: 0,
-    light_resistance: 0,
-    shadow_resistance: 0,
-};
