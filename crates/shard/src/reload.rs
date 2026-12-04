@@ -146,6 +146,9 @@ pub struct ReconcileReport {
     pub at: GameTime,
     /// Per (reconciler, part), in the order they run: the items queued and run.
     pub counts: Vec<ReconcileCount>,
+    /// Every item that ran, in the order it finished: whose and on which instance (the probe checks which instances
+    /// each reconciler ran on, not only how many).
+    pub ran: Vec<ReconcileRun>,
     /// Items whose instance was gone when their turn came (dropped by a fault, wound down), and items the shard dropped
     /// when it stopped.
     pub stale: u64,
@@ -173,6 +176,17 @@ pub struct ReconcileCount {
     pub queued: u64,
     /// Items run (faulted ones included).
     pub ran: u64,
+}
+
+/// One item of a commit's reconcile that ran ([`ReconcileReport::ran`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReconcileRun {
+    /// The reconciler's system ([`game_api::ENGINE`] for the engine's).
+    pub system: &'static str,
+    /// The part.
+    pub part: ContentPart,
+    /// The open instance it ran on; none for a reconciler of the whole shard.
+    pub instance: Option<MapInstanceId>,
 }
 
 /// The reconcile work of the last commit.
@@ -227,6 +241,8 @@ pub struct Impact {
 /// An open instance a commit touches.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstanceImpact {
+    /// The instance.
+    pub instance: MapInstanceId,
     /// Its map.
     pub map: MapId,
     /// Its channel.
@@ -274,6 +290,7 @@ impl Shard {
             previous: previous.version(),
             at: self.state.now,
             counts: Vec::new(),
+            ran: Vec::new(),
             stale: 0,
             faults: 0,
         };
@@ -469,6 +486,11 @@ impl Shard {
                 Finish::Ran => {
                     if let Some(count) = report.counts.get_mut(item.count) {
                         count.ran += 1;
+                        report.ran.push(ReconcileRun {
+                            system: count.system,
+                            part: count.part,
+                            instance: item.instance,
+                        });
                     }
                 }
                 Finish::Stale => report.stale += 1,
@@ -508,11 +530,12 @@ impl Shard {
         let before = View::<EngineReads>::new(&self.env.content);
         let after = View::<EngineReads>::new(content);
         let mut impact = Impact::default();
-        for (_, open) in self.state.world.instances() {
+        for (instance, open) in self.state.world.instances() {
             let map = open.map();
             let parts: Vec<ContentPart> = diff.parts().filter(|&part| touches(diff.maps(part), map)).collect();
             if !parts.is_empty() {
                 impact.instances.push(InstanceImpact {
+                    instance,
                     map,
                     channel: open.channel(),
                     players: open.players().len(),

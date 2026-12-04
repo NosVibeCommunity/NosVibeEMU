@@ -22,7 +22,7 @@ pub use message::{
 };
 pub use record::{RECORDING_LIMIT, RecordError, Recording};
 pub use reload::{
-    Impact, InstanceImpact, PinInfo, RECONCILE_BUDGET, ReconcileCount, ReconcileReport, ReconcileScope, Violation,
-    engine_reconcilers,
+    Impact, InstanceImpact, PinInfo, RECONCILE_BUDGET, ReconcileCount, ReconcileReport, ReconcileRun, ReconcileScope,
+    Violation, engine_reconcilers,
 };
 pub use shard::{Shard, ShardStats};
