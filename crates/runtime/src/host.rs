@@ -1641,6 +1641,11 @@ impl ShardHost {
     /// The thread ends: exits still waiting for a final save complete now (the stop's deadline passed), so the lobby
     /// does not report them as dropped.
     fn finish(&mut self) {
+        // A commit taken in the thread's last step (with the stop and the halt) is answered with what was done: its
+        // work was dropped by the stop, and nobody should wait for it.
+        if !self.poisoned && !self.committing.is_empty() {
+            self.answer_commits();
+        }
         // A write still running (a `record.stop` just before the end) gets its time; a recording it could not write,
         // and one still running, get a last try here. Until the slot hears it ended, the runtime's stop waits for this
         // (`docs/spec/toolkit/recorder.md` §5).

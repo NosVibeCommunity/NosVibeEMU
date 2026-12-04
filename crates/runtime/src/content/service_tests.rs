@@ -274,18 +274,25 @@ impl World {
         self.runtime().shared.content.current().version().get()
     }
 
-    /// The version each shard runs.
+    /// The version each shard runs (a shard whose inbox is still full, just released, is asked again).
     fn shard_versions(&self) -> Vec<u64> {
+        let deadline = std::time::Instant::now() + WAIT;
         (0..2)
             .map(|shard| {
-                self.tokio
-                    .block_on(
+                loop {
+                    let asked = self.tokio.block_on(
                         self.runtime()
                             .shared
                             .hub
                             .ask(shard, |host| host.shard.content().version().get()),
-                    )
-                    .unwrap()
+                    );
+                    match asked {
+                        Err(crate::runtime::RuntimeError::Busy) if std::time::Instant::now() < deadline => {
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                        asked => break asked.unwrap(),
+                    }
+                }
             })
             .collect()
     }
@@ -1194,4 +1201,70 @@ fn a_watcher_reload_keeps_the_applied_overlay_not_the_one_laid() {
     assert_eq!(answer["files"].as_array().unwrap().len(), 1);
     let status = world.ok("content.status", json!({}));
     assert_eq!(status["overlay_applied"], status["overlay"]);
+}
+
+/// U8: `content.check` and `content.status` ask every shard at once within one deadline: a stalled shard does not hold
+/// them, it is reported (`unchecked`, `pins_unknown`).
+#[test]
+fn a_stalled_shard_does_not_hold_the_check_or_the_status() {
+    let world = World::start_with("check-stalled", |config| config.content.waits = SHORT, Vec::new());
+    let held = world.stall(1);
+    let started = std::time::Instant::now();
+    let check = world.ok("content.check", json!({}));
+    assert_eq!(check["violations"], json!([]));
+    let unchecked = check["unchecked"].as_array().unwrap();
+    assert_eq!(unchecked.len(), 1, "{check}");
+    assert_eq!(unchecked[0]["shard"], 1);
+    assert!(
+        unchecked[0]["why"].as_str().unwrap().contains("did not answer"),
+        "{check}"
+    );
+    let status = world.ok("content.status", json!({}));
+    assert_eq!(status["pins_unknown"], json!([1]));
+    assert!(started.elapsed() < Duration::from_secs(3), "{:?}", started.elapsed());
+    drop(held);
+}
+
+/// U8: a shard whose reconcile work of the last commit is still queued when it checks is `unchecked`, not a verdict
+/// (its state is being repaired); the answer is labelled with the host's version when asked.
+#[test]
+fn a_shard_still_reconciling_is_unchecked() {
+    let world = World::start("check-reconciling");
+    world.enter(1, 1, CORRIDOR, CellPos::new(10, 2));
+    let shared = &world.runtime().shared;
+    let removal = content::probe::remove_map(&shared.content.current(), CORRIDOR).unwrap();
+    let prepared = content::prepare(&shared.content.current(), removal).unwrap();
+    let held = world.stall(1);
+    let Ok(sent) = shared.commit_content(
+        Candidate::Prepared(Arc::new(prepared), ChangeSet::new()),
+        Origin::Apply,
+        0,
+    ) else {
+        panic!("the commit is admitted");
+    };
+    let check = std::thread::scope(|scope| {
+        let check = scope.spawn(|| world.ok("content.check", json!({})));
+        // The check's question waits behind the commit in shard 1's inbox: both are taken in one step, before the
+        // reconcile work runs.
+        std::thread::sleep(Duration::from_millis(300));
+        drop(held);
+        check.join().unwrap()
+    });
+    assert_eq!(check["version"], 2, "{check}");
+    let unchecked = check["unchecked"].as_array().unwrap();
+    assert_eq!(unchecked.len(), 1, "{check}");
+    assert_eq!(unchecked[0]["shard"], 1);
+    assert!(
+        unchecked[0]["why"].as_str().unwrap().contains("still queued"),
+        "{check}"
+    );
+    world.tokio.block_on(async {
+        for done in sent.done.into_iter().flatten() {
+            tokio::time::timeout(WAIT, done).await.unwrap().unwrap();
+        }
+    });
+    assert_eq!(
+        world.ok("content.check", json!({})),
+        json!({ "version": 2, "violations": [], "unchecked": [] })
+    );
 }
