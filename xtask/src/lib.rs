@@ -7,6 +7,7 @@ pub mod buildtime;
 pub mod check;
 pub mod council;
 pub mod deps_check;
+pub mod measure;
 pub mod metadata;
 pub mod proc;
 pub mod slot;
@@ -44,5 +45,7 @@ pub fn run(args: &[String]) -> Result<()> {
         args::Command::Verify => verify::run(&root()),
         args::Command::CouncilPrepare { branch } => council::prepare(&root(), branch.as_deref()),
         args::Command::Buildtime { check, compare_jobs } => buildtime::run(&root(), check, compare_jobs),
+        args::Command::Mem { sim } => measure::mem(&root(), sim),
+        args::Command::Bench => measure::bench(&root()),
     }
 }

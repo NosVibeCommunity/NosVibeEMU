@@ -9,6 +9,7 @@ mod support;
 static ALLOCATOR: telemetry::CountingAllocator = telemetry::CountingAllocator::new();
 
 mod cases {
+    mod budgets;
     mod channel;
     mod characters;
     mod commands;

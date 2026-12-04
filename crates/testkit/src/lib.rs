@@ -1,5 +1,6 @@
 //! Testing tools: the deterministic simulator, the headless client, the scenario runner and packet replay.
 //!
+//! - [`budgets`]: the budgets of plan §11, the shard step harness that measures them (`docs/spec/toolkit/budgets.md`).
 //! - [`client`]: the game client's login and channel sides over TCP; the `headless` binary runs it against a live
 //!   server (`docs/spec/connection/sessions.md`, "Live check").
 //! - [`harness`]: a lobby on loopback ports with a recording world, or with the real world's runtime.
@@ -8,6 +9,7 @@
 //! - [`swarm`]: N headless bots on a live server, for latency and memory (`docs/spec/toolkit/budgets.md`).
 //! - [`replay`]: a recording of a server's shard replayed and checked (`docs/spec/toolkit/recorder.md`).
 
+pub mod budgets;
 pub mod client;
 pub mod harness;
 pub mod replay;

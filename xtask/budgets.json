@@ -1,6 +1,16 @@
 {
-  "clean_no_sccache_jobs6": 52,
-  "clean_sccache_warm": 14,
-  "incremental_system": 4,
-  "incremental_ids": 2
+  "build": {
+    "clean_no_sccache_jobs6": 52,
+    "clean_sccache_warm": 14,
+    "incremental_system": 4,
+    "incremental_ids": 2
+  },
+  "runtime": {
+    "inbound_packet_allocations": 0,
+    "mv_broadcast_allocations": 0,
+    "player_entity_bytes": 264,
+    "map_instance_bytes": 1692,
+    "cold_map_bytes": 0,
+    "idle_out_residue_bytes": 0
+  }
 }
