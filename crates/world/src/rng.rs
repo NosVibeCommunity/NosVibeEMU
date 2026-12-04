@@ -28,6 +28,23 @@ impl Rng {
         Self::seeded(mix.next())
     }
 
+    /// The generator that continues from `state` ([`Rng::state`]): a recording restores a shard's generator where it
+    /// stood (`docs/spec/toolkit/recorder.md`). An all-zero state is the one state xoshiro never leaves; it is
+    /// replaced by the state of seed 0.
+    #[must_use]
+    pub fn from_state(state: [u64; 4]) -> Self {
+        if state == [0; 4] {
+            return Self::seeded(0);
+        }
+        Self { state }
+    }
+
+    /// Where the generator stands: [`Rng::from_state`] continues the same sequence from here.
+    #[must_use]
+    pub const fn state(&self) -> [u64; 4] {
+        self.state
+    }
+
     /// The next 64 random bits.
     pub fn next_u64(&mut self) -> u64 {
         let [s0, s1, s2, s3] = &mut self.state;
