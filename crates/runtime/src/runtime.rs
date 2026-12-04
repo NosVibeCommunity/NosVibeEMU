@@ -23,7 +23,7 @@ use world::GameTime;
 /// The world's host: one thread per shard, the save worker, the clock (`docs/spec/world/saves.md`).
 #[derive(Debug)]
 pub struct Runtime {
-    shared: Arc<Shared>,
+    pub(crate) shared: Arc<Shared>,
     threads: Vec<JoinHandle<()>>,
 }
 
@@ -250,9 +250,20 @@ pub struct Stopped {
     pub shards_late: usize,
     /// Whether every save was written (or given up) by the deadline.
     pub saves_drained: bool,
-    /// Shard threads that had not ended by the deadline (left running; the process ends anyway).
+    /// Shard threads that had not ended by the deadline, or by the end of the recordings' wait when there was one
+    /// (left running; the process ends anyway).
     pub threads_stuck: usize,
+    /// Recordings not written when the stop ended: one still running or being written after the recordings' wait
+    /// ([`RECORDING_BUDGET`]), or one whose last write failed. Each is lost.
+    pub recordings_unfinished: usize,
 }
+
+/// How long the stop waits, after the world's deadline, for shards with recording work left (a recording running, or
+/// a stopped one being written): twice what a shard thread's end gives a write that runs, so its own last try fits.
+pub const RECORDING_BUDGET: std::time::Duration = crate::host::LAST_WRITE_WAIT.saturating_mul(2);
+
+/// How often the recordings' wait looks again.
+const RECORDING_POLL: std::time::Duration = std::time::Duration::from_millis(20);
 
 impl Runtime {
     /// Starts one thread per shard, the save worker on `tokio`, and the clock, with the systems of `registry` on
@@ -266,6 +277,18 @@ impl Runtime {
         registry: Arc<Registry>,
         repos: &Repositories,
         tokio: tokio::runtime::Handle,
+    ) -> Result<Self, RuntimeError> {
+        Self::start_with_writer(config, content, registry, repos, tokio, crate::record::write)
+    }
+
+    /// [`Runtime::start`] with another way to write recordings (tests of slow writes).
+    pub(crate) fn start_with_writer(
+        config: &RuntimeConfig,
+        content: Arc<Content>,
+        registry: Arc<Registry>,
+        repos: &Repositories,
+        tokio: tokio::runtime::Handle,
+        writer: crate::record::Writer,
     ) -> Result<Self, RuntimeError> {
         let assigned = assign_channels(&config.channels, config.shards);
         let mut inboxes = Vec::with_capacity(assigned.len());
@@ -309,7 +332,8 @@ impl Runtime {
             };
             let shard = Shard::new(shard_config, Arc::clone(&content), Arc::clone(&registry));
             let host = ShardHost::new(index, shard, inbox, Arc::clone(&clock), Arc::clone(&hub))
-                .with_recordings(config.recordings.clone());
+                .with_recordings(config.recordings.clone())
+                .with_writer(writer);
             let spawned = std::thread::Builder::new()
                 .name(format!("shard-{index}"))
                 .spawn(move || host.run());
@@ -455,7 +479,16 @@ impl Runtime {
     /// Stops the world by `deadline` (`docs/spec/connection/sessions.md` §7): every shard lets its characters go with
     /// a final save, the save worker writes what it holds, then the shard threads end. Call it after the lobby
     /// stopped (its connections' exits are then already in the shards' inboxes) and before the database closes.
-    pub async fn shutdown(mut self, deadline: Instant) -> Stopped {
+    ///
+    /// Recordings have a phase of their own (`docs/spec/toolkit/recorder.md` §5): after `deadline`, the stop waits up
+    /// to [`RECORDING_BUDGET`] more for the shards that still have one running or being written, so it may end after
+    /// `deadline`; [`Stopped::recordings_unfinished`] counts those it lost.
+    pub async fn shutdown(self, deadline: Instant) -> Stopped {
+        self.shutdown_within(deadline, RECORDING_BUDGET).await
+    }
+
+    /// [`Runtime::shutdown`] with another recordings' budget (tests).
+    pub(crate) async fn shutdown_within(mut self, deadline: Instant, recording_budget: std::time::Duration) -> Stopped {
         // No `$` line goes to the front end any more; its task ends once its queue is drained, which breaks the cycle
         // through the hub (the queue's sender) and the front end (the commands that hold the runtime). No shard holds
         // its inbox back for due work: the stop is in it.
@@ -468,19 +501,69 @@ impl Runtime {
         for shard in 0..self.shared.hub.shards.len() {
             let _ = self.shared.hub.send(shard, Envelope::Halt);
         }
-        let threads_stuck = self.wait_for_shards(ShardState::Ended, deadline).await;
+        let mut threads_stuck = self.wait_for_shards(ShardState::Ended, deadline).await;
+        // Whether a shard has recording work left is read from its slot, not from where its thread is: a shard that
+        // has not reached its end yet (the deadline came first) still has its running recording to write.
+        let pending = self.recordings_pending();
+        if pending > 0 {
+            tracing::warn!(
+                shards = pending,
+                budget_s = recording_budget.as_secs(),
+                "waiting for recordings to be written"
+            );
+            let until = Instant::now() + recording_budget;
+            while self.recordings_pending() > 0 && Instant::now() < until {
+                tokio::time::sleep_until(until.min(Instant::now() + RECORDING_POLL)).await;
+            }
+            threads_stuck = self.behind(ShardState::Ended);
+        }
         for thread in std::mem::take(&mut self.threads) {
             if thread.is_finished() {
                 let _ = thread.join();
             }
         }
+        let recordings_unfinished = self
+            .shared
+            .hub
+            .shards
+            .iter()
+            .map(|link| {
+                let left = link.recording.unfinished();
+                usize::from(left.pending) + left.lost
+            })
+            .sum();
         let stopped = Stopped {
             shards_late,
             saves_drained,
             threads_stuck,
+            recordings_unfinished,
         };
-        tracing::info!(?stopped, "world stopped");
+        if recordings_unfinished > 0 {
+            tracing::error!(?stopped, "world stopped; recordings were lost");
+        } else {
+            tracing::info!(?stopped, "world stopped");
+        }
         stopped
+    }
+
+    /// How many shards have recording work left (one running, or one being written).
+    fn recordings_pending(&self) -> usize {
+        self.shared
+            .hub
+            .shards
+            .iter()
+            .filter(|link| link.recording.unfinished().pending)
+            .count()
+    }
+
+    /// How many shards have not reached `state`.
+    fn behind(&self, state: ShardState) -> usize {
+        self.shared
+            .hub
+            .shards
+            .iter()
+            .filter(|link| link.state() < state)
+            .count()
     }
 
     /// Waits until every shard reached `state` (a poisoned shard counts as stopped), at most until `deadline`;

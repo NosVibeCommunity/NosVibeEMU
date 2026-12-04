@@ -163,6 +163,15 @@ end truncated=0
   may be cancelled while the file is written, and the shard's inbox may be full; neither is on that path).*
 - A recording still running, or kept unwritten, when the server stops is written when its shard thread ends, and
   logged; a write still running then is waited for (up to 30 s) first.
+- The stop waits for it (`runtime::Runtime::shutdown`): the slot, shared by the shard thread and the runtime, also
+  knows whether a recording runs and when the thread's end is done with its recordings, so after the world's deadline
+  the runtime finds the shards with recording work left (one running, one being written by a stop's writer or the
+  thread's end, one kept for the thread's end) whether or not their thread reached its end yet, and waits for them up
+  to `RECORDING_BUDGET` (60 s, twice the thread's own wait for a write), logging that it waits and for how many. What
+  is still not written then, or whose last write failed, is counted in `Stopped::recordings_unfinished` and the
+  server logs it as an error (recordings lost). The server's stop then still gives the database its fifth of the
+  shutdown time (`connection/sessions.md` §7). *Here: the process ends after the stop, detached threads included,
+  so a write the stop does not wait for is lost.*
 
 ## 6. Open questions
 

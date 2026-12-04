@@ -403,7 +403,7 @@ impl HostQueues {
 }
 
 /// How long a shard thread that ends waits for a recording's write that runs.
-const LAST_WRITE_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+pub(crate) const LAST_WRITE_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// What a session's `$` line answer goes back to its shard thread with: the answer the front end gave, or none when it
 /// dropped the line unanswered. Dropped, it sends [`Envelope::GameAnswer`], which gives the session's place back
@@ -482,6 +482,8 @@ pub(crate) struct ShardHost {
     /// written, holding one whose file could not be written; while it is not free no new recording starts, so a shard
     /// holds at most one stopped recording.
     pub(crate) recording_slot: std::sync::Arc<crate::record::RecordingSlot>,
+    /// How its recordings are written ([`crate::record::write`], or a test's stand-in).
+    pub(crate) writer: crate::record::Writer,
     /// How this shard reads the clock: switched only by the clock changes it takes from its inbox.
     reading: Reading,
     /// The time of what the thread handles now; it never goes back.
@@ -496,6 +498,12 @@ pub(crate) struct ShardHost {
 
 impl ShardHost {
     pub(crate) fn new(index: usize, shard: Shard, inbox: Receiver<Envelope>, clock: Arc<Clock>, hub: Arc<Hub>) -> Self {
+        // Shared with the shard's link: the runtime's stop reads it from outside the thread.
+        let recording_slot = hub
+            .shards
+            .get(index)
+            .map(|link| Arc::clone(&link.recording))
+            .unwrap_or_default();
         Self {
             index,
             shard,
@@ -511,7 +519,8 @@ impl ShardHost {
             outbound: Vec::new(),
             metrics: StepMetrics::new(),
             recordings: std::path::PathBuf::from(crate::config::DEFAULT_RECORDINGS),
-            recording_slot: std::sync::Arc::default(),
+            recording_slot,
+            writer: crate::record::write,
             reading: clock.reading(),
             now: GameTime::ZERO,
             settling: Vec::new(),
@@ -524,6 +533,12 @@ impl ShardHost {
     /// Writes a recording still running at the end of the thread to `recordings`.
     pub(crate) fn with_recordings(mut self, recordings: std::path::PathBuf) -> Self {
         self.recordings = recordings;
+        self
+    }
+
+    /// Writes its recordings with `writer`.
+    pub(crate) fn with_writer(mut self, writer: crate::record::Writer) -> Self {
+        self.writer = writer;
         self
     }
 
@@ -1242,18 +1257,22 @@ impl ShardHost {
     /// does not report them as dropped.
     fn finish(&mut self) {
         // A write still running (a `record.stop` just before the end) gets its time; a recording it could not write,
-        // and one still running, get a last try here.
+        // and one still running, get a last try here. Until the slot hears it ended, the runtime's stop waits for this
+        // (`docs/spec/toolkit/recorder.md` §5).
         let kept = self.recording_slot.last(LAST_WRITE_WAIT);
+        let mut lost = 0;
         for recording in [kept, self.shard.stop_recording().map(Box::new)].into_iter().flatten() {
-            match crate::record::write(&self.recordings, &recording) {
+            match (self.writer)(&self.recordings, &recording) {
                 Ok(path) => {
                     tracing::info!(shard = self.index, path = %path.display(), "a recording was written as the shard ended");
                 }
                 Err(error) => {
-                    tracing::error!(shard = self.index, %error, "a recording was lost: its file could not be written")
+                    lost += 1;
+                    tracing::error!(shard = self.index, %error, "a recording was lost: its file could not be written");
                 }
             }
         }
+        self.recording_slot.ended(lost);
         let waiting = self.sessions.values().filter(|held| held.done.is_some()).count();
         if waiting > 0 {
             tracing::warn!(

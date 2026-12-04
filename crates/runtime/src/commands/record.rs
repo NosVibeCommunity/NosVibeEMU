@@ -91,9 +91,9 @@ enum Stopping {
 
 impl ShardHost {
     /// Flushes the step and starts the shard's recording, unless a stopped one is being written or waits.
-    fn start_recording(&mut self) -> Value {
+    pub(crate) fn start_recording(&mut self) -> Value {
         let slot = Arc::clone(&self.recording_slot);
-        let started = slot.when_free(|| {
+        let started = slot.start_when_free(|| {
             self.flush_step();
             self.shard.start_recording()
         });
@@ -123,7 +123,7 @@ impl ShardHost {
                 let (events, truncated) = (recording.events.len(), recording.truncated);
                 let outcome = self
                     .recording_slot
-                    .write(self.recordings.clone(), recording, crate::record::write);
+                    .write(self.recordings.clone(), recording, self.writer);
                 Stopping::Started {
                     events,
                     truncated,

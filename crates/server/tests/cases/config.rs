@@ -379,3 +379,17 @@ fn the_debug_form_hides_the_token_and_the_database_url() {
         "{shown}"
     );
 }
+
+/// The stop's end: the shutdown time from its start, or, when the world's recordings made it overrun, the database's
+/// fifth after the world stopped (`docs/spec/toolkit/recorder.md` §5).
+#[test]
+fn the_stop_ends_at_its_grace_or_a_fifth_after_an_overrunning_world() {
+    use server::commands::stop_end;
+    let start = tokio::time::Instant::now();
+    let grace = Duration::from_secs(10);
+    // On time: the world stopped within its four fifths.
+    assert_eq!(stop_end(start, grace, start + Duration::from_secs(8)), start + grace);
+    // A world that waited for a recording until 40 s: the database still gets 2 s.
+    let late = start + Duration::from_secs(40);
+    assert_eq!(stop_end(start, grace, late), late + Duration::from_secs(2));
+}

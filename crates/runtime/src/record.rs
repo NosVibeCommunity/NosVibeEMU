@@ -112,11 +112,35 @@ pub(crate) type Writer = fn(&Path, &Recording) -> io::Result<PathBuf>;
 /// written, `Unwritten` when not), from the writer's own thread: neither the command that asked (it may be cancelled)
 /// nor the shard's inbox (it may be full) is on that path. While it is not `Free`, no recording starts and no other
 /// stop takes one, so a shard holds at most one stopped recording and a stop never loses it.
+///
+/// It also knows whether a recording runs in the shard and what the thread's end did with its recordings, so the
+/// runtime's stop can tell, from outside the thread and whether or not the thread reached its end yet, if recording
+/// work is left ([`RecordingSlot::unfinished`]).
 #[derive(Debug, Default)]
 pub(crate) struct RecordingSlot {
-    state: Mutex<SlotState>,
+    state: Mutex<Inner>,
     /// Signalled when a write ends.
     written: Condvar,
+}
+
+#[derive(Debug, Default)]
+struct Inner {
+    held: SlotState,
+    /// A recording runs in the shard (started and not taken by a stop or the thread's end).
+    running: bool,
+    /// The thread's end is done with its recordings ([`RecordingSlot::ended`]).
+    ended: bool,
+    /// Recordings the thread's end could not write.
+    lost: usize,
+}
+
+/// What is left of a shard's recordings ([`RecordingSlot::unfinished`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Unfinished {
+    /// A recording still runs, is being written, or waits for the thread's end to write it: worth waiting for.
+    pub(crate) pending: bool,
+    /// Recordings that will not be written any more (their last write failed).
+    pub(crate) lost: usize,
 }
 
 #[derive(Debug, Default)]
@@ -128,6 +152,8 @@ enum SlotState {
     Writing,
     /// A stopped recording whose file could not be written; the next stop retries it.
     Unwritten(Box<Recording>),
+    /// The thread's end took the recording kept unwritten and writes it.
+    Finishing,
 }
 
 /// What [`RecordingSlot::take`] found.
@@ -156,20 +182,30 @@ const WRITING: &str = "a stopped recording is being written; try again";
 const WAITING: &str = "a stopped recording waits to be written; record.stop retries it";
 
 impl RecordingSlot {
-    fn state(&self) -> MutexGuard<'_, SlotState> {
+    fn state(&self) -> MutexGuard<'_, Inner> {
         // Nothing panics while holding the lock.
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Runs `start` (the flush and the shard's start) when nothing stopped is held; else why not.
+    /// Runs `start` (the flush and the shard's start) when nothing stopped is held, and notes the recording running
+    /// when it started; else why not.
     ///
     /// # Errors
     /// Why a recording may not start: one is being written, or one waits to be written.
-    pub(crate) fn when_free<T>(&self, start: impl FnOnce() -> T) -> Result<T, &'static str> {
-        let state = self.state();
-        match *state {
-            SlotState::Free => Ok(start()),
-            SlotState::Writing => Err(WRITING),
+    pub(crate) fn start_when_free<E>(
+        &self,
+        start: impl FnOnce() -> Result<(), E>,
+    ) -> Result<Result<(), E>, &'static str> {
+        let mut state = self.state();
+        match state.held {
+            SlotState::Free => {
+                let started = start();
+                if started.is_ok() {
+                    state.running = true;
+                }
+                Ok(started)
+            }
+            SlotState::Writing | SlotState::Finishing => Err(WRITING),
             SlotState::Unwritten(_) => Err(WAITING),
         }
     }
@@ -178,22 +214,26 @@ impl RecordingSlot {
     /// reserves the slot for its write. While a write runs it takes nothing and leaves the running recording alone.
     pub(crate) fn take(&self, stop: impl FnOnce() -> Option<Recording>) -> Taken {
         let mut state = self.state();
-        match std::mem::take(&mut *state) {
-            SlotState::Writing => {
-                *state = SlotState::Writing;
+        match std::mem::take(&mut state.held) {
+            held @ (SlotState::Writing | SlotState::Finishing) => {
+                state.held = held;
                 Taken::Writing
             }
             SlotState::Unwritten(recording) => {
-                *state = SlotState::Writing;
+                state.held = SlotState::Writing;
                 Taken::Recording(recording)
             }
-            SlotState::Free => match stop() {
-                Some(recording) => {
-                    *state = SlotState::Writing;
-                    Taken::Recording(Box::new(recording))
+            SlotState::Free => {
+                let stopped = stop();
+                state.running = false;
+                match stopped {
+                    Some(recording) => {
+                        state.held = SlotState::Writing;
+                        Taken::Recording(Box::new(recording))
+                    }
+                    None => Taken::Nothing,
                 }
-                None => Taken::Nothing,
-            },
+            }
         }
     }
 
@@ -244,11 +284,11 @@ impl RecordingSlot {
         let mut state = self.state();
         let written = match outcome {
             Ok(path) => {
-                *state = SlotState::Free;
+                state.held = SlotState::Free;
                 Written::File(path)
             }
             Err((error, recording)) => {
-                *state = SlotState::Unwritten(recording);
+                state.held = SlotState::Unwritten(recording);
                 Written::Kept(error)
             }
         };
@@ -258,11 +298,11 @@ impl RecordingSlot {
     }
 
     /// The thread of the shard ends: waits up to `wait` for a write that runs, then takes the recording kept
-    /// unwritten, if any, for a last try.
+    /// unwritten, if any, for a last try (the slot says so until [`RecordingSlot::ended`]).
     pub(crate) fn last(&self, wait: Duration) -> Option<Box<Recording>> {
         let deadline = Instant::now() + wait;
         let mut state = self.state();
-        while matches!(*state, SlotState::Writing) {
+        while matches!(state.held, SlotState::Writing) {
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
                 tracing::error!("a recording was still being written as the shard ended");
@@ -274,9 +314,43 @@ impl RecordingSlot {
                 .unwrap_or_else(PoisonError::into_inner)
                 .0;
         }
-        match std::mem::take(&mut *state) {
-            SlotState::Unwritten(recording) => Some(recording),
-            SlotState::Free | SlotState::Writing => None,
+        match std::mem::take(&mut state.held) {
+            SlotState::Unwritten(recording) => {
+                state.held = SlotState::Finishing;
+                Some(recording)
+            }
+            held => {
+                state.held = held;
+                None
+            }
+        }
+    }
+
+    /// The thread's end is done with its recordings (the one [`RecordingSlot::last`] gave, and the one that ran):
+    /// `lost` of them could not be written. Nothing runs any more.
+    pub(crate) fn ended(&self, lost: usize) {
+        let mut state = self.state();
+        state.running = false;
+        state.ended = true;
+        state.lost += lost;
+        if matches!(state.held, SlotState::Finishing) {
+            state.held = SlotState::Free;
+        }
+        drop(state);
+        self.written.notify_all();
+    }
+
+    /// What is left of this shard's recordings: whether one still runs, is being written (by a stop's writer or the
+    /// thread's end) or waits for the thread's end to write it; how many were lost.
+    pub(crate) fn unfinished(&self) -> Unfinished {
+        let state = self.state();
+        let kept = matches!(state.held, SlotState::Unwritten(_));
+        Unfinished {
+            pending: state.running
+                || matches!(state.held, SlotState::Writing | SlotState::Finishing)
+                || (kept && !state.ended),
+            // A write that failed after the thread's end: nothing will try it again.
+            lost: state.lost + usize::from(kept && state.ended),
         }
     }
 }
@@ -409,7 +483,7 @@ mod tests {
         };
         let outcome = slot.write(dir.clone(), first, gated::writer);
 
-        assert_eq!(slot.when_free(|| ()), Err(WRITING));
+        assert_eq!(slot.start_when_free(|| Ok::<(), ()>(())), Err(WRITING));
         let mut asked = false;
         assert!(matches!(
             slot.take(|| {
@@ -425,7 +499,7 @@ mod tests {
             panic!()
         };
         assert!(error.contains("disk is full"), "{error}");
-        assert_eq!(slot.when_free(|| ()), Err(WAITING));
+        assert_eq!(slot.start_when_free(|| Ok::<(), ()>(())), Err(WAITING));
         let Taken::Recording(kept) = slot.take(|| panic!("the kept one first")) else {
             panic!()
         };
@@ -439,7 +513,7 @@ mod tests {
             Recording::from_text(&fs::read_to_string(path).unwrap()).unwrap(),
             marked(3)
         );
-        assert_eq!(slot.when_free(|| 7), Ok(7));
+        assert_eq!(slot.start_when_free(|| Err::<(), u8>(7)), Ok(Err(7)));
         let _ = fs::remove_dir_all(dir);
     }
 
