@@ -51,7 +51,9 @@ Every function is written once over a backend per mode; the modes differ only wh
   same way with `client:expect_join()`: the next join, whole (everything before it read too); two joins queued before
   the client reads either come back one per call. *Council B S2: the backend once had the line written when it read
   the `c_info`, which put it after everything queued by then: a second join queued behind the first was read as part
-  of it.*
+  of it.* Two map changes in one step (two commands that moved the player before a flush) share one line; the reader
+  then ends the first join where the second change starts (its `c_map … 0` and `mapout`, else its `c_info`), so it
+  reads as two joins, as when they come in two steps. *PR #8 review (Greptile).*
 - **Reading packets.** Each client keeps what it received and the script has not read. `expect(header)` takes the first
   unread packet with that header and reads everything before it too; when none comes it fails, naming the unread
   headers. `expect_next(header)` takes the next packet, which must have the header: a client's lines are handled in

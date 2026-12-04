@@ -470,8 +470,16 @@ impl Session {
         inbox.unread.drain(..start);
         let end = self.wait_for(client, within_ms, |line| line == JOIN_END, "the end of the map join")?;
         let inbox = self.inbox(client)?;
-        let mut join: Vec<String> = inbox.unread.drain(..=end).collect();
-        join.pop();
+        let mut join: Vec<String> = match next_change(&inbox.unread, end) {
+            // Two map changes in one step's output share one end: this join ends where the next change starts, and
+            // the next `read_join` reads the rest, as when the changes come in two steps.
+            Some(next) => inbox.unread.drain(..next).collect(),
+            None => {
+                let mut join: Vec<String> = inbox.unread.drain(..=end).collect();
+                join.pop();
+                join
+            }
+        };
         // An earlier join's end that nobody waited for.
         join.retain(|line| line != JOIN_END);
         Ok(join)
@@ -1032,4 +1040,60 @@ pub fn packet(lua: &Lua, line: &str) -> mlua::Result<Table> {
         }
     }
     Ok(table)
+}
+
+/// Where the next map change starts in `lines[..end]`, whose first line is a join's `c_info`: at its leaving packets
+/// (`c_map … 0`, `mapout`) just before the next `c_info`, or at that `c_info`; `None` when `lines[..end]` holds one join.
+fn next_change(lines: &VecDeque<String>, end: usize) -> Option<usize> {
+    let next = lines
+        .iter()
+        .take(end)
+        .skip(1)
+        .position(|line| header_of(line) == "c_info")?
+        + 1;
+    let leaving = |line: &str| header_of(line) == "mapout" || (header_of(line) == "c_map" && line.ends_with(" 0"));
+    let mut start = next;
+    while start > 1 && lines.get(start - 1).is_some_and(|line| leaving(line)) {
+        start -= 1;
+    }
+    Some(start)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_change;
+    use std::collections::VecDeque;
+
+    fn lines(text: &[&str]) -> VecDeque<String> {
+        text.iter().map(|line| (*line).to_owned()).collect()
+    }
+
+    #[test]
+    fn one_join_has_no_next_change() {
+        let one = lines(&["c_info Ada", "at 1 3 10 2", "c_map 0 1003 1", "gp 1 2 1", "scenario_join_end"]);
+        assert_eq!(next_change(&one, 4), None);
+    }
+
+    #[test]
+    fn two_joins_in_one_step_split_where_the_second_change_leaves() {
+        let two = lines(&[
+            "c_info Ada",
+            "at 1 3 10 2",
+            "c_map 0 1003 1",
+            "gp 1 2 1",
+            "c_map 0 1003 0",
+            "mapout",
+            "c_info Ada",
+            "at 1 1 20 11",
+            "c_map 0 1001 1",
+            "scenario_join_end",
+        ]);
+        assert_eq!(next_change(&two, 9), Some(4));
+    }
+
+    #[test]
+    fn a_second_join_without_leaving_packets_splits_at_its_c_info() {
+        let two = lines(&["c_info Ada", "at 1 3 10 2", "c_info Ada", "at 1 1 20 11", "scenario_join_end"]);
+        assert_eq!(next_change(&two, 4), Some(2));
+    }
 }

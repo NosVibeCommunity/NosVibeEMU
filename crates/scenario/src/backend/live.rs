@@ -497,9 +497,10 @@ impl LiveBackend {
             .find(|character| character.slot == slot)
             .map(|character| character.name.to_ascii_lowercase())
             .ok_or_else(|| Error::Usage(format!("{} has no character in slot {slot}", fixture.account)))?;
-        if !self.marked.contains(&name) {
+        // Kept for the teardown before the request: a request that reached the server but lost its answer is undone
+        // too.
+        if self.marked.insert(name.clone()) {
             self.call("packets.mark_joins", object(json!({ "player": name })))?;
-            self.marked.insert(name);
         }
         Ok(())
     }
@@ -729,12 +730,21 @@ impl Backend for LiveBackend {
         for connection in connections {
             self.close(connection, Instant::now() + SEND_WAIT);
         }
+        // The teardown runs whole, even after the run's deadline or a signal: its requests get their own time and are
+        // not cut by the first signal, and a failed step does not skip the next (the first error is reported).
+        let mut failed = None;
         for &account in &self.accounts {
-            self.wait_gone(account, &format!("account {account}"), false)?;
+            if let Err(error) = self.wait_gone(account, &format!("account {account}"), false) {
+                failed.get_or_insert(error);
+            }
         }
         for name in core::mem::take(&mut self.marked) {
-            self.call("packets.mark_joins", object(json!({ "player": name, "state": "off" })))?;
+            let args = object(json!({ "player": name, "state": "off" }));
+            let until = Instant::now() + MCP_TIMEOUT;
+            if let Err(error) = self.server.command("packets.mark_joins", args, until, false, false) {
+                failed.get_or_insert(error);
+            }
         }
-        Ok(None)
+        failed.map_or(Ok(None), Err)
     }
 }
