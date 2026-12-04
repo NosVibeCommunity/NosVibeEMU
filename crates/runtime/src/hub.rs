@@ -74,6 +74,12 @@ impl ShardLink {
             .try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
     }
 
+    /// How many places are taken now.
+    #[cfg(test)]
+    pub(crate) fn admitted(&self) -> usize {
+        self.admitted.load(Ordering::Acquire)
+    }
+
     pub(crate) fn state(&self) -> ShardState {
         match self.state.load(Ordering::Acquire) {
             0 => ShardState::Running,

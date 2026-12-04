@@ -1268,3 +1268,99 @@ fn a_shard_still_reconciling_is_unchecked() {
         json!({ "version": 2, "violations": [], "unchecked": [] })
     );
 }
+
+/// Council P3B r2 (W2): envelopes held behind a clock change that waits for a commit's reconcile work run inside a step,
+/// before its flush: a command held there is answered without another message waking the shard (the manual clock
+/// would let it sleep for ever), and each held envelope keeps its place in the inbox's bound until it runs.
+#[test]
+fn envelopes_held_behind_a_clock_change_run_in_a_step_and_keep_their_place() {
+    let world = World::start("held");
+    world.enter(0, 1, CORRIDOR, CellPos::new(10, 2));
+    let shared = &world.runtime().shared;
+    // A drain of no batches: the clock change waits behind any reconcile work, as behind a reload larger than its cap.
+    world
+        .tokio
+        .block_on(shared.hub.ask(0, |host| host.drain_batches = 0))
+        .unwrap();
+    let removal = content::probe::remove_map(&shared.content.current(), CORRIDOR).unwrap();
+    let prepared = content::prepare(&shared.content.current(), removal).unwrap();
+    let held = world.stall(0);
+    let Ok(sent) = shared.commit_content(
+        Candidate::Prepared(Arc::new(prepared), ChangeSet::new()),
+        Origin::Apply,
+        0,
+    ) else {
+        panic!("the commit is admitted");
+    };
+    let advanced = shared.advance_clock(5000).unwrap();
+    // A task behind the clock change reads how many places are still taken when it runs: the command after it holds
+    // one.
+    let (seen, places) = tokio::sync::oneshot::channel();
+    let hub = Arc::clone(&shared.hub);
+    shared
+        .hub
+        .send_admitted(
+            0,
+            Envelope::Task(Box::new(move |_: &mut ShardHost| {
+                let _ = seen.send(hub.shards[0].admitted());
+            })),
+        )
+        .unwrap();
+    let (reply, answer) = tokio::sync::oneshot::channel();
+    shared
+        .hub
+        .send_admitted(
+            0,
+            Envelope::Command {
+                name: "no.such.command".into(),
+                args: "".into(),
+                caller: CommandCaller::Operator,
+                line: None,
+                reply,
+            },
+        )
+        .unwrap();
+    drop(held);
+    world.tokio.block_on(async {
+        for done in sent.done.into_iter().flatten() {
+            tokio::time::timeout(WAIT, done).await.unwrap().unwrap();
+        }
+        let answered = tokio::time::timeout(WAIT, answer).await;
+        assert!(
+            matches!(answered, Ok(Ok(Err(CommandError::Unknown)))),
+            "the held command is answered: {answered:?}"
+        );
+        assert_eq!(
+            tokio::time::timeout(WAIT, advanced.settled()).await.unwrap().unwrap(),
+            GameTime::from_millis(5000)
+        );
+        assert_eq!(tokio::time::timeout(WAIT, places).await.unwrap().unwrap(), 1);
+    });
+    assert_eq!(shared.hub.shards[0].admitted(), 0, "every place was given back");
+}
+
+/// W10: a thread halted without the stop while its commit's reconcile work is queued (a runtime dropped without
+/// `shutdown`) does not report the commit settled: it is dropped, so the service reports the shard `gone`.
+#[test]
+fn a_shard_halted_with_work_queued_does_not_report_its_commit_settled() {
+    let world = World::start("halted");
+    world.enter(0, 1, CORRIDOR, CellPos::new(10, 2));
+    let shared = &world.runtime().shared;
+    let removal = content::probe::remove_map(&shared.content.current(), CORRIDOR).unwrap();
+    let prepared = content::prepare(&shared.content.current(), removal).unwrap();
+    let held = world.stall(0);
+    let Ok(sent) = shared.commit_content(
+        Candidate::Prepared(Arc::new(prepared), ChangeSet::new()),
+        Origin::Apply,
+        0,
+    ) else {
+        panic!("the commit is admitted");
+    };
+    shared.hub.send(0, Envelope::Halt).unwrap();
+    drop(held);
+    let mut done = sent.done.into_iter();
+    let run = world
+        .tokio
+        .block_on(async { tokio::time::timeout(WAIT, done.next().unwrap().unwrap()).await.unwrap() });
+    assert!(run.is_err(), "reported gone, not settled: {run:?}");
+}
