@@ -28,6 +28,7 @@ pub fn skill(mut block: Block<'_>, notes: &mut Notes) -> Result<SkillDoc, DataEr
     let mut kind_row = block.take("TYPE")?;
     let mut cost = block.take("COST")?;
     let mut level = block.take("LEVEL")?;
+    let mut look = block.take("EFFECT")?;
     let mut target = block.take("TARGET")?;
     let mut data = block.take("DATA")?;
     let mut combo = block.take("FCOMBO")?;
@@ -127,6 +128,12 @@ pub fn skill(mut block: Block<'_>, notes: &mut Notes) -> Result<SkillDoc, DataEr
         upgrade_type: data.int(1),
         passive_bonus: 0,
         dash_speed: data.int(9),
+        special_cost: cost.int(2),
+        icon: look.int(0),
+        cast_effect: look.int(1),
+        cast_animation: look.int(2),
+        hit_effect: look.int(3),
+        hit_animation: look.int(4),
         combos: Vec::new(),
         cells: Vec::new(),
         effects: Vec::new(),
@@ -170,7 +177,9 @@ pub fn skill(mut block: Block<'_>, notes: &mut Notes) -> Result<SkillDoc, DataEr
         lines.keep();
     }
     let mut unknown = BTreeMap::new();
-    for take in [vnum, kind_row, cost, level, target, data, combo, cell, lines, basic] {
+    for take in [
+        vnum, kind_row, cost, level, look, target, data, combo, cell, lines, basic,
+    ] {
         take.finish(&mut unknown, notes);
     }
     block.finish(&mut unknown, notes)?;

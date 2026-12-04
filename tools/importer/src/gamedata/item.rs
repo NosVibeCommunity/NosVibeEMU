@@ -207,6 +207,10 @@ fn fill_data(doc: &mut ItemDoc, data: &mut Take) {
         ItemKind::Box => {
             doc.usage = usage(data.int(0), data.int(1));
             doc.level = data.int(2);
+            // A speed booster box (sub-type 7) also lasts as many hours.
+            if doc.sub_kind == 7 {
+                doc.duration = hours(data.peek(2), data);
+            }
         }
         ItemKind::Food | ItemKind::Potion | ItemKind::Snack => {
             let heal = Heal {

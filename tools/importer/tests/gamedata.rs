@@ -97,6 +97,8 @@ fn item_dat() -> String {
         &[-1, 80],
         None,
     ));
+    // A speed booster box (equipment pocket, kind 5, sub-type 7): effect 10 of value 2, 3 hours.
+    text.push_str(&item(4, 5, &[0, 5, 7, 0, 4, -1], &[0, 0], &[], &[10, 2, 3], &[], None));
     text.push_str("~\n");
     text
 }
@@ -124,10 +126,11 @@ fn skill_dat() -> String {
     text.push_str("\tNAME\tzts1e\n");
     // A player skill (type 1), cast 0, class 0, ranged, secondary weapon, fire.
     text.push_str(&row("TYPE", &[1, 0, 0, 1, 1, 1]));
-    // cp cost 1, price 500, then cell 30 at (1, 2) flag 3.
-    text.push_str(&row("COST", &padded(&[1, 500, 0, 1, 2, 3], 33)));
+    // cp cost 1, price 500, special cost 999, then cell 30 at (1, 2) flag 3.
+    text.push_str(&row("COST", &padded(&[1, 500, 999, 1, 2, 3], 33)));
     text.push_str(&row("LEVEL", &[5, 0, 0, 0, 0]));
-    text.push_str(&row("EFFECT", &[100, -1, -1, 5, 6, 0, 0, 0, 0]));
+    // Icon 100, no cast effect or animation, hit effect 5 and animation 6; the seventh value has no field.
+    text.push_str(&row("EFFECT", &[100, -1, -1, 5, 6, 0, 1, 0, 0]));
     text.push_str(&row("TARGET", &[0, 1, 9, 3, 0]));
     // cast time 4, cooldown 30, mp 12.
     text.push_str(&row("DATA", &padded(&[0, 0, 0, 0, 4, 30, 0, 0, 12], 15)));
@@ -296,7 +299,7 @@ fn the_imported_client_is_content_the_server_loads() {
             content.skills().len(),
             content.monsters().len()
         ),
-        (3, 1, 1, 1)
+        (4, 1, 1, 1)
     );
     assert!(content.item(ItemVnum::new(1)).is_some() && content.card(CardId::new(1)).is_some());
     assert!(content.skill(SkillVnum::new(1)).is_some() && content.monster(MonsterVnum::new(1)).is_some());
@@ -352,6 +355,17 @@ fn item_rows_become_named_fields_and_what_no_field_holds_is_kept() {
     assert!(fairy.effects.is_empty());
     assert_eq!(fairy.unknown["flag"][24], 1);
     assert_eq!(fairy.unknown["buff"], padded(&[-1, 80], 25));
+    // A speed booster's third value is its level and its hours (reference server: its box reading).
+    let booster = &items[3];
+    assert_eq!(
+        (
+            booster.usage.map(|usage| (usage.effect, usage.value)),
+            booster.level,
+            booster.duration
+        ),
+        (Some((10, 2)), 3, Some(3 * 3600))
+    );
+    assert!(booster.unknown.is_empty(), "{:?}", booster.unknown);
 }
 
 #[test]
@@ -398,8 +412,12 @@ fn card_skill_and_monster_rows_become_named_fields() {
     assert_eq!((skill.cells[0].x, skill.cells[0].y, skill.cells[0].flag), (-1, 0, 1));
     assert_eq!((skill.cells[30].x, skill.cells[30].y, skill.cells[30].flag), (1, 2, 3));
     assert_eq!((skill.effects[0].bcard.as_str(), skill.effects[0].first), ("1.1", 10));
-    // The icon and animations have no field: the EFFECT row is kept.
-    assert_eq!(skill.unknown.keys().collect::<Vec<_>>(), ["effect"]);
+    assert_eq!(
+        (skill.special_cost, skill.icon, skill.cast_effect, skill.hit_animation),
+        (999, 100, -1, 6)
+    );
+    // EFFECT's seventh value has no field: the row is kept whole.
+    assert_eq!(skill.unknown["effect"], [100, -1, -1, 5, 6, 0, 1, 0, 0]);
 
     let monster: MonsterDoc = docs::<MonsterDoc>(&scratch, "content/monsters/00.toml").remove(0);
     assert_eq!((monster.level, monster.race.race, monster.race.sub), (3, 1, 2));
