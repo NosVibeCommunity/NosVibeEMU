@@ -352,11 +352,9 @@ impl SimBackend {
         let answer = run_now(self.control.call_json(dotted, args));
         self.sim = self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner).take();
         let text = answer
-            .unwrap_or_else(|| {
-                Err(control::CallError::Command(game_api::CommandError::Refused(
-                    "waits for the host",
-                )))
-            })
+            .unwrap_or(Err(control::CallError::Command(game_api::CommandError::Refused(
+                "waits for the host",
+            ))))
             .map_err(|error| Error::Command {
                 name: dotted.to_owned(),
                 message: error.to_string(),
