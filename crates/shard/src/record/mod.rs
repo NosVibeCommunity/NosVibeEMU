@@ -244,21 +244,35 @@ impl Recorder {
     }
 
     /// Appends an event, unless the recording reached its limit. The list grows by doubling here, so what it would
-    /// grow to is counted before it grows, and the point where a recording is cut depends only on its events.
+    /// grow to is counted before it grows, and the point where a recording is cut depends only on its events. A
+    /// doubling that would pass the limit grows to the slots that still fit instead, so the limit is used whatever
+    /// an event's size.
     pub(crate) fn push(&mut self, event: Event) {
         if self.truncated {
             return;
         }
+        let heap = event.heap_bytes();
+        let fits = |slots: usize| {
+            slots
+                .checked_mul(size_of::<Event>())
+                .and_then(|slots| slots.checked_add(self.event_heap + heap))
+                .is_some_and(|kept| kept <= self.limit)
+        };
         let slots = if self.events.len() < self.events.capacity() {
             self.events.capacity()
         } else {
-            (self.events.capacity() * 2).max(MIN_EVENT_SLOTS)
+            let doubled = (self.events.capacity() * 2).max(MIN_EVENT_SLOTS);
+            if fits(doubled) {
+                doubled
+            } else {
+                // The most slots the rest of the limit holds; at least one more than now, or the recording ends.
+                self.limit
+                    .saturating_sub(self.event_heap + heap)
+                    .checked_div(size_of::<Event>())
+                    .unwrap_or(0)
+            }
         };
-        let heap = event.heap_bytes();
-        let kept = slots
-            .checked_mul(size_of::<Event>())
-            .and_then(|slots| slots.checked_add(self.event_heap + heap));
-        if kept.is_none_or(|kept| kept > self.limit) {
+        if slots <= self.events.len() || !fits(slots) {
             self.truncated = true;
             return;
         }

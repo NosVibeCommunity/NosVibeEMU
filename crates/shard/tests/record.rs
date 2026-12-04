@@ -233,14 +233,19 @@ fn a_recording_is_refused_when_its_state_cannot_be_captured() {
 #[test]
 fn a_recording_stops_growing_at_its_limit_and_its_prefix_replays() {
     let mut h = Harness::standard();
-    // Room for the list's first 16 slots and what their events own, not for the 32 it grows to next.
+    // Room for the list's first 16 slots and what their events own, not for the 32 it would double to: it grows to
+    // the slots the rest of the limit holds instead, and stops there.
     let limit = 24 * size_of::<Event>();
     h.shard.start_recording_with_limit(limit).unwrap();
     busy(&mut h);
     assert!(h.shard.recording_bytes().unwrap() <= limit);
     let recording = stop(&mut h);
     assert!(recording.truncated);
-    assert_eq!(recording.events.len(), 16);
+    assert!(
+        (17..24).contains(&recording.events.len()),
+        "{} events",
+        recording.events.len()
+    );
     let text = recording.to_text();
     assert!(text.ends_with("end truncated=1\n"));
     replay(&recording, content(), registry()).unwrap();
