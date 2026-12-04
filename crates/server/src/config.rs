@@ -83,8 +83,8 @@ pub enum ServerMode {
     Development,
 }
 
-/// `[control]`: the operator's front ends (`docs/spec/toolkit/commands.md`).
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+/// `[control]`: the operator's front ends (`docs/spec/toolkit/commands.md`). Its `Debug` hides the token.
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct ControlSection {
     /// Where MCP listens, on a loopback address; absent: MCP is off.
@@ -93,6 +93,16 @@ pub struct ControlSection {
     pub token: Option<String>,
     /// MCP connections open at once; one more is closed at once.
     pub max_connections: usize,
+}
+
+impl fmt::Debug for ControlSection {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ControlSection")
+            .field("mcp_bind", &self.mcp_bind)
+            .field("token", &self.token.as_ref().map(|_| "(hidden)"))
+            .field("max_connections", &self.max_connections)
+            .finish()
+    }
 }
 
 impl Default for ControlSection {
@@ -128,8 +138,8 @@ pub struct ChannelSection {
     pub capacity: usize,
 }
 
-/// `[database]`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+/// `[database]`. Its `Debug` hides the URL (it may hold a password).
+#[derive(Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DatabaseSection {
     /// A `postgres://` URL; [`DATABASE_URL_VAR`] overrides it.
@@ -137,6 +147,15 @@ pub struct DatabaseSection {
     /// Connections in the pool at most.
     #[serde(default = "default_max_connections")]
     pub max_connections: u32,
+}
+
+impl fmt::Debug for DatabaseSection {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DatabaseSection")
+            .field("url", &"(hidden)")
+            .field("max_connections", &self.max_connections)
+            .finish()
+    }
 }
 
 /// `[timeouts]`, in seconds.
@@ -301,7 +320,8 @@ fn millis(duration: Duration) -> u64 {
 /// The file is not a valid configuration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConfigError {
-    /// The TOML does not parse or does not fit the structure; the parser's message.
+    /// The TOML does not parse or does not fit the structure: where (line and column) and the parser's reason, never
+    /// the file's text (a line may hold the token or the database's password; [`syntax_error`]).
     Syntax(String),
     /// A value is out of range; which one and why.
     Invalid(String),
@@ -324,7 +344,7 @@ impl Config {
     /// # Errors
     /// [`ConfigError`] when the text is not valid TOML, has unknown keys, or has values out of range.
     pub fn parse(text: &str) -> Result<Self, ConfigError> {
-        let config: Self = toml::from_str(text).map_err(|e| ConfigError::Syntax(e.to_string()))?;
+        let config: Self = toml::from_str(text).map_err(|e| syntax_error(text, &e))?;
         config.check()?;
         Ok(config)
     }
@@ -528,6 +548,33 @@ impl Config {
     #[must_use]
     pub fn content_path(&self, config_dir: &Path) -> PathBuf {
         config_dir.join(&self.world.content)
+    }
+}
+
+/// A parse error as the operator sees it: the line and column, and the parser's reason up to its first quoted part.
+///
+/// The parser's own rendering quotes the whole line, and its reason may quote the value it read (``invalid type:
+/// integer `123…` ``, `invalid type: string "…"`, ``unknown variant `…` ``): either may be the MCP token or the
+/// database URL with its password, and `server run` prints the error to standard error. So the reason is cut at its
+/// first quote (`` ` `` or `"`), and a note says so. *Council L1.*
+fn syntax_error(text: &str, error: &toml::de::Error) -> ConfigError {
+    let reason = error.message().lines().next().unwrap_or("").trim();
+    let reason = match reason.find(['`', '"']) {
+        Some(quote) => format!(
+            "{} (quoted text not shown)",
+            reason[..quote].trim_end().trim_end_matches(',')
+        ),
+        None => reason.to_owned(),
+    };
+    let reason: String = reason.chars().filter(|c| !c.is_control()).collect();
+    match error.span() {
+        Some(span) => {
+            let before = text.get(..span.start).unwrap_or(text);
+            let line = before.matches('\n').count() + 1;
+            let column = before.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+            ConfigError::Syntax(format!("line {line}, column {column}: {reason}"))
+        }
+        None => ConfigError::Syntax(reason),
     }
 }
 

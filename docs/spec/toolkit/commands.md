@@ -269,6 +269,11 @@ target, the message, then the fields as `name=value`. `wait.log <text>` answers 
 | `control.token` | absent | MCP's token; `NOSVIBE_CONTROL_TOKEN` overrides it; required when MCP is on |
 | `control.max_connections` | 8 | 1 to 64 |
 
+A file that does not parse is reported by its line and column and the parser's reason cut at its first quote, never by
+its text: the parser's own rendering quotes the line, and its reason may quote the value (an unquoted or mistyped
+token); `server run` and `server control` print the error to standard error. The configuration's `Debug` form hides
+`control.token` and `database.url`. *Here (council L1).*
+
 ## 13. Open questions
 
 1. *Settled (owner, D32, 2026-12-04):* **MCP may run in production**, with every command but the development-only
