@@ -429,3 +429,33 @@ fn a_client_that_stops_reading_is_closed_at_the_write_limit() {
     drop(stalled);
     rt.block_on(server.stop());
 }
+
+#[test]
+fn a_call_ends_at_the_client_timeout_however_slowly_the_answer_comes() {
+    // A server that sends the head at once, then one byte of the body every 100 ms: each read gets something well
+    // within the timeout, so only a bound on the whole call stops it (40 bytes would take 4 s).
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = [0; 4096];
+        let _ = stream.read(&mut request);
+        let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 40\r\n\r\n");
+        for _ in 0..40 {
+            std::thread::sleep(Duration::from_millis(100));
+            if stream.write_all(b" ").is_err() {
+                break;
+            }
+        }
+    });
+    let client = McpClient::new(addr, token(), Duration::from_millis(500));
+    let started = std::time::Instant::now();
+    let error = client.call("players.list", Map::new()).unwrap_err();
+    let took = started.elapsed();
+    assert!(
+        matches!(&error, ClientError::Io(e) if matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock)),
+        "{error}"
+    );
+    assert!(took < Duration::from_millis(1500), "the call took {took:?}");
+    server.join().unwrap();
+}

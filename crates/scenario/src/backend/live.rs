@@ -85,8 +85,8 @@ impl LiveServer {
         Ok(())
     }
 
-    /// Runs a command, waiting at most until `until` (connecting, writing and each read). `cut`: `until` is the run's
-    /// deadline, so a call it cuts (or one asked for after it) fails with the run's time-limit error, not an I/O one.
+    /// Runs a command, waiting at most until `until` (the whole call: connecting, writing and reading). `cut`: `until`
+    /// is the run's deadline, so a call it cuts (or one asked for after it) fails with the run's time-limit error, not an I/O one.
     fn command(&self, name: &str, args: Map<String, Value>, until: Instant, cut: bool) -> Result<Value, Error> {
         let left = until.saturating_duration_since(Instant::now());
         if left.is_zero() {

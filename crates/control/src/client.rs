@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 use std::fmt;
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The most bytes of an answer the client reads.
 pub const MAX_ANSWER: usize = 16 * 1024 * 1024;
@@ -62,8 +62,10 @@ pub struct McpClient {
 }
 
 impl McpClient {
-    /// A client of the server at `addr` with `token`; each call waits at most `timeout` (a `wait.*` command waits up
-    /// to its own timeout, so give more).
+    /// A client of the server at `addr` with `token`; each call takes at most `timeout` from its start to its answer
+    /// (connecting, writing and reading together: an answer dribbled slowly fails with
+    /// [`io::ErrorKind::TimedOut`] once the time is up). A `wait.*` command waits up to its own timeout, so give
+    /// more.
     #[must_use]
     pub const fn new(addr: SocketAddr, token: Token, timeout: Duration) -> Self {
         Self { addr, token, timeout }
@@ -103,9 +105,9 @@ impl McpClient {
     /// One JSON-RPC request; its `result`.
     fn request(&self, method: &str, params: Value) -> Result<Value, ClientError> {
         let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }).to_string();
-        let mut stream = TcpStream::connect_timeout(&self.addr, self.timeout)?;
-        stream.set_read_timeout(Some(self.timeout))?;
-        stream.set_write_timeout(Some(self.timeout))?;
+        let deadline = Instant::now() + self.timeout;
+        let stream = TcpStream::connect_timeout(&self.addr, left(deadline)?)?;
+        let mut stream = Bounded { stream, deadline };
         let head = format!(
             "POST {PATH} HTTP/1.1\r\nHost: {}\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\n\
              Accept: application/json, text/event-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
@@ -126,6 +128,40 @@ impl McpClient {
             return Err(ClientError::Rpc(code, message.to_owned()));
         }
         answer.get("result").cloned().ok_or(ClientError::Malformed("no result"))
+    }
+}
+
+/// What is left until `deadline`; [`io::ErrorKind::TimedOut`] when nothing is.
+fn left(deadline: Instant) -> io::Result<Duration> {
+    let left = deadline.saturating_duration_since(Instant::now());
+    if left.is_zero() {
+        Err(io::ErrorKind::TimedOut.into())
+    } else {
+        Ok(left)
+    }
+}
+
+/// A connection whose every read and write ends by one deadline: each waits at most what is left of it.
+struct Bounded {
+    stream: TcpStream,
+    deadline: Instant,
+}
+
+impl Read for Bounded {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.stream.set_read_timeout(Some(left(self.deadline)?))?;
+        self.stream.read(buf)
+    }
+}
+
+impl Write for Bounded {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.stream.set_write_timeout(Some(left(self.deadline)?))?;
+        self.stream.write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.stream.flush()
     }
 }
 
