@@ -4,6 +4,11 @@
 //! A line says when, who and from where (origin and caller), which version it made from which (or why it was
 //! refused, with every problem), the digest, every file written or removed with the FNV-1a hash of its new bytes, the
 //! folder's git commit, the diff's counts per part and the time of each stage.
+//!
+//! A line is kept in memory at once; the file is written by a thread of its own, in order, through a bounded queue,
+//! so a slow or stalled disk never holds a reload, a report or `content.status`. A line the full queue cannot take is
+//! dropped from the file (counted, and said in `content.status`); a write that fails half-way is cut back, so the
+//! next line starts on a line of its own.
 
 use super::source::GitCommit;
 use content::reload::ContentPart;
@@ -11,9 +16,11 @@ use content::{ChangeSet, Changes, ContentVersion, Diff, Origin, Problem};
 use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
 use std::fs::{self, File};
-use std::io::{self, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, SyncSender, TrySendError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 /// How many lines the log keeps in memory.
@@ -21,6 +28,9 @@ pub const KEPT: usize = 64;
 
 /// The default `[content] log`, relative to the configuration file's folder.
 pub const DEFAULT_LOG: &str = "content-changes.jsonl";
+
+/// How many lines wait for the file at most; beyond, a line is dropped from the file (still kept in memory).
+const QUEUE: usize = 64;
 
 /// What became of a change.
 #[derive(Clone, Copy, Debug)]
@@ -181,24 +191,38 @@ fn diff_counts(diff: &Diff) -> Value {
             ContentPart::MapAttributes => counts(diff.map_attributes()),
             ContentPart::Portals => counts(diff.portals()),
             ContentPart::WorldSettings => json!(diff.world_settings()),
-            ContentPart::BaseSpeed => json!(diff.base_speed().len()),
+            ContentPart::BaseSpeed => diff.base_speed().iter().map(|class| format!("{class:?}")).collect(),
         };
         parts.insert(part.name().replace(' ', "_"), value);
     }
     Value::Object(parts)
 }
 
-/// The change log: the file (opened at the first line, and again after a failed write) and the last lines.
+/// The change log: the last lines in memory, and the file's writer (started at the first line).
 #[derive(Debug)]
 pub(crate) struct ChangeLog {
     path: Option<PathBuf>,
-    state: Mutex<LogState>,
+    kept: Mutex<VecDeque<Value>>,
+    writer: Mutex<Option<SyncSender<ToWrite>>>,
+    counts: Arc<Counts>,
 }
 
+/// What became of the lines sent to the file.
 #[derive(Debug, Default)]
-struct LogState {
-    file: Option<File>,
-    kept: VecDeque<Value>,
+struct Counts {
+    /// Lines the full queue could not take.
+    dropped: AtomicU64,
+    /// Lines whose write failed.
+    failed: AtomicU64,
+}
+
+/// What the writer thread is sent.
+#[derive(Debug)]
+enum ToWrite {
+    /// A line, with its line break.
+    Line(String),
+    /// Answer once every line before it was written (or failed).
+    Flush(mpsc::Sender<()>),
 }
 
 impl ChangeLog {
@@ -206,67 +230,217 @@ impl ChangeLog {
     pub(crate) fn new(path: Option<PathBuf>) -> Self {
         Self {
             path,
-            state: Mutex::new(LogState::default()),
+            kept: Mutex::new(VecDeque::new()),
+            writer: Mutex::new(None),
+            counts: Arc::new(Counts::default()),
         }
     }
 
-    /// Adds a change: kept in memory (the oldest of [`KEPT`] goes), and appended to the file as one line.
-    ///
-    /// # Errors
-    ///
-    /// The error of opening or writing the file: the line is still kept in memory, and the next change opens the
-    /// file again.
+    /// Adds a change: kept in memory (the oldest of [`KEPT`] goes), and queued for the file as one line.
     #[cfg(test)]
-    pub(crate) fn record(&self, record: &ChangeRecord<'_>) -> io::Result<()> {
-        self.append(record.line())
+    pub(crate) fn record(&self, record: &ChangeRecord<'_>) {
+        self.append(record.line());
     }
 
-    /// Adds a change's line ([`ChangeRecord::line`]), as [`ChangeLog::record`] does: blocking (it writes the file).
-    ///
-    /// # Errors
-    ///
-    /// As [`ChangeLog::record`].
-    pub(crate) fn append(&self, line: Value) -> io::Result<()> {
-        let mut text = line.to_string();
-        text.push('\n');
-        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        if state.kept.len() == KEPT {
-            state.kept.pop_front();
+    /// Adds a change's line ([`ChangeRecord::line`]), as [`ChangeLog::record`] does. Never waits on the disk: the
+    /// file's writer gets it through its queue, or, the queue full, the line is dropped from the file and counted.
+    pub(crate) fn append(&self, line: Value) {
+        let text = self.path.is_some().then(|| {
+            let mut text = line.to_string();
+            text.push('\n');
+            text
+        });
+        {
+            let mut kept = self.kept.lock().unwrap_or_else(PoisonError::into_inner);
+            if kept.len() == KEPT {
+                kept.pop_front();
+            }
+            kept.push_back(line);
         }
-        state.kept.push_back(line);
-        let Some(path) = &self.path else {
-            return Ok(());
+        let (Some(path), Some(text)) = (&self.path, text) else {
+            return;
         };
-        let written = match &mut state.file {
-            Some(file) => file.write_all(text.as_bytes()),
-            None => open(path).and_then(|mut file| {
-                file.write_all(text.as_bytes())?;
-                state.file = Some(file);
-                Ok(())
-            }),
-        };
-        if let Err(error) = &written {
-            tracing::error!(path = %path.display(), %error, "the content change log could not be written");
-            state.file = None;
+        let mut writer = self.writer.lock().unwrap_or_else(PoisonError::into_inner);
+        let sender = writer.get_or_insert_with(|| start_writer(path.clone(), Arc::clone(&self.counts)));
+        match sender.try_send(ToWrite::Line(text)) {
+            Ok(()) => {}
+            Err(TrySendError::Full(_)) => {
+                self.counts.dropped.fetch_add(1, Ordering::Relaxed);
+                tracing::error!(path = %path.display(), "the content change log's queue is full: a line was dropped from the file");
+            }
+            Err(TrySendError::Disconnected(_)) => {
+                // The writer ended (it panicked): start another for the next line.
+                self.counts.failed.fetch_add(1, Ordering::Relaxed);
+                *writer = None;
+            }
         }
-        written
     }
 
     /// The last changes, oldest first.
     pub(crate) fn recent(&self) -> Vec<Value> {
-        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        state.kept.iter().cloned().collect()
+        self.kept
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .cloned()
+            .collect()
+    }
+
+    /// How many lines were dropped from the file (the queue was full), and how many could not be written.
+    pub(crate) fn unwritten(&self) -> (u64, u64) {
+        (
+            self.counts.dropped.load(Ordering::Relaxed),
+            self.counts.failed.load(Ordering::Relaxed),
+        )
+    }
+
+    /// Waits until the lines queued so far are written (or failed), at most `wait`; whether they were. Blocking.
+    pub(crate) fn flush(&self, wait: Duration) -> bool {
+        let Some(sender) = self.writer.lock().unwrap_or_else(PoisonError::into_inner).clone() else {
+            return true;
+        };
+        let (done, written) = mpsc::channel();
+        let sent = std::time::Instant::now();
+        // The queue may be full: wait for room within the same time.
+        let mut flush = ToWrite::Flush(done);
+        loop {
+            match sender.try_send(flush) {
+                Ok(()) => break,
+                Err(TrySendError::Full(back)) if sent.elapsed() < wait => {
+                    flush = back;
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                Err(_) => return false,
+            }
+        }
+        written.recv_timeout(wait.saturating_sub(sent.elapsed())).is_ok()
     }
 }
 
-/// Opens the log to append, making its folder.
+/// Starts the thread that appends the lines to `path`, in order.
+fn start_writer(path: PathBuf, counts: Arc<Counts>) -> SyncSender<ToWrite> {
+    let (sender, lines) = mpsc::sync_channel(QUEUE);
+    let spawned = std::thread::Builder::new().name("content-log".into()).spawn(move || {
+        let mut file = LogFile::new(path);
+        for message in lines {
+            match message {
+                ToWrite::Line(text) => {
+                    if file.write_line(text.as_bytes()).is_err() {
+                        counts.failed.fetch_add(1, Ordering::Relaxed);
+                    }
+                }
+                ToWrite::Flush(done) => {
+                    let _ = done.send(());
+                }
+            }
+        }
+    });
+    if let Err(error) = spawned {
+        // The sender's receiver is gone with the closure: the next line sees it and tries again.
+        tracing::error!(%error, "the content change log's writer could not start");
+    }
+    sender
+}
+
+/// What the writer needs of its file: a test's stand-in fails half-way.
+trait Sink {
+    /// Its length.
+    fn len(&mut self) -> io::Result<u64>;
+    /// Whether it is empty or ends with a line break.
+    fn ends_a_line(&mut self) -> io::Result<bool>;
+    /// Appends `bytes`.
+    fn append(&mut self, bytes: &[u8]) -> io::Result<()>;
+    /// Cuts it back to `len`.
+    fn cut(&mut self, len: u64) -> io::Result<()>;
+}
+
+impl Sink for File {
+    fn len(&mut self) -> io::Result<u64> {
+        Ok(self.metadata()?.len())
+    }
+
+    fn ends_a_line(&mut self) -> io::Result<bool> {
+        let len = Sink::len(self)?;
+        if len == 0 {
+            return Ok(true);
+        }
+        self.seek(SeekFrom::Start(len - 1))?;
+        let mut last = [0];
+        self.read_exact(&mut last)?;
+        Ok(last[0] == b'\n')
+    }
+
+    fn append(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.write_all(bytes)
+    }
+
+    fn cut(&mut self, len: u64) -> io::Result<()> {
+        self.set_len(len)
+    }
+}
+
+/// The writer's file: opened at the first line, and again after a failed write.
+struct LogFile<S = File> {
+    path: PathBuf,
+    open: fn(&Path) -> io::Result<S>,
+    file: Option<S>,
+    /// The file may not end with a line break (a failed write could not be cut back, or it was just opened).
+    unsure: bool,
+}
+
+impl LogFile {
+    fn new(path: PathBuf) -> Self {
+        Self {
+            path,
+            open,
+            file: None,
+            unsure: true,
+        }
+    }
+}
+
+impl<S: Sink> LogFile<S> {
+    /// Appends one line (`text` ends with its line break). A file that does not end a line (a write that failed
+    /// half-way and could not be cut back, a crash) gets a line break first, so the line stays a line of its own.
+    fn write_line(&mut self, text: &[u8]) -> io::Result<()> {
+        let written = self.try_write(text);
+        if let Err(error) = &written {
+            tracing::error!(path = %self.path.display(), %error, "the content change log could not be written");
+        }
+        written
+    }
+
+    fn try_write(&mut self, text: &[u8]) -> io::Result<()> {
+        let file = match &mut self.file {
+            Some(file) => file,
+            None => self.file.insert((self.open)(&self.path)?),
+        };
+        if self.unsure {
+            if !file.ends_a_line()? {
+                file.append(b"\n")?;
+            }
+            self.unsure = false;
+        }
+        let before = file.len()?;
+        if let Err(error) = file.append(text) {
+            // Cut the part written back; if that fails too, the next line starts with a line break.
+            if file.cut(before).is_err() {
+                self.unsure = true;
+            }
+            return Err(error);
+        }
+        Ok(())
+    }
+}
+
+/// Opens the log to append (and read its last byte), making its folder.
 fn open(path: &Path) -> io::Result<File> {
     if let Some(folder) = path.parent()
         && !folder.as_os_str().is_empty()
     {
         fs::create_dir_all(folder)?;
     }
-    File::options().create(true).append(true).open(path)
+    File::options().create(true).append(true).read(true).open(path)
 }
 
 #[cfg(test)]
@@ -337,7 +511,7 @@ mod tests {
                     "map_attributes": { "added": 0, "removed": 0, "changed": 0 },
                     "portals": { "added": 0, "removed": 0, "changed": 0 },
                     "world_settings": true,
-                    "base_speed": 0,
+                    "base_speed": [],
                 },
                 "stages_us": { "read": null, "parse": 12, "validate": null, "diff": null, "plan": null, "commit": null },
             })
@@ -412,8 +586,14 @@ mod tests {
         let changes = changes();
         let log = ChangeLog::new(Some(path.clone()));
         for at in 0..70 {
-            log.record(&refused(&changes, at)).unwrap();
+            log.record(&refused(&changes, at));
+            // The queue holds 64: wait for the file now and then.
+            if at % 32 == 31 {
+                assert!(log.flush(Duration::from_secs(10)));
+            }
         }
+        assert!(log.flush(Duration::from_secs(10)));
+        assert_eq!(log.unwritten(), (0, 0));
         let text = fs::read_to_string(&path).unwrap();
         let lines: Vec<Value> = text.lines().map(|line| serde_json::from_str(line).unwrap()).collect();
         assert_eq!(lines.len(), 70);
@@ -425,9 +605,9 @@ mod tests {
             (Some(6), Some(69))
         );
         // A second log on the same file appends.
-        ChangeLog::new(Some(path.clone()))
-            .record(&refused(&changes, 70))
-            .unwrap();
+        let second = ChangeLog::new(Some(path.clone()));
+        second.record(&refused(&changes, 70));
+        assert!(second.flush(Duration::from_secs(10)));
         assert_eq!(fs::read_to_string(&path).unwrap().lines().count(), 71);
         let _ = fs::remove_dir_all(&dir);
     }
@@ -442,11 +622,108 @@ mod tests {
         let path = dir.join("blocked/content.jsonl");
         let changes = changes();
         let log = ChangeLog::new(Some(path.clone()));
-        assert!(log.record(&refused(&changes, 1)).is_err());
+        log.record(&refused(&changes, 1));
+        assert!(log.flush(Duration::from_secs(10)));
+        assert_eq!(log.unwritten(), (0, 1));
         assert_eq!(log.recent().len(), 1);
         fs::remove_file(dir.join("blocked")).unwrap();
-        log.record(&refused(&changes, 2)).unwrap();
+        log.record(&refused(&changes, 2));
+        assert!(log.flush(Duration::from_secs(10)));
         assert_eq!(fs::read_to_string(&path).unwrap().lines().count(), 1);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// A file that writes a few bytes, then fails; whose cut may fail too.
+    #[derive(Default)]
+    struct Flaky {
+        bytes: Vec<u8>,
+        fail_after: Option<usize>,
+        cut_fails: bool,
+    }
+
+    impl Sink for Flaky {
+        fn len(&mut self) -> io::Result<u64> {
+            Ok(self.bytes.len() as u64)
+        }
+
+        fn ends_a_line(&mut self) -> io::Result<bool> {
+            Ok(self.bytes.last().is_none_or(|&last| last == b'\n'))
+        }
+
+        fn append(&mut self, bytes: &[u8]) -> io::Result<()> {
+            match self.fail_after.take() {
+                Some(after) => {
+                    self.bytes.extend_from_slice(&bytes[..after.min(bytes.len())]);
+                    Err(io::Error::other("the disk is full"))
+                }
+                None => {
+                    self.bytes.extend_from_slice(bytes);
+                    Ok(())
+                }
+            }
+        }
+
+        fn cut(&mut self, len: u64) -> io::Result<()> {
+            if self.cut_fails {
+                return Err(io::Error::other("cannot cut"));
+            }
+            self.bytes.truncate(usize::try_from(len).unwrap());
+            Ok(())
+        }
+    }
+
+    fn flaky(cut_fails: bool, start: &[u8]) -> LogFile<Flaky> {
+        LogFile {
+            path: PathBuf::from("flaky.jsonl"),
+            open: |_| Err(io::Error::other("not opened here")),
+            file: Some(Flaky {
+                bytes: start.to_vec(),
+                fail_after: None,
+                cut_fails,
+            }),
+            unsure: true,
+        }
+    }
+
+    /// A write that fails half-way is cut back; when it cannot be, the next line starts with a line break. A file
+    /// left without one (a crash) gets one before the first line.
+    #[test]
+    fn a_write_that_fails_half_way_leaves_no_partial_line() {
+        let mut log = flaky(false, b"{\"a\":1}\n");
+        log.file.as_mut().unwrap().fail_after = Some(4);
+        assert!(log.write_line(b"{\"b\":2}\n").is_err());
+        log.write_line(b"{\"c\":3}\n").unwrap();
+        assert_eq!(log.file.unwrap().bytes, b"{\"a\":1}\n{\"c\":3}\n");
+
+        let mut log = flaky(true, b"");
+        log.file.as_mut().unwrap().fail_after = Some(4);
+        assert!(log.write_line(b"{\"b\":2}\n").is_err());
+        log.write_line(b"{\"c\":3}\n").unwrap();
+        assert_eq!(log.file.unwrap().bytes, b"{\"b\"\n{\"c\":3}\n");
+
+        let mut log = flaky(false, b"{\"cut");
+        log.write_line(b"{\"c\":3}\n").unwrap();
+        assert_eq!(log.file.unwrap().bytes, b"{\"cut\n{\"c\":3}\n");
+    }
+
+    /// The queue holds [`QUEUE`] lines: beyond, a line is dropped from the file and counted, never waited for.
+    #[test]
+    fn a_full_queue_drops_lines_from_the_file_and_counts_them() {
+        let dir = std::env::temp_dir().join(format!("nosvibe-change-log-full-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let log = ChangeLog::new(Some(dir.join("content.jsonl")));
+        // A writer that never takes a line: the queue fills.
+        let (sender, stalled) = mpsc::sync_channel(QUEUE);
+        *log.writer.lock().unwrap() = Some(sender);
+        let changes = changes();
+        let started = std::time::Instant::now();
+        for at in 0..(QUEUE as u64 + 3) {
+            log.record(&refused(&changes, at));
+        }
+        assert!(started.elapsed() < Duration::from_secs(1), "never waits on the file");
+        assert_eq!(log.unwritten(), (3, 0));
+        assert_eq!(log.recent().len(), KEPT);
+        drop(stalled);
         let _ = fs::remove_dir_all(&dir);
     }
 }
