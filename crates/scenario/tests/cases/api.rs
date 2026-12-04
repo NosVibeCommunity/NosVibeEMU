@@ -241,10 +241,7 @@ impl scenario::backend::Backend for QuietWorld {
     fn setup(&mut self, _: scenario::backend::Setup) -> Result<(), scenario::error::Error> {
         Ok(())
     }
-    fn apply(
-        &mut self,
-        _: &scenario::fixture::Fixture,
-    ) -> Result<scenario::backend::Applied, scenario::error::Error> {
+    fn apply(&mut self, _: &scenario::fixture::Fixture) -> Result<scenario::backend::Applied, scenario::error::Error> {
         Ok(scenario::backend::Applied { account: 1 })
     }
     fn enter(
@@ -316,6 +313,10 @@ fn a_long_wait_ends_at_the_run_s_deadline() {
         );
         let error = ran.unwrap_err();
         assert!(error.contains("wall-clock limit"), "{error}");
-        assert!(started.elapsed() < std::time::Duration::from_secs(10), "{:?}", started.elapsed());
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(10),
+            "{:?}",
+            started.elapsed()
+        );
     }
 }

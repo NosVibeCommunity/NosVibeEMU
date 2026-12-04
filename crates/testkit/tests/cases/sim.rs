@@ -228,7 +228,11 @@ fn a_jump_runs_what_became_due_once_at_the_new_time() {
     stepped.advance(1_000_000).unwrap();
     jumped.jump(1_000_000).unwrap();
     assert_eq!(timers(&jumped) - before, 1, "the periodic save, once");
-    assert!(timers(&stepped) - before >= 3, "at each interval: {}", timers(&stepped) - before);
+    assert!(
+        timers(&stepped) - before >= 3,
+        "at each interval: {}",
+        timers(&stepped) - before
+    );
     assert_eq!(jumped.now(), stepped.now());
     // The next one is an interval after the jump.
     let after = timers(&jumped);

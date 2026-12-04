@@ -276,7 +276,11 @@ fn step() {
         handled(&metrics),
         sent.actions
     );
-    assert_eq!(number(&shard["players"]), BOTS as f64, "every bot in the world: {metrics}");
+    assert_eq!(
+        number(&shard["players"]),
+        BOTS as f64,
+        "every bot in the world: {metrics}"
+    );
     let left = runtime.block_on(swarm.leave());
     assert_eq!(left.lost, 0, "{left:?}");
     let steps = &shard["steps"];

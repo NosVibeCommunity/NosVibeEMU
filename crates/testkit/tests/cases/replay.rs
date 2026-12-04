@@ -3,7 +3,6 @@
 
 use crate::support::{CLOSE_WAIT, on_memory};
 use content::{CellPos, Content};
-use testkit::budgets::{BENCH_MV, StepBench};
 use control::{CommandsBuilder, Control, Mode};
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use persistence::{AccountStatus, Repositories, Role};
@@ -12,6 +11,7 @@ use shard::{CharacterRecord, Recording};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
+use testkit::budgets::{BENCH_MV, StepBench};
 use testkit::harness::{WorldServer, synthetic_content, test_config};
 use testkit::replay::{ReplayFileError, replay, replay_file};
 use testkit::sim::{Login, SimConfig, Simulator};

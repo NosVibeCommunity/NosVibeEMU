@@ -183,7 +183,9 @@ fn run(args: RunArgs) -> ExitCode {
             let token = std::env::var(TOKEN_VAR)
                 .map_err(|_| format!("{TOKEN_VAR} holds MCP's token"))
                 .and_then(|text| control::http::Token::new(&text).map_err(|_| format!("{TOKEN_VAR} is not a token")));
-            let error = token.and_then(|token| live(&suite, login, mcp, token, &mut results)).err();
+            let error = token
+                .and_then(|token| live(&suite, login, mcp, token, &mut results))
+                .err();
             finish(&results, report, error.as_deref())
         }
         Target::Scratch(binary) => {
@@ -199,7 +201,9 @@ fn run(args: RunArgs) -> ExitCode {
             }
             // The teardown is part of the run: a server that does not stop cleanly, or a database left behind, is
             // an error in the report and the exit status, whatever the scenarios gave.
-            let error = ran.err().or_else(|| server.stop().err().map(|why| format!("teardown: {why}")));
+            let error = ran
+                .err()
+                .or_else(|| server.stop().err().map(|why| format!("teardown: {why}")));
             finish(&results, report, error.as_deref())
         }
     }

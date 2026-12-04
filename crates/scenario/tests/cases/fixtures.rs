@@ -149,7 +149,10 @@ fn a_refused_fixture_leaves_nothing_in_the_simulator() {
     let mut taken = load(&dir, "bo").unwrap();
     taken.account = "scn_other".into();
     taken.characters[0].name = "ADA".into();
-    assert!(backend.apply(&taken).is_err(), "the name is taken without regard to case");
+    assert!(
+        backend.apply(&taken).is_err(),
+        "the name is taken without regard to case"
+    );
     let mut fresh = taken.clone();
     fresh.characters[0].name = "Other".into();
     fresh.password = None;

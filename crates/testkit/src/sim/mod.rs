@@ -425,7 +425,9 @@ impl Simulator {
         let mut bytes = Vec::new();
         fake.encode_from_server(text, &mut bytes);
         let transcript = &mut self.transcript;
-        fake.receive(&bytes, &mut |text| transcript.push(now, session, Direction::Received, text))?;
+        fake.receive(&bytes, &mut |text| {
+            transcript.push(now, session, Direction::Received, text)
+        })?;
         Ok(())
     }
 

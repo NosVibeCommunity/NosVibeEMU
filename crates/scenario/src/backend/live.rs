@@ -181,7 +181,11 @@ impl LiveBackend {
         };
         while self.has_session(account)? {
             if Instant::now() > deadline {
-                return Err(if cut { Error::OutOfTime } else { Error::StillThere(name.to_owned()) });
+                return Err(if cut {
+                    Error::OutOfTime
+                } else {
+                    Error::StillThere(name.to_owned())
+                });
             }
             std::thread::sleep(POLL);
         }
@@ -209,7 +213,11 @@ impl LiveBackend {
                     None => return Err(Error::NotJson("player.inspect".into())),
                 }
                 if Instant::now() > deadline {
-                    return Err(if cut { Error::OutOfTime } else { Error::SavesPending(live.name.clone()) });
+                    return Err(if cut {
+                        Error::OutOfTime
+                    } else {
+                        Error::SavesPending(live.name.clone())
+                    });
                 }
                 std::thread::sleep(POLL);
             }

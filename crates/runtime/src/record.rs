@@ -59,7 +59,10 @@ fn create_temporary(dir: &Path, shard: u16, unix_ms: u128) -> io::Result<(PathBu
             Err(error) => return Err(error),
         }
     }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "no free temporary file name"))
+    Err(io::Error::new(
+        io::ErrorKind::AlreadyExists,
+        "no free temporary file name",
+    ))
 }
 
 /// Writes `text` and waits until the disk has it.
@@ -87,7 +90,10 @@ fn publish(temporary: &Path, dir: &Path, shard: u16, unix_ms: u128) -> io::Resul
             Err(_) => {}
         }
     }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "no free recording file name"))
+    Err(io::Error::new(
+        io::ErrorKind::AlreadyExists,
+        "no free recording file name",
+    ))
 }
 
 #[cfg(test)]

@@ -10,8 +10,14 @@ use std::path::Path;
 #[test]
 fn an_inherited_override_does_not_reach_the_scratch_server() {
     let token = control::http::Token::new("scenario-test-token-0123456789abcdef0123").unwrap();
-    let inherited = ["NOSVIBE_DATABASE_URL", "NOSVIBE_CONTROL_TOKEN", "NOSVIBE_SOMETHING_LATER", "PATH", "HOME"]
-        .map(OsString::from);
+    let inherited = [
+        "NOSVIBE_DATABASE_URL",
+        "NOSVIBE_CONTROL_TOKEN",
+        "NOSVIBE_SOMETHING_LATER",
+        "PATH",
+        "HOME",
+    ]
+    .map(OsString::from);
     let command = server_command(
         Path::new("server"),
         Path::new("server.toml"),

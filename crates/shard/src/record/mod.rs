@@ -24,9 +24,9 @@ use content::Content;
 use ids::ChannelId;
 use proto::Codepage;
 use proto::channel::pack;
-use world::{GameTime, SessionId};
 #[cfg(doc)]
 use world::OUTPUT_LIMIT;
+use world::{GameTime, SessionId};
 
 /// The most bytes of memory a recording's events take (their slots and what they own; the file is about half this):
 /// an hour of a busy shard is far less.

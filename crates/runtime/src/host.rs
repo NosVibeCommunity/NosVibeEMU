@@ -906,12 +906,17 @@ impl ShardHost {
     /// The thread ends: exits still waiting for a final save complete now (the stop's deadline passed), so the lobby
     /// does not report them as dropped.
     fn finish(&mut self) {
-        for recording in [self.unwritten.take(), self.shard.stop_recording()].into_iter().flatten() {
+        for recording in [self.unwritten.take(), self.shard.stop_recording()]
+            .into_iter()
+            .flatten()
+        {
             match crate::record::write(&self.recordings, &recording) {
                 Ok(path) => {
                     tracing::info!(shard = self.index, path = %path.display(), "a recording was written as the shard ended");
                 }
-                Err(error) => tracing::error!(shard = self.index, %error, "a recording was lost: its file could not be written"),
+                Err(error) => {
+                    tracing::error!(shard = self.index, %error, "a recording was lost: its file could not be written")
+                }
             }
         }
         let waiting = self.sessions.values().filter(|held| held.done.is_some()).count();

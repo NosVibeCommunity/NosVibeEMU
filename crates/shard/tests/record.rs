@@ -4,7 +4,8 @@ use crate::support::{CHANNEL, DUNGEON, FIELD, Harness, TOWN, cell, content, reco
 use content::Content;
 use ids::{CharacterId, MapId};
 use shard::record::{
-    Event, FORMAT_VERSION, FormatErrorKind, MAGIC, RecordError, Recording, ReplayError, SnapshotError, TimerState, replay,
+    Event, FORMAT_VERSION, FormatErrorKind, MAGIC, RecordError, Recording, ReplayError, SnapshotError, TimerState,
+    replay,
 };
 use shard::{CommandCaller, Inbound};
 use std::sync::Arc;

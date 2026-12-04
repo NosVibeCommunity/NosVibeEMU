@@ -208,7 +208,10 @@ impl<T> Slab<T> {
         if !self.slots.is_empty() {
             return Err(SlabLayoutError::NotEmpty);
         }
-        if occupied.windows(2).any(|pair| matches!(pair, [a, b] if a.index >= b.index)) {
+        if occupied
+            .windows(2)
+            .any(|pair| matches!(pair, [a, b] if a.index >= b.index))
+        {
             return Err(SlabLayoutError::Unordered);
         }
         let count = occupied.len() + free.len();
