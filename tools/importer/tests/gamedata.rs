@@ -566,5 +566,9 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
     assert_eq!(run(&args("client")), ExitCode::FAILURE);
     // The synthetic content is untouched.
     assert!(content::load(&scratch.path("content")).is_ok());
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
+    let synthetic_items = content::load(synthetic()).unwrap().items().len();
+    assert_eq!(
+        content::load(&scratch.path("content")).unwrap().items().len(),
+        synthetic_items
+    );
 }
