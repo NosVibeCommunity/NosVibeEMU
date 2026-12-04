@@ -23,12 +23,59 @@ use world::GameTime;
 /// The world's host: one thread per shard, the save worker, the clock (`docs/spec/world/saves.md`).
 #[derive(Debug)]
 pub struct Runtime {
-    hub: Arc<Hub>,
-    clock: Arc<Clock>,
-    /// Held while the manual clock moves and its wakes are queued: two advances at once queue their wakes in the
-    /// same order on every shard.
-    advancing: Mutex<()>,
+    shared: Arc<Shared>,
     threads: Vec<JoinHandle<()>>,
+}
+
+/// What the runtime shares with its commands (`crate::commands`), which outlive no runtime but run on the network
+/// runtime's threads.
+#[derive(Debug)]
+pub(crate) struct Shared {
+    pub(crate) hub: Arc<Hub>,
+    pub(crate) clock: Arc<Clock>,
+    /// Held while the clock is moved, frozen or resumed and the shards' wakes are queued: two changes at once queue
+    /// their wakes in the same order on every shard.
+    advancing: Mutex<()>,
+    /// The content the shards run on.
+    pub(crate) content: Arc<Content>,
+}
+
+impl Shared {
+    /// Moves a frozen clock `ms` forward and wakes every shard, which runs what became due; returns the new time. A
+    /// running clock does not move (`None`).
+    pub(crate) fn advance_clock(&self, ms: u64) -> Option<GameTime> {
+        // Nothing panics while holding the lock.
+        let _advancing = self.advancing.lock().unwrap_or_else(PoisonError::into_inner);
+        let now = self.clock.advance(ms)?;
+        self.wake_all(now);
+        Some(now)
+    }
+
+    /// Freezes the clock (`true`) or lets it run on (`false`) and wakes every shard at the time it shows; returns
+    /// that time.
+    pub(crate) fn set_frozen(&self, frozen: bool) -> GameTime {
+        let _advancing = self.advancing.lock().unwrap_or_else(PoisonError::into_inner);
+        let now = if frozen {
+            self.clock.freeze()
+        } else {
+            self.clock.resume()
+        };
+        self.wake_all(now);
+        now
+    }
+
+    fn wake_all(&self, now: GameTime) {
+        for shard in 0..self.hub.shards.len() {
+            let _ = self.hub.send(shard, Envelope::Wake(now));
+        }
+    }
+
+    /// Waits until every running shard handled what was queued for it before (a wake, a command).
+    pub(crate) async fn barrier(&self) {
+        for shard in 0..self.hub.shards.len() {
+            let _ = self.hub.ask(shard, |_| ()).await;
+        }
+    }
 }
 
 /// The runtime could not do what was asked.
@@ -106,6 +153,12 @@ impl Runtime {
             .collect();
         let hub = Arc::new(Hub::new(links, shard_of, saves));
         let clock = Arc::new(Clock::new(config.clock));
+        let shared = Arc::new(Shared {
+            hub: Arc::clone(&hub),
+            clock: Arc::clone(&clock),
+            advancing: Mutex::new(()),
+            content: Arc::clone(&content),
+        });
 
         let mut threads = Vec::with_capacity(assigned.len());
         for ((index, channels), inbox) in assigned.into_iter().enumerate().zip(inboxes) {
@@ -132,43 +185,53 @@ impl Runtime {
             }
         }
         tracing::info!(shards = threads.len(), seed = config.seed, clock = ?config.clock, "world started");
-        Ok(Self {
-            hub,
-            clock,
-            advancing: Mutex::new(()),
-            threads,
-        })
+        Ok(Self { shared, threads })
     }
 
     /// The lobby's way into the world.
     #[must_use]
     pub fn gate(&self) -> Arc<dyn WorldGate> {
-        Arc::new(Gate(Arc::clone(&self.hub)))
+        Arc::new(Gate(Arc::clone(&self.shared.hub)))
     }
 
     /// The clock's time now.
     #[must_use]
     pub fn now(&self) -> GameTime {
-        self.clock.now()
+        self.shared.clock.now()
     }
 
-    /// Moves a manual clock `ms` forward and wakes every shard, which runs what became due; returns the new time.
-    /// A real clock does not move (`None`). Advances from several threads are serialized with their wakes, so every
-    /// shard sees the wakes in the order of their times.
+    /// Moves a manual (frozen) clock `ms` forward and wakes every shard, which runs what became due; returns the new
+    /// time. A real clock does not move (`None`). Advances from several threads are serialized with their wakes, so
+    /// every shard sees the wakes in the order of their times.
     pub fn advance_clock(&self, ms: u64) -> Option<GameTime> {
-        // Nothing panics while holding the lock.
-        let _advancing = self.advancing.lock().unwrap_or_else(PoisonError::into_inner);
-        let now = self.clock.advance(ms)?;
-        for shard in 0..self.hub.shards.len() {
-            let _ = self.hub.send(shard, Envelope::Wake(now));
-        }
-        Some(now)
+        self.shared.advance_clock(ms)
     }
 
-    /// The clock's mode.
+    /// The clock's mode now (manual while frozen).
     #[must_use]
     pub fn clock_mode(&self) -> ClockMode {
-        self.clock.mode()
+        self.shared.clock.mode()
+    }
+
+    /// The way to the shards for the command front ends (`control`).
+    #[must_use]
+    pub fn dispatch(&self) -> Arc<dyn control::Dispatch> {
+        Arc::clone(&self.shared) as Arc<dyn control::Dispatch>
+    }
+
+    /// Adds the host's commands (sessions, packets, the clock, maps: `docs/spec/toolkit/commands.md`).
+    pub fn register_commands(&self, commands: &mut control::CommandsBuilder) {
+        crate::commands::register_host(&self.shared, commands);
+    }
+
+    /// From now on, hands every `$` line of a player to the returned queue, for the in-game front end
+    /// (`control::game::serve_game_lines`). Until a front end takes them, a `$` line is answered that commands are not
+    /// available.
+    #[must_use]
+    pub fn game_commands(&self) -> tokio::sync::mpsc::Receiver<control::game::GameCommand> {
+        let (sender, receiver) = tokio::sync::mpsc::channel(control::game::GAME_QUEUE);
+        self.shared.hub.set_game_commands(sender);
+        receiver
     }
 
     /// What the shard of `channel` holds.
@@ -176,9 +239,14 @@ impl Runtime {
     /// # Errors
     /// [`RuntimeError::NoSuchChannel`], [`RuntimeError::ShardGone`], [`RuntimeError::Busy`].
     pub async fn inspect(&self, channel: ChannelId) -> Result<ShardView, RuntimeError> {
-        let shard = self.hub.shard_of(channel).ok_or(RuntimeError::NoSuchChannel(channel))?;
+        let shard = self
+            .shared
+            .hub
+            .shard_of(channel)
+            .ok_or(RuntimeError::NoSuchChannel(channel))?;
         let (reply, answer) = oneshot::channel();
-        self.hub
+        self.shared
+            .hub
             .send_admitted(shard, Envelope::Inspect(reply))
             .map_err(admission_error)?;
         answer.await.map_err(|_| RuntimeError::ShardGone)
@@ -196,7 +264,11 @@ impl Runtime {
         args: &str,
         caller: CommandCaller,
     ) -> Result<Result<String, CommandError>, RuntimeError> {
-        let shard = self.hub.shard_of(channel).ok_or(RuntimeError::NoSuchChannel(channel))?;
+        let shard = self
+            .shared
+            .hub
+            .shard_of(channel)
+            .ok_or(RuntimeError::NoSuchChannel(channel))?;
         let (reply, answer) = oneshot::channel();
         let envelope = Envelope::Command {
             name: name.into(),
@@ -204,27 +276,30 @@ impl Runtime {
             caller,
             reply,
         };
-        self.hub.send_admitted(shard, envelope).map_err(admission_error)?;
+        self.shared
+            .hub
+            .send_admitted(shard, envelope)
+            .map_err(admission_error)?;
         answer.await.map_err(|_| RuntimeError::ShardGone)
     }
 
     /// Whether no save is being written or waits.
     #[must_use]
     pub fn saves_idle(&self) -> bool {
-        self.hub.saves.is_idle()
+        self.shared.hub.saves.is_idle()
     }
 
     /// Stops the world by `deadline` (`docs/spec/connection/sessions.md` §7): every shard lets its characters go with
     /// a final save, the save worker writes what it holds, then the shard threads end. Call it after the lobby
     /// stopped (its connections' exits are then already in the shards' inboxes) and before the database closes.
     pub async fn shutdown(mut self, deadline: Instant) -> Stopped {
-        for shard in 0..self.hub.shards.len() {
-            let _ = self.hub.send(shard, Envelope::Message(Inbound::Shutdown));
+        for shard in 0..self.shared.hub.shards.len() {
+            let _ = self.shared.hub.send(shard, Envelope::Message(Inbound::Shutdown));
         }
         let shards_late = self.wait_for_shards(ShardState::Stopped, deadline).await;
-        let saves_drained = self.hub.saves.drained(deadline).await;
-        for shard in 0..self.hub.shards.len() {
-            let _ = self.hub.send(shard, Envelope::Halt);
+        let saves_drained = self.shared.hub.saves.drained(deadline).await;
+        for shard in 0..self.shared.hub.shards.len() {
+            let _ = self.shared.hub.send(shard, Envelope::Halt);
         }
         let threads_stuck = self.wait_for_shards(ShardState::Ended, deadline).await;
         for thread in std::mem::take(&mut self.threads) {
@@ -245,15 +320,27 @@ impl Runtime {
     /// returns how many did not.
     async fn wait_for_shards(&self, state: ShardState, deadline: Instant) -> usize {
         loop {
-            let notified = self.hub.changed.notified();
+            let notified = self.shared.hub.changed.notified();
             let mut notified = std::pin::pin!(notified);
             notified.as_mut().enable();
-            let behind = self.hub.shards.iter().filter(|link| link.state() < state).count();
+            let behind = self
+                .shared
+                .hub
+                .shards
+                .iter()
+                .filter(|link| link.state() < state)
+                .count();
             if behind == 0 {
                 return 0;
             }
             if tokio::time::timeout_at(deadline, notified).await.is_err() {
-                return self.hub.shards.iter().filter(|link| link.state() < state).count();
+                return self
+                    .shared
+                    .hub
+                    .shards
+                    .iter()
+                    .filter(|link| link.state() < state)
+                    .count();
             }
         }
     }
@@ -271,8 +358,8 @@ impl Drop for Runtime {
     /// A runtime dropped without [`Runtime::shutdown`] (a test that ends early) still ends its threads: they hold the
     /// hub that holds their inboxes, so they would otherwise wait for ever.
     fn drop(&mut self) {
-        for shard in 0..self.hub.shards.len() {
-            let _ = self.hub.send(shard, Envelope::Halt);
+        for shard in 0..self.shared.hub.shards.len() {
+            let _ = self.shared.hub.send(shard, Envelope::Halt);
         }
     }
 }

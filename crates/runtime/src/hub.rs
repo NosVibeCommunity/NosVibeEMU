@@ -2,8 +2,11 @@
 //! which shard owns each channel, and which session holds each character. It is the lobby's [`WorldGate`].
 
 use crate::convert;
-use crate::host::{Entering, Envelope};
+use crate::host::{Entering, Envelope, ShardHost};
+use crate::runtime::RuntimeError;
 use crate::saves::SaveWorker;
+use control::GameAnswer;
+use control::game::GameCommand;
 use ids::{ChannelId, CharacterId};
 use lobby::{ExitCompletion, LinkId, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
 use shard::Inbound;
@@ -12,7 +15,7 @@ use std::sync::atomic::{AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Wake, Waker};
-use tokio::sync::Notify;
+use tokio::sync::{Notify, mpsc, oneshot};
 use world::SessionId;
 
 /// Where a shard thread is in its life.
@@ -93,6 +96,8 @@ pub(crate) struct Hub {
     next_session: AtomicU64,
     /// Woken when a shard's state changes.
     pub(crate) changed: Notify,
+    /// Where `$` lines go: the in-game command front end, once one is there ([`crate::Runtime::game_commands`]).
+    game_commands: Mutex<Option<mpsc::Sender<GameCommand>>>,
 }
 
 impl Hub {
@@ -104,7 +109,56 @@ impl Hub {
             saves,
             next_session: AtomicU64::new(1),
             changed: Notify::new(),
+            game_commands: Mutex::new(None),
         }
+    }
+
+    /// Sends the `$` lines from now on to `sender` (the in-game front end).
+    pub(crate) fn set_game_commands(&self, sender: mpsc::Sender<GameCommand>) {
+        *self.game_commands.lock().unwrap_or_else(PoisonError::into_inner) = Some(sender);
+    }
+
+    /// Hands a `$` line to the in-game front end.
+    ///
+    /// # Errors
+    /// The answer for the player when there is no front end or it holds as many lines as it takes.
+    pub(crate) fn hand_over_command(&self, command: GameCommand) -> Result<(), GameAnswer> {
+        let sender = self
+            .game_commands
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let Some(sender) = sender else {
+            return Err(GameAnswer::Failed("commands are not available on this server".into()));
+        };
+        sender.try_send(command).map_err(|error| match error {
+            mpsc::error::TrySendError::Full(_) => GameAnswer::Failed("too many commands at once; try again".into()),
+            mpsc::error::TrySendError::Closed(_) => {
+                GameAnswer::Failed("commands are not available on this server".into())
+            }
+        })
+    }
+
+    /// Runs `task` on the thread of `shard`, between two of its messages, and returns what it returns. Admitted like
+    /// a command (`docs/spec/world/saves.md` §2).
+    ///
+    /// # Errors
+    /// [`RuntimeError::Busy`] or [`RuntimeError::ShardGone`].
+    pub(crate) async fn ask<T: Send + 'static>(
+        &self,
+        shard: usize,
+        task: impl FnOnce(&mut ShardHost) -> T + Send + 'static,
+    ) -> Result<T, RuntimeError> {
+        let (reply, answer) = oneshot::channel();
+        let task = Box::new(move |host: &mut ShardHost| {
+            let _ = reply.send(task(host));
+        });
+        self.send_admitted(shard, Envelope::Task(task))
+            .map_err(|refused| match refused {
+                Admission::Full => RuntimeError::Busy,
+                Admission::Gone => RuntimeError::ShardGone,
+            })?;
+        answer.await.map_err(|_| RuntimeError::ShardGone)
     }
 
     pub(crate) fn shard_of(&self, channel: ChannelId) -> Option<usize> {

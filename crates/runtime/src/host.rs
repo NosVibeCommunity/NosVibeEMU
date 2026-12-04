@@ -9,17 +9,21 @@
 //!   flush the output to the connections' queues, then carry out the rest of what the step asked
 //! ```
 
+use crate::capture::{Capture, Direction};
 use crate::clock::Clock;
 use crate::convert;
 use crate::hub::{Hub, ShardState};
 use crate::saves::{SaveAnswer, SaveJob, SaveOutcome};
 use content::CellPos;
+use control::GameAnswer;
 use game_api::CommandError;
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
 use lobby::{ExitCompletion, InboundBatch, InboundReceiver};
 use net::Outbox;
+use packets::chat::{ChatColor, ChatText, CommandLine, Speech};
+use packets::entity::EntityRef;
 use persistence::CharacterStats;
-use proto::Region;
+use proto::{Codepage, Region};
 use shard::{
     CharacterRecord, CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardStats,
 };
@@ -30,12 +34,20 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use tokio::sync::oneshot;
 use world::{GameTime, Role, SessionId};
 
+/// The widest line of a command's answer in the chat, in characters.
+const CHAT_WIDTH: usize = 120;
+
+/// The most chat lines of a command's answer.
+const CHAT_LINES: usize = 20;
+
 /// The most inbox messages one step handles before timers, ticks and the flush: a flood of messages cannot starve
 /// the timers or hold the output back.
 pub(crate) const MESSAGE_BUDGET: usize = 1024;
 
+/// Work for a shard thread from a host command (`crate::commands`): it runs between two messages, with the host.
+pub(crate) type HostTask = Box<dyn FnOnce(&mut ShardHost) + Send>;
+
 /// A message to a shard thread: the shard's own inbox messages, and what only the host knows about.
-#[derive(Debug)]
 pub(crate) enum Envelope {
     /// A character enters (the gate made its session).
     Enter(Box<Entering>),
@@ -56,11 +68,41 @@ pub(crate) enum Envelope {
     },
     /// A view of the shard, answered on the sender.
     Inspect(oneshot::Sender<ShardView>),
+    /// A host command's work on this shard (admitted like a command).
+    Task(HostTask),
+    /// The answer to a `$` line of a session, for its chat.
+    GameAnswer { session: SessionId, answer: GameAnswer },
     /// The manual clock moved to this time: run what became due by then. Wakes are handled in inbox order, each at
     /// its own time, so a message queued between two advances sees the first and not the second.
     Wake(GameTime),
     /// The runtime stops: end the thread.
     Halt,
+}
+
+impl std::fmt::Debug for Envelope {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Enter(entering) => f.debug_tuple("Enter").field(entering).finish(),
+            Self::Message(message) => f.debug_tuple("Message").field(message).finish(),
+            Self::Exit { session, .. } => f.debug_struct("Exit").field("session", session).finish_non_exhaustive(),
+            Self::Supersede { session } => f.debug_struct("Supersede").field("session", session).finish(),
+            Self::Saved(answer) => f.debug_tuple("Saved").field(answer).finish(),
+            Self::Command { name, caller, .. } => f
+                .debug_struct("Command")
+                .field("name", name)
+                .field("caller", caller)
+                .finish_non_exhaustive(),
+            Self::Inspect(_) => f.write_str("Inspect"),
+            Self::Task(_) => f.write_str("Task"),
+            Self::GameAnswer { session, answer } => f
+                .debug_struct("GameAnswer")
+                .field("session", session)
+                .field("answer", answer)
+                .finish(),
+            Self::Wake(at) => f.debug_tuple("Wake").field(at).finish(),
+            Self::Halt => f.write_str("Halt"),
+        }
+    }
 }
 
 /// A character entering, with the host's end of its session.
@@ -119,7 +161,7 @@ pub struct ShardView {
 
 /// Where a session is in its life on the shard thread.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Phase {
+pub(crate) enum Phase {
     /// The character is (or is being put) in the world.
     InWorld,
     /// The shard let go of the character; its final save, if any, is not answered yet.
@@ -128,24 +170,37 @@ enum Phase {
 
 /// The host's record of a session on its shard.
 #[derive(Debug)]
-struct Held {
-    character: CharacterId,
+pub(crate) struct Held {
+    pub(crate) character: CharacterId,
     /// The character's account and slot (where the save worker reads it again).
-    account: AccountId,
+    pub(crate) account: AccountId,
     slot: CharacterSlot,
     entered: CharacterStats,
-    outbox: Outbox,
-    phase: Phase,
+    pub(crate) outbox: Outbox,
+    pub(crate) phase: Phase,
+    /// What its account may do (for its `$` lines).
+    pub(crate) role: Role,
+    /// The channel it plays on.
+    pub(crate) channel: ChannelId,
+    /// Its client's codepage.
+    pub(crate) codepage: Codepage,
     /// The lobby's completion of the exit, once the connection ended.
     done: Option<ExitCompletion>,
     /// The final save failed for good: the exit completes as unsaved, so a granted channel move is cancelled (D22).
     unsaved: bool,
 }
 
-/// The sessions' inbound queues (the lobby's), as the shard reads them.
+/// The sessions' inbound queues (the lobby's), as the shard reads them; the captures, and the `$` lines taken out of
+/// the queues for the command front end.
 #[derive(Debug, Default)]
-struct HostQueues {
+pub(crate) struct HostQueues {
     receivers: HashMap<SessionId, InboundReceiver>,
+    /// The sessions whose packets are captured (`packets.capture`).
+    pub(crate) captures: HashMap<SessionId, Capture>,
+    /// `$` lines read from the queues, for the command front end (never for the shard's handlers).
+    commands: Vec<(SessionId, Box<str>)>,
+    /// Lines injected as if the session had sent them (`packets.inject`), read after its queue's.
+    pub(crate) injected: Vec<(SessionId, Box<str>)>,
     /// Sessions disconnected in this step: nothing more is read from their inbound queues, which close with their
     /// output queues after the step's flush (`docs/spec/world/saves.md` §3). Closing the inbound queue earlier would
     /// let the lobby see the world's end (`WorldLink::is_closed`) and close the connection before the step's last
@@ -167,8 +222,33 @@ impl PacketQueues for HostQueues {
         receiver.drain(&mut self.scratch);
         // The lobby's batch and the shard's are two types (neither crate may depend on the other): one copy of the
         // text, into buffers both sides keep warm.
-        for line in self.scratch.lines() {
-            batch.push(line);
+        let Self {
+            scratch,
+            captures,
+            commands,
+            injected,
+            ..
+        } = self;
+        let mut capture = captures.get_mut(&session);
+        let mut route = |line: &str| {
+            if let Some(capture) = capture.as_deref_mut() {
+                capture.record(Direction::In, line);
+            }
+            // A `$` line goes to the command front end instead of a packet handler (reference server: channel
+            // session).
+            if line.starts_with(packets::chat::COMMAND_PREFIX) && CommandLine::is_command(game_api::header_of(line)) {
+                commands.push((session, line.into()));
+            } else {
+                batch.push(line);
+            }
+        };
+        for line in scratch.lines() {
+            route(line);
+        }
+        if !injected.is_empty() {
+            for (_, line) in injected.extract_if(.., |(owner, _)| *owner == session) {
+                route(&line);
+            }
         }
     }
 }
@@ -178,20 +258,22 @@ impl HostQueues {
         if let Some(receiver) = self.receivers.remove(&session) {
             receiver.close();
         }
+        self.captures.remove(&session);
+        self.injected.retain(|(owner, _)| *owner != session);
     }
 }
 
 /// One shard thread.
 pub(crate) struct ShardHost {
-    index: usize,
-    shard: Shard,
+    pub(crate) index: usize,
+    pub(crate) shard: Shard,
     inbox: Receiver<Envelope>,
     clock: Arc<Clock>,
     hub: Arc<Hub>,
-    sessions: HashMap<SessionId, Held>,
+    pub(crate) sessions: HashMap<SessionId, Held>,
     /// The session of each character the shard holds (or is putting in the world).
     in_world: HashMap<CharacterId, SessionId>,
-    queues: HostQueues,
+    pub(crate) queues: HostQueues,
     replies: HashMap<CommandId, oneshot::Sender<Result<String, CommandError>>>,
     next_command: u64,
     /// What the shard asked of the host, taken out to be carried out (kept warm).
@@ -281,11 +363,15 @@ impl ShardHost {
             return;
         }
         let sessions = &self.sessions;
+        let captures = &mut self.queues.captures;
         let flushed = catch_unwind(AssertUnwindSafe(|| {
             self.shard.flush_output(&mut |flushed| {
                 if let Some(held) = sessions.get(&flushed.session) {
                     // A closed queue is a connection that is ending: its exit follows.
                     let _ = held.outbox.push(flushed.bytes);
+                }
+                if let Some(capture) = captures.get_mut(&flushed.session) {
+                    capture.record_output(flushed.bytes);
                 }
             });
         }));
@@ -318,17 +404,99 @@ impl ShardHost {
         ran
     }
 
-    /// Hands a message to the shard, then carries out what it asked.
-    fn handle(&mut self, message: Inbound, now: GameTime) {
+    /// Hands a message to the shard, then carries out what it asked, and hands the `$` lines it read to the command
+    /// front end.
+    pub(crate) fn handle(&mut self, message: Inbound, now: GameTime) {
         if self.guarded("a message", |shard, queues| shard.handle(message, now, queues)) {
             self.carry_out();
         }
+        self.hand_over_commands();
+    }
+
+    /// The time of what the thread handles now, for a host task (between two messages).
+    pub(crate) fn task_time(&self) -> GameTime {
+        self.time(self.clock.now())
+    }
+
+    /// Hands the `$` lines read from the queues to the command front end (`control::game`), each with the way to
+    /// answer its player; when the front end is not there or is full, the player is told at once.
+    fn hand_over_commands(&mut self) {
+        if self.queues.commands.is_empty() {
+            return;
+        }
+        let mut commands = std::mem::take(&mut self.queues.commands);
+        for (session, line) in commands.drain(..) {
+            let Some(held) = self.sessions.get(&session).filter(|held| held.phase == Phase::InWorld) else {
+                continue;
+            };
+            let world = self.shard.world();
+            let Some(name) = world
+                .player_by_session(session)
+                .and_then(|key| world.player(key))
+                .map(|p| p.name.clone())
+            else {
+                continue;
+            };
+            let caller = control::PlayerCaller {
+                session,
+                channel: held.channel,
+                role: held.role,
+                name,
+            };
+            let (hub, shard) = (Arc::clone(&self.hub), self.index);
+            let reply: control::game::GameReply = Box::new(move |answer| {
+                let _ = hub.send(shard, Envelope::GameAnswer { session, answer });
+            });
+            let command = control::game::GameCommand { caller, line, reply };
+            if let Err(refused) = self.hub.hand_over_command(command) {
+                self.answer_game_line(session, &refused);
+            }
+        }
+        self.queues.commands = commands;
+    }
+
+    /// Writes the answer to a `$` line in its player's chat: green when it ran, red when it failed (reference server:
+    /// command handler, its result colours), cut into lines.
+    pub(crate) fn answer_game_line(&mut self, session: SessionId, answer: &GameAnswer) {
+        let (text, color) = match answer {
+            GameAnswer::Silent => return,
+            GameAnswer::Done(text) => (text, ChatColor::GREEN),
+            GameAnswer::Failed(text) => (text, ChatColor::RED),
+        };
+        let Some(character) = self.sessions.get(&session).map(|held| held.character) else {
+            return;
+        };
+        for line in control::game::chat_lines(text, CHAT_WIDTH, CHAT_LINES) {
+            let speech = Speech {
+                speaker: EntityRef::player(character),
+                color,
+                message: ChatText::new(&line),
+            };
+            let mut packet = String::new();
+            proto::encode_into(&speech, &mut packet);
+            self.send_text(session, &packet);
+        }
+    }
+
+    /// Sends a packet, as text, straight to a session's connection (outside the shard's step: an answer of a command,
+    /// an injected line), and captures it.
+    pub(crate) fn send_text(&mut self, session: SessionId, text: &str) -> bool {
+        let Some(held) = self.sessions.get(&session) else {
+            return false;
+        };
+        let mut encoded = Vec::with_capacity(text.len());
+        held.codepage.encode_into(text, &mut encoded);
+        let sent = held.outbox.push_channel_packet(&encoded).is_ok();
+        if let Some(capture) = self.queues.captures.get_mut(&session) {
+            capture.record(Direction::Out, text);
+        }
+        sent
     }
 
     fn envelope(&mut self, envelope: Envelope, now: GameTime) {
         if matches!(
             envelope,
-            Envelope::Enter(_) | Envelope::Command { .. } | Envelope::Inspect(_)
+            Envelope::Enter(_) | Envelope::Command { .. } | Envelope::Inspect(_) | Envelope::Task(_)
         ) {
             self.hub.taken(self.index);
         }
@@ -356,6 +524,8 @@ impl ShardHost {
             Envelope::Inspect(reply) => {
                 let _ = reply.send(self.view());
             }
+            Envelope::Task(task) => task(self),
+            Envelope::GameAnswer { session, answer } => self.answer_game_line(session, &answer),
             // What became due by the wake's time runs now, before the messages queued after the wake (an inspection
             // sees it done) and not before those queued ahead of a later wake.
             Envelope::Wake(at) => {
@@ -403,6 +573,9 @@ impl ShardHost {
                 entered,
                 outbox,
                 phase: Phase::InWorld,
+                role,
+                channel,
+                codepage: region.codepage(),
                 done: None,
                 unsaved: false,
             },
@@ -650,6 +823,9 @@ impl ShardHost {
             receiver.close();
         }
         self.queues.closing.clear();
+        self.queues.captures.clear();
+        self.queues.injected.clear();
+        self.queues.commands.clear();
         self.in_world.clear();
         self.replies.clear();
     }
@@ -669,6 +845,8 @@ impl ShardHost {
             | Envelope::Saved(_)
             | Envelope::Command { .. }
             | Envelope::Inspect(_)
+            | Envelope::Task(_)
+            | Envelope::GameAnswer { .. }
             | Envelope::Wake(_) => {}
         }
     }

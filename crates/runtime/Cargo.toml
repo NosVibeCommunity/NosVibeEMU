@@ -17,10 +17,13 @@ workspace = true
 
 [dependencies]
 content.workspace = true
+control.workspace = true
 game-api.workspace = true
 ids.workspace = true
 lobby.workspace = true
 net.workspace = true
+# The answer to a `$` line is a `say` packet the host writes; the shard's commands answer JSON (task 2.10).
+packets.workspace = true
 persistence.workspace = true
 proto.workspace = true
 shard.workspace = true
@@ -30,6 +33,8 @@ workspace-hack.workspace = true
 # `sync` for the answers of commands and the stop.
 tokio = { version = "1", default-features = false, features = ["rt", "sync", "time"] }
 tracing = { version = "0.1", default-features = false, features = ["std"] }
+# Command answers are JSON (`docs/spec/toolkit/commands.md`).
+serde_json = { version = "1", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "sync", "time"] }

@@ -65,3 +65,27 @@ fn one_shard_per_channel_up_to_two() {
         "D18: min(channels, 2), at least 1"
     );
 }
+
+/// `time.freeze` (`docs/spec/toolkit/commands.md`): a running clock frozen stands at the time it showed, moves only by
+/// hand, and resumed runs on from there; its time never goes back.
+#[test]
+fn a_running_clock_frozen_and_resumed_never_goes_back() {
+    let clock = Clock::new(ClockMode::Real);
+    std::thread::sleep(Duration::from_millis(3));
+    let frozen = clock.freeze();
+    assert!(frozen >= GameTime::from_millis(3));
+    assert_eq!(clock.mode(), ClockMode::Manual);
+    std::thread::sleep(Duration::from_millis(3));
+    assert_eq!(clock.now(), frozen);
+    // Freezing again changes nothing.
+    assert_eq!(clock.freeze(), frozen);
+    let moved = clock.advance(60_000).unwrap();
+    assert_eq!(moved.millis_since(frozen), 60_000);
+    assert_eq!(clock.resume(), moved);
+    assert_eq!(clock.mode(), ClockMode::Real);
+    assert!(clock.now() >= moved);
+    // A resumed clock is not moved by hand.
+    assert_eq!(clock.advance(1), None);
+    // Frozen again right away: it stands where it ran to, not back at the machine's clock.
+    assert!(clock.freeze() >= moved);
+}

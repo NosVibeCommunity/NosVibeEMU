@@ -965,12 +965,15 @@ name = "runtime"
 version = "0.0.0"
 dependencies = [
  "content",
+ "control",
  "game-api",
  "ids",
  "lobby",
  "net",
+ "packets",
  "persistence",
  "proto",
+ "serde_json",
  "shard",
  "tokio",
  "tracing",
@@ -1404,6 +1407,7 @@ name = "testkit"
 version = "0.0.0"
 dependencies = [
  "content",
+ "control",
  "game",
  "game-api",
  "ids",
@@ -1413,6 +1417,7 @@ dependencies = [
  "persistence",
  "proto",
  "runtime",
+ "serde_json",
  "shard",
  "tokio",
  "workspace-hack",

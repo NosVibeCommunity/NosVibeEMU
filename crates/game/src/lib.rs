@@ -17,9 +17,16 @@ pub const SYSTEMS: &[(&str, Register)] = &[(system_presence::NAME, system_presen
 /// # Errors
 /// [`RegistryErrors`] when two systems claim the same packet, slot, command or placement (a bug in a system).
 pub fn registry() -> Result<Registry, RegistryErrors> {
+    builder().build()
+}
+
+/// A registry builder with every system added, for a caller that registers more before building: the server adds
+/// the world's commands, whose state is the runtime's (`docs/spec/toolkit/commands.md`).
+#[must_use]
+pub fn builder() -> RegistryBuilder {
     let mut builder = RegistryBuilder::new();
     for &(name, register) in SYSTEMS {
         builder.add(name, register);
     }
-    builder.build()
+    builder
 }
