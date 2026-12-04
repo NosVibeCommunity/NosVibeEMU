@@ -412,8 +412,19 @@ impl Shard {
             during: "command",
             instance: None,
         };
-        self.call(scope, |ctx| (spec.handler)(ctx, CommandCall { caller, args }))
-            .unwrap_or(Err(CommandError::Refused("the command failed; the fault is logged")))
+        const FAILED: CommandError = CommandError::Refused("the command failed; the fault is logged");
+        self.state.settled = None;
+        let answer = self
+            .call(scope, |ctx| (spec.handler)(ctx, CommandCall { caller, args }))
+            .unwrap_or(Err(FAILED));
+        // A handler that asked to finish its answer once its requests ran: they run now (with the events they raise),
+        // then the answer reads the world as they left it (`docs/spec/world/runtime.md` §4).
+        let Some(finish) = self.state.settled.take() else {
+            return answer;
+        };
+        let interim = answer?;
+        self.settle();
+        self.call(scope, |ctx| finish(ctx, &interim)).unwrap_or(Err(FAILED))
     }
 
     fn save_done(&mut self, character: CharacterId, version: u64, result: Result<u64, SaveFailed>) {
