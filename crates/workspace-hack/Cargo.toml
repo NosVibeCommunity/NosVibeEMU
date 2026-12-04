@@ -16,14 +16,20 @@ publish.workspace = true
 
 ### BEGIN HAKARI SECTION
 [dependencies]
+lock_api = { version = "0.4", features = ["arc_lock"] }
 memchr = { version = "2" }
+num-traits = { version = "0.2" }
+parking_lot = { version = "0.12", features = ["arc_lock"] }
 serde_core = { version = "1", default-features = false, features = ["alloc", "result", "std"] }
 smallvec = { version = "1", default-features = false, features = ["const_generics"] }
 tokio = { version = "1", features = ["fs", "io-util", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tracing = { version = "0.1", features = ["log"] }
 
 [build-dependencies]
+lock_api = { version = "0.4", features = ["arc_lock"] }
 memchr = { version = "2" }
+num-traits = { version = "0.2" }
+parking_lot = { version = "0.12", features = ["arc_lock"] }
 proc-macro2 = { version = "1" }
 quote = { version = "1" }
 serde_core = { version = "1", default-features = false, features = ["alloc", "result", "std"] }

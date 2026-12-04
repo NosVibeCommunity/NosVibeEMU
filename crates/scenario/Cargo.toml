@@ -17,4 +17,9 @@ workspace = true
 
 [dependencies]
 testkit.workspace = true
+# The Luau VM of the scenarios (plan §10.2.4, decision D24): `luau` builds Luau's VM and compiler from C++ sources it
+# always carries (`luau0-src`), the largest compile item of Phase 2, kept in this crate so it never rebuilds with game
+# code. Not `vendored`: for Luau it changes nothing and only adds the sources of Lua 5.x and LuaJIT (`lua-src`,
+# `luajit-src`). No `macros` (a proc-macro framework, AGENTS.md §6), no `serialize` (values cross by hand). MIT.
+mlua = { version = "0.12", default-features = false, features = ["luau"] }
 workspace-hack.workspace = true
