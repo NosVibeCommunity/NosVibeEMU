@@ -17,7 +17,7 @@ use super::log::{ChangeRecord, Outcome, Stages, origin_name, problems_json};
 use super::report;
 use super::source::{FolderScan, GitCommit, git_commit};
 use super::unix_ms;
-use super::watch::{self, Look};
+use super::watch::Look;
 use crate::host::{CommitRun, Envelope};
 use crate::runtime::{RuntimeError, Shared};
 use content::{
@@ -749,8 +749,9 @@ async fn read_folder(
     let mut scan = reloading.scan.take().unwrap_or_else(|| FolderScan::new(folder.clone()));
     let current = shared.content.current();
     let over = overlay.clone();
+    let looks = Arc::clone(&shared.content.looks);
     let scanned = tokio::task::spawn_blocking(move || {
-        if quiet.is_some_and(|quiet| watch::look(&folder) != quiet) {
+        if quiet.is_some_and(|quiet| looks.look(&folder) != quiet) {
             return (scan, None);
         }
         let scanned = scan.scan(full, &over, Some(current.source()));
@@ -758,7 +759,7 @@ async fn read_folder(
         scan.share(current.source());
         // The rescan read the folder the quiet look saw only if it still looks so: a checkout that started meanwhile
         // is not committed half-way.
-        if quiet.is_some_and(|quiet| watch::look(&folder) != quiet) {
+        if quiet.is_some_and(|quiet| looks.look(&folder) != quiet) {
             return (scan, None);
         }
         (scan, Some(scanned))

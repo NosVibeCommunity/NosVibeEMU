@@ -23,7 +23,7 @@ use log::ChangeLog;
 use service::{Asker, Ended, ServiceLock, Wanted};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, SystemTime};
-use watch::{QUIET, ReloadFn, Reloaded, WatchStatus, Watcher};
+use watch::{Looks, QUIET, ReloadFn, Reloaded, WatchStatus, Watcher};
 
 /// The content the host keeps: the versions (`content::Versions`: the current one, the retained ones, the overlay,
 /// the staged dry run), its configuration, the service's lock, the watcher and the change log.
@@ -42,6 +42,9 @@ pub(crate) struct ContentHost {
     start_files: Option<ChangeSet>,
     /// The development watcher, while it runs.
     watcher: Mutex<Option<Watcher>>,
+    /// The folder's looks, shared by the watcher and the service (a reload asked for a quiet look checks the folder
+    /// still looks so).
+    pub(crate) looks: Arc<Looks>,
 }
 
 impl ContentHost {
@@ -63,6 +66,7 @@ impl ContentHost {
             service: ServiceLock::default(),
             start_files,
             watcher: Mutex::new(None),
+            looks: Arc::default(),
         }
     }
 
@@ -148,7 +152,8 @@ pub(crate) fn start_watcher(shared: &Arc<Shared>, tokio: &tokio::runtime::Handle
         Box::pin(async move { task.await.unwrap_or(Reloaded::Ended) })
     });
     let every = Duration::from_millis(shared.content.config.watch_ms.max(1).into());
-    let watcher = Watcher::start(folder, every, QUIET, tokio, reload);
+    let looks = Arc::clone(&shared.content.looks);
+    let watcher = Watcher::start(folder, looks, every, QUIET, tokio, reload);
     *shared.content.watcher.lock().unwrap_or_else(PoisonError::into_inner) = Some(watcher);
 }
 

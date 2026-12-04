@@ -3,11 +3,12 @@
 //! for [`QUIET`].
 //!
 //! It polls (no dependency, no platform notification API): a look lists the folder as [`content::read_folder`] does
-//! and reads each file's length and modification time, a few hundred `stat` calls on a blocking thread; only a file
-//! changed within the rescan's racy window (`source::RACY_WINDOW`) is read too, as its time may not tell two edits
-//! apart. What the reload does (rescan, prepare, commit) is the content service's; the watcher only decides when.
+//! and reads each file's length and modification time, a few hundred `stat` calls on a blocking thread; a file is
+//! read only when its length or time changed or its time is recent (the rescan's racy window), and its bytes' hash is
+//! remembered ([`Looks`]). What the reload does (rescan, prepare, commit) is the content service's; the watcher only decides when.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::future::Future;
@@ -30,50 +31,100 @@ pub(crate) const RETRY_MAX: Duration = Duration::from_secs(30);
 /// The default `[content] watch_ms`.
 pub const DEFAULT_WATCH_MS: u32 = 1000;
 
-/// What the folder looked like: a hash of every content file's path, length and modification time, and the bytes of
-/// a file modified within the racy window (or of why the folder could not be listed). Equal looks mean no file of the
-/// content changed.
+/// What the folder looked like: a hash of every content file's path, length, modification time and bytes (or of why
+/// the folder could not be listed). Equal looks mean no file of the content changed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Look(u64);
 
-/// Looks at the folder: blocking (a `stat` per file).
-pub(crate) fn look(folder: &Path) -> Look {
-    let empty: Arc<[u8]> = Arc::from(&[][..]);
-    // Every file's metadata, the grids no map uses included (the look reads no map, so it cannot tell them apart).
-    let hasher = RefCell::new(DefaultHasher::new());
-    let now = SystemTime::now();
-    let stat = |path: &Path| -> std::io::Result<()> {
-        let meta = fs::metadata(path)?;
-        let modified = meta.modified().ok();
-        let mut hasher = hasher.borrow_mut();
-        path.hash(&mut *hasher);
-        meta.len().hash(&mut *hasher);
-        modified.hash(&mut *hasher);
-        // Two edits of the same length within one tick of the file system's clock keep the time: only the bytes tell
-        // them apart, as the rescan reads such a file again. Once older, the look goes back to the metadata (the switch
-        // is one more look that differs: a reload that ends unchanged).
-        if modified.is_none_or(|modified| super::source::is_racy(modified, now)) {
-            fs::read(path)?.hash(&mut *hasher);
-        }
-        Ok(())
-    };
-    let listed = content::read_folder_with(
-        folder,
-        &content::ChangeSet::new(),
-        None,
-        &mut |path| stat(path).map(|()| Arc::clone(&empty)),
-        &mut |path| {
-            // A grid that vanished between the listing and the look: hashed as missing.
-            if stat(path).is_err() {
-                path.hash(&mut *hasher.borrow_mut());
-            }
-        },
-    );
-    let mut hasher = hasher.into_inner();
-    if let Err(refused) = listed {
-        refused.to_string().hash(&mut hasher);
+/// What the looks remember of a file: its bytes' hash, read when its length or time changed, or while its time was
+/// within the racy window of a look (two edits of the same length in one tick of the file system's clock keep the
+/// time: only the bytes tell them apart, as for the rescan).
+#[derive(Debug)]
+struct Seen {
+    len: u64,
+    modified: Option<SystemTime>,
+    racy: bool,
+    bytes: u64,
+}
+
+/// The looks at one folder, shared by the watcher and the content service so both see the same [`Look`] for the same
+/// files: a look reads only the files whose length or time changed (or that were racy), and a file is the same in
+/// a look whether or not it was read, so a file growing old changes nothing.
+#[derive(Debug, Default)]
+pub(crate) struct Looks {
+    seen: Mutex<BTreeMap<PathBuf, Seen>>,
+}
+
+impl Looks {
+    /// Looks at the folder: blocking (a `stat` per file, and a read of each file changed or racy).
+    pub(crate) fn look(&self, folder: &Path) -> Look {
+        self.look_at(folder, SystemTime::now())
     }
-    Look(hasher.finish())
+
+    fn look_at(&self, folder: &Path, now: SystemTime) -> Look {
+        let mut seen = self.seen.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut next = BTreeMap::new();
+        let empty: Arc<[u8]> = Arc::from(&[][..]);
+        // Every file, the grids no map uses included (the look reads no map, so it cannot tell them apart).
+        let hasher = RefCell::new(DefaultHasher::new());
+        let mut stat = |path: &Path| -> std::io::Result<()> {
+            let meta = fs::metadata(path)?;
+            let (len, modified) = (meta.len(), meta.modified().ok());
+            let bytes = match seen.remove(path) {
+                Some(earlier)
+                    if !earlier.racy && modified.is_some() && earlier.modified == modified && earlier.len == len =>
+                {
+                    earlier.bytes
+                }
+                _ => {
+                    let mut bytes = DefaultHasher::new();
+                    fs::read(path)?.hash(&mut bytes);
+                    bytes.finish()
+                }
+            };
+            let racy = modified.is_none_or(|modified| super::source::is_racy(modified, now));
+            next.insert(
+                path.to_owned(),
+                Seen {
+                    len,
+                    modified,
+                    racy,
+                    bytes,
+                },
+            );
+            let mut hasher = hasher.borrow_mut();
+            path.hash(&mut *hasher);
+            len.hash(&mut *hasher);
+            modified.hash(&mut *hasher);
+            bytes.hash(&mut *hasher);
+            Ok(())
+        };
+        let stat = RefCell::new(&mut stat);
+        let listed = content::read_folder_with(
+            folder,
+            &content::ChangeSet::new(),
+            None,
+            &mut |path| (stat.borrow_mut())(path).map(|()| Arc::clone(&empty)),
+            &mut |path| {
+                // A grid that vanished between the listing and the look: hashed as missing.
+                if (stat.borrow_mut())(path).is_err() {
+                    path.hash(&mut *hasher.borrow_mut());
+                }
+            },
+        );
+        *seen = next;
+        let mut hasher = hasher.into_inner();
+        if let Err(refused) = listed {
+            refused.to_string().hash(&mut hasher);
+        }
+        Look(hasher.finish())
+    }
+}
+
+/// A look with nothing remembered (every file read).
+#[cfg(test)]
+pub(crate) fn look(folder: &Path) -> Look {
+    Looks::default().look(folder)
 }
 
 /// What the watcher does after a look.
@@ -198,9 +249,11 @@ pub(crate) struct Watcher {
 
 impl Watcher {
     /// Starts watching `folder` every `every` on `tokio`, asking `reload` once the folder is quiet for `quiet`
-    /// ([`QUIET`] in the server). Its first look counts as a change (see [`Quiet::new`]).
+    /// ([`QUIET`] in the server), looking through `looks` (the content service's). Its first look counts as a change
+    /// (see [`Quiet::new`]).
     pub(crate) fn start(
         folder: PathBuf,
+        looks: Arc<Looks>,
         every: Duration,
         quiet: Duration,
         tokio: &tokio::runtime::Handle,
@@ -209,6 +262,7 @@ impl Watcher {
         let status = Arc::new(Mutex::new(WatchStatus::default()));
         let task = tokio.spawn(run(
             folder.clone(),
+            looks,
             Quiet::new(every, quiet),
             Arc::clone(&status),
             reload,
@@ -230,13 +284,13 @@ impl Drop for Watcher {
 }
 
 /// The watcher's loop.
-async fn run(folder: PathBuf, mut quiet: Quiet, status: Arc<Mutex<WatchStatus>>, reload: ReloadFn) {
+async fn run(folder: PathBuf, looks: Arc<Looks>, mut quiet: Quiet, status: Arc<Mutex<WatchStatus>>, reload: ReloadFn) {
     let folder: Arc<Path> = folder.into();
     let update = |change: &dyn Fn(&mut WatchStatus)| change(&mut status.lock().unwrap_or_else(PoisonError::into_inner));
     loop {
         let looked = {
-            let folder = Arc::clone(&folder);
-            tokio::task::spawn_blocking(move || look(&folder)).await
+            let (folder, looks) = (Arc::clone(&folder), Arc::clone(&looks));
+            tokio::task::spawn_blocking(move || looks.look(&folder)).await
         };
         let next = match looked {
             Ok(seen) => {
@@ -427,6 +481,27 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
+    /// The review of PR #10: a file growing old (leaving the racy window) changes no look, so a rollback made after
+    /// the watcher's reload is not undone by another reload of the same folder; an edit is still seen.
+    #[test]
+    fn a_file_growing_old_changes_no_look() {
+        let root = std::env::temp_dir().join(format!("nosvibe-watch-old-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("maps")).unwrap();
+        fs::write(root.join("content.toml"), "format = 1\n").unwrap();
+        fs::write(root.join("maps/a.toml"), "x = 22").unwrap();
+        let looks = Looks::default();
+        let now = SystemTime::now();
+        let recent = looks.look_at(&root, now);
+        let later = now + Duration::from_secs(10);
+        assert_eq!(looks.look_at(&root, later), recent, "older, the same files");
+        assert_eq!(looks.look_at(&root, later), recent, "and remembered");
+        assert_eq!(look(&root), recent, "a look that remembers nothing agrees");
+        fs::write(root.join("maps/a.toml"), "x = 2").unwrap();
+        assert_ne!(looks.look_at(&root, later), recent);
+        let _ = fs::remove_dir_all(&root);
+    }
+
     /// The task on a real folder and the real clock: its first look reloads, an edit reloads again.
     #[test]
     fn the_watcher_reloads_after_an_edit() {
@@ -450,6 +525,7 @@ mod tests {
         });
         let watcher = Watcher::start(
             root.clone(),
+            Arc::default(),
             Duration::from_millis(10),
             Duration::from_millis(30),
             tokio.handle(),
