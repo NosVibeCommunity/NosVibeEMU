@@ -8,7 +8,7 @@ use crate::shard::Shard;
 use content::reload::{ContentPart, ReloadPolicy};
 use content::{Content, ContentVersion, Declared, Diff, ReadLog, Touched, View};
 use game_api::{Ctx, EngineReads, Event, PinKey, Reconciler, Request};
-use ids::{ChannelId, CharacterId, MapId};
+use ids::{ChannelId, CharacterId, ItemVnum, MapId};
 use packets::entity::EntityRef;
 use packets::movement::Teleported;
 use std::collections::VecDeque;
@@ -235,6 +235,9 @@ pub struct Impact {
     pub speed_changes: Vec<CharacterId>,
     /// Pins of versions older than the one committed (they keep reading theirs).
     pub pins: Vec<PinInfo>,
+    /// The live instances of each item definition the version removes that the shard's players hold, in the diff's
+    /// order (`Shard::live_items`): production refuses the removal when any is held (D67, council P4B Y2).
+    pub removed_items: Vec<(ItemVnum, u64)>,
 }
 
 /// An open instance a commit touches.
@@ -609,7 +612,26 @@ impl Shard {
             }
         }
         impact.pins = self.pins().filter(|pin| pin.version < content.version()).collect();
+        impact.removed_items = self.live_items(diff.item_stats().removed());
         impact
+    }
+
+    /// How many live instances of each of `vnums` the shard's players hold (worn, carried; a stack is one), in the
+    /// order given: what a content change removing those definitions would make inert here (D67).
+    #[must_use]
+    pub fn live_items(&self, vnums: &[ItemVnum]) -> Vec<(ItemVnum, u64)> {
+        let mut counts: Vec<(ItemVnum, u64)> = vnums.iter().map(|&vnum| (vnum, 0)).collect();
+        if counts.is_empty() {
+            return counts;
+        }
+        for (_, player) in self.state.world.players() {
+            for (_, item) in player.items().items() {
+                if let Some((_, count)) = counts.iter_mut().find(|(vnum, _)| *vnum == item.vnum) {
+                    *count += 1;
+                }
+            }
+        }
+        counts
     }
 
     /// Runs every checker on the state the reconcilers keep, against the version the shard runs on: the engine's

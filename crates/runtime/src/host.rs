@@ -1189,6 +1189,17 @@ impl ShardHost {
                 if !self.committing.is_empty() {
                     self.answer_commits();
                 }
+                // Production refused the removal of an item definition held here at the commit's admission (D67);
+                // one made since (a command between that count and this message) becomes inert: said loudly.
+                let removed = commit.diff.item_stats().removed();
+                if !removed.is_empty() {
+                    for (item, count) in self.shard.live_items(removed) {
+                        if count > 0 {
+                            tracing::error!(shard = self.index, %item, count,
+                                "live instances of a removed item definition stay inert");
+                        }
+                    }
+                }
                 let started = Instant::now();
                 self.handle(Inbound::Commit(commit), now);
                 if let Some(done) = done
