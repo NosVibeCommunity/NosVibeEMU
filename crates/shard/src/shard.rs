@@ -106,9 +106,7 @@ impl Shard {
     #[must_use]
     pub fn new(config: ShardConfig, content: Arc<Content>, registry: Arc<Registry>) -> Self {
         let rng = Rng::for_shard(config.seed, config.index);
-        let mut world = World::new();
-        // The linked maps, read once per content version (`MapAttributes`, reconciled at a reload's commit).
-        world.set_links(content.maps().iter().filter_map(|map| Some((map.id(), map.linked()?))));
+        let world = World::new();
         let next_tick =
             (!registry.ticks().is_empty()).then(|| GameTime::ZERO.plus_millis(u64::from(config.tick_ms.max(1))));
         Self {

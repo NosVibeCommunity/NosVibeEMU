@@ -8,7 +8,7 @@ use content::{CellPos, Content};
 use core::fmt;
 use proto::Packet;
 use std::collections::VecDeque;
-use world::{Audience, GameTime, Player, PlayerKey, Rng, TimerKey, Timers, World};
+use world::{Audience, GameTime, MapInstanceId, Player, PlayerKey, Rng, TimerKey, Timers, World};
 
 /// What a handler sees while it runs: the time of the step, the content version, the shard's world and generator,
 /// and the ways to act on what is not its own (packets, events, requests to the engine, timers).
@@ -176,6 +176,13 @@ impl<'s> Ctx<'s> {
         self.world.move_player(key, cell).map_err(|_| MoveError::NotPlaced)
     }
 
+    /// The instance linked to `instance` (`World::linked_instance`, the links of the step's content version): whose
+    /// players hear `instance`'s.
+    #[must_use]
+    pub fn linked_instance(&self, instance: MapInstanceId) -> Option<MapInstanceId> {
+        self.world.linked_instance(self.content, instance)
+    }
+
     /// Sends a packet to one player.
     pub fn send<'p, P: Packet<'p>>(&mut self, to: PlayerKey, packet: &P) {
         self.text.clear();
@@ -187,7 +194,7 @@ impl<'s> Ctx<'s> {
     pub fn broadcast<'p, P: Packet<'p>>(&mut self, audience: Audience, packet: &P) {
         self.text.clear();
         proto::encode_into(packet, self.text);
-        self.world.broadcast(audience, self.text);
+        self.world.broadcast(self.content, audience, self.text);
     }
 
     /// Sends a packet that borrows from the world (a player's name, ...) to one player: `build` reads the world and
@@ -206,7 +213,7 @@ impl<'s> Ctx<'s> {
         self.text.clear();
         build(self.world, &mut Outgoing { text: self.text });
         if !self.text.is_empty() {
-            self.world.broadcast(audience, self.text);
+            self.world.broadcast(self.content, audience, self.text);
         }
     }
 
@@ -217,7 +224,7 @@ impl<'s> Ctx<'s> {
 
     /// Sends a packet given as text to an audience.
     pub fn broadcast_text(&mut self, audience: Audience, text: &str) {
-        self.world.broadcast(audience, text);
+        self.world.broadcast(self.content, audience, text);
     }
 
     /// Emits an event: its subscribers run after the current handler returns.

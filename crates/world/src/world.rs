@@ -6,7 +6,7 @@ use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
 use crate::time::GameTime;
-use content::CellPos;
+use content::{CellPos, Content};
 use core::fmt;
 use ids::{ChannelId, CharacterId, MapId};
 use proto::channel::encode_server_packet;
@@ -97,9 +97,6 @@ pub struct World {
     /// The base instance of each map of each channel: the one players walk into (instances of other kinds come with
     /// their phases).
     base: BTreeMap<(ChannelId, MapId), MapInstanceId>,
-    /// The linked maps, both ways (the content's `linked`): a map's base instance hears the linked map's base
-    /// instance on the same channel ([`World::linked_instance`]).
-    links: BTreeMap<MapId, MapId>,
     /// The active instances (players on them), in key order: what ticks, without a scan of the warm ones.
     active: Vec<MapInstanceId>,
     /// Sessions whose output became non-empty since the last flush, in that order.
@@ -279,23 +276,17 @@ impl World {
         self.base.get(&(channel, map)).copied()
     }
 
-    /// Sets the linked maps (the content's `linked`, both directions given), replacing the previous ones. The engine
-    /// calls it with the content it runs; the next broadcast reads them.
-    pub fn set_links(&mut self, links: impl IntoIterator<Item = (MapId, MapId)>) {
-        self.links.clear();
-        self.links.extend(links);
-    }
-
     /// The instance whose players hear `instance`'s, and the other way round: when `instance` is the base instance of
-    /// a map linked to another, that map's base instance on the same channel, if it is open. Other instances (a
-    /// staging instance, later raids and time-spaces) have none.
+    /// a map that `content` links to another (`MapDef::linked`), that map's base instance on the same channel, if it is
+    /// open. Other instances (a staging instance, later raids and time-spaces) have none. The link is read from the
+    /// content at each call, nothing of it is kept (`MapAttributes` is `ReadAtUse`): one look-up in the maps table.
     ///
     /// Source: owner, 2026-12-04 (the game's behaviour; `docs/spec/world/visibility.md` §1).
     #[must_use]
-    pub fn linked_instance(&self, instance: MapInstanceId) -> Option<MapInstanceId> {
+    pub fn linked_instance(&self, content: &Content, instance: MapInstanceId) -> Option<MapInstanceId> {
         let found = self.instances.get(instance.0)?;
         let (channel, map) = (found.channel(), found.map());
-        let linked = *self.links.get(&map)?;
+        let linked = content.map(map)?.linked()?;
         if self.base.get(&(channel, map)) != Some(&instance) {
             return None;
         }
@@ -441,29 +432,33 @@ impl World {
     }
 
     /// Sends a packet, given as text, to an audience: the text is written and packed once per codepage present in the
-    /// audience (once in all when it is ASCII), and the bytes appended to each recipient's buffer.
-    pub fn broadcast(&mut self, audience: Audience, text: &str) {
+    /// audience (once in all when it is ASCII), and the bytes appended to each recipient's buffer. `content` says
+    /// which maps are linked ([`World::linked_instance`]).
+    pub fn broadcast(&mut self, content: &Content, audience: Audience, text: &str) {
         self.recipients.clear();
-        match audience {
-            Audience::Player(key) => self.recipients.push(key),
-            Audience::Map(instance) => {
-                for heard in [Some(instance), self.linked_instance(instance)].into_iter().flatten() {
-                    if let Some(map_instance) = self.instances.get(heard.0) {
-                        self.recipients.extend_from_slice(map_instance.players());
-                    }
-                }
+        let (instance, except, linked) = match audience {
+            Audience::Player(key) => {
+                self.recipients.push(key);
+                (None, None, None)
             }
+            Audience::Map(instance) => (Some(instance), None, self.linked_instance(content, instance)),
             Audience::MapExcept(instance, except) => {
-                for heard in [Some(instance), self.linked_instance(instance)].into_iter().flatten() {
-                    if let Some(map_instance) = self.instances.get(heard.0) {
-                        let others = map_instance.players().iter().filter(|&&key| key != except);
-                        self.recipients.extend(others);
-                    }
-                }
+                (Some(instance), Some(except), self.linked_instance(content, instance))
             }
-            Audience::Shard => self
-                .recipients
-                .extend(self.players.iter().map(|(key, _)| PlayerKey(key))),
+            Audience::Instance(instance) => (Some(instance), None, None),
+            Audience::InstanceExcept(instance, except) => (Some(instance), Some(except), None),
+            Audience::Shard => {
+                self.recipients
+                    .extend(self.players.iter().map(|(key, _)| PlayerKey(key)));
+                (None, None, None)
+            }
+        };
+        for heard in [instance, linked].into_iter().flatten() {
+            if let Some(map_instance) = self.instances.get(heard.0) {
+                let players = map_instance.players().iter();
+                self.recipients
+                    .extend(players.filter(|&&key| Some(key) != except));
+            }
         }
         if self.recipients.is_empty() {
             return;

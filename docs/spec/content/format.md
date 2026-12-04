@@ -122,8 +122,7 @@ policy }` per part it reads (`content::reload`):
 | Part | Policy | On a change |
 |---|---|---|
 | `MapGrid` | `Reconcile` | instances switch grid at the commit step; a player on a cell that became blocked moves to the nearest walkable cell (`tp`); a removed map's players go to the safe place |
-| `MapAttributes` (client map, name, music, flags) | `ReadAtUse` | — |
-| `MapAttributes` (`linked`) | `Reconcile` | the shard gives its world the new links at the commit; players already on the maps keep the `in`s they got until they join a map again |
+| `MapAttributes` (client map, name, music, flags, `linked`) | `ReadAtUse` | — ; `linked` is read from the content version at each map broadcast (`World::linked_instance`, one look-up in the maps table), nothing of it is kept, so a new link crosses from the next broadcast on and a removed one stops crossing. Players already shown across a removed link stay in each other's view until one of them joins a map again: no `out` is sent for a link (the twin's players never left their map), as no `in` is sent for a new one (they are shown at their next map join) |
 | `Portals` | `Reconcile` | portal checks read the current version; players on a map whose portals changed get the new `gp` list |
 | `WorldSettings` (all but base speeds) | `ReadAtUse` | — |
 | `BaseSpeed` | `Reconcile` | speeds recomputed, `cond` sent |

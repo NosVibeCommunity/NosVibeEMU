@@ -1,5 +1,6 @@
 //! Helpers: players to insert, and reading packed output back into lines.
 
+use content::{Content, ContentBuilder, Grid, MapDoc, MapFlag};
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle};
 use proto::Codepage;
 use proto::channel::ChannelDecoder;
@@ -51,4 +52,27 @@ pub fn lines(bytes: &[u8], codepage: Codepage) -> Vec<String> {
         lines.push(text);
     }
     lines
+}
+
+/// Content with the base maps 1 (the town), 2 (the field) and 5 (the town's twin, linked to it, drawn on its grid).
+pub fn content() -> Content {
+    let base = |id: u16| MapDoc {
+        flags: vec![MapFlag::Base],
+        ..MapDoc::new(id, u32::from(id), 1)
+    };
+    ContentBuilder::new(content::testing::world_doc(1, (1, 1)))
+        .grid(1, Grid::from_text("...\n...\n...").unwrap())
+        .grid(2, Grid::from_text("...\n...\n...").unwrap())
+        .map(MapDoc {
+            linked: Some(5),
+            ..base(1)
+        })
+        .map(base(2))
+        .map(MapDoc {
+            client_map: Some(1),
+            linked: Some(1),
+            ..base(5)
+        })
+        .build()
+        .unwrap()
 }

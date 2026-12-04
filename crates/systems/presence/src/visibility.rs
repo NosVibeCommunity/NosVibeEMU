@@ -34,7 +34,7 @@ pub fn send_players_present(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
     let Some(instance) = ctx.player(joiner).and_then(Player::instance) else {
         return;
     };
-    let linked = ctx.world().linked_instance(instance);
+    let linked = ctx.linked_instance(instance);
     for (heard, across) in [(Some(instance), false), (linked, true)] {
         let Some(heard) = heard else {
             continue;
@@ -84,7 +84,7 @@ pub fn announce_arrival(ctx: &mut Ctx<'_>, event: &Event) {
 /// Sends the players of `instance`'s linked instance the `cl` that draws `player` as invisible, unless the other
 /// players do not see it (an invisible game master). Called after its `in` went to the map.
 pub fn mark_across_the_link(ctx: &mut Ctx<'_>, instance: MapInstanceId, player: PlayerKey) {
-    let Some(linked) = ctx.world().linked_instance(instance) else {
+    let Some(linked) = ctx.linked_instance(instance) else {
         return;
     };
     let Some(mark) = ctx.player(player).filter(|p| is_seen(p)).map(across_the_link) else {
