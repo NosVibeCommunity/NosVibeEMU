@@ -7,7 +7,7 @@ use crate::table::Table;
 use core::fmt::{self, Write as _};
 use ids::MapId;
 use std::collections::BTreeMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 /// The number of a content version: 1 for the content a server starts with, one more for each committed change
 /// (Phase 3).
@@ -46,8 +46,8 @@ pub struct Content {
     maps: Arc<Table<MapDef>>,
     portals: Arc<Portals>,
     world: Arc<WorldSettings>,
-    /// [`Content::digest`], computed the first time it is asked for.
-    digest: OnceLock<u64>,
+    /// [`Content::digest`], computed when the version is made (loaded or built), off the shard threads.
+    digest: u64,
 }
 
 impl Content {
@@ -57,12 +57,13 @@ impl Content {
         portals: Arc<Portals>,
         world: Arc<WorldSettings>,
     ) -> Self {
+        let digest = digest(&maps, &portals, &world);
         Self {
             version,
             maps,
             portals,
             world,
-            digest: OnceLock::new(),
+            digest,
         }
     }
 
@@ -96,37 +97,17 @@ impl Content {
         &self.world
     }
 
-    /// A digest of everything this version defines: each map (ID, client map, name, music, flags, and its grid's size
-    /// and cells), each portal, and the world settings, in table order. Two versions that differ in any definition or
-    /// any cell have different digests (but for a 64-bit collision); the same content loaded twice has the same one.
-    /// A recording names the content it was made on with it (`docs/spec/toolkit/recorder.md`).
+    /// A digest of everything this version defines: each map (ID, client map, name, music, flags), each client map's
+    /// grid (its size and cells), each portal, and the world settings, in table order. Two versions that differ in any
+    /// definition or any cell have different digests (but for a 64-bit collision); the same content loaded twice has
+    /// the same one. A recording names the content it was made on with it (`docs/spec/toolkit/recorder.md`).
     ///
     /// FNV-1a over the grids' bytes and the other definitions' debug text: deterministic within a build, so a rename of
-    /// a definition's field changes it, as it changes a recording's `<` lines. Computed once per version, on first use.
+    /// a definition's field changes it, as it changes a recording's `<` lines. Computed once, when the version is made
+    /// (the loader's or the builder's thread, never a shard's), each grid hashed once however many maps share it.
     #[must_use]
-    pub fn digest(&self) -> u64 {
-        *self.digest.get_or_init(|| {
-            let mut digest = Fnv1a::new();
-            for map in self.maps.iter() {
-                let _ = write!(
-                    digest,
-                    "map {} {} {} {} {:?} ",
-                    map.id().get(),
-                    map.client_map().get(),
-                    map.name_id(),
-                    map.music(),
-                    map.flags()
-                );
-                let grid = map.grid();
-                let _ = write!(digest, "grid {} {} ", grid.width(), grid.height());
-                digest.bytes(grid.cells());
-            }
-            for portal in self.portals.iter() {
-                let _ = write!(digest, "portal {portal:?} ");
-            }
-            let _ = write!(digest, "world {:?}", self.world);
-            digest.finish()
-        })
+    pub const fn digest(&self) -> u64 {
+        self.digest
     }
 
     /// The bytes of grid cells this version holds, each client map's grid counted once (maps of one client map share
@@ -140,6 +121,34 @@ impl Content {
             .collect();
         grids.values().sum()
     }
+}
+
+/// [`Content::digest`] of the parts of a version.
+fn digest(maps: &Table<MapDef>, portals: &Portals, world: &WorldSettings) -> u64 {
+    let mut digest = Fnv1a::new();
+    // Each client map's grid once, in client-map order (maps of one client map share it).
+    let mut grids = BTreeMap::new();
+    for map in maps.iter() {
+        let _ = write!(
+            digest,
+            "map {} {} {} {} {:?} ",
+            map.id().get(),
+            map.client_map().get(),
+            map.name_id(),
+            map.music(),
+            map.flags()
+        );
+        grids.entry(map.client_map()).or_insert_with(|| map.grid());
+    }
+    for (client_map, grid) in grids {
+        let _ = write!(digest, "grid {} {} {} ", client_map.get(), grid.width(), grid.height());
+        digest.bytes(grid.cells());
+    }
+    for portal in portals.iter() {
+        let _ = write!(digest, "portal {portal:?} ");
+    }
+    let _ = write!(digest, "world {world:?}");
+    digest.finish()
 }
 
 /// The 64-bit FNV-1a hash, fed bytes or formatted text (no allocation).

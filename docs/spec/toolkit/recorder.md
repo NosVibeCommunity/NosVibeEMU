@@ -69,9 +69,10 @@ instances by them, so a restore that renumbered them would diverge. *Here.*
 server's systems (`game::builder` plus the world's commands, as the server registers them):
 
 1. The content must have the recording's stamp (version, maps, portals, grid bytes and the content's digest); else
-   refused. The digest (`Content::digest`, 64-bit FNV-1a) covers every map (ID, client map, name, music, flags, its
-   grid's size and cells), every portal and the world settings, computed once per content version when first asked
-   for: an edit that keeps every size is refused too. *Here: the version alone is always 1 before live reload
+   refused. The digest (`Content::digest`, 64-bit FNV-1a) covers every map (ID, client map, name, music, flags),
+   each client map's grid (its size and cells, hashed once however many maps share it), every portal and the world
+   settings, computed once per content version when it is loaded or built, never on a shard thread (council K15):
+   an edit that keeps every size is refused too. *Here: the version alone is always 1 before live reload
    (Phase 3); the digest reads the definitions' debug text, so like the `<` lines it ties a recording to a build
    (open question 1).*
 2. The shard is restored and records itself; its snapshot must equal the recorded one (a check of the restore).

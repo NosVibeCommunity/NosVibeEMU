@@ -80,4 +80,30 @@ fn the_digest_changes_with_any_definition_or_cell() {
     assert_ne!(build("....\n....", (2, 1)).digest(), base.digest());
     let loaded = content::load(&root()).unwrap();
     assert_eq!(loaded.digest(), content::load(&root()).unwrap().digest());
+
+    // Maps that share a client map's grid (hashed once): a cell of the shared grid, or which grid a map uses, still
+    // changes the digest (council K15).
+    let shared = |grid: &str, second_client_map: u16| {
+        ContentBuilder::new(content::testing::world_doc(1, (1, 1)))
+            .grid(1, Grid::from_text(grid).unwrap())
+            .grid(2, Grid::from_text("....\n....").unwrap())
+            .map(MapDoc {
+                flags: vec![MapFlag::Base],
+                ..MapDoc::new(1, 1001, 1)
+            })
+            .map(MapDoc {
+                client_map: Some(second_client_map),
+                ..MapDoc::new(2, 1002, 1)
+            })
+            .build()
+            .unwrap()
+    };
+    let one = shared("....\n....", 1);
+    assert_eq!(one.digest(), shared("....\n....", 1).digest());
+    assert_ne!(one.digest(), shared("....\n...#", 1).digest());
+    assert_ne!(
+        one.digest(),
+        shared("....\n....", 2).digest(),
+        "the same cells under another client map"
+    );
 }
