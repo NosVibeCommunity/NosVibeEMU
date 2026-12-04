@@ -201,35 +201,42 @@ async fn next_ids(connection: &mut PgConnection, count: i32) -> Result<Vec<ItemI
 /// Replaces the rows of `character`'s items with `items` (checked: no number or place twice), inside the save's
 /// transaction: the rows not among them are deleted, the others written. An item that belongs to another character
 /// is refused ([`RepoError::Unstorable`] `items.id`): a bug, never a transfer (trades come with their own flow).
+///
+/// The owners are checked after the upsert, not before: the upsert waits for any concurrent transaction that wrote
+/// one of these numbers and then skips a row of another character, and the check (a later statement, so it sees that
+/// transaction's commit) finds it. Two saves carrying the same new number thus never both commit: the loser is refused
+/// and its transaction rolls back with its version and events.
 pub(super) async fn replace(
     connection: &mut PgConnection,
     character: i64,
     items: &[StoredItem],
 ) -> Result<(), RepoError> {
-    const FOREIGN: &str = "SELECT EXISTS (SELECT 1 FROM items WHERE id = ANY($2) AND character_id <> $1) AS foreign";
     const DELETE: &str = "DELETE FROM items WHERE character_id = $1 AND NOT (id = ANY($2))";
+    const FOREIGN: &str = "SELECT EXISTS (SELECT 1 FROM items WHERE id = ANY($2) AND character_id <> $1) AS foreign";
     let mut columns = Columns::default();
     for item in items {
         columns.push(item.id, item.place, &item.values)?;
     }
+    let ids = columns.ids.clone();
+    sqlx::query(DELETE)
+        .bind(character)
+        .bind(&ids)
+        .execute(&mut *connection)
+        .await
+        .map_err(database("deleting items"))?;
+    if ids.is_empty() {
+        return Ok(());
+    }
+    upsert(connection, character, columns).await?;
     let row = sqlx::query(FOREIGN)
         .bind(character)
-        .bind(&columns.ids)
+        .bind(&ids)
         .fetch_one(&mut *connection)
         .await
         .map_err(database("checking item owners"))?;
     let foreign: bool = row.try_get("foreign").map_err(database("reading a row"))?;
     if foreign {
         return Err(RepoError::Unstorable { column: "items.id" });
-    }
-    sqlx::query(DELETE)
-        .bind(character)
-        .bind(&columns.ids)
-        .execute(&mut *connection)
-        .await
-        .map_err(database("deleting items"))?;
-    if !columns.ids.is_empty() {
-        upsert(connection, character, columns).await?;
     }
     Ok(())
 }

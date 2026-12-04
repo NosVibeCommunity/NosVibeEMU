@@ -25,6 +25,7 @@ both_backends!(
     items_are_counted_per_vnum_without_the_deleted,
     a_replacement_stores_its_items_as_a_fixture,
     a_refused_creation_stores_no_item,
+    two_saves_carrying_one_new_number_never_both_commit,
 );
 
 fn t0() -> Timestamp {
@@ -509,4 +510,42 @@ async fn a_refused_creation_stores_no_item(repos: Repositories) {
     bound.items[0].values.bound_to = Some(CharacterId::new(1));
     assert!(repos.characters.create_character(bound).await.is_err());
     assert_eq!(counted(repos).await, [(ItemVnum::new(1), 1)]);
+}
+
+/// Y1: two characters' saves carrying the same unused number at the same time: exactly one commits, and the other is
+/// refused whole (no version, no event), whatever the order the database runs them in.
+async fn two_saves_carrying_one_new_number_never_both_commit(repos: Repositories) {
+    let first = created(&repos, "First").await;
+    let second = created(&repos, "Second").await;
+    for round in 0..8_u64 {
+        let id = fresh_id(&repos).await;
+        let mut item = full_item(id, first.id);
+        item.values.bound_to = None;
+        let save = |character: &Character, source: &'static str| {
+            let mut items = character.items.clone();
+            items.push(item.clone());
+            let events = vec![event((round + 1, 0), id, ItemEventKind::Created, source)];
+            let repos = repos.clone();
+            let snapshot = snapshot(character, items, events);
+            tokio::spawn(async move { repos.characters.save_character(snapshot, round + 1).await })
+        };
+        let (a, b) = (save(&first, "first"), save(&second, "second"));
+        let results = [a.await.unwrap(), b.await.unwrap()];
+        let won: Vec<bool> = results.iter().map(Result::is_ok).collect();
+        assert_eq!(won.iter().filter(|&&w| w).count(), 1, "round {round}: {results:?}");
+        let loser = results.iter().find(|r| r.is_err()).unwrap();
+        assert!(
+            matches!(loser, Err(SaveCharacterError::Repo(RepoError::Unstorable { column: "items.id" }))),
+            "{loser:?}"
+        );
+        let (winner, lost) = if won[0] { (&first, &second) } else { (&second, &first) };
+        let owners: Vec<CharacterId> = events_of(&repos, id).await.into_iter().map(|e| e.0).collect();
+        assert_eq!(owners, [winner.id], "only the winner's event");
+        assert!(read(&repos, winner).await.items.iter().any(|i| i.id == id));
+        let stored = read(&repos, lost).await;
+        assert!(stored.items.iter().all(|i| i.id != id));
+        // The loser's version was not taken: the same version saves now.
+        let retry = CharacterSnapshot::of_stats(lost.id, stored.stats.clone());
+        repos.characters.save_character(retry, round + 1).await.unwrap();
+    }
 }

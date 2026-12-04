@@ -179,9 +179,12 @@ stale save writes nothing). What items add:
      its `save_version` is below the save's; read back whether it wrote and whether the row is live;
   2. not written: **return `Stale` (or `UnknownCharacter`) before anything else runs**; the transaction is dropped,
      so it rolls back and writes nothing: no item row, no event;
-  3. the item rows (when the snapshot has them): refuse items whose number another character owns (`Unstorable`
-     `items.id`); delete the character's rows not in the snapshot; upsert the rest (`ON CONFLICT (id) DO UPDATE …
-     WHERE` the same character and some value differs);
+  3. the item rows (when the snapshot has them): delete the character's rows not in the snapshot; upsert the rest
+     (`ON CONFLICT (id) DO UPDATE … WHERE` the same character and some value differs); then refuse the save when a
+     number of the snapshot belongs to another character (`Unstorable` `items.id`). The check runs **after** the
+     upsert: the upsert waits for a concurrent save that wrote the same number and skips that row, and the check,
+     a later statement, sees it. Checked before, two saves carrying the same new number would both pass and the
+     loser would commit its version and events without the item (council Y1);
   4. the events: insert each, `ON CONFLICT ON CONSTRAINT item_events_key DO NOTHING`;
   5. commit, where the deferred place check runs (a violation is `Unstorable` `items.place`).
 

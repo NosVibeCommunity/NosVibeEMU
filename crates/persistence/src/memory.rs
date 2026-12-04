@@ -362,7 +362,8 @@ impl CharacterRepository for MemoryStore {
         if version <= stored.save_version {
             return ready(Err(SaveCharacterError::Stale));
         }
-        // Every check before the first change: the save is atomic.
+        // Every check before the first change, under the one lock: the save is atomic, and two saves carrying the same
+        // new number run one after the other, so the second finds the first's row and is refused.
         if let Some(items) = &snapshot.items {
             let foreign = items
                 .iter()
