@@ -429,6 +429,19 @@ async fn packets_are_captured_injected_and_waited_for_case(repos: Repositories) 
             .unwrap()
             .is_empty()
     );
+    // Council G9: a line sent straight to the client is captured as the client reads it, after its codepage.
+    world
+        .ok(
+            "packets.inject",
+            json!({ "player": "aliceHero", "direction": "out", "line": "msg 0 snow \u{2603}" }),
+        )
+        .await;
+    let received = alice.wait_for("msg", CLOSE_WAIT).await.unwrap();
+    let read = world
+        .ok("packets.capture", json!({ "player": "aliceHero", "after": last }))
+        .await;
+    assert_eq!(read["lines"][0]["line"].as_str(), Some(received.as_str()));
+    let last = read["last"].as_u64().unwrap();
     // Council G3: a command line's arguments are never captured (a fixture's carry a password): its name only.
     world
         .ok(

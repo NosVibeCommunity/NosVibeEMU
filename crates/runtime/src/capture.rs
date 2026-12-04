@@ -119,6 +119,17 @@ impl Capture {
         }
     }
 
+    /// Captures one packet sent straight to the connection (an injected line, a command's answer), as the client reads
+    /// it: `encoded` in the client's codepage, decoded back, so a character the codepage cannot carry shows as the
+    /// client gets it.
+    pub(crate) fn record_sent(&mut self, encoded: &[u8]) {
+        let mut text = core::mem::take(&mut self.text);
+        text.clear();
+        self.codepage.decode_into(encoded, &mut text);
+        self.record(Direction::Out, &text);
+        self.text = text;
+    }
+
     /// Captures what the server sent: packed server packets, as flushed to the connection.
     pub(crate) fn record_output(&mut self, bytes: &[u8]) {
         if self.decoder.feed(bytes).is_err() {

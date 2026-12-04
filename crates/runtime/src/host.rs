@@ -559,8 +559,9 @@ impl ShardHost {
         let mut encoded = Vec::with_capacity(text.len());
         held.codepage.encode_into(text, &mut encoded);
         let sent = held.outbox.push_channel_packet(&encoded).is_ok();
-        if let Some(capture) = self.queues.captures.get_mut(&session) {
-            capture.record(Direction::Out, text);
+        // Only what reached the connection's queue, as the client reads it (council G9).
+        if sent && let Some(capture) = self.queues.captures.get_mut(&session) {
+            capture.record_sent(&encoded);
         }
         sent
     }
