@@ -74,8 +74,8 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   rules, one content kind read with two policies. The engine (`"engine"`) declares the kinds it reads itself
   (`ENGINE_READS`).
 - **`Ctx`** gives the time, content, the world to read, a player's row to change (`player_mut`: direction, flags,
-  last walk, ...), a move to another cell of the player's map (`move_player`: walkable cells only; it marks the
-  player for saving), the shard's `Rng`, `send`/`broadcast` of packets or text, `emit` of events, `request` of engine
+  last walk, last rest, ...), a move to another cell of the player's map (`move_player`: walkable cells only; it
+  marks the player for saving), the shard's `Rng`, `send`/`broadcast` of packets or text, `emit` of events, `request` of engine
   actions, and `schedule`/`cancel` of system timers (each timer carries the system that scheduled it). **Systems
   ask, the engine does:** no handler gets the world mutably, so putting players in or out of the world or a map,
   opening, evicting or winding down map instances, and the flush stay the engine's. *Plan D17; here: a system that

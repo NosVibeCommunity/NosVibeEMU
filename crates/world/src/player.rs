@@ -90,6 +90,8 @@ pub struct Walk {
     pub to: CellPos,
     /// When it was accepted.
     pub at: GameTime,
+    /// When the client is expected on its target: the walk's length at the speed of the time it was accepted.
+    pub until: GameTime,
 }
 
 /// The direction a player faces when it enters the world: `2`, as the `at` it is sent says, so the others' `in` shows
@@ -195,11 +197,11 @@ pub struct NewPlayer {
 /// A character in the world: a small row of IDs and numbers (plan §6); definitions are referred to by ID.
 ///
 /// **Who changes what.** The public fields are the systems' state: what game rules change (its name, looks, levels,
-/// points, speed, direction, flags, last walk), through `game_api::Ctx::player_mut`. The rest is the engine's and is
-/// only read outside this crate: its identity (character, account, session, role, channel, codepage), which the
-/// world indexes and the host routes by, its save state, which the engine's save and exit sequences keep, and when it
-/// last entered a map; the engine changes them through [`crate::World`] ([`crate::World::save_state_mut`],
-/// [`crate::World::entered_map`]). The location changes only through the [`crate::World`] functions that keep map
+/// points, speed, direction, flags, last walk, last rest), through `game_api::Ctx::player_mut`. The rest is the
+/// engine's and is only read outside this crate: its identity (character, account, session, role, channel,
+/// codepage), which the world indexes and the host routes by, its save state, which the engine's save and exit
+/// sequences keep, and when it last entered a map; the engine changes them through [`crate::World`]
+/// ([`crate::World::save_state_mut`], [`crate::World::entered_map`]). The location changes only through the [`crate::World`] functions that keep map
 /// instances and players in step (one place where the spatial index will hook in, D19).
 #[derive(Debug)]
 pub struct Player {
@@ -227,6 +229,8 @@ pub struct Player {
     pub flags: PlayerFlags,
     /// The last walk the server accepted.
     pub last_walk: Option<Walk>,
+    /// When it last sat down or stood up (`rest`); `None` until it does.
+    pub rested_at: Option<GameTime>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -267,6 +271,7 @@ impl Player {
             direction: START_DIRECTION,
             flags: PlayerFlags::default(),
             last_walk: None,
+            rested_at: None,
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
