@@ -9,7 +9,7 @@ mod cases {
     mod cli;
     mod fixtures;
     mod json;
-    mod live_mcp;
+    pub mod live_mcp;
     mod replay;
     mod scratch;
     mod shapes;

@@ -459,3 +459,35 @@ fn a_call_ends_at_the_client_timeout_however_slowly_the_answer_comes() {
     assert!(took < Duration::from_millis(1500), "the call took {took:?}");
     server.join().unwrap();
 }
+
+#[test]
+fn a_call_with_a_cancellation_flag_ends_soon_after_it_is_set() {
+    static CANCELLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    // A server that reads the request and never answers.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = [0; 4096];
+        let _ = stream.read(&mut request);
+        std::thread::sleep(Duration::from_secs(30));
+    });
+    let client = McpClient::new(addr, token(), Duration::from_secs(20)).cancelled_by(&CANCELLED);
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(300));
+        CANCELLED.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    let started = std::time::Instant::now();
+    let error = client.call("players.list", Map::new()).unwrap_err();
+    let took = started.elapsed();
+    assert!(
+        matches!(&error, ClientError::Io(e) if e.kind() == std::io::ErrorKind::Interrupted),
+        "{error}"
+    );
+    assert!(took < Duration::from_secs(2), "the call took {took:?}");
+    // Set before a call: it does not start.
+    assert!(matches!(
+        client.call("players.list", Map::new()),
+        Err(ClientError::Io(e)) if e.kind() == std::io::ErrorKind::Interrupted
+    ));
+}

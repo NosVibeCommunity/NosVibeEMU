@@ -13,20 +13,24 @@ use std::time::{Duration, Instant};
 
 /// How the stand-in answers the `n`th call (from 0) of a command: its text and whether it is an error, or nothing
 /// (it holds the connection open without answering).
-type Answers = fn(&str, usize) -> Option<(String, bool)>;
+pub type Answers = fn(&str, usize) -> Option<(String, bool)>;
 
-/// An MCP endpoint that answers as `answers` says.
-fn endpoint(answers: Answers) -> SocketAddr {
+/// How many times each command was called.
+pub type Calls = Arc<Mutex<HashMap<String, usize>>>;
+
+/// An MCP endpoint that answers as `answers` says; its address and the calls it got.
+pub fn endpoint(answers: Answers) -> (SocketAddr, Calls) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
-    let calls = Arc::new(Mutex::new(HashMap::<String, usize>::new()));
+    let calls = Calls::default();
+    let counted = Arc::clone(&calls);
     std::thread::spawn(move || {
         for stream in listener.incoming().map_while(Result::ok) {
-            let calls = Arc::clone(&calls);
+            let calls = Arc::clone(&counted);
             std::thread::spawn(move || serve(stream, answers, &calls));
         }
     });
-    addr
+    (addr, calls)
 }
 
 fn serve(mut stream: TcpStream, answers: Answers, calls: &Mutex<HashMap<String, usize>>) {
@@ -79,7 +83,7 @@ fn serve(mut stream: TcpStream, answers: Answers, calls: &Mutex<HashMap<String, 
 fn backend(answers: Answers) -> LiveBackend {
     let token = control::http::Token::new("scenario-test-token-0123456789abcdef0123").unwrap();
     let login = SocketAddr::from(([127, 0, 0, 1], 9));
-    let server = LiveServer::connect(login, endpoint(answers), token).unwrap();
+    let server = LiveServer::connect(login, endpoint(answers).0, token).unwrap();
     LiveBackend::new(Arc::new(server)).unwrap()
 }
 

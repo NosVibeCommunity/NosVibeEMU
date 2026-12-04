@@ -63,6 +63,8 @@ pub enum Error {
     SavesPending(String),
     /// The run reached its wall-clock limit while it waited.
     OutOfTime,
+    /// A signal stopped the run ([`crate::cancel`]).
+    Interrupted,
 }
 
 impl fmt::Display for Error {
@@ -109,6 +111,7 @@ impl fmt::Display for Error {
                 "the saves of {name} the clock advance caused were not answered in time"
             ),
             Self::OutOfTime => f.write_str("the scenario ran past its wall-clock limit while it waited"),
+            Self::Interrupted => f.write_str(crate::cancel::INTERRUPTED),
         }
     }
 }

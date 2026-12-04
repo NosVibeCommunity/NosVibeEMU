@@ -2,6 +2,7 @@
 //! clock and the fixtures through MCP (`docs/spec/toolkit/scenarios.md` §3).
 
 use super::{Applied, Backend, ClientId, Entered, Mode, Setup};
+use crate::cancel;
 use crate::error::Error;
 use crate::fixture::Fixture;
 use crate::shapes::header_of;
@@ -10,6 +11,7 @@ use control::http::Token;
 use packets::world::character::CharacterInfo;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeSet, VecDeque};
+use std::future::Future;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -86,8 +88,19 @@ impl LiveServer {
     }
 
     /// Runs a command, waiting at most until `until` (the whole call: connecting, writing and reading). `cut`: `until`
-    /// is the run's deadline, so a call it cuts (or one asked for after it) fails with the run's time-limit error, not an I/O one.
-    fn command(&self, name: &str, args: Map<String, Value>, until: Instant, cut: bool) -> Result<Value, Error> {
+    /// is the run's deadline, so a call it cuts (or one asked for after it) fails with the run's time-limit error, not
+    /// an I/O one. `cancellable`: a script's call, which a signal stops ([`Error::Interrupted`]); a teardown's is not.
+    fn command(
+        &self,
+        name: &str,
+        args: Map<String, Value>,
+        until: Instant,
+        cut: bool,
+        cancellable: bool,
+    ) -> Result<Value, Error> {
+        if cancellable && cancel::requested() {
+            return Err(Error::Interrupted);
+        }
         let left = until.saturating_duration_since(Instant::now());
         if left.is_zero() {
             return Err(if cut {
@@ -96,8 +109,12 @@ impl LiveServer {
                 Error::Mcp(control::client::ClientError::Io(std::io::ErrorKind::TimedOut.into()))
             });
         }
-        let mcp = McpClient::new(self.mcp_addr, self.token.clone(), left.min(MCP_TIMEOUT));
+        let mut mcp = McpClient::new(self.mcp_addr, self.token.clone(), left.min(MCP_TIMEOUT));
+        if cancellable {
+            mcp = mcp.cancelled_by(&cancel::CANCELLED);
+        }
         match answer(&mcp, name, args) {
+            Err(Error::Mcp(_)) if cancellable && cancel::requested() => Err(Error::Interrupted),
             Err(Error::Mcp(_)) if cut && Instant::now() >= until => Err(Error::OutOfTime),
             answered => answered,
         }
@@ -123,6 +140,42 @@ pub fn saves_answered(inspected: Result<Value, Error>) -> Result<bool, Error> {
         Err(Error::Command { message, .. }) if is_busy(&message) => Ok(false),
         Err(error) => Err(error),
     }
+}
+
+/// Why [`block_on_until`] stopped a wait.
+enum Stopped {
+    /// Its end came.
+    Elapsed,
+    /// A signal stopped the run.
+    Interrupted,
+}
+
+/// Runs `future` on `runtime` until it ends or `until` passes. `cancellable`: a script's wait, which a signal stops
+/// ([`cancel`]): it looks at the flag at least every [`cancel::POLL`] (a slice that ends leaves the future where it
+/// was, and the next goes on with it). A teardown's wait is not cancellable: it runs to its own end.
+fn block_on_until<F: Future>(
+    runtime: &Runtime,
+    until: Instant,
+    cancellable: bool,
+    future: F,
+) -> Result<F::Output, Stopped> {
+    // The timers are made inside the runtime: a tokio timer needs its reactor when it is created.
+    runtime.block_on(async {
+        let mut future = std::pin::pin!(future);
+        loop {
+            if cancellable && cancel::requested() {
+                return Err(Stopped::Interrupted);
+            }
+            let end = if cancellable { cancel::slice_end(until) } else { until };
+            let left = end.saturating_duration_since(Instant::now());
+            if let Ok(output) = tokio::time::timeout(left, future.as_mut()).await {
+                return Ok(output);
+            }
+            if Instant::now() >= until {
+                return Err(Stopped::Elapsed);
+            }
+        }
+    })
 }
 
 /// A JSON object's map (empty for anything else).
@@ -199,13 +252,17 @@ impl LiveBackend {
     /// A command of the script: at most [`MCP_TIMEOUT`], cut at the run's deadline.
     fn call(&self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
         let (until, cut) = self.until(MCP_TIMEOUT);
-        self.server.command(name, args, until, cut)
+        self.server.command(name, args, until, cut, true)
     }
 
     /// Whether the world holds a session of `account` (in the world, or leaving until its final save is durable),
-    /// asked by `until`; `None` when the host was too busy to answer (worth a retry).
-    fn has_session(&self, account: u64, until: Instant, cut: bool) -> Result<Option<bool>, Error> {
-        let sessions = match self.server.command("sessions.list", Map::new(), until, cut) {
+    /// asked by `until`; `None` when the host was too busy to answer (worth a retry). `cancellable`: as
+    /// [`LiveServer::command`].
+    fn has_session(&self, account: u64, until: Instant, cut: bool, cancellable: bool) -> Result<Option<bool>, Error> {
+        let sessions = match self
+            .server
+            .command("sessions.list", Map::new(), until, cut, cancellable)
+        {
             Ok(sessions) => sessions,
             Err(Error::Command { message, .. }) if is_busy(&message) => return Ok(None),
             Err(error) => return Err(error),
@@ -225,7 +282,8 @@ impl LiveBackend {
             (Instant::now() + LEAVE_WAIT, false)
         };
         loop {
-            match self.has_session(account, deadline, cut) {
+            // The script's own `leave` is a script's wait (a signal stops it); the end of a run is the teardown.
+            match self.has_session(account, deadline, cut, capped) {
                 Ok(Some(false)) => return Ok(()),
                 Ok(Some(true) | None) => {}
                 // The wait's own end cut the request: as if the session were still there.
@@ -238,6 +296,9 @@ impl LiveBackend {
                 } else {
                     Error::StillThere(name.to_owned())
                 });
+            }
+            if capped && cancel::requested() {
+                return Err(Error::Interrupted);
             }
             std::thread::sleep(POLL);
         }
@@ -252,7 +313,7 @@ impl LiveBackend {
         for live in self.clients.iter().filter(|live| live.connection.is_some()) {
             loop {
                 let args = object(json!({ "player": live.name }));
-                let answered = match self.server.command("player.inspect", args, deadline, cut) {
+                let answered = match self.server.command("player.inspect", args, deadline, cut, true) {
                     // The wait's own end cut the request: as if its saves were still pending.
                     Err(Error::Mcp(_)) if !cut && Instant::now() >= deadline => false,
                     inspected => saves_answered(inspected)?,
@@ -266,6 +327,9 @@ impl LiveBackend {
                     } else {
                         Error::SavesPending(live.name.clone())
                     });
+                }
+                if cancel::requested() {
+                    return Err(Error::Interrupted);
                 }
                 std::thread::sleep(POLL);
             }
@@ -291,8 +355,6 @@ impl LiveBackend {
         })?;
         let line = client::password_login(&fixture.account, password, None);
         let (until, _) = self.until(ENTRY_WAIT);
-        let left = until.saturating_duration_since(Instant::now());
-        // The timer is made inside the runtime: a tokio timer needs its reactor when it is created.
         let sign_in = async {
             let granted = match client::login(self.server.login, &line).await? {
                 LoginAnswer::Granted(granted) => granted,
@@ -321,16 +383,15 @@ impl LiveBackend {
             connection.enter_world(slot).await?;
             Ok(connection)
         };
-        let signed_in = self
-            .runtime
-            .block_on(async { tokio::time::timeout(left, sign_in).await });
-        signed_in.unwrap_or_else(|_| {
-            Err(if self.deadline.is_some_and(|deadline| deadline <= Instant::now()) {
+        match block_on_until(&self.runtime, until, true, sign_in) {
+            Ok(signed_in) => signed_in,
+            Err(Stopped::Interrupted) => Err(Error::Interrupted),
+            Err(Stopped::Elapsed) => Err(if self.deadline.is_some_and(|deadline| deadline <= Instant::now()) {
                 Error::OutOfTime
             } else {
                 Error::LoginRefused(format!("no answer within {} s", ENTRY_WAIT.as_secs()))
-            })
-        })
+            }),
+        }
     }
 }
 
@@ -367,7 +428,7 @@ impl Backend for LiveBackend {
         let (until, cut) = self.until(ENTRY_WAIT);
         let deadline = tokio::time::Instant::now() + until.saturating_duration_since(Instant::now());
         let mut received = Vec::new();
-        let info = self.runtime.block_on(async {
+        let info = block_on_until(&self.runtime, until, true, async {
             loop {
                 let left = deadline.saturating_duration_since(tokio::time::Instant::now());
                 let line = connection.recv_within(left).await?;
@@ -379,8 +440,10 @@ impl Backend for LiveBackend {
             }
         });
         match info {
-            Err(ClientError::TimedOut) if cut => return Err(Error::OutOfTime),
-            info => info?,
+            Err(Stopped::Interrupted) => return Err(Error::Interrupted),
+            Ok(Err(ClientError::TimedOut)) | Err(Stopped::Elapsed) if cut => return Err(Error::OutOfTime),
+            Err(Stopped::Elapsed) => return Err(Error::Client(ClientError::TimedOut)),
+            Ok(info) => info?,
         }
         let line = received.last().map_or("", String::as_str);
         let info = client::decode::<CharacterInfo<'_>>(line)?;
@@ -416,12 +479,11 @@ impl Backend for LiveBackend {
             .get_mut(client)
             .ok_or_else(|| Error::Usage(format!("no client {client}")))?;
         let connection = live.connection.as_mut().ok_or_else(|| Error::Left(live.name.clone()))?;
-        let left = until.saturating_duration_since(Instant::now());
-        // The timer is made inside the runtime: a tokio timer needs its reactor when it is created.
-        match runtime.block_on(async { tokio::time::timeout(left, connection.send(line)).await }) {
+        match block_on_until(runtime, until, true, connection.send(line)) {
             Ok(sent) => Ok(sent?),
-            Err(_) if cut => Err(Error::OutOfTime),
-            Err(_) => Err(Error::Client(ClientError::TimedOut)),
+            Err(Stopped::Interrupted) => Err(Error::Interrupted),
+            Err(Stopped::Elapsed) if cut => Err(Error::OutOfTime),
+            Err(Stopped::Elapsed) => Err(Error::Client(ClientError::TimedOut)),
         }
     }
 
@@ -435,7 +497,12 @@ impl Backend for LiveBackend {
             return Ok(false);
         };
         let wait = deadline.saturating_duration_since(Instant::now());
-        match runtime.block_on(connection.recv_within(wait)) {
+        let came = match block_on_until(runtime, deadline, true, connection.recv_within(wait)) {
+            Ok(came) => came,
+            Err(Stopped::Elapsed) => Err(ClientError::TimedOut),
+            Err(Stopped::Interrupted) => return Err(Error::Interrupted),
+        };
+        match came {
             Ok(line) => {
                 into.push_back(line);
                 // What else already arrived, without waiting.

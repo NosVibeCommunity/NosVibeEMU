@@ -56,3 +56,39 @@ fn the_scratch_folder_and_configuration_are_private() {
     assert_eq!(again, (true, true), "an existing folder or file is refused");
     assert!(text.contains("secret"), "the first text stays");
 }
+
+/// A signal while the scratch server starts: the start ends at the next check, and its teardown runs as for a server
+/// that failed to start: the process stopped, the database dropped, the folder removed. (The flag is the process's:
+/// nextest runs this test in a process of its own.)
+#[cfg(unix)]
+#[test]
+fn a_signal_while_the_scratch_server_starts_still_tears_it_down() {
+    use std::os::unix::fs::PermissionsExt;
+    // A "server" that never listens, and stops cleanly on SIGTERM.
+    let fake = std::env::temp_dir().join(format!("scenario-never-listens-{}", std::process::id()));
+    std::fs::write(&fake, "#!/bin/sh\ntrap 'exit 0' TERM\nwhile :; do sleep 0.1; done\n").unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let cancel = std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        scenario::cancel::request();
+    });
+    let started = std::time::Instant::now();
+    let error = scenario::scratch::ScratchServer::start(&fake, Path::new("synthetic-content")).unwrap_err();
+    cancel.join().unwrap();
+    let _ = std::fs::remove_file(&fake);
+    // Only the interruption: the teardown reported no problem (the server stopped cleanly, the database dropped).
+    assert_eq!(error, scenario::cancel::INTERRUPTED);
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(20),
+        "{:?}",
+        started.elapsed()
+    );
+    // Its folder is gone too.
+    let prefix = format!("nosvibe-scenario-{}-", std::process::id());
+    let folders = std::fs::read_dir(std::env::temp_dir()).unwrap();
+    let left: Vec<_> = folders
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+}

@@ -16,10 +16,12 @@
 //! (`record.start` / `record.stop`, `docs/spec/toolkit/recorder.md`) in the simulator on the content it was made on
 //! (default `synthetic-content/`) and names the first event that differs.
 //!
-//! Exit status: 0 when every scenario passed, 1 when one failed, 2 when they could not run (none was found, too).
+//! Exit status: 0 when every scenario passed, 1 when one failed, 2 when they could not run (none was found, too),
+//! 130 when SIGINT or SIGTERM stopped the run (after its teardown; a second signal exits at once without it).
 
 use scenario::backend::Mode;
 use scenario::backend::live::LiveServer;
+use scenario::cancel;
 use scenario::runner::{self, Golden, Outcome, Suite};
 use scenario::scratch::{ScratchServer, TOKEN_VAR};
 use std::fmt::Write as _;
@@ -125,8 +127,19 @@ impl Results {
     }
 }
 
-/// Writes the report (when asked) and says how it went.
+/// Writes the report (when asked) and says how it went. A run a signal stopped ends with `error interrupted by a
+/// signal` (beside its own error, when it had one) and status [`cancel::EXIT_INTERRUPTED`].
 fn finish(results: &Results, report: Option<&Path>, error: Option<&str>) -> ExitCode {
+    let interrupted = cancel::requested();
+    let error = match error {
+        Some(error) if interrupted && !error.starts_with(cancel::INTERRUPTED) => {
+            Some(format!("{}; {error}", cancel::INTERRUPTED))
+        }
+        Some(error) => Some(error.to_owned()),
+        None if interrupted => Some(cancel::INTERRUPTED.to_owned()),
+        None => None,
+    };
+    let error = error.as_deref();
     let mut lines = results.lines.clone();
     if let Some(error) = error {
         let _ = writeln!(lines, "error {}", error.lines().next().unwrap_or(""));
@@ -146,6 +159,7 @@ fn finish(results: &Results, report: Option<&Path>, error: Option<&str>) -> Exit
         return ExitCode::from(2);
     }
     match (error, results.passed == results.total) {
+        _ if interrupted => ExitCode::from(cancel::EXIT_INTERRUPTED),
         (Some(_), _) => ExitCode::from(2),
         (None, true) => ExitCode::SUCCESS,
         (None, false) => ExitCode::FAILURE,
@@ -153,6 +167,10 @@ fn finish(results: &Results, report: Option<&Path>, error: Option<&str>) -> Exit
 }
 
 fn run(args: RunArgs) -> ExitCode {
+    // SIGINT and SIGTERM stop the run at its next check, and the teardown below still runs.
+    if let Err(error) = cancel::install() {
+        eprintln!("scenario: no signal handlers ({error}): a signal ends the run without its teardown");
+    }
     let mode = match args.target {
         Target::Simulator => Mode::Simulator,
         _ => Mode::Live,
@@ -182,6 +200,9 @@ fn run(args: RunArgs) -> ExitCode {
             for scenario in &suite.scenarios {
                 let outcome = runner::run_simulated(&suite, scenario, &content, args.golden);
                 results.add(&scenario.name, &outcome);
+                if cancel::requested() {
+                    break;
+                }
             }
             finish(&results, report, None)
         }
@@ -237,6 +258,9 @@ fn live(
     for scenario in &suite.scenarios {
         let outcome = runner::run_live(suite, scenario, &server);
         results.add(&scenario.name, &outcome);
+        if cancel::requested() {
+            break;
+        }
     }
     server
         .release()

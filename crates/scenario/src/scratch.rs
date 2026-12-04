@@ -93,7 +93,8 @@ impl ScratchServer {
     ///
     /// # Errors
     /// A message when the database, the ports, the configuration or the process cannot be made, or the server does
-    /// not listen in time (its last log lines are in the message).
+    /// not listen in time (its last log lines are in the message, and what its teardown could not do), or a signal
+    /// stopped the run while it started ([`crate::cancel::INTERRUPTED`]).
     pub fn start(binary: &Path, content: &Path) -> Result<Self, String> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
@@ -130,8 +131,11 @@ impl ScratchServer {
             token,
         };
         if let Err(error) = server.wait_listening() {
-            let _ = server.stop();
-            return Err(error);
+            // Stopped as after a run: what did not end cleanly (a database left behind) is said too.
+            return Err(match server.stop() {
+                Ok(()) => error,
+                Err(stopped) => format!("{error}\n(teardown: {stopped})"),
+            });
         }
         Ok(server)
     }
@@ -193,6 +197,10 @@ impl ScratchServer {
                 }
                 if Instant::now() > deadline {
                     return Err(format!("the server does not listen on {addr}:\n{}", self.last_log()));
+                }
+                // A signal while it starts: stopped like a server that failed to start.
+                if crate::cancel::requested() {
+                    return Err(crate::cancel::INTERRUPTED.to_owned());
                 }
                 std::thread::sleep(Duration::from_millis(50));
             }

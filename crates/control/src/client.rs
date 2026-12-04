@@ -6,10 +6,14 @@ use serde_json::{Map, Value, json};
 use std::fmt;
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 /// The most bytes of an answer the client reads.
 pub const MAX_ANSWER: usize = 16 * 1024 * 1024;
+
+/// How often a call with a cancellation flag ([`McpClient::cancelled_by`]) looks at it while it waits.
+const CANCEL_POLL: Duration = Duration::from_millis(100);
 
 /// What a command answered.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,6 +63,7 @@ pub struct McpClient {
     addr: SocketAddr,
     token: Token,
     timeout: Duration,
+    cancel: Option<&'static AtomicBool>,
 }
 
 impl McpClient {
@@ -68,7 +73,20 @@ impl McpClient {
     /// more.
     #[must_use]
     pub const fn new(addr: SocketAddr, token: Token, timeout: Duration) -> Self {
-        Self { addr, token, timeout }
+        Self {
+            addr,
+            token,
+            timeout,
+            cancel: None,
+        }
+    }
+
+    /// The same client, whose calls also end when `flag` is set (a signal stopped the caller): looked at before a
+    /// call and at least every 100 ms while it waits; such a call fails with [`io::ErrorKind::Interrupted`].
+    #[must_use]
+    pub const fn cancelled_by(mut self, flag: &'static AtomicBool) -> Self {
+        self.cancel = Some(flag);
+        self
     }
 
     /// Runs the command `name` (dotted, or its tool name) with `arguments`.
@@ -106,8 +124,15 @@ impl McpClient {
     fn request(&self, method: &str, params: Value) -> Result<Value, ClientError> {
         let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }).to_string();
         let deadline = Instant::now() + self.timeout;
+        if self.cancel.is_some_and(|flag| flag.load(Ordering::SeqCst)) {
+            return Err(ClientError::Io(io::ErrorKind::Interrupted.into()));
+        }
         let stream = TcpStream::connect_timeout(&self.addr, left(deadline)?)?;
-        let mut stream = Bounded { stream, deadline };
+        let mut stream = Bounded {
+            stream,
+            deadline,
+            cancel: self.cancel,
+        };
         let head = format!(
             "POST {PATH} HTTP/1.1\r\nHost: {}\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\n\
              Accept: application/json, text/event-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
@@ -141,23 +166,53 @@ fn left(deadline: Instant) -> io::Result<Duration> {
     }
 }
 
-/// A connection whose every read and write ends by one deadline: each waits at most what is left of it.
+/// A connection whose every read and write ends by one deadline: each waits at most what is left of it. With a
+/// cancellation flag, a wait is cut in slices of [`CANCEL_POLL`] and ends with [`io::ErrorKind::Interrupted`] once
+/// the flag is set (a slice that ends without data moved nothing, so the next one goes on where it stopped).
 struct Bounded {
     stream: TcpStream,
     deadline: Instant,
+    cancel: Option<&'static AtomicBool>,
+}
+
+impl Bounded {
+    /// How long the next wait may take; [`io::ErrorKind::Interrupted`] once the flag is set.
+    fn slice(&self) -> io::Result<Duration> {
+        let left = left(self.deadline)?;
+        match self.cancel {
+            Some(flag) if flag.load(Ordering::SeqCst) => Err(io::ErrorKind::Interrupted.into()),
+            Some(_) => Ok(left.min(CANCEL_POLL)),
+            None => Ok(left),
+        }
+    }
+
+    /// Whether a wait that ended with `error` goes on with another slice.
+    fn again(&self, error: &io::Error) -> bool {
+        self.cancel.is_some() && matches!(error.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut)
+    }
 }
 
 impl Read for Bounded {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        self.stream.set_read_timeout(Some(left(self.deadline)?))?;
-        self.stream.read(buf)
+        loop {
+            self.stream.set_read_timeout(Some(self.slice()?))?;
+            match self.stream.read(buf) {
+                Err(error) if self.again(&error) => {}
+                read => return read,
+            }
+        }
     }
 }
 
 impl Write for Bounded {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        self.stream.set_write_timeout(Some(left(self.deadline)?))?;
-        self.stream.write(buf)
+        loop {
+            self.stream.set_write_timeout(Some(self.slice()?))?;
+            match self.stream.write(buf) {
+                Err(error) if self.again(&error) => {}
+                written => return written,
+            }
+        }
     }
 
     fn flush(&mut self) -> io::Result<()> {

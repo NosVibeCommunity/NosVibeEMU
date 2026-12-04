@@ -200,6 +200,17 @@ cleanly. A selection with no script in it (`scenario run scenarios/fixtures`) co
 <paths>`, status 2, before any server starts. *Plan 2.11; here: the report and the exit status must agree, and 0 of
 0 is not a pass.*
 
+**Ctrl-C and SIGTERM** (`scenario::cancel`). `scenario run` turns the first SIGINT or SIGTERM into a cancellation
+flag, looked at where the run's deadline is: the Luau interrupt, and every wait of live mode (packets, writes, the
+sign-in, MCP calls, the waits for saves and for a leaving session), at least every 100 ms. The scenario running then
+ends as `fail <name> interrupted by a signal`, no other one starts, and the teardown runs as after any failure: a live
+run lets the server's clock run again (`time.freeze off`), a scratch run stops the server and drops its database and
+folder (also when the signal comes while the server starts). The report ends with `error interrupted by a signal`
+and the exit status is 130. The teardown's own waits are not cut by the flag (they are bounded: 15 s per leaving
+session, 30 s for the scratch server's stop). A second signal exits at once with 130, without the teardown. *Here: a
+run stopped by hand must not leave a development server's clock frozen, or a scratch database and its folder
+behind.*
+
 ## 7. Not built
 
 - **Swarm mode** (many bots for load and memory) is task 2.12's, in `testkit` (`testkit::swarm`), not a scenario mode.

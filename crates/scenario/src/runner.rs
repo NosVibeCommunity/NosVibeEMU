@@ -151,7 +151,9 @@ pub fn run_script_within(
 fn vm(lua: &Lua, name: &str, deadline: Instant) -> mlua::Result<()> {
     lua.set_memory_limit(MEMORY_LIMIT)?;
     lua.set_interrupt(move |_| {
-        if Instant::now() > deadline {
+        if crate::cancel::requested() {
+            Err(mlua::Error::runtime(crate::cancel::INTERRUPTED))
+        } else if Instant::now() > deadline {
             Err(mlua::Error::runtime(format!(
                 "the scenario ran for more than {} s",
                 WALL_LIMIT.as_secs()
@@ -214,11 +216,11 @@ pub fn run_simulated(suite: &Suite, scenario: &Scenario, content: &Arc<Content>,
     };
     let first = match run() {
         Ok(transcript) => transcript,
-        Err(error) => return Outcome::Fail(error),
+        Err(error) => return failed(error),
     };
     let second = match run() {
         Ok(transcript) => transcript,
-        Err(error) => return Outcome::Fail(format!("the second run failed: {error}")),
+        Err(error) => return failed(format!("the second run failed: {error}")),
     };
     if let Some(difference) = first_difference(&first, &second) {
         return Outcome::Fail(format!("the two runs differ (plan §15.5): {difference}"));
@@ -280,6 +282,16 @@ pub fn run_live(suite: &Suite, scenario: &Scenario, server: &Arc<LiveServer>) ->
     };
     match run_script(&scenario.name, &source, &suite.fixtures(), Box::new(backend)) {
         Ok(_) => Outcome::Pass,
-        Err(error) => Outcome::Fail(error),
+        Err(error) => failed(error),
+    }
+}
+
+/// A scenario that failed with `error`: when a signal stopped the run, [`crate::cancel::INTERRUPTED`] instead (what
+/// the script was doing then is not its failure).
+fn failed(error: String) -> Outcome {
+    if crate::cancel::requested() {
+        Outcome::Fail(crate::cancel::INTERRUPTED.to_owned())
+    } else {
+        Outcome::Fail(error)
     }
 }
