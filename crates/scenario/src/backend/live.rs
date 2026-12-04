@@ -34,7 +34,7 @@ const SAVE_WAIT: Duration = Duration::from_secs(15);
 /// How long a packet line may take to be written to the connection, or the connection to close.
 const SEND_WAIT: Duration = Duration::from_secs(10);
 
-/// How long a content change waits for another one to end (the server's watcher, another operator's): the content
+/// How long a content change waits for another one to end (a dev server's watcher, another operator's): the content
 /// service runs one at a time and refuses the others at once (`runtime::content_answers::CONTENT_BUSY`).
 const CONTENT_BUSY_WAIT: Duration = Duration::from_secs(15);
 
@@ -777,8 +777,9 @@ impl Backend for LiveBackend {
         self.wait_gone(account, &name, true)
     }
 
-    /// A content change is asked again while another one runs (the scratch server's watcher may be reloading); one
-    /// that changes the content or the overlay is undone when the script ends.
+    /// A content change is asked again while another one runs (on a dev server that watches its folder, the watcher
+    /// may be reloading; the scratch server does not watch); one that changes the content or the overlay is undone
+    /// when the script ends.
     fn command(&mut self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
         // MCP takes a command's name or tool name, not its aliases (`commands.md` §1): an alias the script uses
         // (`reload`, `tp`) is sent as the command's name, as the simulator resolves it.
