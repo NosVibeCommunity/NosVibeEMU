@@ -56,6 +56,16 @@ trade, warehouse, bazaar, mail (Phase 8).
   `mve`, `b_i`, `eqinfo`) and packets (`inv`, `ivn`, `exts`, `equip`, `eq`, `e_info`, `sc`, `stat`, `pairy`); its equip
   rules; its character base-stat and HP/MP formulas (battle entity algorithms); its GM item, shell and rune commands;
   its server-side configuration of shell options, carved runes, tattoos and cellons (owner question 1).
+- **Data comes from the reference servers; code does not** (owner, 2026-12-04: "use them for almost everything in
+  terms of pure data: those are 99% correct… not for the code and patterns"). The reference server's content (its
+  YAML definitions and configurations, the owner's copy outside the repositories) and the second reference server's
+  configurations are primary sources for game data and server values: the importer may convert them into the content
+  repository (never into this one, never named). Their code is never a model: every piece is written for this
+  codebase (`AGENTS.md` §1.1). Where the client already holds the data (items, cards, skills, monsters, texts), the
+  client files stay the source, so the content matches what the client shows; the reference data checks it. Known
+  exceptions where the official game differs from the reference data win: equipment upgrade goes to **+13**
+  officially (the reference stops at +10): +11, +12 and +13 add 225 %, 245 % and 300 % (Act 10 patch notes, the
+  owner's damage research).
 - Measured for this plan: the 7,820 items written as named-field TOML (1.6 MB) parse in 47–78 ms with the
   workspace's `toml` 1.x (release, one thread); the full Phase 4 content is about 5 MB of TOML plus texts.
 
@@ -281,9 +291,9 @@ pub enum Value { Flat(i32), PerLevel(i32), LevelDiv(i32) }   // resolved with th
 
 - Not in the client. `classes.toml` holds, per class, the constants of the base-stat formula (attack, hit rate,
   defence and dodge by kind, HP and MP by level, critical values, base speed stays in `world.toml`), and the
-  formula is `rules::stats::base(class, level, hero_level, &ClassStats)`. First values: the reference server's
-  battle entity formulas, reworked; each value marked `Assumed` until the owner's character window confirms it
-  (owner question 3; damage research: the two known servers disagree).
+  formula is `rules::stats::base(class, level, hero_level, &ClassStats)`. Values: the reference server's (owner,
+  2026-12-04: its data is right; the code is written anew); where the two references disagree, the brain asks the
+  owner.
 - The level-1 values `entry.md` pins today must come out of the formula unchanged (a test), so the D29 table becomes
   the formula's first evidence.
 
@@ -365,7 +375,7 @@ pub enum Value { Flat(i32), PerLevel(i32), LevelDiv(i32) }   // resolved with th
 |---|---|---|
 | `id: ItemInstanceId` | unique for audits, never reused | plan §9 |
 | `vnum: ItemVnum`, `amount: u16` | the definition; the stack (1 for wearables) | reference server |
-| `rarity: i8`, `upgrade: u8` | −2..8; 0..the definition's maximum | reference server |
+| `rarity: i8`, `upgrade: u8` | −2..8; 0..the definition's maximum, at most 13 for equipment (official, Act 10; the reference stops at 10) | reference server; official patch notes |
 | `bonus` | the rarity's rolled additions, fixed at creation: weapon damage and hit, armour defences and dodge | reference server: rarity points |
 | `bound: Option<CharacterId>` | bound to a character (binding dialogs) | reference server |
 | `lines: Option<Box<Lines>>` | shell lines (option, value) with the shell's grade and level; carved rune level and rune lines (rune, level); cellon lines (option, value); fairy element rate | reference server |
@@ -454,8 +464,8 @@ of item rows inside the character's versioned save, the event log, the sheet and
 
 ## GM commands (D68)
 
-Registered by the inventory system (items, tattoos) and the stats system (`$stats`). Creating and changing items is
-**administrator** only (they create value; owner question 2); `$stats` is game master, read-only. `<slot>` is a worn
+Registered by the inventory system (items, tattoos) and the stats system (`$stats`). Creating and changing items, and
+`$stats`, are for **game masters** and above (owner, 2026-12-04). `<slot>` is a worn
 slot's name (`main`, `secondary`, `armor`, `hat`, `gloves`, `boots`, `necklace`, `ring`, `bracelet`, `mask`, `fairy`,
 `amulet`, `sp`, `costume`, `costume_hat`, `weapon_skin`, `wings`, `mini_pet`) or a number, the equipment pocket's
 slot. Every command's target is the caller or `player=<name>`.
@@ -696,13 +706,13 @@ in Phase 5 reads the sheet's contributions; §8.6 the owner's four damage decisi
 | D60 | The decode table | Code in `effects`, one row per server id (1,314), keyed by (type, sub-type, sign) and decoded per container; group and bucket membership one line per row; total by construction; an unknown meaning is an inert effect marked `Unknown` in the coverage report, an id outside the client's table refuses the content; the spec's catalogue is generated from the table and checked. The owner's catalogue is the source and is compared in the task's evidence, never copied. *Brain proposal.* |
 | D61 | Effects of systems we will not build | Decoded as stats with a `dormant` mark (fishing, cooking, pet trainer, SP points, raid and miniland gains): summed on the sheet, shown by the API and `$stats`, read by nothing until a system exists. *Owner (2026-12-04: "they are still stats on the character"); brain for the mark.* |
 | D62 | The sheet | Fixed arrays by `StatId` and `Bucket`, a conditional list, procs by trigger, a state bit set, attack profiles for both weapons and a defence profile, and the contributions list (source, target, value, condition, text ref); boxed on `world::Player`, type in `rules`; rebuilt in a fixed order when a source changes, into its own buffers (no allocation after the first growth), never per hit. Client values come from `rules::stats::window`. *Brain proposal.* |
-| D63 | Base stats | The formula in `rules`, its constants in `classes.toml` (reloadable); first values from the reference server's formula, marked `Assumed`, the level-1 table of `entry.md` reproduced; the owner's character window decides (owner question 3). *Brain proposal.* |
+| D63 | Base stats | The formula in `rules`, its constants in `classes.toml` (reloadable); the reference server's values (owner, 2026-12-04: its data is right), the level-1 table of `entry.md` reproduced; a difference the owner finds in the official character window wins. *Owner.* |
 | D64 | Provenance and the API | `stats.get` (versioned JSON: window, stats with sources and client texts, conditional apart, procs, states, unknowns) and `stats.schema` (names, groups, units, dormant marks), names checked against the spec by a test; `$stats` as its chat front end; texts rendered per language only for these. *Owner (2026-12-04: provenance, client texts, conditional apart, `$stats`); brain for the form.* |
 | D65 | Item instances and GM creation | Instances as in "Instances"; codes in `ids`; GM creation and every command change is ordinary progress (write-behind), with its item event in the same save; durable-before-success flows come with trade (Phase 8) and upgrades that destroy (Phase 6). *Brain proposal.* |
 | D66 | Instance IDs | A database sequence handed out in blocks of 1,024 per shard, refilled at half by message; recorded; the simulator counts from 1. Rejected: IDs given by the database at the first save (an item would have no ID for its event or a command's answer), random UUIDs (a dependency, and not deterministic). *Brain proposal (contract: migrations).* |
 | D67 | Persistence of items, and removed definitions | `items` and `item_events` tables, rows replaced and events appended inside the character's versioned save; `extra` version 2 for tattoos; worn rows read for `clist`. A removed item definition leaves inert instances, saved and visible; production refuses a removal with saved instances unless a migration is named; cards, skills and monsters cannot be removed while referenced. *Brain proposal (contract: migrations).* |
-| D68 | GM commands | The table of "GM commands": `$item`, `$shell`, `$runes`, `$cellon`, `$tattoo` for administrators, `$stats` for game masters; draws from the content's upgrade tables with the shard's generator; every change an item event. *Owner (2026-12-04: the commands); brain for syntax and roles; owner question 2.* |
-| D69 | Where the upgrade data comes from | Shell option ranges and draw tables, carved rune effects by level, cellon option ranges and tattoo designs are server-side data not in the client. Brain proposal: converted once from the reference server's configuration files the owner provides, then ours and edited by hand, as portals (D21). *Owner question 1.* |
+| D68 | GM commands | The table of "GM commands": `$item`, `$shell`, `$runes`, `$cellon`, `$tattoo` and `$stats` for game masters (owner, 2026-12-04); draws from the content's upgrade tables with the shard's generator; every change an item event. *Owner (2026-12-04: the commands and the role); brain for syntax.* |
+| D69 | Where the upgrade data comes from | Shell option ranges and draw tables, carved rune effects by level, cellon option ranges and tattoo designs are server-side data not in the client. Converted once from the reference servers' data and configuration files the owner provides, then ours and edited by hand, as portals (D21); the same holds for any server-side data (owner: reference data is 99 % right; official exceptions such as +13 upgrades win). *Owner, 2026-12-04.* |
 | D70 | Speed | The sheet decides speed (base speed plus speed effects); the stats system takes over the `BaseSpeed` reconciler from the engine, which keeps reading the base speed at use for nothing else. *Brain proposal (plan phase 3's table said so).* |
 | D71 | Budgets of this phase | The table "Budgets": full-content load (500 ms ceiling, the cache's trigger), memory with texts, one-item reload end to end (50 ms, plan §11), recompute and equip time and allocations, entity size, unshared bytes. First measurement × 1.5, regression alarms only (D33). *Brain proposal.* |
 | D72 | Recordings with items | Format 6: inventories, worn items, tattoos and the ID block in the snapshot; ID blocks recorded as inbox messages; sheets recomputed on replay. *Brain proposal.* |
@@ -715,10 +725,6 @@ in Phase 5 reads the sheet's contributions; §8.6 the owner's four damage decisi
 
 ## Questions only the owner can answer
 
-1. Shell value ranges, carved rune effects, cellon ranges and tattoo designs are not in the client: may the importer
-   convert the reference server's files for them once, as for portals, and we edit them by hand from then on?
-   Recommended: yes.
-2. Who may create items and set shells, runes, cellons and tattoos by command: administrators only, or game masters
-   too? Recommended: administrators only; game masters may use `$stats`.
-3. Until you check the character window in the official game, should naked base stats follow the reference server's
-   formula? Recommended: yes, and send the window's numbers of a naked character at a few levels when you can.
+Answered (owner, 2026-12-04): (1) convert the reference servers' data for shells, runes, cellons and tattoos, and use
+reference data for game data in general (D69, Sources); (2) the item commands are for game masters (D68); (3) base
+stats use the reference server's values (D63). None open.
