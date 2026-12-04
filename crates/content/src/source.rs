@@ -342,6 +342,17 @@ impl Source {
         self.files.get(path).map(|file| &file.bytes)
     }
 
+    /// The map documents of the file `path` as this source parsed them, when it holds that file with `bytes`.
+    pub(crate) fn parsed_maps(&self, path: &str, bytes: &Arc<[u8]>) -> Option<&[Located<MapDoc>]> {
+        match self.files.get(path) {
+            Some(file) if same_bytes(&file.bytes, bytes) => match &file.parsed {
+                Parsed::Maps(maps) => Some(maps),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// Every file and its bytes, in path order.
     pub fn files(&self) -> impl Iterator<Item = (&str, &Arc<[u8]>)> {
         self.files.iter().map(|(path, file)| (&**path, &file.bytes))

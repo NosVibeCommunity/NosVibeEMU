@@ -70,12 +70,13 @@ impl FolderScan {
     /// overlay, on top: [`content::read_folder_with`]), with its bytes. A file whose length and modification time are
     /// those of the last scan's reading (and not racy, [`RACY_WINDOW`]) is not read again; `full` reads every file. A
     /// file read again with the bytes it had keeps its earlier allocation. A grid no map uses is listed, never read,
-    /// and forgotten: once a map draws on it, the scan that sees that map reads it.
+    /// and forgotten: once a map draws on it, the scan that sees that map reads it. A map document `known` (the
+    /// current version's source) holds with the same bytes is not parsed again to find the grids.
     ///
     /// # Errors
     ///
     /// [`Refused`] as [`content::read_folder`] refuses a folder; the files read are kept for the next scan.
-    pub(crate) fn scan(&mut self, full: bool, over: &ChangeSet) -> Result<Scan, Refused> {
+    pub(crate) fn scan(&mut self, full: bool, over: &ChangeSet, known: Option<&Source>) -> Result<Scan, Refused> {
         let started = SystemTime::now();
         let mut next = BTreeMap::new();
         let (mut read, mut read_bytes) = (0, 0);
@@ -121,7 +122,7 @@ impl FolderScan {
             );
             Ok(bytes)
         };
-        let files = content::read_folder_with(&self.root, over, read_file, &mut |_| {});
+        let files = content::read_folder_with(&self.root, over, known, read_file, &mut |_| {});
         self.seen = next;
         files.map(|files| Scan {
             files,
@@ -553,10 +554,10 @@ mod tests {
     fn a_rescan_reads_only_files_whose_length_or_time_changed() {
         let scratch = folder("rescan");
         let mut scan = FolderScan::new(scratch.path().to_owned());
-        let first = scan.scan(false, &ChangeSet::new()).unwrap();
+        let first = scan.scan(false, &ChangeSet::new(), None).unwrap();
         assert_eq!((first.read, first.files.len(), first.read_bytes), (3, 3, 11 + 37 + 5));
 
-        let again = scan.scan(false, &ChangeSet::new()).unwrap();
+        let again = scan.scan(false, &ChangeSet::new(), None).unwrap();
         assert_eq!(again.read, 0, "nothing changed: nothing read");
         assert!(Arc::ptr_eq(
             bytes_of(&first, "maps/a.toml"),
@@ -565,7 +566,7 @@ mod tests {
 
         // Same length, another time: read and compared; the same bytes keep their allocation.
         scratch.touch("maps/a.toml", old() + Duration::from_secs(1));
-        let touched = scan.scan(false, &ChangeSet::new()).unwrap();
+        let touched = scan.scan(false, &ChangeSet::new(), None).unwrap();
         assert_eq!(touched.read, 1);
         assert!(Arc::ptr_eq(
             bytes_of(&first, "maps/a.toml"),
@@ -575,7 +576,7 @@ mod tests {
         // Other bytes of another length, the time put back: the length alone tells.
         scratch.write("maps/a.toml", format!("{MAP}\n"));
         scratch.touch("maps/a.toml", old() + Duration::from_secs(1));
-        let longer = scan.scan(false, &ChangeSet::new()).unwrap();
+        let longer = scan.scan(false, &ChangeSet::new(), None).unwrap();
         assert_eq!(longer.read, 1);
         assert_eq!(&**bytes_of(&longer, "maps/a.toml"), format!("{MAP}\n").as_bytes());
     }
@@ -584,13 +585,13 @@ mod tests {
     fn same_length_and_time_is_not_read_again_unless_full() {
         let scratch = folder("full");
         let mut scan = FolderScan::new(scratch.path().to_owned());
-        scan.scan(false, &ChangeSet::new()).unwrap();
+        scan.scan(false, &ChangeSet::new(), None).unwrap();
         // Rewritten with the same length, its time put back: only `full` sees it.
         scratch.write("maps/a.toml", MOP);
         scratch.touch("maps/a.toml", old());
-        let quick = scan.scan(false, &ChangeSet::new()).unwrap();
+        let quick = scan.scan(false, &ChangeSet::new(), None).unwrap();
         assert_eq!(&**bytes_of(&quick, "maps/a.toml"), MAP.as_bytes());
-        let full = scan.scan(true, &ChangeSet::new()).unwrap();
+        let full = scan.scan(true, &ChangeSet::new(), None).unwrap();
         // The map no longer parses: no map draws on grid 1, which is listed, not read.
         assert_eq!(full.read, 2);
         assert_eq!(&**bytes_of(&full, "maps/a.toml"), MOP.as_bytes());
@@ -602,7 +603,7 @@ mod tests {
         let scratch = folder("racy");
         scratch.touch("maps/a.toml", SystemTime::now());
         let mut scan = FolderScan::new(scratch.path().to_owned());
-        scan.scan(false, &ChangeSet::new()).unwrap();
+        scan.scan(false, &ChangeSet::new(), None).unwrap();
         // Within the racy window: same length, same time, but read again.
         let modified = fs::metadata(scratch.path().join("maps/a.toml"))
             .unwrap()
@@ -610,7 +611,7 @@ mod tests {
             .unwrap();
         scratch.write("maps/a.toml", MOP);
         scratch.touch("maps/a.toml", modified);
-        let next = scan.scan(false, &ChangeSet::new()).unwrap();
+        let next = scan.scan(false, &ChangeSet::new(), None).unwrap();
         assert_eq!(next.read, 1);
         assert_eq!(&**bytes_of(&next, "maps/a.toml"), MOP.as_bytes());
     }
@@ -619,10 +620,10 @@ mod tests {
     fn files_added_and_removed_are_seen() {
         let scratch = folder("added");
         let mut scan = FolderScan::new(scratch.path().to_owned());
-        scan.scan(false, &ChangeSet::new()).unwrap();
+        scan.scan(false, &ChangeSet::new(), None).unwrap();
         scratch.write("portals/p.toml", "");
         fs::remove_file(scratch.path().join("grids/1.bin")).unwrap();
-        let next = scan.scan(false, &ChangeSet::new()).unwrap();
+        let next = scan.scan(false, &ChangeSet::new(), None).unwrap();
         let paths: Vec<_> = next.files.iter().map(|(path, _)| path).collect();
         assert_eq!(paths, ["content.toml", "maps/a.toml", "portals/p.toml"]);
         assert_eq!(next.read, 1);
@@ -639,20 +640,20 @@ mod tests {
         scratch.touch("grids/2.bin", old());
         scratch.touch("grids/3.bin", old());
         let mut scan = FolderScan::new(scratch.path().to_owned());
-        let first = scan.scan(false, &ChangeSet::new()).unwrap();
+        let first = scan.scan(false, &ChangeSet::new(), None).unwrap();
         let paths: Vec<_> = first.files.iter().map(|(path, _)| path).collect();
         assert_eq!(paths, ["content.toml", "grids/1.bin", "maps/a.toml"]);
         assert_eq!(first.read, 3);
         // The overlay draws a map on grid 2: read, though no folder map uses it.
         let mut over = ChangeSet::new();
         over.write("maps/b.toml", MAP.replace("id = 1", "id = 2").into_bytes());
-        let under = scan.scan(false, &over).unwrap();
+        let under = scan.scan(false, &over, None).unwrap();
         assert!(under.files.get("grids/2.bin").is_some());
         assert_eq!(under.read, 1);
         // The folder's map moves to grid 3: read; grid 1 is no longer in the files.
         scratch.write("maps/a.toml", MAP.replace("id = 1", "id = 3"));
         scratch.touch("maps/a.toml", old() + Duration::from_secs(1));
-        let moved = scan.scan(false, &ChangeSet::new()).unwrap();
+        let moved = scan.scan(false, &ChangeSet::new(), None).unwrap();
         let paths: Vec<_> = moved.files.iter().map(|(path, _)| path).collect();
         assert_eq!(paths, ["content.toml", "grids/3.bin", "maps/a.toml"]);
         assert_eq!(moved.read, 2);
@@ -663,10 +664,10 @@ mod tests {
         let scratch = folder("refused");
         scratch.write("maps/nested/x.toml", "");
         let mut scan = FolderScan::new(scratch.path().to_owned());
-        let refused = scan.scan(false, &ChangeSet::new()).unwrap_err();
+        let refused = scan.scan(false, &ChangeSet::new(), None).unwrap_err();
         assert_eq!(refused.problems().len(), 1);
         fs::remove_dir_all(scratch.path().join("maps/nested")).unwrap();
-        assert_eq!(scan.scan(false, &ChangeSet::new()).unwrap().read, 0);
+        assert_eq!(scan.scan(false, &ChangeSet::new(), None).unwrap().read, 0);
     }
 
     #[test]
@@ -674,14 +675,14 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content");
         let loaded = content::load(&root).unwrap();
         let mut scan = FolderScan::new(root);
-        let first = scan.scan(false, &ChangeSet::new()).unwrap();
+        let first = scan.scan(false, &ChangeSet::new(), None).unwrap();
         let path = "maps/maps.toml";
         assert!(!Arc::ptr_eq(
             bytes_of(&first, path),
             loaded.source().file(path).unwrap()
         ));
         scan.share(loaded.source());
-        let shared = scan.scan(false, &ChangeSet::new()).unwrap();
+        let shared = scan.scan(false, &ChangeSet::new(), None).unwrap();
         assert!(Arc::ptr_eq(
             bytes_of(&shared, path),
             loaded.source().file(path).unwrap()

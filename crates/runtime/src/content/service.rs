@@ -573,7 +573,7 @@ async fn read_folder(
         if quiet.is_some_and(|quiet| watch::look(&folder) != quiet) {
             return (scan, None);
         }
-        let scanned = scan.scan(full, &over);
+        let scanned = scan.scan(full, &over, Some(current.source()));
         // What did not change is the current version's allocation from now on.
         scan.share(current.source());
         // The rescan read the folder the quiet look saw only if it still looks so: a checkout that started meanwhile

@@ -11,10 +11,12 @@
 //! Other entries of the root are not read; names starting with `.` are skipped; a grid no map uses is not read.
 //! Loading a folder is [`crate::prepare`] from nothing with every file of the folder it reads.
 
+use crate::assemble::Located;
+use crate::kinds::map::MapDoc;
 use crate::prepare::prepare_as;
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::source::{
-    ChangeSet, FORMAT_FILE, FileKind, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, Parsed, SourceFile, WORLD_FILE,
+    ChangeSet, FORMAT_FILE, FileKind, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, Parsed, Source, SourceFile, WORLD_FILE,
 };
 use crate::version::{Content, ContentVersion};
 use ids::MapId;
@@ -66,7 +68,7 @@ pub fn read_folder(root: &Path) -> Result<ChangeSet, Refused> {
 ///
 /// As [`read_folder`].
 pub fn read_folder_under(root: &Path, over: &ChangeSet) -> Result<ChangeSet, Refused> {
-    read_folder_with(root, over, &mut |path| fs::read(path).map(Arc::from), &mut |_| {})
+    read_folder_with(root, over, None, &mut |path| fs::read(path).map(Arc::from), &mut |_| {})
 }
 
 /// [`read_folder_under`] with another way to get a file's bytes: `read` is given the path of each file whose bytes the
@@ -76,7 +78,8 @@ pub fn read_folder_under(root: &Path, over: &ChangeSet) -> Result<ChangeSet, Ref
 /// bytes `read` answers for the map documents, with `over` laid on them. `listed` is given the path of each grid file
 /// no map uses, in order: listed, never read, not in the result. The host's rescan uses it to read only the files
 /// whose length or modification time changed, and the development watcher to look at every file's metadata
-/// (`docs/spec/content/reload.md` §8): the folder's rules (which entries count, which are refused) stay here.
+/// (`docs/spec/content/reload.md` §8): the folder's rules (which entries count, which are refused) stay here. A map
+/// document `known` (the current version's source) holds with the same bytes is not parsed again to find its grids.
 ///
 /// # Errors
 ///
@@ -84,6 +87,7 @@ pub fn read_folder_under(root: &Path, over: &ChangeSet) -> Result<ChangeSet, Ref
 pub fn read_folder_with(
     root: &Path,
     over: &ChangeSet,
+    known: Option<&Source>,
     read: &mut dyn FnMut(&Path) -> io::Result<Arc<[u8]>>,
     listed: &mut dyn FnMut(&Path),
 ) -> Result<ChangeSet, Refused> {
@@ -108,7 +112,7 @@ pub fn read_folder_with(
         }
     }
     let grids = list_files(root, GRIDS_FOLDER, &mut problems);
-    let used = used_grids(&files, over);
+    let used = used_grids(&files, over, known);
     for (path, entry) in grids {
         // A grid no map uses is listed, not read; an entry that is not a file is refused all the same.
         let unused = matches!(FileKind::of(&path), FileKind::Grid(client_map) if !used.contains(&client_map));
@@ -125,25 +129,31 @@ pub fn read_folder_with(
     }
 }
 
-/// The client maps the map documents of `files` with `over` laid on them draw on. A file that does not parse names
-/// none: [`crate::prepare`] refuses it.
-fn used_grids(files: &ChangeSet, over: &ChangeSet) -> BTreeSet<MapId> {
+/// The client maps the map documents of `files` with `over` laid on them draw on; a document `known` holds with the
+/// same bytes is read from there, not parsed again. A file that does not parse names none: [`crate::prepare`] refuses
+/// it.
+fn used_grids(files: &ChangeSet, over: &ChangeSet, known: Option<&Source>) -> BTreeSet<MapId> {
     let mut candidate = files.clone();
     candidate.layer(over);
     let mut used = BTreeSet::new();
+    let mut add = |maps: &[Located<MapDoc>]| {
+        used.extend(
+            maps.iter()
+                .map(|map| MapId::new(map.doc.client_map.unwrap_or(map.doc.id))),
+        );
+    };
     for (path, bytes) in candidate.iter() {
         let (FileKind::Maps, Some(bytes)) = (FileKind::of(path), bytes) else {
             continue;
         };
-        if let Ok(SourceFile {
+        if let Some(maps) = known.and_then(|known| known.parsed_maps(path, bytes)) {
+            add(maps);
+        } else if let Ok(SourceFile {
             parsed: Parsed::Maps(maps),
             ..
         }) = SourceFile::read(path, FileKind::Maps, Arc::clone(bytes))
         {
-            used.extend(
-                maps.iter()
-                    .map(|map| MapId::new(map.doc.client_map.unwrap_or(map.doc.id))),
-            );
+            add(&maps);
         }
     }
     used

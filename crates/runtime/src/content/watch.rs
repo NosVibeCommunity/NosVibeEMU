@@ -46,6 +46,7 @@ pub(crate) fn look(folder: &Path) -> Look {
     let listed = content::read_folder_with(
         folder,
         &content::ChangeSet::new(),
+        None,
         &mut |path| stat(path).map(|()| Arc::clone(&empty)),
         &mut |path| {
             // A grid that vanished between the listing and the look: hashed as missing.
