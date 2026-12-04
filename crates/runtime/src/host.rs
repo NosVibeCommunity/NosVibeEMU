@@ -1056,6 +1056,14 @@ impl ShardHost {
                 tracing::warn!(%character, old = %previous, new = %session,
                     "the character is still held by an older session; it is replaced");
                 self.supersede(previous, now);
+                if self.poisoned {
+                    // The older session's exit panicked the shard: nothing here can take the character any more. The
+                    // claim the take made is given back, and the entry is refused like one that reaches a poisoned
+                    // shard.
+                    tracing::warn!(%character, %session, "the shard was poisoned while the older session left: refused");
+                    self.hub.release(character, session);
+                    return None;
+                }
             }
             Take::Superseded {
                 session: previous,

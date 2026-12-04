@@ -48,6 +48,7 @@ both_backends!(
     an_entry_overtaken_by_the_stop_is_refused_and_let_go,
     a_poisoned_shard_ends_its_sessions_and_refuses_new_ones,
     a_takeover_refused_by_a_shard_that_poisons_leaves_the_older_save_alone,
+    an_entry_whose_takeover_poisons_the_shard_is_refused,
 );
 
 /// Cases that do not depend on the storage backend.
@@ -167,6 +168,9 @@ impl Drop for Held {
     }
 }
 
+/// While set, a player leaving the world breaks the engine ([`Bomb`]).
+static POISON_ON_LEAVE: AtomicBool = AtomicBool::new(false);
+
 /// A panic payload whose drop panics again: dropped by the shard core after the fault was contained, it escapes the
 /// core as an engine panic would (`docs/spec/world/saves.md` §6).
 struct Bomb;
@@ -238,6 +242,11 @@ fn probe(r: &mut Registrar<'_>) {
         Ok(())
     });
     r.packet("poison", |_, _, _| std::panic::panic_any(Bomb));
+    r.on(game_api::EventKind::LeavingWorld, |_, _| {
+        if POISON_ON_LEAVE.load(Ordering::Acquire) {
+            std::panic::panic_any(Bomb);
+        }
+    });
     // Steps to the first walkable neighbour cell (a stand-in for `walk`).
     r.packet("nudge", |ctx, player, _| {
         let at = ctx
@@ -1510,5 +1519,80 @@ async fn metrics_report_the_counters_of_the_last_completed_step(repos: Repositor
         after["steps"]["count"].as_u64().unwrap() > during["steps"]["count"].as_u64().unwrap(),
         "with the step's time: {during} then {after}"
     );
+    server.stop().await;
+}
+
+/// The runtime's gate, but the exits it is told of wait in `held` while `holding` is set: the world does not hear
+/// that a connection ended, so its session stays in the world.
+struct HoldingGate {
+    inner: Arc<dyn lobby::WorldGate>,
+    holding: AtomicBool,
+    held: Mutex<Vec<(lobby::WorldExit, lobby::ExitCompletion)>>,
+}
+
+impl lobby::WorldGate for HoldingGate {
+    fn enter(&self, entry: lobby::WorldEntry) -> Result<lobby::WorldLink, lobby::WorldRefused> {
+        self.inner.enter(entry)
+    }
+
+    fn leave(&self, exit: lobby::WorldExit, done: lobby::ExitCompletion) {
+        if self.holding.load(Ordering::Acquire) {
+            self.held.lock().unwrap().push((exit, done));
+        } else {
+            self.inner.leave(exit, done);
+        }
+    }
+}
+
+/// Council B R12: a new entry takes a character whose older session is still in the world on the same shard (its exit
+/// never reached the world), and the older session's exit panics the engine. The shard is poisoned: the new entry is
+/// refused (its connection ends, its claim on the character is given back) instead of a session kept with open queues
+/// on a shard that no longer runs anything.
+async fn an_entry_whose_takeover_poisons_the_shard_is_refused(repos: Repositories) {
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(1);
+    let world = WorldServer::world_config(&config);
+    let runtime = runtime::Runtime::start(
+        &world,
+        testkit::harness::synthetic_content(),
+        registry(),
+        &repos,
+        tokio::runtime::Handle::current(),
+    )
+    .unwrap();
+    let gate = Arc::new(HoldingGate {
+        inner: runtime.gate(),
+        holding: AtomicBool::new(false),
+        held: Mutex::new(Vec::new()),
+    });
+    let channels: Vec<ChannelId> = config.channels.iter().map(|channel| channel.id).collect();
+    let lobby = testkit::harness::TestServer::start_with_world(config, repos, Some(Arc::clone(&gate) as _))
+        .await
+        .unwrap();
+    runtime.publish_channels(
+        channels
+            .into_iter()
+            .filter_map(|channel| Some((channel, lobby.lobby.channel_addr(channel)?))),
+    );
+    let server = WorldServer { server: lobby, runtime };
+    server.server.account("alice", "secret").await;
+    let mut old = server.in_world("alice", "secret", 1).await.unwrap();
+    old.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    players_until(&server, |p| p.len() == 1).await;
+
+    // The old connection ends, but the world does not hear it: the session stays in the world.
+    gate.holding.store(true, Ordering::Release);
+    old.close().await;
+    POISON_ON_LEAVE.store(true, Ordering::Release);
+    let mut new = server.in_world("alice", "secret", 1).await.unwrap();
+    assert!(new.closed_within(CLOSE_WAIT).await, "the poisoned shard refuses the entry");
+    let shard = server.runtime.inspect(ONE).await;
+    assert!(shard.is_err(), "the shard is poisoned: {shard:?}");
+
+    POISON_ON_LEAVE.store(false, Ordering::Release);
+    gate.holding.store(false, Ordering::Release);
+    for (exit, done) in gate.held.lock().unwrap().drain(..) {
+        gate.inner.leave(exit, done);
+    }
     server.stop().await;
 }
