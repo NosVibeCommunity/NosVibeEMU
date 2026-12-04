@@ -90,6 +90,8 @@ declare class Client
     function received(self: Client): { Packet }
     function expect_join(self: Client, options: Wait?): { Packet }
     function follow(self: Client, options: Wait?): Client
+    function stats(self: Client, stat: string?): Json
+    function items(self: Client): Json
     function leave(self: Client)
 end
 
@@ -105,6 +107,7 @@ declare world: {
     teleport: (name: string, map: number?, x: number?, y: number?) -> Json,
     maps: (map: number?) -> { Json },
     invisible: (name: string, on: boolean?) -> Json,
+    create_item: (name: string, vnum: number, amount: number?, rarity: number?, upgrade: number?) -> Json,
     command: (name: string, args: { [string]: any }?) -> Json,
 }
 
