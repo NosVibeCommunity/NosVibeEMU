@@ -31,7 +31,9 @@ pub const OUTPUT_KEEP: usize = 4 * 1024;
 pub struct Flushed<'a> {
     /// The session.
     pub session: SessionId,
-    /// Packed server packets, ready for the connection's queue.
+    /// The session's codepage (the text of its packets is in it).
+    pub codepage: Codepage,
+    /// Packed server packets, ready for the connection's queue: whole packets only.
     pub bytes: &'a [u8],
     /// Whether output was dropped because the session reached [`OUTPUT_LIMIT`] in this step.
     pub overflowed: bool,

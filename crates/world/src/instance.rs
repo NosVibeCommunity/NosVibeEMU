@@ -11,6 +11,14 @@ use smallvec::SmallVec;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct MapInstanceId(pub(crate) SlabKey);
 
+impl MapInstanceId {
+    /// Its slot in the instances table (a recording's snapshot writes it down).
+    #[must_use]
+    pub const fn slab_key(self) -> SlabKey {
+        self.0
+    }
+}
+
 impl fmt::Display for MapInstanceId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "instance {}#{}", self.0.index(), self.0.generation())

@@ -9,6 +9,13 @@ pub struct SlabKey {
 }
 
 impl SlabKey {
+    /// The key of slot `index` at `generation`: for a table rebuilt from a recording ([`Slab::prepare_layout`]),
+    /// never to forge a key into a live table.
+    #[must_use]
+    pub const fn new(index: u32, generation: u32) -> Self {
+        Self { index, generation }
+    }
+
     /// The slot.
     #[must_use]
     pub const fn index(self) -> u32 {
@@ -21,6 +28,35 @@ impl SlabKey {
         self.generation
     }
 }
+
+impl core::fmt::Display for SlabKey {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{}#{}", self.index, self.generation)
+    }
+}
+
+/// Why [`Slab::prepare_layout`] refused a layout.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SlabLayoutError {
+    /// The slab already has slots.
+    NotEmpty,
+    /// The occupied slots are not in ascending order.
+    Unordered,
+    /// A slot is missing, listed twice, or beyond the slot count.
+    Slots,
+}
+
+impl core::fmt::Display for SlabLayoutError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::NotEmpty => "the table is not empty",
+            Self::Unordered => "the occupied slots are not in slot order",
+            Self::Slots => "the slots are not each listed once as occupied or free",
+        })
+    }
+}
+
+impl std::error::Error for SlabLayoutError {}
 
 #[derive(Debug)]
 struct Slot<T> {
@@ -145,6 +181,55 @@ impl<T> Slab<T> {
             };
             slot.value.as_mut().map(|value| (key, value))
         })
+    }
+
+    /// The free slots with the generation a value put there gets, in free-list order: the next insert takes the
+    /// last. With the keys of the values, this is everything that decides the keys of later inserts and the order of
+    /// iteration (a recording's snapshot keeps it). Allocates the list.
+    #[must_use]
+    pub fn free_slots(&self) -> Vec<SlabKey> {
+        self.free
+            .iter()
+            .map(|&index| SlabKey {
+                index,
+                generation: self.slots.get(index as usize).map_or(0, |slot| slot.generation),
+            })
+            .collect()
+    }
+
+    /// Lays out an empty slab as another one was: the next `occupied.len()` inserts take the slots of `occupied` in
+    /// order and return exactly those keys; after them the free list is `free` ([`Slab::free_slots`]), each free
+    /// slot at its generation. Together, every slot from 0 up must be listed once, and `occupied` in slot order (the
+    /// order a snapshot lists values in).
+    ///
+    /// # Errors
+    /// [`SlabLayoutError`] when the slab has slots already or the layout contradicts itself.
+    pub fn prepare_layout(&mut self, occupied: &[SlabKey], free: &[SlabKey]) -> Result<(), SlabLayoutError> {
+        if !self.slots.is_empty() {
+            return Err(SlabLayoutError::NotEmpty);
+        }
+        if occupied.windows(2).any(|pair| matches!(pair, [a, b] if a.index >= b.index)) {
+            return Err(SlabLayoutError::Unordered);
+        }
+        let count = occupied.len() + free.len();
+        let mut generations: Vec<Option<u32>> = vec![None; count];
+        for key in occupied.iter().chain(free) {
+            match generations.get_mut(key.index as usize) {
+                Some(slot @ None) => *slot = Some(key.generation),
+                _ => return Err(SlabLayoutError::Slots),
+            }
+        }
+        self.slots = generations
+            .into_iter()
+            .map(|generation| Slot {
+                generation: generation.unwrap_or(0),
+                value: None,
+            })
+            .collect();
+        // Inserts pop from the end: the occupied slots last, lowest first, then the free list as it was.
+        self.free = free.iter().map(|key| key.index).collect();
+        self.free.extend(occupied.iter().rev().map(|key| key.index));
+        Ok(())
     }
 
     /// The bytes it holds on the heap for its slots and free list (not what the values own themselves).
