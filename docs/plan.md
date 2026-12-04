@@ -201,26 +201,31 @@ Dependency rules, enforced by `xtask deps-check`:
 
 - **Content is a versioned, immutable snapshot**: one table per kind plus derived indexes. Unchanged tables are shared
   between versions. Typed IDs, dense tables, interned text, one text blob per language. A binary cache gives a fast
-  boot.
+  boot. *Phase 3 ([phase 3](plan/phase-3.md) D48, D49): the cache comes when the full content's load passes 500 ms
+  (30–40 ms in Phase 3); interned text comes with the first kind that holds text.*
 - **Live state holds IDs, never definitions.** Code reads definitions through a view borrowed for one step; the
   compiler rejects keeping one. Definition types are not `Clone`.
-- **Every system declares what content it reads, and its reload policy for each kind:**
+- **Every system declares what content it reads, and its reload policy for each part it reads** (the policy is the
+  reader's, not the kind's; the reader that declares `Reconcile` registers the reconciler: phase 3 D37):
   - `ReadAtUse`: keeps nothing derived (shops, drops, dialogs, settings);
   - `Reconcile(fn)`: keeps derived state and repairs it on change (stat sheets of equipped items, spawned monsters);
   - `Pin`: a running activity keeps the version it started with (a raid in progress, an applied buff).
 
-  The view a system receives exposes **only the kinds it declared**, so an undeclared dependency does not compile.
+  The view a system receives exposes **only the parts it declared**, so an undeclared dependency does not compile.
 - **Derived data declares its inputs** (drops by monster, recipes by result, skills by class). A change rebuilds only
   the indexes whose inputs changed.
 
 ### 7.2 The pipeline
 
-1. **Change set** (dev: file watch; production: a tagged content release; any time: MCP), atomic across kinds.
+1. **Change set** (dev: the content folder, watched by polling, and an overlay sent over MCP; production: a tagged
+   content release checked out and applied by command; any time: MCP), atomic across kinds.
 2. **Prepare** off the game threads: parse, build the candidate version, validate everything (schema, references,
    rules, every derived index), diff per kind.
 3. **Plan:** what the change touches in the live world ("37 online players carry item 4021; 3 active maps spawn
    monster 333; 1 raid pinned to the old version"). Available as a dry run.
-4. **Commit at a barrier:** every shard switches to the new version at the same logical tick (a pointer swap).
+4. **Commit at a barrier:** every shard switches to the new version at a step boundary (a pointer swap), every shard
+   taking reloads and clock changes in the same order. Shards share no state, so this needs no stop-the-world pause
+   (phase 3 D39).
 5. **Reconcile:** declared reconcilers run and clients get what changed; large work is spread over ticks with a budget.
 6. **Report:** version, timing per stage, counts, or a refusal with file, field and reason. Nothing changes if any
    step before the commit fails.
@@ -401,7 +406,7 @@ Open questions already known, each with a test that tells the options apart:
    the development-only ones, D32 in [phase 2](plan/phase-2.md) and `docs/spec/toolkit/commands.md` §4): inspect
    maps, entities, players, sessions; spawn, give, teleport, apply character fixtures; capture and inject packets;
    `wait.packet` / `wait.event` / `wait.log` so agents assert instead of sleeping; `content.plan / apply / status /
-   rollback`; `combat.explain`; logs, metrics, memory per subsystem; freeze and advance time in dev.
+   rollback / check`; `combat.explain`; logs, metrics, memory per subsystem; freeze and advance time in dev.
 3. **Deterministic simulator:** the real game code on one thread with a virtual clock, seeded randomness, in-memory
    persistence and fake connections. Golden packet transcripts make behaviour changes visible in review.
 4. **Headless client and scenario scripts**, the main way agents test:
