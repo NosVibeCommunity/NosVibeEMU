@@ -4,6 +4,7 @@ use crate::support::{SAFE_ROOM, TOWN, character, content, game, login, new_chara
 use content::{CellPos, ContentBuilder, Grid, MapDoc, MapFlag, Place};
 use game_api::{Arrival, Rng};
 use ids::{CharacterId, MapId};
+use system_presence::Reads;
 use system_presence::placement::{saved_place, start_place};
 use testkit::sim::HostEvent;
 
@@ -15,10 +16,10 @@ fn a_new_character_starts_on_a_walkable_cell_within_the_radius_on_each_side() {
     let content = content();
     let (mut lowest, mut highest) = ((i32::MAX, i32::MAX), (i32::MIN, i32::MIN));
     for seed in 0..2000 {
-        let place = start_place(&content, &mut Rng::seeded(seed));
+        let place = start_place(content.view::<Reads>(), &mut Rng::seeded(seed));
         assert_eq!(place.map, TOWN);
-        let town = content.map(TOWN).unwrap();
-        assert!(town.grid().is_walkable(place.cell), "seed {seed}: {place:?}");
+        let town = content.view::<Reads>().grid(TOWN).unwrap();
+        assert!(town.is_walkable(place.cell), "seed {seed}: {place:?}");
         let dx = i32::from(place.cell.x) - i32::from(START.x);
         let dy = i32::from(place.cell.y) - i32::from(START.y);
         lowest = (lowest.0.min(dx), lowest.1.min(dy));
@@ -46,9 +47,9 @@ fn a_new_character_whose_drawn_cell_is_blocked_or_off_the_grid_starts_on_the_sta
     let walled = start_on("#####\n#####\n##.##\n#####\n#####", (2, 2), 2);
     let corner = start_on("..\n..", (0, 0), 3);
     for seed in 0..500 {
-        let place = start_place(&walled, &mut Rng::seeded(seed));
+        let place = start_place(walled.view::<Reads>(), &mut Rng::seeded(seed));
         assert_eq!(place.cell, CellPos::new(2, 2), "seed {seed}");
-        let place = start_place(&corner, &mut Rng::seeded(seed));
+        let place = start_place(corner.view::<Reads>(), &mut Rng::seeded(seed));
         assert!(place.cell.x < 2 && place.cell.y < 2, "seed {seed}: {place:?}");
     }
 }
@@ -57,27 +58,30 @@ fn a_new_character_whose_drawn_cell_is_blocked_or_off_the_grid_starts_on_the_sta
 fn a_radius_of_zero_starts_on_the_start_point() {
     let open = start_on(".....\n.....\n.....", (2, 1), 0);
     for seed in 0..50 {
-        assert_eq!(start_place(&open, &mut Rng::seeded(seed)).cell, CellPos::new(2, 1));
+        assert_eq!(
+            start_place(open.view::<Reads>(), &mut Rng::seeded(seed)).cell,
+            CellPos::new(2, 1)
+        );
     }
 }
 
 #[test]
 fn a_saved_cell_that_is_blocked_or_off_the_grid_becomes_a_random_walkable_cell_of_its_map() {
     let content = content();
-    let town = content.map(TOWN).unwrap();
+    let town = content.view::<Reads>().grid(TOWN).unwrap();
     let pillar = CellPos::new(5, 3);
-    assert!(!town.grid().is_walkable(pillar));
+    assert!(!town.is_walkable(pillar));
     for cell in [pillar, CellPos::new(200, 200)] {
         let arrival = Arrival {
             map: TOWN,
             cell,
             never_saved: false,
         };
-        let first = saved_place(&content, &mut Rng::seeded(7), arrival);
+        let first = saved_place(content.view::<Reads>(), &mut Rng::seeded(7), arrival);
         assert_eq!(first.map, TOWN);
-        assert!(town.grid().is_walkable(first.cell), "{first:?}");
+        assert!(town.is_walkable(first.cell), "{first:?}");
         assert_eq!(
-            saved_place(&content, &mut Rng::seeded(7), arrival),
+            saved_place(content.view::<Reads>(), &mut Rng::seeded(7), arrival),
             first,
             "the seed decides"
         );
@@ -94,13 +98,13 @@ fn a_blocked_saved_cell_moves_to_a_cell_with_room_around_it() {
         never_saved: false,
     };
     for seed in 0..300 {
-        let place = saved_place(&content, &mut Rng::seeded(seed), arrival);
+        let place = saved_place(content.view::<Reads>(), &mut Rng::seeded(seed), arrival);
         assert_eq!(place.cell, CellPos::new(5, 1), "seed {seed}");
     }
     // No cell with room: any walkable cell (ours; the reference server's draw has no answer there).
     let cramped = start_on("#.#\n.#.\n#.#", (1, 0), 0);
     let place = saved_place(
-        &cramped,
+        cramped.view::<Reads>(),
         &mut Rng::seeded(3),
         Arrival {
             cell: CellPos::new(0, 0),
@@ -108,7 +112,11 @@ fn a_blocked_saved_cell_moves_to_a_cell_with_room_around_it() {
         },
     );
     assert!(
-        cramped.map(MapId::new(1)).unwrap().grid().is_walkable(place.cell),
+        cramped
+            .view::<Reads>()
+            .grid(MapId::new(1))
+            .unwrap()
+            .is_walkable(place.cell),
         "{place:?}"
     );
 }
@@ -125,7 +133,7 @@ fn a_saved_map_that_no_longer_exists_sends_the_character_to_the_safe_place() {
         map: SAFE_ROOM,
         cell: CellPos::new(3, 3),
     };
-    assert_eq!(saved_place(&content, &mut Rng::seeded(1), arrival), safe);
+    assert_eq!(saved_place(content.view::<Reads>(), &mut Rng::seeded(1), arrival), safe);
 }
 
 #[test]

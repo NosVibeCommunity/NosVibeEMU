@@ -132,7 +132,7 @@ pub fn announce_departure(ctx: &mut Ctx<'_>, event: &Event) {
     let Some((character, seen)) = ctx.player(player).map(|p| (p.character(), is_seen(p))) else {
         return;
     };
-    if let Some(map) = ctx.content().map(from.map) {
+    if let Some(map) = ctx.view::<crate::Reads>().map(from.map) {
         let leaving = ClientMap {
             unknown_0: 0,
             name_id: map.name_id(),

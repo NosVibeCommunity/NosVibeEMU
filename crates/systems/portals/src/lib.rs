@@ -7,6 +7,8 @@
 //!   cell at once (`tp`).
 //! - [`commands`]: `channel.move` (sends a player to another channel: the engine saves, then the host hands out the
 //!   cross-channel ticket and sends `mz` and `it`). `player.teleport` is the world's command, in `runtime`.
+//! - [`reconcile`]: after a reload that changed the portals of a map, its players' clients get what changed: `gp` for
+//!   each portal added or changed, or `mapclear` and the map's entities again when one is gone or moved.
 //!
 //! The reach arithmetic is `rules::position`, which movement shares. **No allocation per `preq` once warm:** the line
 //! decodes into a `Copy` value, the portals of a map are a slice of the content version, and every answer goes through
@@ -14,24 +16,33 @@
 
 pub mod commands;
 pub mod listing;
+pub mod reconcile;
 pub mod take;
 pub mod teleport;
 
-use content::reload::{ContentPart, ReloadPolicy};
+use content::reload::ContentPart;
 use game_api::{MapJoinSlot, Registrar};
 
 /// The system's name in the registry.
 pub const NAME: &str = "portals";
 
-/// Registers portals: the content it reads, the `preq` handler, the portals' map join slot and `channel.move`.
+content::declare_reads!(
+    /// What portals reads. Which portals stand on a map and where they lead is read at every `preq` and map join; the
+    /// clients keep the `gp` list each map join sent, which [`reconcile`] repairs after a reload.
+    pub struct Reads {
+        Portals: Reconcile,       // the portals of a map; the clients' `gp` lists
+        MapGrid: ReadAtUse,       // destinations: walkable cells and random open cells of the target map
+        WorldSettings: ReadAtUse, // the portal reach and cooldown
+    }
+);
+
+/// Registers portals: the content it reads and its reconciler, the `preq` handler, the portals' map join slot and
+/// `channel.move`.
 pub fn register(r: &mut Registrar<'_>) {
-    // Which portals stand on a map and where they lead, read at every `preq` and map join; the clients keep the `gp`
-    // list each map join sent, which the portals reconciler repairs (task 3.3).
-    r.reads(ContentPart::Portals, ReloadPolicy::Reconcile);
-    // Destinations: walkable cells and random open cells of the target map.
-    r.reads(ContentPart::MapGrid, ReloadPolicy::ReadAtUse);
-    // The portal reach and cooldown.
-    r.reads(ContentPart::WorldSettings, ReloadPolicy::ReadAtUse);
+    r.reads::<Reads>();
+    // The state it keeps is the clients' (the `gp`s drawn): no server-side checker; the probe checks it through its
+    // client model.
+    r.reconcile(ContentPart::Portals, reconcile::reconcile_portals, None);
 
     r.packet("preq", take::take_portal);
     r.map_join(MapJoinSlot::Portals, listing::send_portals);
