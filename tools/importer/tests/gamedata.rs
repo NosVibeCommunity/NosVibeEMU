@@ -675,3 +675,74 @@ fn basic_positions_past_the_slot_are_kept() {
     }
     assert_eq!(skill.unknown.get("basic"), Some(&rows));
 }
+
+/// What has no field keeps its row (council P4A): `FLAG` 19 and 20 other than 0 or 1, and a special item's morph from
+/// `DATA` (effect 305) that replaces another morph in `INDEX`.
+#[test]
+fn flag_values_and_a_replaced_morph_are_kept() {
+    let scratch = Scratch::new("game-data-flags");
+    imported(&scratch);
+    let mut flags = vec![0; 21];
+    flags[19] = 2;
+    let special = item(5, 6, &[1, 4, 0, 0, 6, 7], &[0, 0], &flags, &[305, 0, 9, 0], &[], None);
+    let items = item_dat().replace("~\n", &format!("{special}~\n"));
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", items.as_bytes()),
+            ("Card.dat", card_dat().as_bytes()),
+            ("Skill.dat", skill_dat().as_bytes()),
+            ("monster.dat", monster_dat().as_bytes()),
+            ("BCard.dat", bcard_dat().as_bytes()),
+        ]),
+    );
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let items: Vec<ItemDoc> = docs(&scratch, "content/items/00.toml");
+    let special = items.iter().find(|item| item.id == 5).unwrap();
+    assert_eq!(special.morph, 9);
+    assert_eq!(special.unknown.get("index"), Some(&vec![1, 4, 0, 0, 6, 7]));
+    assert_eq!(special.unknown.get("flag").map(|row| row[19]), Some(2));
+    assert!(!special.flags.contains(&content::ItemFlag::PriceInReputation));
+}
+
+/// A miniland object's stored side of 0 is one cell (the reference server reads 0 as 1).
+#[test]
+fn a_miniland_side_of_zero_is_one_cell() {
+    let scratch = Scratch::new("game-data-miniland");
+    imported(&scratch);
+    let object = item(
+        6,
+        7,
+        &[3, 0, 0, 0, 8, -1],
+        &[0, 0],
+        &[],
+        &[40, 0, 0, 0, 0, 0, 0, 0, 2],
+        &[],
+        None,
+    );
+    let items = item_dat().replace("~\n", &format!("{object}~\n"));
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", items.as_bytes()),
+            ("Card.dat", card_dat().as_bytes()),
+            ("Skill.dat", skill_dat().as_bytes()),
+            ("monster.dat", monster_dat().as_bytes()),
+            ("BCard.dat", bcard_dat().as_bytes()),
+        ]),
+    );
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let items: Vec<ItemDoc> = docs(&scratch, "content/items/00.toml");
+    let object = items.iter().find(|item| item.id == 6).unwrap().miniland.unwrap();
+    assert_eq!((object.points, object.width, object.height), (40, 1, 2));
+}

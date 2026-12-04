@@ -78,9 +78,9 @@ slot, `-1` as empty in its writers). Tests: `tests/gamedata.rs`.
 |---|---|
 | `VNUM` | 0 `id`, 1 `price` |
 | `NAME` | `name` (`zts<n>e`) |
-| `INDEX` | 0 the inventory tab → `pocket` (0 equipment, 1 main, 2 etc, 3 miniland; 4, 8 equipment, 9 main, 10 etc: kept), 1 the item type → `kind` (`pocket code × 10 + type`, `-1` a weapon), 2 `sub_kind`, 3 `slot` (wearable kinds; else kept when not 0), 4 `icon`, 5 `morph` |
+| `INDEX` | 0 the inventory tab → `pocket` (0 equipment, 1 main, 2 etc, 3 miniland; 4, 8 equipment, 9 main, 10 etc: kept), 1 the item type → `kind` (`pocket code × 10 + type`, `-1` a weapon), 2 `sub_kind`, 3 `slot` (wearable kinds; else kept when not 0), 4 `icon`, 5 `morph` (a special item of effect 305 takes its morph from `DATA` 2; an `INDEX` morph it replaces, other than -1 or 0, keeps the row) |
 | `TYPE` | 0 a weapon's `attack` (0 melee, 1 ranged, 2 magic), 1 the class mask → `classes` (1 adventurer, 2 swordsman, 4 archer, 8 mage, 16 martial artist) |
-| `FLAG` | 3 `cannot_sell`, 4 `cannot_drop`, 5 `cannot_trade`, 6 `miniland_actionable`, 7 `warehouse`, 8 `warn_on_use`, 9 `time_space_reward_box`, 10 `show_description_on_hover`, 12 `follow_mouse_on_use`, 13 `bound_when_equipped`, 14 `colorable`, 15/16 `sex` (female/male), 18 `play_sound_on_pickup`, 19 `price_in_reputation`, 20 `heroic`, 22 `limited` |
+| `FLAG` | 3 `cannot_sell`, 4 `cannot_drop`, 5 `cannot_trade`, 6 `miniland_actionable`, 7 `warehouse`, 8 `warn_on_use`, 9 `time_space_reward_box`, 10 `show_description_on_hover`, 12 `follow_mouse_on_use`, 13 `bound_when_equipped`, 14 `colorable`, 15/16 `sex` (female/male), 18 `play_sound_on_pickup`, 19 `price_in_reputation`, 20 `heroic`, 22 `limited` (each 0 or 1; any other value keeps the row) |
 | `DATA` | by kind and slot, below |
 | `BUFF` | five slots of (type, first, second, sub-type, cast) → `effects` |
 | `LINEDESC` | 0 the description's line count; the text line after it → `description` (a count other than 1 keeps the row) |
@@ -104,7 +104,7 @@ slot, `-1` as empty in its writers). Tests: `tests/gamedata.rs`.
 | magical | 0 effect; effect 99: 2 `level`, 3 value; else 2 value |
 | special | 0 effect; effect 305: 2 `morph`, 3 value; else 2 value |
 | upgrade, main, production, map, partner item, fish | 0 effect, 2 value → `usage` |
-| any miniland-pocket item | 0 points, 6 → `usage.value`, 7–8 width and height → `miniland` |
+| any miniland-pocket item | 0 points, 6 → `usage.value`, 7–8 width and height → `miniland` (a stored 0 is written 1: the client's one-cell side, as the reference server reads it) |
 | gloves and boots of the equipment pocket | 5 fire, 6 water, 7 light, 9 dark → `resistances` |
 
 What the reference server derives or overrides by item number is not imported (§13).

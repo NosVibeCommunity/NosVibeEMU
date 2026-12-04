@@ -115,12 +115,25 @@ pub fn item(mut block: Block<'_>, notes: &mut Notes) -> Result<ItemDoc, DataErro
             None
         }
     };
-    if flag.get(19) == 1 {
-        doc.flags.push(ItemFlag::PriceInReputation);
+    // Two-valued flags: anything but 0 or 1 has no field and keeps the row.
+    match flag.get(19) {
+        0 => {}
+        1 => doc.flags.push(ItemFlag::PriceInReputation),
+        _ => flag.keep(),
     }
-    doc.heroic = flag.get(20) == 1;
+    match flag.get(20) {
+        0 => {}
+        1 => doc.heroic = true,
+        _ => flag.keep(),
+    }
     let mut data = block.take("DATA")?;
+    let index_morph = doc.morph;
     fill_data(&mut doc, &mut data);
+    // A special item's morph from `DATA` (effect 305) replaces `INDEX`'s: one that differs (and is not the
+    // client's none, -1 or 0) keeps the `INDEX` row.
+    if doc.morph != index_morph && !matches!(index_morph, 0 | -1) {
+        index.keep();
+    }
     let mut buff = block.take("BUFF")?;
     doc.effects = effects(&mut buff);
     let mut line_desc = block.take("LINEDESC")?;
@@ -248,10 +261,12 @@ fn fill_data(doc: &mut ItemDoc, data: &mut Take) {
     }
     let Name(pocket) = doc.pocket;
     if pocket == Pocket::Miniland {
+        // The client stores 0 for a one-cell side; the reference server reads 0 as 1 (import.md §4).
+        let side = |value: u8| value.max(1);
         doc.miniland = Some(Miniland {
             points: data.int(0),
-            width: data.int(7),
-            height: data.int(8),
+            width: side(data.int(7)),
+            height: side(data.int(8)),
         });
         let value: i32 = data.int(6);
         if value != 0 {
