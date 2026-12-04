@@ -172,6 +172,13 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
 - `start_ms`: from spawning `server run` to its login port accepting a connection (content loaded, database
   migrated, shards started).
 
+- **Debug builds** (*here*, task 4.3): the live test's times and resident sizes (`start_ms`, `idle_server_rss_bytes`,
+  `extra_channel_rss_bytes`, the `full_content_*` and reload times) are gated in the optimised build `xtask mem` runs,
+  and only reported in a debug one (`cargo nextest run -p server --run-ignored only`): a debug `server` binary is
+  slower and its code alone adds megabytes of resident pages (the synthetic idle server reads about 17.6 MB in debug,
+  12.6–12.7 MB optimised, against a budget of 14.4 MB set on the optimised binary). The heap measurements
+  (`idle_session_bytes`, `content_text_bytes`) are gated in both.
+
 ## 7. Step time and the swarm
 
 - **Step**: everything a shard thread does between two waits on its inbox: the messages (at most the budget), due

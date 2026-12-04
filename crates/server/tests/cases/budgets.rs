@@ -169,9 +169,10 @@ impl Live {
 /// Readings of an idle server's memory.
 const READINGS: usize = 5;
 
-/// A timed budget: gated in an optimised build (`xtask mem`, `xtask bench`), reported only in a debug one (several
-/// times slower), as the step's p99.
-fn check_timed(name: &str, value: f64) -> Result<(), String> {
+/// A budget of the optimised binary: a time or a resident size, gated in an optimised build (`xtask mem`, `xtask
+/// bench`), reported only in a debug one (several times slower, and its code alone adds megabytes of resident pages:
+/// the synthetic idle server reads about 17.6 MB in debug against 12.7 MB optimised).
+fn check_optimised(name: &str, value: f64) -> Result<(), String> {
     if cfg!(debug_assertions) {
         report(name, value);
         Ok(())
@@ -441,9 +442,9 @@ fn memory() {
 
     let synthetic = synthetic_content();
     let one = Live::start(&runtime, &url, &synthetic, 1, "one");
-    failures.extend(check("start_ms", one.started_in.as_millis() as f64).err());
+    failures.extend(check_optimised("start_ms", one.started_in.as_millis() as f64).err());
     let (idle, idle_heap) = one.settled();
-    failures.extend(check("idle_server_rss_bytes", idle).err());
+    failures.extend(check_optimised("idle_server_rss_bytes", idle).err());
 
     // One bot first: what the first session warms once (tables, the map instance) is not a session's cost.
     let accounts = one.bots(BOTS + 1);
@@ -474,7 +475,7 @@ fn memory() {
     let three = Live::start(&runtime, &url, &synthetic, 3, "three");
     let (three_rss, three_heap) = three.settled();
     let extra = ((three_rss - idle) / 2.0).max(0.0).round();
-    failures.extend(check("extra_channel_rss_bytes", extra).err());
+    failures.extend(check_optimised("extra_channel_rss_bytes", extra).err());
     report("extra_channel_heap_bytes", ((three_heap - idle_heap) / 2.0).round());
     drop(three);
 
@@ -484,19 +485,19 @@ fn memory() {
         let copy = ContentCopy::new(&full);
         let full = copy.0.clone();
         let server = Live::start(&runtime, &url, &full, 1, "full");
-        failures.extend(check("full_content_start_ms", server.started_in.as_millis() as f64).err());
+        failures.extend(check_optimised("full_content_start_ms", server.started_in.as_millis() as f64).err());
         let (rss, heap) = server.settled();
-        failures.extend(check("full_content_idle_server_rss_bytes", rss).err());
+        failures.extend(check_optimised("full_content_idle_server_rss_bytes", rss).err());
         report("full_content_idle_heap_bytes", heap);
         report(
             "full_content_grid_bytes",
             number(&server.memory()["content"]["grid_bytes"]),
         );
-        failures.extend(check_timed("content_reload_one_ms", reload_one_ms(&server, &full, 5)).err());
-        failures.extend(check_timed("item_reload_one_ms", item_reload_one_ms(&server, &full, 5)).err());
+        failures.extend(check_optimised("content_reload_one_ms", reload_one_ms(&server, &full, 5)).err());
+        failures.extend(check_optimised("item_reload_one_ms", item_reload_one_ms(&server, &full, 5)).err());
         drop(server);
         let (load_ms, text_bytes) = load_full(&full);
-        failures.extend(check_timed("content_load_full_ms", load_ms).err());
+        failures.extend(check_optimised("content_load_full_ms", load_ms).err());
         failures.extend(check("content_text_bytes", text_bytes).err());
     }
     runtime.block_on(scratch.drop_database()).unwrap();
@@ -608,12 +609,12 @@ fn step() {
     runtime.block_on(scratch.drop_database()).unwrap();
     // The budget is an optimised build's (`xtask bench`); a debug build's step is several times slower, so there the
     // number is reported, not gated, and the load conditions above still are.
-    let mut failures: Vec<String> = check_timed("step_p99_ns", number(&steps["p99_ns"]))
+    let mut failures: Vec<String> = check_optimised("step_p99_ns", number(&steps["p99_ns"]))
         .err()
         .into_iter()
         .collect();
-    failures.extend(check_timed("reload_step_p99_ns", reloading.step_p99_ns).err());
-    failures.extend(check_timed("content_commit_step_ns", reloading.commit_step_ns).err());
+    failures.extend(check_optimised("reload_step_p99_ns", reloading.step_p99_ns).err());
+    failures.extend(check_optimised("content_commit_step_ns", reloading.commit_step_ns).err());
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
