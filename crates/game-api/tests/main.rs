@@ -1,6 +1,6 @@
 //! The tests of `game-api`: registration and its checks, slot order, decoding a channel line.
 
-use content::reload::{ContentPart, ReadDeclaration, ReloadPolicy};
+use content::reload::{ContentPart, ReloadPolicy};
 use game_api::{
     Access, CommandSpec, EventKind, MapJoinSlot, Registrar, RegistryBuilder, RegistryError, WorldEntrySlot, decode,
     header_of,
@@ -33,7 +33,7 @@ fn walker(r: &mut Registrar<'_>) {
     r.map_join(MapJoinSlot::At, nothing);
     r.world_entry(WorldEntrySlot::Gold, nothing);
     r.command(command("player.teleport"));
-    r.reads(ContentPart::MapGrid);
+    r.reads(ContentPart::MapGrid, ReloadPolicy::ReadAtUse);
 }
 
 #[test]
@@ -124,11 +124,8 @@ fn every_conflict_is_refused_with_its_systems() {
             map: a.map,
             cell: a.cell,
         });
-        r.reads(ContentPart::Portals);
-        r.reads_with(ReadDeclaration {
-            part: ContentPart::Portals,
-            policy: ReloadPolicy::Pin,
-        });
+        r.reads(ContentPart::Portals, ReloadPolicy::Reconcile);
+        r.reads(ContentPart::Portals, ReloadPolicy::Pin);
     });
     let errors = builder.build().unwrap_err().0;
     assert_eq!(
@@ -183,17 +180,18 @@ fn content_declarations_name_their_readers_and_policies() {
     let mut builder = RegistryBuilder::new();
     builder.add("walker", walker);
     builder.add("again", |r| {
-        r.reads(ContentPart::MapGrid);
-        r.reads(ContentPart::MapGrid); // The same declaration twice is one.
+        r.reads(ContentPart::MapGrid, ReloadPolicy::Pin);
+        r.reads(ContentPart::MapGrid, ReloadPolicy::Pin); // The same declaration twice is one.
     });
     let registry = builder.build().unwrap();
+    // Each reader has its own policy for the part (`docs/plan/phase-3.md` D37).
     let readers: Vec<_> = registry.readers_of(ContentPart::MapGrid).collect();
     assert_eq!(
         readers,
         [
             (game_api::ENGINE, ReloadPolicy::Reconcile),
-            ("walker", ReloadPolicy::Reconcile),
-            ("again", ReloadPolicy::Reconcile)
+            ("walker", ReloadPolicy::ReadAtUse),
+            ("again", ReloadPolicy::Pin)
         ]
     );
 }

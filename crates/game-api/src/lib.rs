@@ -8,10 +8,10 @@
 //!
 //! ```
 //! use game_api::{Ctx, PacketError, PlayerKey, Registrar, WorldEntrySlot};
-//! use content::reload::ContentPart;
+//! use content::reload::{ContentPart, ReloadPolicy};
 //!
 //! pub fn register(r: &mut Registrar<'_>) {
-//!     r.reads(ContentPart::WorldSettings);
+//!     r.reads(ContentPart::WorldSettings, ReloadPolicy::ReadAtUse);
 //!     r.packet("walk", walk);
 //!     r.world_entry(WorldEntrySlot::Gold, send_gold);
 //! }

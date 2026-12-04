@@ -3,7 +3,7 @@
 //! server adds them to the systems' registry ([`register`]).
 
 use content::CellPos;
-use content::reload::ContentPart;
+use content::reload::{ContentPart, ReloadPolicy};
 use game_api::{
     Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Player, PlayerKey, Reach,
     Registrar, Request, Role, random_open_cell,
@@ -25,7 +25,7 @@ const TELEPORT_USAGE: &str = "player.teleport <map> | <x> <y> | <map> <x> <y> [<
 /// the server adds it to the systems', [`WORLD_COMMANDS`]).
 pub fn register_world_commands(r: &mut Registrar<'_>) {
     // The teleport checks the target cell of the map it names.
-    r.reads(ContentPart::MapGrid);
+    r.reads(ContentPart::MapGrid, ReloadPolicy::ReadAtUse);
     r.command(CommandSpec {
         name: "players.list",
         aliases: &["players"],

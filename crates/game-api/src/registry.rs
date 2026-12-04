@@ -212,13 +212,10 @@ pub struct Registrar<'b> {
 }
 
 impl Registrar<'_> {
-    /// Declares a part of the content the system reads, under that part's policy (plan §7; `content::reload`).
-    pub fn reads(&mut self, part: ContentPart) {
-        self.reads_with(ReadDeclaration::of(part));
-    }
-
-    /// Declares a part of the content the system reads, under a policy of its own.
-    pub fn reads_with(&mut self, declaration: ReadDeclaration) {
+    /// Declares a part of the content the system reads, under the system's own policy for it (plan §7.1; the policy
+    /// is the reader's: `docs/plan/phase-3.md` D37).
+    pub fn reads(&mut self, part: ContentPart, policy: ReloadPolicy) {
+        let declaration = ReadDeclaration { part, policy };
         let system = self.system;
         let reads = &mut self.builder.reads;
         match reads.iter().find(|(s, d)| *s == system && d.part == declaration.part) {
@@ -366,14 +363,27 @@ const fn registered<F>(system: &'static str, function: F) -> Registered<F> {
 /// The name the engine's own content declarations go under ([`Registry::reads`]).
 pub const ENGINE: &str = "engine";
 
-/// The parts of the content the engine (`shard`) reads itself, each under its part's policy: grids (walkable checks),
-/// map attributes (whether a map is a base map), the world settings (the safe place, the idle time, the save
-/// interval) and the base speeds (a player's speed on entry). Every registry declares them first.
-pub const ENGINE_READS: [ContentPart; 4] = [
-    ContentPart::MapGrid,
-    ContentPart::MapAttributes,
-    ContentPart::WorldSettings,
-    ContentPart::BaseSpeed,
+/// The parts of the content the engine (`shard`) reads itself, with its policies (`docs/plan/phase-3.md`, the policy
+/// table): grids and client maps (walkable checks, `at`; it keeps the players' cells: `Reconcile`), map attributes
+/// (whether a map is a base map, its link: `ReadAtUse`), the world settings (the safe place, the idle time, the save
+/// interval: `ReadAtUse`) and the base speeds (a player's speed: `Reconcile`). Every registry declares them first.
+pub const ENGINE_READS: [ReadDeclaration; 4] = [
+    ReadDeclaration {
+        part: ContentPart::MapGrid,
+        policy: ReloadPolicy::Reconcile,
+    },
+    ReadDeclaration {
+        part: ContentPart::MapAttributes,
+        policy: ReloadPolicy::ReadAtUse,
+    },
+    ReadDeclaration {
+        part: ContentPart::WorldSettings,
+        policy: ReloadPolicy::ReadAtUse,
+    },
+    ReadDeclaration {
+        part: ContentPart::BaseSpeed,
+        policy: ReloadPolicy::Reconcile,
+    },
 ];
 
 /// Gathers the registrations of every system, then checks and freezes them into a [`Registry`].
@@ -403,7 +413,7 @@ impl RegistryBuilder {
     pub fn new() -> Self {
         Self {
             systems: Vec::new(),
-            reads: ENGINE_READS.map(|part| (ENGINE, ReadDeclaration::of(part))).to_vec(),
+            reads: ENGINE_READS.map(|declaration| (ENGINE, declaration)).to_vec(),
             packets: Vec::new(),
             world_entry: Vec::new(),
             map_join: Vec::new(),

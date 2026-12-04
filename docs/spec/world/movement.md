@@ -171,7 +171,7 @@ the walk's time and instruction count are nightly gates ([`../toolkit/budgets.md
 
 | Part | Policy | Read for |
 |---|---|---|
-| `MapGrid` | `Reconcile` (the engine's: a player on a cell that became blocked is moved) | the target's walkability, at every walk |
+| `MapGrid` | `ReadAtUse` (movement keeps nothing; the engine reconciles the cells it keeps: a player on a cell that became blocked is moved) | the target's walkability, at every walk |
 | `WorldSettings` | `ReadAtUse` | the walk tolerances and the length of a cell, at every walk |
 
 The player's speed is the base speed of its class, set by the engine at entry (`runtime.md` §6, "Enter"); its
