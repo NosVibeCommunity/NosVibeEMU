@@ -98,9 +98,10 @@ impl Content {
     }
 
     /// A digest of everything this version defines: each map (ID, client map, name, music, flags, linked map), each
-    /// client map's grid (its size and cells), each portal, and the world settings, in table order. Two versions that differ in any
-    /// definition or any cell have different digests (but for a 64-bit collision); the same content loaded twice has
-    /// the same one. A recording names the content it was made on with it (`docs/spec/toolkit/recorder.md`).
+    /// client map's grid (its size and cells), each portal, and the world settings, in table order. Two versions that
+    /// differ in any definition or any cell have different digests (but for a 64-bit collision); the same content
+    /// loaded twice has the same one. A recording names the content it was made on with it
+    /// (`docs/spec/toolkit/recorder.md`).
     ///
     /// FNV-1a over the grids' bytes and the other definitions' debug text: deterministic within a build, so a rename of
     /// a definition's field changes it, as it changes a recording's `<` lines. Computed once, when the version is made

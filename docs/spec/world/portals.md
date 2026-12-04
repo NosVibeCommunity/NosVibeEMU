@@ -1,10 +1,10 @@
 # Portals: `gp` and `preq`
 
-How a player sees the portals of its map and takes one. Code: `crates/systems/portals` (`listing`, `take`, `teleport`), the reach arithmetic in `crates/rules`
-(`position`, shared with movement). The packets (`gp`, `preq`, `tp`) and their fields are in
-[`packets.md`](packets.md) §1–2; the map change itself (out on the old map, the map join on the new one, a save) is the
-engine's ([`runtime.md`](runtime.md) §5); portals as content are [`maps.md`](maps.md) §4; moving a player to another
-channel is [`channels.md`](channels.md).
+How a player sees the portals of its map and takes one. Code: `crates/systems/portals` (`listing`, `take`, `teleport`),
+the reach arithmetic in `crates/rules` (`position`, shared with movement). The packets (`gp`, `preq`, `tp`) and their
+fields are in [`packets.md`](packets.md) §1–2; the map change itself (out on the old map, the map join on the new one, a
+save) is the engine's ([`runtime.md`](runtime.md) §5); portals as content are [`maps.md`](maps.md) §4; moving a player
+to another channel is [`channels.md`](channels.md).
 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
 **game** (the client), **plan** (`docs/plan/phase-2.md`), **ours** (a choice made in this task, with its reason).

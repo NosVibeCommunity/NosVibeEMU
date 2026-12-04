@@ -123,9 +123,9 @@ end truncated=0
   control character `\u{hex}`. The rest of a `|` (packet line), `>` (output: session, then the packet) or `<` line
   keeps its spaces and escapes the rest alike.
 - `-` is "none" (`next_tick`, `warm_since`, `last_walk`, `rested_at`, `cell`, an empty free list). A table slot is
-  `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is `from_x,from_y,to_x,to_y,at,until`; `save`
-  is `version,sent,answered,confirmed,dirty`. Roles: `player`, `moderator`, `trial-gm`, `gm`, `admin`. Codepages by
-  number; regions by their wire number.
+  `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is
+  `from_x,from_y,to_x,to_y,at,until`; `save` is `version,sent,answered,confirmed,dirty`. Roles: `player`, `moderator`,
+  `trial-gm`, `gm`, `admin`. Codepages by number; regions by their wire number.
 - Messages: `enter` (the session, account, role, save floor, channel, region and the stored character), `packets`
   (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
   (`result=ok:<version>` or `failed`), `shutdown`.

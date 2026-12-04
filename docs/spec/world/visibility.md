@@ -84,9 +84,10 @@ invisible game masters out of every audience its handlers build; one rule, writt
    joiner's `in` the others receive; its packet definition comments the field as "0 when the in effect is shown".
    What the client draws with each is for the live rung.
 2. **Hiding and showing: `cl`.** The reference server's `invisible` command also sends the game master a `cl` (its
-   character, invisible, game master invisible), which this command does not send yet (`packets` has it now, §1); without it the client may not draw
-   the game master as hidden to itself. To add with the game master commands, checked on the live rung. Its showing
-   `in` also reaches the game master itself, as here; what the client does with its own `in` is unchecked.
+   character, invisible, game master invisible), which this command does not send yet (`packets` has it now, §1);
+   without it the client may not draw the game master as hidden to itself. To add with the game master commands, checked
+   on the live rung. Its showing `in` also reaches the game master itself, as here; what the client does with its own
+   `in` is unchecked.
 3. **What the reference server also sends with `in`.** Per player present: its family (`gidx`), its title (`tit`),
    its constant effects, its shop, its mates' `in`. Each comes with its system.
 4. **Anonymous players on faction maps.** On Act 4 maps the reference server sends players of the other faction
