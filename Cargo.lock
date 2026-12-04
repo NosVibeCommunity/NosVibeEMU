@@ -132,9 +132,15 @@ dependencies = [
 name = "control"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "game-api",
  "httparse",
+ "ids",
  "serde_json",
+ "tokio",
+ "tracing",
  "workspace-hack",
+ "world",
 ]
 
 [[package]]
