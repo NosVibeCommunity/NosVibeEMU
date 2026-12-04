@@ -359,6 +359,12 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
     assert!(ok && players == "[]", "{players}");
     let (ok, listed) = control(&config, "", None);
     assert!(!ok, "{listed}");
+    // Council L2: the fixture without the command's name is refused without repeating it (its password).
+    let (ok, refused) = control(&config, fixture, None);
+    assert!(
+        !ok && refused.contains("no such tool") && !refused.contains("secret"),
+        "{refused}"
+    );
 
     runtime.block_on(async {
         let line = client::password_login("gm", "secret", None);

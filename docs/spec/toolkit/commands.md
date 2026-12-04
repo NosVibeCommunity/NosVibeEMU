@@ -128,7 +128,9 @@ and the token from the configuration (the token variable overrides), calls the c
 arguments and prints the answer; a command error goes to standard error and the exit status is 1. Without a command it
 lists the commands. It waits up to 75 s (the longest `wait.*` wait and some). *Plan 2.10.* Its usage errors name
 arguments by position and count, never by value (an extra word after a fixture's JSON must not print the fixture's
-password); so does a `$` line's "too many arguments" (the word's position). *Here (council J5).*
+password); so does a `$` line's "too many arguments" (the word's position). Its other errors start with a fixed
+"running the command", never the word in the command position: run without the command's name, that word is the
+JSON (a fixture with its password). *Here (council J5, L2).*
 
 ## 6. The `$` line
 

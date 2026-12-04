@@ -671,7 +671,12 @@ pub fn control_command(config: &Config, command: Option<&str>, arguments: Option
             }
         },
     };
-    let answer = client.call(command, arguments).map_err(|e| failed(command)(&e))?;
+    // A fixed prefix, never the word typed: run without the command's name, the command position holds the
+    // arguments (a fixture with its password), and the error goes to standard error (council L2). The server's own
+    // refusal of an unknown name does not repeat it either.
+    let answer = client
+        .call(command, arguments)
+        .map_err(|e| failed("running the command")(&e))?;
     if answer.is_error {
         return Err(Failed(answer.text));
     }

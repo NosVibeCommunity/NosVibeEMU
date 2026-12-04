@@ -162,3 +162,40 @@ fn usage_errors_never_repeat_an_argument() {
     let error = parse_args(["control", "a", "b", "c"].map(str::to_owned)).unwrap_err();
     assert!(error.0.contains("4 words given"), "{}", error.0);
 }
+
+/// Council L2: `server control` never repeats the word in the command position: run without the command's name, it
+/// holds the fixture (with its password). Here the client's own error (nothing listens on the port).
+#[test]
+fn control_errors_never_repeat_the_command_word() {
+    let secret = "hunter2-secret";
+    let fixture = format!(r#"{{"account":"a","password":"{secret}"}}"#);
+    // The fixture without the command's name: the JSON is in the command position.
+    let Command::Control {
+        config: _,
+        command: Some(word),
+        arguments: None,
+    } = parse_args(["control".to_owned(), fixture.clone()]).unwrap()
+    else {
+        panic!("not a control command");
+    };
+    assert_eq!(word, fixture);
+    // A port nothing listens on: the connection is refused.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let config = server::config::Config::parse(&format!(
+        "[server]\nname = \"S\"\n[login]\nbind = \"127.0.0.1:1\"\n[database]\nurl = \"postgres:///n\"\n\
+         [control]\nmcp_bind = \"127.0.0.1:{port}\"\ntoken = \"{}\"\n",
+        "t".repeat(40)
+    ))
+    .unwrap();
+    for command in [word.as_str(), secret] {
+        let error = server::commands::control_command(&config, Some(command), None)
+            .unwrap_err()
+            .to_string();
+        assert!(error.starts_with("running the command: MCP connection"), "{error}");
+        assert!(!error.contains(secret), "{error}");
+    }
+}
