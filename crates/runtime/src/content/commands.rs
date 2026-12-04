@@ -7,13 +7,15 @@ use super::report;
 use super::service::{self, Asker, Wanted, hex};
 use super::source::register_overlay;
 use crate::commands::spec;
-use crate::runtime::Shared;
+use crate::host::ShardHost;
+use crate::runtime::{RuntimeError, Shared};
 use content::{ContentVersion, Origin, PlanId};
 use control::{Availability, Caller, CommandsBuilder, HostCall, HostFuture, HostSpec};
 use game_api::{Access, Args, CommandError, Param, ParamKind, Role};
 use serde_json::{Value, json};
 use std::future::Future;
 use std::sync::Arc;
+use std::time::Duration;
 
 /// Who registers these commands.
 const OWNER: &str = "runtime";
@@ -166,10 +168,10 @@ async fn reload(shared: Arc<Shared>, call: HostCall, mode: Mode) -> Result<Value
     };
     let bad = |_| CommandError::Usage(usage);
     let (wanted, origin) = match mode {
-        Mode::Plan => (Wanted::Folder { full }, Origin::Apply),
+        Mode::Plan => (Wanted::Folder { full, quiet: None }, Origin::Apply),
         Mode::Apply => match args.number::<u64>("plan").map_err(bad)? {
             Some(plan) => (Wanted::Staged(PlanId::new(plan)), Origin::Apply),
-            None => (Wanted::Folder { full }, Origin::Apply),
+            None => (Wanted::Folder { full, quiet: None }, Origin::Apply),
         },
         Mode::Rollback => {
             let to = ContentVersion::new(args.required_number::<u64>("version").map_err(bad)?);
@@ -187,13 +189,64 @@ async fn reload(shared: Arc<Shared>, call: HostCall, mode: Mode) -> Result<Value
     Ok(answer)
 }
 
-/// `content.check`: every checker on every shard, in shard order.
+/// Asks every shard at once, each answer awaited until one deadline `wait` from now: per shard, its answer, or why
+/// there is none (busy, gone, or not in time: a stalled shard does not hold the call).
+async fn ask_all<T: Send + 'static>(
+    shared: &Arc<Shared>,
+    wait: Duration,
+    task: impl Fn(&mut ShardHost) -> T + Clone + Send + 'static,
+) -> Vec<Result<T, String>> {
+    let asks: Vec<_> = (0..shared.hub.shards.len())
+        .map(|shard| {
+            let host = Arc::clone(shared);
+            let task = task.clone();
+            tokio::spawn(async move { host.hub.ask(shard, task).await })
+        })
+        .collect();
+    let deadline = tokio::time::Instant::now() + wait;
+    let mut answers = Vec::with_capacity(asks.len());
+    for ask in asks {
+        answers.push(match tokio::time::timeout_at(deadline, ask).await {
+            Ok(Ok(Ok(answer))) => Ok(answer),
+            Ok(Ok(Err(error))) => Err(error.to_string()),
+            Ok(Err(_)) => Err(RuntimeError::ShardGone.to_string()),
+            Err(_) => Err(format!("did not answer within {} ms", wait.as_millis())),
+        });
+    }
+    answers
+}
+
+/// What a shard's checkers found, with the version they checked and whether reconcile work was still queued.
+struct Checked {
+    version: ContentVersion,
+    pending: usize,
+    violations: Vec<shard::Violation>,
+}
+
+/// `content.check`: every checker on every shard, all at once within one deadline. The answer is labelled with the
+/// version the host ran when the check was asked: a shard that checked another (a commit on its way), or whose
+/// reconcile work for the last commit is still queued (its state is being repaired), is `unchecked`, not a verdict.
 async fn check(shared: Arc<Shared>) -> Result<Value, CommandError> {
+    let version = shared.content.current().version();
+    let answers = ask_all(&shared, shared.content.config.waits.ask, |host| Checked {
+        version: host.shard.content().version(),
+        pending: host.shard.reconciles_pending(),
+        violations: host.shard.check_content(),
+    })
+    .await;
     let mut violations = Vec::new();
     let mut unchecked = Vec::new();
-    for shard in 0..shared.hub.shards.len() {
-        match shared.hub.ask(shard, |host| host.shard.check_content()).await {
-            Ok(found) => violations.extend(found.into_iter().map(|violation| {
+    for (shard, answer) in answers.into_iter().enumerate() {
+        match answer {
+            Ok(checked) if checked.version != version => unchecked.push(json!({
+                "shard": shard,
+                "why": format!("it runs version {}, not {version}: a commit is on its way", checked.version),
+            })),
+            Ok(checked) if checked.pending > 0 => unchecked.push(json!({
+                "shard": shard,
+                "why": format!("{} reconcile item(s) of the last commit are still queued", checked.pending),
+            })),
+            Ok(checked) => violations.extend(checked.violations.into_iter().map(|violation| {
                 json!({
                     "shard": shard,
                     "system": violation.system,
@@ -201,11 +254,11 @@ async fn check(shared: Arc<Shared>) -> Result<Value, CommandError> {
                     "message": violation.message,
                 })
             })),
-            Err(error) => unchecked.push(json!({ "shard": shard, "why": error.to_string() })),
+            Err(why) => unchecked.push(json!({ "shard": shard, "why": why })),
         }
     }
     Ok(json!({
-        "version": shared.content.current().version().get(),
+        "version": version.get(),
         "violations": violations,
         "unchecked": unchecked,
     }))
@@ -214,21 +267,21 @@ async fn check(shared: Arc<Shared>) -> Result<Value, CommandError> {
 /// `content.status`.
 async fn status(shared: Arc<Shared>, _: HostCall) -> Result<Value, CommandError> {
     let commit = service::folder_commit(&shared).await;
-    // The pins of every shard (a shard that does not answer is listed: its pins are not known).
+    // The pins of every shard, asked at once (a shard that does not answer in time is listed: its pins are not known).
+    let answers = ask_all(&shared, shared.content.config.waits.ask, |host| {
+        host.shard.pins().collect::<Vec<_>>()
+    })
+    .await;
     let mut pins = Vec::new();
     let mut unanswered = Vec::new();
-    for shard in 0..shared.hub.shards.len() {
-        match shared
-            .hub
-            .ask(shard, |host| host.shard.pins().collect::<Vec<_>>())
-            .await
-        {
+    for (shard, answer) in answers.into_iter().enumerate() {
+        match answer {
             Ok(found) => pins.extend(found.into_iter().map(|pin| (shard, pin))),
             Err(_) => unanswered.push(shard),
         }
     }
-    let current = shared.content.current();
-    let (versions, plan, overlay) = {
+    // Everything of the versions under one lock: one version's answer, even while a commit runs.
+    let (current, versions, plan, overlay, applied) = {
         let versions = shared.content.versions();
         let list: Vec<Value> = versions
             .list()
@@ -265,7 +318,13 @@ async fn status(shared: Arc<Shared>, _: HostCall) -> Result<Value, CommandError>
                 "diff": prepared.diff().to_string(),
             })
         });
-        (list, plan, report::files(versions.overlay()))
+        (
+            Arc::clone(versions.current()),
+            list,
+            plan,
+            report::files(versions.overlay()),
+            report::files(versions.applied_overlay()),
+        )
     };
     let watcher = shared.content.watcher().map(|watcher| {
         json!({
@@ -276,6 +335,7 @@ async fn status(shared: Arc<Shared>, _: HostCall) -> Result<Value, CommandError>
         })
     });
     let recent = shared.content.log.recent();
+    let (dropped, failed) = shared.content.log.unwritten();
     let changes: Vec<Value> = recent
         .iter()
         .skip(recent.len().saturating_sub(STATUS_CHANGES))
@@ -293,9 +353,11 @@ async fn status(shared: Arc<Shared>, _: HostCall) -> Result<Value, CommandError>
         "pins_unknown": unanswered,
         "plan": plan,
         "overlay": overlay,
+        "overlay_applied": applied,
         "watcher": watcher,
         "reloading": shared.content.reloading.try_lock().is_err(),
         "changes": changes,
         "changes_kept": KEPT,
+        "log": json!({ "dropped": dropped, "failed": failed }),
     }))
 }

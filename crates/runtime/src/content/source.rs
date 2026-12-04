@@ -244,6 +244,11 @@ pub(crate) fn register_overlay(shared: &Arc<Shared>, commands: &mut CommandsBuil
             "yes: clear the overlay first (the folder's files count again)",
         ),
         Param::optional(
+            "drop_plan",
+            ParamKind::Choice(&["yes", "no"]),
+            "yes: drop the staged plan too (what a test's reset does)",
+        ),
+        Param::optional(
             "files",
             ParamKind::Json,
             "path → the file's text, or null to remove it; grids/<n>.txt is a grid drawing",
@@ -258,8 +263,8 @@ pub(crate) fn register_overlay(shared: &Arc<Shared>, commands: &mut CommandsBuil
             "Lays files over the content folder until cleared (development): `files` maps a path of the folder \
              (content.toml, world.toml, maps/<name>.toml, portals/<name>.toml) to the file's text, or to null to hide \
              the folder's file; grids/<n>.txt is a drawing of client map n's grid ('.' walkable, '#' blocked, one line \
-             per row). Applies nothing: content.apply does. Answers the overlay's paths, or the paths refused (then \
-             nothing changed).",
+             per row). Applies nothing: content.apply does. drop_plan=yes drops the staged plan as well. Answers the \
+             overlay's paths, or the paths refused (then nothing changed).",
             PARAMS,
             Access {
                 role: Role::Administrator,
@@ -273,31 +278,36 @@ pub(crate) fn register_overlay(shared: &Arc<Shared>, commands: &mut CommandsBuil
 
 /// `content.overlay`: clears the overlay when asked, then lays the files over it; refused files change nothing.
 pub(crate) fn overlay(versions: &mut Versions, args: &str) -> Result<Value, CommandError> {
-    const USAGE: &str = "content.overlay [clear=yes] [files=<JSON object: path → text or null>]";
+    const USAGE: &str = "content.overlay [clear=yes] [drop_plan=yes] [files=<JSON object: path → text or null>]";
     let args = Args::new(args);
-    let clear = match args.get("clear") {
-        None | Some("no") => false,
-        Some("yes") => true,
-        Some(_) => return Err(CommandError::Usage(USAGE)),
+    let yes = |name| match args.get(name) {
+        None | Some("no") => Ok(false),
+        Some("yes") => Ok(true),
+        Some(_) => Err(CommandError::Usage(USAGE)),
     };
+    let (clear, drop_plan) = (yes("clear")?, yes("drop_plan")?);
     let files = args
         .get("files")
         .map(serde_json::from_str::<Value>)
         .transpose()
         .map_err(|_| CommandError::Usage(USAGE))?;
-    Ok(apply_overlay(versions, clear, files.as_ref()))
+    Ok(apply_overlay(versions, clear, drop_plan, files.as_ref()))
 }
 
-/// `content.overlay`'s work once its arguments are read: clears the overlay when `clear`, then lays `files` (path →
-/// text or `null`, as [`overlay_changes`] reads them) over it; the answer, `{overlay}` or `{refused, overlay}`. A
-/// refused path changes nothing, the clear included. The simulator of the scenario runner answers the command with it.
-pub fn apply_overlay(versions: &mut Versions, clear: bool, files: Option<&Value>) -> Value {
+/// `content.overlay`'s work once its arguments are read: clears the overlay when `clear`, drops the staged plan when
+/// `drop_plan`, then lays `files` (path → text or `null`, as [`overlay_changes`] reads them) over it; the answer,
+/// `{overlay}` or `{refused, overlay}`. A refused path changes nothing, the clear and the drop included. The simulator
+/// of the scenario runner answers the command with it.
+pub fn apply_overlay(versions: &mut Versions, clear: bool, drop_plan: bool, files: Option<&Value>) -> Value {
     let changes = match files.map(overlay_changes).transpose() {
         Ok(changes) => changes,
         Err(refused) => return json!({ "refused": refused, "overlay": overlay_paths(versions.overlay()) }),
     };
     if clear {
         versions.clear_overlay();
+    }
+    if drop_plan {
+        versions.drop_staged();
     }
     if let Some(changes) = changes {
         versions.add_overlay(&changes);
@@ -724,9 +734,17 @@ mod tests {
         let answer = overlay(&mut versions, "clear=yes\nfiles={\"grids/1.txt\": \"..\"}").unwrap();
         assert_eq!(answer, json!({ "overlay": [{ "path": "grids/1.bin", "bytes": 6 }] }));
         assert_eq!(overlay(&mut versions, "clear=yes").unwrap(), json!({ "overlay": [] }));
+        // A test's reset drops the staged plan too.
+        let prepared = Arc::new(versions.prepare(ChangeSet::new()).unwrap());
+        versions.stage(prepared, ChangeSet::new());
+        assert!(versions.staged().is_some());
+        overlay(&mut versions, "clear=yes\ndrop_plan=yes").unwrap();
+        assert!(versions.staged().is_none());
         assert_eq!(
             overlay(&mut versions, "\nfiles=[").unwrap_err(),
-            CommandError::Usage("content.overlay [clear=yes] [files=<JSON object: path → text or null>]")
+            CommandError::Usage(
+                "content.overlay [clear=yes] [drop_plan=yes] [files=<JSON object: path → text or null>]"
+            )
         );
     }
 

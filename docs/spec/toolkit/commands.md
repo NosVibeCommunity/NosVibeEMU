@@ -207,12 +207,12 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `memory` | | gm | | | resident size, the allocator's bytes per thread role, the content's grid bytes, each shard's world estimators (`budgets.md` §6, §7) |
 | `record.start` | [`channel`] | admin | W | | starts the recorder of every shard, or of the channel's (`recorder.md` §5) |
 | `record.stop` | [`channel`] | admin | W | | stops them and writes each recording to a file; answers per shard its file, or the error (the recording is then kept for the next `record.stop`) |
-| `content.status` | | gm | | | the content's version, digest, folder and its git commit, maps, portals, grid bytes; the versions kept with their pins, the staged plan, the overlay, the watcher, the last changes ([`../content/reload.md`](../content/reload.md) §6) |
+| `content.status` | | gm | | | the content's version, digest, folder and its git commit, maps, portals, grid bytes; the versions kept with their pins, the staged plan, the overlay laid and the one applied, the watcher, the last changes and the lines the log's file did not get ([`../content/reload.md`](../content/reload.md) §6) |
 | `content.plan` | [`full`: `yes`, `no`] | admin | | | the dry run of the folder and the overlay against the current version: the diff, the impact per shard, the readers and reconcilers, the characters saved on removed maps, and the staged `plan` ID; changes nothing (`reload.md` §6) |
 | `content.apply` (`reload`) | [`plan`] [`full`: `yes`, `no`] | admin | W | | the folder and the overlay (or the staged `plan`) prepared, planned and committed to every shard: the report, or the refusal (then nothing changed). One reload at a time: another running is refused (`reload.md` §4, §6) |
 | `content.rollback` | `version` | admin | W | | the report of the commit back to a retained version, a new version with its digest, or the refusal |
-| `content.check` | | gm | | | every server-side checker on every shard: the violations, and the shards that could not be checked |
-| `content.overlay` | [`clear`: `yes`, `no`] [`files` (JSON: path → text, or `null` to remove; `grids/<n>.txt` is a grid drawing)] | admin | W | Dev | the overlay's paths (each with its bytes, or removed), or every path refused (then nothing changed); applies nothing ([`../content/reload.md`](../content/reload.md) §8). Registered by `runtime` |
+| `content.check` | | gm | | | every server-side checker on every shard, all at once within 5 s: the violations, and the shards that could not be checked (busy, gone, late, on another version, or reconciling) |
+| `content.overlay` | [`clear`: `yes`, `no`] [`drop_plan`: `yes`, `no` (drop the staged plan too)] [`files` (JSON: path → text, or `null` to remove; `grids/<n>.txt` is a grid drawing)] | admin | W | Dev | the overlay's paths (each with its bytes, or removed), or every path refused (then nothing changed); applies nothing ([`../content/reload.md`](../content/reload.md) §8). Registered by `runtime` |
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
 
