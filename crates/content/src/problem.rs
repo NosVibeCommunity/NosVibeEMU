@@ -10,7 +10,7 @@ use std::path::PathBuf;
 /// Where a problem is: the file, the line when known, the field when one is to blame.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Location {
-    /// The file, relative to the content root when loaded from a directory; `<builder>` for content built in code.
+    /// The file, relative to the content root.
     pub file: PathBuf,
     /// The line, from 1.
     pub line: Option<usize>,
@@ -19,9 +19,6 @@ pub struct Location {
 }
 
 impl Location {
-    /// The file of content built in code ([`crate::ContentBuilder`]).
-    pub const BUILDER: &'static str = "<builder>";
-
     /// A whole file.
     #[must_use]
     pub fn file(file: impl Into<PathBuf>) -> Self {
@@ -68,8 +65,10 @@ impl fmt::Display for Location {
 /// Why content is refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reason {
-    /// The file or folder could not be read.
+    /// The file or folder could not be read (`InvalidData`: a document that is not UTF-8).
     Read(io::ErrorKind),
+    /// A path of a change set that is not a relative path inside the content folder.
+    BadPath,
     /// The document is not valid TOML for its kind (a wrong type, a missing or unknown field). The text is the
     /// parser's.
     Syntax(String),
@@ -129,6 +128,7 @@ impl fmt::Display for Reason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Read(kind) => write!(f, "cannot be read: {kind}"),
+            Self::BadPath => f.write_str("is not a relative path inside the content folder"),
             Self::Syntax(message) => write!(f, "{}", message.trim_end()),
             Self::UnexpectedFile => f.write_str("is not a file of this folder's kind"),
             Self::MissingWorld => f.write_str("the content has no world settings (world.toml)"),
@@ -181,8 +181,8 @@ impl fmt::Display for Problem {
     }
 }
 
-/// Content that was refused, with every problem found (not only the first): reading problems in file name order,
-/// then those of maps, portals and the world settings.
+/// Content that was refused, with every problem found (not only the first): those of reading the files (the world
+/// settings, maps, portals and grids, each in path order), then those of maps, portals and the world settings.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refused {
     problems: Vec<Problem>,

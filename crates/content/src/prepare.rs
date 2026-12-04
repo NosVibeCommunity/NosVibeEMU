@@ -1,0 +1,260 @@
+//! [`prepare`]: a change set applied to a version gives the next version, checked, and what changed
+//! (`docs/spec/content/reload.md` §1, decision D35).
+//!
+//! Only the changed files are read; every table is assembled from the parsed documents and the whole candidate is
+//! validated; a table equal to the current one is dropped and the current `Arc` kept (with its digest); an index whose
+//! inputs did not change is kept. Pure and deterministic (paths in byte order); it has no thread of its own: the host
+//! runs it on a blocking thread, the simulator inline.
+
+use crate::assemble::{GridSlot, Sources, Tables, WorldSlot, assemble};
+use crate::diff::Diff;
+use crate::digest::{self, TableDigests};
+use crate::index::{IndexDecl, PortalsByMap};
+use crate::problem::{Location, Problem, Reason, Refused};
+use crate::reload::ContentKind;
+use crate::source::{ChangeSet, FileKind, Parsed, Source, SourceFile, grid_path, rank, same_bytes};
+use crate::version::{Content, ContentVersion, Parts};
+use ids::MapId;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+/// A version made by [`prepare`], not yet committed: the content, what changed from the version it was made from,
+/// and the change set that made it (the files whose bytes changed, nothing else).
+#[derive(Debug)]
+pub struct Prepared {
+    content: Content,
+    diff: Diff,
+    base: Option<ContentVersion>,
+    changes: ChangeSet,
+    timings: Timings,
+}
+
+/// How long each stage of [`prepare`] took. The only part of a [`Prepared`] that is not deterministic: reports show
+/// it, transcripts and recordings do not.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Timings {
+    /// Reading the changed files.
+    pub parse: Duration,
+    /// Assembling and validating every table.
+    pub validate: Duration,
+    /// Comparing the tables with the current ones, the digests and the indexes.
+    pub diff: Duration,
+}
+
+impl Prepared {
+    /// The new version.
+    #[must_use]
+    pub const fn content(&self) -> &Content {
+        &self.content
+    }
+
+    /// What changed from the version it was made from.
+    #[must_use]
+    pub const fn diff(&self) -> &Diff {
+        &self.diff
+    }
+
+    /// The version it was made from; none for content read from scratch (a folder at start, content built in code).
+    #[must_use]
+    pub const fn base(&self) -> Option<ContentVersion> {
+        self.base
+    }
+
+    /// The files whose bytes changed: what a recording keeps of the change.
+    #[must_use]
+    pub const fn changes(&self) -> &ChangeSet {
+        &self.changes
+    }
+
+    /// How long each stage took.
+    #[must_use]
+    pub const fn timings(&self) -> Timings {
+        self.timings
+    }
+
+    /// The new version alone.
+    #[must_use]
+    pub fn into_content(self) -> Content {
+        self.content
+    }
+
+    /// The new version, the diff and the change set.
+    #[must_use]
+    pub fn into_parts(self) -> (Content, Diff, ChangeSet) {
+        (self.content, self.diff, self.changes)
+    }
+
+    /// Shares every table of `other` that is equal to this version's: a rollback to `other` gets its tables back
+    /// rather than equal copies.
+    pub(crate) fn share_tables_of(&mut self, other: &Content) {
+        let content = &mut self.content;
+        content.share_tables_of(other);
+    }
+}
+
+/// Applies `changes` to `current`: the next version ([`ContentVersion::next`]), checked, with what changed, or every
+/// problem of the candidate. A path that is not content (a README) is ignored; a write of the same bytes changes
+/// nothing.
+///
+/// # Errors
+///
+/// [`Refused`] with every problem of the candidate version: `current` is not changed whatever happens.
+pub fn prepare(current: &Content, changes: ChangeSet) -> Result<Prepared, Refused> {
+    prepare_as(Some(current), changes, current.version().next())
+}
+
+/// [`prepare`] from `base`, or from nothing, as `version`.
+pub(crate) fn prepare_as(
+    base: Option<&Content>,
+    changes: ChangeSet,
+    version: ContentVersion,
+) -> Result<Prepared, Refused> {
+    let started = Instant::now();
+    let mut files = base.map_or_else(BTreeMap::new, |base| base.source().entries().clone());
+    let mut effective = ChangeSet::new();
+    let mut failed: Vec<(u8, Arc<str>, Vec<Problem>)> = Vec::new();
+    for (path, bytes) in changes.into_entries() {
+        let kind = FileKind::of(&path);
+        if kind == FileKind::Other {
+            continue;
+        }
+        let Some(bytes) = bytes else {
+            if files.remove(&path).is_some() {
+                effective.remove(path);
+            }
+            continue;
+        };
+        if files.get(&path).is_some_and(|file| same_bytes(&file.bytes, &bytes)) {
+            continue;
+        }
+        match SourceFile::read(&path, kind, Arc::clone(&bytes)) {
+            Ok(file) => {
+                files.insert(Arc::clone(&path), Arc::new(file));
+            }
+            Err(problems) => {
+                files.remove(&path);
+                failed.push((rank(&path), Arc::clone(&path), problems));
+            }
+        }
+        effective.write(path, bytes);
+    }
+    failed.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+    let refused_world = failed.iter().any(|(_, path, _)| FileKind::of(path) == FileKind::World);
+    let mut sources = Sources {
+        problems: failed.into_iter().flat_map(|(_, _, problems)| problems).collect(),
+        ..Sources::default()
+    };
+    for file in files.values() {
+        match &file.parsed {
+            Parsed::World(world) if !refused_world => sources.world = WorldSlot::Ready(world),
+            Parsed::Maps(maps) => sources.maps.extend(maps.iter()),
+            Parsed::Portals(portals) => sources.portals.extend(portals.iter()),
+            Parsed::World(_) | Parsed::Grid(_) => {}
+        }
+    }
+    if refused_world {
+        sources.world = WorldSlot::Refused;
+    }
+    read_grids(&files, &mut sources);
+    let parsed = Instant::now();
+    let tables = assemble(sources)?;
+    let validated = Instant::now();
+    let content = share(base, tables, Source::from_files(files), version);
+    let diff = Diff::of(
+        base.map(|base| (base.maps_arc(), base.portals_arc(), base.world_arc())),
+        (content.maps_arc(), content.portals_arc(), content.world_arc()),
+    );
+    let done = Instant::now();
+    Ok(Prepared {
+        content,
+        diff,
+        base: base.map(Content::version),
+        changes: effective,
+        timings: Timings {
+            parse: parsed.duration_since(started),
+            validate: validated.duration_since(parsed),
+            diff: done.duration_since(validated),
+        },
+    })
+}
+
+/// The grid of every client map a map uses, read now if no earlier version needed it. A missing grid is left out
+/// (the assembly reports it on the map); a refused one is reported here once, on its file.
+fn read_grids<'a>(files: &'a BTreeMap<Arc<str>, Arc<SourceFile>>, sources: &mut Sources<'a>) {
+    let used: BTreeSet<MapId> = sources
+        .maps
+        .iter()
+        .map(|map| MapId::new(map.doc.client_map.unwrap_or(map.doc.id)))
+        .collect();
+    for client_map in used {
+        let path = grid_path(client_map);
+        let Some(grid) = files.get(path.as_str()).and_then(|file| file.grid()) else {
+            continue;
+        };
+        let slot = match grid {
+            Ok(grid) => GridSlot::Ready(Arc::clone(grid)),
+            Err(error) => {
+                sources
+                    .problems
+                    .push(Problem::new(Location::file(path), Reason::Grid(*error)));
+                GridSlot::Refused
+            }
+        };
+        sources.grids.insert(client_map, slot);
+    }
+}
+
+/// The version of the checked tables: each table equal to `base`'s is `base`'s (with its digest), the others are
+/// hashed now; an index is rebuilt only when one of its inputs is a new table.
+fn share(base: Option<&Content>, tables: Tables, source: Source, version: ContentVersion) -> Content {
+    let Tables { maps, portals, world } = tables;
+    let (maps, maps_digest) = match base {
+        Some(base) if **base.maps_arc() == maps => (Arc::clone(base.maps_arc()), base.digests().maps),
+        _ => {
+            let digest = digest::maps(&maps);
+            (Arc::new(maps), digest)
+        }
+    };
+    let (portals, portals_digest) = match base {
+        Some(base) if **base.portals_arc() == portals => (Arc::clone(base.portals_arc()), base.digests().portals),
+        _ => {
+            let digest = digest::portals(&portals);
+            (Arc::new(portals), digest)
+        }
+    };
+    let (world, world_digest) = match base {
+        Some(base) if **base.world_arc() == world => (Arc::clone(base.world_arc()), base.digests().world),
+        _ => {
+            let digest = digest::world(&world);
+            (Arc::new(world), digest)
+        }
+    };
+    // An index is stale when a table of one of its inputs is not the base's.
+    let stale = |decl: IndexDecl| {
+        base.is_none_or(|base| {
+            decl.inputs.iter().any(|part| match part.kind() {
+                ContentKind::Map => !Arc::ptr_eq(base.maps_arc(), &maps),
+                ContentKind::Portal => !Arc::ptr_eq(base.portals_arc(), &portals),
+                ContentKind::World => !Arc::ptr_eq(base.world_arc(), &world),
+            })
+        })
+    };
+    let portals_by_map = match base {
+        Some(base) if !stale(PortalsByMap::DECL) => Arc::clone(base.portals_by_map_arc()),
+        _ => Arc::new(PortalsByMap::build(&portals)),
+    };
+    Content::new(Parts {
+        version,
+        source,
+        maps,
+        portals,
+        world,
+        portals_by_map,
+        digests: TableDigests {
+            maps: maps_digest,
+            portals: portals_digest,
+            world: world_digest,
+        },
+    })
+}

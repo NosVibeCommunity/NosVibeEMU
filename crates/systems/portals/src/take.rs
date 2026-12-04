@@ -49,7 +49,7 @@ pub fn take_portal(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(
     if !is_alive(taker) {
         return Err(PacketError::NotNow);
     }
-    let portal = first_within_reach(content.portals().on_map(at.map), at.cell, settings.portal_reach())
+    let portal = first_within_reach(content.portals_on(at.map), at.cell, settings.portal_reach())
         .filter(|portal| may_take(portal.kind()) && !portal.is_disabled())
         .ok_or(PacketError::NotNow)?;
     match portal.destination() {
@@ -92,9 +92,13 @@ pub const fn is_alive(player: &Player) -> bool {
 /// Source: reference server, portal request handler (the first portal of the map's list in the square around the
 /// player, which the portal trigger then accepts or refuses).
 #[must_use]
-pub fn first_within_reach(portals: &[PortalDef], cell: CellPos, reach: u8) -> Option<&PortalDef> {
+pub fn first_within_reach<'c>(
+    portals: impl IntoIterator<Item = &'c PortalDef>,
+    cell: CellPos,
+    reach: u8,
+) -> Option<&'c PortalDef> {
     portals
-        .iter()
+        .into_iter()
         .find(|portal| within_reach(cell, portal.cell(), u16::from(reach)))
 }
 

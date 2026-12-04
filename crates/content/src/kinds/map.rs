@@ -3,18 +3,18 @@
 use crate::grid::Grid;
 use crate::table::Definition;
 use ids::MapId;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// A map document as written (`maps/*.toml`, one `[[map]]` per map; `docs/spec/content/format.md`).
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct MapDoc {
     /// The map's number.
     pub id: u16,
     /// The client's map this one is drawn as, whose grid it walks on (`grids/<client_map>.bin`); the map's own number
     /// when absent. Several maps may share one client map.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub client_map: Option<u16>,
     /// The name the client shows, by its text ID (`c_map`).
     pub name_id: u32,
@@ -25,7 +25,7 @@ pub struct MapDoc {
     pub flags: Vec<MapFlag>,
     /// The map whose players this one's hear and see, and the other way round (the town and its sea twin): both name
     /// each other. Absent for nearly every map.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked: Option<u16>,
 }
 
@@ -45,7 +45,7 @@ impl MapDoc {
 }
 
 /// A flag of a map, as written in its document.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum MapFlag {
     /// `base`: one of the world's permanent maps (as opposed to an instance). A character's position is saved only
@@ -78,7 +78,12 @@ impl MapFlags {
 }
 
 /// A map definition. Not `Clone`: live state holds its [`MapId`].
-#[derive(Debug)]
+///
+/// Its fields form two parts of the content (`docs/spec/content/reload.md` §2, decision D36): the grid part
+/// ([`crate::reload::ContentPart::MapGrid`]: the client map and its grid) and the attributes
+/// ([`crate::reload::ContentPart::MapAttributes`]: name, music, flags, linked map). Two definitions are equal when both
+/// parts are; a grid compares by its cells, not by where they are stored.
+#[derive(Debug, PartialEq, Eq)]
 pub struct MapDef {
     id: MapId,
     client_map: MapId,
@@ -149,6 +154,19 @@ impl MapDef {
     #[must_use]
     pub fn shares_grid_with(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.grid, &other.grid)
+    }
+
+    /// Whether the grid part is the same: the same client map, with the same cells.
+    pub(crate) fn same_grid(&self, other: &Self) -> bool {
+        self.client_map == other.client_map && self.grid == other.grid
+    }
+
+    /// Whether the attributes are the same: name, music, flags and linked map.
+    pub(crate) fn same_attributes(&self, other: &Self) -> bool {
+        self.name_id == other.name_id
+            && self.music == other.music
+            && self.flags == other.flags
+            && self.linked == other.linked
     }
 }
 

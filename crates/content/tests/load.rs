@@ -206,7 +206,6 @@ fn a_file_not_of_its_folders_kind_is_refused() {
     let scratch = base("unexpected");
     scratch
         .write("maps/notes.md", "")
-        .write("portals/nested/x.toml", "")
         .write("grids/01.bin", room())
         .write("grids/1.grid", room())
         .write("grids/65536.bin", room())
@@ -214,16 +213,30 @@ fn a_file_not_of_its_folders_kind_is_refused() {
     let refused = content::load(scratch.root()).unwrap_err();
     let files: Vec<_> = problems(&refused).into_iter().map(|p| (p.0, p.3)).collect();
     let unexpected = |file: &str| (file.to_owned(), Reason::UnexpectedFile);
+    // Maps, then grids, each folder in name order.
     assert_eq!(
         files,
         [
             unexpected("maps/notes.md"),
-            unexpected("portals/nested"),
             unexpected("grids/01.bin"),
             unexpected("grids/1.grid"),
             unexpected("grids/65536.bin"),
             unexpected("grids/town.bin"),
         ]
+    );
+}
+
+/// A subfolder cannot be read as a file: the folder is refused before anything is checked.
+#[test]
+fn a_subfolder_of_a_content_folder_is_refused_when_read() {
+    let scratch = base("subfolder");
+    scratch
+        .write("portals/nested/x.toml", "")
+        .write("maps/broken.toml", "not toml");
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert_eq!(
+        problems(&refused),
+        [("portals/nested".to_owned(), None, None, Reason::UnexpectedFile)]
     );
 }
 

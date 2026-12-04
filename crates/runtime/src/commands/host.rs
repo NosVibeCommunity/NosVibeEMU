@@ -403,9 +403,7 @@ async fn map_inspect(shared: Arc<Shared>, args: String) -> Result<Value, Command
             .filter(|&&cell| content::CellFlags::new(cell).is_walkable())
             .count();
         let portals: Vec<Value> = content
-            .portals()
-            .on_map(id)
-            .iter()
+            .portals_on(id)
             .map(|portal| {
                 let (to_map, to) = match portal.destination() {
                     Destination::Cell { map, cell } => (map, Some([cell.x, cell.y])),
