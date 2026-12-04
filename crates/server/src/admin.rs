@@ -346,7 +346,16 @@ fn new_character(
     let mut start = match character.class.as_deref() {
         None | Some("adventurer") => StartingValues::adventurer(),
         Some("martial_artist") => StartingValues::martial_artist(),
-        Some(_) => return Err(bad("a character's class must be adventurer or martial_artist")),
+        // The classes a character changes to: the adventurer's starting values with the class (task 4.7).
+        Some(class @ ("swordsman" | "archer" | "mage")) => StartingValues {
+            class: match class {
+                "swordsman" => ids::Class::Swordsman,
+                "archer" => ids::Class::Archer,
+                _ => ids::Class::Mage,
+            },
+            ..StartingValues::adventurer()
+        },
+        Some(_) => return Err(bad("a character's class is not one of the game's five")),
     };
     let gender = Gender::from_code(character.gender.unwrap_or(0)).ok_or(bad("a character's gender must be 0 or 1"))?;
     if let Some(level) = character.level {

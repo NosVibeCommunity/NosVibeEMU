@@ -319,7 +319,16 @@ impl FixtureCharacter {
         let mut start = match self.class.as_deref() {
             None | Some("adventurer") => StartingValues::adventurer(),
             Some("martial_artist") => StartingValues::martial_artist(),
-            Some(_) => return Err(invalid("a character's class must be adventurer or martial_artist")),
+            // The classes a character changes to: the adventurer's starting values with the class (task 4.7).
+            Some(class @ ("swordsman" | "archer" | "mage")) => StartingValues {
+                class: match class {
+                    "swordsman" => ids::Class::Swordsman,
+                    "archer" => ids::Class::Archer,
+                    _ => ids::Class::Mage,
+                },
+                ..StartingValues::adventurer()
+            },
+            Some(_) => return Err(invalid("a character's class is not one of the game's five")),
         };
         let gender =
             Gender::from_code(self.gender.unwrap_or(0)).ok_or(invalid("a character's gender must be 0 or 1"))?;
