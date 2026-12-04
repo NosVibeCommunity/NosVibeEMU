@@ -55,7 +55,7 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(content.monsters().len(), 2);
     assert_eq!(content.shells().options().len(), 3);
     assert_eq!(content.runes().runes().len(), 3);
-    assert_eq!(content.cellons().options().len(), 2);
+    assert_eq!(content.cellons().options().len(), 3);
     assert_eq!(content.tattoos().designs().len(), 2);
     assert_eq!(content.classes().all().len(), 5);
     assert_eq!(content.texts().templates().all().len(), 4);
@@ -611,6 +611,12 @@ fn the_views_and_indexes_of_the_game_data() {
     assert_eq!(
         view.cellon_option(CellonOptionId::new(1)).unwrap().ranges[2],
         [270, 350]
+    );
+    // An option from cellon level 2: none at level 1, its first range at 2.
+    let mp_cost = view.cellon_option(CellonOptionId::new(4)).unwrap();
+    assert_eq!(
+        (mp_cost.range(1), mp_cost.range(2), mp_cost.range(4)),
+        (None, Some([1, 7]), None)
     );
     let swordsman = view.class_stats(Class::Swordsman).unwrap();
     assert_eq!(

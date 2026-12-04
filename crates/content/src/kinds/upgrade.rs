@@ -665,8 +665,23 @@ pub struct CellonOptionDoc {
     pub id: u8,
     /// Its text: a key of `texts/<lang>/client.txt`.
     pub text: u32,
-    /// Its range per cellon level, from level 1: `[least, most]`.
+    /// The first cellon level that has the option; 1 when absent.
+    #[serde(default = "first_level", skip_serializing_if = "is_first_level")]
+    pub from_level: u8,
+    /// Its range per cellon level, from `from_level`: `[least, most]`.
     pub ranges: Vec<[i32; 2]>,
+}
+
+const fn first_level() -> u8 {
+    1
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if takes a reference"
+)]
+const fn is_first_level(level: &u8) -> bool {
+    *level == 1
 }
 
 /// A cellon option, checked.
@@ -679,8 +694,19 @@ pub struct CellonOptionDef {
     pub option: CellonOption,
     /// Its text key.
     pub text: u32,
-    /// Its range per cellon level, from level 1.
+    /// The first cellon level that has it.
+    pub from_level: u8,
+    /// Its range per cellon level, from `from_level`.
     pub ranges: Box<[[i32; 2]]>,
+}
+
+impl CellonOptionDef {
+    /// Its range at a cellon level (from 1), if the level has the option.
+    #[must_use]
+    pub fn range(&self, level: u8) -> Option<[i32; 2]> {
+        let index = level.checked_sub(self.from_level)?;
+        self.ranges.get(usize::from(index)).copied()
+    }
 }
 
 /// The cellon options of a version ([`crate::reload::ContentPart::Cellons`]).
@@ -726,10 +752,14 @@ impl Cellons {
                 problems.push(Problem::new(location.field("option.id"), reason));
                 continue;
             };
+            if option.from_level == 0 {
+                problems.push(Problem::new(location.field("option.from_level"), Reason::Zero));
+            }
             options.push(CellonOptionDef {
                 id: CellonOptionId::new(option.id),
                 option: kind,
                 text: option.text,
+                from_level: option.from_level,
                 ranges: option.ranges.as_slice().into(),
             });
         }

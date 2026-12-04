@@ -335,9 +335,10 @@ A rune without values, or with `second` values of another length than `first`, i
 
 ```toml
 [[option]]                # cellons.toml: a cellon option (`CellonOptionId`, its meaning from the code)
-id = 0
-text = 4                  # `client` table
-ranges = [[30, 100], [120, 200]]   # the range at each cellon level, from level 1
+id = 4
+text = 2315               # `client` table
+from_level = 6            # the first cellon level that has it; 1 when absent
+ranges = [[1, 7], [8, 12]]   # the range at each cellon level, from `from_level`
 
 [[tattoo]]                # tattoos.toml: a design, keyed by its item
 item = 900
@@ -515,7 +516,7 @@ What `importer check` prints for an accepted folder (the synthetic content's, th
 
 ```text
 synthetic-content: 5 maps, 7 portals, 1240 bytes of grids
-items 12, cards 2, skills 5, monsters 2, shell options 3, runes 3, cellon options 2, tattoo designs 2, classes 5, texts 70, bcard templates 4
+items 12, cards 2, skills 5, monsters 2, shell options 3, runes 3, cellon options 3, tattoo designs 2, classes 5, texts 70, bcard templates 4
 coverage: decoded 5 ids (14 uses), dormant 0 ids (0 uses), inert 0 ids (0 uses), unknown 0 ids (0 uses)
   3.11: uses 5, decoded, verified (reference)
   25.11: uses 2, decoded, assumed
