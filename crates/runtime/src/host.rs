@@ -191,6 +191,9 @@ pub(crate) struct CommitRun {
     pub(crate) report: Option<ReconcileReport>,
     /// The map and channel of each item that ran (`content_answers::places`).
     pub(crate) places: Vec<Option<(MapId, ChannelId)>>,
+    /// When the shard answered: an answer after the settling's deadline is `unsettled`, however soon it is read
+    /// (council P3B r2, W3).
+    pub(crate) at: Instant,
 }
 
 /// A character entering, with the host's end of its session.
@@ -750,11 +753,13 @@ impl ShardHost {
             .as_ref()
             .map(|report| crate::content::report::places(report, self.shard.world()))
             .unwrap_or_default();
+        let at = Instant::now();
         for (done, step) in self.committing.drain(..) {
             let _ = done.send(CommitRun {
                 step,
                 report: report.clone(),
                 places: places.clone(),
+                at,
             });
         }
     }

@@ -514,12 +514,13 @@ pub(crate) async fn reload(
     tracing::info!(version = %sent.content.version(), %previous, origin = %asker.origin, caller = %asker.caller,
         diff = %sent.diff, "content committed");
 
-    // 4. Settling and the log's line, in a task of the runtime that holds the lock (no await since the commit: a
-    // caller cancelled from here on cannot drop them).
-    let version = sent.content.version();
-    let settling = Settling {
+    // 4. Settling and the log's line. Awaited here (no task is started on the way: the shards take the commit now),
+    // but a caller dropped from here on hands the rest to a task of the runtime ([`Settling`]'s drop).
+    let shards = sent.done.len();
+    let mut settling = Settling(Some(SettlingState {
         shared: Arc::clone(shared),
-        service,
+        service: Some(service),
+        settled: (0..shards).map(|_| None).collect(),
         sent,
         answer,
         warnings,
@@ -527,46 +528,94 @@ pub(crate) async fn reload(
         previous,
         asker: asker.clone(),
         commit: folder_commit,
-    };
-    match tokio::spawn(settling.run(waits.settle)).await {
-        Ok(ended) => ended,
-        // Its task panicked (a bug: see the log); the commit stands.
-        Err(_) => (
-            Ended::Applied,
-            json!({ "result": "applied", "version": version.get(), "previous": previous.get() }),
-        ),
-    }
+        wait: waits.settle,
+    }));
+    settling.run().await
 }
 
-/// A commit sent, from its settling to the report and the change log's line.
-struct Settling {
+/// A commit sent, from its settling to the report and the change log's line (D44): the line is logged whatever
+/// happens to the caller. Dropped before the line is logged (its caller cancelled: the stop cancels the MCP handler
+/// that waits for a slow shard), it hands what is left to a task of the runtime, which keeps the service's lock until
+/// the line is logged; the stop waits for that lock before the log's last flush.
+struct Settling(Option<SettlingState>);
+
+struct SettlingState {
     shared: Arc<Shared>,
-    /// Held until the line is logged: the next reload, and the stop's flush of the log, wait for it.
-    service: ServiceGuard,
+    /// Held until the line is logged, then let go (`None`).
+    service: Option<ServiceGuard>,
     sent: CommitSent,
+    /// Each shard's settling, as it is read.
+    settled: Vec<Option<Settled>>,
     answer: Map<String, Value>,
     warnings: Vec<String>,
     stages: Stages,
     previous: ContentVersion,
     asker: Asker,
     commit: Option<GitCommit>,
+    wait: Duration,
 }
 
 impl Settling {
-    async fn run(self, wait: Duration) -> (Ended, Value) {
-        let Self {
-            shared,
-            service,
-            sent,
-            mut answer,
-            mut warnings,
-            mut stages,
-            previous,
-            asker,
-            commit,
-        } = self;
-        let settled = settle(sent.done, sent.sent, wait).await;
-        stages.commit = Some(sent.sent.elapsed());
+    async fn run(&mut self) -> (Ended, Value) {
+        let state = self.0.as_mut().expect("a settling runs once");
+        state.settle().await;
+        state.report()
+    }
+}
+
+impl Drop for Settling {
+    fn drop(&mut self) {
+        let Some(mut state) = self.0.take() else {
+            return;
+        };
+        if state.service.is_none() {
+            return;
+        }
+        // The caller went away before the line was logged: the rest runs on its own.
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move {
+                state.settle().await;
+                let _ = state.report();
+            });
+        } else {
+            tracing::error!("a commit's settling was dropped outside the runtime: its change log line is lost");
+        }
+    }
+}
+
+impl SettlingState {
+    /// Waits for every shard's completion of the commit, at most until `wait` after it was sent. A completion is
+    /// judged by when the shard made it, so one made after the deadline is `unsettled` whichever order they are read
+    /// in (W3).
+    async fn settle(&mut self) {
+        let until = self.sent.sent + self.wait;
+        let deadline = tokio::time::Instant::from_std(until);
+        for (done, settled) in self.sent.done.iter_mut().zip(&mut self.settled) {
+            if settled.is_some() {
+                continue;
+            }
+            *settled = Some(match done {
+                None => Settled::Gone,
+                Some(done) => match tokio::time::timeout_at(deadline, done).await {
+                    Ok(Ok(run)) if run.at <= until => Settled::Ran(run),
+                    Ok(Ok(_)) | Err(_) => Settled::Unsettled,
+                    Ok(Err(_)) => Settled::Gone,
+                },
+            });
+        }
+    }
+
+    /// The report, and the change log's line; lets the service's lock go.
+    fn report(&mut self) -> (Ended, Value) {
+        let wait = self.wait;
+        let settled: Vec<Settled> = self
+            .settled
+            .iter_mut()
+            .map(|settled| settled.take().unwrap_or(Settled::Gone))
+            .collect();
+        let sent = &self.sent;
+        let (mut answer, mut warnings) = (std::mem::take(&mut self.answer), std::mem::take(&mut self.warnings));
+        self.stages.commit = Some(sent.sent.elapsed());
         answer.insert("result".into(), json!("applied"));
         answer.insert("version".into(), json!(sent.content.version().get()));
         answer.insert("digest".into(), json!(hex(sent.content.digest())));
@@ -589,23 +638,23 @@ impl Settling {
                 Settled::Gone | Settled::Unsettled => None,
             })
             .collect();
-        answer.insert("timings_us".into(), timings_json(&stages, &steps));
+        answer.insert("timings_us".into(), timings_json(&self.stages, &steps));
         let record = ChangeRecord {
             at_ms: unix_ms(),
-            origin: asker.origin,
-            caller: &asker.caller,
-            previous,
+            origin: self.asker.origin,
+            caller: &self.asker.caller,
+            previous: self.previous,
             outcome: Outcome::Applied {
                 version: sent.content.version(),
                 digest: sent.content.digest(),
             },
             changes: &sent.changes,
-            commit: commit.as_ref(),
+            commit: self.commit.as_ref(),
             diff: Some(&sent.diff),
-            stages,
+            stages: self.stages,
         };
-        shared.content.log.append(record.line());
-        drop(service);
+        self.shared.content.log.append(record.line());
+        self.service = None;
         (Ended::Applied, Value::Object(answer))
     }
 }
@@ -741,34 +790,29 @@ async fn read_folder(
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Gathered<T> {
     Answered(T),
-    /// Not answered by the deadline.
+    /// Answered after the deadline, or not by then.
     Late,
     /// Its task panicked.
     Failed,
 }
 
-/// Awaits every question at once, each in a task of its own that notes when its answer came, until `deadline`: an
-/// answer that came after the deadline is [`Gathered::Late`] whichever order they are looked at in (a ready answer
-/// is not taken for an early one because its turn came late).
-pub(crate) async fn gather<T, F>(asks: Vec<F>, deadline: tokio::time::Instant) -> Vec<Gathered<T>>
+/// Asks every question at once (each in a task of its own), awaiting them until `deadline`. Each answer carries the
+/// instant it was made (a shard's task notes it as it answers): one made after the deadline is [`Gathered::Late`]
+/// however soon it is read, whichever order the answers are looked at in (a ready answer is not taken for an early
+/// one because its turn came late). An error (busy, gone) is given as it came.
+pub(crate) async fn gather<T, F>(asks: Vec<F>, deadline: tokio::time::Instant) -> Vec<Gathered<Result<T, RuntimeError>>>
 where
     T: Send + 'static,
-    F: Future<Output = T> + Send + 'static,
+    F: Future<Output = Result<(T, Instant), RuntimeError>> + Send + 'static,
 {
-    let tasks: Vec<_> = asks
-        .into_iter()
-        .map(|ask| {
-            tokio::spawn(async move {
-                let answer = ask.await;
-                (answer, tokio::time::Instant::now())
-            })
-        })
-        .collect();
+    let tasks: Vec<_> = asks.into_iter().map(tokio::spawn).collect();
+    let until = deadline.into_std();
     let mut gathered = Vec::with_capacity(tasks.len());
     for task in tasks {
         gathered.push(match tokio::time::timeout_at(deadline, task).await {
-            Ok(Ok((answer, at))) if at <= deadline => Gathered::Answered(answer),
-            Ok(Ok(_)) | Err(_) => Gathered::Late,
+            Ok(Ok(Ok((answer, at)))) if at <= until => Gathered::Answered(Ok(answer)),
+            Ok(Ok(Ok(_))) | Err(_) => Gathered::Late,
+            Ok(Ok(Err(error))) => Gathered::Answered(Err(error)),
             Ok(Err(_)) => Gathered::Failed,
         });
     }
@@ -784,7 +828,7 @@ async fn impacts(shared: &Arc<Shared>, prepared: &Arc<Prepared>, wait: Duration)
             async move {
                 host.hub
                     .ask(shard, move |host| {
-                        host.shard.impact(prepared.content(), prepared.diff())
+                        (host.shard.impact(prepared.content(), prepared.diff()), Instant::now())
                     })
                     .await
             }
@@ -814,28 +858,6 @@ async fn saved_references(shared: &Shared, diff: &Diff, wait: Duration) -> Resul
         Ok(counted) => counted.map_err(|error| error.to_string()),
         Err(_) => Err(format!("the database did not answer within {} ms", wait.as_millis())),
     }
-}
-
-/// Waits for every shard's completion of a commit, at most until `wait` after it was sent.
-async fn settle(done: Vec<Option<oneshot::Receiver<CommitRun>>>, sent: Instant, wait: Duration) -> Vec<Settled> {
-    let asks: Vec<_> = done
-        .into_iter()
-        .map(|done| async move {
-            match done {
-                Some(done) => done.await.ok(),
-                None => None,
-            }
-        })
-        .collect();
-    gather(asks, tokio::time::Instant::from_std(sent + wait))
-        .await
-        .into_iter()
-        .map(|gathered| match gathered {
-            Gathered::Answered(Some(run)) => Settled::Ran(run),
-            Gathered::Answered(None) | Gathered::Failed => Settled::Gone,
-            Gathered::Late => Settled::Unsettled,
-        })
-        .collect()
 }
 
 /// A digest as 16 hex digits.

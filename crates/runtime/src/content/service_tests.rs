@@ -1432,6 +1432,7 @@ fn a_commit_whose_caller_is_cancelled_is_still_logged() {
 #[test]
 fn an_answer_after_the_deadline_is_late_whichever_order_it_is_looked_at() {
     use super::service::{Gathered, gather};
+    use crate::runtime::RuntimeError;
     use std::future::Future;
     use std::pin::Pin;
     let tokio = tokio::runtime::Builder::new_current_thread()
@@ -1446,22 +1447,26 @@ fn an_answer_after_the_deadline_is_late_whichever_order_it_is_looked_at() {
             tokio::time::sleep_until(start + Duration::from_millis(200)).await;
             std::thread::sleep(Duration::from_millis(200));
         });
-        // The second answer comes 50 ms after the deadline, while the thread is busy.
+        // The second answer is made 50 ms after the deadline, while the thread is busy: ready when it is read.
         let (send, late) = tokio::sync::oneshot::channel();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(350));
-            let _ = send.send(2);
+            let _ = send.send((2, std::time::Instant::now()));
         });
-        let asks: Vec<Pin<Box<dyn Future<Output = Option<u32>> + Send>>> = vec![
+        type Ask = Pin<Box<dyn Future<Output = Result<(u32, std::time::Instant), RuntimeError>> + Send>>;
+        let asks: Vec<Ask> = vec![
             Box::pin(async move {
                 tokio::time::sleep_until(start + Duration::from_millis(100)).await;
-                Some(1)
+                Ok((1, std::time::Instant::now()))
             }),
-            Box::pin(async move { late.await.ok() }),
+            Box::pin(async move { late.await.map_err(|_| RuntimeError::ShardGone) }),
         ];
         gather(asks, deadline).await
     });
-    assert_eq!(gathered, [Gathered::Answered(Some(1)), Gathered::Late]);
+    assert!(
+        matches!(gathered[..], [Gathered::Answered(Ok(1)), Gathered::Late]),
+        "{gathered:?}"
+    );
 }
 
 /// W5: an apply that changes nothing still records the overlay it was made with: a cleared overlay whose bytes the

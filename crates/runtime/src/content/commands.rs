@@ -316,7 +316,11 @@ async fn ask_all<T: Send + 'static>(
         .map(|shard| {
             let host = Arc::clone(shared);
             let task = task.clone();
-            async move { host.hub.ask(shard, task).await }
+            async move {
+                host.hub
+                    .ask(shard, move |host| (task(host), std::time::Instant::now()))
+                    .await
+            }
         })
         .collect();
     service::gather(asks, tokio::time::Instant::now() + wait)
