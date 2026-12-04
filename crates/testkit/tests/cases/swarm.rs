@@ -76,3 +76,45 @@ async fn bots_enter_one_map_and_walk_case(repos: Repositories) {
     assert!(unknown >= report.actions, "{metrics} {report:?}");
     server.stop().await;
 }
+
+/// A login server that accepts and never answers: each bot fails at `enter_timeout`, not at the client's own longer
+/// waits (the login's answer alone waits 10 s).
+#[test]
+fn a_bot_s_whole_entry_ends_at_the_enter_timeout() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let login = listener.local_addr().unwrap();
+        // Holds every connection open without a word.
+        let silent = tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((stream, _)) = listener.accept().await {
+                held.push(stream);
+            }
+        });
+        let config = SwarmConfig {
+            login,
+            accounts: vec!["bot000".into(), "bot001".into()],
+            password: "secret".into(),
+            channel: 1,
+            ramp: Duration::ZERO,
+            enter_timeout: Duration::from_millis(300),
+        };
+        let started = std::time::Instant::now();
+        let (swarm, failed) = Swarm::enter(&config).await;
+        let took = started.elapsed();
+        silent.abort();
+        assert_eq!(swarm.len(), 0);
+        assert_eq!(failed.len(), 2);
+        assert!(
+            failed
+                .iter()
+                .all(|f| matches!(f.error, testkit::client::ClientError::TimedOut)),
+            "{failed:?}"
+        );
+        assert!(took < Duration::from_secs(3), "the entry took {took:?}");
+    });
+}

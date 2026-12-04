@@ -93,7 +93,8 @@ pub struct SwarmConfig {
     pub channel: u8,
     /// The wait between two bots' starts (a ramp that spares the login's rate limits).
     pub ramp: Duration,
-    /// How long one bot may take from its login to its map.
+    /// How long one bot may take from its login to its map: the whole entry (login, channel, character list and
+    /// creation, map); a bot still entering then fails with [`ClientError::TimedOut`].
     pub enter_timeout: Duration,
 }
 
@@ -158,9 +159,19 @@ impl std::fmt::Debug for Swarm {
     }
 }
 
-/// One bot from its login to its map; its client and the time it took.
+/// One bot from its login to its map, within [`SwarmConfig::enter_timeout`] as a whole (a server that accepts and
+/// never answers must not hold a bot longer); its client and the time it took.
 async fn enter_one(config: &SwarmConfig, account: &str) -> Result<(ChannelClient, Duration), ClientError> {
     let started = Instant::now();
+    let deadline = started + config.enter_timeout;
+    let client = tokio::time::timeout_at(deadline, enter_steps(config, account, deadline))
+        .await
+        .map_err(|_| ClientError::TimedOut)??;
+    Ok((client, started.elapsed()))
+}
+
+/// The steps of [`enter_one`]; the map's wait ends by `deadline`.
+async fn enter_steps(config: &SwarmConfig, account: &str, deadline: Instant) -> Result<ChannelClient, ClientError> {
     let line = client::password_login(account, &config.password, None);
     let granted = client::login(config.login, &line).await?.granted()?;
     let listed = granted
@@ -176,8 +187,10 @@ async fn enter_one(config: &SwarmConfig, account: &str) -> Result<(ChannelClient
         client.character_list().await?;
     }
     client.enter_world(0).await?;
-    client.wait_for("c_map", config.enter_timeout).await?;
-    Ok((client, started.elapsed()))
+    client
+        .wait_for("c_map", deadline.saturating_duration_since(Instant::now()))
+        .await?;
+    Ok(client)
 }
 
 impl Swarm {
