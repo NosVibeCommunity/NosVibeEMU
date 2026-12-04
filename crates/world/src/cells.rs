@@ -58,6 +58,16 @@ pub fn random_open_cell(grid: &Grid, rng: &mut Rng) -> Option<CellPos> {
     grid.nth_open(draw_below(rng, open))
 }
 
+/// The first position of `grid` for a character to stand on, without a draw: its first open cell ([`Grid::is_open`]),
+/// row after row, else its first walkable cell; `None` when it has none. One row read after the rows' counts.
+///
+/// Source: here (council P3B r2, W4): a save cannot draw from the shard's generator (a save must not change what the
+/// world does next), so where the reconcile would draw a random position, a save takes this one.
+#[must_use]
+pub fn first_open_cell(grid: &Grid) -> Option<CellPos> {
+    grid.nth_open(0).or_else(|| grid.nth_walkable(0))
+}
+
 /// The walkable cell of `grid` nearest to `from`, at most `max` steps away (a step goes to any of the eight
 /// neighbours, so the distance is the larger of the column and row differences): `from` itself when it is walkable,
 /// `None` when no walkable cell is that close. `from` may lie outside the grid (a grid that shrank).

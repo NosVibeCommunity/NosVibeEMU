@@ -11,7 +11,7 @@ use packets::world::MapClear;
 use proto::Codepage;
 use world::{
     Appearance, Audience, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Rng, Role, SessionId,
-    landing_cell, nearest_walkable_cell, random_open_cell,
+    first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
 };
 
 /// A character entering, as [`crate::Inbound::Enter`] gives it.
@@ -386,18 +386,32 @@ impl Shard {
             return None;
         }
         // A cell a commit blocked before its grid reconcile moved the player (a save in between, the final save of an
-        // exit) is saved as the nearest walkable cell, where the reconcile would put it, so the next entry does not
+        // exit) is never saved: the save takes the place the reconcile would land it on, so the next entry does not
         // draw a random place (PR #9 review). That is a change to save even when the player has not moved since its
-        // last save (its state clean): its stored cell is the blocked one (PR #9 review). No random fallback here: a
-        // save draws nothing from the shard's generator.
+        // last save (its state clean): its stored cell is the blocked one (PR #9 review). In the reconcile's order
+        // (council P3B r2, W4): the nearest walkable cell within the landing radius, else the grid's first open (or
+        // walkable) cell, else the safe place. Nothing is drawn: a save draws nothing from the shard's generator.
         let landing = view
             .grid(location.map)
             .filter(|grid| !grid.is_walkable(location.cell))
-            .and_then(|grid| nearest_walkable_cell(grid, location.cell, LANDING_RADIUS));
+            .map(|grid| {
+                nearest_walkable_cell(grid, location.cell, LANDING_RADIUS)
+                    .or_else(|| first_open_cell(grid))
+                    .map_or_else(
+                        || view.world().safe(),
+                        |cell| Place {
+                            map: location.map,
+                            cell,
+                        },
+                    )
+            });
         if !saving.save().dirty && landing.is_none() {
             return None;
         }
-        let cell = landing.unwrap_or(location.cell);
+        let place = landing.unwrap_or(Place {
+            map: location.map,
+            cell: location.cell,
+        });
         let save = self.state.world.save_state_mut(player)?;
         save.version += 1;
         save.sent = save.version;
@@ -406,8 +420,8 @@ impl Shard {
         self.state.outbound.push(Outbound::Save {
             character,
             snapshot: SaveSnapshot {
-                map: location.map,
-                cell,
+                map: place.map,
+                cell: place.cell,
             },
             version,
         });

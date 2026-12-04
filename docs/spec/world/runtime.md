@@ -213,9 +213,12 @@ in each instance's fault scope; the dry run's impact, the checkers and the pin t
 ### Saves (plan D28)
 
 - A save is sent only when the player stands on a **base** map and is dirty, or stands on a cell the current grid
-  blocks (a commit blocked it before its grid reconcile moved the player): that cell is saved as the nearest walkable
-  one, where the reconcile would put it, even for a player who has not moved since its last save. The snapshot is
-  the map and cell. The version goes up by one per save, and the store refuses a version that is not newer. *Here: a
+  blocks (a commit blocked it before its grid reconcile moved the player): a save never writes a blocked cell. It
+  takes the place the reconcile would land the player on, in its order, without a draw: the nearest walkable cell at
+  most 32 steps away, else the grid's first open cell, row after row (`world::first_open_cell`: the rows' counts give
+  it; its first walkable cell when none is open), else the safe place (map and cell); even for a player who has not
+  moved since its last save. The snapshot is the map and cell. *Here (council P3B r2, W4): a save draws nothing
+  from the shard's generator, so the reconcile's random position is the first one.* The version goes up by one per save, and the store refuses a version that is not newer. *Here: a
   save from an instance map would put the character back into a map that is gone; a stored blocked cell would make
   the next entry draw a random place (PR #9 review).*
 - The dirty flag clears when the save is sent; `SaveDone` with an error sets it again, so the next save retries.
