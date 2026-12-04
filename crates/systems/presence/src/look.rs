@@ -1,4 +1,4 @@
-//! How a character looks from what it wears (`docs/spec/world/entry.md` §2, `docs/spec/items/packets.md` §4): the
+//! How a character looks from what it wears (`docs/spec/world/entry.md` §2, `docs/spec/items/packets.md` §2): the
 //! worn items and marks of `eq` and `in`, and its fairy (`pairy`, and the fairy fields of `in`). Shown to the map
 //! when it changes ([`Event::Equipped`], [`Event::TakenOff`], which the inventory system emits).
 //!

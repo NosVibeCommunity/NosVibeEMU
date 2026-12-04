@@ -598,7 +598,9 @@ rollback to the version before (the files back: a new version with the first one
   (the one the `Portals` mutation moves), one on the link partner (on the square when it shares the grid), one on
   another base map (the first, in ID order, that is not the focus map, its link, nor the map of the start or the safe
   place: the map-removal case removes it). On channel 2: one on the square and one, a mage, on the other map; the
-  others are of the focus class (swordsman). A player **between maps** at a commit does not exist in this runtime:
+  others are of the focus class (swordsman). Every probe player wears the probe item (with a carved rune line) and a
+  fairy, so the readers of item parts (presence's `eq`, `in`, `pairy`; the inventory's `e_info`) have something to
+  read (task 4.5). A player **between maps** at a commit does not exist in this runtime:
   every map change runs whole within one message, so between two messages every player stands on a map; the
   reconcilers skip one without a location all the same (§5). *Ours.*
 - **The client model** (`ClientModel`), per probe client, from what it was sent: its cell (`at`, its own `tp`, the
@@ -620,7 +622,8 @@ rollback to the version before (the files back: a new version with the first one
      every other player of its instance and of the instance linked to it, but invisible game masters (*council
      P3A*);
   3. **the pin**: read after the commit, it reads the version it was taken on, then is let go;
-  4. **the standard activity**: every client walks to a walkable cell next to it, turns, sits down and stands up; is
+  4. **the standard activity**: every client walks to a walkable cell next to it, turns, sits down and stands up,
+     asks the information window of its worn probe item (`eqinfo 0 <slot>`); is
      teleported (`player.teleport`) onto an open portal of the focus map and takes it (`preq`) once the cooldown is
      over; moves to the other channel (`channel.move`, entering there); then a character never saved enters (at the
      start), and time advances past the save interval and the idle time;

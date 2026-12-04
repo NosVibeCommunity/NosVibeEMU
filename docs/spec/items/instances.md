@@ -4,7 +4,8 @@ The items a character owns, as the world holds them and the database stores them
 inventory (pockets, worn slots, tattoos) and its moves, item numbers, the `items` and `item_events` tables, how a save
 writes them, the starting items and fixtures. Task 4.4 of `docs/plan/phase-4.md` ("Instances", "Inventory and
 equipment", "Persistence"; D65 to D67, D72, D77). The rules of the game that use the moves (equip rules, packets) are
-the inventory system's, task 4.5 (`docs/spec/items/packets.md`).
+the inventory system's, task 4.5 ([`inventory.md`](inventory.md), [`equipment.md`](equipment.md),
+[`packets.md`](packets.md)).
 
 Code: `crates/world/src/items/` (instances, inventory, events, item numbers), `crates/persistence` (migration
 `0004_items.sql`, `item.rs`, `postgres/items.rs`, the memory store), `crates/runtime` (`convert.rs`, `item_ids.rs`,
@@ -277,8 +278,10 @@ format 6: each in its own commit.
    which kinds may be upgraded at all and how far is for the upgrade systems (Phase 6) to settle. Only the +13 of
    weapons and armour is checked now (fixtures).
 3. **Expiry** (`expires_at`): stored and kept; what expires when, and what the client is shown, is Phase 6 (D78).
-4. **Rune lines' second number** is named `tier` here: the reference server's carved rune line carries a type and a
-   level whose meaning against the content's rune table (`upgrades/runes.toml`) the GM commands of task 4.5 settle.
+4. ~~**Rune lines' second number**~~ *Settled by task 4.5* ([`packets.md`](packets.md) §3.1): `tier` is the line's
+   level, 1 to the highest level of its rune in the content's rune table (`upgrades/runes.toml`); it picks the BCard
+   values the line gives and is the fifth field of the line in `e_info`, as the reference server's carved rune lines
+   write it.
 5. **Lines with nothing in them** are stored as none and read back as none. No item needs "an empty shell" distinct
    from "no shell" that is known; if the game shows one (a shell slot opened but empty), `Lines` needs a mark.
 6. **The starting items' content** (`world.toml` `start.items`, D77) does not exist in the content crate; the items
