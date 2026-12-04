@@ -240,6 +240,8 @@ stack, flags, use, duration, look, miniland, unknown rows). A change of only the
 | `secondary_weapon` | bool | false | used with the secondary weapon |
 | `upgrade_of` | u16 | none | required for `kind = "upgrade"`, refused otherwise: the skill it upgrades |
 | `upgrade_type`, `passive_bonus`, `dash_speed` | | 0 | |
+| `special_cost` | u32 | 0 | its cost in gold beyond `price` |
+| `icon`, `cast_effect`, `cast_animation`, `hit_effect`, `hit_animation` | i32 | 0 | its icon; the effect and animation shown when it is cast and when it hits (-1, the client's none, on some) |
 | `combos` | list | none | at most 5: `{ hit, animation, effect }` |
 | `cells` | list | none | area cells `{ x, y, flag }` |
 | `effects` | list | none | at most 5 slots; decoded as `Skill`, or `SkillUpgrade` for an upgrade |

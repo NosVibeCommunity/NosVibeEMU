@@ -92,6 +92,24 @@ pub struct SkillDoc {
     /// The speed of a dash.
     #[serde(default)]
     pub dash_speed: u16,
+    /// Its cost in gold beyond `price` (the client's special cost).
+    #[serde(default)]
+    pub special_cost: u32,
+    /// Its icon (-1, the client's none, on some).
+    #[serde(default)]
+    pub icon: i32,
+    /// The effect and the animation shown when it is cast, then when it hits (-1: none).
+    #[serde(default)]
+    pub cast_effect: i32,
+    /// See `cast_effect`.
+    #[serde(default)]
+    pub cast_animation: i32,
+    /// See `cast_effect`.
+    #[serde(default)]
+    pub hit_effect: i32,
+    /// See `cast_effect`.
+    #[serde(default)]
+    pub hit_animation: i32,
     /// Its combo steps, at most 5.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub combos: Vec<Combo>,
@@ -294,6 +312,18 @@ pub struct SkillDef {
     pub passive_bonus: i32,
     /// Dash speed.
     pub dash_speed: u16,
+    /// Cost in gold beyond the price.
+    pub special_cost: u32,
+    /// Icon.
+    pub icon: i32,
+    /// Effect shown when cast.
+    pub cast_effect: i32,
+    /// Animation when cast.
+    pub cast_animation: i32,
+    /// Effect shown when it hits.
+    pub hit_effect: i32,
+    /// Animation when it hits.
+    pub hit_animation: i32,
     /// Combo steps.
     pub combos: Box<[Combo]>,
     /// Area cells.
@@ -375,6 +405,12 @@ impl SkillDef {
             upgrade_type: doc.upgrade_type,
             passive_bonus: doc.passive_bonus,
             dash_speed: doc.dash_speed,
+            special_cost: doc.special_cost,
+            icon: doc.icon,
+            cast_effect: doc.cast_effect,
+            cast_animation: doc.cast_animation,
+            hit_effect: doc.hit_effect,
+            hit_animation: doc.hit_animation,
             combos: doc.combos.as_slice().into(),
             cells: doc.cells.as_slice().into(),
             effects: effects.into(),
