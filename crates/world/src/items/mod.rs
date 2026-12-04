@@ -4,6 +4,7 @@
 //! pockets, the equip rules) read the content and call these functions with what they read.
 
 mod events;
+mod gear;
 mod ids;
 mod instance;
 mod inventory;
