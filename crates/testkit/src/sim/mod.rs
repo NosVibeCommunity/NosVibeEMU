@@ -151,13 +151,31 @@ pub enum HostEvent {
 
 /// The sessions' inbound queues.
 #[derive(Debug, Default)]
-struct Queues(BTreeMap<SessionId, PacketBatch>);
+struct Queues {
+    /// Each session's lines, until its shard takes them.
+    batches: BTreeMap<SessionId, PacketBatch>,
+    /// The `$` lines taken out as the shard took the batches, as the host does (`runtime::is_command_line`), for
+    /// [`Simulator::take_command_lines`].
+    commands: Vec<(SessionId, Box<str>)>,
+}
 
 impl PacketQueues for Queues {
     fn take(&mut self, session: SessionId, batch: &mut PacketBatch) {
-        if let Some(queued) = self.0.get_mut(&session) {
+        let Some(queued) = self.batches.get_mut(&session) else {
+            return;
+        };
+        if !queued.lines().any(runtime::is_command_line) {
             core::mem::swap(queued, batch);
+            return;
         }
+        for line in queued.lines() {
+            if runtime::is_command_line(line) {
+                self.commands.push((session, line.into()));
+            } else {
+                batch.push(line);
+            }
+        }
+        queued.clear();
     }
 }
 
@@ -359,7 +377,7 @@ impl Simulator {
             return Err(SimError::Closed(session));
         }
         let index = *index;
-        let batch = self.queues.0.entry(session).or_default();
+        let batch = self.queues.batches.entry(session).or_default();
         let was_empty = batch.is_empty();
         let transcript = &mut self.transcript;
         let mut refused = None;
@@ -384,6 +402,37 @@ impl Simulator {
             return Err(SimError::Codec(error));
         }
         self.step()
+    }
+
+    /// The `$` lines the shards' sessions sent since the last call, taken out of their batches as the host takes them
+    /// (they never reach a packet handler): the caller runs them through the command front end and answers with
+    /// [`Simulator::send_from_host`].
+    pub fn take_command_lines(&mut self) -> Vec<(SessionId, Box<str>)> {
+        core::mem::take(&mut self.queues.commands)
+    }
+
+    /// Sends a packet to a client from the host, outside a shard's step (the answer to a `$` line), through the real
+    /// codec into the client's inbox and the transcript. Nothing when the client's connection is closed.
+    ///
+    /// # Errors
+    /// [`SimError::NoSuchClient`], [`SimError::Codec`].
+    pub fn send_from_host(&mut self, session: SessionId, text: &str) -> Result<(), SimError> {
+        let now = self.now;
+        let (_, fake) = self.sessions.get_mut(&session).ok_or(SimError::NoSuchClient(session))?;
+        if fake.closed {
+            return Ok(());
+        }
+        let mut bytes = Vec::new();
+        fake.encode_from_server(text, &mut bytes);
+        let transcript = &mut self.transcript;
+        fake.receive(&bytes, &mut |text| transcript.push(now, session, Direction::Received, text))?;
+        Ok(())
+    }
+
+    /// The shard (from 0) that owns `channel`.
+    #[must_use]
+    pub fn shard_index(&self, channel: ChannelId) -> Option<usize> {
+        self.shard_of.get(&channel).copied()
     }
 
     /// A client's connection ends (the lobby reports the exit); the simulator steps.

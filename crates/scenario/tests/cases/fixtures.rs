@@ -136,3 +136,29 @@ fn quick_login_s_place_goes_to_the_character_it_plays_only() {
     assert!(json["characters"][0].get("class").is_none());
     assert!(json.get("role").is_none());
 }
+
+/// The simulator checks a fixture whole before it writes anything, as `fixture.apply` does: a refused fixture leaves
+/// no account behind, and the next accounts and characters get the numbers they would have had.
+#[test]
+fn a_refused_fixture_leaves_nothing_in_the_simulator() {
+    use scenario::backend::Backend;
+    use scenario::backend::sim::SimBackend;
+    let dir = root().join("scenarios/fixtures");
+    let mut backend = SimBackend::new(content()).unwrap();
+    assert_eq!(backend.apply(&load(&dir, "ada").unwrap()).unwrap().account, 1);
+    let mut taken = load(&dir, "bo").unwrap();
+    taken.account = "scn_other".into();
+    taken.characters[0].name = "ADA".into();
+    assert!(backend.apply(&taken).is_err(), "the name is taken without regard to case");
+    let mut fresh = taken.clone();
+    fresh.characters[0].name = "Other".into();
+    fresh.password = None;
+    assert!(
+        backend.apply(&fresh).is_err(),
+        "the refused fixture made no account: a new one needs a password"
+    );
+    let bo = load(&dir, "bo").unwrap();
+    assert_eq!(backend.apply(&bo).unwrap().account, 2, "no number was used");
+    let entered = backend.enter(&bo, 0, 1).unwrap();
+    assert_eq!(entered.character, 2, "no character number was used");
+}

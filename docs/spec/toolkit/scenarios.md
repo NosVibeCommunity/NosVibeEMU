@@ -63,6 +63,13 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   shards' commands exist (the systems' and the world's, registered as the server does); the host's (`fixture.apply`,
   `time.*`, `wait.*`, `sessions.list`, ...) run live only, and their effect is the API's (`quick_login`, `time.*`,
   `expect`). *Commands §1, §3.*
+- **`$` lines.** `client:send("$…")` is a command line in both modes, never a packet: the simulator takes it out of
+  the session's lines as the host does (`runtime::is_command_line`) and runs it through the same front end
+  (`control::Control::game_line`: the words placed on the parameters, the caller's role checked, the player's own
+  shard running it as the player), and the answer comes back to the caller as the host writes it
+  (`runtime::answer_packets`: `say` lines, green or red, nothing for a role too low). Only the shards' commands exist
+  in the simulator, so a `$` line naming a host command answers "no such command" there. *Commands §6; here: one
+  script, the same behaviour in both modes (`scenarios/presence/invisible_by_command.luau`).*
 - **`setup({ channels, seed })`** comes before anything else: the simulator's channels (1 to 8, round-robin over at
   most two shards as `world.shards`' default) and seed. A live server keeps its own seed; its channels must include
   the script's. *Here.*
@@ -87,7 +94,8 @@ cannot name a file outside the folder.
 - **The simulator** applies it with the same rules, in the same order, with the same messages: the account's name, role
   and slots, a password for a new account (the client's rule, `lobby::rules`), an existing account's role, each
   character's slot, name, class, gender, levels and walkable place, the account not in the world, names unique without
-  case. The character is made as `fixture.apply` makes it (`persistence::StartingValues` of its class, the first hair,
+  case; everything is checked before anything is written, so a refused fixture leaves no account and uses no
+number. The character is made as `fixture.apply` makes it (`persistence::StartingValues` of its class, the first hair,
   saved once at version 1 so the world puts it where the fixture says). Accounts and characters are numbered from 1 in
   the order the script creates them; applying a fixture again replaces its characters with new ones, as the soft
   delete does live.

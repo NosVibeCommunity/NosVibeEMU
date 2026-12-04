@@ -212,6 +212,41 @@ pub(crate) struct HostQueues {
     scratch: InboundBatch,
 }
 
+/// Whether a line a client sent is a `$` command line, which goes to the command front end (`control::game`) instead
+/// of a packet handler (`docs/spec/toolkit/commands.md` §6; reference server: channel session).
+#[must_use]
+pub fn is_command_line(line: &str) -> bool {
+    line.starts_with(packets::chat::COMMAND_PREFIX) && CommandLine::is_command(game_api::header_of(line))
+}
+
+/// The packets that answer a `$` line in its player's chat: `say` lines from the player's own character, green when
+/// it ran, red when it failed (reference server: command handler, its result colours), cut into lines of 120
+/// characters, at most 20 (`commands.md` §6); none when the player may not run the command.
+#[must_use]
+pub fn answer_packets(character: CharacterId, answer: &GameAnswer) -> Vec<String> {
+    match answer {
+        GameAnswer::Silent => Vec::new(),
+        GameAnswer::Done(text) => game_answer_packets(character, text, ChatColor::GREEN),
+        GameAnswer::Failed(text) => game_answer_packets(character, text, ChatColor::RED),
+    }
+}
+
+fn game_answer_packets(character: CharacterId, text: &str, color: ChatColor) -> Vec<String> {
+    control::game::chat_lines(text, CHAT_WIDTH, CHAT_LINES)
+        .into_iter()
+        .map(|line| {
+            let speech = Speech {
+                speaker: EntityRef::player(character),
+                color,
+                message: ChatText::new(&line),
+            };
+            let mut packet = String::new();
+            proto::encode_into(&speech, &mut packet);
+            packet
+        })
+        .collect()
+}
+
 impl PacketQueues for HostQueues {
     fn take(&mut self, session: SessionId, batch: &mut PacketBatch) {
         if self.closing.contains(&session) {
@@ -238,7 +273,7 @@ impl PacketQueues for HostQueues {
             }
             // A `$` line goes to the command front end instead of a packet handler (reference server: channel
             // session).
-            if line.starts_with(packets::chat::COMMAND_PREFIX) && CommandLine::is_command(game_api::header_of(line)) {
+            if is_command_line(line) {
                 commands.push((session, line.into()));
             } else {
                 batch.push(line);
@@ -497,25 +532,12 @@ impl ShardHost {
         self.queues.commands = commands;
     }
 
-    /// Writes the answer to a `$` line in its player's chat after the step's flush: green when it ran, red when it
-    /// failed (reference server: command handler, its result colours), cut into lines.
+    /// Writes the answer to a `$` line in its player's chat after the step's flush ([`answer_packets`]).
     pub(crate) fn answer_game_line(&mut self, session: SessionId, answer: &GameAnswer) {
-        let (text, color) = match answer {
-            GameAnswer::Silent => return,
-            GameAnswer::Done(text) => (text, ChatColor::GREEN),
-            GameAnswer::Failed(text) => (text, ChatColor::RED),
-        };
         let Some(character) = self.sessions.get(&session).map(|held| held.character) else {
             return;
         };
-        for line in control::game::chat_lines(text, CHAT_WIDTH, CHAT_LINES) {
-            let speech = Speech {
-                speaker: EntityRef::player(character),
-                color,
-                message: ChatText::new(&line),
-            };
-            let mut packet = String::new();
-            proto::encode_into(&speech, &mut packet);
+        for packet in answer_packets(character, answer) {
             self.queues.answers.push((session, packet));
         }
     }

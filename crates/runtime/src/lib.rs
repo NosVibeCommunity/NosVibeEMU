@@ -21,5 +21,5 @@ pub mod saves;
 pub use clock::Clock;
 pub use commands::{WORLD_COMMANDS, register_world_commands};
 pub use config::{ClockMode, DEFAULT_INBOX_LIMIT, DEFAULT_RECORDINGS, RuntimeConfig, SavePolicy, default_shards};
-pub use host::{PlayerView, ShardView};
+pub use host::{PlayerView, ShardView, answer_packets, is_command_line};
 pub use runtime::{Runtime, RuntimeError, Stopped};
