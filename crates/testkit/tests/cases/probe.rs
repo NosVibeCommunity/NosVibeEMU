@@ -116,3 +116,40 @@ fn the_probe_catches_an_unread_declaration_and_a_reconciler_that_leaves_the_clie
     );
     assert!(!has("WorldSettings"), "the other parts pass: {failure}");
 }
+
+/// The probe's count check: the one-item expectation is the whole-shard reconcilers' by kind, not anyone's who queued
+/// one item (council P3A).
+#[test]
+fn the_reconcile_counts_are_checked_against_each_reconcilers_scope() {
+    use content::reload::ContentPart;
+    use shard::{ReconcileCount, ReconcileScope};
+    use testkit::probe::count_problems;
+    let count = |part, queued, ran| ReconcileCount {
+        system: "engine",
+        part,
+        queued,
+        ran,
+    };
+    // The grid's reconciler queued one item for two instances due.
+    let under = count_problems(&count(ContentPart::MapGrid, 1, 1), ReconcileScope::Instances, 2);
+    assert_eq!(under.len(), 1, "{under:?}");
+    // The base speed queued one per instance.
+    let per_instance = count_problems(&count(ContentPart::BaseSpeed, 3, 3), ReconcileScope::Shard, 3);
+    assert_eq!(per_instance.len(), 1, "{per_instance:?}");
+    // Fewer ran than queued.
+    assert_eq!(
+        count_problems(&count(ContentPart::MapGrid, 2, 1), ReconcileScope::Instances, 2).len(),
+        1
+    );
+    assert!(count_problems(&count(ContentPart::MapGrid, 2, 2), ReconcileScope::Instances, 2).is_empty());
+    assert!(count_problems(&count(ContentPart::BaseSpeed, 1, 1), ReconcileScope::Shard, 3).is_empty());
+    // The engine's base speed is the shard's own; its grid is per instance.
+    let scopes: Vec<_> = shard::engine_reconcilers().collect();
+    assert_eq!(
+        scopes,
+        [
+            (ContentPart::MapGrid, ReconcileScope::Instances),
+            (ContentPart::BaseSpeed, ReconcileScope::Shard)
+        ]
+    );
+}

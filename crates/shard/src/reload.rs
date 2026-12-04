@@ -88,9 +88,25 @@ const _: () = {
     assert!(ENGINE_RECONCILERS.len() == 2);
 };
 
-/// The parts the engine reconciles itself, in the order its reconcilers run (the systems' are in the registry).
-pub fn engine_reconcilers() -> impl Iterator<Item = ContentPart> {
-    ENGINE_RECONCILERS.into_iter().map(|reconciler| reconciler.part)
+/// What one reconciler's items are queued for in a commit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReconcileScope {
+    /// One item per open instance of a map the part's change touches.
+    Instances,
+    /// One item for the whole shard.
+    Shard,
+}
+
+/// The parts the engine reconciles itself, in the order its reconcilers run (the systems' are in the registry, each
+/// [`ReconcileScope::Instances`]), with what each queues items for.
+pub fn engine_reconcilers() -> impl Iterator<Item = (ContentPart, ReconcileScope)> {
+    ENGINE_RECONCILERS.into_iter().map(|reconciler| {
+        let scope = match reconciler.run {
+            EngineRun::Shard(_) => ReconcileScope::Shard,
+            EngineRun::Players(_) | EngineRun::Instance(_) => ReconcileScope::Instances,
+        };
+        (reconciler.part, scope)
+    })
 }
 
 /// How an item left the queue.

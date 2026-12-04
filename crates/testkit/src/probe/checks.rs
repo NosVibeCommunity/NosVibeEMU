@@ -6,6 +6,7 @@ use super::world::ProbeWorld;
 use content::reload::{ContentPart, ReloadPolicy};
 use content::{Content, ContentVersion, Diff, ReadLog, View};
 use game_api::ENGINE;
+use shard::{ReconcileCount, ReconcileScope};
 use packets::world::PortalOnMap;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -64,14 +65,16 @@ pub fn reconciles(
         }
         let due = expected.get(index);
         for part in diff.parts() {
-            let engine = shard::engine_reconcilers().filter(|&p| p == part).map(|p| (ENGINE, p));
+            let engine = shard::engine_reconcilers()
+                .filter(|&(p, _)| p == part)
+                .map(|(p, scope)| (ENGINE, p, scope));
             let systems = world
                 .registry
                 .reconcilers()
                 .iter()
                 .filter(|r| r.part == part)
-                .map(|r| (r.system, r.part));
-            for (system, part) in engine.chain(systems) {
+                .map(|r| (r.system, r.part, ReconcileScope::Instances));
+            for (system, part, scope) in engine.chain(systems) {
                 let instances = due.and_then(|due| due.get(&part)).copied().unwrap_or(0);
                 let Some(count) = report.counts.iter().find(|c| c.system == system && c.part == part) else {
                     problem(format!(
@@ -79,15 +82,8 @@ pub fn reconciles(
                     ));
                     continue;
                 };
-                // The engine's base speed is one item for the whole shard (`reload.md` §4); every other reconciler
-                // one item per open instance of a touched map.
-                let whole_shard = system == ENGINE && count.queued == 1;
-                if count.ran != count.queued || (count.queued != instances && !whole_shard) {
-                    problem(format!(
-                        "shard {index}: the {system} reconciler of {part:?} queued {}, ran {}, for {instances} \
-                         instances due",
-                        count.queued, count.ran
-                    ));
+                for found in count_problems(count, scope, instances) {
+                    problem(format!("shard {index}: {found}"));
                 }
                 *summed.entry((system, part)).or_insert(0) += count.ran;
             }
@@ -97,6 +93,35 @@ pub fn reconciles(
         .into_iter()
         .map(|((system, part), ran)| (system, part, ran))
         .collect()
+}
+
+/// What is wrong with one reconciler's count in a commit: it ran fewer or more items than it queued, or queued other
+/// than it was due: one for a reconciler of the whole shard (the engine's base speed, `reload.md` §4), one per open
+/// instance of a touched map (`instances`, as the dry run counted them) for every other.
+#[must_use]
+pub fn count_problems(count: &ReconcileCount, scope: ReconcileScope, instances: u64) -> Vec<String> {
+    let ReconcileCount {
+        system,
+        part,
+        queued,
+        ran,
+    } = *count;
+    let due = match scope {
+        ReconcileScope::Shard => 1,
+        ReconcileScope::Instances => instances,
+    };
+    let mut problems = Vec::new();
+    if ran != queued {
+        problems.push(format!(
+            "the {system} reconciler of {part:?} ran {ran} of the {queued} items it queued"
+        ));
+    }
+    if queued != due {
+        problems.push(format!(
+            "the {system} reconciler of {part:?} queued {queued} items, {due} were due ({scope:?})"
+        ));
+    }
+    problems
 }
 
 /// The reads of one (reader, part, pinned) over every shard: how many, the oldest and the newest version read.
