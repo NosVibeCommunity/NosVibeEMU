@@ -12,6 +12,11 @@ use ids::{Class, EquipSlot, ItemKind, ItemVnum, Pocket};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// How many slots a pocket has: 48, the base size (the client's `exts` says 48; backpacks that add more are Phase 6).
+///
+/// Source: reference server, inventory slots (48 per pocket without extensions).
+pub const POCKET_SLOTS: u8 = 48;
+
 /// The most effect slots an item has (`Item.dat`'s `BUFF` row). Source: reference server, its item reader.
 pub const ITEM_EFFECTS: usize = 5;
 

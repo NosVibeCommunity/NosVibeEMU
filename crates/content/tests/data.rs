@@ -937,6 +937,17 @@ fn starting_items_are_items_a_class_can_start_with() {
             .any(|problem| problem.3 == cannot(12, Class::Adventurer, "sex")),
         "{female:?}"
     );
+    // Y10: a class's carried starting items must fit their pockets (48 slots each, one item a slot): 48 potions more
+    // than the one listed are 49 in the etc pocket.
+    let crowded: String = (0..48)
+        .map(|_| "\n[[start.items]]\nclass = \"adventurer\"\nitem = 1002\n")
+        .collect();
+    // (The file's `worn = true` after the replaced lines goes to a swordsman's sword, which is allowed.)
+    let tail = "\n[[start.items]]\nclass = \"swordsman\"\nitem = 1\n";
+    assert_eq!(
+        reasons(&format!("{first}worn = true\n{crowded}{tail}")),
+        [Reason::TooMany { most: 48 }]
+    );
     // Another class may wear the same item in the same slot.
     let other = "class = \"swordsman\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
     assert!(edited(&content, "world.toml", first, other).is_ok());

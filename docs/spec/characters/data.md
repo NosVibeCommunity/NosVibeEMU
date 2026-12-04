@@ -161,7 +161,9 @@ later (open question 1).
   rows at creation, in the creation's transaction, each with a `created` event (`source` `start`). The lobby asks the
   world for them (`WorldGate::starting_items`); `StartingValues` holds none. *ref: base inventory content; martial
   artist creation handler, for the values the content repository holds.* Their numbers come from the `item_ids`
-  sequence. A creation refused for any reason stores no item. Details: [`../items/instances.md`](../items/instances.md)
+  sequence. A creation refused for any reason stores no item. Starting items that cannot be placed (the content's
+  checks refuse such a version, so a bug) refuse the creation with the taken-name dialog and an error in the log,
+  never make a character without its items (council P4B, Y10). Details: [`../items/instances.md`](../items/instances.md)
   §7.
 - Starting skills (200, 201, 209 for an adventurer) and quick-list entries are not stored yet: they arrive with the
   skill system and its child table. *ref: base skill and quick list content.*

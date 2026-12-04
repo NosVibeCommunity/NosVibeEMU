@@ -100,8 +100,9 @@ synthetic content uses.
 | `saves.interval_seconds` | u32 | 300 | periodic save of a player in the world | plan (phase 2, persistence) |
 
 `[[start.items]]` is the one optional key (a content without it starts characters empty). Each item must exist
-(`Unknown`), its amount be 1 to the item's stack (`Zero`, `Stack`), and a worn one have a slot that no other starting
-item of its class is worn in (`NotWorn`). Which pocket slot each item takes, and how they become item rows, is task
+(`Unknown`), its amount be 1 to the item's stack, 1 for a wearable (`Zero`, `Stack`), a worn one have a slot that no
+other starting item of its class is worn in (`NotWorn`), and the carried ones of a class fit their pockets, one slot
+each, 48 a pocket (`TooMany`; council P4B, Y10): every class's starting items can then be placed. Which pocket slot each item takes, and how they become item rows, is task
 4.4's (D77). *Source:* reference server, its starting inventory files (the slots it names are its own: ours follow
 the inventory's rules).
 
@@ -454,7 +455,7 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
 | every class constant within its bounds (§2, `classes.toml`) | `OutOfRange` | ours (council P4B, Y9) |
-| a starting item exists, 1 to its stack of it; a worn one has a slot no other starting item of its class is worn in, and a new character of its class can wear it: its class (not checked for jewellery, gloves and boots), level 1, job level 1, hero level 0, either sex (an item asking for one sex is refused) | `Unknown`, `Zero`, `Stack`, `NotWorn`, `CannotStartWorn` | plan (D77, "Equip rules"); ours: a character cannot wear two items in one slot |
+| a starting item exists, 1 to its stack of it (1 for a wearable); the carried ones of a class fit their pockets (48 slots, one each); a worn one has a slot no other starting item of its class is worn in, and a new character of its class can wear it: its class (not checked for jewellery, gloves and boots), level 1, job level 1, hero level 0, either sex (an item asking for one sex is refused) | `Unknown`, `Zero`, `Stack`, `NotWorn`, `CannotStartWorn`, `TooMany` | plan (D77, "Equip rules"); ours: a character cannot wear two items in one slot, nor carry more than its pockets hold |
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
 | every shell and cellon option text exists in `uk` (names, descriptions and template texts: §3, "Gaps") | `MissingText` | plan (D59) |
 

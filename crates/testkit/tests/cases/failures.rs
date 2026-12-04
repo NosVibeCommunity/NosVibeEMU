@@ -569,3 +569,40 @@ async fn a_world_that_panics_on_entry_does_not_keep_the_session_on(repos: Reposi
 async fn a_world_that_panics_on_exit_does_not_keep_the_session_on(repos: Repositories) {
     panicking_world_case(repos, false).await;
 }
+
+/// Y10: starting items that cannot be placed refuse the creation (the taken-name dialog, as a failed store), never
+/// make a character without its items.
+#[test]
+fn starting_items_that_cannot_be_placed_refuse_the_creation() {
+    on_memory(starting_items_that_cannot_be_placed_refuse_the_creation_on);
+}
+
+/// A world whose content's starting items do not fit.
+struct Unplaceable;
+
+impl WorldGate for Unplaceable {
+    fn enter(&self, _: WorldEntry) -> Result<WorldLink, WorldRefused> {
+        Err(WorldRefused)
+    }
+
+    fn leave(&self, _: WorldExit, _: ExitCompletion) {}
+
+    fn starting_items(&self, _: ids::Class) -> Result<Vec<persistence::NewItem>, &'static str> {
+        Err("a character's pocket has no free slot for an item")
+    }
+}
+
+async fn starting_items_that_cannot_be_placed_refuse_the_creation_on(repos: Repositories) {
+    let world: Arc<dyn WorldGate> = Arc::new(Unplaceable);
+    let server = TestServer::start_with_world(test_config(), repos, Some(world))
+        .await
+        .unwrap();
+    server.account("alice", "secret").await;
+    let (mut client, list) = server.enter("alice", "secret").await.unwrap();
+    assert!(list.is_empty());
+    client.send("Char_NEW Hero 0 0 0 0").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), info(&texts().name_taken));
+    // Nothing was stored, and no cooldown started: the list is still empty.
+    client.send("Char_NEW Hero 0 0 0 0").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), info(&texts().name_taken));
+}

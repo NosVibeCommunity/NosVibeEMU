@@ -632,7 +632,10 @@ impl Screen<'_> {
             return self.info(&text);
         }
         let mut start = self.shared.config.starting.adventurer.clone();
-        start.items = self.shared.world.starting_items(start.class);
+        start.items = match self.shared.world.starting_items(start.class) {
+            Ok(items) => items,
+            Err(reason) => return self.unplaceable(start.class, reason),
+        };
         self.store(request, name, &start).await
     }
 
@@ -665,7 +668,10 @@ impl Screen<'_> {
             appearance: (packet.gender, packet.hair_style, packet.hair_color),
         };
         let mut start = self.shared.config.starting.martial_artist.clone();
-        start.items = self.shared.world.starting_items(start.class);
+        start.items = match self.shared.world.starting_items(start.class) {
+            Ok(items) => items,
+            Err(reason) => return self.unplaceable(start.class, reason),
+        };
         self.store(request, name, &start).await
     }
 
@@ -712,6 +718,18 @@ impl Screen<'_> {
                 self.info(&self.shared.config.texts.name_taken)
             }
         }
+    }
+
+    /// The starting items of a class cannot be placed (the content's checks refuse such a version: a bug): the
+    /// creation is refused, as when storing fails (the reference server shows the taken-name dialog then), and logged
+    /// as an error, never made without its items (council P4B, Y10).
+    fn unplaceable(&mut self, class: ids::Class, reason: &'static str) -> Result<(), Ended> {
+        tracing::error!(
+            ?class,
+            reason,
+            "the starting items cannot be placed: the creation is refused"
+        );
+        self.info(&self.shared.config.texts.name_taken)
     }
 
     /// The cooldown dialog's text, while the account's cooldown runs.

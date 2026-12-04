@@ -6,10 +6,8 @@ use crate::items::instance::ItemInstance;
 use core::fmt;
 use ids::{EquipSlot, ItemInstanceId, Pocket, SkillVnum};
 
-/// How many slots a pocket has: 48, the base size (the client's `exts` says 48; backpacks that add more are Phase 6).
-///
-/// Source: reference server, inventory slots (48 per pocket without extensions).
-pub const POCKET_SLOTS: u8 = 48;
+/// How many slots a pocket has: the content's ([`content::POCKET_SLOTS`], which checks the starting items against it).
+pub const POCKET_SLOTS: u8 = content::POCKET_SLOTS;
 
 /// How many tattoos a character has at most.
 pub const TATTOO_SLOTS: usize = 2;

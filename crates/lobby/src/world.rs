@@ -254,8 +254,12 @@ pub trait WorldGate: Send + Sync {
 
     /// The items a new character of `class` starts with, as the content the world runs says (`world.toml`'s
     /// `start.items`, D77): worn ones in their slots, the others in their pockets. A world without content gives none.
-    fn starting_items(&self, class: Class) -> Vec<NewItem> {
+    ///
+    /// # Errors
+    /// Why they cannot be placed (the content's checks refuse such a version, so this is a bug): the creation is
+    /// refused, never made without its items (council P4B, Y10).
+    fn starting_items(&self, class: Class) -> Result<Vec<NewItem>, &'static str> {
         let _ = class;
-        Vec::new()
+        Ok(Vec::new())
     }
 }

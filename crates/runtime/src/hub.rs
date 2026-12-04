@@ -411,19 +411,8 @@ pub(crate) enum Take {
 pub(crate) struct Gate(pub(crate) Arc<Hub>, pub(crate) crate::runtime::ContentReader);
 
 impl WorldGate for Gate {
-    fn starting_items(&self, class: ids::Class) -> Vec<persistence::NewItem> {
-        let content = self.1.current();
-        match crate::fixture::starting_items(&content, class) {
-            Ok(items) => items,
-            Err(reason) => {
-                tracing::error!(
-                    ?class,
-                    reason,
-                    "the content's starting items do not fit: the character gets none"
-                );
-                Vec::new()
-            }
-        }
+    fn starting_items(&self, class: ids::Class) -> Result<Vec<persistence::NewItem>, &'static str> {
+        crate::fixture::starting_items(&self.1.current(), class)
     }
 
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
