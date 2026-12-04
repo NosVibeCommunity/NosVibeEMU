@@ -6,11 +6,17 @@
 //!   wait for a message, at most until the shard's next deadline (no polling floor)
 //!   handle it and up to MESSAGE_BUDGET more that are already waiting, each followed by what it asked of the host
 //!   run due timers, tick active maps
-//!   flush the output to the connections' queues, then carry out the rest of what the step asked
+//!   flush the output to the connections' queues, then answer the step's commands and carry out the rest of what the
+//!   step asked
 //! ```
+//!
+//! The shard keeps its own [`Reading`] of the clock and its own time, which never goes back: a clock change (freeze,
+//! resume, advance) reaches it as an inbox message and takes effect when the shard takes it, so the messages queued
+//! ahead of it run at the time before, and those queued after it at the time after (`docs/spec/toolkit/commands.md`
+//! §9).
 
 use crate::capture::{Capture, Direction};
-use crate::clock::Clock;
+use crate::clock::{Clock, Reading};
 use crate::convert;
 use crate::hub::{Hub, ShardState};
 use crate::saves::{SaveAnswer, SaveJob, SaveOutcome};
@@ -70,9 +76,14 @@ pub(crate) enum Envelope {
     Task(HostTask),
     /// The answer to a `$` line of a session, for its chat.
     GameAnswer { session: SessionId, answer: GameAnswer },
-    /// The manual clock moved to this time: run what became due by then. Wakes are handled in inbox order, each at
-    /// its own time, so a message queued between two advances sees the first and not the second.
-    Wake(GameTime),
+    /// The clock changed (frozen, resumed or advanced): the shard reads time as `reading` from now on and runs what
+    /// became due. Changes are handled in inbox order, each at its own time, so a message queued between two advances
+    /// sees the first and not the second. `done` is answered once the shard ran everything due by then and flushed
+    /// its output; dropped when the shard is poisoned or ends first.
+    ClockChange {
+        reading: Reading,
+        done: Option<oneshot::Sender<()>>,
+    },
     /// The runtime stops: end the thread.
     Halt,
 }
@@ -96,7 +107,10 @@ impl std::fmt::Debug for Envelope {
                 .field("session", session)
                 .field("answer", answer)
                 .finish(),
-            Self::Wake(at) => f.debug_tuple("Wake").field(at).finish(),
+            Self::ClockChange { reading, .. } => f
+                .debug_struct("ClockChange")
+                .field("reading", reading)
+                .finish_non_exhaustive(),
             Self::Halt => f.write_str("Halt"),
         }
     }
@@ -152,7 +166,7 @@ pub struct ShardView {
     pub instances: usize,
     /// Its counters.
     pub stats: ShardStats,
-    /// Its time.
+    /// Its time when it handled the inspection.
     pub now: GameTime,
 }
 
@@ -263,6 +277,9 @@ impl HostQueues {
     }
 }
 
+/// Where a command's answer goes.
+type CommandReply = oneshot::Sender<Result<String, CommandError>>;
+
 /// One shard thread.
 pub(crate) struct ShardHost {
     pub(crate) index: usize,
@@ -274,12 +291,19 @@ pub(crate) struct ShardHost {
     /// The session of each character the shard holds (or is putting in the world).
     in_world: HashMap<CharacterId, SessionId>,
     pub(crate) queues: HostQueues,
-    replies: HashMap<CommandId, oneshot::Sender<Result<String, CommandError>>>,
+    replies: HashMap<CommandId, CommandReply>,
+    /// Commands answered in this step, sent after the step's flush: the answer must not overtake the command's effect
+    /// on this shard's connections (a `tp` on another shard than the caller's).
+    answered: Vec<(CommandReply, Result<String, CommandError>)>,
     next_command: u64,
     /// What the shard asked of the host, taken out to be carried out (kept warm).
     outbound: Vec<Outbound>,
-    /// On the manual clock, the time of the last wake handled: the time of everything that follows it in the inbox.
-    manual_now: GameTime,
+    /// How this shard reads the clock: switched only by the clock changes it takes from its inbox.
+    reading: Reading,
+    /// The time of what the thread handles now; it never goes back.
+    now: GameTime,
+    /// Clock changes taken whose completion waits until nothing is due any more (a step's budget left work).
+    settling: Vec<oneshot::Sender<()>>,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -291,40 +315,40 @@ impl ShardHost {
             index,
             shard,
             inbox,
-            clock,
             hub,
             sessions: HashMap::new(),
             in_world: HashMap::new(),
             queues: HostQueues::default(),
             replies: HashMap::new(),
+            answered: Vec::new(),
             next_command: 1,
             outbound: Vec::new(),
-            manual_now: GameTime::ZERO,
+            reading: clock.reading(),
+            now: GameTime::ZERO,
+            settling: Vec::new(),
+            clock,
             poisoned: false,
             halted: false,
         }
     }
 
-    /// The time of what the thread handles now: the clock's on the real clock (`step`, read once per step), the last
-    /// wake's on the manual clock.
-    fn time(&self, step: GameTime) -> GameTime {
-        match self.clock.mode() {
-            crate::config::ClockMode::Real => step,
-            crate::config::ClockMode::Manual => self.manual_now,
-        }
+    /// Reads the clock as this shard keeps it: the time moves on a running clock and stands on a frozen one; it never
+    /// goes back.
+    fn sample(&mut self) {
+        self.now = self.now.max(self.clock.time_of(self.reading));
     }
 
     /// The thread's loop, until [`Envelope::Halt`] (or every sender is gone).
     pub(crate) fn run(mut self) {
         tracing::debug!(shard = self.index, channels = ?self.shard.config().channels, "shard started");
         while !self.halted {
-            let now = self.time(self.clock.now());
+            self.sample();
             let deadline = if self.poisoned {
                 None
             } else {
                 self.shard.next_deadline()
             };
-            let first = match self.clock.wait_until(now, deadline) {
+            let first = match Clock::wait_until(self.reading.mode(), self.now, deadline) {
                 None => match self.inbox.recv() {
                     Ok(envelope) => Some(envelope),
                     Err(_) => break,
@@ -335,24 +359,46 @@ impl ShardHost {
                     Err(RecvTimeoutError::Disconnected) => break,
                 },
             };
-            let step = self.clock.now();
+            // Read once per step on a running clock; a clock change inside the step moves it for what follows.
+            self.sample();
             if let Some(envelope) = first {
-                self.envelope(envelope, self.time(step));
+                self.envelope(envelope);
             }
             for _ in 1..MESSAGE_BUDGET {
                 if self.halted {
                     break;
                 }
                 match self.inbox.try_recv() {
-                    Ok(envelope) => self.envelope(envelope, self.time(step)),
+                    Ok(envelope) => self.envelope(envelope),
                     Err(_) => break,
                 }
             }
             if !self.poisoned && !self.halted {
-                self.end_step(self.time(step));
+                self.end_step(self.now);
+                self.settle();
             }
         }
         self.finish();
+    }
+
+    /// Completes the clock changes taken once nothing is due any more at the shard's time: every timer, tick and save
+    /// that became due ran and its output was flushed. Work a step's budget left runs in the next steps first (the
+    /// loop does not sleep while something is due).
+    fn settle(&mut self) {
+        if self.settling.is_empty() {
+            return;
+        }
+        if self.poisoned {
+            // Dropped: the change is reported as not handled.
+            self.settling.clear();
+            return;
+        }
+        if self.shard.next_deadline().is_some_and(|due| due <= self.now) {
+            return;
+        }
+        for done in self.settling.drain(..) {
+            let _ = done.send(());
+        }
     }
 
     /// Timers, ticks, the flush, and what they asked. Nothing more runs once one of them poisoned the shard.
@@ -378,6 +424,10 @@ impl ShardHost {
         if flushed.is_err() {
             self.poison("flush");
             return;
+        }
+        // The step's output is in the connections' queues: its commands' answers may go now.
+        for (reply, result) in self.answered.drain(..) {
+            let _ = reply.send(result);
         }
         let mut answers = std::mem::take(&mut self.queues.answers);
         for (session, packet) in answers.drain(..) {
@@ -419,8 +469,8 @@ impl ShardHost {
     }
 
     /// The time of what the thread handles now, for a host task (between two messages).
-    pub(crate) fn task_time(&self) -> GameTime {
-        self.time(self.clock.now())
+    pub(crate) const fn task_time(&self) -> GameTime {
+        self.now
     }
 
     /// Hands the `$` lines read from the queues to the command front end (`control::game`), each with the way to
@@ -498,14 +548,14 @@ impl ShardHost {
         sent
     }
 
-    fn envelope(&mut self, envelope: Envelope, now: GameTime) {
+    fn envelope(&mut self, envelope: Envelope) {
         if matches!(
             envelope,
             Envelope::Enter(_)
                 | Envelope::Command { .. }
                 | Envelope::Inspect(_)
                 | Envelope::Task(_)
-                | Envelope::Wake(_)
+                | Envelope::ClockChange { .. }
         ) {
             self.hub.taken(self.index);
         }
@@ -513,6 +563,7 @@ impl ShardHost {
             self.envelope_when_poisoned(envelope);
             return;
         }
+        let now = self.now;
         match envelope {
             Envelope::Enter(entering) => self.enter(*entering, now),
             Envelope::Message(message) => self.handle(message, now),
@@ -534,12 +585,16 @@ impl ShardHost {
             }
             Envelope::Task(task) => task(self),
             Envelope::GameAnswer { session, answer } => self.answer_game_line(session, &answer),
-            // What became due by the wake's time runs now, before the messages queued after the wake (an inspection
-            // sees it done) and not before those queued ahead of a later wake.
-            Envelope::Wake(at) => {
-                self.manual_now = self.manual_now.max(at);
+            // The shard reads time the new way from here on (its time never goes back: a shard frozen while it ran
+            // ahead of the freeze stands where it was). What became due runs now, before the messages queued after
+            // the change (an inspection sees it done) and not before those queued ahead of a later change.
+            Envelope::ClockChange { reading, done } => {
+                self.reading = reading;
+                self.sample();
+                self.settling.extend(done);
                 if !self.halted {
-                    self.end_step(self.manual_now);
+                    self.end_step(self.now);
+                    self.settle();
                 }
             }
             Envelope::Halt => self.halted = true,
@@ -742,7 +797,8 @@ impl ShardHost {
             }
             Outbound::Reply { id, result } => {
                 if let Some(reply) = self.replies.remove(&id) {
-                    let _ = reply.send(result);
+                    // Sent after the step's flush.
+                    self.answered.push((reply, result));
                 }
             }
             Outbound::Fault(report) => {
@@ -790,7 +846,7 @@ impl ShardHost {
             players,
             instances: world.instance_count(),
             stats: self.shard.stats(),
-            now: self.shard.now(),
+            now: self.now,
         }
     }
 
@@ -822,6 +878,8 @@ impl ShardHost {
         self.queues.commands.clear();
         self.in_world.clear();
         self.replies.clear();
+        self.answered.clear();
+        self.settling.clear();
     }
 
     fn envelope_when_poisoned(&mut self, envelope: Envelope) {
@@ -840,7 +898,7 @@ impl ShardHost {
             | Envelope::Inspect(_)
             | Envelope::Task(_)
             | Envelope::GameAnswer { .. }
-            | Envelope::Wake(_) => {}
+            | Envelope::ClockChange { .. } => {}
         }
     }
 

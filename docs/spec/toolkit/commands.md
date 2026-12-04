@@ -59,6 +59,10 @@ own shard runs the command as the player (`CommandCaller::Session`), the others 
 checked the role. *Plan 2.10: "to the shard that owns the target, or realm-wide"; here: `Find` sends to every shard
 because only the shards know where a player is, and a shard answers `NotFound` in microseconds.*
 
+A shard sends its answer after the flush of the step the command ran in, so the answer (in the chat or over MCP)
+never overtakes the command's effect on that shard's players. *Here (council G8): a `tp` of a player on another shard
+than the caller's.*
+
 Host commands run on the network runtime and reach shard threads with tasks (`Hub::ask`) that run between two inbox
 messages, with the host (`runtime`'s sessions, queues and captures). *Here.*
 
@@ -169,10 +173,16 @@ world is a game master's work, packets, the log and fixtures an administrator's.
 
 The world's clock is `real` or `manual` (`world.clock`, `saves.md` §1). `time.freeze` stops a running clock at the
 time it shows (it becomes manual); `time.freeze off` lets it run on from there. `time.advance <ms>` moves a frozen
-clock (0 to 86 400 000 ms) and answers once every shard has run what became due (timers, saves, map wind-downs): every
-shard is woken and the answer waits for an empty task on each. A running clock is refused ("freeze it first"). The
-clock never goes back. *Plan 2.10 ("time.freeze, time.advance (dev clock)"); here: the barrier makes the next command
-see the advanced world.*
+clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The clock never goes back, on any shard.
+*Plan 2.10 ("time.freeze, time.advance (dev clock)").*
+
+- Each change reaches every shard as a message in its inbox and takes effect there in inbox order: what was queued
+  before it runs at the time before, what was queued after it at the time after (`saves.md` §2). *Here (council G5):
+  a shard must not run queued packets or commands at a time the clock no longer shows, nor before an advance queued
+  ahead of them.*
+- Both commands answer once every shard took the change, ran what became due (timers, saves, map wind-downs) and
+  flushed its output; a shard gone or poisoned before it ran the change makes the answer an error (the clock changed
+  all the same). *Here (council G4): the next command sees the changed world.*
 
 ## 10. Fixtures
 

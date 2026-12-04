@@ -41,80 +41,117 @@ pub(crate) struct Shared {
 }
 
 impl Shared {
-    /// Moves a frozen clock `ms` forward and wakes every shard, which runs what became due; returns the new time.
+    /// Moves a frozen clock `ms` forward and sends the change to every shard, which runs what became due.
     ///
     /// # Errors
-    /// [`RuntimeError::RealClock`] when the clock runs; [`RuntimeError::Busy`] when a shard has no room for the wake
+    /// [`RuntimeError::RealClock`] when the clock runs; [`RuntimeError::Busy`] when a shard has no room for the change
     /// (the clock did not move).
-    pub(crate) fn advance_clock(&self, ms: u64) -> Result<GameTime, RuntimeError> {
+    pub(crate) fn advance_clock(&self, ms: u64) -> Result<ClockChanged, RuntimeError> {
         // Nothing panics while holding the lock.
         let _advancing = self.advancing.lock().unwrap_or_else(PoisonError::into_inner);
         if self.clock.mode() != ClockMode::Manual {
             return Err(RuntimeError::RealClock);
         }
-        self.admit_wakes()?;
+        self.admit_changes()?;
         let Some(now) = self.clock.advance(ms) else {
-            self.release_wakes(self.hub.shards.len());
+            self.release_changes(self.hub.shards.len());
             return Err(RuntimeError::RealClock);
         };
-        self.wake_all(now);
-        Ok(now)
+        Ok(self.send_changes(now))
     }
 
-    /// Freezes the clock (`true`) or lets it run on (`false`) and wakes every shard at the time it shows; returns
-    /// that time.
+    /// Freezes the clock (`true`) or lets it run on (`false`) and sends the change to every shard.
     ///
     /// # Errors
-    /// [`RuntimeError::Busy`] when a shard has no room for the wake (the clock did not change).
-    pub(crate) fn set_frozen(&self, frozen: bool) -> Result<GameTime, RuntimeError> {
+    /// [`RuntimeError::Busy`] when a shard has no room for the change (the clock did not change).
+    pub(crate) fn set_frozen(&self, frozen: bool) -> Result<ClockChanged, RuntimeError> {
         let _advancing = self.advancing.lock().unwrap_or_else(PoisonError::into_inner);
-        self.admit_wakes()?;
+        self.admit_changes()?;
         let now = if frozen {
             self.clock.freeze()
         } else {
             self.clock.resume()
         };
-        self.wake_all(now);
-        Ok(now)
+        Ok(self.send_changes(now))
     }
 
-    /// Takes a place for a wake in the inbox of every shard whose thread still runs, or none
-    /// (`docs/spec/world/saves.md` §2: a wake is admitted like a command).
-    fn admit_wakes(&self) -> Result<(), RuntimeError> {
+    /// Takes a place for a clock change in the inbox of every shard whose thread still runs, or none
+    /// (`docs/spec/world/saves.md` §2: a clock change is admitted like a command).
+    fn admit_changes(&self) -> Result<(), RuntimeError> {
         for (index, link) in self.hub.shards.iter().enumerate() {
             if Self::woken(link) && !link.admit() {
-                self.release_wakes(index);
+                self.release_changes(index);
                 return Err(RuntimeError::Busy);
             }
         }
         Ok(())
     }
 
-    /// Gives back the wake places taken in the first `count` shards.
-    fn release_wakes(&self, count: usize) {
+    /// Gives back the places taken in the first `count` shards.
+    fn release_changes(&self, count: usize) {
         for link in self.hub.shards.iter().take(count).filter(|link| Self::woken(link)) {
             link.release_place();
         }
     }
 
-    /// An ended thread takes nothing more: it neither needs a wake nor holds the clock back.
+    /// An ended thread takes nothing more.
     fn woken(link: &ShardLink) -> bool {
         link.state() != ShardState::Ended
     }
 
-    /// Sends the wakes admitted by [`Self::admit_wakes`].
-    fn wake_all(&self, now: GameTime) {
-        for link in self.hub.shards.iter().filter(|link| Self::woken(link)) {
-            if link.inbox.send(Envelope::Wake(now)).is_err() {
+    /// Sends the clock's new reading to every shard (the places were taken by [`Self::admit_changes`]), in the same
+    /// order on every shard: the caller holds `advancing`.
+    fn send_changes(&self, now: GameTime) -> ClockChanged {
+        let reading = self.clock.reading();
+        let mut done = Vec::with_capacity(self.hub.shards.len());
+        for link in &self.hub.shards {
+            if !Self::woken(link) {
+                done.push(None);
+                continue;
+            }
+            let (sender, receiver) = oneshot::channel();
+            let change = Envelope::ClockChange {
+                reading,
+                done: Some(sender),
+            };
+            if link.inbox.send(change).is_err() {
                 link.release_place();
+                done.push(None);
+            } else {
+                done.push(Some(receiver));
             }
         }
+        ClockChanged { now, done }
     }
+}
 
-    /// Waits until every running shard handled what was queued for it before (a wake, a command).
-    pub(crate) async fn barrier(&self) {
-        for shard in 0..self.hub.shards.len() {
-            let _ = self.hub.ask(shard, |_| ()).await;
+/// A clock change sent to the shards: the clock's time after it, and each shard's completion.
+#[derive(Debug)]
+pub(crate) struct ClockChanged {
+    pub(crate) now: GameTime,
+    /// Per shard, answered once it took the change, ran what became due and flushed; `None` when its thread ended.
+    done: Vec<Option<oneshot::Receiver<()>>>,
+}
+
+impl ClockChanged {
+    /// Waits until every shard took the change, ran everything due by its time and flushed its output; returns the
+    /// clock's time after the change.
+    ///
+    /// # Errors
+    /// [`RuntimeError::ShardGone`] when a shard ended or was poisoned before it ran the change (the clock changed all
+    /// the same; the other shards ran it).
+    pub(crate) async fn settled(self) -> Result<GameTime, RuntimeError> {
+        let mut gone = false;
+        for done in self.done {
+            match done {
+                Some(done) => gone |= done.await.is_err(),
+                None => gone = true,
+            }
+        }
+        if gone {
+            Err(RuntimeError::ShardGone)
+        } else {
+            Ok(self.now)
         }
     }
 }
@@ -244,18 +281,18 @@ impl Runtime {
         self.shared.clock.now()
     }
 
-    /// Moves a frozen clock `ms` forward and wakes every shard, which runs what became due; returns the new time.
-    /// Advances from several threads are serialized with their wakes, so every shard sees the wakes in the order of
-    /// their times.
+    /// Moves a frozen clock `ms` forward and sends the change to every shard, which runs what became due when it
+    /// takes it (after what is queued ahead of it); returns the new time without waiting for the shards. Advances from
+    /// several threads are serialized with their changes, so every shard sees them in the order of their times.
     ///
-    /// A wake counts against a shard's inbox bound like a command: while a shard is stalled, advances fill its place
-    /// and are then refused, before the clock moves, so a caller cannot queue wakes without bound.
+    /// A clock change counts against a shard's inbox bound like a command: while a shard is stalled, advances fill its
+    /// place and are then refused, before the clock moves, so a caller cannot queue changes without bound.
     ///
     /// # Errors
     /// [`RuntimeError::RealClock`] when the clock runs; [`RuntimeError::Busy`] when a running shard has no room (the
     /// clock did not move).
     pub fn advance_clock(&self, ms: u64) -> Result<GameTime, RuntimeError> {
-        self.shared.advance_clock(ms)
+        self.shared.advance_clock(ms).map(|changed| changed.now)
     }
 
     /// The clock's mode now (manual while frozen).

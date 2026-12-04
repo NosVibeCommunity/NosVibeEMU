@@ -7,8 +7,10 @@
 //! join with the real packets and echoes a test packet.
 
 use crate::support::{CLOSE_WAIT, both_backends};
+use control::{CallError, CommandsBuilder, Control, Mode};
 use game_api::{
-    Access, CommandSpec, DisconnectReason, MapJoinSlot, PacketError, Registrar, RegistryBuilder, Request, Role,
+    Access, CommandError, CommandSpec, DisconnectReason, MapJoinSlot, PacketError, Registrar, RegistryBuilder, Request,
+    Role,
 };
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
 use lobby::LobbyConfig;
@@ -17,15 +19,20 @@ use persistence::{
     Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, RepoFuture, Repositories,
     SaveCharacterError, Timestamp,
 };
-use runtime::{PlayerView, RuntimeConfig, RuntimeError};
+use runtime::{PlayerView, RuntimeConfig, RuntimeError, ShardView};
+use serde_json::Value;
 use shard::CommandCaller;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use testkit::client;
 use testkit::harness::{WorldServer, test_config};
 use tokio::sync::Semaphore;
+use tokio::task::JoinHandle;
 use tokio::time::Instant;
+use world::GameTime;
 
 both_backends!(
     a_client_enters_its_map,
@@ -62,6 +69,21 @@ mod host {
     #[test]
     fn clock_advances_are_refused_while_a_stalled_shard_has_no_room() {
         crate::support::on_memory(super::clock_advances_are_refused_while_a_stalled_shard_has_no_room);
+    }
+
+    #[test]
+    fn clock_changes_take_effect_in_inbox_order_and_time_never_goes_back() {
+        crate::support::on_memory(super::clock_changes_take_effect_in_inbox_order_and_time_never_goes_back);
+    }
+
+    #[test]
+    fn a_clock_change_answers_once_every_shard_ran_it() {
+        crate::support::on_memory(super::a_clock_change_answers_once_every_shard_ran_it);
+    }
+
+    #[test]
+    fn a_command_answer_waits_for_its_shards_flush() {
+        crate::support::on_memory(super::a_command_answer_waits_for_its_shards_flush);
     }
 
     #[test]
@@ -799,6 +821,170 @@ async fn clock_advances_are_refused_while_a_stalled_shard_has_no_room(repos: Rep
         assert!(tokio::time::Instant::now() < deadline, "the shard took its wakes");
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
+    server.stop().await;
+}
+
+/// The host's commands (the clock's among them) on `server`'s runtime, development mode.
+fn host_commands(server: &WorldServer) -> Arc<Control> {
+    let mut commands = CommandsBuilder::new(Mode::Development);
+    server.runtime.register_commands(&mut commands);
+    Arc::new(Control::new(commands.build().unwrap(), server.runtime.dispatch()))
+}
+
+/// Runs a command of `control` on the network runtime, so that a test can go on while it waits.
+fn spawn_command(control: &Arc<Control>, name: &'static str, args: Value) -> JoinHandle<String> {
+    let control = Arc::clone(control);
+    tokio::spawn(async move {
+        let Value::Object(args) = args else {
+            panic!("arguments are an object")
+        };
+        control
+            .call_json(name, &args)
+            .await
+            .unwrap_or_else(|e| panic!("{name}: {e}"))
+    })
+}
+
+/// Waits until `check` holds, at most [`CLOSE_WAIT`].
+async fn until(what: &str, check: impl Fn() -> bool) {
+    let deadline = Instant::now() + CLOSE_WAIT;
+    while !check() {
+        assert!(Instant::now() < deadline, "{what}");
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+}
+
+/// Queues an inspection of channel 1's shard behind what its inbox holds (the shard is stalled).
+async fn queue_inspect(server: &WorldServer) -> Pin<Box<impl Future<Output = Result<ShardView, RuntimeError>> + '_>> {
+    let mut inspect = Box::pin(server.runtime.inspect(ONE));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(20), &mut inspect)
+            .await
+            .is_err(),
+        "queued"
+    );
+    inspect
+}
+
+/// Council G5: a running clock is frozen, advanced and resumed while the shard is busy, with inspections queued
+/// between the changes. Each change takes effect on the shard when it takes it from its inbox: an inspection queued
+/// ahead of the freeze runs at the running time it had (not at a stale frozen time), one between two changes at the
+/// first's time; the shard's time never goes back.
+async fn clock_changes_take_effect_in_inbox_order_and_time_never_goes_back(repos: Repositories) {
+    let config = lobby_config();
+    let mut world = WorldServer::world_config(&config);
+    world.clock = runtime::ClockMode::Real;
+    let server = start_world(repos, config, &world).await;
+    let control = host_commands(&server);
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    let guard = stall(&server).await;
+    let before = queue_inspect(&server).await;
+    let freeze = spawn_command(&control, "time.freeze", serde_json::json!({}));
+    until("frozen", || server.runtime.clock_mode() == runtime::ClockMode::Manual).await;
+    let frozen = server.runtime.now();
+    let between = queue_inspect(&server).await;
+    let advance = spawn_command(&control, "time.advance", serde_json::json!({ "ms": 1000 }));
+    until("advanced", || server.runtime.now() == frozen.plus_millis(1000)).await;
+    let advanced = queue_inspect(&server).await;
+    let resume = spawn_command(&control, "time.freeze", serde_json::json!({ "state": "off" }));
+    until("resumed", || server.runtime.clock_mode() == runtime::ClockMode::Real).await;
+    let resumed = queue_inspect(&server).await;
+    tokio::time::sleep(Duration::from_millis(20)).await;
+    assert!(!freeze.is_finished(), "a change answers once the shard ran it");
+    drop(guard);
+
+    let before = before.await.unwrap().now;
+    let between = between.await.unwrap().now;
+    let advanced = advanced.await.unwrap().now;
+    let resumed = resumed.await.unwrap().now;
+    assert!(
+        before >= GameTime::from_millis(30),
+        "the running time, not a stale frozen one: {before:?}"
+    );
+    assert!(before <= frozen, "{before:?} {frozen:?}");
+    assert_eq!(between, frozen, "frozen at the time the clock showed");
+    assert_eq!(advanced, frozen.plus_millis(1000));
+    assert!(resumed >= advanced, "running on from the advanced time");
+    for answer in [freeze, advance, resume] {
+        answer.await.unwrap();
+    }
+    let after = server.runtime.inspect(ONE).await.unwrap().now;
+    assert!(after >= resumed);
+    server.stop().await;
+}
+
+/// Council G4: a stalled shard whose inbox has room for the clock change and nothing more. The change is admitted;
+/// its answer waits until the shard took it and ran what became due (the warm town winds down), not for a place the
+/// full inbox would refuse. A poisoned shard that cannot run a change is reported.
+async fn a_clock_change_answers_once_every_shard_ran_it(repos: Repositories) {
+    let config = lobby_config();
+    let mut world = WorldServer::world_config(&config);
+    world.inbox_limit = 1;
+    let server = start_world(repos, config, &world).await;
+    let control = host_commands(&server);
+    server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    client.close().await;
+    players_until(&server, <[PlayerView]>::is_empty).await;
+    assert_eq!(server.runtime.inspect(ONE).await.unwrap().instances, 1, "warm");
+
+    let guard = stall(&server).await;
+    let advance = spawn_command(&control, "time.advance", serde_json::json!({ "ms": FIVE_MINUTES }));
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(!advance.is_finished(), "the shard did not run the change yet");
+    drop(guard);
+    let answer: Value = serde_json::from_str(&advance.await.unwrap()).unwrap();
+    assert!(answer["now_ms"].as_u64().unwrap() >= FIVE_MINUTES);
+    assert_eq!(server.runtime.inspect(ONE).await.unwrap().instances, 0, "cold");
+
+    server.server.account("bob", "secret").await;
+    let mut bob = server.in_world("bob", "secret", 1).await.unwrap();
+    bob.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    bob.send("poison").await.unwrap();
+    assert!(bob.closed_within(CLOSE_WAIT).await, "the shard is poisoned");
+    let Value::Object(args) = serde_json::json!({ "ms": 1 }) else {
+        unreachable!()
+    };
+    assert!(
+        matches!(
+            control.call_json("time.advance", &args).await,
+            Err(CallError::Command(CommandError::Refused(_)))
+        ),
+        "a shard that did not run the change is reported"
+    );
+    server.stop().await;
+}
+
+/// Council G8: a shard command's answer is sent after the shard flushed the step it ran in, so the answer never
+/// overtakes the command's effect on the shard's connections. A quick command and a `hold` are queued behind a
+/// `stall`: they run in one step, and the quick one's answer waits until the held step ends.
+async fn a_command_answer_waits_for_its_shards_flush(repos: Repositories) {
+    let server = start(repos).await;
+    let guard = stall(&server).await;
+    let mut quick = Box::pin(server.runtime.command(ONE, "stall", "", CommandCaller::Operator));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(20), &mut quick)
+            .await
+            .is_err()
+    );
+    let held = Held::new();
+    let mut hold = Box::pin(server.runtime.command(ONE, "hold", "", CommandCaller::Operator));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(20), &mut hold)
+            .await
+            .is_err()
+    );
+    drop(guard);
+    assert!(
+        tokio::time::timeout(Duration::from_millis(100), &mut quick)
+            .await
+            .is_err(),
+        "answered only after the step's flush"
+    );
+    drop(held);
+    assert!(quick.await.unwrap().is_ok());
+    assert!(hold.await.unwrap().is_ok());
     server.stop().await;
 }
 
