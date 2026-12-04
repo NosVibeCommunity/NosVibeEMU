@@ -969,7 +969,11 @@ fn find(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
     }
     Err(mlua::Error::runtime(format!(
         "find: no `{header}` among {}",
-        if headers.is_empty() { "no packets".to_owned() } else { headers.join(", ") }
+        if headers.is_empty() {
+            "no packets".to_owned()
+        } else {
+            headers.join(", ")
+        }
     )))
 }
 

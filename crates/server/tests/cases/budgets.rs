@@ -330,7 +330,10 @@ fn step() {
     report("swarm_received", (left.received - before.received) as f64);
     let moves = (left.moves - before.moves) as f64;
     report("swarm_moves", moves);
-    assert!(moves >= shown, "the bots read {moves} `mv`s of the walks, below {shown}");
+    assert!(
+        moves >= shown,
+        "the bots read {moves} `mv`s of the walks, below {shown}"
+    );
     assert_eq!(
         left.teleports - before.teleports,
         0,

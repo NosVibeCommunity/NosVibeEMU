@@ -1585,7 +1585,10 @@ async fn an_entry_whose_takeover_poisons_the_shard_is_refused(repos: Repositorie
     old.close().await;
     POISON_ON_LEAVE.store(true, Ordering::Release);
     let mut new = server.in_world("alice", "secret", 1).await.unwrap();
-    assert!(new.closed_within(CLOSE_WAIT).await, "the poisoned shard refuses the entry");
+    assert!(
+        new.closed_within(CLOSE_WAIT).await,
+        "the poisoned shard refuses the entry"
+    );
     let shard = server.runtime.inspect(ONE).await;
     assert!(shard.is_err(), "the shard is poisoned: {shard:?}");
 

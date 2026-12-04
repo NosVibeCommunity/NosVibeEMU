@@ -296,7 +296,11 @@ fn a_freeze_that_errs_after_the_change_is_undone() {
     }
     let (mcp, calls) = endpoint(busy);
     assert!(matches!(connect_to(mcp), Err(Error::Command { .. })));
-    assert_eq!(calls.lock().unwrap().get("time.freeze").copied(), Some(1), "nothing to undo");
+    assert_eq!(
+        calls.lock().unwrap().get("time.freeze").copied(),
+        Some(1),
+        "nothing to undo"
+    );
 }
 
 #[test]

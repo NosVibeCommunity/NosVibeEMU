@@ -166,12 +166,10 @@ impl ScratchSlot {
     pub async fn create(&self, options: &'static str) -> Result<ScratchDatabase, DatabaseError> {
         let url = database_url(&self.admin.url, &self.name)?;
         let mut connection = admin_connection(&self.admin).await?;
-        let creator = sqlx::query(
-            "SELECT pid, backend_start::text FROM pg_stat_activity WHERE pid = pg_backend_pid()",
-        )
-        .fetch_one(&mut connection)
-        .await
-        .map_err(|e| DatabaseError::new("reading the administration connection's process", e))?;
+        let creator = sqlx::query("SELECT pid, backend_start::text FROM pg_stat_activity WHERE pid = pg_backend_pid()")
+            .fetch_one(&mut connection)
+            .await
+            .map_err(|e| DatabaseError::new("reading the administration connection's process", e))?;
         *self.creator.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Backend {
             pid: creator.get(0),
             started: creator.get(1),

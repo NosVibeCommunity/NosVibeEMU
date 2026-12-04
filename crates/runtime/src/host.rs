@@ -768,10 +768,9 @@ impl ShardHost {
         // The step's output and its moves are in the connections' queues: its answers may go now.
         if waiting {
             let closing = &self.queues.closing;
-            for (reply, result, _) in self
-                .answered
-                .extract_if(.., |(_, _, session)| session.is_some_and(|session| closing.contains(&session)))
-            {
+            for (reply, result, _) in self.answered.extract_if(.., |(_, _, session)| {
+                session.is_some_and(|session| closing.contains(&session))
+            }) {
                 let _ = reply.send(result);
             }
         } else {

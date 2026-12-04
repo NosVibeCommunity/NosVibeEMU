@@ -221,7 +221,9 @@ async fn step_to(server: &WorldServer, client: &mut ChannelClient, x: u16) {
 /// repository (a move to channel 9, which the host refuses, sends it), the move to channel 2 sends save 2, which
 /// waits behind it, and save 3 (another refused move) replaces save 2, which the worker answers *superseded* at once.
 /// The move must not go on then.
-async fn a_move_behind_a_replaced_save(repos: Repositories) -> (WorldServer, ChannelClient, Arc<GatedSaves>, AccountId) {
+async fn a_move_behind_a_replaced_save(
+    repos: Repositories,
+) -> (WorldServer, ChannelClient, Arc<GatedSaves>, AccountId) {
     let gated = Arc::new(GatedSaves {
         inner: Arc::clone(&repos.characters),
         holding: AtomicBool::new(false),

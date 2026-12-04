@@ -229,7 +229,15 @@ fn a_map_broadcast_reaches_the_linked_maps_base_instance_on_the_same_channel() {
     assert_eq!(
         got,
         [
-            (1, vec!["mv 1 1 2 3 11".to_owned(), "rest 1 2 1".to_owned(), "cl 1 1 0".to_owned()], false),
+            (
+                1,
+                vec![
+                    "mv 1 1 2 3 11".to_owned(),
+                    "rest 1 2 1".to_owned(),
+                    "cl 1 1 0".to_owned()
+                ],
+                false
+            ),
             (2, vec!["mv 1 1 2 3 11".to_owned()], false),
             (4, vec!["dir 1 4 3".to_owned()], false),
         ]

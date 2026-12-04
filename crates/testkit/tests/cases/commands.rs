@@ -1037,7 +1037,13 @@ async fn a_channel_move_is_captured_and_answered_after_its_packets_case(repos: R
     };
     assert_eq!(waited.unwrap()["line"], json!("it 3"));
     drop(wait);
-    assert!(alice.wait_for("mz", CLOSE_WAIT).await.unwrap().starts_with("mz 127.0.0.1 "));
+    assert!(
+        alice
+            .wait_for("mz", CLOSE_WAIT)
+            .await
+            .unwrap()
+            .starts_with("mz 127.0.0.1 ")
+    );
     assert_eq!(alice.recv().await.unwrap(), "it 3");
     assert!(alice.closed_within(CLOSE_WAIT).await);
     world.stop().await;
@@ -1059,7 +1065,10 @@ async fn a_game_masters_own_move_is_answered_in_the_chat_before_mz_case(repos: R
         }
     }
     // After the rest of its map join.
-    let answer = lines.iter().position(|line| line.starts_with("say ")).expect("a chat answer");
+    let answer = lines
+        .iter()
+        .position(|line| line.starts_with("say "))
+        .expect("a chat answer");
     let headers: Vec<&str> = lines[answer..].iter().map(|line| game_api::header_of(line)).collect();
     assert_eq!(headers, ["say", "mz", "it"], "{lines:?}");
     let (color, text) = answer_of(&lines[answer]);

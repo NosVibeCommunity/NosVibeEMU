@@ -456,8 +456,7 @@ impl World {
         for heard in [instance, linked].into_iter().flatten() {
             if let Some(map_instance) = self.instances.get(heard.0) {
                 let players = map_instance.players().iter();
-                self.recipients
-                    .extend(players.filter(|&&key| Some(key) != except));
+                self.recipients.extend(players.filter(|&&key| Some(key) != except));
             }
         }
         if self.recipients.is_empty() {
