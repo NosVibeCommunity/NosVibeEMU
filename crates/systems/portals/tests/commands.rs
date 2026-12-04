@@ -70,7 +70,7 @@ fn a_teleport_without_a_cell_picks_an_open_cell_of_the_map() {
     assert_eq!(map, FIELD);
     assert!(
         content()
-            .view::<system_portals::Reads>()
+            .view::<crate::support::GridReads>()
             .grid(FIELD)
             .unwrap()
             .is_walkable(cell)

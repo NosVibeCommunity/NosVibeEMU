@@ -317,14 +317,7 @@ fn replay(mut args: impl Iterator<Item = String>) -> ExitCode {
         return ExitCode::from(2);
     };
     let content_dir = content.unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content"));
-    let content = match content::load(&content_dir) {
-        Ok(content) => Arc::new(content),
-        Err(e) => {
-            eprintln!("scenario: {}: {e}", content_dir.display());
-            return ExitCode::from(2);
-        }
-    };
-    match testkit::replay::replay_file(&recording, content) {
+    match testkit::replay::replay_file(&recording, &content_dir) {
         Ok(replayed) => {
             println!(
                 "scenario: {} replays as recorded ({} events, {} packets)",

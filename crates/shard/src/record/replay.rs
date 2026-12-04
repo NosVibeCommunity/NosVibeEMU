@@ -2,15 +2,18 @@
 //! what the recorded shard did (`docs/spec/toolkit/recorder.md`, "Replay").
 //!
 //! The restored shard records itself while it replays; the two recordings must be equal. Messages are fed at their
-//! recorded times, timers and ticks run where the host ran them, the output is flushed where the host flushed it and
-//! the shard's messages are taken where the host took them, so even the grouping of the output is the recorded one.
+//! recorded times, timers, ticks and reconcile work run where the host ran them, the output is flushed where the host
+//! flushed it and the shard's messages are taken where the host took them, so even the grouping of the output is the
+//! recorded one. A content commit is replayed by preparing its recorded change set against the version the replayed
+//! shard runs on (`content::prepare`) and committing the result there, once its number and digest are the recorded
+//! ones: one content folder replays any number of reloads and rollbacks (D46).
 
 use super::{ContentStamp, Event, Recording, RestoreError, event_text};
 use crate::config::ShardConfig;
-use crate::message::{PacketBatch, PacketQueues};
+use crate::message::{Commit, Inbound, PacketBatch, PacketQueues};
 use crate::record::RecordError;
 use crate::shard::Shard;
-use content::Content;
+use content::{Content, ContentVersion, Refused};
 use core::fmt;
 use game_api::Registry;
 use std::sync::Arc;
@@ -67,6 +70,23 @@ pub enum ReplayError {
     Snapshot,
     /// The restored shard refused to record itself.
     Record(RecordError),
+    /// A recorded change set does not apply to the version the replayed shard runs on.
+    ChangeRefused {
+        /// The content event's index in the events.
+        index: usize,
+        /// Why `content::prepare` refused it.
+        refused: Refused,
+    },
+    /// A recorded change set gives another version than the recorded one (another build's digest, or versions not
+    /// committed one after the other).
+    ChangeDiffers {
+        /// The content event's index in the events.
+        index: usize,
+        /// The recorded version and digest.
+        recorded: (ContentVersion, u64),
+        /// What the change set gives here.
+        prepared: (ContentVersion, u64),
+    },
     /// The replay did something else.
     Diverged(Divergence),
 }
@@ -81,6 +101,18 @@ impl fmt::Display for ReplayError {
             Self::Restore(error) => error.fmt(f),
             Self::Snapshot => f.write_str("the restored shard differs from the recorded snapshot"),
             Self::Record(error) => write!(f, "the replayed shard does not record: {error}"),
+            Self::ChangeRefused { index, refused } => {
+                write!(f, "the content change of event {index} does not apply: {refused}")
+            }
+            Self::ChangeDiffers {
+                index,
+                recorded: (version, digest),
+                prepared: (got, got_digest),
+            } => write!(
+                f,
+                "the content change of event {index} gives version {got} (digest {got_digest:016x}), not the recorded \
+                 version {version} (digest {digest:016x})"
+            ),
             Self::Diverged(divergence) => divergence.fmt(f),
         }
     }
@@ -98,6 +130,31 @@ impl PacketQueues for RecordedLines {
             batch.push(&line);
         }
     }
+}
+
+/// The commit of a recorded change set, prepared against `current` as the live host prepared it, once it gives the
+/// recorded version and digest.
+fn prepare_commit(
+    current: &Content,
+    changes: &content::ChangeSet,
+    index: usize,
+    recorded: (ContentVersion, u64),
+) -> Result<Commit, ReplayError> {
+    let prepared =
+        content::prepare(current, changes.clone()).map_err(|refused| ReplayError::ChangeRefused { index, refused })?;
+    let got = (prepared.content().version(), prepared.content().digest());
+    if got != recorded {
+        return Err(ReplayError::ChangeDiffers {
+            index,
+            recorded,
+            prepared: got,
+        });
+    }
+    let (content, diff, _) = prepared.into_parts();
+    Ok(Commit {
+        content: Arc::new(content),
+        diff: Arc::new(diff),
+    })
 }
 
 /// Replays `recording` on `content` with the systems of `registry` (the ones the recorded server ran) and checks
@@ -132,7 +189,7 @@ pub fn replay(recording: &Recording, content: Arc<Content>, registry: Arc<Regist
     }
 
     let mut lines = RecordedLines::default();
-    for event in &recording.events {
+    for (index, event) in recording.events.iter().enumerate() {
         match event {
             Event::Message {
                 at,
@@ -143,6 +200,16 @@ pub fn replay(recording: &Recording, content: Arc<Content>, registry: Arc<Regist
                 shard.handle(message.clone(), *at, &mut lines);
                 lines.0.clear();
             }
+            Event::Content {
+                at,
+                version,
+                digest,
+                changes,
+            } => {
+                let commit = prepare_commit(shard.content(), changes, index, (*version, *digest))?;
+                shard.handle(Inbound::Commit(commit), *at, &mut lines);
+            }
+            Event::Reconciles { at } => shard.run_reconciles(*at),
             Event::Timers { at } => shard.run_due_timers(*at),
             Event::Ticks { at } => shard.tick_active_maps(*at),
             Event::Flush => shard.flush_output(&mut |_| {}),

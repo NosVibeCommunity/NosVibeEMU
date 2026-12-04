@@ -8,6 +8,10 @@
 //! the same packets and messages: `testkit`'s replay checks it event by event, so a bug seen on a live server becomes
 //! a failing test in the simulator.
 //!
+//! A content commit is recorded where the shard took it, with the files that changed ([`Event::Content`]), and the
+//! reconcile work it queued where the host ran it ([`Event::Reconciles`]): a replay applies the same change sets to
+//! the content it started from, so a recording runs across any number of reloads and rollbacks (D46).
+//!
 //! Recording costs nothing while it is off (one branch per call). While it is on it allocates (every event is kept),
 //! up to [`RECORDING_LIMIT`] bytes of memory for its events; beyond it the recording stops growing and says it was
 //! cut.
@@ -18,10 +22,10 @@ mod snapshot;
 
 pub use format::{FORMAT_VERSION, FormatError, FormatErrorKind, MAGIC, event_text};
 pub use replay::{Divergence, ReplayError, Replayed, replay};
-pub use snapshot::{InstanceState, PlayerState, RestoreError, Snapshot, SnapshotError, TimerState};
+pub use snapshot::{InstanceState, PinState, PlayerState, RestoreError, Snapshot, SnapshotError, TimerState};
 
 use crate::message::{Inbound, Outbound};
-use content::Content;
+use content::{ChangeSet, Content, ContentVersion};
 use ids::ChannelId;
 use proto::Codepage;
 use proto::channel::pack;
@@ -33,9 +37,9 @@ use world::{GameTime, SessionId};
 /// an hour of a busy shard is far less.
 pub const RECORDING_LIMIT: usize = 64 * 1024 * 1024;
 
-/// What a recording was made on, so a replay can refuse other content: the content's version, its size, and the
-/// digest of every definition and grid cell ([`Content::digest`]). The version alone says nothing before live reload
-/// (Phase 3: every server starts at version 1), and the size misses an edit that keeps it.
+/// What a recording was made on, so a replay can refuse other content: the content's version when it started, its
+/// size, and the digest of every definition and grid cell ([`Content::digest`]). The version alone says little (every
+/// server starts at version 1), and the size misses an edit that keeps it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ContentStamp {
     /// The content version.
@@ -116,6 +120,23 @@ pub enum Event {
     Take,
     /// A message to the host ([`Outbound`]), as its debug text.
     Outbound(Box<str>),
+    /// The shard took a content commit ([`Inbound::Commit`]) at `at`: the version it switched to and the files that
+    /// turn the version it ran on into it (`ChangeSet::between` their sources), which a replay prepares again.
+    Content {
+        /// The time the host gave.
+        at: GameTime,
+        /// The version committed.
+        version: ContentVersion,
+        /// Its digest ([`Content::digest`]).
+        digest: u64,
+        /// The files that changed, added or removed.
+        changes: ChangeSet,
+    },
+    /// The host ran the reconcile work of a commit at `at` ([`crate::Shard::run_reconciles`]), and some waited.
+    Reconciles {
+        /// The time.
+        at: GameTime,
+    },
 }
 
 impl Event {
@@ -130,12 +151,21 @@ impl Event {
                 };
                 message + lines.capacity() * size_of::<Box<str>>() + lines.iter().map(|line| line.len()).sum::<usize>()
             }
-            Self::Timers { .. } | Self::Ticks { .. } | Self::Flush | Self::Take => 0,
+            Self::Timers { .. } | Self::Ticks { .. } | Self::Reconciles { .. } | Self::Flush | Self::Take => 0,
             Self::Output { line, .. } => line.len(),
             Self::Outbound(text) => text.len(),
+            // The bytes are shared with the content versions, but the recording keeps them alive after those are
+            // released, so they count: a change of every grid is tens of megabytes.
+            Self::Content { changes, .. } => changes
+                .iter()
+                .map(|(path, bytes)| CHANGE_ENTRY_BYTES + path.len() + bytes.map_or(0, |bytes| bytes.len()))
+                .sum(),
         }
     }
 }
+
+/// What one file of a recorded change set costs beyond its path and bytes: its entry in the map, roughly.
+const CHANGE_ENTRY_BYTES: usize = 64;
 
 /// One shard's recording (see the module documentation).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -239,10 +269,17 @@ impl Recorder {
         self.events.push(event);
     }
 
-    /// Stops the recording where it is, marked as cut: what follows cannot be recorded (a content change, until
-    /// format 5).
-    pub(crate) fn cut(&mut self) {
-        self.truncated = true;
+    /// A content commit taken at `at`: the shard ran on `previous` and switches to `next`.
+    pub(crate) fn content(&mut self, at: GameTime, previous: &Content, next: &Content) {
+        if self.truncated {
+            return;
+        }
+        self.push(Event::Content {
+            at,
+            version: next.version(),
+            digest: next.digest(),
+            changes: ChangeSet::between(previous.source(), next.source()),
+        });
     }
 
     /// A message handled at `at`.

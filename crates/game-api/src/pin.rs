@@ -117,6 +117,26 @@ impl Pins {
         self.pins.iter().map(|(&key, pin)| (key, pin))
     }
 
+    /// The key the next pin gets (a recording's snapshot keeps it: keys are never reused).
+    #[must_use]
+    pub const fn next_key(&self) -> PinKey {
+        PinKey(self.next)
+    }
+
+    /// Puts back a pin a snapshot held, under its key, and makes `next` the next key (at least one past every key
+    /// held). Restoring a shard only (`docs/spec/toolkit/recorder.md` §2); a pin already under `key` is replaced.
+    pub fn restore(&mut self, key: PinKey, content: Arc<Content>, system: &'static str, since: GameTime, next: PinKey) {
+        self.pins.insert(key, Pin { content, system, since });
+        let last = self.pins.keys().next_back().map_or(0, |key| key.0);
+        self.next = next.0.max(last.saturating_add(1)).max(self.next);
+    }
+
+    /// Makes `next` the next key, unless a held key is at or past it (restoring a shard with no pins).
+    pub fn resume_at(&mut self, next: PinKey) {
+        let last = self.pins.keys().next_back().map_or(0, |key| key.0);
+        self.next = next.0.max(last.saturating_add(1));
+    }
+
     pub(crate) fn pin(&mut self, content: &Arc<Content>, system: &'static str, since: GameTime) -> PinKey {
         let key = PinKey(self.next);
         self.next += 1;

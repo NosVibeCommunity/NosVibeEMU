@@ -5,13 +5,15 @@
 //! not, warm since when) with its players in arrival order (the order of every broadcast), every player in table
 //! order with all it carries, the layout of both tables (each value's slot and generation, the free slots in
 //! free-list order: the keys of later arrivals, the order of every table walk, and the `instance <slot>#<generation>`
-//! of `maps.list`), and the engine's timers in firing order (periodic saves, wind-downs). It refuses a shard whose
-//! systems have timers pending: a system timer holds a handler, which no file can name (none exist in Phase 2).
+//! of `maps.list`), the engine's timers in firing order (periodic saves, wind-downs), and the pins of the version it
+//! runs on with the next pin key. It refuses a shard whose systems have timers pending (a system timer holds a
+//! handler, which no file can name; none exist yet), one with reconcile work queued (it holds the version before the
+//! commit and the diff, which the file does not), and one with pins of an older version (the file holds one).
 
 use crate::config::ShardConfig;
 use crate::shard::{EngineTimer, Shard};
 use content::{CellPos, Content};
-use game_api::Registry;
+use game_api::{PinKey, Registry};
 use ids::{AccountId, ChannelId, CharacterId, MapId};
 use proto::Codepage;
 use std::collections::BTreeMap;
@@ -40,6 +42,21 @@ pub struct Snapshot {
     pub free_instances: Vec<SlabKey>,
     /// The engine's timers, in firing order.
     pub timers: Vec<TimerState>,
+    /// The pins, by key (all of the version the shard runs on).
+    pub pins: Vec<PinState>,
+    /// The key the next pin gets.
+    pub next_pin: PinKey,
+}
+
+/// A pin of a [`Snapshot`]: of the version the shard runs on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PinState {
+    /// Its key.
+    pub key: PinKey,
+    /// The system that holds it.
+    pub system: Box<str>,
+    /// When it was made.
+    pub since: GameTime,
 }
 
 /// A map instance of a [`Snapshot`].
@@ -134,6 +151,10 @@ pub enum SnapshotError {
     OutputPending,
     /// The host did not take what the shard asked of it yet.
     OutboundPending,
+    /// This many reconcile items of a commit wait: they hold the version before it, which a recording cannot carry.
+    Reconciling(usize),
+    /// This many pins hold a version older than the one the shard runs on, which a recording cannot carry.
+    OlderPins(usize),
 }
 
 impl core::fmt::Display for SnapshotError {
@@ -143,6 +164,11 @@ impl core::fmt::Display for SnapshotError {
             Self::SystemTimers(n) => write!(f, "systems have {n} timers pending, which a recording cannot restore"),
             Self::OutputPending => f.write_str("the step's output is not flushed yet"),
             Self::OutboundPending => f.write_str("the host has not taken the shard's messages yet"),
+            Self::Reconciling(n) => write!(f, "{n} reconcile items of a content commit wait; try again"),
+            Self::OlderPins(n) => write!(
+                f,
+                "{n} pins hold an older content version, which a recording cannot restore"
+            ),
         }
     }
 }
@@ -158,6 +184,8 @@ pub enum RestoreError {
     World(WorldError),
     /// The tables' layout contradicts itself.
     Layout(SlabLayoutError),
+    /// A pin names a system the registry does not have.
+    UnknownSystem(Box<str>),
 }
 
 impl core::fmt::Display for RestoreError {
@@ -166,6 +194,7 @@ impl core::fmt::Display for RestoreError {
             Self::Inconsistent(what) => write!(f, "the snapshot is inconsistent: {what}"),
             Self::World(error) => write!(f, "the snapshot does not restore: {error}"),
             Self::Layout(error) => write!(f, "the snapshot's table layout does not restore: {error}"),
+            Self::UnknownSystem(system) => write!(f, "a pin names system `{system}`, which this build does not run"),
         }
     }
 }
@@ -197,6 +226,24 @@ impl Shard {
         if !state.outbound.is_empty() {
             return Err(SnapshotError::OutboundPending);
         }
+        let reconciling = state.reconciling.pending();
+        if reconciling > 0 {
+            return Err(SnapshotError::Reconciling(reconciling));
+        }
+        let version = self.env.content.version();
+        let older = state.pins.iter().filter(|(_, pin)| pin.version() != version).count();
+        if older > 0 {
+            return Err(SnapshotError::OlderPins(older));
+        }
+        let pins = state
+            .pins
+            .iter()
+            .map(|(key, pin)| PinState {
+                key,
+                system: pin.system().into(),
+                since: pin.since(),
+            })
+            .collect();
         let world = &state.world;
         let instance_index: BTreeMap<MapInstanceId, usize> =
             world.instances().enumerate().map(|(n, (id, _))| (id, n)).collect();
@@ -270,6 +317,8 @@ impl Shard {
             free_players: world.free_player_slots(),
             free_instances: world.free_instance_slots(),
             timers,
+            pins,
+            next_pin: state.pins.next_key(),
         })
     }
 
@@ -400,6 +449,24 @@ impl Shard {
                 }
             }
         }
+        let pins = &mut state.pins;
+        pins.resume_at(snapshot.next_pin);
+        for pin in &snapshot.pins {
+            let system = registry_system(&shard.env.registry, &pin.system)
+                .ok_or_else(|| RestoreError::UnknownSystem(pin.system.clone()))?;
+            pins.restore(
+                pin.key,
+                Arc::clone(&shard.env.content),
+                system,
+                pin.since,
+                snapshot.next_pin,
+            );
+        }
         Ok(shard)
     }
+}
+
+/// The registry's name of a system (a `'static` name, as pins hold).
+fn registry_system(registry: &Registry, name: &str) -> Option<&'static str> {
+    registry.systems().iter().copied().find(|system| *system == name)
 }

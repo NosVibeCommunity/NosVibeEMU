@@ -1,0 +1,527 @@
+//! The probe world (`docs/spec/content/reload.md` §7): the simulator with the server's systems and the probe's pin
+//! system on two channels, probe players placed around the focus, their client models, and the standard activity.
+
+use super::model::ClientModel;
+use super::{ProbeFailure, ProbeReads};
+use crate::sim::{CharacterRecord, CommandCaller, Login, Region, Role, SessionId, SimConfig, SimError, Simulator};
+use content::probe::Focus;
+use content::{CellPos, Content, View};
+use game_api::{Ctx, PacketError, PinKey, PlayerKey, Register, Registrar, Registry, RegistryErrors};
+use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
+use std::sync::Arc;
+
+/// The probe's two channels, one shard each.
+pub const CHANNELS: [ChannelId; 2] = [ChannelId::new(1), ChannelId::new(2)];
+
+/// The name of the probe's pin system.
+pub const PIN_SYSTEM: &str = "probe-pin";
+
+content::declare_reads!(
+    /// What the probe's pin system reads: every part, through its pin (D51). It keeps nothing but the key its client
+    /// holds, so nothing needs reconciling.
+    pub struct PinReads {
+        MapGrid: Pin,
+        MapAttributes: Pin,
+        Portals: Pin,
+        WorldSettings: Pin,
+        BaseSpeed: Pin,
+    }
+);
+
+/// The probe's pin system: `probe_pin` pins the step's version and answers `probe_key <key>`; `probe_read <key>` reads
+/// every part of the pinned version around the player and answers `probe_read <version>`; `probe_unpin <key>` lets
+/// it go. The client keeps the key, so the system keeps no state.
+fn pin_system(r: &mut Registrar<'_>) {
+    r.reads::<PinReads>();
+    r.packet("probe_pin", |ctx, player, _| {
+        let key = ctx.pin();
+        ctx.send_text(player, &format!("probe_key {}", key.get()));
+        Ok(())
+    });
+    r.packet("probe_read", read_pinned);
+    r.packet("probe_unpin", |ctx, _, line| {
+        let key = pin_key(line)?;
+        ctx.unpin(key).then_some(()).ok_or(PacketError::NotNow)
+    });
+}
+
+/// The key of a `probe_read` or `probe_unpin` line (a line without one is refused as out of place).
+fn pin_key(line: &str) -> Result<PinKey, PacketError> {
+    line.split(' ')
+        .nth(1)
+        .and_then(|key| key.parse().ok())
+        .map(PinKey::new)
+        .ok_or(PacketError::NotNow)
+}
+
+fn read_pinned(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let key = pin_key(line)?;
+    let (map, class) = ctx
+        .player(player)
+        .and_then(|p| Some((p.location()?.map, p.appearance.class)))
+        .ok_or(PacketError::NotNow)?;
+    let view = ctx.view_pinned::<PinReads>(key).ok_or(PacketError::NotNow)?;
+    let _ = (view.grid(map), view.map(map), view.portals_on(map).len());
+    let _ = (view.world().portal_cooldown_ms(), view.base_speed(class));
+    ctx.send_text(player, &format!("probe_read {}", view.version()));
+    Ok(())
+}
+
+/// The registry of the probe world: the server's systems and commands, the pin system, then `extra` (a probe test's
+/// systems).
+///
+/// # Errors
+/// [`RegistryErrors`] when the systems' registrations conflict.
+pub fn registry(extra: &[(&'static str, Register)]) -> Result<Registry, RegistryErrors> {
+    let mut builder = game::builder();
+    builder
+        .add(runtime::WORLD_COMMANDS, runtime::register_world_commands)
+        .add(PIN_SYSTEM, pin_system);
+    for &(name, register) in extra {
+        builder.add(name, register);
+    }
+    builder.build()
+}
+
+/// A probe player and what its client believes.
+#[derive(Debug)]
+pub struct Client {
+    /// Its role in the probe world (`standing`, `walker`, ...).
+    pub role: &'static str,
+    /// Its session now (a new one after a channel move).
+    pub session: SessionId,
+    /// Its character.
+    pub character: CharacterId,
+    /// Its name.
+    pub name: String,
+    /// Its class.
+    pub class: Class,
+    /// Its channel now.
+    pub channel: ChannelId,
+    /// What its client believes.
+    pub model: ClientModel,
+}
+
+/// The simulator, the version it runs on, the focus and the probe clients.
+pub struct ProbeWorld {
+    /// The simulator.
+    pub sim: Simulator,
+    /// Its registry.
+    pub registry: Arc<Registry>,
+    /// The version every shard runs on.
+    pub current: Arc<Content>,
+    /// Where the mutations act.
+    pub focus: Focus,
+    /// The probe clients, in the order they entered.
+    pub clients: Vec<Client>,
+    /// The other base map the probe puts players on (and the map-removal case removes).
+    pub away: MapId,
+    next_character: u64,
+}
+
+/// The first walkable cell of a map, row after row, that no portal of it stands on.
+fn open_cell(view: View<'_, ProbeReads>, map: MapId) -> Option<CellPos> {
+    let grid = view.grid(map)?;
+    (0..grid.height())
+        .flat_map(|y| (0..grid.width()).map(move |x| CellPos::new(x, y)))
+        .find(|&cell| grid.is_walkable(cell) && !view.portals_on(map).any(|portal| portal.cell() == cell))
+}
+
+impl ProbeWorld {
+    /// The probe world on `content` with the systems of [`registry`]`(extra)`, seeded with `seed`: on channel 1 a player standing on the focus square, one
+    /// walking across it, an invisible game master on it, one on the cell of the focus map's first portal, one on
+    /// the linked map (when the focus map has one) and one on another base map; on channel 2 one on the square and
+    /// one on the other map (a mage, the others are of the focus class).
+    ///
+    /// # Errors
+    /// [`ProbeFailure`] when the content has no place for the probe, or the world refuses it.
+    pub fn new(
+        content: Arc<Content>,
+        focus: Focus,
+        seed: u64,
+        extra: &[(&'static str, Register)],
+    ) -> Result<Self, ProbeFailure> {
+        let registry = Arc::new(registry(extra).map_err(|e| ProbeFailure::setup(format!("registry: {e}")))?);
+        let config = SimConfig {
+            channels: CHANNELS.to_vec(),
+            shards: 2,
+            seed,
+            ..SimConfig::default()
+        };
+        let sim = Simulator::new(Arc::clone(&content), Arc::clone(&registry), &config);
+        let view = View::<ProbeReads>::new(&content);
+        let safe = view.world().safe().map;
+        let start = view.world().start().map;
+        let linked = view.map(focus.map).and_then(content::MapDef::linked);
+        let away = content
+            .maps()
+            .iter()
+            .map(content::MapDef::id)
+            .find(|&map| {
+                map != focus.map
+                    && Some(map) != linked
+                    && map != safe
+                    && map != start
+                    && view.map(map).is_some_and(|def| def.flags().is_base())
+                    && open_cell(view, map).is_some()
+            })
+            .ok_or_else(|| ProbeFailure::setup("no other base map to put players on".to_owned()))?;
+        let away_cell = open_cell(view, away).ok_or_else(|| ProbeFailure::setup("no open cell".to_owned()))?;
+        let gate = view
+            .portals_on(focus.map)
+            .next()
+            .map(content::PortalDef::cell)
+            .ok_or_else(|| ProbeFailure::setup("the focus map has no portal".to_owned()))?;
+        let s = focus.square;
+        let mut world = Self {
+            sim,
+            registry,
+            current: Arc::clone(&content),
+            focus,
+            clients: Vec::new(),
+            away,
+            next_character: 1,
+        };
+        let one = CHANNELS[0];
+        let two = CHANNELS[1];
+        let class = focus.class;
+        world.place("standing", one, class, Role::Player, focus.map, s)?;
+        world.place(
+            "walker",
+            one,
+            class,
+            Role::Player,
+            focus.map,
+            CellPos::new(s.x + 2, s.y),
+        )?;
+        world.place(
+            "master",
+            one,
+            class,
+            Role::GameMaster,
+            focus.map,
+            CellPos::new(s.x, s.y + 2),
+        )?;
+        world.place("gate", one, class, Role::Player, focus.map, gate)?;
+        if let Some(linked) = linked {
+            let same_grid = view.client_map(linked) == view.client_map(focus.map);
+            let cell = if same_grid {
+                Some(CellPos::new(s.x + 1, s.y + 1))
+            } else {
+                open_cell(view, linked)
+            };
+            if let Some(cell) = cell {
+                world.place("linked", one, class, Role::Player, linked, cell)?;
+            }
+        }
+        world.place("away", one, class, Role::Player, away, away_cell)?;
+        world.place(
+            "second",
+            two,
+            class,
+            Role::Player,
+            focus.map,
+            CellPos::new(s.x + 1, s.y + 1),
+        )?;
+        let other = if class == Class::Mage {
+            Class::Archer
+        } else {
+            Class::Mage
+        };
+        world.place("faraway", two, other, Role::Player, away, away_cell)?;
+
+        // The walker is mid-walk (its target is on the square), the master invisible.
+        let walker = world.client("walker")?;
+        let target = CellPos::new(s.x + 2, s.y + 2);
+        world.walk(walker, target)?;
+        let master = world.client("master")?;
+        let master = world.clients.get(master).map(|c| c.name.clone()).unwrap_or_default();
+        world
+            .command(one, "player.invisible", &format!("state=on player={master}"))
+            .map_err(|e| ProbeFailure::setup(format!("player.invisible: {e}")))?;
+        world.pump()?;
+        Ok(world)
+    }
+
+    /// The index of the client of `role`.
+    fn client(&self, role: &str) -> Result<usize, ProbeFailure> {
+        self.clients
+            .iter()
+            .position(|client| client.role == role)
+            .ok_or_else(|| ProbeFailure::setup(format!("no {role} player")))
+    }
+
+    /// Stores a character saved on `cell` of `map` (or never saved, when `cell` is `None`) and enters it.
+    fn enter(
+        &mut self,
+        role: &'static str,
+        channel: ChannelId,
+        class: Class,
+        account_role: Role,
+        place: Option<(MapId, CellPos)>,
+    ) -> Result<(), ProbeFailure> {
+        let n = self.next_character;
+        self.next_character += 1;
+        let (map, cell) = place.unwrap_or((self.focus.map, self.focus.square));
+        let name = format!("Probe{n}");
+        self.sim.store_mut().insert(CharacterRecord {
+            id: CharacterId::new(n),
+            name: name.clone().into(),
+            class,
+            gender: Gender::Female,
+            hair_style: HairStyle::new(0),
+            hair_color: HairColor::new(0),
+            level: 1,
+            job_level: 1,
+            hero_level: 0,
+            hp: 221,
+            mp: 60,
+            map,
+            cell,
+            save_version: u64::from(place.is_some()),
+        });
+        let login = Login {
+            account: AccountId::new(n),
+            role: account_role,
+            character: CharacterId::new(n),
+            channel,
+            region: Region::English,
+        };
+        let session = self.sim.enter(login).map_err(|e| ProbeFailure::sim("entering", &e))?;
+        self.clients.push(Client {
+            role,
+            session,
+            character: CharacterId::new(n),
+            name,
+            class,
+            channel,
+            model: ClientModel::new(n),
+        });
+        self.pump().map(drop)
+    }
+
+    fn place(
+        &mut self,
+        role: &'static str,
+        channel: ChannelId,
+        class: Class,
+        account_role: Role,
+        map: MapId,
+        cell: CellPos,
+    ) -> Result<(), ProbeFailure> {
+        self.enter(role, channel, class, account_role, Some((map, cell)))
+    }
+
+    /// Runs a command as the operator on the shard of `channel`.
+    fn command(&mut self, channel: ChannelId, name: &str, args: &str) -> Result<String, String> {
+        match self.sim.command(channel, name, args, CommandCaller::Operator) {
+            Ok(Ok(answer)) => Ok(answer),
+            Ok(Err(error)) => Err(format!("{error:?}")),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    /// Reads what every client received into its model. The lines of the pin system are handed back, per client.
+    pub fn pump(&mut self) -> Result<Vec<(usize, String)>, ProbeFailure> {
+        let mut pins = Vec::new();
+        for (index, client) in self.clients.iter_mut().enumerate() {
+            if self.sim.is_closed(client.session) {
+                continue;
+            }
+            let lines = self
+                .sim
+                .received(client.session)
+                .map_err(|e| ProbeFailure::sim("reading", &e))?;
+            for line in lines {
+                if line.starts_with("probe_") {
+                    pins.push((index, line));
+                } else {
+                    client.model.read(&line);
+                }
+            }
+        }
+        Ok(pins)
+    }
+
+    fn send(&mut self, index: usize, lines: &[&str]) -> Result<(), ProbeFailure> {
+        let session = self.clients.get(index).map(|client| client.session);
+        let session = session.ok_or_else(|| ProbeFailure::setup("no such client".to_owned()))?;
+        self.sim
+            .send(session, lines)
+            .map_err(|e| ProbeFailure::sim("sending", &e))
+    }
+
+    /// Client `index` walks to `cell` at its speed.
+    fn walk(&mut self, index: usize, cell: CellPos) -> Result<(), ProbeFailure> {
+        self.pump()?;
+        let speed = self.clients.get(index).and_then(|c| c.model.speed).unwrap_or(0);
+        self.send(index, &[&format!("walk {} {} 0 {speed}", cell.x, cell.y)])?;
+        if let Some(client) = self.clients.get_mut(index) {
+            client.model.walked(cell);
+        }
+        Ok(())
+    }
+
+    /// Pins the version every shard runs on for the first open client: its key, and the client.
+    pub fn pin(&mut self) -> Result<(usize, u64), ProbeFailure> {
+        let index = (0..self.clients.len())
+            .find(|&i| self.clients.get(i).is_some_and(|c| !self.sim.is_closed(c.session)))
+            .ok_or_else(|| ProbeFailure::setup("no client to pin with".to_owned()))?;
+        self.pump()?;
+        self.send(index, &["probe_pin"])?;
+        let key = self
+            .pump()?
+            .into_iter()
+            .find_map(|(i, line)| {
+                (i == index)
+                    .then(|| line.strip_prefix("probe_key ")?.parse().ok())
+                    .flatten()
+            })
+            .ok_or_else(|| ProbeFailure::setup("the pin system did not answer".to_owned()))?;
+        Ok((index, key))
+    }
+
+    /// Reads every part through the pin `key` of client `index` and lets it go: the version it read.
+    pub fn read_pin(&mut self, index: usize, key: u64) -> Result<Option<u64>, ProbeFailure> {
+        self.pump()?;
+        self.send(index, &[&format!("probe_read {key}"), &format!("probe_unpin {key}")])?;
+        Ok(self.pump()?.into_iter().find_map(|(i, line)| {
+            (i == index)
+                .then(|| line.strip_prefix("probe_read ")?.parse().ok())
+                .flatten()
+        }))
+    }
+
+    /// The standard activity (`reload.md` §7): every client walks to a walkable cell next to it, turns, sits down and
+    /// stands up; is teleported onto an open portal of the focus map and takes it once the cooldown is over; moves to
+    /// the other channel; then a new character enters, and time advances past a periodic save and an idle map's
+    /// wind-down.
+    ///
+    /// # Errors
+    /// [`ProbeFailure`] when the simulator refuses a step.
+    pub fn activity(&mut self) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let view = View::<ProbeReads>::new(&content);
+        let open: Vec<usize> = (0..self.clients.len())
+            .filter(|&i| self.clients.get(i).is_some_and(|c| !self.sim.is_closed(c.session)))
+            .collect();
+
+        for &index in &open {
+            let Some((map, cell, character)) = self.located(index) else {
+                continue;
+            };
+            let next = view.grid(map).and_then(|grid| {
+                [(1, 0), (-1, 0), (0, 1), (0, -1)].into_iter().find_map(|(dx, dy)| {
+                    let x = u16::try_from(i32::from(cell.x) + dx).ok()?;
+                    let y = u16::try_from(i32::from(cell.y) + dy).ok()?;
+                    let to = CellPos::new(x, y);
+                    grid.is_walkable(to).then_some(to)
+                })
+            });
+            if let Some(next) = next {
+                self.walk(index, next)?;
+            }
+            let character = character.get();
+            self.send(
+                index,
+                &[
+                    &format!("dir 1 1 {character}"),
+                    &format!("rest 1 1 {character}"),
+                    &format!("rest 1 1 {character}"),
+                ],
+            )?;
+        }
+
+        // Onto an open portal of the focus map, then through it once the cooldown is over.
+        let portal = view
+            .portals_on(self.focus.map)
+            .find(|portal| {
+                !portal.is_disabled() && view.grid(self.focus.map).is_some_and(|g| g.is_walkable(portal.cell()))
+            })
+            .map(content::PortalDef::cell);
+        if let Some(gate) = portal {
+            for &index in &open {
+                let Some(client) = self.clients.get(index) else {
+                    continue;
+                };
+                let (channel, name) = (client.channel, client.name.clone());
+                let args = format!("player={name} map={} x={} y={}", self.focus.map, gate.x, gate.y);
+                self.command(channel, "player.teleport", &args)
+                    .map_err(|e| ProbeFailure::setup(format!("player.teleport {args}: {e}")))?;
+            }
+            self.advance(u64::from(view.world().portal_cooldown_ms()) + 100)?;
+            for &index in &open {
+                self.send(index, &["preq"])?;
+            }
+        }
+        self.pump()?;
+
+        // Every client to the other channel, entering there with a new session.
+        for &index in &open {
+            let Some(client) = self.clients.get(index) else {
+                continue;
+            };
+            let (from, name, session) = (client.channel, client.name.clone(), client.session);
+            let to = if from == CHANNELS[0] { CHANNELS[1] } else { CHANNELS[0] };
+            self.command(from, "channel.move", &format!("channel={to} player={name}"))
+                .map_err(|e| ProbeFailure::setup(format!("channel.move: {e}")))?;
+            if self.sim.claim_move(session) != Some(to) {
+                return Err(ProbeFailure::setup(format!("{name} was not moved to channel {to}")));
+            }
+            let Some(client) = self.clients.get(index) else {
+                continue;
+            };
+            let login = Login {
+                account: AccountId::new(client.character.get()),
+                role: Role::Player,
+                character: client.character,
+                channel: to,
+                region: Region::English,
+            };
+            let session = self
+                .sim
+                .enter_from(login, CharacterSlot::new(0))
+                .map_err(|e| ProbeFailure::sim("entering after a channel move", &e))?;
+            if let Some(client) = self.clients.get_mut(index) {
+                client.session = session;
+                client.channel = to;
+                client.model = ClientModel::new(client.character.get());
+            }
+            self.pump()?;
+        }
+
+        // A new character, never saved: it appears at the start.
+        self.enter("newcomer", CHANNELS[0], self.focus.class, Role::Player, None)?;
+        let world = view.world();
+        let later = u64::from(world.save_interval_seconds().max(world.map_idle_seconds())) * 1000 + 1000;
+        self.advance(later)?;
+        self.pump().map(drop)
+    }
+
+    /// Moves the clock, then reads what the clients got.
+    pub fn advance(&mut self, ms: u64) -> Result<(), ProbeFailure> {
+        self.sim.advance(ms).map_err(|e| ProbeFailure::sim("advancing", &e))?;
+        self.pump().map(drop)
+    }
+
+    /// Where client `index` stands on the server: its map, its cell and its character.
+    pub fn located(&self, index: usize) -> Option<(MapId, CellPos, CharacterId)> {
+        let player = self.player(index)?;
+        let at = player.location()?;
+        Some((at.map, at.cell, player.character()))
+    }
+
+    /// The server's player of client `index`.
+    pub fn player(&self, index: usize) -> Option<&game_api::Player> {
+        let client = self.clients.get(index)?;
+        let shard = self.sim.shard_of(client.channel)?;
+        let world = shard.world();
+        world.player(world.player_by_session(client.session)?)
+    }
+}
+
+impl ProbeFailure {
+    fn sim(what: &str, error: &SimError) -> Self {
+        Self::setup(format!("{what}: {error}"))
+    }
+}
