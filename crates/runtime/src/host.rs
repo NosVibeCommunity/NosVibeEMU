@@ -33,13 +33,15 @@ use packets::chat::{ChatColor, ChatText, CommandLine, Speech};
 use packets::entity::EntityRef;
 use persistence::{Character, CharacterStats};
 use proto::{Codepage, Region};
-use shard::{CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardStats};
+use shard::{
+    CommandCaller, CommandId, Commit, Inbound, Outbound, PacketBatch, PacketQueues, ReconcileReport, Shard, ShardStats,
+};
 use std::collections::HashMap;
 use std::net::SocketAddrV4;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use tokio::sync::oneshot;
 use world::{GameTime, Role, SessionId};
 
@@ -127,6 +129,13 @@ pub(crate) enum Envelope {
         reading: Reading,
         done: Option<oneshot::Sender<ChangeRun>>,
     },
+    /// A new content version (`docs/spec/content/reload.md` §4, D39): the shard switches to it when it takes the
+    /// message, in inbox order with clock changes and other commits, and queues its reconcile work. `done` is answered
+    /// once that work ran and the output was flushed; dropped when the shard is poisoned or ends first.
+    Content {
+        commit: Commit,
+        done: Option<oneshot::Sender<CommitRun>>,
+    },
     /// The runtime stops: end the thread.
     Halt,
 }
@@ -154,6 +163,10 @@ impl std::fmt::Debug for Envelope {
                 .debug_struct("ClockChange")
                 .field("reading", reading)
                 .finish_non_exhaustive(),
+            Self::Content { commit, .. } => f
+                .debug_struct("Content")
+                .field("commit", commit)
+                .finish_non_exhaustive(),
             Self::Halt => f.write_str("Halt"),
         }
     }
@@ -167,6 +180,15 @@ pub(crate) enum ChangeRun {
     /// Work was still due after [`DRAIN_BATCHES`] batches (a timer that keeps scheduling itself at no delay): the
     /// shard went back to its inbox with it, and the change is answered at once rather than never (council L5).
     Unsettled,
+}
+
+/// How a shard ran a commit: the answer of [`Envelope::Content`]'s completion.
+#[derive(Clone, Debug)]
+pub(crate) struct CommitRun {
+    /// How long the shard took to take the commit (the switch and the queueing of its reconcile work).
+    pub(crate) step: Duration,
+    /// What the commit's reconcile did; `None` when the shard reconciled nothing yet (it is stopped).
+    pub(crate) report: Option<ReconcileReport>,
 }
 
 /// A character entering, with the host's end of its session.
@@ -527,6 +549,9 @@ pub(crate) struct ShardHost {
     /// Clock changes taken whose completion waits until nothing is due any more (a step's budget left work). At most
     /// the one being drained: a drain that reaches [`DRAIN_BATCHES`] answers every change it holds.
     settling: Vec<oneshot::Sender<ChangeRun>>,
+    /// Commits taken whose completion waits until their reconcile work ran and its output was flushed, with how long
+    /// the shard took to take each. At most the last one: a newer commit answers the older at once.
+    committing: Vec<(oneshot::Sender<CommitRun>, Duration)>,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -563,6 +588,7 @@ impl ShardHost {
             reading: clock.reading(),
             now: GameTime::ZERO,
             settling: Vec::new(),
+            committing: Vec::new(),
             clock,
             poisoned: false,
             halted: false,
@@ -673,13 +699,19 @@ impl ShardHost {
     /// Completes the clock changes taken once nothing is due any more at the shard's time: every timer, tick and save
     /// that became due ran and its output was flushed. Work a step's budget left runs in the next steps first (the
     /// loop does not sleep while something is due).
+    /// Completes the commits taken too, once their reconcile work ran: the step that ran the last item flushed its
+    /// output before this runs.
     fn settle(&mut self) {
-        if self.settling.is_empty() {
+        if self.poisoned {
+            // Dropped: the changes are reported as not handled.
+            self.settling.clear();
+            self.committing.clear();
             return;
         }
-        if self.poisoned {
-            // Dropped: the change is reported as not handled.
-            self.settling.clear();
+        if !self.committing.is_empty() && self.shard.reconciles_pending() == 0 {
+            self.answer_commits();
+        }
+        if self.settling.is_empty() {
             return;
         }
         if self.shard.next_deadline().is_some_and(|due| due <= self.now) {
@@ -687,6 +719,17 @@ impl ShardHost {
         }
         for done in self.settling.drain(..) {
             let _ = done.send(ChangeRun::Settled);
+        }
+    }
+
+    /// Answers the commits taken with what the shard's reconcile did so far.
+    fn answer_commits(&mut self) {
+        let report = self.shard.reconcile_report().cloned();
+        for (done, step) in self.committing.drain(..) {
+            let _ = done.send(CommitRun {
+                step,
+                report: report.clone(),
+            });
         }
     }
 
@@ -971,6 +1014,7 @@ impl ShardHost {
                 | Envelope::Inspect(_)
                 | Envelope::Task(_)
                 | Envelope::ClockChange { .. }
+                | Envelope::Content { .. }
         ) {
             self.hub.taken(self.index);
         }
@@ -1033,6 +1077,22 @@ impl ShardHost {
                 self.sample();
                 self.settling.extend(done);
                 self.drain_due();
+            }
+            // The shard switches now; its reconcile work runs from this step's end on, within its budget per step, and
+            // `done` is answered once it ran and was flushed ([`ShardHost::settle`]). A commit still waiting for its
+            // work is answered first: the shard runs that work at once before it switches again (D40), and the host
+            // waits for one commit at a time.
+            Envelope::Content { commit, done } => {
+                if !self.committing.is_empty() {
+                    self.answer_commits();
+                }
+                let started = Instant::now();
+                self.handle(Inbound::Commit(commit), now);
+                if let Some(done) = done
+                    && !self.poisoned
+                {
+                    self.committing.push((done, started.elapsed()));
+                }
             }
             Envelope::Halt => self.halted = true,
         }
@@ -1500,6 +1560,7 @@ impl ShardHost {
         self.line_dones.clear();
         self.flushed_answers.clear();
         self.settling.clear();
+        self.committing.clear();
     }
 
     fn envelope_when_poisoned(&mut self, envelope: Envelope) {
@@ -1518,7 +1579,8 @@ impl ShardHost {
             | Envelope::Inspect(_)
             | Envelope::Task(_)
             | Envelope::GameAnswer { .. }
-            | Envelope::ClockChange { .. } => {}
+            | Envelope::ClockChange { .. }
+            | Envelope::Content { .. } => {}
         }
     }
 

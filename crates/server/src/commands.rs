@@ -281,7 +281,6 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
     let sessions = Arc::new(Lobby::sessions(&lobby_config));
     let state = ServerState {
         content: world.content(),
-        content_path,
         repos: repos.clone(),
         hasher: hasher()?,
         logs,

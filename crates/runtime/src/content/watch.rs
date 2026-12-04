@@ -6,14 +6,6 @@
 //! and reads each file's length and modification time, a few hundred `stat` calls on a blocking thread, no file
 //! read. What the reload does (rescan, prepare, commit) is the content service's; the watcher only decides when.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "task 3.5's content service runs them (docs/plan/phase-3.md); used by this module's tests until then"
-    )
-)]
-
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::future::Future;

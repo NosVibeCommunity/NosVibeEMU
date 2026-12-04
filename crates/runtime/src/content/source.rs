@@ -5,14 +5,6 @@
 //! Everything here reads files: callers run it off the game threads and off the network runtime's workers (a
 //! blocking thread).
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "task 3.5's content service runs them (docs/plan/phase-3.md); used by this module's tests until then"
-    )
-)]
-
 use crate::commands::{host, spec};
 use crate::runtime::Shared;
 use content::{ChangeSet, GRIDS_FOLDER, Grid, MAPS_FOLDER, PORTALS_FOLDER, Refused, Source, Versions};

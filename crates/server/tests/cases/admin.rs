@@ -1,5 +1,5 @@
-//! The server's commands (`docs/spec/toolkit/commands.md`, "Server"): `fixture.apply`, `content.status`, and the
-//! command set of each mode, on the real world's runtime and the in-memory store.
+//! The server's commands (`docs/spec/toolkit/commands.md`, "Server"): `fixture.apply`, and the command set of each
+//! mode (`runtime`'s `content.status` among them), on the real world's runtime and the in-memory store.
 
 use control::{CallError, Control, Mode};
 use ids::CharacterSlot;
@@ -11,7 +11,6 @@ use persistence::{
 use serde_json::{Value, json};
 use server::admin::{ServerState, build_control};
 use server::logs::LogRing;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -55,7 +54,6 @@ async fn world_with(repos: Repositories, mode: Mode, adjust: impl FnOnce(&mut lo
         .unwrap();
     let state = ServerState {
         content: server.runtime.content(),
-        content_path: PathBuf::from("synthetic-content"),
         repos: repos.clone(),
         hasher: test_hasher(),
         logs: LogRing::new(),

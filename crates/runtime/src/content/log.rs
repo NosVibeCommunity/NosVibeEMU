@@ -5,14 +5,6 @@
 //! refused, with every problem), the digest, every file written or removed with the FNV-1a hash of its new bytes, the
 //! folder's git commit, the diff's counts per part and the time of each stage.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "task 3.5's content service runs them (docs/plan/phase-3.md); used by this module's tests until then"
-    )
-)]
-
 use super::source::GitCommit;
 use content::reload::ContentPart;
 use content::{ChangeSet, Changes, ContentVersion, Diff, Origin, Problem};
@@ -94,13 +86,7 @@ impl ChangeRecord<'_> {
     pub(crate) fn line(self) -> Value {
         let mut line = Map::new();
         line.insert("at_ms".into(), json!(self.at_ms));
-        let (origin, to) = match self.origin {
-            Origin::Start => ("start", None),
-            Origin::Apply => ("apply", None),
-            Origin::Watch => ("watch", None),
-            Origin::Rollback { to } => ("rollback", Some(to.get())),
-            Origin::Scenario => ("scenario", None),
-        };
+        let (origin, to) = origin_name(self.origin);
         line.insert("origin".into(), json!(origin));
         if let Some(to) = to {
             line.insert("rollback_to".into(), json!(to));
@@ -116,20 +102,7 @@ impl ChangeRecord<'_> {
             Outcome::Refused { reason, problems } => {
                 line.insert("result".into(), json!("refused"));
                 line.insert("reason".into(), json!(reason));
-                line.insert(
-                    "problems".into(),
-                    problems
-                        .iter()
-                        .map(|problem| {
-                            json!({
-                                "file": problem.location.file.display().to_string(),
-                                "line": problem.location.line,
-                                "field": problem.location.field,
-                                "reason": problem.reason.to_string(),
-                            })
-                        })
-                        .collect(),
-                );
+                line.insert("problems".into(), problems_json(problems));
             }
         }
         line.insert(
@@ -164,6 +137,32 @@ impl ChangeRecord<'_> {
         );
         Value::Object(line)
     }
+}
+
+/// An origin's name in the log and the answers, with the version a rollback brings back.
+pub(crate) fn origin_name(origin: Origin) -> (&'static str, Option<u64>) {
+    match origin {
+        Origin::Start => ("start", None),
+        Origin::Apply => ("apply", None),
+        Origin::Watch => ("watch", None),
+        Origin::Rollback { to } => ("rollback", Some(to.get())),
+        Origin::Scenario => ("scenario", None),
+    }
+}
+
+/// The content's problems: each with its file, line, field and reason.
+pub(crate) fn problems_json(problems: &[Problem]) -> Value {
+    problems
+        .iter()
+        .map(|problem| {
+            json!({
+                "file": problem.location.file.display().to_string(),
+                "line": problem.location.line,
+                "field": problem.location.field,
+                "reason": problem.reason.to_string(),
+            })
+        })
+        .collect()
 }
 
 /// The diff's counts per part: added, removed and changed IDs (classes for the base speeds).
@@ -217,8 +216,17 @@ impl ChangeLog {
     ///
     /// The error of opening or writing the file: the line is still kept in memory, and the next change opens the
     /// file again.
+    #[cfg(test)]
     pub(crate) fn record(&self, record: &ChangeRecord<'_>) -> io::Result<()> {
-        let line = record.line();
+        self.append(record.line())
+    }
+
+    /// Adds a change's line ([`ChangeRecord::line`]), as [`ChangeLog::record`] does: blocking (it writes the file).
+    ///
+    /// # Errors
+    ///
+    /// As [`ChangeLog::record`].
+    pub(crate) fn append(&self, line: Value) -> io::Result<()> {
         let mut text = line.to_string();
         text.push('\n');
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);

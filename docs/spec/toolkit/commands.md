@@ -3,7 +3,7 @@
 The operator's and the agents' commands, and their three front ends: MCP over HTTP, `server control`, and the `$` line
 in game. Task 2.10. Code: `crates/control` (the command set, the front ends, the dispatch trait), `crates/game-api`
 (what a shard command declares), `crates/runtime/src/commands` (the world's and the host's commands, the dispatch),
-`crates/server/src/admin.rs` and `logs.rs` (the server's commands, the start).
+`crates/runtime/src/content` (the content commands, task 3.5), `crates/server/src/admin.rs` and `logs.rs` (the server's commands, the start).
 
 Sources are named per rule: **plan** (`docs/plan/phase-2.md`, task 2.10 and decision number), **reference server** (the
 working server the owner provides; handler named in prose), **MCP** (the Model Context Protocol specification,
@@ -16,7 +16,8 @@ reason).
 |---|---|---|---|
 | a system, or `runtime` for the world's | registered in `game-api`'s registry with `Registrar::command` | the shard threads (`Reach`, §3) | plan 2.10: each command in the crate that owns its state |
 | `runtime` (host commands) | `sessions.list`, `map.inspect`, `packets.capture`, `packets.inject`, `packets.mark_joins`, `wait.packet`, `time.freeze`, `time.advance` | the network runtime, with tasks on the shard threads | plan 2.10; here: their state (sessions, captures, the clock) is the host's, outside the shards' worlds |
-| `server` | `content.status`, `fixture.apply`, `wait.log` | the network runtime | plan 2.10; here: the content, the accounts and the log are the server's |
+| `runtime` (the content service) | `content.status`, `content.plan`, `content.apply`, `content.rollback`, `content.check`, `content.overlay` | the network runtime, with tasks and commits on the shard threads | plan (phase 3, D54): the runtime owns the content service ([`../content/reload.md`](../content/reload.md) §6) |
+| `server` | `fixture.apply`, `wait.log` | the network runtime | plan 2.10; here: the accounts and the log are the server's |
 
 The world's commands (`players.list`, `player.inspect`, `player.teleport`, `maps.list`) are shard commands written
 in `runtime` (`register_world_commands`, registered as `world-commands`); the server adds them to `game`'s systems
@@ -206,15 +207,19 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `memory` | | gm | | | resident size, the allocator's bytes per thread role, the content's grid bytes, each shard's world estimators (`budgets.md` §6, §7) |
 | `record.start` | [`channel`] | admin | W | | starts the recorder of every shard, or of the channel's (`recorder.md` §5) |
 | `record.stop` | [`channel`] | admin | W | | stops them and writes each recording to a file; answers per shard its file, or the error (the recording is then kept for the next `record.stop`) |
-| `content.status` | | gm | | | the content's version, folder, maps, portals and grid bytes; `reload: none` until live reload (Phase 3) |
+| `content.status` | | gm | | | the content's version, digest, folder and its git commit, maps, portals, grid bytes; the versions kept with their pins, the staged plan, the overlay, the watcher, the last changes ([`../content/reload.md`](../content/reload.md) §6) |
+| `content.plan` | [`full`: `yes`, `no`] | admin | | | the dry run of the folder and the overlay against the current version: the diff, the impact per shard, the readers and reconcilers, the characters saved on removed maps, and the staged `plan` ID; changes nothing (`reload.md` §6) |
+| `content.apply` (`reload`) | [`plan`] [`full`: `yes`, `no`] | admin | W | | the folder and the overlay (or the staged `plan`) prepared, planned and committed to every shard: the report, or the refusal (then nothing changed). One reload at a time: another running is refused (`reload.md` §4, §6) |
+| `content.rollback` | `version` | admin | W | | the report of the commit back to a retained version, a new version with its digest, or the refusal |
+| `content.check` | | gm | | | every server-side checker on every shard: the violations, and the shards that could not be checked |
 | `content.overlay` | [`clear`: `yes`, `no`] [`files` (JSON: path → text, or `null` to remove; `grids/<n>.txt` is a grid drawing)] | admin | W | Dev | the overlay's paths (each with its bytes, or removed), or every path refused (then nothing changed); applies nothing ([`../content/reload.md`](../content/reload.md) §8). Registered by `runtime` |
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
 
 **Content.** The world's commands declare what they read like any system (`runtime::WorldCommandReads`:
-`player.teleport` reads `MapGrid`, under its own policy, `ReadAtUse`) and read through `ctx.view`. The host's and the
-server's commands that read content (`map.inspect`: grids, map attributes, portals; `content.status`: the version and
-its counts) keep nothing: each call reads the content the world runs at that moment (`Runtime::content`), through
+`player.teleport` reads `MapGrid`, under its own policy, `ReadAtUse`) and read through `ctx.view`. The host's commands
+that read content (`map.inspect`: grids, map attributes, portals; `content.status`: the version and its counts) keep
+nothing: each call reads the content the world runs at that moment (`Runtime::content`), through
 `runtime::HostReads` (every part, `ReadAtUse`: plan §7.1), so a commit replaces what they read
 ([`../content/reload.md`](../content/reload.md) §3). *Here (council G18).*
 
