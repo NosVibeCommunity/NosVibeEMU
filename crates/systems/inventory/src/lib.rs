@@ -9,6 +9,8 @@
 //!   costume pockets).
 //! - [`destroy`]: `b_i`, after the client's two questions.
 //! - [`info`]: `eqinfo` answered with the item's `e_info` form, or `slinfo` for a specialist card.
+//! - [`commands`]: the game masters' item commands (`$item`, `$shell`, `$runes`, `$cellon`, `$tattoo`), with
+//!   [`rarity`]'s bonus roll (`docs/spec/items/commands.md`).
 //!
 //! Live state is the player's `game_api::items::Inventory` (instances hold definition numbers only); every rule reads
 //! the item's definition at use (`ItemStats`, `ItemAttributes`, and the rune table for `e_info`). An item whose
@@ -17,12 +19,14 @@
 //! `mvi`, `mve`): entries are `Copy` values on the stack and every packet goes through the context's buffers; only a
 //! new item (a split), a binding and the item events they log allocate.
 
+pub mod commands;
 pub mod destroy;
 pub mod equip;
 pub mod info;
 pub mod listing;
 pub mod messages;
 pub mod moves;
+pub mod rarity;
 
 use game_api::{MapJoinSlot, Registrar, WorldEntrySlot};
 
@@ -36,7 +40,10 @@ content::declare_reads!(
     pub struct Reads {
         ItemStats: ReadAtUse,      // pockets, stack sizes, the equip rules, the `e_info` values
         ItemAttributes: ReadAtUse, // the price `e_info` shows
-        Runes: ReadAtUse,          // the BCard and values of a rune line in `e_info`
+        Runes: ReadAtUse,          // the BCard and values of a rune line in `e_info`; what `item.runes` carves
+        Shells: ReadAtUse,         // what `item.shell` draws and accepts
+        Cellons: ReadAtUse,        // what `item.cellon` accepts
+        Tattoos: ReadAtUse,        // which skills `player.tattoo` gives
     }
 );
 
@@ -54,4 +61,6 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("mve", moves::move_between_pockets);
     r.packet("b_i", destroy::destroy);
     r.packet("eqinfo", info::item_info);
+
+    commands::register(r);
 }
