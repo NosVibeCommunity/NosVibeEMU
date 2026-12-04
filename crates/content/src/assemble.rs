@@ -178,19 +178,19 @@ fn world_settings(
     let (doc, location) = (&world.doc, &world.location);
     let before = problems.len();
     let start = CellPos::new(doc.start.x, doc.start.y);
-    check_cell(
+    check_place(
         maps,
         MapId::new(doc.start.map),
-        Some(start),
+        start,
         location,
         ["start.map", "start.x"],
         problems,
     );
     let safe = CellPos::new(doc.safe.x, doc.safe.y);
-    check_cell(
+    check_place(
         maps,
         MapId::new(doc.safe.map),
-        Some(safe),
+        safe,
         location,
         ["safe.map", "safe.x"],
         problems,
@@ -211,6 +211,22 @@ fn world_settings(
         }
     }
     (problems.len() == before).then(|| WorldSettings::new(doc))
+}
+
+/// Checks that a place the world puts players on (the start, the safe place) is a walkable cell of a base map: positions
+/// are saved only on base maps (`docs/spec/world/saves.md`).
+fn check_place(
+    maps: &Table<MapDef>,
+    map: MapId,
+    cell: CellPos,
+    location: &Location,
+    fields: [&'static str; 2],
+    problems: &mut Vec<Problem>,
+) {
+    check_cell(maps, map, Some(cell), location, fields, problems);
+    if maps.get(map).is_some_and(|def| !def.flags().is_base()) {
+        problems.push(Problem::new(location.field(fields[0]), Reason::NotBase(map)));
+    }
 }
 
 /// Checks that `map` exists and, when a cell is given, that a player can stand on it. `fields` name the map and the

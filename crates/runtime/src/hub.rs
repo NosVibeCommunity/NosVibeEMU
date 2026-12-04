@@ -184,12 +184,30 @@ impl Hub {
         self.presences.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// `session`, on `shard`, takes `character` in the world: it holds it from now on. Returns the session that held it
-    /// until now, if any (sessions open question 7: it is superseded).
-    pub(crate) fn take(&self, character: CharacterId, session: SessionId, shard: usize) -> Option<(SessionId, usize)> {
-        self.presences()
-            .insert(character, Presence { session, shard })
-            .map(|previous| (previous.session, previous.shard))
+    /// `session`, on `shard`, takes `character` in the world (`docs/spec/world/saves.md` §5), unless an older session
+    /// still holds it on another shard that runs: that shard has not handled the older session's exit yet (it is busy
+    /// past the lobby's wait for leaving), and the older session's final state exists only there.
+    pub(crate) fn take(&self, character: CharacterId, session: SessionId, shard: usize) -> Take {
+        let mut presences = self.presences();
+        if let Some(previous) = presences.get(&character)
+            && previous.shard != shard
+            && self
+                .shards
+                .get(previous.shard)
+                .is_some_and(|link| link.state() == ShardState::Running)
+        {
+            return Take::Held {
+                session: previous.session,
+                shard: previous.shard,
+            };
+        }
+        match presences.insert(character, Presence { session, shard }) {
+            None => Take::Free,
+            Some(previous) => Take::Superseded {
+                session: previous.session,
+                shard: previous.shard,
+            },
+        }
     }
 
     /// `session` let go of `character`: the presence ends if it is still the session's, and so does its claim on the
@@ -230,6 +248,18 @@ impl Wake for PacketWake {
             .inbox
             .send(Envelope::Message(Inbound::Packets { session: self.session }));
     }
+}
+
+/// What [`Hub::take`] found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Take {
+    /// No session held the character: the new one holds it now.
+    Free,
+    /// An older session held it, on this shard or on one that no longer runs: the new one holds it now, and the older
+    /// one is superseded.
+    Superseded { session: SessionId, shard: usize },
+    /// An older session holds it on another shard that runs: nothing changed, the entry is refused.
+    Held { session: SessionId, shard: usize },
 }
 
 /// The lobby's way into the world.

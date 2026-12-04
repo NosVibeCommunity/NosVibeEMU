@@ -11,7 +11,7 @@
 
 use crate::clock::Clock;
 use crate::convert;
-use crate::hub::{Hub, ShardState};
+use crate::hub::{Hub, ShardState, Take};
 use crate::saves::{SaveAnswer, SaveJob, SaveOutcome};
 use content::CellPos;
 use game_api::CommandError;
@@ -43,8 +43,6 @@ pub(crate) enum Envelope {
     Message(Inbound),
     /// The session's connection ended; `done` completes once its final save is durable.
     Exit { session: SessionId, done: ExitCompletion },
-    /// A newer session took the session's character: the old one leaves at once (sessions open question 7).
-    Supersede { session: SessionId },
     /// The save worker answered.
     Saved(SaveAnswer),
     /// A command, answered on `reply`.
@@ -356,7 +354,6 @@ impl ShardHost {
             Envelope::Enter(entering) => self.enter(*entering, now),
             Envelope::Message(message) => self.handle(message, now),
             Envelope::Exit { session, done } => self.exit(session, done, now),
-            Envelope::Supersede { session } => self.supersede(session, now),
             Envelope::Saved(answer) => self.saved(answer, now),
             Envelope::Command {
                 name,
@@ -406,7 +403,13 @@ impl ShardHost {
             inbound.close();
             return;
         }
-        let save_floor = self.take_over(session, &mut stored, now);
+        let Some(save_floor) = self.take_over(session, &mut stored, now) else {
+            // Its final state exists only on the busy shard that holds it: the client signs in again once that shard
+            // handled the older session's exit.
+            outbox.close();
+            inbound.close();
+            return;
+        };
         let record = convert::record(&stored);
         let slot = stored.slot;
         let entered = stored.stats;
@@ -444,20 +447,39 @@ impl ShardHost {
 
     /// The shard takes the character of an entry (`docs/spec/world/saves.md` §5): a session that still holds it (its
     /// connection ended, its final save still waits or retries, and the lobby's bound on leaving lapsed) is
-    /// superseded, here at once or by a message to its shard; the new session claims the character with the save
-    /// worker, which drops the older session's waiting snapshot and hands over the newest state it knows. Done on the
-    /// thread that takes the entry, so an entry refused before (the stop, a poisoned shard, a full inbox) takes
-    /// nothing from the older session. Returns the save floor: this session's versions start above every version the
-    /// worker took.
-    fn take_over(&mut self, session: SessionId, stored: &mut Character, now: GameTime) -> u64 {
+    /// superseded, here at once when it is on this shard; the new session claims the character with the save worker,
+    /// which drops the older session's waiting snapshot and hands over the newest state it knows. Done on the thread
+    /// that takes the entry, so an entry refused before (the stop, a poisoned shard, a full inbox) takes nothing from
+    /// the older session. An older session still in the world on another shard that runs keeps the character: its
+    /// final state exists only there, and the entry is refused (`None`). Otherwise returns the save floor: this
+    /// session's versions start above every version the worker took.
+    fn take_over(&mut self, session: SessionId, stored: &mut Character, now: GameTime) -> Option<u64> {
         let character = stored.id;
-        if let Some((previous, shard)) = self.hub.take(character, session, self.index) {
-            tracing::warn!(%character, old = %previous, new = %session,
-                "the character is still held by an older session; it is replaced");
-            if shard == self.index {
+        match self.hub.take(character, session, self.index) {
+            Take::Free => {}
+            Take::Held {
+                session: previous,
+                shard,
+            } => {
+                tracing::warn!(%character, old = %previous, new = %session, shard,
+                    "the character is still in the world on a busy shard whose exit is not handled yet: refused");
+                return None;
+            }
+            Take::Superseded {
+                session: previous,
+                shard,
+            } if shard == self.index => {
+                tracing::warn!(%character, old = %previous, new = %session,
+                    "the character is still held by an older session; it is replaced");
                 self.supersede(previous, now);
-            } else {
-                let _ = self.hub.send(shard, Envelope::Supersede { session: previous });
+            }
+            Take::Superseded {
+                session: previous,
+                shard,
+            } => {
+                // That shard no longer runs: the older session's state went with it.
+                tracing::warn!(%character, old = %previous, new = %session, shard,
+                    "the character is still held by an older session on a shard that no longer runs; it is taken over");
             }
         }
         let claimed = self.hub.saves.claim(character, session, stored.save_version);
@@ -475,7 +497,23 @@ impl ShardHost {
         }
         // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
         // session's saves still in flight took); the floor numbers this session's saves above all of them.
-        claimed.floor
+        Some(claimed.floor)
+    }
+
+    /// A newer session on this shard took the character of `session`: if it still stands in the world, it leaves at
+    /// once (its output aborted, its inbound queue closed) and its final save goes to the worker before the claim.
+    fn supersede(&mut self, session: SessionId, now: GameTime) {
+        let Some(held) = self.sessions.get(&session) else {
+            return;
+        };
+        if held.phase != Phase::InWorld {
+            return;
+        }
+        tracing::warn!(shard = self.index, %session, character = %held.character,
+            "a newer session took the character: the old one leaves the world");
+        held.outbox.abort();
+        self.queues.close(session);
+        self.handle(Inbound::Exit { session }, now);
     }
 
     fn exit(&mut self, session: SessionId, done: ExitCompletion, now: GameTime) {
@@ -493,20 +531,6 @@ impl ShardHost {
             self.handle(Inbound::Exit { session }, now);
         }
         self.try_finish(session);
-    }
-
-    fn supersede(&mut self, session: SessionId, now: GameTime) {
-        let Some(held) = self.sessions.get(&session) else {
-            return;
-        };
-        if held.phase != Phase::InWorld {
-            return;
-        }
-        tracing::warn!(shard = self.index, %session, character = %held.character,
-            "a newer session took the character: the old one leaves the world");
-        held.outbox.abort();
-        self.queues.close(session);
-        self.handle(Inbound::Exit { session }, now);
     }
 
     fn saved(&mut self, answer: SaveAnswer, now: GameTime) {
@@ -779,7 +803,6 @@ impl ShardHost {
             Envelope::Exit { done, .. } => done.complete_unsaved(),
             Envelope::Halt => self.halted = true,
             Envelope::Message(_)
-            | Envelope::Supersede { .. }
             | Envelope::Saved(_)
             | Envelope::Command { .. }
             | Envelope::Inspect(_)

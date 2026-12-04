@@ -1,6 +1,6 @@
 //! Scratch content directories and small builders shared by the tests.
 
-use content::{ContentBuilder, Grid, MapDoc, PortalDoc, Problem, Reason, Refused};
+use content::{ContentBuilder, Grid, MapDoc, MapFlag, PortalDoc, Problem, Reason, Refused};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -46,13 +46,21 @@ pub const ROOM: &str = "\
 ######
 ";
 
-/// Content with the world on map 1 at (1, 1) and maps 1 and 2, both rooms.
+/// Content with the world on map 1 at (1, 1) and maps 1 and 2, both rooms; map 1 is a base map, map 2 is not.
 pub fn two_rooms() -> ContentBuilder {
     ContentBuilder::new(content::testing::world_doc(1, (1, 1)))
         .grid(1, Grid::from_text(ROOM).unwrap())
         .grid(2, Grid::from_text(ROOM).unwrap())
-        .map(MapDoc::new(1, 101, 1))
+        .map(base_map(1, 101, 1))
         .map(MapDoc::new(2, 102, 2))
+}
+
+/// A map with the `base` flag, as the start and the safe place need.
+pub fn base_map(id: u16, name_id: u32, music: u32) -> MapDoc {
+    MapDoc {
+        flags: vec![MapFlag::Base],
+        ..MapDoc::new(id, name_id, music)
+    }
 }
 
 /// A portal from a cell of one map to a cell of another (or a random one).
