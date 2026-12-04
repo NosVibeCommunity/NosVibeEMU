@@ -107,3 +107,57 @@ fn an_item_made_onto_a_stack_logs_a_change_of_the_stack() {
         )
     );
 }
+
+/// PR #12 P2 (`commands.md` §6): every tattoo change is an item event of kind `tattoo` and no item, one per slot that
+/// changed, by its caller, with the slot and the tattoo before and after; its `vnum` is the design's item and its
+/// `amount` 1 while a tattoo is held, 0 once cleared. A command that changes nothing logs nothing.
+#[test]
+fn every_tattoo_change_is_an_event_of_its_slot() {
+    let (mut sim, _) = entered(hero(1, Vec::new()));
+    for args in [
+        "skill=700 level=1",
+        "skill=701 level=5",
+        "skill=702 level=2",
+        "skill=702 level=2",
+        "skill=clear level=701",
+        "skill=clear",
+    ] {
+        let answer = sim
+            .command(CH1, "player.tattoo", &format!("{args} player=Hero1"), CommandCaller::Operator)
+            .unwrap();
+        assert!(answer.is_ok(), "{args}: {answer:?}");
+    }
+    let shard = sim.shard(0).unwrap();
+    let world = shard.world();
+    let player = world.player_by_character(CharacterId::new(1)).unwrap();
+    let events: Vec<_> = world
+        .player(player)
+        .unwrap()
+        .items()
+        .events()
+        .iter()
+        .map(|pending| {
+            let event = &pending.event;
+            assert_eq!((event.kind, event.item), (ItemEventKind::Tattoo, None), "{event:?}");
+            assert_eq!(&*event.source, "command player.tattoo by operator");
+            (event.vnum.get(), event.amount, event.detail.as_deref().unwrap_or_default().to_owned())
+        })
+        .collect();
+    let set = |skill: u16, level: u8| format!(r#"{{"skill":{skill},"level":{level}}}"#);
+    let change = |slot: u8, before: Option<String>, after: Option<String>| {
+        let or_null = |t: Option<String>| t.unwrap_or_else(|| "null".to_owned());
+        format!(r#"{{"slot":{slot},"before":{},"after":{}}}"#, or_null(before), or_null(after))
+    };
+    assert_eq!(
+        events,
+        [
+            (900, 1, change(0, None, Some(set(700, 1)))),
+            // The same design replaces the slot's tattoo.
+            (900, 1, change(0, Some(set(700, 1)), Some(set(701, 5)))),
+            (901, 1, change(1, None, Some(set(702, 2)))),
+            // The same tattoo again changes nothing: no event.
+            (900, 0, change(0, Some(set(701, 5)), None)),
+            (901, 0, change(1, Some(set(702, 2)), None)),
+        ]
+    );
+}

@@ -227,6 +227,19 @@ fn a_recording_with_items_reads_back_and_replays() {
     let mut second = record(2, TOWN, cell(1, 0));
     second.items = character.items.clone();
     second.items.items[0].1.id = ItemInstanceId::new(41);
+    // With a tattoo change not stored yet: an event of no item (PR #12 P2).
+    second.items.events = vec![PendingEvent {
+        event: ItemEvent {
+            at: GameTime::from_millis(3),
+            kind: ItemEventKind::Tattoo,
+            item: None,
+            vnum: ItemVnum::new(900),
+            amount: 1,
+            source: "command player.tattoo by operator".into(),
+            detail: Some(r#"{"slot":1,"before":null,"after":{"skill":700,"level":9}}"#.into()),
+        },
+        key: None,
+    }];
     h.enter_as(2, Role::Player, second);
     h.send(1, &["make 2081 1 with\\ space", "burst 1"]);
     grant(&mut h, 3000, 7);
@@ -240,6 +253,7 @@ fn a_recording_with_items_reads_back_and_replays() {
     assert!(text.contains("shell=90,pvp:1:180"), "{text}");
     assert!(text.contains("tattoos=-,700:9"), "{text}");
     assert!(text.contains("item_ids runs=3000+7"), "{text}");
+    assert!(text.contains("kind=tattoo item=- vnum=900 amount=1"), "{text}");
     let read = Recording::from_text(&text).unwrap();
     assert_eq!(read, recording);
     assert_eq!(read.to_text(), text);

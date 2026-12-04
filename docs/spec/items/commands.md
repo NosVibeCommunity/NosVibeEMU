@@ -22,8 +22,8 @@ made here, with its reason.
   the equipment pocket's slot. An empty place is refused ("no item there"), so is an inert item (its definition gone).
 - **Draws** use the shard's generator (`Ctx::rng`): a scenario is deterministic. The answer (JSON) names the player
   and lists what was drawn or set.
-- **Every change is an item event** in the character's next save: `created` (a new item) or `changed` (its lines),
-  with `source` `command <name> by <character>` or `command <name> by operator` and the new values as `detail`
+- **Every change is an item event** in the character's next save: `created` (a new item), `changed` (its lines) or
+  `tattoo` (a tattoo slot, §6), with `source` `command <name> by <character>` or `command <name> by operator` and the new values as `detail`
   (`instances.md` §5). *Plan D68.* A changed item's line goes to the client again (`equip` when worn, `ivn` in a
   pocket), and [`Event::ItemChanged`] is emitted: the stats system rebuilds the sheet of a worn item's wearer and sends
   what changed of the window (`docs/spec/stats/api.md` §2). A tattoo change emits `TattooChanged`.
@@ -109,6 +109,12 @@ application (the slots, the ranges per cellon level).*
 - `clear` removes both, `clear <skill>` the one of that skill.
 - Emits `TattooChanged` when anything changed: the sheet's tattoo effects follow (`sheet.md`). The tattoos are saved
   with the character (`instances.md`). *Plan D68; the two slots and the design rule: ref, tattoo application.*
+- **Each slot that changed is an item event** of kind `tattoo` and no item (`instances.md` §4), saved with the tattoos
+  in the same snapshot (the same save version guard, stored once by its event key): `source` the caller, `vnum` the
+  design's item (after the change, else before; 0 when the content no longer has the design), `amount` 1 while a
+  tattoo is held and 0 once cleared, `detail` `{"slot": <0|1>, "before": <tattoo or null>, "after": <tattoo or null>}`
+  with a tattoo as `{"skill", "level"}`. `clear` of both slots logs two events; a command that changes nothing logs
+  none. *Plan (every change is an event: D68, §9's audit log); PR #12, P2.*
 
 ## 7. `player.items` (`$items`)
 

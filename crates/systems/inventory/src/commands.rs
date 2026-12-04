@@ -874,11 +874,36 @@ fn tattoo(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
             }
         }
     }
+    let source = source_of(ctx, "player.tattoo", call.caller);
+    let now = ctx.now();
+    // Each slot that changed is an item event of no item, saved with the tattoos (PR #12 P2, `commands.md` §6): its
+    // design's item (after, else before; 0 when the content no longer has it), 1 while a tattoo is held, 0 once
+    // cleared, and the tattoo before and after.
+    let design = |tattoo: Option<Tattoo>| {
+        tattoo
+            .and_then(|t| view.tattoo_of_skill(t.skill))
+            .map_or(ItemVnum::new(0), |d| d.item)
+    };
     let p = ctx.player_mut(player).ok_or(CommandError::NotFound("player"))?;
-    for (index, tattoo) in next.iter().enumerate() {
-        if current.get(index) != Some(tattoo) {
-            p.items_mut().set_tattoo(index, *tattoo);
+    for (index, (before, after)) in current.iter().zip(&next).enumerate() {
+        if before == after {
+            continue;
         }
+        p.items_mut().set_tattoo(index, *after);
+        let mut detail = format!("{{\"slot\":{index},\"before\":");
+        tattoo_json(&mut detail, *before);
+        detail.push_str(",\"after\":");
+        tattoo_json(&mut detail, *after);
+        detail.push('}');
+        p.items_mut().log(ItemEvent {
+            at: now,
+            kind: ItemEventKind::Tattoo,
+            item: None,
+            vnum: design(after.or(*before)),
+            amount: u16::from(after.is_some()),
+            source: source.clone(),
+            detail: Some(detail.into()),
+        });
     }
     if next != current {
         ctx.emit(Event::TattooChanged { player });
@@ -889,15 +914,20 @@ fn tattoo(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
         if index > 0 {
             answer.push(',');
         }
-        match tattoo {
-            Some(t) => {
-                let _ = write!(answer, "{{\"skill\":{},\"level\":{}}}", t.skill.get(), t.level);
-            }
-            None => answer.push_str("null"),
-        }
+        tattoo_json(&mut answer, *tattoo);
     }
     answer.push_str("]}");
     Ok(answer)
+}
+
+/// Writes a tattoo as `{"skill":<skill>,"level":<level>}`, or `null`.
+fn tattoo_json(out: &mut String, tattoo: Option<Tattoo>) {
+    match tattoo {
+        Some(t) => {
+            let _ = write!(out, "{{\"skill\":{},\"level\":{}}}", t.skill.get(), t.level);
+        }
+        None => out.push_str("null"),
+    }
 }
 
 /// `player.items`: every item in place order (pockets by code and slot, then worn slots), with its values and lines,
@@ -980,12 +1010,7 @@ fn list(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError
         if index > 0 {
             answer.push(',');
         }
-        match tattoo {
-            Some(t) => {
-                let _ = write!(answer, "{{\"skill\":{},\"level\":{}}}", t.skill.get(), t.level);
-            }
-            None => answer.push_str("null"),
-        }
+        tattoo_json(&mut answer, *tattoo);
     }
     answer.push_str("]}");
     Ok(answer)
