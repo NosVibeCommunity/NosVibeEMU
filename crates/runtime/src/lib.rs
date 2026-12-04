@@ -10,6 +10,7 @@ mod capture;
 mod clock;
 mod commands;
 mod config;
+mod content;
 mod convert;
 mod host;
 mod hub;
@@ -23,7 +24,10 @@ mod shutdown_tests;
 
 pub use clock::Clock;
 pub use commands::{CLOCK_BUSY, CLOCK_RUNS, MAX_ADVANCE_MS, UNSETTLED, WORLD_COMMANDS, register_world_commands};
-pub use config::{ClockMode, DEFAULT_INBOX_LIMIT, DEFAULT_RECORDINGS, RuntimeConfig, SavePolicy, default_shards};
+pub use config::{
+    ClockMode, ContentConfig, DEFAULT_INBOX_LIMIT, DEFAULT_RECORDINGS, RuntimeConfig, SavePolicy, default_shards,
+};
+pub use content::{DEFAULT_LOG, DEFAULT_WATCH_MS};
 pub use host::{PlayerView, ShardView, answer_packets, channel_move_packets, command_line};
 pub use joins::JOIN_END;
 pub use runtime::{ContentReader, RECORDING_BUDGET, Runtime, RuntimeError, SessionsReader, Stopped};

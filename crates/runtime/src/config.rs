@@ -1,4 +1,5 @@
-//! [`RuntimeConfig`]: what the host is told by the server's configuration (`[world]`, `docs/spec/world/saves.md`).
+//! [`RuntimeConfig`]: what the host is told by the server's configuration (`[world]` and `[content]`,
+//! `docs/spec/world/saves.md` §1).
 //!
 //! Only operational values live here. The tunable game values the runtime's core reads (how long a map stays warm,
 //! how often players are saved, the safe place) are content (`world.toml`), read by the shards at use.
@@ -80,6 +81,38 @@ pub struct RuntimeConfig {
     pub inbox_limit: usize,
     /// The folder `record.stop` writes recordings to (`docs/spec/toolkit/recorder.md`); created when needed.
     pub recordings: PathBuf,
+    /// The content's sources, the versions kept and the change log (`docs/spec/content/reload.md` §8).
+    pub content: ContentConfig,
+}
+
+/// Where the content comes from and what the host keeps of its changes: `[world] content` and `[content]`
+/// (`docs/spec/content/reload.md` §8).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContentConfig {
+    /// The content folder the server started from, which `content.apply` rescans; none for content built in code (a
+    /// test), which only change sets sent to it change.
+    pub folder: Option<PathBuf>,
+    /// Whether the development watcher applies the folder's changes by itself (development only).
+    pub watch: bool,
+    /// How often the watcher looks at the folder, in milliseconds.
+    pub watch_ms: u32,
+    /// How many versions are kept, the current one included (at least 1): what `content.rollback` can go back to.
+    pub retain: usize,
+    /// The change log's file; none keeps the last changes in memory only.
+    pub log: Option<PathBuf>,
+}
+
+impl Default for ContentConfig {
+    /// No folder, no watcher (looking every second when on), 8 versions kept, the change log in memory only.
+    fn default() -> Self {
+        Self {
+            folder: None,
+            watch: false,
+            watch_ms: crate::content::DEFAULT_WATCH_MS,
+            retain: content::Versions::DEFAULT_RETAIN,
+            log: None,
+        }
+    }
 }
 
 /// The default [`RuntimeConfig::recordings`], relative to the working directory.
@@ -90,7 +123,7 @@ pub const DEFAULT_INBOX_LIMIT: usize = 4096;
 
 impl RuntimeConfig {
     /// The defaults for `channels`: `min(channels, 2)` shards (at least 1), seed 0, the shard's default tick, the
-    /// real clock, the default retries, recordings in `recordings/`.
+    /// real clock, the default retries, recordings in `recordings/`, the default [`ContentConfig`].
     #[must_use]
     pub fn new(channels: Vec<ChannelId>) -> Self {
         Self {
@@ -102,6 +135,7 @@ impl RuntimeConfig {
             saves: SavePolicy::default(),
             inbox_limit: DEFAULT_INBOX_LIMIT,
             recordings: PathBuf::from(DEFAULT_RECORDINGS),
+            content: ContentConfig::default(),
         }
     }
 }

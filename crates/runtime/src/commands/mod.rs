@@ -8,8 +8,8 @@ mod metrics;
 mod record;
 mod world;
 
-pub(crate) use host::register_host;
 pub use host::{CLOCK_BUSY, CLOCK_RUNS, MAX_ADVANCE_MS, UNSETTLED};
+pub(crate) use host::{host, register_host, spec};
 pub(crate) use metrics::register_metrics;
 pub(crate) use record::register_record;
 pub use world::{WORLD_COMMANDS, register_world_commands};

@@ -2,6 +2,7 @@
 
 use crate::clock::Clock;
 use crate::config::{ClockMode, RuntimeConfig};
+use crate::content::ContentHost;
 use crate::host::{ChangeRun, Envelope, ShardHost, ShardView};
 use crate::hub::{Admission, Gate, Hub, ShardLink, ShardState};
 use crate::saves::{AnswerSink, SaveWorker};
@@ -40,16 +41,15 @@ pub(crate) struct Shared {
     /// Held while the clock is moved, frozen or resumed and the shards' wakes are queued: two changes at once queue
     /// their wakes in the same order on every shard.
     advancing: Mutex<()>,
-    /// The content the shards run on. Host commands read it at each use (`ReadAtUse`, plan §7): the live reload
-    /// (Phase 3) replaces it at its commit, and nothing keeps the old version.
-    content: Mutex<Arc<Content>>,
+    /// The content: the versions kept, the current one being what the shards run. Host commands read it at each use
+    /// (`ReadAtUse`, plan §7).
+    pub(crate) content: ContentHost,
 }
 
 impl Shared {
     /// The content the world runs now.
     pub(crate) fn content(&self) -> Arc<Content> {
-        // Nothing panics while holding the lock.
-        Arc::clone(&self.content.lock().unwrap_or_else(PoisonError::into_inner))
+        self.content.current()
     }
 }
 
@@ -323,7 +323,7 @@ impl Runtime {
             hub: Arc::clone(&hub),
             clock: Arc::clone(&clock),
             advancing: Mutex::new(()),
-            content: Mutex::new(Arc::clone(&content)),
+            content: ContentHost::new(Arc::clone(&content), config.content.clone()),
         });
 
         let mut threads = Vec::with_capacity(assigned.len());
@@ -427,11 +427,12 @@ impl Runtime {
     }
 
     /// Adds the host's commands (sessions, packets, the clock, maps: `docs/spec/toolkit/commands.md`; step times
-    /// and memory: `docs/spec/toolkit/budgets.md`).
+    /// and memory: `docs/spec/toolkit/budgets.md`; the content's overlay: `docs/spec/content/reload.md` §8).
     pub fn register_commands(&self, commands: &mut control::CommandsBuilder) {
         crate::commands::register_host(&self.shared, commands);
         crate::commands::register_metrics(&self.shared, commands);
         crate::commands::register_record(&self.shared, commands);
+        crate::content::source::register_overlay(&self.shared, commands);
     }
 
     /// From now on, hands every `$` line of a player to the returned queue, for the in-game front end
