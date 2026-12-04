@@ -11,3 +11,6 @@ workspace = true
 
 [dependencies]
 workspace-hack.workspace = true
+# MCP is JSON-RPC (D23): requests, arguments and answers are JSON values. `std` only (no `preserve_order`: an object's
+# keys come out sorted, which is deterministic and all a JSON reader needs). MIT OR Apache-2.0. Plan, task 2.10.
+serde_json = { version = "1", default-features = false, features = ["std"] }

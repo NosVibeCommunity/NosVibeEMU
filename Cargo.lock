@@ -132,6 +132,7 @@ dependencies = [
 name = "control"
 version = "0.0.0"
 dependencies = [
+ "serde_json",
  "workspace-hack",
 ]
 
@@ -1728,6 +1729,7 @@ name = "workspace-hack"
 version = "0.0.0"
 dependencies = [
  "bitflags",
+ "memchr",
  "proc-macro2",
  "quote",
  "serde_core",
