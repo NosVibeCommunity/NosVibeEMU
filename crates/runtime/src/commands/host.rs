@@ -11,6 +11,7 @@ use content::Destination;
 use control::{Availability, CommandsBuilder, HostCall, HostFuture, HostSpec};
 use game_api::{Access, Args, CommandError, Param, ParamKind, Role};
 use ids::MapId;
+use packets::chat::CommandLine;
 use serde_json::{Value, json};
 use shard::Inbound;
 use std::future::Future;
@@ -465,12 +466,20 @@ async fn packets_inject(shared: Arc<Shared>, args: String) -> Result<Value, Comm
     if line.is_empty() || line.contains(['\n', '\r']) {
         return Err(CommandError::Usage(INJECT_USAGE));
     }
+    // A `$` line, read as the session's queue reads it, runs later on the command front end: the answer waits for
+    // its answer in the chat, written after the flush of the step that took it back (council L4).
+    let (done, answered) = if inbound && CommandLine::is_command(game_api::header_of(&line)) {
+        let (done, answered) = tokio::sync::oneshot::channel();
+        (Some(done), Some(answered))
+    } else {
+        (None, None)
+    };
     // Answered after the flush of the step that handled the line: its effect (an answer to the client, a capture's
     // lines) is in the connection's queue before the answer leaves (council J12, as G8 for commands).
     let sent = on_player_when(&shared, &name, Answer::AfterFlush, move |host, session| {
         if inbound {
             // Read after whatever the session's queue holds, by the same path as the client's lines.
-            host.queues.injected.push((session, line));
+            host.queues.injected.push((session, line, done));
             let now = host.task_time();
             host.handle(Inbound::Packets { session }, now);
             true
@@ -479,7 +488,16 @@ async fn packets_inject(shared: Arc<Shared>, args: String) -> Result<Value, Comm
         }
     })
     .await?;
-    Ok(json!({ "player": name, "direction": if inbound { "in" } else { "out" }, "sent": sent }))
+    let mut answer = json!({ "player": name, "direction": if inbound { "in" } else { "out" }, "sent": sent });
+    if let Some(answered) = answered {
+        // Bounded by the longest command (a `wait.*` of 60 s) and some; never answered: the player left, the line was
+        // dropped, or the shard failed.
+        let answered = tokio::time::timeout(Duration::from_millis(MAX_WAIT_MS + 5_000), answered)
+            .await
+            .is_ok_and(|done| done.is_ok());
+        answer["answered"] = Value::Bool(answered);
+    }
+    Ok(answer)
 }
 
 const WAIT_USAGE: &str = "wait.packet <player> <header> [<timeout_ms>] [<after>]";

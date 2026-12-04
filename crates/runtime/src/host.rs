@@ -69,6 +69,19 @@ pub(crate) type HostTask = Box<dyn FnOnce(&mut ShardHost) + Send>;
 /// An answer of a host task sent after the flush of the step it ran in ([`ShardHost::after_flush`]).
 pub(crate) type FlushedAnswer = Box<dyn FnOnce() + Send>;
 
+/// Completed once an injected `$` line was answered: after the flush of the step that wrote its answer in the chat
+/// (or its refusal), so the command's effect and its answer are in the connection's queue (council L4). Dropped
+/// uncompleted when the line was never answered (the player left, the shard failed).
+pub(crate) type LineDone = oneshot::Sender<()>;
+
+/// A `$` line read from a session's queue (or injected), for the command front end.
+#[derive(Debug)]
+struct GameLine {
+    session: SessionId,
+    line: Box<str>,
+    done: Option<LineDone>,
+}
+
 /// A message to a shard thread: the shard's own inbox messages, and what only the host knows about.
 pub(crate) enum Envelope {
     /// A character enters (the gate made its session).
@@ -91,8 +104,12 @@ pub(crate) enum Envelope {
     /// A host command's work on this shard (admitted like a command).
     Task(HostTask),
     /// The answer to a `$` line of a session, for its chat; the line's place among the session's waiting lines is
-    /// free again.
-    GameAnswer { session: SessionId, answer: GameAnswer },
+    /// free again. `done` is an injected line's completion, completed after the flush that writes the answer.
+    GameAnswer {
+        session: SessionId,
+        answer: GameAnswer,
+        done: Option<LineDone>,
+    },
     /// The clock changed (frozen, resumed or advanced): the shard reads time as `reading` from now on and runs what
     /// became due. Changes are handled in inbox order, each at its own time, so a message queued between two advances
     /// sees the first and not the second. `done` is answered once the shard ran everything due by then and flushed
@@ -119,11 +136,11 @@ impl std::fmt::Debug for Envelope {
                 .finish_non_exhaustive(),
             Self::Inspect(_) => f.write_str("Inspect"),
             Self::Task(_) => f.write_str("Task"),
-            Self::GameAnswer { session, answer } => f
+            Self::GameAnswer { session, answer, .. } => f
                 .debug_struct("GameAnswer")
                 .field("session", session)
                 .field("answer", answer)
-                .finish(),
+                .finish_non_exhaustive(),
             Self::ClockChange { reading, .. } => f
                 .debug_struct("ClockChange")
                 .field("reading", reading)
@@ -255,9 +272,10 @@ pub(crate) struct HostQueues {
     /// The sessions whose packets are captured (`packets.capture`).
     pub(crate) captures: HashMap<SessionId, Capture>,
     /// `$` lines read from the queues, for the command front end (never for the shard's handlers).
-    commands: Vec<(SessionId, Box<str>)>,
-    /// Lines injected as if the session had sent them (`packets.inject`), read after its queue's.
-    pub(crate) injected: Vec<(SessionId, Box<str>)>,
+    commands: Vec<GameLine>,
+    /// Lines injected as if the session had sent them (`packets.inject`), read after its queue's; a `$` line with the
+    /// completion of its answer.
+    pub(crate) injected: Vec<(SessionId, Box<str>, Option<LineDone>)>,
     /// Sessions refused a `$` line in this step ([`Held::refused`]), cleared after the flush.
     refused: Vec<SessionId>,
     /// Sessions disconnected in this step: nothing more is read from their inbound queues, which close with their
@@ -292,7 +310,7 @@ impl PacketQueues for HostQueues {
             ..
         } = self;
         let mut capture = captures.get_mut(&session);
-        let mut route = |line: &str| {
+        let mut route = |line: &str, done: Option<LineDone>| {
             // One reading of the line, by the header the handlers and the wire log read (separators before it
             // skipped), decides where it goes and what is kept of it: a line the wire log hides
             // (`packets::carries_secret`) is never captured whole (council J4).
@@ -307,17 +325,22 @@ impl PacketQueues for HostQueues {
             // A `$` line goes to the command front end instead of a packet handler (reference server: channel
             // session), from its first word on.
             if CommandLine::is_command(header) {
-                commands.push((session, line.trim_start_matches(SEPARATORS).into()));
+                commands.push(GameLine {
+                    session,
+                    line: line.trim_start_matches(SEPARATORS).into(),
+                    done,
+                });
             } else {
+                // Only a `$` line carries a completion (`packets.inject` reads the header the same way).
                 batch.push(line);
             }
         };
         for line in scratch.lines() {
-            route(line);
+            route(line, None);
         }
         if !injected.is_empty() {
-            for (_, line) in injected.extract_if(.., |(owner, _)| *owner == session) {
-                route(&line);
+            for (_, line, done) in injected.extract_if(.., |(owner, _, _)| *owner == session) {
+                route(&line, done);
             }
         }
     }
@@ -329,7 +352,7 @@ impl HostQueues {
             receiver.close();
         }
         self.captures.remove(&session);
-        self.injected.retain(|(owner, _)| *owner != session);
+        self.injected.retain(|(owner, _, _)| *owner != session);
     }
 }
 
@@ -341,6 +364,7 @@ struct PendingLine {
     shard: usize,
     session: SessionId,
     answer: Option<GameAnswer>,
+    done: Option<LineDone>,
 }
 
 impl PendingLine {
@@ -358,6 +382,7 @@ impl Drop for PendingLine {
             Envelope::GameAnswer {
                 session: self.session,
                 answer,
+                done: self.done.take(),
             },
         );
     }
@@ -627,7 +652,7 @@ impl ShardHost {
             return;
         }
         let mut commands = std::mem::take(&mut self.queues.commands);
-        for (session, line) in commands.drain(..) {
+        for GameLine { session, line, done } in commands.drain(..) {
             let Some(held) = self
                 .sessions
                 .get_mut(&session)
@@ -644,6 +669,8 @@ impl ShardHost {
                     self.queues.refused.push(session);
                     self.answer_game_line(session, &GameAnswer::Failed(TOO_MANY_LINES.into()));
                 }
+                // The refusal (this line's or the step's first) is its answer.
+                self.complete_after_flush(done);
                 continue;
             }
             let world = self.shard.world();
@@ -670,6 +697,7 @@ impl ShardHost {
                 shard: self.index,
                 session,
                 answer: None,
+                done,
             };
             let reply: control::game::GameReply = Box::new(move |answer| pending.reply(answer));
             let command = control::game::GameCommand { caller, line, reply };
@@ -679,6 +707,15 @@ impl ShardHost {
             }
         }
         self.queues.commands = commands;
+    }
+
+    /// Completes an injected line's `done` after this step's flush, which writes its answer first (council L4, L7).
+    fn complete_after_flush(&mut self, done: Option<LineDone>) {
+        if let Some(done) = done {
+            self.after_flush(Box::new(move || {
+                let _ = done.send(());
+            }));
+        }
     }
 
     /// Writes the answer to a `$` line in its player's chat after the step's flush: green when it ran, red when it
@@ -756,11 +793,12 @@ impl ShardHost {
                 let _ = reply.send(self.view());
             }
             Envelope::Task(task) => task(self),
-            Envelope::GameAnswer { session, answer } => {
+            Envelope::GameAnswer { session, answer, done } => {
                 if let Some(held) = self.sessions.get_mut(&session) {
                     held.lines = held.lines.saturating_sub(1);
                 }
                 self.answer_game_line(session, &answer);
+                self.complete_after_flush(done);
             }
             // The shard reads time the new way from here on (its time never goes back: a shard frozen while it ran
             // ahead of the freeze stands where it was). What became due runs now, all of it, before the messages

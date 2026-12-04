@@ -628,15 +628,15 @@ async fn packets_are_captured_injected_and_waited_for_case(repos: Repositories) 
         )
         .await;
     assert_eq!(alice.wait_for("msg", CLOSE_WAIT).await.unwrap(), "msg 0 hello there");
-    // In: as if the client had sent it (a `$` line, answered in the chat).
-    world
+    // In: as if the client had sent it (a `$` line, answered in the chat). Council L4: the injection answers once the
+    // command was answered, so the capture read right after it holds the chat answer, without waiting.
+    let injected = world
         .ok(
             "packets.inject",
             json!({ "player": "aliceHero", "direction": "in", "line": "$players" }),
         )
         .await;
-    let (color, _) = answer_of(&alice.wait_for("say", CLOSE_WAIT).await.unwrap());
-    assert_eq!(color, GREEN);
+    assert_eq!(injected["answered"], json!(true));
     let read = world.ok("packets.capture", player()).await;
     let lines: Vec<(&str, &str)> = read["lines"]
         .as_array()
@@ -646,6 +646,8 @@ async fn packets_are_captured_injected_and_waited_for_case(repos: Repositories) 
         .collect();
     assert_eq!(&lines[..2], [("out", "msg 0 hello there"), ("in", "$players")]);
     assert!(lines[2].1.starts_with("say "), "{lines:?}");
+    let (color, _) = answer_of(&alice.wait_for("say", CLOSE_WAIT).await.unwrap());
+    assert_eq!(color, GREEN);
     let last = read["last"].as_u64().unwrap();
     assert!(
         world
@@ -911,6 +913,8 @@ async fn an_injected_lines_answer_follows_its_refusal_case(repos: Repositories) 
         (injected, refusal.unwrap())
     };
     assert_eq!(injected["sent"], json!(true));
+    // The refusal is the injected line's answer (council L4).
+    assert_eq!(injected["answered"], json!(true));
     assert!(refusal["line"].as_str().unwrap().ends_with(TOO_MANY), "{refusal}");
     let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
     assert_eq!((color, text.as_str()), (RED, TOO_MANY));

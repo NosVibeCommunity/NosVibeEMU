@@ -68,7 +68,8 @@ commands" refusal) join the connections' queues with that flush, before any answ
 
 Host commands run on the network runtime and reach shard threads with tasks (`Hub::ask`) that run between two inbox
 messages, with the host (`runtime`'s sessions, queues and captures). A task with an effect on the world
-(`packets.inject`) answers after the flush of its step, like a shard command. *Here; council J12.*
+(`packets.inject`) answers after the flush of its step, like a shard command; an injected `$` line, once that command
+was answered in the chat (§7). *Here; council J12, L4.*
 
 ## 4. Modes, and MCP in production
 
@@ -176,7 +177,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when) |
 | `map.inspect` | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances |
 | `packets.capture` (`capture`) | `player` [`action`: `start`, `read`, `stop`] [`after`] | admin | | | §8 |
-| `packets.inject` (`inject`) | `player` `direction` (`in`, `out`) `line` | admin | W | Dev | `in`: handled as if the client sent it, after its queued lines (a `$` line included); `out`: sent to the client as is. Answered after the flush of the step it ran in, so its effect is in the client's queue and in a capture before the answer (*here, council J12*) |
+| `packets.inject` (`inject`) | `player` `direction` (`in`, `out`) `line` | admin | W | Dev | `in`: handled as if the client sent it, after its queued lines (a `$` line included); `out`: sent to the client as is. Answered after the flush of the step it ran in, so its effect is in the client's queue and in a capture before the answer (*here, council J12*). An `in` `$` line (read as the session's queue reads it, §6) runs later on the command front end: the answer then waits until that command was answered, after the flush of the step that wrote its answer (or its refusal) in the chat, so its effect and its chat answer are in the client's queue and in a capture before it; `answered` says so, `false` when it never was (the player left, the line was dropped, or more than 65 s went by) (*here, council L4*) |
 | `wait.packet` | `player` `header` [`timeout_ms`] [`after`] | admin | | | §8 |
 | `time.freeze` | [`state`: `on`, `off`] | admin | W | Dev | §9 |
 | `time.advance` | `ms` | admin | W | Dev | §9 |
