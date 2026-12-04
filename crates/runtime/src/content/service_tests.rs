@@ -1543,11 +1543,12 @@ fn the_watcher_retries_a_reload_the_world_refused_for_now() {
     assert_eq!(refused[0]["result"], "refused", "{refused:?}");
     assert_eq!(world.version(), 1);
     drop(held);
-    while world.version() < 2 {
+    // The version moves at the commit; the change's line comes after the shards settled: wait for the line.
+    while world.changes().last().unwrap()["result"] != "applied" {
         assert!(std::time::Instant::now() < deadline, "the watcher asks again");
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(world.changes().last().unwrap()["result"], "applied");
+    assert_eq!(world.version(), 2);
 }
 
 /// W12: whether a reload runs is a flag the guard sets, read by `content.status` without the service's lock.
