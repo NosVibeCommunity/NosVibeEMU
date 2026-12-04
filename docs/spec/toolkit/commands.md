@@ -210,11 +210,12 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
 
-**Content.** The world's commands declare what they read like any system (`player.teleport`: `MapGrid`, under its
-own policy, `ReadAtUse`). The host's and the server's commands that read content (`map.inspect`: grids, map attributes, portals;
-`content.status`: the version and its counts) keep nothing: each call reads the content the world runs at that moment
-(`Runtime::content`), so their reload policy is `ReadAtUse` (plan §7.1) and the live reload (Phase 3) replaces what
-they read at its commit. *Here (council G18).*
+**Content.** The world's commands declare what they read like any system (`runtime::WorldCommandReads`:
+`player.teleport` reads `MapGrid`, under its own policy, `ReadAtUse`) and read through `ctx.view`. The host's and the
+server's commands that read content (`map.inspect`: grids, map attributes, portals; `content.status`: the version and
+its counts) keep nothing: each call reads the content the world runs at that moment (`Runtime::content`), through
+`runtime::HostReads` (every part, `ReadAtUse`: plan §7.1), so a commit replaces what they read
+([`../content/reload.md`](../content/reload.md) §3). *Here (council G18).*
 
 Names are found without regard to case (*`persistence`: names are unique without case*). *Roles: here; reading the
 world is a game master's work, packets, the log and fixtures an administrator's (owner, 2026-12-04: kept as they are,

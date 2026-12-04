@@ -6,7 +6,7 @@ reconcilers, the commands, the proof. Code: `crates/content` (§1–3), `crates/
 D34–D55); the file format is [`format.md`](format.md).
 
 Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference server** (file and method in prose),
-**ours** (a choice of this repository, with its reason).
+**ours** (a choice of this repository, with its reason), **brain** (a decision taken while the phase was built).
 
 ## 1. The model
 
@@ -192,22 +192,120 @@ sent, is §5.
   has a slot per declared (reader, part), made up front, so noting allocates nothing; a read for which it has no slot
   is counted apart (`stray`). It is owned by one thread (its counters are `Cell`s).
 
-### What task 3.3 completes
+### Registration and the way in
 
-Registration of a declaration type (`r.reads::<R>()`), `Ctx::view::<R>()` and the removal of `Ctx::content` are
-`game-api`'s (task 3.3). Until the readers are ported to views, the direct accessors a view stands for stay public on
-the version: `MapDef::grid`, `MapDef::client_map`, `MapDef::shares_grid_with` and `WorldSettings::base_speed` (the
-engine's sequences, task 3.2's files, and the systems read them). Task 3.3 makes them crate-private once every reader
-goes through a view; then `view.map(id)` exposes the attributes alone, and holding a `&Content` (the engine, the
-host) is the only other way in. Meanwhile systems declare with `Registrar::reads(part, policy)`.
+- A system declares its reads once, in its crate: `content::declare_reads!(pub struct Reads { ... })` and
+  `r.reads::<Reads>()` in its `register`. A second declaration in one system is refused (`TwoDeclarations`). The
+  registry keeps each declaration's `TypeId` (`Registry::reader`) and the flat list of (reader, part, policy)
+  (`Registry::reads`), the engine's first.
+- **`Ctx::view::<R>()`** is the system's only way into the version of the step: it checks that `R` is the running
+  system's registered declaration (one `TypeId` comparison) and gives a `View<'s, R>`, which borrows the version, not
+  the context (a handler loops over a map's portals and sends through the context). A view of another type panics,
+  contained as a fault of the system's code like any other: a second declaration a crate makes but does not register
+  cannot widen its reads. `Ctx::content` is gone; the context keeps the version for the engine's calls on a system's
+  behalf (`move_player`'s walkable check, through the engine's own view; `broadcast`'s linked map).
+- **The engine** declares `game_api::EngineReads` (`MapGrid: Reconcile, MapAttributes: ReadAtUse, WorldSettings:
+  ReadAtUse, BaseSpeed: Reconcile`) and reads through it everywhere in `shard` (entry, placement, map changes, saves,
+  timers, faults). `world` functions that take the version (`linked_instance`, `broadcast`) are called only by the
+  engine and count as its reads.
+- **Hosts and tests** read through a declaration of their own: `runtime::HostReads` (every part, `ReadAtUse`) for the
+  host's and the server's commands (`map.inspect`, fixtures, the server's characters), which read the host's current
+  version at each use. Outside `content`, `MapDef::grid`, `MapDef::client_map` and `WorldSettings::base_speed` are
+  private: `view.grid(map)`, `view.client_map(map)` and `view.base_speed(class)` are the way, and `view.map(id)` shows
+  the attributes alone (name, music, flags, `linked`). (`MapDef::shares_grid_with` is gone: two maps share a grid
+  when `view.grid` gives the same reference.) *Plan (D38).*
+- **Read tracking.** A shard with a `ReadLog` attached (`Shard::attach_read_log`, made from `Registry::reads`) notes
+  every read of every view it builds, the engine's under `engine`; without one, a view costs one branch.
+- The view of the version before a commit (`Ctx::previous_view::<R>()`) exists only while a reconciler of that commit
+  runs (§5); its reads are not noted: they repair live state, they do not use the old version.
 
 ## 4. The commit
 
-*Task 3.3 (shards) and task 3.5 (the host).*
+*Tasks 3.3 (a shard's part, below) and 3.5 (the host: admission, ordering with clock changes, the report).*
+
+### In a shard
+
+- The host sends each shard `Inbound::Commit(Commit { content, diff })`: the new version and what changed from the one
+  the shard runs on. The shard takes it as any message, in its inbox's order (so in one order with clock changes,
+  D39): it **switches at once** (`Env::content`: every view built from then on, the engine's included, reads the new
+  version) and **queues the reconcile work** (§5). It cannot fail; a stopped shard ignores it.
+- **The reconcile queue** (D40): one item per (reconciler, open instance of a map the part's change touches,
+  `Diff::maps`), the engine's reconcilers first, then the systems' in registry order; instances in key order. The
+  engine's base-speed reconciler is one item for the whole shard (§5). Open instances are active and warm ones alike.
+- **Each step**, after the inbox and before the timers, the shard runs at most `RECONCILE_BUDGET` (256) items
+  (`Shard::run_reconciles`): each in its instance's fault scope (`during: "reconcile"`: a panic drops the instance and
+  moves its players to the safe place, as any handler's; the queue goes on), each followed by what it asked (map
+  changes, entity refreshes, their events). An item whose instance is gone when its turn comes (a fault dropped it, it
+  wound down) is counted as stale and skipped. While items wait, `next_deadline` is now: the host does not sleep.
+- **A commit before the last one's work is done** runs that work first, at once and without the budget, then switches:
+  each commit is reconciled against the version just before it. *Ours: a reconciler compares two versions; mixing
+  three would need each reconciler to know about the third.*
+- `Shard::reconciles_pending` (the host answers the commit's `done` once it is 0 and the output is flushed) and
+  `Shard::reconcile_report`: the version and the previous one, when it was taken, per (system, part) the items queued
+  and run, stale items, faults.
+- **The dry run's part** (`Shard::impact(candidate, diff)`, read-only): the open instances of touched maps with their
+  players and the parts touching each (`Portals` among them means a new `gp` list), the players on maps the version
+  removes, on maps drawn as another client map, on cells it blocks, the players whose speed changes, and the pins of
+  older versions. It takes the candidate version as well as the diff (*ours: whether a cell becomes blocked is read on
+  the new grid; the plan's `impact(&Diff)` could not say*).
+- **The checkers** (`Shard::check_content`, `content.check`): every reconciler's checker on the shard, the engine's
+  first; each violation names its system, part and what is wrong.
+- **A recording** in format 4 cannot hold a content change: a commit cuts it there (it ends marked cut). *Task 3.4
+  brings format 5, which records the commit.*
+
+### Pins
+
+*Plan (D51).* A handler pins the step's version (`ctx.pin()`, a `PinKey` its live state keeps), reads it through
+`ctx.view_pinned::<R>(key)` (a `PinnedView`: only the parts `R` declares `Pin`) and lets it go (`ctx.unpin(key)`).
+Only the system that made a pin reads it or lets it go. A pin made or let go by a handler that panics is undone, as its
+timers are. A commit never waits for pins: the pinned version lives as long as its pin. `Shard::pins` lists each pin
+(system, version, since: `content.status` shows them, so a leak shows); the dry run lists the pins of older versions.
 
 ## 5. The reconcilers
 
-*Task 3.3.*
+*Plan, "Every kind and what a reload does to it" (D41); task 3.3.*
+
+- **Registration** (D37): a system that declares a part `Reconcile` registers its reconciler with
+  `r.reconcile(part, reconcile, check)`: `reconcile(ctx, diff, instance)` runs once per open instance of a touched map
+  and reads the new version (`ctx.view`) and the one before (`ctx.previous_view`); `check(ctx, violations)` verifies
+  the state it keeps against the current version, or is `None` when that state is the clients' (the probe checks it
+  through its client model). The registry refuses a `Reconcile` declaration without a reconciler
+  (`MissingReconciler`) and a reconciler of a part the system does not declare `Reconcile`, or a second one
+  (`UnexpectedReconciler`). The engine's reconcilers are the shard's; a compile-time check in `shard` ties them to the
+  parts `EngineReads` declares `Reconcile`.
+
+| Part | Reconciler | Per open instance of a touched map | Clients get | Source |
+|---|---|---|---|---|
+| `MapGrid`, map removed | engine | every player: `RejoinMap`, which, the map being gone, is the map change to the safe place (out on the old map, the join of the safe map's own instance, a save); the instance winds down empty | `mapout` (no `c_map`: the version has no name for the map left), the safe map's join | plan |
+| `MapGrid`, client map changed | engine | every player: `RejoinMap`, the map change to the same map on the same instance, on its cell when still walkable, else the nearest walkable cell (32 steps), else a random position of the map; a map with no walkable cell sends it to the safe place | the map change: the client loads the new client map from `at` | plan (D36, D41) |
+| `MapGrid`, cells changed | engine | every player whose cell is not walkable any more: the nearest walkable cell (`world::landing_cell`: at most 32 steps, then a random position of the map; a map with no walkable cell left: `RejoinMap` to the safe place), its walk in flight forgotten; the others keep their cell and walk | `tp` to the map (the linked map hears it), to the player alone for an invisible game master | plan; `tp` as a refused walk and a teleport on the map send it |
+| `MapAttributes` | none (`ReadAtUse`) | name and music: seen at the player's next map join; flags: at the next save; `linked`: at each broadcast | none | owner question 1 (2026-12-04) |
+| `Portals` | `portals` | a portal that stood on the map is gone (removed, or moved to another map or cell): `RefreshEntities` (`mapclear` to the instance, then each player's entity slots: the portals' `gp`s); otherwise each portal added there or changed gets its `gp`; nothing for an instance without players | `mapclear` and `gp`s, or `gp`s, to the instance alone | reference server (its portal spawn and lock send `gp`, its portal removal its map clear) |
+| `WorldSettings` | none (`ReadAtUse`) | the start and safe places at their next use; reach and cooldown at the next `preq`; walk tolerances at the next `walk`; idle time and save interval: timers already scheduled keep their deadline, the next ones use the new value | none | plan |
+| `BaseSpeed` | engine | once for the whole shard: every player of a class whose base speed changed gets it (no other speed source before Phase 4's sheets, which take this reconciler over) | `cond` to the player, if its speed changed and it stands on a map; the others see the speed in its next `mv` | plan, `movement.md` §7 |
+
+- **The rejoin keeps the portal cooldown** (brain, 2026-12-04): a reload is not the player's action, so neither the
+  rejoin nor its fallback to the safe place starts the cooldown again; a teleport and a portal do.
+- **The base speed is reconciled for the whole shard at once**, not per instance (*ours, amends D40*): a player that
+  took a portal from an instance whose item had not run yet to one whose item had run would keep its old speed. The
+  grid and the portals have no such hole: a join reads the new version (cells, `gp`s), and an item that runs on an
+  instance a player joined since only repeats what the join sent.
+- Players between two maps are skipped by the per-instance reconcilers; their next join reads the new version. The
+  speed reconciler sets their speed and sends no `cond` (their join does).
+- **Checkers.** Engine grid: every placed player stands on a map the version defines, on a walkable cell. Engine
+  speed: every player's speed is its class's base speed. Portals: none.
+- **Tests.** `crates/testkit/tests/cases/reload.rs`, the game's systems on the synthetic content, one test per row:
+  cells blocked under a standing player, a walker's target, an invisible game master and the linked twin's player
+  (the nearest cells, `tp` to the map and to the game master alone, the others kept); the corridor removed with two
+  players on it (the safe room, the cooldown unchanged, the save, the town's portal into it gone: `mapclear` and its
+  `gp`, the instance winding down); the twin drawn as client map 6 (the same cell, or the nearest on the new grid;
+  `at` with map 6; the town hears them leave and come back); portals added, disabled, moved and removed on the field;
+  the swordsmen's base speed (`cond`, the mage untouched, one item); a map's music and the portal cooldown (nothing
+  sent; the new music at the next join, the new cooldown at the next `preq`); every probe mutation and its undoing
+  run twice with equal transcripts. `crates/shard/tests/commit.rs`: the queue's order, the budget over two steps
+  and the shard kept awake, a commit before the last one's work is done, a reconciler that panics, the dry run, the
+  checkers before and after the reconcile, a pin across a commit, a recording cut by a commit. `crates/game-api/tests`:
+  the registry's refusals, a view of an unregistered declaration, read tracking, pins and their undoing.
 
 ## 6. Commands and the report
 
@@ -244,5 +342,8 @@ The probe world, the client model, the activity and the checks are task 3.4's.
 
 ## 9. Open questions
 
-1. **A changed name or music on a live map** (owner question 1 of the plan): at the player's next map change
-   (recommended), or at once?
+1. *Settled* (owner, 2026-12-04): **a changed name or music on a live map** is seen at the player's next map change.
+2. **What the client does with a reload's packets** (the live rung, with the owner): whether `mapclear` also clears
+   the players drawn on the map ([`../world/packets.md`](../world/packets.md) open question 16); whether a `gp` for a
+   portal already drawn redraws it in place (a changed type or disabled mark); whether the map change to one's own
+   map (`RejoinMap`) draws the new client map without a flicker the player would notice.
