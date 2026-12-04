@@ -494,7 +494,7 @@ async fn packets_inject(shared: Arc<Shared>, args: String) -> Result<Value, Comm
         // dropped, or the shard failed.
         let answered = tokio::time::timeout(Duration::from_millis(MAX_WAIT_MS + 5_000), answered)
             .await
-            .is_ok_and(|done| done.is_ok());
+            .is_ok_and(|done| done.unwrap_or(false));
         answer["answered"] = Value::Bool(answered);
     }
     Ok(answer)

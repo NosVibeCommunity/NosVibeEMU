@@ -645,6 +645,15 @@ async fn packets_are_captured_injected_and_waited_for_case(repos: Repositories) 
         )
         .await;
     assert_eq!(injected["answered"], json!(true));
+    // A command above the player's role is refused in silence (as the reference server): nothing reaches the chat, so
+    // the injection is not answered (PR #6 review).
+    let silent = world
+        .ok(
+            "packets.inject",
+            json!({ "player": "aliceHero", "direction": "in", "line": "$wait.packet aliceHero never 1" }),
+        )
+        .await;
+    assert_eq!(silent["answered"], json!(false));
     let read = world.ok("packets.capture", player()).await;
     let lines: Vec<(&str, &str)> = read["lines"]
         .as_array()

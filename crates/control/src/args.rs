@@ -101,6 +101,12 @@ fn keyed(params: &[Param], values: &[Option<String>]) -> String {
     line
 }
 
+/// Whether a parameter must be given outside the game (MCP, `server control`): a required one, and a player left out
+/// in game (it means the caller there), since off the game there is no caller to stand for it.
+fn required_off_game(param: &Param) -> bool {
+    param.required || param.kind == ParamKind::Player
+}
+
 /// The keyed arguments of an MCP or CLI call: a JSON object with one member per parameter given (`null` is left
 /// out). An integer may be a JSON number or a string of one; a one-word value a string or a number; free text a
 /// string; a JSON parameter any value.
@@ -117,7 +123,7 @@ pub fn from_json(params: &[Param], object: &Map<String, Value>) -> Result<String
             None | Some(Value::Null) => None,
             Some(value) => Some(json_value(param, value)?),
         };
-        if value.is_none() && param.required {
+        if value.is_none() && required_off_game(param) {
             return Err(ArgError::Missing(param.name));
         }
         values.push(value);
@@ -247,7 +253,7 @@ pub fn input_schema(params: &[Param]) -> Value {
         }
         properties.insert(param.name.to_owned(), schema);
     }
-    let required: Vec<&str> = params.iter().filter(|p| p.required).map(|p| p.name).collect();
+    let required: Vec<&str> = params.iter().filter(|p| required_off_game(p)).map(|p| p.name).collect();
     json!({
         "type": "object",
         "properties": properties,

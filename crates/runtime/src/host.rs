@@ -71,10 +71,11 @@ pub(crate) type HostTask = Box<dyn FnOnce(&mut ShardHost) + Send>;
 /// An answer of a host task sent after the flush of the step it ran in ([`ShardHost::after_flush`]).
 pub(crate) type FlushedAnswer = Box<dyn FnOnce() + Send>;
 
-/// Completed once an injected `$` line was answered: after the flush of the step that wrote its answer in the chat
-/// (or its refusal), so the command's effect and its answer are in the connection's queue (council L4). Dropped
-/// uncompleted when the line was never answered (the player left, the shard failed).
-pub(crate) type LineDone = oneshot::Sender<()>;
+/// Completed once an injected `$` line was handled: after the flush of the step that wrote its answer in the chat
+/// (or its refusal), so the command's effect and its answer are in the connection's queue (council L4). `true` when
+/// the player got a chat answer, `false` when there was none (a silent role refusal, an output queue that refused
+/// it). Dropped uncompleted when the line was never answered (the player left, the shard failed).
+pub(crate) type LineDone = oneshot::Sender<bool>;
 
 /// A `$` line read from a session's queue (or injected), for the command front end.
 #[derive(Debug)]
@@ -286,8 +287,9 @@ pub(crate) struct HostQueues {
     /// notice is in its output queue.
     closing: Vec<SessionId>,
     /// Answers to `$` lines, written after the step's flush: a command's effect (a `tp`) is in the step's output,
-    /// and its answer must not overtake it.
-    answers: Vec<(SessionId, String)>,
+    /// and its answer must not overtake it. Each answer's packets in order; the first starts the answer, the last
+    /// carries the injected line's completion, if any, told whether every packet reached the connection's queue.
+    answers: Vec<StagedAnswer>,
     /// The batch the queues swap with: warm, so a busy session allocates nothing per packet (D30).
     scratch: InboundBatch,
 }
@@ -437,6 +439,17 @@ impl Drop for PendingLine {
 
 /// The answer to a session's `$` line beyond [`SESSION_LINES`].
 const TOO_MANY_LINES: &str = "too many commands at once; wait for their answers";
+
+/// One packet of a `$` line's chat answer, staged until the step's flush ([`HostQueues::answers`]).
+#[derive(Debug)]
+struct StagedAnswer {
+    session: SessionId,
+    packet: String,
+    /// The answer's first packet.
+    first: bool,
+    /// On the answer's last packet: an injected line's completion.
+    done: Option<LineDone>,
+}
 
 /// Where a command's answer goes.
 type CommandReply = oneshot::Sender<Result<String, CommandError>>;
@@ -662,8 +675,22 @@ impl ShardHost {
         // The chat answers to `$` lines staged in the step (a refusal) join the step's output first: an answer
         // released below (an injected line's) must not overtake them (council L7).
         let mut answers = std::mem::take(&mut self.queues.answers);
-        for (session, packet) in answers.drain(..) {
-            self.send_text(session, &packet);
+        let mut queued = true;
+        for StagedAnswer {
+            session,
+            packet,
+            first,
+            done,
+        } in answers.drain(..)
+        {
+            if first {
+                queued = true;
+            }
+            queued &= self.send_text(session, &packet);
+            if let Some(done) = done {
+                // Answered only when the client gets the whole answer (an output queue that refused it: not).
+                let _ = done.send(queued);
+            }
         }
         self.queues.answers = answers;
         // The step's output is in the connections' queues: its commands' answers may go now.
@@ -750,10 +777,11 @@ impl ShardHost {
                 if !held.refused {
                     held.refused = true;
                     self.queues.refused.push(session);
-                    self.answer_game_line(session, &GameAnswer::Failed(TOO_MANY_LINES.into()));
+                    self.answer_game_line(session, &GameAnswer::Failed(TOO_MANY_LINES.into()), done);
+                } else {
+                    // The step's first refusal is its answer.
+                    self.complete_after_flush(done, true);
                 }
-                // The refusal (this line's or the step's first) is its answer.
-                self.complete_after_flush(done);
                 continue;
             }
             let world = self.shard.world();
@@ -792,23 +820,36 @@ impl ShardHost {
         self.queues.commands = commands;
     }
 
-    /// Completes an injected line's `done` after this step's flush, which writes its answer first (council L4, L7).
-    fn complete_after_flush(&mut self, done: Option<LineDone>) {
+    /// Completes an injected line's `done` after this step's flush, which writes its answer first (council L4, L7):
+    /// `answered` tells whether the player got a chat answer.
+    fn complete_after_flush(&mut self, done: Option<LineDone>, answered: bool) {
         if let Some(done) = done {
             self.after_flush(Box::new(move || {
-                let _ = done.send(());
+                let _ = done.send(answered);
             }));
         }
     }
 
-    /// Writes the answer to a `$` line in its player's chat after the step's flush ([`answer_packets`]).
-    pub(crate) fn answer_game_line(&mut self, session: SessionId, answer: &GameAnswer) {
-        let Some(character) = self.sessions.get(&session).map(|held| held.character) else {
-            return;
-        };
-        for packet in answer_packets(character, answer) {
-            self.queues.answers.push((session, packet));
+    /// Writes the answer to a `$` line in its player's chat after the step's flush ([`answer_packets`]), and completes
+    /// an injected line's `done` then: answered only when a chat answer reached the connection's queue (a role
+    /// refusal is silent: not answered).
+    pub(crate) fn answer_game_line(&mut self, session: SessionId, answer: &GameAnswer, done: Option<LineDone>) {
+        let packets = self
+            .sessions
+            .get(&session)
+            .map(|held| answer_packets(held.character, answer))
+            .unwrap_or_default();
+        let count = packets.len();
+        let mut done = done;
+        for (index, packet) in packets.into_iter().enumerate() {
+            self.queues.answers.push(StagedAnswer {
+                session,
+                packet,
+                first: index == 0,
+                done: if index + 1 == count { done.take() } else { None },
+            });
         }
+        self.complete_after_flush(done, false);
     }
 
     /// Sends a packet, as text, straight to a session's connection (outside the shard's step: an answer of a command,
@@ -867,8 +908,7 @@ impl ShardHost {
                 if let Some(held) = self.sessions.get_mut(&session) {
                     held.lines = held.lines.saturating_sub(1);
                 }
-                self.answer_game_line(session, &answer);
-                self.complete_after_flush(done);
+                self.answer_game_line(session, &answer, done);
             }
             // The shard reads time the new way from here on (its time never goes back: a shard frozen while it ran
             // ahead of the freeze stands where it was). What became due runs now, all of it, before the messages

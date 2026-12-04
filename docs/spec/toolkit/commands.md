@@ -73,7 +73,8 @@ commands" refusal) join the connections' queues with that flush, before any answ
 Host commands run on the network runtime and reach shard threads with tasks (`Hub::ask`) that run between two inbox
 messages, with the host (`runtime`'s sessions, queues and captures). A task with an effect on the world
 (`packets.inject`) answers after the flush of its step, like a shard command; an injected `$` line, once that command
-was answered in the chat (§7). *Here; council J12, L4.*
+was answered in the chat (§7), with `answered: false` when nothing reached the chat (a command above the player's role
+is refused in silence; an output queue that refused the answer). *Here; council J12, L4; PR #6 review.*
 
 ## 4. Modes, and MCP in production
 
@@ -127,7 +128,8 @@ JSON-RPC 2.0 over the Streamable HTTP transport, JSON answers only (no event str
   response; council G13, G21, J10.*
 - `tools/list`: per command its tool name, its dotted name as `title`, its summary as `description`, an `inputSchema`
   (JSON Schema, an object with the parameters, `additionalProperties: false`) and `annotations.readOnlyHint`. One
-  page; no `listChanged`. *MCP, tools.*
+  page; no `listChanged`. A player parameter that a `$` line may leave out (it then means the caller) is required
+  here and from `server control`: off the game there is no caller to stand for it. *MCP, tools; here, PR #6 review.*
 
 `server control [<command> [<json>]] [--config <file>]` is an MCP client of the running server: it reads the endpoint
 and the token from the configuration (the token variable overrides), calls the command with the JSON object as its
@@ -275,7 +277,7 @@ clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The 
 
 `server run` keeps the log's last 1024 lines (at most 256 KiB, each cut at 4 KiB) with numbers, as printed: level,
 target, the message, then the fields as `name=value`. `wait.log <text>` answers the first line above `after` that holds
-`text` (one word); without `after`, only a line printed from now on. Timeout default 5000 ms, at most 60000; at most
+`text` (one word) in its level (`WARN`), its target or its message and fields; without `after`, only a line printed from now on. Timeout default 5000 ms, at most 60000; at most
 16 waits at once. *Here: an agent waits for the server to log an event without reading its standard error.*
 
 ## 12. Configuration
