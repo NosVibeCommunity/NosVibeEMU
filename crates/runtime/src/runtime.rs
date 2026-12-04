@@ -38,8 +38,6 @@ pub(crate) struct Shared {
     advancing: Mutex<()>,
     /// The content the shards run on.
     pub(crate) content: Arc<Content>,
-    /// Where recordings are written.
-    pub(crate) recordings: std::path::PathBuf,
 }
 
 impl Shared {
@@ -204,7 +202,6 @@ impl Runtime {
             clock: Arc::clone(&clock),
             advancing: Mutex::new(()),
             content: Arc::clone(&content),
-            recordings: config.recordings.clone(),
         });
 
         let mut threads = Vec::with_capacity(assigned.len());

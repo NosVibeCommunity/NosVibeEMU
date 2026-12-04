@@ -163,7 +163,11 @@ struct World {
 
 impl World {
     async fn start(repos: Repositories, recordings: &Path) -> Self {
-        let registry = Arc::new(testkit::replay::server_registry().unwrap());
+        Self::start_with(repos, recordings, testkit::replay::server_registry().unwrap()).await
+    }
+
+    async fn start_with(repos: Repositories, recordings: &Path, registry: game_api::Registry) -> Self {
+        let registry = Arc::new(registry);
         let mut config = test_config();
         config.creation_cooldown = Duration::ZERO;
         let mut world = WorldServer::world_config(&config);
@@ -334,6 +338,66 @@ async fn a_recording_that_cannot_be_written_is_kept_for_the_next_stop_case(repos
     }
     // Only the recordings: no temporary file is left.
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), shards);
+    drop(alice);
+    world.server.stop().await;
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// `record.start` and `record.stop` answer every shard, one that is gone included, and go on to the next: a shard
+/// poisoned by an engine panic is reported, the other one records and writes its file (council K5).
+#[test]
+fn a_shard_that_is_gone_is_reported_and_the_others_record() {
+    on_memory(a_shard_that_is_gone_is_reported_and_the_others_record_case);
+}
+
+async fn a_shard_that_is_gone_is_reported_and_the_others_record_case(repos: Repositories) {
+    /// A panic the shard cannot contain (its payload panics again when dropped): it poisons the shard.
+    struct Bomb;
+    impl Drop for Bomb {
+        fn drop(&mut self) {
+            panic!("the engine broke");
+        }
+    }
+    fn poison(r: &mut game_api::Registrar<'_>) {
+        r.packet("poison", |_, _, _| std::panic::panic_any(Bomb));
+    }
+    let root = scratch_dir("gone");
+    let dir = root.join("recordings");
+    let mut builder = game::builder();
+    builder
+        .add(runtime::WORLD_COMMANDS, runtime::register_world_commands)
+        .add("poison", poison);
+    let world = World::start_with(repos, &dir, builder.build().unwrap()).await;
+    world
+        .server
+        .server
+        .account_with("alice", "secret", Role::Player, AccountStatus::Active)
+        .await;
+    let mut alice = world.server.in_world("alice", "secret", 1).await.unwrap();
+    alice.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    alice.send("poison").await.unwrap();
+    assert!(
+        alice.closed_within(CLOSE_WAIT).await,
+        "the shard of channel 1 is poisoned"
+    );
+
+    let started = world.ok("record.start", Value::Object(Map::new())).await;
+    let started = started.as_array().unwrap();
+    assert!(started.len() >= 2, "every shard answers: {started:?}");
+    assert_eq!(started[0]["recording"], json!(false), "{started:?}");
+    assert_eq!(started[0]["error"], json!("a shard is gone"), "{started:?}");
+    assert!(
+        started[1..].iter().all(|answer| answer["recording"] == json!(true)),
+        "the others started: {started:?}"
+    );
+    let stopped = world.ok("record.stop", Value::Object(Map::new())).await;
+    let stopped = stopped.as_array().unwrap();
+    assert_eq!(stopped.len(), started.len(), "{stopped:?}");
+    assert!(stopped[0]["error"].is_string(), "{stopped:?}");
+    for answer in &stopped[1..] {
+        let file = answer["file"].as_str().unwrap_or_else(|| panic!("{answer}"));
+        replay_file(Path::new(file), synthetic_content()).unwrap();
+    }
     drop(alice);
     world.server.stop().await;
     let _ = std::fs::remove_dir_all(root);

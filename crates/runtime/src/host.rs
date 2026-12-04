@@ -300,6 +300,9 @@ impl HostQueues {
     }
 }
 
+/// How long a shard thread that ends waits for a recording's write that runs.
+const LAST_WRITE_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// One shard thread.
 pub(crate) struct ShardHost {
     pub(crate) index: usize,
@@ -319,11 +322,12 @@ pub(crate) struct ShardHost {
     manual_now: GameTime,
     /// How long its steps take (`metrics`).
     pub(crate) metrics: StepMetrics,
-    /// Where a recording still running when the thread ends is written.
-    recordings: std::path::PathBuf,
-    /// A stopped recording whose file could not be written, kept for the next `record.stop` to retry; while it waits
-    /// no new recording starts, so a shard holds at most one recording.
-    pub(crate) unwritten: Option<shard::Recording>,
+    /// Where `record.stop` writes its recordings, and a recording still running (or kept) when the thread ends.
+    pub(crate) recordings: std::path::PathBuf,
+    /// Its stopped recordings on their way to a file, outside the inbox (`record.stop`): reserved while one is
+    /// written, holding one whose file could not be written; while it is not free no new recording starts, so a shard
+    /// holds at most one stopped recording.
+    pub(crate) recording_slot: std::sync::Arc<crate::record::RecordingSlot>,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -346,7 +350,7 @@ impl ShardHost {
             manual_now: GameTime::ZERO,
             metrics: StepMetrics::new(),
             recordings: std::path::PathBuf::from(crate::config::DEFAULT_RECORDINGS),
-            unwritten: None,
+            recording_slot: std::sync::Arc::default(),
             poisoned: false,
             halted: false,
         }
@@ -906,10 +910,10 @@ impl ShardHost {
     /// The thread ends: exits still waiting for a final save complete now (the stop's deadline passed), so the lobby
     /// does not report them as dropped.
     fn finish(&mut self) {
-        for recording in [self.unwritten.take(), self.shard.stop_recording()]
-            .into_iter()
-            .flatten()
-        {
+        // A write still running (a `record.stop` just before the end) gets its time; a recording it could not write,
+        // and one still running, get a last try here.
+        let kept = self.recording_slot.last(LAST_WRITE_WAIT);
+        for recording in [kept, self.shard.stop_recording().map(Box::new)].into_iter().flatten() {
             match crate::record::write(&self.recordings, &recording) {
                 Ok(path) => {
                     tracing::info!(shard = self.index, path = %path.display(), "a recording was written as the shard ended");

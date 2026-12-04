@@ -149,11 +149,19 @@ end truncated=0
   millisecond) gets a number, `recording-<unix ms>-shard<n>-<k>.nvrec`. On an error the temporary file is removed.
   *Here: a partial file under a recording's name would replay as a damaged or shorter recording.*
 - Each shard is stopped and written in turn, and each answers its own outcome: one shard's failure (a full disk, a
-  folder that cannot be made) does not stop the others. A recording whose file could not be written is **kept** by its
-  shard; `record.start` refuses there while it waits ("a stopped recording waits to be written"), so a shard holds at
-  most one recording; the next `record.stop` retries it. *Here: a stop must not lose what was recorded.*
+  folder that cannot be made) does not stop the others. `record.start` likewise answers every shard, one that is busy
+  or gone included (`"error"`), and goes on to the next. *Here (council K5).*
+- A stopped recording waits in its shard's **slot**, held by the runtime outside the shard's inbox. The slot is
+  reserved from the moment a stop takes the recording until its write ends: meanwhile `record.start` refuses there
+  ("a stopped recording is being written; try again") and another `record.stop` takes nothing ("an earlier
+  record.stop's recording is still being written") and leaves the shard's running recording alone. The write runs on
+  a thread of its own, which ends the reservation itself: the slot is free once the file is written; when it is not
+  (an error, a panic of the writer, no thread to write it), the recording is **kept** in the slot, `record.start`
+  refuses there while it waits ("a stopped recording waits to be written"), and the next `record.stop` retries it. A
+  shard holds at most one stopped recording. *Here: a stop must not lose what was recorded (council K4: the command
+  may be cancelled while the file is written, and the shard's inbox may be full; neither is on that path).*
 - A recording still running, or kept unwritten, when the server stops is written when its shard thread ends, and
-  logged.
+  logged; a write still running then is waited for (up to 30 s) first.
 
 ## 6. Open questions
 
