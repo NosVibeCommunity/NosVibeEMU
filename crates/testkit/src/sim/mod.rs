@@ -381,6 +381,12 @@ impl Simulator {
         self.step()
     }
 
+    /// How many shards it runs.
+    #[must_use]
+    pub fn shard_count(&self) -> usize {
+        self.shards.len()
+    }
+
     /// Runs a command on the shard of `channel` and returns its answer.
     ///
     /// # Errors
@@ -393,6 +399,24 @@ impl Simulator {
         caller: CommandCaller,
     ) -> Result<Result<String, CommandError>, SimError> {
         let index = *self.shard_of.get(&channel).ok_or(SimError::NoSuchChannel(channel))?;
+        self.command_on(index, name, args, caller)
+    }
+
+    /// Runs a command on shard `index` (from 0, [`Simulator::shard_count`]) and returns its answer: what a host does
+    /// for a command that reaches every shard (`docs/spec/toolkit/commands.md` §3).
+    ///
+    /// # Errors
+    /// [`SimError::NoReply`] if there is no such shard or it is stopped.
+    pub fn command_on(
+        &mut self,
+        index: usize,
+        name: &str,
+        args: &str,
+        caller: CommandCaller,
+    ) -> Result<Result<String, CommandError>, SimError> {
+        if index >= self.shards.len() {
+            return Err(SimError::NoReply);
+        }
         let id = self.next_command;
         self.next_command += 1;
         self.push(
