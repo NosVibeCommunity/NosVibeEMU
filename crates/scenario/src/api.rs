@@ -1070,7 +1070,13 @@ mod tests {
 
     #[test]
     fn one_join_has_no_next_change() {
-        let one = lines(&["c_info Ada", "at 1 3 10 2", "c_map 0 1003 1", "gp 1 2 1", "scenario_join_end"]);
+        let one = lines(&[
+            "c_info Ada",
+            "at 1 3 10 2",
+            "c_map 0 1003 1",
+            "gp 1 2 1",
+            "scenario_join_end",
+        ]);
         assert_eq!(next_change(&one, 4), None);
     }
 
@@ -1093,7 +1099,13 @@ mod tests {
 
     #[test]
     fn a_second_join_without_leaving_packets_splits_at_its_c_info() {
-        let two = lines(&["c_info Ada", "at 1 3 10 2", "c_info Ada", "at 1 1 20 11", "scenario_join_end"]);
+        let two = lines(&[
+            "c_info Ada",
+            "at 1 3 10 2",
+            "c_info Ada",
+            "at 1 1 20 11",
+            "scenario_join_end",
+        ]);
         assert_eq!(next_change(&two, 4), Some(2));
     }
 }
