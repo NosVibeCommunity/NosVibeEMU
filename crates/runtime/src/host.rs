@@ -19,11 +19,9 @@ use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
 use lobby::{ExitCompletion, InboundBatch, InboundReceiver, SessionHandle};
 use net::Outbox;
 use packets::channel::{ChannelMove, ChannelTravel, Travel};
-use persistence::CharacterStats;
+use persistence::{Character, CharacterStats};
 use proto::Region;
-use shard::{
-    CharacterRecord, CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardStats,
-};
+use shard::{CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardStats};
 use std::collections::HashMap;
 use std::net::SocketAddrV4;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -71,14 +69,10 @@ pub(crate) struct Entering {
     pub(crate) session: SessionId,
     pub(crate) account: AccountId,
     pub(crate) role: Role,
-    pub(crate) record: CharacterRecord,
-    /// The highest version the save worker took for the character: the shard numbers its saves above it.
-    pub(crate) save_floor: u64,
+    /// The character as the lobby read it at `select`.
+    pub(crate) character: Character,
     pub(crate) channel: ChannelId,
-    pub(crate) slot: CharacterSlot,
     pub(crate) region: Region,
-    /// The character's stored progress: what a save writes besides what the world changed.
-    pub(crate) entered: CharacterStats,
     pub(crate) outbox: Outbox,
     pub(crate) inbound: InboundReceiver,
     /// The lobby's session, for a channel move.
@@ -395,26 +389,27 @@ impl ShardHost {
             session,
             account,
             role,
-            record,
-            save_floor,
+            character: mut stored,
             channel,
-            slot,
             region,
-            entered,
             outbox,
             inbound,
             handle,
         } = entering;
-        let character = record.id;
+        let character = stored.id;
         if self.shard.is_stopped() {
             // The stop overtook the entry (the gate saw the shard running): nothing will ever save or remove the
-            // character here, so the session is let go at once. Its connection ends and its exit completes at once.
+            // character here, so the session is let go at once, before it took anything over. Its connection ends
+            // and its exit completes at once.
             tracing::warn!(shard = self.index, %session, %character, "the shard stopped: the character is refused");
             outbox.close();
             inbound.close();
-            self.hub.release(character, session);
             return;
         }
+        let save_floor = self.take_over(session, &mut stored, now);
+        let record = convert::record(&stored);
+        let slot = stored.slot;
+        let entered = stored.stats;
         self.in_world.insert(character, session);
         self.queues.receivers.insert(session, inbound);
         self.sessions.insert(
@@ -445,6 +440,42 @@ impl ShardHost {
             },
             now,
         );
+    }
+
+    /// The shard takes the character of an entry (`docs/spec/world/saves.md` §5): a session that still holds it (its
+    /// connection ended, its final save still waits or retries, and the lobby's bound on leaving lapsed) is
+    /// superseded, here at once or by a message to its shard; the new session claims the character with the save
+    /// worker, which drops the older session's waiting snapshot and hands over the newest state it knows. Done on the
+    /// thread that takes the entry, so an entry refused before (the stop, a poisoned shard, a full inbox) takes
+    /// nothing from the older session. Returns the save floor: this session's versions start above every version the
+    /// worker took.
+    fn take_over(&mut self, session: SessionId, stored: &mut Character, now: GameTime) -> u64 {
+        let character = stored.id;
+        if let Some((previous, shard)) = self.hub.take(character, session, self.index) {
+            tracing::warn!(%character, old = %previous, new = %session,
+                "the character is still held by an older session; it is replaced");
+            if shard == self.index {
+                self.supersede(previous, now);
+            } else {
+                let _ = self.hub.send(shard, Envelope::Supersede { session: previous });
+            }
+        }
+        let claimed = self.hub.saves.claim(character, session, stored.save_version);
+        // An older session's save landed after the lobby read the row: the character enters as that save stored it,
+        // not as the row was read (`docs/spec/world/saves.md` §4). A save still being written, or the older
+        // session's waiting snapshot the claim dropped, hands over its state but not its version: the session keeps
+        // the version it read, so it is dirty and writes that state itself (the write in flight may fail).
+        if let Some(newer) = claimed.newer {
+            tracing::info!(%character, %session, read = stored.save_version, newer = newer.version,
+                stored = claimed.newer_stored, "the character was saved after it was read: it enters as saved");
+            stored.stats = newer.snapshot.stats;
+            if claimed.newer_stored {
+                stored.save_version = newer.version;
+            }
+        }
+        // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
+        // session's saves still in flight took); the floor numbers this session's saves above all of them.
+        claimed.floor
     }
 
     fn exit(&mut self, session: SessionId, done: ExitCompletion, now: GameTime) {
@@ -739,10 +770,10 @@ impl ShardHost {
 
     fn envelope_when_poisoned(&mut self, envelope: Envelope) {
         match envelope {
+            // Refused before it took anything over: the older session of the character, if any, is left alone.
             Envelope::Enter(entering) => {
                 entering.outbox.abort();
                 entering.inbound.close();
-                self.hub.release(entering.record.id, entering.session);
             }
             // The shard's state was lost with the panic: nothing was saved since the last save.
             Envelope::Exit { done, .. } => done.complete_unsaved(),

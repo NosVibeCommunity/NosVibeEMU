@@ -40,6 +40,7 @@ both_backends!(
     a_last_packet_before_the_disconnect_is_in_the_final_save,
     an_entry_overtaken_by_the_stop_is_refused_and_let_go,
     a_poisoned_shard_ends_its_sessions_and_refuses_new_ones,
+    a_takeover_refused_by_a_shard_that_poisons_leaves_the_older_save_alone,
 );
 
 /// Cases that do not depend on the storage backend.
@@ -76,6 +77,7 @@ mod host {
 }
 
 const ONE: ChannelId = ChannelId::new(1);
+const TWO: ChannelId = ChannelId::new(2);
 /// The world settings' save interval and map idle time (synthetic content, `world.toml`).
 const FIVE_MINUTES: u64 = 300_000;
 
@@ -932,4 +934,75 @@ async fn a_poisoned_shard_ends_its_sessions_and_refuses_new_ones(repos: Reposito
 
     let (_, world) = server.stop().await;
     assert_eq!((world.shards_late, world.threads_stuck), (0, 0), "{world:?}");
+}
+
+/// saves.md §5 (open question 6, settled): a takeover is committed only when the shard takes the entry. alice's old
+/// session on channel 2 leaves while a periodic save is still being written, so its final save waits behind it; she
+/// signs in again on channel 1, whose shard a message queued ahead of her entry poisons. The entry is refused there
+/// and took nothing over: the old session's final save is still written.
+async fn a_takeover_refused_by_a_shard_that_poisons_leaves_the_older_save_alone(repos: Repositories) {
+    let held = Arc::new(HeldSaves {
+        inner: Arc::clone(&repos.characters),
+        holding: AtomicBool::new(false),
+        gate: Semaphore::new(0),
+    });
+    let repos = Repositories {
+        accounts: Arc::clone(&repos.accounts),
+        characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
+    };
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(1);
+    let server = start_with(repos.clone(), config).await;
+    let account = server.server.account("alice", "secret").await;
+    server.server.account("bob", "secret").await;
+    let mut bob = server.in_world("bob", "secret", 1).await.unwrap();
+    bob.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let mut old = server.in_world("alice", "secret", 2).await.unwrap();
+    old.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let on_two = |check: fn(&[PlayerView]) -> bool| {
+        let server = &server;
+        async move {
+            let deadline = Instant::now() + CLOSE_WAIT;
+            loop {
+                let players = server.runtime.inspect(TWO).await.unwrap().players;
+                if check(&players) {
+                    return players;
+                }
+                assert!(Instant::now() < deadline, "{players:?}");
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        }
+    };
+
+    // The periodic save (version 1) hangs; a step makes alice dirty again, so her final save (version 2) waits.
+    held.holding.store(true, Ordering::Release);
+    server.runtime.advance_clock(FIVE_MINUTES).unwrap();
+    on_two(|p| p.first().is_some_and(|p| !p.save.dirty)).await;
+    old.send("nudge").await.unwrap();
+    let moved = on_two(|p| p.first().is_some_and(|p| p.save.dirty)).await.remove(0);
+    old.close().await;
+    on_two(<[PlayerView]>::is_empty).await;
+
+    // Channel 1's shard stalls with bob's `poison` behind the stall; alice's new entry (after the leave bound) queues
+    // behind the poison.
+    let guard = stall(&server).await;
+    bob.send("poison").await.unwrap();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let mut new = server.in_world("alice", "secret", 1).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    drop(guard);
+    assert!(
+        new.closed_within(CLOSE_WAIT).await,
+        "the poisoned shard refuses the entry"
+    );
+
+    held.holding.store(false, Ordering::Release);
+    held.gate.add_permits(8);
+    let saved = stored_until(&repos, account, 2).await;
+    assert_eq!(
+        (saved.save_version, stored_position(&saved)),
+        (2, position(&moved)),
+        "the old session's final save was not taken over"
+    );
+    server.stop().await;
 }

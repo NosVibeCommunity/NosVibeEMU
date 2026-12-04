@@ -184,6 +184,14 @@ impl Hub {
         self.presences.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// `session`, on `shard`, takes `character` in the world: it holds it from now on. Returns the session that held it
+    /// until now, if any (sessions open question 7: it is superseded).
+    pub(crate) fn take(&self, character: CharacterId, session: SessionId, shard: usize) -> Option<(SessionId, usize)> {
+        self.presences()
+            .insert(character, Presence { session, shard })
+            .map(|previous| (previous.session, previous.shard))
+    }
+
     /// `session` let go of `character`: the presence ends if it is still the session's, and so does its claim on the
     /// character's saves.
     pub(crate) fn release(&self, character: CharacterId, session: SessionId) {
@@ -229,7 +237,7 @@ impl Wake for PacketWake {
 pub(crate) struct Gate(pub(crate) Arc<Hub>);
 
 impl WorldGate for Gate {
-    fn enter(&self, mut entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
+    fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         let hub = &self.0;
         let character = entry.character.id;
         let Some(shard) = hub.shard_of(entry.channel) else {
@@ -250,46 +258,16 @@ impl WorldGate for Gate {
             session,
         }));
         let (world_link, inbound) = entry.link(LinkId::new(session.get()), wake);
-
-        // A session that still holds the character (its connection ended, its final save still retries, and the
-        // lobby's bound on leaving lapsed) leaves first; its later saves are dropped, and this session's versions
-        // start above every version it took (sessions open question 7, `docs/spec/world/saves.md` §5).
-        let previous = hub.presences().insert(character, Presence { session, shard });
-        if let Some(previous) = previous {
-            tracing::warn!(%character, old = %previous.session, new = %session,
-                "the character is still held by an older session; it is replaced");
-            let _ = hub.send(
-                previous.shard,
-                Envelope::Supersede {
-                    session: previous.session,
-                },
-            );
-        }
-        let claimed = hub.saves.claim(character, session, entry.character.save_version);
-        // An older session's save landed after the lobby read the row: the character enters as that save stored it,
-        // not as the row was read (`docs/spec/world/saves.md` §4).
-        // A save still being written hands over its state but not its version: the session keeps the version it read,
-        // so it is dirty and writes that state itself (the write in flight may fail).
-        if let Some(newer) = claimed.newer {
-            tracing::info!(%character, %session, read = entry.character.save_version, newer = newer.version,
-                stored = claimed.newer_stored, "the character was saved after it was read: it enters as saved");
-            entry.character.stats = newer.snapshot.stats;
-            if claimed.newer_stored {
-                entry.character.save_version = newer.version;
-            }
-        }
-        // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
-        // session's saves still in flight took); the floor numbers this session's saves above all of them.
+        // The takeover of an older session that still holds the character (its presence and its claim on the
+        // character's saves) is the shard thread's, once it takes the entry: an entry the shard refuses (stopped,
+        // poisoned) takes nothing from the older session (`docs/spec/world/saves.md` §5).
         let entering = Entering {
             session,
             account: entry.account,
             role: convert::role(entry.role),
-            record: convert::record(&entry.character),
-            save_floor: claimed.floor,
+            character: entry.character,
             channel: entry.channel,
-            slot: entry.character.slot,
             region: entry.region,
-            entered: entry.character.stats,
             outbox: entry.outbox,
             inbound,
             handle: entry.session,
@@ -300,7 +278,6 @@ impl WorldGate for Gate {
             if let Envelope::Enter(entering) = error.0 {
                 entering.inbound.close();
             }
-            hub.release(character, session);
             return Err(WorldRefused);
         }
         Ok(world_link)
