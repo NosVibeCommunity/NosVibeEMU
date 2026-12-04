@@ -666,10 +666,11 @@ configuration file's folder; its folder is made when needed), and the last **64*
   from the file (counted: `content.status`'s `log.dropped`). The stop gives the queue 2 s to reach the file. *Ours
   (council P3B, U11): a log failure never blocks a reload.*
 - A line that cannot be written (the folder cannot be made, the disk is full) is logged at `error`, counted
-  (`log.failed`) and still kept in memory; whatever failed, the writer lets its handle go and opens the path again
-  at the next line (a remount, a rotation or a replaced file is found again). A write that fails half-way is cut back
-  to where it started; if that fails too, or the file does not end a line when opened (a crash), the next line starts
-  with a line break: every line stays a line of its own. *Ours (council P3B, U11, W7).*
+  (`log.failed`) and still kept in memory. The writer opens the path for every line (a line per reload) and keeps
+  no handle, so a rotated, replaced or remounted file gets the next line, and a renamed one gets none. A write that
+  fails half-way is cut back to where it started; if that fails too, or the file does not end a line when opened (a
+  crash), the next line starts with a line break: every line stays a line of its own. *Ours (council P3B, U11, W7;
+  review of PR #10).*
 
 ## 9. Open questions
 

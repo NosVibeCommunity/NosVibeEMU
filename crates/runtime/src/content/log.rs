@@ -382,14 +382,11 @@ impl Sink for File {
 /// How the writer opens its file (a test's stand-in gives its own).
 type Open<S> = Box<dyn FnMut(&Path) -> io::Result<S> + Send>;
 
-/// The writer's file: opened at the first line, and again at the line after a failed write (the handle is let go: a
-/// remount, a rotation or a replaced file is found again by its path).
+/// The writer's file, opened by its path for every line (a line is written per reload, rarely): a rotated, replaced,
+/// removed or remounted file is never written through an old handle.
 struct LogFile<S = File> {
     path: PathBuf,
     open: Open<S>,
-    file: Option<S>,
-    /// The file may not end with a line break (it was just opened: a failed write, a crash).
-    unsure: bool,
 }
 
 impl LogFile {
@@ -397,8 +394,6 @@ impl LogFile {
         Self {
             path,
             open: Box::new(open),
-            file: None,
-            unsure: true,
         }
     }
 }
@@ -410,28 +405,19 @@ impl<S: Sink> LogFile<S> {
         let written = self.try_write(text);
         if let Err(error) = &written {
             tracing::error!(path = %self.path.display(), %error, "the content change log could not be written");
-            // Whatever failed, the handle goes: the next line opens the path again and looks at its last byte.
-            self.file = None;
-            self.unsure = true;
         }
         written
     }
 
     fn try_write(&mut self, text: &[u8]) -> io::Result<()> {
-        let file = match &mut self.file {
-            Some(file) => file,
-            None => self.file.insert((self.open)(&self.path)?),
-        };
-        if self.unsure {
-            if !file.ends_a_line()? {
-                file.append(b"\n")?;
-            }
-            self.unsure = false;
+        let mut file = (self.open)(&self.path)?;
+        if !file.ends_a_line()? {
+            file.append(b"\n")?;
         }
         let before = file.len()?;
         if let Err(error) = file.append(text) {
             // Cut the part written back; if that fails too, the next line starts with a line break (it looks at the
-            // file's last byte when it opens it again).
+            // file's last byte when it opens it).
             let _ = file.cut(before);
             return Err(error);
         }
@@ -649,17 +635,13 @@ mod tests {
 
     type Shared = Arc<Mutex<Disk>>;
 
-    /// A handle on a [`Disk`]; a broken one fails at everything (a file system gone under it).
+    /// A handle on a [`Disk`].
     struct Flaky {
         disk: Shared,
-        broken: bool,
     }
 
     impl Flaky {
         fn disk(&self) -> io::Result<std::sync::MutexGuard<'_, Disk>> {
-            if self.broken {
-                return Err(io::Error::other("the handle is stale"));
-            }
             Ok(self.disk.lock().unwrap())
         }
     }
@@ -705,11 +687,8 @@ mod tests {
             open: Box::new(move |_| {
                 Ok(Flaky {
                     disk: Arc::clone(&path.lock().unwrap()),
-                    broken: false,
                 })
             }),
-            file: None,
-            unsure: true,
         }
     }
 
@@ -749,24 +728,37 @@ mod tests {
         assert_eq!(bytes(&path), b"{\"cut\n{\"c\":3}\n");
     }
 
-    /// Council P3B r2 (W7): after a failed write the handle is let go: the next line opens the path again, so a file
-    /// replaced under it (a remount, a rotation) gets the lines from then on.
+    /// Council P3B r2 (W7) and the review of PR #10: every line opens the path, so a file replaced under the log (a
+    /// rotation, a remount) gets the lines from then on, whether or not a write failed; the old file gets none.
     #[test]
-    fn after_a_failed_write_the_next_line_opens_the_path_again() {
+    fn a_file_replaced_between_two_lines_gets_the_second() {
         let path = disk(b"", false);
         let mut log = flaky(&path);
         log.write_line(b"{\"a\":1}\n").unwrap();
         let first = Arc::clone(&path.lock().unwrap());
-        // The handle goes stale, and the path names another file (that does not end a line).
-        log.file.as_mut().unwrap().broken = true;
+        // The path now names another file (that does not end a line).
         *path.lock().unwrap() = Arc::new(Mutex::new(Disk {
             bytes: b"{\"rotated".to_vec(),
             ..Disk::default()
         }));
-        assert!(log.write_line(b"{\"b\":2}\n").is_err());
-        log.write_line(b"{\"c\":3}\n").unwrap();
+        log.write_line(b"{\"b\":2}\n").unwrap();
         assert_eq!(first.lock().unwrap().bytes, b"{\"a\":1}\n");
-        assert_eq!(bytes(&path), b"{\"rotated\n{\"c\":3}\n");
+        assert_eq!(bytes(&path), b"{\"rotated\n{\"b\":2}\n");
+    }
+
+    /// A real file renamed away between two lines: the second line lands in a new file at the path.
+    #[test]
+    fn a_renamed_log_file_is_not_written_again() {
+        let dir = std::env::temp_dir().join(format!("nosvibe-change-log-rotate-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let path = dir.join("changes.jsonl");
+        let mut log = LogFile::new(path.clone());
+        log.write_line(b"{\"a\":1}\n").unwrap();
+        fs::rename(&path, dir.join("changes.jsonl.1")).unwrap();
+        log.write_line(b"{\"b\":2}\n").unwrap();
+        assert_eq!(fs::read(dir.join("changes.jsonl.1")).unwrap(), b"{\"a\":1}\n");
+        assert_eq!(fs::read(&path).unwrap(), b"{\"b\":2}\n");
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     /// The queue holds [`QUEUE`] lines: beyond, a line is dropped from the file and counted, never waited for.
