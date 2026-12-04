@@ -236,7 +236,8 @@ impl LiveBackend {
         let line = client::password_login(&fixture.account, password, None);
         let (until, _) = self.until(ENTRY_WAIT);
         let left = until.saturating_duration_since(Instant::now());
-        let signed_in = self.runtime.block_on(tokio::time::timeout(left, async {
+        // The timer is made inside the runtime: a tokio timer needs its reactor when it is created.
+        let sign_in = async {
             let granted = match client::login(self.server.login, &line).await? {
                 LoginAnswer::Granted(granted) => granted,
                 LoginAnswer::Refused(reason) => return Err(Error::LoginRefused(format!("{reason:?}"))),
@@ -263,7 +264,10 @@ impl LiveBackend {
             }
             connection.enter_world(slot).await?;
             Ok(connection)
-        }));
+        };
+        let signed_in = self
+            .runtime
+            .block_on(async { tokio::time::timeout(left, sign_in).await });
         signed_in.unwrap_or_else(|_| {
             Err(if self.deadline.is_some_and(|deadline| deadline <= Instant::now()) {
                 Error::OutOfTime
