@@ -262,14 +262,15 @@ pub const fn shell_rank(grade: ShellGrade) -> u8 {
     }
 }
 
-/// Writes an item's shell lines into `out`; how many. An armour option is written less 50, as the client numbers it.
+/// Writes an item's shell lines into `out`; how many. Each line has its own rank (its grade's); an armour option is
+/// written less 50, as the client numbers it.
 ///
-/// Source: reference server, shell lines of `e_info` (`<category>.<type>.<value>`, armour types less 50).
+/// Source: reference server, shell lines of `e_info` (`<category>.<type>.<value>`, each line its own category, armour
+/// types less 50).
 pub fn shell_lines(lines: Option<&Lines>, out: &mut [ShellEntry]) -> usize {
     let Some(shell) = lines.and_then(|lines| lines.shell.as_ref()) else {
         return 0;
     };
-    let rank = shell_rank(shell.grade);
     let mut count = 0;
     for (line, slot) in shell.lines.iter().zip(out.iter_mut()) {
         let code = line.option.get();
@@ -279,7 +280,7 @@ pub fn shell_lines(lines: Option<&Lines>, out: &mut [ShellEntry]) -> usize {
             code
         };
         *slot = ShellEntry {
-            rank,
+            rank: shell_rank(line.grade),
             option,
             value: line.value,
         };

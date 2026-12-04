@@ -156,20 +156,21 @@ impl Lines {
     }
 }
 
-/// A shell's lines: the shell's grade and level, and each line's option and value.
+/// A shell's lines: the shell's level, and each line's grade, option and value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShellLines {
-    /// The grade the shell's options were drawn at.
-    pub grade: ShellGrade,
     /// The shell's level.
     pub level: u16,
     /// Its lines, in order.
     pub lines: Box<[ShellLine]>,
 }
 
-/// One shell line.
+/// One shell line: each has its own grade (category), drawn per line (a shell mixes grades: a draw table names a
+/// category per line), and shown with its own rank (`docs/spec/items/packets.md` §3.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ShellLine {
+    /// The grade its value was drawn (or set) at.
+    pub grade: ShellGrade,
     /// The option (`upgrades/shells.toml`).
     pub option: ShellOptionId,
     /// Its value.

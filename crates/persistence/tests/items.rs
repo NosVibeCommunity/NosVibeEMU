@@ -7,7 +7,7 @@ use persistence::{
     Account, AccountStatus, Character, CharacterName, CharacterSnapshot, ClientPasswordDigest, IdRun, ItemEventKind,
     ItemLines, ItemPlace, ItemValues, LoginName, NewAccount, NewCharacter, NewItem, NewItemEvent, ReplaceAccount,
     RepoError, Repositories, Role, SaveCharacterError, StartingValues, StoredBonus, StoredItem, StoredOptionLine,
-    StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredTattoo, Timestamp,
+    StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine, StoredTattoo, Timestamp,
 };
 use std::collections::BTreeSet;
 
@@ -136,9 +136,19 @@ fn full_item(id: ItemInstanceId, bound_to: CharacterId) -> StoredItem {
                     ..StoredBonus::default()
                 },
                 shell: Some(StoredShell {
-                    grade: StoredShellGrade::Pvp,
                     level: 90,
-                    lines: vec![StoredOptionLine { option: 1, value: 180 }],
+                    lines: vec![
+                        StoredShellLine {
+                            grade: StoredShellGrade::Pvp,
+                            option: 1,
+                            value: 180,
+                        },
+                        StoredShellLine {
+                            grade: StoredShellGrade::C,
+                            option: 9,
+                            value: 12,
+                        },
+                    ],
                 }),
                 runes: Some(StoredRunes {
                     level: 21,

@@ -6,7 +6,7 @@ use ids::{CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
     Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines, ItemPlace as StoredPlace,
     ItemValues, NewItemEvent, Position, StoredBonus, StoredItem, StoredOptionLine, StoredRuneLine, StoredRunes,
-    StoredShell, StoredShellGrade, StoredTattoo, Timestamp,
+    StoredShell, StoredShellGrade, StoredShellLine, StoredTattoo, Timestamp,
 };
 use shard::{CharacterRecord, SaveSnapshot};
 use world::items::{
@@ -182,12 +182,12 @@ pub(crate) fn item_of_row(row: &StoredItem) -> (ItemPlace, ItemInstance) {
     let b = stored.bonus;
     let lines = Lines {
         shell: stored.shell.as_ref().map(|shell| ShellLines {
-            grade: grade_of(shell.grade),
             level: shell.level,
             lines: shell
                 .lines
                 .iter()
                 .map(|line| ShellLine {
+                    grade: grade_of(line.grade),
                     option: ShellOptionId::new(line.option),
                     value: line.value,
                 })
@@ -253,12 +253,12 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
     };
     if let Some(held) = item.lines.as_deref() {
         lines.shell = held.shell.as_ref().map(|shell| StoredShell {
-            grade: stored_grade(shell.grade),
             level: shell.level,
             lines: shell
                 .lines
                 .iter()
-                .map(|line| StoredOptionLine {
+                .map(|line| StoredShellLine {
+                    grade: stored_grade(line.grade),
                     option: line.option.get(),
                     value: line.value,
                 })
@@ -315,9 +315,9 @@ mod tests {
         item.expires_at = Some(WallTime(-5));
         item.lines = Some(Box::new(Lines {
             shell: Some(ShellLines {
-                grade: ShellGrade::S,
                 level: 85,
                 lines: vec![ShellLine {
+                    grade: ShellGrade::S,
                     option: ShellOptionId::new(1),
                     value: 9,
                 }]

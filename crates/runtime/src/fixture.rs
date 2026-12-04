@@ -7,7 +7,7 @@ use content::Content;
 use ids::{EquipSlot, ItemVnum, Pocket, Rarity, SkillVnum};
 use persistence::{
     ItemLines, ItemPlace, ItemValues, NewItem, StoredOptionLine, StoredRuneLine, StoredRunes, StoredShell,
-    StoredShellGrade, StoredTattoo,
+    StoredShellGrade, StoredShellLine, StoredTattoo,
 };
 use world::items::{MAX_EQUIPMENT_UPGRADE, POCKET_SLOTS, Tattoo};
 
@@ -136,21 +136,24 @@ fn first_free(items: &[NewItem], specs: &[ItemSpec], pocket: Pocket) -> Result<u
 fn lines(spec: &ItemSpec) -> Result<ItemLines, &'static str> {
     let shell = match &spec.shell {
         None => None,
-        Some((grade, level, lines)) => Some(StoredShell {
-            grade: match grade.as_str() {
+        Some((grade, level, lines)) => {
+            // The fixture's one grade is every line's.
+            let grade = match grade.as_str() {
                 "c" => StoredShellGrade::C,
                 "b" => StoredShellGrade::B,
                 "a" => StoredShellGrade::A,
                 "s" => StoredShellGrade::S,
                 "pvp" => StoredShellGrade::Pvp,
                 _ => return Err("a shell's grade is not c, b, a, s or pvp"),
-            },
-            level: *level,
-            lines: lines
-                .iter()
-                .map(|&(option, value)| StoredOptionLine { option, value })
-                .collect(),
-        }),
+            };
+            Some(StoredShell {
+                level: *level,
+                lines: lines
+                    .iter()
+                    .map(|&(option, value)| StoredShellLine { grade, option, value })
+                    .collect(),
+            })
+        }
     };
     Ok(ItemLines {
         shell,

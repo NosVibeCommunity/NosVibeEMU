@@ -44,20 +44,26 @@
 [    0.000] #1 > $shell main random
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 40 49 36 3 60 1 0 24 24 19 0 0 0 9 19 9 19 9 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":{"grade":"c","level":1,"lines":[{"option":1,"name":"e
+[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":{"level":1,"lines":[{"grade":"c","option":1,"name":"e
 [    0.000] #1 < say 1 1 12 nhanced_damage","value":1}]}}
 [    0.000] #1 > $shell main set c 100 enhanced_damage:15
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 54 63 36 3 60 1 0 24 24 19 0 0 0 9 19 9 19 9 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":{"grade":"c","level":100,"lines":[{"option":1,"name":
+[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":{"level":100,"lines":[{"grade":"c","option":1,"name":
 [    0.000] #1 < say 1 1 12 "enhanced_damage","value":15}]}}
+[    0.000] #1 > $shell main set level=100 lines=enhanced_damage:15,9:8
+[    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
+[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":{"level":100,"lines":[{"grade":"c","option":1,"name":
+[    0.000] #1 < say 1 1 12 "enhanced_damage","value":15},{"grade":"b","option":9,"name":"vs_plant","value":8}]}}
+[    0.000] #1 > $shell main random pvp
+[    0.000] #1 < say 1 1 11 item.shell: no shell option can be drawn at that grade for this item's side: the shell is unchanged
 [    0.000] #1 > $shell main clear
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 39 48 36 3 60 1 0 24 24 19 0 0 0 9 19 9 19 9 0 0 0 0
 [    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":null}
 [    0.000] #1 > $shell 0 set c 100 51:16
 [    0.000] #1 < ivn 0 0.12.0.0.0.0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"equipment 0","shell":{"grade":"c","level":100,"lines":[{"option":51,"name":"mel
+[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"equipment 0","shell":{"level":100,"lines":[{"grade":"c","option":51,"name":"mel
 [    0.000] #1 < say 1 1 12 ee_defence","value":16}]}}
 [    0.000] #1 > $shell main set c 100 51:16
 [    0.000] #1 < say 1 1 11 item.shell: that shell option is not for this item's side

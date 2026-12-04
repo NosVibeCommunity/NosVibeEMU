@@ -49,14 +49,15 @@ pub(crate) fn synthetic_gear() -> Inventory {
         };
         item.lines = Some(Box::new(Lines {
             shell: Some(ShellLines {
-                grade: ShellGrade::C,
                 level: 50,
                 lines: Box::new([
                     ShellLine {
+                        grade: ShellGrade::C,
                         option: ShellOptionId::new(1),
                         value: 90,
                     },
                     ShellLine {
+                        grade: ShellGrade::C,
                         option: ShellOptionId::new(9),
                         value: 9,
                     },
@@ -83,9 +84,9 @@ pub(crate) fn synthetic_gear() -> Inventory {
         item.upgrade = 5;
         item.lines = Some(Box::new(Lines {
             shell: Some(ShellLines {
-                grade: ShellGrade::C,
                 level: 50,
                 lines: Box::new([ShellLine {
+                    grade: ShellGrade::C,
                     option: ShellOptionId::new(51),
                     value: 60,
                 }]),
@@ -205,9 +206,9 @@ fn geared(content: &Content, class: Class, level: u8) -> Inventory {
             .options()
             .iter()
             .filter(|option| option.armor == armor)
-            .filter_map(|option| Some((option.id, option.ranges.first()?.1[1])))
+            .filter_map(|option| Some((option.id, *option.ranges.first()?)))
             .take(count)
-            .map(|(option, value)| ShellLine { option, value })
+            .map(|(option, (grade, [_, value]))| ShellLine { grade, option, value })
             .collect()
     };
     let runes = |armor: bool| -> Box<[RuneLine]> {
@@ -247,7 +248,6 @@ fn geared(content: &Content, class: Class, level: u8) -> Inventory {
                 item.upgrade = 7;
                 item.lines = Some(Box::new(Lines {
                     shell: Some(ShellLines {
-                        grade: ShellGrade::A,
                         level: u16::from(level),
                         lines: shells(armor, if armor { 3 } else { 4 }),
                     }),

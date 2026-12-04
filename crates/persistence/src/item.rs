@@ -194,7 +194,7 @@ impl StoredBonus {
     }
 }
 
-/// The grade a shell's options were drawn at.
+/// The grade a shell line was drawn at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StoredShellGrade {
@@ -214,15 +214,25 @@ pub enum StoredShellGrade {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StoredShell {
-    /// The grade.
-    pub grade: StoredShellGrade,
     /// The shell's level.
     pub level: u16,
     /// Its lines, in order.
-    pub lines: Vec<StoredOptionLine>,
+    pub lines: Vec<StoredShellLine>,
 }
 
-/// A shell or cellon line: the option's code and its value.
+/// A shell line: its grade, the option's code and its value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredShellLine {
+    /// The grade it was drawn at.
+    pub grade: StoredShellGrade,
+    /// The option's code.
+    pub option: u8,
+    /// Its value.
+    pub value: i32,
+}
+
+/// A cellon line: the option's code and its value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StoredOptionLine {

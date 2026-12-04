@@ -542,17 +542,20 @@ impl ProbeWorld {
                     .iter()
                     .map(|line| format!("{}:{}", line.option.get(), line.value))
                     .collect();
-                let grade = match shell.grade {
-                    content::ShellGrade::C => "c",
-                    content::ShellGrade::B => "b",
-                    content::ShellGrade::A => "a",
-                    content::ShellGrade::S => "s",
-                    content::ShellGrade::Pvp => "pvp",
+                // One grade for every line when they share one; else each line's lowest fitting grade.
+                let first = shell.lines.first().map(|line| line.grade);
+                let grade = match first.filter(|&g| shell.lines.iter().all(|line| line.grade == g)) {
+                    Some(content::ShellGrade::C) => " grade=c",
+                    Some(content::ShellGrade::B) => " grade=b",
+                    Some(content::ShellGrade::A) => " grade=a",
+                    Some(content::ShellGrade::S) => " grade=s",
+                    Some(content::ShellGrade::Pvp) => " grade=pvp",
+                    None => "",
                 };
                 calls.push((
                     "item.shell",
                     format!(
-                        "slot={} action=set grade={grade} level={} lines={} player={name}",
+                        "slot={} action=set{grade} level={} lines={} player={name}",
                         slot.name(),
                         shell.level,
                         set.join(",")
@@ -656,9 +659,9 @@ pub fn gear(content: &Content, character: u64) -> ItemsSnapshot {
         let (grade, [least, _]) = *option.ranges.first()?;
         // Ranges are a level-100 shell's (`docs/spec/content/format.md` §2): at level 100 the least value is drawn as is.
         Some(ShellLines {
-            grade,
             level: 100,
             lines: Box::new([ShellLine {
+                grade,
                 option: option.id,
                 value: least.max(1),
             }]),

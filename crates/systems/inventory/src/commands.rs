@@ -9,7 +9,7 @@
 //! (the stats system rebuilds the sheet), and the client gets the item's line again (`ivn`, or `equip` when worn).
 
 use crate::{Reads, listing, rarity};
-use content::{CellonOptionDef, ItemStats, ShellGrade, ShellKind, ShellOptionDef, View};
+use content::{CellonOptionDef, ItemStats, ShellCategory, ShellGrade, ShellKind, ShellOptionDef, View};
 use core::fmt::Write as _;
 use game_api::items::{
     Added, CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, Lines, MAX_EQUIPMENT_UPGRADE, RuneLine,
@@ -469,7 +469,6 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
         .and_then(|p| p.items().get(place))
         .map_or(0, |item| item.rarity.get());
     let mut drawn: Vec<ShellLine> = Vec::new();
-    let mut used_grade = grade;
     match args.required("action").map_err(usage)? {
         "clear" => {}
         "random" => {
@@ -478,6 +477,35 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                 .ok_or(CommandError::Refused(
                     "the content has no shell draw for this item's side and rarity",
                 ))?;
+            // With a grade asked for, the grade's options of the side, else the line's category's, each once a shell;
+            // only those with a range at the line's grade.
+            let candidates_of = |category: &ShellCategory, at: ShellGrade| -> Vec<(&ShellOptionDef, u32)> {
+                let options: Vec<(&ShellOptionDef, u32)> = match grade {
+                    Some(grade) => shells.options_for(grade, armor).map(|option| (option, 1)).collect(),
+                    None => category
+                        .options
+                        .iter()
+                        .filter_map(|&(id, weight)| Some((shells.option(id)?, weight)))
+                        .collect(),
+                };
+                options
+                    .into_iter()
+                    .filter(|(option, weight)| *weight > 0 && option.range(at).is_some())
+                    .collect()
+            };
+            // Refused before anything changes (the item, the generator) when no line can draw anything: a grade
+            // without options of this side (PvP in the content today) would otherwise erase the shell (council Y4).
+            let drawable = draw.lines.iter().any(|&category| {
+                shells
+                    .categories()
+                    .get(usize::from(category))
+                    .is_some_and(|category| !candidates_of(category, grade.unwrap_or(category.grade)).is_empty())
+            });
+            if !drawable {
+                return Err(CommandError::Refused(
+                    "no shell option can be drawn at that grade for this item's side: the shell is unchanged",
+                ));
+            }
             for (index, &category) in draw.lines.iter().enumerate() {
                 let chance = draw.chances.get(index).copied().unwrap_or(100);
                 if chance < 100 && ctx.rng().below(100) >= u64::from(chance) {
@@ -486,21 +514,12 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                 let Some(category) = shells.categories().get(usize::from(category)) else {
                     continue;
                 };
+                // Each line at its own grade: the one asked for, else its category's.
                 let at = grade.unwrap_or(category.grade);
-                used_grade.get_or_insert(at);
                 let taken = |id: ShellOptionId| drawn.iter().any(|line| line.option == id);
-                // With a grade asked for, the grade's options of the side, else the category's, each once a shell.
-                let candidates: Vec<(&ShellOptionDef, u32)> = match grade {
-                    Some(grade) => shells.options_for(grade, armor).map(|option| (option, 1)).collect(),
-                    None => category
-                        .options
-                        .iter()
-                        .filter_map(|&(id, weight)| Some((shells.option(id)?, weight)))
-                        .collect(),
-                };
-                let candidates: Vec<_> = candidates
+                let candidates: Vec<_> = candidates_of(category, at)
                     .into_iter()
-                    .filter(|(option, weight)| *weight > 0 && !taken(option.id) && option.range(at).is_some())
+                    .filter(|(option, _)| !taken(option.id))
                     .collect();
                 let total: u64 = candidates.iter().map(|(_, weight)| u64::from(*weight)).sum();
                 if total == 0 {
@@ -517,6 +536,7 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                 let Some(range) = option.range(at) else { continue };
                 let value = shell_value(ctx.rng(), range, level);
                 drawn.push(ShellLine {
+                    grade: at,
                     option: option.id,
                     value,
                 });
@@ -536,7 +556,7 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                     return Err(CommandError::Refused("that shell option is not for this item's side"));
                 }
                 let value: i32 = value.parse().map_err(|_| CommandError::Usage(SHELL_USAGE))?;
-                // The grade asked for, else the lowest whose range at the level holds the value.
+                // Each line's own grade: the one asked for, else the lowest whose range at the level holds the value.
                 let at = match grade {
                     Some(grade) => {
                         let range = option
@@ -551,11 +571,11 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                 .ok_or(CommandError::Refused(
                     "a value is outside its option's range at the shell's level",
                 ))?;
-                used_grade = Some(used_grade.map_or(at, |g| g.max(at)));
                 if drawn.iter().any(|line| line.option == option.id) {
                     return Err(CommandError::Refused("a shell has each option once"));
                 }
                 drawn.push(ShellLine {
+                    grade: at,
                     option: option.id,
                     value,
                 });
@@ -567,7 +587,6 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
         _ => return Err(CommandError::Usage(SHELL_USAGE)),
     }
     let shell = (!drawn.is_empty()).then(|| ShellLines {
-        grade: used_grade.unwrap_or(ShellGrade::C),
         level,
         lines: drawn.clone().into_boxed_slice(),
     });
@@ -575,18 +594,14 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
     match &shell {
         None => detail.push_str("null"),
         Some(shell) => {
-            let _ = write!(
-                detail,
-                "{{\"grade\":\"{}\",\"level\":{},\"lines\":[",
-                grade_name(shell.grade),
-                shell.level
-            );
+            let _ = write!(detail, "{{\"level\":{},\"lines\":[", shell.level);
             for (index, line) in shell.lines.iter().enumerate() {
                 let name = shells.option(line.option).map_or("", |o| o.option.name());
                 let comma = if index > 0 { "," } else { "" };
                 let _ = write!(
                     detail,
-                    "{comma}{{\"option\":{},\"name\":\"{name}\",\"value\":{}}}",
+                    "{comma}{{\"grade\":\"{}\",\"option\":{},\"name\":\"{name}\",\"value\":{}}}",
+                    grade_name(line.grade),
                     line.option.get(),
                     line.value
                 );
@@ -884,15 +899,16 @@ fn list(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError
         let lines = item.lines.as_deref();
         match lines.and_then(|lines| lines.shell.as_ref()) {
             Some(shell) => {
-                let _ = write!(
-                    answer,
-                    ",\"shell\":{{\"grade\":\"{}\",\"level\":{},\"lines\":[",
-                    grade_name(shell.grade),
-                    shell.level
-                );
+                let _ = write!(answer, ",\"shell\":{{\"level\":{},\"lines\":[", shell.level);
                 for (n, line) in shell.lines.iter().enumerate() {
                     let comma = if n > 0 { "," } else { "" };
-                    let _ = write!(answer, "{comma}[{},{}]", line.option.get(), line.value);
+                    let _ = write!(
+                        answer,
+                        "{comma}[\"{}\",{},{}]",
+                        grade_name(line.grade),
+                        line.option.get(),
+                        line.value
+                    );
                 }
                 answer.push_str("]}");
             }

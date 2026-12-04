@@ -28,7 +28,7 @@ definition.
 | `upgrade: u8` | 0 to the definition's maximum, at most **+13 for equipment** (`MAX_EQUIPMENT_UPGRADE`) | game: Act 10 patch notes (+11, +12, +13 add 225 %, 245 %, 300 %); the reference server stops at +10, the official game wins (plan, Sources) |
 | `bonus: RarityBonus` | what its rarity added when it was made: minimum and maximum damage, hit rate, melee, ranged and magic defence, dodge (seven signed numbers; `NONE` is all 0) | ref: rarity points of weapons and armour |
 | `bound: Option<CharacterId>` | the character it is bound to | ref: bound character of an item |
-| `lines: Option<Box<Lines>>` | the values few items have, boxed so an item without them costs one pointer: shell (grade, level, lines of option and value), carved runes (level, lines of rune and tier), cellon lines (option, value), a fairy's element rate beyond its definition's | ref: shell, rune and cellon options of an item, fairy element rate |
+| `lines: Option<Box<Lines>>` | the values few items have, boxed so an item without them costs one pointer: shell (level, lines of grade, option and value), carved runes (level, lines of rune and tier), cellon lines (option, value), a fairy's element rate beyond its definition's | ref: shell, rune and cellon options of an item, fairy element rate |
 | `expires_at: Option<WallTime>` | when it expires, microseconds since the Unix epoch; stored and kept, never acted on (expiry is Phase 6, D78) | ref: item deletion date; ours for the type (below) |
 
 - **What checks the values.** The instance does not check its values against its definition: that needs the content,
@@ -111,8 +111,8 @@ Contract: migrations (D67). PostgreSQL is the store; the memory backend keeps th
   INITIALLY DEFERRED`: one item per place, checked at the end of the save's transaction, since a swap rewrites two
   rows that exchange places (*ours*); its index also reads "the items of a character". `items_vnum (vnum)`: the
   content dry run's count of saved instances per removed definition (*plan D67*).
-- **`lines`** (version 1, `persistence::ItemLines`): `bonus` (the seven rarity numbers), `shell` (`grade` `c` `b`
-  `a` `s` `pvp`, `level`, `lines` of `option` and `value`), `runes` (`level`, `lines` of `rune` and `tier`),
+- **`lines`** (version 1, `persistence::ItemLines`): `bonus` (the seven rarity numbers), `shell` (`level`, `lines` of
+  `grade` (`c` `b` `a` `s` `pvp`), `option` and `value`: each line its own grade, council P4B Y4), `runes` (`level`, `lines` of `rune` and `tier`),
   `cellons`, `fairy_rate`. Null when there is nothing in them: an item without bonus and lines stores none. A row with
   a newer `lines_version` than the server knows is refused (`Corrupt`), never read without its new fields, as
   `characters.extra` is. *Ours.* Lines with nothing in them read back as no lines (open question 5).
@@ -220,8 +220,8 @@ character may list `items` and `tattoos`, checked against the content by one sha
 (`runtime::fixture`), so the server and the simulator apply a fixture alike. A fixture's character carries exactly
 the items it lists (none when it lists none, not the starting items). Each item: `vnum`, `amount` (1), `rarity` (0),
 `upgrade` (0), `worn` (a slot name: worn there) or `slot` (a pocket slot: in its definition's pocket; without either,
-the first free slot after the items listed before it, not one another item asks for by number), `shell` (`grade`,
-`level`, `lines` of option and value), `runes` (`level`, `lines` of rune and tier), `cellons`, `fairy`. Refused: an
+the first free slot after the items listed before it, not one another item asks for by number), `shell` (`grade`, every
+line's, `level`, `lines` of option and value), `runes` (`level`, `lines` of rune and tier), `cellons`, `fairy`. Refused: an
 item the content lacks; an amount of 0 or above its stack (1 for wearables); a rarity outside −2..8; an upgrade
 above +13; a worn slot that is not the item's or with a `slot`; a pocket slot beyond 47 or taken twice; a full
 pocket; an unknown shell grade; more than two tattoos, a skill that is no tattoo of the content, a level above 9, two

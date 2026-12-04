@@ -61,14 +61,20 @@ A weapon or an armour only (its side: weapon options or armour options).
 - **`random`**: the content's draw table for a full shell of the item's side and rarity (`Shells::draw`); each of its
   lines is drawn with its chance; a line takes one option of its category by weight (each option once a shell), or,
   with a grade given, one of every option of that grade and side. The value is drawn in the option's range at the
-  grade, scaled by the level: `⌊uniform(least × level, most × level) / 100⌋`, at least 1. *Ref: shell generation
-  (the draw tables, the per-level scaling); the shard's generator.*
+  grade, scaled by the level: `⌊uniform(least × level, most × level) / 100⌋`, at least 1. **Each line keeps its own
+  grade** (its category's, or the one given), stored with it and shown with its own rank (`packets.md` §3.1). When no
+  line of the table can draw anything (a grade with no option of the side: PvP in the content today) the command is
+  refused before anything changes, the shell kept (council P4B, Y4). *Ref: shell generation (the draw tables, a
+  category per line, the per-level scaling); the shard's generator.*
 - **`set`**: `option:value` pairs separated by commas (an option by name, `enhanced_damage`, or number); each option
   of the item's side, once, its value within the range at the grade and level (`⌊least × level / 100⌋ ..
-  ⌊most × level / 100⌋`, each at least 1). Without a grade, the lowest grade whose range holds every value (open question 3). At most
+  ⌊most × level / 100⌋`, each at least 1). Without a grade, **each line takes the lowest grade whose range holds its
+  value** (open question 3); a value no grade holds is refused. At most
   as many lines as the longest draw table of the side.
 - **`clear`**: no shell.
 - `level`: 1 and up; default the item's level (at least 1). The grade defaults to the drawn category's.
+- The answer and the item event's detail write the shell as `{"level", "lines": [{"grade", "option", "name",
+  "value"}, …]}`; `player.items` writes each line `[grade, option, value]`.
 
 ## 4. `item.runes` (`$runes`)
 
@@ -110,8 +116,8 @@ inspection.
 1. **The caller of a command across shards.** An item event names the calling character; a game master whose
    command reaches a player on another shard is named `operator` there (the other shard does not know the caller).
 2. **A specialist card's highest upgrade**: +15 here (the card's own upgrade scale); the content has no field for it.
-3. **`set` without a grade** takes the lowest grade that holds every value; the game has no such operation, so any
-   rule works. The most lines a shell has are those of the longest draw table of its side.
+3. **`set` without a grade** gives each line the lowest grade that holds its value; the game has no such operation,
+   so any rule works. The most lines a shell has are those of the longest draw table of its side.
 4. **The wand rule** reads "a main weapon whose classes are mages only" as a wand; the content has no wand flag.
 5. **Rarity on non-weapons.** Fashion, jewellery and specialist cards take a rarity and roll no bonus (the reference
    server rolls only weapons and armour); shells take one for their draw table.

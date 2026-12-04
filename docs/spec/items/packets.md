@@ -84,7 +84,8 @@ hours, `0` when it does not expire (the time left of a bound timed costume needs
 ### 3.1 Shell, rune and cellon parts
 
 - **Shell part**: a leading value the client shows as `(n%10/n/10)` when positive (always `0`: shell rarity is not
-  kept, §7), then each line `<rank>.<option>.<value>`. Rank by grade: C `1`, B `2`, A `3`, S `4`, PvP `9`. An armour
+  kept, §7), then each line `<rank>.<option>.<value>`, **each line with its own grade's rank** (a shell mixes grades: its draw
+  table names a category per line; council P4B, Y4). Rank by grade: C `1`, B `2`, A `3`, S `4`, PvP `9`. An armour
   option is written less 50 (the content numbers armour options from 51, the client from 1). *Ref: shell lines of
   `e_info` and its shell effect categories (armour categories written less 12).* The leading value is always written
   so the client never reads the rune level in its place.

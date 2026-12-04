@@ -199,9 +199,9 @@ fn a_recording_with_items_reads_back_and_replays() {
     shelled.expires_at = Some(WallTime(1_900_000_000_000_000));
     shelled.lines = Some(Box::new(Lines {
         shell: Some(ShellLines {
-            grade: content::ShellGrade::Pvp,
             level: 90,
             lines: vec![ShellLine {
+                grade: content::ShellGrade::Pvp,
                 option: ShellOptionId::new(1),
                 value: 180,
             }]
@@ -237,7 +237,7 @@ fn a_recording_with_items_reads_back_and_replays() {
         text.contains("item place=worn:main_weapon id=40 vnum=1 amount=1 rarity=-2 upgrade=13"),
         "{text}"
     );
-    assert!(text.contains("shell=pvp,90,1:180"), "{text}");
+    assert!(text.contains("shell=90,pvp:1:180"), "{text}");
     assert!(text.contains("tattoos=-,700:9"), "{text}");
     assert!(text.contains("item_ids runs=3000+7"), "{text}");
     let read = Recording::from_text(&text).unwrap();

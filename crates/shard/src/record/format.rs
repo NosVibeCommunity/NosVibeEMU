@@ -330,9 +330,9 @@ fn write_item(out: &mut String, place: ItemPlace, item: &ItemInstance) -> fmt::R
     out.push_str(" lines=1 shell=");
     match &lines.shell {
         Some(shell) => {
-            write!(out, "{},{}", grade_name(shell.grade), shell.level)?;
+            write!(out, "{}", shell.level)?;
             for line in &shell.lines {
-                write!(out, ",{}:{}", line.option.get(), line.value)?;
+                write!(out, ",{}:{}:{}", grade_name(line.grade), line.option.get(), line.value)?;
             }
         }
         None => out.push('-'),
@@ -1127,24 +1127,25 @@ fn read_item(f: &Fields<'_>) -> Result<(ItemPlace, ItemInstance), FormatError> {
     Ok((f.mapped("place", place_of)?, item))
 }
 
-/// A shell as [`write_item`] writes it: `<grade>,<level>[,<option>:<value>]…`, or `-`.
+/// A shell as [`write_item`] writes it: `<level>[,<grade>:<option>:<value>]…`, or `-`.
 fn shell_of(text: &str) -> Option<Option<ShellLines>> {
     if text == "-" {
         return Some(None);
     }
     let mut words = text.split(',');
-    let grade = grade_of(words.next()?)?;
     let level = words.next()?.parse().ok()?;
     let lines = words
         .map(|word| {
-            let (option, value) = word.split_once(':')?;
-            Some(ShellLine {
-                option: ShellOptionId::new(option.parse().ok()?),
-                value: value.parse().ok()?,
-            })
+            let mut parts = word.split(':');
+            let line = ShellLine {
+                grade: grade_of(parts.next()?)?,
+                option: ShellOptionId::new(parts.next()?.parse().ok()?),
+                value: parts.next()?.parse().ok()?,
+            };
+            parts.next().is_none().then_some(line)
         })
         .collect::<Option<Box<[_]>>>()?;
-    Some(Some(ShellLines { grade, level, lines }))
+    Some(Some(ShellLines { level, lines }))
 }
 
 /// Runes as `<level>[,<rune>:<tier>]…`, or `-`.

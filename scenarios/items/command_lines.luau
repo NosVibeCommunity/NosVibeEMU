@@ -38,9 +38,16 @@ ok("$item 12", "the armour")
 
 -- Shells: drawn from the content's table, set by hand, cleared.
 local drawn = ok("$shell main random", "a random C line")
-assert_eq(string.find(drawn, '"grade":"c","level":1,"lines":[{', 1, true) ~= nil, true, drawn)
+assert_eq(string.find(drawn, '"level":1,"lines":[{"grade":"c",', 1, true) ~= nil, true, drawn)
 ok("$shell main set c 100 enhanced_damage:15", "enhanced damage 15 at level 100")
-assert_eq(s:items().items[2].shell.lines, { { 1, 15 } }, "the line kept (the armour in the pocket first, then the worn sword)")
+assert_eq(s:items().items[2].shell.lines, { { "c", 1, 15 } }, "the line kept (the armour in the pocket first, then the worn sword)")
+-- Each line keeps its own grade (council Y4): without a grade, each line takes the lowest grade holding its value.
+local mixed = ok("$shell main set level=100 lines=enhanced_damage:15,9:8", "a C line and a B line")
+assert_eq(string.find(mixed, '{"grade":"c","option":1,', 1, true) ~= nil, true, mixed)
+assert_eq(string.find(mixed, '{"grade":"b","option":9,', 1, true) ~= nil, true, mixed)
+-- A grade with no option of the side draws nothing: refused before anything changes, the shell kept.
+refused("$shell main random pvp", "no weapon option has a PvP range")
+assert_eq(s:items().items[2].shell.lines, { { "c", 1, 15 }, { "b", 9, 8 } }, "the shell kept")
 ok("$shell main clear", "cleared")
 ok("$shell 0 set c 100 51:16", "an armour line on the armour in the pocket")
 refused("$shell main set c 100 51:16", "an armour option on a weapon")

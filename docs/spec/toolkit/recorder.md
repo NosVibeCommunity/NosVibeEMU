@@ -145,7 +145,7 @@ player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character
   last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 tattoos=-,700:9 items=2 events=1
   changed=1 cell=11,6                                                           (one line in the file)
 item place=worn:main_weapon id=40 vnum=1 amount=1 rarity=7 upgrade=13 bonus=0,30,0,0,0,0,0 bound=1 expires=-
-  lines=1 shell=s,85,1:180 runes=2,4:1 cellons=- fairy=-                        (one line in the file)
+  lines=1 shell=85,s:1:180 runes=2,4:1 cellons=- fairy=-                        (one line in the file)
 item place=etc:0 id=1024 vnum=2024 amount=10 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 event key=- at=1100 kind=created item=1024 vnum=2024 amount=10 source=command\sitem.create\sby\s1 detail=-
 free players=1#1 instances=1#1
@@ -191,7 +191,7 @@ end truncated=0
   `item` lines and `k` `event` lines. An `item` line: `place` (`<pocket>:<slot>` or `worn:<slot>`, by the content
   files' names), `id`, `vnum`, `amount`, `rarity`, `upgrade`, `bonus` (the seven rarity numbers: minimum and maximum
   damage, hit rate, melee, ranged and magic defence, dodge), `bound` (a character or `-`), `expires` (microseconds
-  since the Unix epoch or `-`), `lines` (0 or 1), and with lines `shell` (`<grade>,<level>[,<option>:<value>]…` or
+  since the Unix epoch or `-`), `lines` (0 or 1), and with lines `shell` (`<level>[,<grade>:<option>:<value>]…` or
   `-`), `runes` (`<level>[,<rune>:<tier>]…` or `-`), `cellons` (`<option>:<value>,…` or `-`), `fairy` (or `-`). An
   `event` line: `key` (`<version>:<seq>`, `-` before a snapshot carried it), `at` (game ms), `kind` (`created`,
   `destroyed`, `changed`), `item`, `vnum`, `amount`, `source` and `detail` (escaped; `-` for no detail). Items that
@@ -212,7 +212,7 @@ end truncated=0
   build's, and a version-4 recording stopped, cut, at a commit). Version 6 (task 4.4) added the items: the snapshot's
   item numbers, each player's and each entry's inventory, the `item_ids` message; a version-5 file is refused (its
   players have no items, and its shard no numbers). Version 7 (council P4B) added `saved_at` (Y5: a save off a
-  base map keeps the last saved place); a version-6 file is refused. A change set's line names its count (`files`): a
+  base map keeps the last saved place) and each shell line's own grade (Y4); a version-6 file is refused. A change set's line names its count (`files`): a
   line missing, another kind, two lines for one path or a bad hex digit is refused with its line.
 - The `<` lines are the `Outbound`'s debug text: exact within one build, and changed by a rename in the code. *Open
   question 1.*

@@ -327,14 +327,15 @@ fn eqinfo_answers_the_form_of_each_kind() {
     sword.bonus.hit_rate = 10;
     sword.lines = Some(Box::new(Lines {
         shell: Some(ShellLines {
-            grade: content::ShellGrade::B,
             level: 85,
             lines: Box::new([
                 ShellLine {
+                    grade: content::ShellGrade::B,
                     option: ShellOptionId::new(1),
                     value: 130,
                 },
                 ShellLine {
+                    grade: content::ShellGrade::S,
                     option: ShellOptionId::new(9),
                     value: 15,
                 },
@@ -372,10 +373,11 @@ fn eqinfo_answers_the_form_of_each_kind() {
             (ItemPlace::Pocket(Pocket::Specialist, 0), item(9, vnum::CARD, 1)),
         ],
     ));
-    // The sword: 14–23 + 32, hit 17 + 10, crit 3 % +60 %, price 55; two B lines; rune 1 (`3.0`: its first sub-type) at its second tier.
+    // The sword: 14–23 + 32, hit 17 + 10, crit 3 % +60 %, price 55; a B line and an S line, each with its own rank
+    // (Y4); rune 1 (BCard 3, sub-type 1 in the content: `3.0` on the wire, Y3) at its second tier.
     assert_eq!(
         exchange(&mut sim, session, "eqinfo 0 0"),
-        ["e_info 0 1 7 13 0 1 46 55 27 3 60 0 0 55 -1 0 0 2 0 2.1.130 2.9.15 2 0 1 3.0.52.0.2 0"]
+        ["e_info 0 1 7 13 0 1 46 55 27 3 60 0 0 55 -1 0 0 2 0 2.1.130 4.9.15 2 0 1 3.0.52.0.2 0"]
     );
     assert_eq!(
         exchange(&mut sim, session, "eqinfo 1 0"),
