@@ -1,0 +1,156 @@
+# Scenarios
+
+Luau scripts that drive clients through the world, the main way agents test (plan §10.2.4). One script runs in two
+modes: in the simulator (in process, virtual time, twice, against a golden transcript) and against a live dev server
+(the headless client over TCP, the world's commands and the clock through MCP). Task 2.11. Code: `crates/scenario`
+(the runner and its binary); scripts, fixtures and transcripts in `scenarios/`. The functions, one by one, are in
+[`scenario-api.md`](scenario-api.md), generated from the runner's registration table.
+
+Sources are named per rule: **plan** (`docs/plan.md` §10.2, `docs/plan/phase-2.md`, its decisions), **commands**
+([`commands.md`](commands.md)), **here** (a choice made in this task, with its reason). The world's behaviour a
+scenario checks has its own spec (`docs/spec/world/`); this one is about the tool.
+
+## 1. Files
+
+| Path | What |
+|---|---|
+| `scenarios/<system>/<name>.luau` | a scenario; its name is `<system>/<name>` |
+| `scenarios/<system>/<name>.transcript` | its golden transcript (§4), written by `--bless` |
+| `scenarios/fixtures/<name>.toml` | a fixture (§3) |
+| `scenarios/api.d.luau` | the API's types, for an editor's Luau language server; generated |
+| `docs/spec/toolkit/scenario-api.md` | the API's document; generated |
+
+*Plan 2.11 and §10.2.4; here: the transcript beside its script, so a review sees both.* The generated files and the
+transcripts are `linguist-generated` (`.gitattributes`): `xtask council` leaves them out of a batch's size.
+
+`cargo run -p scenario -- api` writes both generated files from the registration table (`crates/scenario/src/api.rs`
+and `shapes.rs`); a test of `scenario` fails when they are not current, so they cannot drift from what runs. *Plan
+2.11: "generated type definitions and docs".*
+
+## 2. The API, and what both modes share
+
+Globals `setup`, `quick_login`, `login`, `assert_eq`; namespaces `world` (the world's commands) and `time`; a
+`Client` with `name`, `id`, `account`, `channel`, `send`, `expect`, `expect_none`, `received`, `leave`. Every function
+is written once over a backend per mode; the modes differ only where noted. *Plan §10.2.4.*
+
+- **Entering.** `quick_login(fixture, { map, x, y, slot, channel })` applies the fixture (the place given replaces the
+  played character's) and enters the world with it; `login(fixture, { slot, channel })` enters with the character as
+  stored, without applying anything: how a script checks a save. Both return once the client is on its map, with every
+  packet from the map join on unread. Several clients per script. *Plan §10.2.4 ("`quick_login(fixture, { map, x, y
+  })`", "several clients in one script").*
+- **Reading packets.** Each client keeps what it received and the script has not read. `expect(header)` takes the first
+  unread packet with that header and reads everything before it too; when none comes it fails, naming the unread
+  headers. `expect_none(header)` fails if an unread packet has the header and reads nothing; `received()` reads them
+  all. *Here: one cursor per client keeps order checks possible (expect in arrival order) without ever reading a
+  packet twice.*
+- **A packet** is a table: `header`, `line`, `words` (after the header) and, when its header has a shape, every word by
+  the name its type in `packets` gives it (an entity `<kind> <id>` is `kind` and `id`; flags are booleans). The shape
+  first decodes the line with that type, and its word count must be the shape's: a shape cannot drift from its packet,
+  and a test reads every golden line through its shape. *Here.*
+- **Time moves only when the script says**, `time.advance(ms)`, in both modes: the simulator's clock is virtual, and a
+  live run freezes the server's clock (§5). Everything that became due has run when it returns (timers, saves, maps
+  idling out). *Plan §10.2.4 ("a 10-minute buff expires in milliseconds"); commands §9.*
+- **Waiting.** In the simulator nothing is waited for: every call steps the simulator until the world has nothing
+  left to do at this time, so what the world sends without time passing has arrived when the call returns, and an
+  `expect` that finds nothing fails at once. Live, `expect` waits for its packet up to `within_ms` (default 5000) and
+  `expect_none` watches for `within_ms` (default 1000). *Here: virtual time cannot be spent waiting, and on the wire a
+  packet takes a moment.*
+- **Leaving.** `leave()` returns once the world let the character go, its final save done (live: until the server
+  lists no session of its account, at most 15 s). *Here: a `login` right after it reads the saved place in both modes
+  (plan D22).*
+- **Commands.** `world.players`, `world.player`, `world.teleport`, `world.maps`, `world.invisible` and `world.command`
+  (any command by name with a table of arguments) answer the command's JSON as Luau values. In the simulator only the
+  shards' commands exist (the systems' and the world's, registered as the server does); the host's (`fixture.apply`,
+  `time.*`, `wait.*`, `sessions.list`, ...) run live only, and their effect is the API's (`quick_login`, `time.*`,
+  `expect`). *Commands §1, §3.*
+- **`setup({ channels, seed })`** comes before anything else: the simulator's channels (1 to 8, round-robin over at
+  most two shards as `world.shards`' default) and seed. A live server keeps its own seed; its channels must include
+  the script's. *Here.*
+- **The VM** is Luau, sandboxed: the libraries `table`, `string`, `utf8`, `bit32`, `math`, `buffer`, `coroutine`; no
+  `os` (the wall clock and the date) and no `debug`; globals read-only (a script's writes stay its own); `math.random`
+  seeded with 1. A run is stopped after 120 s of wall clock or 256 MiB. *Here: nothing a script can reach differs
+  between two runs.*
+
+Batch B's scenarios slot in as entries of the same table: client methods for its packets (walking, portals) and
+`world` functions for its commands (`channel.move`), with the shapes of `mv`, `mz` and `it`; `client:send` already
+sends any line. *Plan 2.13.*
+
+## 3. Fixtures
+
+A fixture is `fixture.apply`'s argument written in TOML (plan D20: fixtures in TOML, not YAML): `account`, `password`,
+`role`, and `[[characters]]` with `slot`, `name`, `class`, `gender`, `level`, `job_level`, `map`, `x`, `y`
+(commands §10). Unknown keys are refused; a fixture's name is a plain word (lowercase letters, digits, `_`), so it
+cannot name a file outside the folder.
+
+- **Live**, the fixture goes to `fixture.apply` as JSON, unchanged but for the place `quick_login` gives, and the
+  client signs in with its password (`NoS0575`).
+- **The simulator** applies it with the same rules, in the same order, with the same messages: the account's name, role
+  and slots, a password for a new account (the client's rule, `lobby::rules`), an existing account's role, each
+  character's slot, name, class, gender, levels and walkable place, the account not in the world, names unique without
+  case. The character is made as `fixture.apply` makes it (`persistence::StartingValues` of its class, the first hair,
+  saved once at version 1 so the world puts it where the fixture says). Accounts and characters are numbered from 1 in
+  the order the script creates them; applying a fixture again replaces its characters with new ones, as the soft
+  delete does live.
+
+Scripts use `client.id` and `client.account`, never numbers: live, the database numbers them. *Commands §10; here.*
+
+## 4. Transcripts and determinism
+
+The simulator records every packet each client sent (`>`) and received (`<`) and every closed connection (`x`), with
+the virtual time and the session (`testkit::sim::Transcript`): `[    0.000] #1 < at 1 1 12 6 2 0 1 -1`. *Plan
+§10.2.3.*
+
+- Every scenario runs **twice** in the simulator, each run on a new VM and a new simulator; the two transcripts must be
+  equal line for line, else it fails at the first line that differs. *Plan §15.5.*
+- The first transcript must equal the **golden file**, after its one comment line. A change fails with the first
+  differing line; `scenario run --bless` rewrites the golden files, and the diff is what review reads. *Plan §10.2.3.*
+- What keeps two runs equal: the simulator's virtual clock and seeded generators, its fixed-order collections and
+  session numbers, accounts and characters numbered by the script, JSON objects with sorted keys, and the VM's sandbox
+  (§2). Live runs are not compared: across sessions the server's order is the arrival order.
+
+## 5. Live mode
+
+`scenario run --live <login addr> --mcp <addr>` with the MCP token in `NOSVIBE_CONTROL_TOKEN`, against a server in
+development mode (`fixture.apply` and `time.*` are development commands, commands §4).
+
+- The run freezes the server's clock first: `time.advance 0`, refused on a running clock, tells whether it runs; if so
+  `time.freeze` stops it and `time.freeze off` lets it run on when the run ends. *Here: a play-tester's clock is left
+  as it was.*
+- Each scenario ends with every client closed and no session of its accounts left on the server (§2, leaving), so the
+  next one applies its fixtures to accounts nobody plays.
+- Every client signs in from one address: a server's login rate limit (`limits.login_attempt_burst`, 10 by default)
+  must allow a run's logins (two attempts each: the login and the channel handshake).
+
+`scenario run --scratch <server binary>` starts a scratch dev server and runs the scenarios against it: a throwaway
+PostgreSQL database (`persistence::scratch`, as the tests), the synthetic content, two channels and MCP on free
+loopback ports, a fresh token, the manual clock, generous login rates; stopped with SIGTERM, its database dropped.
+*Plan 2.11 ("live against a scratch dev server, as Phase 1's live test starts one").*
+
+## 6. The ladder
+
+`AGENTS.md` §4. Rung 2: every scenario twice in the simulator against its golden file; a test of `scenario` runs it in
+every `xtask check`. Rung 3: once live with `--scratch`. `xtask verify` runs both after `check` (it builds the
+`server` binary for rung 3), reads the runner's report (`target/scenarios-<mode>.txt`: `pass <name>`, `fail <name>
+<why>`, or `error <why>` when they could not run) and writes the counts and names into the evidence block; it fails
+when a rung fails or could not run. Exit status of `scenario run`: 0 all passed, 1 one failed, 2 they could not run.
+*Plan 2.11.*
+
+## 7. Not built
+
+- **`scenario replay <file>`** comes with the recorder (task 2.12), which defines the recording's format; a command
+  without a format to read would be a stub. *Plan 2.12.*
+- **Swarm mode** (many bots for load and memory) is task 2.12's, in `testkit`.
+
+## 8. Open questions
+
+1. **`expect_none` live is a window, not a proof**: it watches for 1 s by default. A barrier (a command answered after
+   the shard handled everything before it, then the client reading up to a marker) would make it exact; the world has
+   no packet a client could use as that marker yet.
+2. **Type definitions unchecked by a type checker.** `scenarios/api.d.luau` follows the Luau language server's
+   definition-file syntax (`declare class`, `declare function`); no Luau analyzer runs in CI, so a syntax slip there
+   would only show in an editor.
+3. **Live seed.** A live server keeps its own seed, so a scenario that depends on a random cell (a teleport without
+   a cell, a new character's start) can differ between the modes; scenarios name their cells. Whether `setup` should
+   be able to set a dev server's seed (a command) is open.
+4. **Production servers.** Live mode needs `fixture.apply` and `time.*`, which exist only in development mode; a
+   read-only live mode (scripts that only enter and watch) against a production server is not built.
