@@ -535,7 +535,10 @@ async fn two_saves_carrying_one_new_number_never_both_commit(repos: Repositories
         assert_eq!(won.iter().filter(|&&w| w).count(), 1, "round {round}: {results:?}");
         let loser = results.iter().find(|r| r.is_err()).unwrap();
         assert!(
-            matches!(loser, Err(SaveCharacterError::Repo(RepoError::Unstorable { column: "items.id" }))),
+            matches!(
+                loser,
+                Err(SaveCharacterError::Repo(RepoError::Unstorable { column: "items.id" }))
+            ),
             "{loser:?}"
         );
         let (winner, lost) = if won[0] { (&first, &second) } else { (&second, &first) };

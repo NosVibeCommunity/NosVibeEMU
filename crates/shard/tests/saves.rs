@@ -283,7 +283,11 @@ fn a_failed_save_off_a_base_map_is_retried_there() {
     h.send(1, &["walk 2 2", "go 2 4 1"]);
     h.send(1, &["go 6 0 0", "make 2024", "burst 1"]);
     let first = saves(&h.take_outbound());
-    assert_eq!(first.last(), Some(&(1, 2, (4, 1), 5)), "the last saved place: {first:?}");
+    assert_eq!(
+        first.last(),
+        Some(&(1, 2, (4, 1), 5)),
+        "the last saved place: {first:?}"
+    );
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
         version: 5,
@@ -297,7 +301,9 @@ fn items_of(outbound: &[Outbound]) -> Vec<Vec<u64>> {
     outbound
         .iter()
         .filter_map(|message| match message {
-            Outbound::Save { snapshot, .. } => Some(snapshot.items.items.iter().map(|(_, item)| item.id.get()).collect()),
+            Outbound::Save { snapshot, .. } => {
+                Some(snapshot.items.items.iter().map(|(_, item)| item.id.get()).collect())
+            }
             _ => None,
         })
         .collect()

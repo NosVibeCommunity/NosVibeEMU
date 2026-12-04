@@ -637,8 +637,8 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 14. **Unknown positions.** Every `unknown.<row>` the importer writes is a question until a source settles it; the
     content keeps any row name and never reads it. [`import.md`](import.md) §14 lists each position with its count.
 15. *Settled (task 4.4):* **Counting the instances of a removed item.** Item instances are stored, and the dry run
-    counts them (`ItemRepository::count_by_vnum`); production refuses a removal with saved instances, or whose count
-    could not be read ([`reload.md`](reload.md) §2, [`../items/instances.md`](../items/instances.md) §8).
+    counts them (`ItemRepository::count_by_vnum`, and the shards' live ones); production refuses a removal with
+    instances, or whose count could not be read, and counts again at the commit (council P4B, Y2) ([`reload.md`](reload.md) §2, [`../items/instances.md`](../items/instances.md) §8).
 16. **Gaps.** The client's own data has one slot naming a missing card and 2,148 names without text (§3, "Gaps"):
     they load as reported gaps, and a change may close them but never open or widen one (a removal of a definition a
     slot names is refused, as the plan says). Whether a reload from the folder that starts from scratch (no base

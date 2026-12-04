@@ -18,6 +18,7 @@ use super::report;
 use super::source::{FolderScan, GitCommit, git_commit};
 use super::unix_ms;
 use super::watch::Look;
+use crate::config::ContentWaits;
 use crate::host::{CommitRun, Envelope};
 use crate::runtime::{RuntimeError, Shared};
 use content::{
@@ -444,8 +445,8 @@ pub(crate) async fn reload(
     answer.insert("impact".into(), impacts_json(&impacts));
     let mut warnings = Vec::new();
     answer.insert("saved".into(), saved_json(&saved, &mut warnings));
-    // Removed item definitions (D67): their saved instances stay inert; production refuses a removal with saved
-    // instances, or whose instances could not be counted.
+    // Removed item definitions (D67): their instances stay inert; production refuses a removal with instances saved or
+    // live in a shard, or whose instances could not be counted (a shard that did not answer, a store that failed).
     let removed_items = prepared.diff().item_stats().removed();
     let saved_items = saved_items(shared, removed_items, waits.saved).await;
     if let Err(error) = &saved_items {
@@ -453,21 +454,33 @@ pub(crate) async fn reload(
             "the saved instances of the removed items could not be counted: {error}"
         ));
     }
-    let counted = saved_items.as_deref().ok();
-    let removal = content::removal::item_removal(removed_items, counted, shared.content.config.production);
+    let live_items = live_items_of(&impacts, removed_items);
+    let counted = saved_items
+        .as_deref()
+        .ok()
+        .zip(live_items.as_deref())
+        .map(|(saved, live)| [saved, live].concat());
+    let removal = content::removal::item_removal(removed_items, counted.as_deref(), shared.content.config.production);
     if !removed_items.is_empty() {
+        let count = |counts: Option<&[(ItemVnum, u64)]>, item: &ItemVnum| {
+            counts.map(|counts| {
+                counts
+                    .iter()
+                    .filter(|(vnum, _)| vnum == item)
+                    .map(|&(_, count)| count)
+                    .sum::<u64>()
+            })
+        };
         answer.insert(
             "removed_items".into(),
             removed_items
                 .iter()
                 .map(|item| {
-                    let saved = counted.map(|counted| {
-                        counted
-                            .iter()
-                            .find(|(vnum, _)| vnum == item)
-                            .map_or(0, |&(_, count)| count)
-                    });
-                    json!({ "item": item.get(), "saved": saved })
+                    json!({
+                        "item": item.get(),
+                        "saved": count(saved_items.as_deref().ok(), item),
+                        "live": count(live_items.as_deref(), item),
+                    })
                 })
                 .collect(),
         );
@@ -507,6 +520,19 @@ pub(crate) async fn reload(
         return run.refused(refusal, prepared.changes(), Some(prepared.diff()), stages);
     }
     if let Some(reason) = removal.refused {
+        return run.refused(
+            Refusal::because(reason),
+            prepared.changes(),
+            Some(prepared.diff()),
+            stages,
+        );
+    }
+    // The count again at the commit boundary: an instance made in a shard, or a save written, while the dry run ran
+    // is counted, so the refusal holds at the commit and not only at the dry run (council P4B, Y2).
+    if shared.content.config.production
+        && !removed_items.is_empty()
+        && let Some(reason) = removal_at_commit(shared, removed_items, waits).await
+    {
         return run.refused(
             Refusal::because(reason),
             prepared.changes(),
@@ -911,6 +937,71 @@ async fn saved_items(shared: &Shared, removed: &[ItemVnum], wait: Duration) -> R
         Ok(counted) => counted.map_err(|error| error.to_string()),
         Err(_) => Err(format!("the database did not answer within {} ms", wait.as_millis())),
     }
+}
+
+/// The live instances of `removed` the shards hold, from their dry-run answers; `None` when a shard that runs did not
+/// answer (busy, or not in time): what it holds is not known. A shard whose thread ended holds no player.
+fn live_items_of(impacts: &[ShardImpact], removed: &[ItemVnum]) -> Option<Vec<(ItemVnum, u64)>> {
+    if removed.is_empty() {
+        return Some(Vec::new());
+    }
+    let mut live = Vec::new();
+    for impact in impacts {
+        match impact {
+            ShardImpact::Answered(impact) => live.extend_from_slice(&impact.removed_items),
+            ShardImpact::Gone => {}
+            ShardImpact::Busy | ShardImpact::Unanswered => return None,
+        }
+    }
+    Some(live)
+}
+
+/// Production's removal check of item definitions again at the commit boundary, under the service's lock (D67,
+/// council P4B Y2): the instances live in every shard (asked again now), then those in the saves the worker has not
+/// written yet, then the saved ones. An instance only moves forward along that path (a shard's player, its save in
+/// the worker, the store), so looked at in that order none is missed between two looks. Why the commit is refused,
+/// or `None`.
+async fn removal_at_commit(shared: &Arc<Shared>, removed: &[ItemVnum], waits: ContentWaits) -> Option<String> {
+    let asks: Vec<_> = (0..shared.hub.shards.len())
+        .map(|shard| {
+            let host = Arc::clone(shared);
+            let removed = removed.to_vec();
+            async move {
+                host.hub
+                    .ask(shard, move |host| (host.shard.live_items(&removed), Instant::now()))
+                    .await
+            }
+        })
+        .collect();
+    let mut live = 0u64;
+    for gathered in gather(asks, tokio::time::Instant::now() + waits.impact).await {
+        match gathered {
+            Gathered::Answered(Ok(counts)) => live += counts.iter().map(|&(_, count)| count).sum::<u64>(),
+            Gathered::Answered(Err(RuntimeError::ShardGone)) | Gathered::Failed => {}
+            Gathered::Answered(Err(_)) | Gathered::Late => {
+                return Some(
+                    "a shard did not count its instances of the removed items at the commit: nothing changed; try again"
+                        .to_owned(),
+                );
+            }
+        }
+    }
+    let pending = shared.hub.saves.items_pending(removed);
+    let saved = match saved_items(shared, removed, waits.saved).await {
+        Ok(saved) => saved.iter().map(|&(_, count)| count).sum::<u64>(),
+        Err(error) => {
+            return Some(format!(
+                "production refuses removing item definitions whose instances cannot be counted: {error}"
+            ));
+        }
+    };
+    let total = live.saturating_add(pending).saturating_add(saved);
+    (total > 0).then(|| {
+        format!(
+            "production refuses removing item definitions with instances: {total} found at the commit ({live} live, \
+             {pending} in saves being written, {saved} saved), made since the dry run"
+        )
+    })
 }
 
 /// A digest as 16 hex digits.

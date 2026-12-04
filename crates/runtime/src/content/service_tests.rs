@@ -200,6 +200,7 @@ impl CharacterRepository for Saved {
 struct SavedItems {
     inner: Arc<dyn ItemRepository>,
     on: Vec<(ItemVnum, u64)>,
+    gate: Option<Arc<Gate>>,
 }
 
 impl ItemRepository for SavedItems {
@@ -214,7 +215,14 @@ impl ItemRepository for SavedItems {
             .copied()
             .filter(|(vnum, _)| vnums.contains(vnum))
             .collect();
-        Box::pin(std::future::ready(Ok(counts)))
+        let gate = self.gate.clone();
+        Box::pin(async move {
+            if let Some(gate) = gate {
+                let _ = gate.started.lock().unwrap().send(());
+                gate.proceed.acquire().await.unwrap().forget();
+            }
+            Ok(counts)
+        })
     }
 
     fn item_events(&self, item: ItemInstanceId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
@@ -251,6 +259,17 @@ impl World {
         gate: Option<Arc<Gate>>,
         saved_items: Vec<(ItemVnum, u64)>,
     ) -> Self {
+        Self::start_full(name, adjust, saved, gate, saved_items, None)
+    }
+
+    fn start_full(
+        name: &str,
+        adjust: impl FnOnce(&mut RuntimeConfig),
+        saved: Vec<(MapId, u64)>,
+        gate: Option<Arc<Gate>>,
+        saved_items: Vec<(ItemVnum, u64)>,
+        items_gate: Option<Arc<Gate>>,
+    ) -> Self {
         let tokio = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
@@ -276,6 +295,7 @@ impl World {
             items: Arc::new(SavedItems {
                 inner: memory.items,
                 on: saved_items,
+                gate: items_gate,
             }),
         };
         let runtime = Runtime::start(
@@ -375,6 +395,24 @@ impl World {
 
     /// A character entering `shard` on `map` at `cell` (channel 1 or 2), without a connection: its instance opens.
     fn enter(&self, shard: usize, id: u64, map: MapId, cell: CellPos) {
+        self.enter_with(shard, id, map, cell, Vec::new());
+    }
+
+    /// [`Self::enter`], carrying an item of each of `vnums` (numbered from `id * 100`) in its main pocket.
+    fn enter_with(&self, shard: usize, id: u64, map: MapId, cell: CellPos, vnums: Vec<ItemVnum>) {
+        let items = world::items::ItemsSnapshot {
+            items: vnums
+                .into_iter()
+                .zip(0..)
+                .map(|(vnum, n)| {
+                    let place = world::items::ItemPlace::Pocket(ids::Pocket::Main, n);
+                    let instance =
+                        world::items::ItemInstance::new(ItemInstanceId::new(id * 100 + u64::from(n)), vnum, 1);
+                    (place, instance)
+                })
+                .collect(),
+            ..world::items::ItemsSnapshot::default()
+        };
         let channel = ChannelId::new(u8::try_from(shard).unwrap() + 1);
         self.tokio
             .block_on(self.runtime().shared.hub.ask(shard, move |host| {
@@ -393,7 +431,7 @@ impl World {
                     mp: 100,
                     map,
                     cell,
-                    items: Box::default(),
+                    items: Box::new(items),
                     save_version: 0,
                 };
                 host.handle(
@@ -743,16 +781,6 @@ fn removing_a_map_warns_about_the_characters_saved_on_it() {
 /// production, where nothing changes; without saved instances it is a plain change.
 #[test]
 fn removing_an_item_with_saved_instances_warns_and_production_refuses_it() {
-    let remove_potion = |world: &World| {
-        let items = world.folder.read("items/01.toml");
-        let start = items.find("[[item]]\nid = 1001").unwrap();
-        let end = items[start + 1..]
-            .find("[[item]]")
-            .map_or(items.len(), |at| start + 1 + at);
-        world
-            .folder
-            .write("items/01.toml", &format!("{}{}", &items[..start], &items[end..]));
-    };
     let removal_warned = |answer: &Value| {
         answer["warnings"]
             .as_array()
@@ -765,7 +793,10 @@ fn removing_an_item_with_saved_instances_warns_and_production_refuses_it() {
     remove_potion(&world);
     let answer = world.ok("content.apply", json!({}));
     assert_eq!(answer["result"], "applied", "{answer}");
-    assert_eq!(answer["removed_items"], json!([{ "item": 1001, "saved": 0 }]));
+    assert_eq!(
+        answer["removed_items"],
+        json!([{ "item": 1001, "saved": 0, "live": 0 }])
+    );
     assert!(!removal_warned(&answer), "{answer}");
 
     let saved = vec![(ItemVnum::new(1001), 3)];
@@ -773,7 +804,10 @@ fn removing_an_item_with_saved_instances_warns_and_production_refuses_it() {
     remove_potion(&world);
     let answer = world.ok("content.apply", json!({}));
     assert_eq!(answer["result"], "applied", "{answer}");
-    assert_eq!(answer["removed_items"], json!([{ "item": 1001, "saved": 3 }]));
+    assert_eq!(
+        answer["removed_items"],
+        json!([{ "item": 1001, "saved": 3, "live": 0 }])
+    );
     assert!(removal_warned(&answer), "{answer}");
 
     let world = World::start_with_items("item-production", |config| config.content.production = true, saved);
@@ -796,6 +830,72 @@ fn removing_an_item_with_saved_instances_warns_and_production_refuses_it() {
             .unwrap()
             .starts_with("production refuses removing item definitions")
     );
+    assert_eq!(world.runtime().shared.content.current().version(), version);
+}
+
+/// Writes the synthetic content's items without potion 1001.
+fn remove_potion(world: &World) {
+    let items = world.folder.read("items/01.toml");
+    let start = items.find("[[item]]\nid = 1001").unwrap();
+    let end = items[start + 1..]
+        .find("[[item]]")
+        .map_or(items.len(), |at| start + 1 + at);
+    world
+        .folder
+        .write("items/01.toml", &format!("{}{}", &items[..start], &items[end..]));
+}
+
+/// Y2: a live instance a shard's player holds counts as one saved: production refuses the removal, and the dry run
+/// shows it.
+#[test]
+fn production_refuses_removing_an_item_a_shard_holds_live() {
+    let world = World::start_with_items("item-live", |config| config.content.production = true, Vec::new());
+    world.enter_with(1, 7, MapId::new(1), CellPos::new(1, 1), vec![ItemVnum::new(1001)]);
+    remove_potion(&world);
+    let version = world.runtime().shared.content.current().version();
+    let plan = world.ok("content.plan", json!({}));
+    assert_eq!(
+        plan["removed_items"],
+        json!([{ "item": 1001, "saved": 0, "live": 1 }]),
+        "{plan}"
+    );
+    let answer = world.ok("content.apply", json!({}));
+    assert_eq!(answer["result"], "refused", "{answer}");
+    let reason = answer["reason"].as_str().unwrap();
+    assert!(
+        reason.starts_with("production refuses removing item definitions with instances"),
+        "{reason}"
+    );
+    assert_eq!(world.runtime().shared.content.current().version(), version);
+}
+
+/// Y2: an instance made in a shard after the dry run counted none (here while the store counts the saved ones) is
+/// counted again at the commit: production refuses, nothing changes.
+#[test]
+fn an_item_made_between_the_dry_run_and_the_commit_refuses_the_removal() {
+    let (gate, starts) = Gate::new();
+    let world = World::start_full(
+        "item-raced",
+        |config| config.content.production = true,
+        Vec::new(),
+        None,
+        Vec::new(),
+        Some(Arc::clone(&gate)),
+    );
+    remove_potion(&world);
+    let version = world.runtime().shared.content.current().version();
+    let control = Arc::clone(&world.control);
+    let apply = world
+        .tokio
+        .spawn(async move { control.call_json("content.apply", &serde_json::Map::new()).await });
+    // The dry run asked the shards (none holds one) and now counts the saved ones: an item is made meanwhile.
+    starts.recv_timeout(WAIT).unwrap();
+    world.enter_with(0, 8, MapId::new(1), CellPos::new(1, 1), vec![ItemVnum::new(1001)]);
+    gate.open();
+    let answer: Value = serde_json::from_str(&world.tokio.block_on(apply).unwrap().unwrap()).unwrap();
+    assert_eq!(answer["result"], "refused", "{answer}");
+    let reason = answer["reason"].as_str().unwrap();
+    assert!(reason.contains("1 found at the commit (1 live"), "{reason}");
     assert_eq!(world.runtime().shared.content.current().version(), version);
 }
 
