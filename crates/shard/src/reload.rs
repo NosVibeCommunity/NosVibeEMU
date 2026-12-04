@@ -635,9 +635,9 @@ impl Shard {
     }
 
     /// Runs every checker on the state the reconcilers keep, against the version the shard runs on: the engine's
-    /// (every player on a walkable cell of a map the version defines; every speed its class's base speed), then the
-    /// systems' in registry order (`content.check`, the probe). A checker that panics is reported as a fault and as a
-    /// violation.
+    /// (every player on a walkable cell of a map the version defines), then the systems' in registry order (the stats
+    /// system's checks the speeds, D70) (`content.check`, the probe). A checker that panics is reported as a fault and
+    /// as a violation.
     pub fn check_content(&mut self) -> Vec<Violation> {
         let engine = ENGINE_RECONCILERS.iter().map(|r| (ENGINE, r.part, r.check));
         let systems = self
