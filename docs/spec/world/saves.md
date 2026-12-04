@@ -101,8 +101,8 @@ carries a version unrelated to the session's own numbering), and are always newe
 character goes through the worker, and the row holds at most the one being written. The character
 enters with that state instead of the row (its placement and the stored progress a save writes back follow from it).
 A written state also gives its version, so the character is clean when it stands where that state put it; a state
-still being written or dropped keeps the version the session read, so the character is dirty and its session writes
-that state itself (the write in flight may fail, a dropped one never happens). *Ours; council round 3.* The worker remembers a character for **10 minutes**
+still being written or dropped keeps the version the session read and puts the save floor above it (the row is
+behind), so the character is dirty and its session writes that state itself (the write in flight may fail, a dropped one never happens). *Ours; council round 3.* The worker remembers a character for **10 minutes**
 (`SavePolicy::remember`) after its last session let go and its saves were answered, then forgets it: its memory is
 bounded by the characters online and those that left within that time. *Ours.* A selection that waits longer than
 that before `game_start` enters with the row it read; the store still holds the newer state, and the session's first

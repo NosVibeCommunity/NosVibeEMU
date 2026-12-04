@@ -108,6 +108,8 @@ pub struct Written {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Claimed {
     /// The highest version the worker took for the character (0 when none): the session's versions start above it.
+    /// When `newer` is not stored, the floor is also above the version the session read: the row it read is behind
+    /// the state it enters with, so the shard counts the character as unsaved and writes that state itself.
     pub floor: u64,
     /// The newest state the worker wrote or is writing, when it is newer than the row the session read: the session
     /// must enter with it, not with the row it read.
@@ -347,8 +349,15 @@ impl SaveWorker {
                 .filter(|state| state.version > stored)
                 .map(|state| (state, true)),
         };
+        // A state handed over unstored may never be stored (the write in flight can be refused or fail): the floor
+        // above the row read keeps the session from counting itself as saved.
+        let unstored = newest.as_ref().is_some_and(|(_, stored)| !*stored);
         let claimed = Claimed {
-            floor: slot.highest,
+            floor: if unstored {
+                slot.highest.max(stored + 1)
+            } else {
+                slot.highest
+            },
             newer_stored: newest.as_ref().is_some_and(|(_, stored)| *stored),
             newer: newest.map(|(state, _)| state),
         };

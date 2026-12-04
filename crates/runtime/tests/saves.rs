@@ -411,7 +411,15 @@ fn a_stale_save_after_a_later_claim_is_taken_over_without_a_read() {
     b.worker.submit(job(OLD, 5, 10)); // held
     b.started(1);
     b.worker.release(HERO, OLD);
-    assert_eq!(b.worker.claim(HERO, NEW, 5).floor, 5);
+    let claimed = b.worker.claim(HERO, NEW, 5);
+    // The write in flight is handed over though its number is not above the row read; it is never stored (below), so
+    // the floor is above the row: the new session counts itself as unsaved and writes that state itself (review of
+    // PR #5: an inherited position must not be taken as stored).
+    assert_eq!((claimed.floor, claimed.newer_stored), (6, false));
+    assert_eq!(
+        claimed.newer.map(|state| state.snapshot),
+        Some(job(OLD, 5, 10).snapshot)
+    );
     b.worker.release(HERO, NEW);
     b.release_one();
     b.drain(&rt);
@@ -435,7 +443,14 @@ fn a_takeover_during_the_refresh_drops_the_save() {
         assert!(std::time::Instant::now() < deadline, "no read started");
         std::thread::sleep(Duration::from_millis(1));
     }
-    assert_eq!(b.worker.claim(HERO, THIRD, 5).floor, 2);
+    // The save is handed over (it is the newest state) and, unstored, puts the floor above the row read: the third
+    // session writes it itself.
+    let claimed = b.worker.claim(HERO, THIRD, 5);
+    assert_eq!((claimed.floor, claimed.newer_stored), (6, false));
+    assert_eq!(
+        claimed.newer.map(|state| state.snapshot),
+        Some(job(NEW, 2, 10).snapshot)
+    );
     b.store.read_gate.add_permits(1);
     b.drain(&rt);
     assert_eq!(b.store.attempts(), [(2, 10)]);
