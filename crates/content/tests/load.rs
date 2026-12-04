@@ -336,3 +336,64 @@ fn content_of_another_format_is_one_problem() {
         "{refused}"
     );
 }
+
+/// `read_folder_with` reads the files `read_folder` reads, in its order, through the reader it is given; the reader's
+/// error is the file's problem, and `NotFound` for a root file means the file is not there.
+#[test]
+fn a_folder_read_with_another_reader_asks_it_for_each_file_in_order() {
+    let scratch = base("reader");
+    scratch
+        .write("portals/a.toml", "")
+        .write("README.md", "not content")
+        .write("maps/.hidden.toml", "skipped");
+    let mut asked = Vec::new();
+    let files = content::read_folder_with(scratch.root(), &mut |path| {
+        let relative = path.strip_prefix(scratch.root()).unwrap().to_owned();
+        asked.push(relative.display().to_string());
+        if relative.as_os_str() == "world.toml" {
+            return Err(ErrorKind::NotFound.into());
+        }
+        Ok(std::sync::Arc::from(&b"x"[..]))
+    })
+    .unwrap();
+    assert_eq!(
+        asked,
+        [
+            "content.toml",
+            "world.toml",
+            "maps/one.toml",
+            "portals/a.toml",
+            "grids/1.bin"
+        ]
+    );
+    let paths: Vec<_> = files
+        .iter()
+        .map(|(path, bytes)| (path, bytes.map(|b| b.len())))
+        .collect();
+    assert_eq!(
+        paths,
+        [
+            ("content.toml", Some(1)),
+            ("grids/1.bin", Some(1)),
+            ("maps/one.toml", Some(1)),
+            ("portals/a.toml", Some(1)),
+        ]
+    );
+    let refused = content::read_folder_with(scratch.root(), &mut |path| {
+        if path.ends_with("maps/one.toml") {
+            Err(ErrorKind::PermissionDenied.into())
+        } else {
+            std::fs::read(path).map(std::sync::Arc::from)
+        }
+    })
+    .unwrap_err();
+    assert_eq!(
+        problems(&refused),
+        [(
+            "maps/one.toml".to_owned(),
+            None,
+            None,
+            Reason::Read(ErrorKind::PermissionDenied)
+        )]
+    );
+}

@@ -46,7 +46,7 @@ pub use kinds::world::{
     BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartPoint, WalkDoc, WalkRules,
     WorldDoc, WorldSettings,
 };
-pub use load::{load, load_version, read_folder};
+pub use load::{load, load_version, read_folder, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};
 pub use prepare::{Prepared, Timings, prepare};
 pub use problem::{Location, Problem, Reason, Refused};

@@ -184,12 +184,13 @@ impl Versions {
     /// The default number of retained versions (`[content] retain`).
     pub const DEFAULT_RETAIN: usize = 8;
 
-    /// The store of a first version, keeping at most `retain` versions (at least 1, the current one).
+    /// The store of a first version, keeping at most `retain` versions (at least 1, the current one). The version may
+    /// already be shared (the host hands the same `Arc` to its shards).
     #[must_use]
-    pub fn new(first: Content, origin: Origin, at_ms: u64, retain: usize) -> Self {
+    pub fn new(first: impl Into<Arc<Content>>, origin: Origin, at_ms: u64, retain: usize) -> Self {
         Self {
             current: Kept {
-                content: Arc::new(first),
+                content: first.into(),
                 origin,
                 at_ms,
             },

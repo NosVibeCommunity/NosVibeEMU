@@ -18,6 +18,7 @@ use crate::version::{Content, ContentVersion};
 use std::fs;
 use std::io;
 use std::path::Path;
+use std::sync::Arc;
 
 /// Loads and checks the content under `root` as [`ContentVersion::FIRST`].
 ///
@@ -49,6 +50,22 @@ pub fn load_version(root: &Path, version: ContentVersion) -> Result<Content, Ref
 /// content folder (a subfolder, a link, a name that is not UTF-8): a folder that cannot be read whole is not checked
 /// further.
 pub fn read_folder(root: &Path) -> Result<ChangeSet, Refused> {
+    read_folder_with(root, &mut |path| fs::read(path).map(Arc::from))
+}
+
+/// [`read_folder`] with another way to get a file's bytes: `read` is given the path of each file the folder holds (in
+/// the order [`read_folder`] reads them) and answers its bytes, or the error of reading it (`NotFound` for
+/// `content.toml` or `world.toml`: the file is not there). The host's rescan uses it to read only the files whose
+/// length or modification time changed, and the development watcher to look at every file's metadata
+/// (`docs/spec/content/reload.md` §8): the folder's rules (which entries count, which are refused) stay here.
+///
+/// # Errors
+///
+/// As [`read_folder`]; an error of `read` is a [`Reason::Read`] problem of that file.
+pub fn read_folder_with(
+    root: &Path,
+    read: &mut dyn FnMut(&Path) -> io::Result<Arc<[u8]>>,
+) -> Result<ChangeSet, Refused> {
     let mut files = ChangeSet::new();
     let mut problems = Vec::new();
     if let Err(error) = fs::read_dir(root) {
@@ -56,7 +73,7 @@ pub fn read_folder(root: &Path) -> Result<ChangeSet, Refused> {
         return Err(Refused::new(vec![problem]));
     }
     for file in [FORMAT_FILE, WORLD_FILE] {
-        match fs::read(root.join(file)) {
+        match read(&root.join(file)) {
             Ok(bytes) => {
                 files.write(file, bytes);
             }
@@ -65,7 +82,7 @@ pub fn read_folder(root: &Path) -> Result<ChangeSet, Refused> {
         }
     }
     for folder in [MAPS_FOLDER, PORTALS_FOLDER, GRIDS_FOLDER] {
-        read_files(root, folder, &mut files, &mut problems);
+        read_files(root, folder, read, &mut files, &mut problems);
     }
     if problems.is_empty() {
         Ok(files)
@@ -76,7 +93,13 @@ pub fn read_folder(root: &Path) -> Result<ChangeSet, Refused> {
 
 /// The files of a folder of the root, by name; hidden entries (a name starting with `.`) are skipped. A missing folder
 /// has none.
-fn read_files(root: &Path, folder: &str, files: &mut ChangeSet, problems: &mut Vec<Problem>) {
+fn read_files(
+    root: &Path,
+    folder: &str,
+    read: &mut dyn FnMut(&Path) -> io::Result<Arc<[u8]>>,
+    files: &mut ChangeSet,
+    problems: &mut Vec<Problem>,
+) {
     let entries = match fs::read_dir(root.join(folder)) {
         Ok(entries) => entries,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return,
@@ -111,7 +134,7 @@ fn read_files(root: &Path, folder: &str, files: &mut ChangeSet, problems: &mut V
             }
         };
         match kind {
-            Ok(kind) if kind.is_file() => match fs::read(root.join(&path)) {
+            Ok(kind) if kind.is_file() => match read(&root.join(&path)) {
                 Ok(bytes) => {
                     files.write(path, bytes);
                 }
