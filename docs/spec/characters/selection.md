@@ -149,5 +149,6 @@ message, plan §3). `game_start` before `OK` is ignored.
 7. **"Character online" check.** The reference server closes the connection when a character of the account is
    already in the world on another channel. One session per account makes that impossible here; revisit if sessions
    ever span processes.
-8. **Class buttons.** `Char_NEW_JOB` carries the index of one of four class buttons; which class each stands for is
+8. *Later (owner, 2026-12-04: creating the other classes is a task for much later; [`../../later.md`](../../later.md)):*
+   **Class buttons.** `Char_NEW_JOB` carries the index of one of four class buttons; which class each stands for is
    unknown (packets open question 9). Every index creates a martial artist until a source settles it.

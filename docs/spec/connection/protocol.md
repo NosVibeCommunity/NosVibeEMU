@@ -199,7 +199,7 @@ Source: reference server, packet deserializer (splits on runs of non-space chara
 2. **Best-fit encoding.** The reference server's runtime encodes characters a code page lacks with "best fit" (for
    example `ā` → `a`); we write `?`. Matters only for text the server writes that the client's code page cannot hold
    (another region's player names in chat, later phases).
-3. **Russian.** The reference server has no code page for region 7; we map it to Windows-1251. Is region 7 really
+3. *Settled (owner, 2026-12-04: not worth time now; left as it is):* **Russian.** The reference server has no code page for region 7; we map it to Windows-1251. Is region 7 really
    Russian, and does the client use 1251?
 4. **Italian** uses Windows-1250 in the reference server's table; Italian text fits 1252 too. Kept as the reference
    server has it; confirm with an Italian client.

@@ -118,7 +118,9 @@ handler is needed.
 
 ## 6. Open questions
 
-1. **The client's channel menu** (§4): what it sends, if anything. Live check by the owner.
+1. *Settled (owner's play test, 2026-12-04):* **The client's channel menu** (§4). Changing channel from the client's
+   menu goes back to the login screen's channel list; the player picks a channel and enters it as at login. It works
+   as it is; nothing to add.
 2. **The answer before the outcome.** `channel.move` answers when the move is asked for; a cancelled move (a save not
    written, a target refused) is only in the log. A command that waits for the outcome needs the host to answer it
    later (task 2.10's front ends could poll the session).
