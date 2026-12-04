@@ -16,8 +16,6 @@ pub enum CallError {
     Unknown,
     /// The caller may not run it (its role, in game).
     Forbidden,
-    /// MCP in production runs only commands that change nothing.
-    ReadOnly,
     /// The arguments do not fit (the reason, and the command's usage).
     Args(ArgError, String),
     /// The command answered an error.
@@ -33,7 +31,6 @@ impl fmt::Display for CallError {
         match self {
             Self::Unknown => f.write_str("no such command"),
             Self::Forbidden => f.write_str("not allowed"),
-            Self::ReadOnly => f.write_str("refused: this server's commands are read-only here (production)"),
             Self::Args(error, usage) => write!(f, "{error}; usage: {usage}"),
             Self::Command(error) => fmt::Display::fmt(error, f),
             Self::Unavailable(error) => write!(f, "{error}; try again"),
@@ -99,22 +96,12 @@ impl Control {
         self.commands.mode()
     }
 
-    /// Whether the operator may run `command` through MCP (and the CLI, which calls MCP): in production only what
-    /// changes nothing.
-    #[must_use]
-    pub fn operator_may_run(&self, command: &Command) -> bool {
-        self.mode() == Mode::Development || !command.access.changes_state
-    }
-
     /// Runs the command `tool` (its MCP tool name or its name) for the operator with the arguments of a JSON object.
     ///
     /// # Errors
     /// [`CallError`].
     pub async fn call_json(&self, tool: &str, arguments: &Map<String, Value>) -> Result<String, CallError> {
         let command = self.commands.by_tool(tool).ok_or(CallError::Unknown)?;
-        if !self.operator_may_run(command) {
-            return Err(CallError::ReadOnly);
-        }
         let args = from_json(command.params, arguments)
             .map_err(|e| CallError::Args(e, usage(command.name, command.params)))?;
         self.run(command, Caller::Operator, args).await

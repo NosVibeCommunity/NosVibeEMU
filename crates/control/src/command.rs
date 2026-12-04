@@ -16,7 +16,8 @@ use world::{Role, SessionId};
 pub enum Mode {
     /// Development and agents: every command.
     Development,
-    /// Production (the default): no development command exists, and MCP runs only commands that change nothing.
+    /// Production (the default): no development command exists; every other command runs on every front end
+    /// (decision D32).
     #[default]
     Production,
 }

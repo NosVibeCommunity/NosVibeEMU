@@ -69,12 +69,13 @@ messages, with the host (`runtime`'s sessions, queues and captures). *Here.*
 | | development | production |
 |---|---|---|
 | development-only commands (`fixture.apply`, `packets.inject`, `time.freeze`, `time.advance`) | registered | not registered: no front end knows them |
-| MCP, `server control` | every command | only commands that change nothing; others answer "read-only here" and are not listed |
+| MCP, `server control` | every command | every command but the development-only ones (decision D32) |
 | `$` line | every command the caller's role allows | the same, without the development-only ones |
 
 MCP is off unless `control.mcp_bind` is set; a non-loopback address is refused when the configuration is read, and
 again when MCP starts (`control::http::start`); a server asked to serve MCP without a token does not start. *Plan
-2.10 and its open owner question below; until the owner decides, the brief of task 2.10 sets these four rules.*
+2.10; owner decision D32 (2026-12-04): MCP may run in production. The development-only commands stay out of
+production: they are test tools (fixtures, injected packets, a frozen clock) that would bend a live world.*
 
 ## 5. MCP
 
@@ -213,9 +214,8 @@ target, the message, then the fields as `name=value`. `wait.log <text>` answers 
 
 ## 13. Open questions
 
-1. **May MCP run in production?** (*Plan, "Open for the owner"*.) Until the owner decides: MCP is off unless
-   configured, refused at start on a non-loopback address, and in production it lists and runs only commands that
-   change nothing (§4). Whether production should refuse MCP altogether, or allow more, is the owner's call.
+1. *Settled (owner, D32, 2026-12-04):* **MCP may run in production**, with every command but the development-only
+   ones; off unless configured, loopback only, with a token (§4).
 2. The reference server also routes lines starting with `%` to its command handler. What the client sends with `%`,
    and whether players' lines with it must stay chat, is not settled; only `$` is taken.
 3. The roles of each command (§7) are ours; the reference server's command modules carry their own role per command,

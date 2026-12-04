@@ -146,15 +146,16 @@ fn a_fixture_puts_an_account_and_its_character_where_it_says() {
 }
 
 #[test]
-fn production_has_no_development_commands_and_mcp_changes_nothing() {
+fn production_has_no_development_commands_and_mcp_runs_the_others() {
     on_memory(|repos| async move {
         let world = world(repos, Mode::Production).await;
         for command in ["fixture.apply", "packets.inject", "time.freeze", "time.advance"] {
             assert!(world.control.commands().get(command).is_none(), "{command}");
         }
+        // Decision D32: the others run (here a teleport of nobody: not found, not refused).
         assert!(matches!(
             world.call("player.teleport", json!({ "player": "x", "map": 1 })).await,
-            Err(CallError::ReadOnly)
+            Err(CallError::Command(game_api::CommandError::NotFound(_)))
         ));
         let status = world.call("content.status", json!({})).await.unwrap();
         assert_eq!((&status["version"], &status["maps"]), (&json!(1), &json!(4)));

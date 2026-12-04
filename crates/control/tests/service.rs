@@ -1,6 +1,6 @@
 //! One call: joining the shards' answers, the checks of mode and role, the `$` line, the chat lines.
 
-use crate::support::{answers, block_on, control};
+use crate::support::{Script, answers, block_on, control};
 use control::game::chat_lines;
 use control::{CallError, Caller, DispatchError, GameAnswer, JoinError, Mode, PlayerCaller, join};
 use game_api::{CommandError, Reach};
@@ -81,17 +81,16 @@ fn the_operator_runs_shard_commands_on_every_shard_with_keyed_arguments() {
 }
 
 #[test]
-fn production_runs_only_what_changes_nothing_and_has_no_development_command() {
-    let (control, shards) = control(Mode::Production, vec![answers(ok("[]"))]);
+fn production_runs_every_command_but_has_no_development_command() {
+    // Decision D32: MCP runs in production, with every command but the development ones.
+    let shard: Script = Box::new(|name, _, _| if name == "player.teleport" { ok("{}") } else { ok("[]") });
+    let (control, shards) = control(Mode::Production, vec![shard]);
     let arguments = json!({ "map": 1, "player": "Alice" });
     assert_eq!(
         block_on(control.call_json("player_teleport", arguments.as_object().unwrap())),
-        Err(CallError::ReadOnly)
+        Ok("{}".to_owned())
     );
-    assert!(
-        shards.calls.lock().unwrap().is_empty(),
-        "refused before any shard ran it"
-    );
+    assert_eq!(shards.calls.lock().unwrap()[0].1, "player.teleport");
     assert!(control.commands().get("fixture.apply").is_none());
     assert_eq!(
         block_on(control.call_json("fixture_apply", &Map::new())),
@@ -140,7 +139,6 @@ fn a_game_line_runs_by_name_or_alias_as_its_caller() {
 
 #[test]
 fn a_game_line_in_production_may_change_the_world_for_its_role() {
-    // MCP is read-only in production; game masters keep their commands.
     let (control, _) = control(Mode::Production, vec![answers(ok("{}"))]);
     assert_eq!(
         block_on(control.game_line(player(Role::GameMaster), "$player.teleport 1")),
