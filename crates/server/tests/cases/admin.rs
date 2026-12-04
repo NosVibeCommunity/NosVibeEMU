@@ -50,6 +50,7 @@ async fn world(repos: Repositories, mode: Mode) -> World {
         hasher: test_hasher(),
         logs: LogRing::new(),
         dispatch: server.runtime.dispatch(),
+        sessions: Arc::clone(server.server.lobby.sessions()),
     };
     let control = build_control(mode, &registry, &server.runtime, state).unwrap();
     World { server, control, repos }
@@ -119,11 +120,7 @@ fn a_fixture_puts_an_account_and_its_character_where_it_says() {
             Err(CallError::Command(game_api::CommandError::Refused(_)))
         ));
         client.close().await;
-        let deadline = tokio::time::Instant::now() + WAIT;
-        while world.call("players.list", json!({})).await.unwrap() != json!([]) {
-            assert!(tokio::time::Instant::now() < deadline);
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
+        signed_out(&world, account).await;
         // Applied again: the same account, a new character in the slot.
         let again = world.call("fixture.apply", fixture("gm", 1, 12, 6)).await.unwrap();
         assert_eq!(
@@ -141,6 +138,120 @@ fn a_fixture_puts_an_account_and_its_character_where_it_says() {
         assert!(world.call("fixture.apply", fixture("gm", 999, 1, 1)).await.is_err());
         let unknown = json!({ "fixture": { "account": "fixed", "extra": 1 } });
         assert!(world.call("fixture.apply", unknown).await.is_err());
+        world.server.stop().await;
+    });
+}
+
+/// Waits until the account has no session in the lobby (its final save is answered).
+async fn signed_out(world: &World, account: ids::AccountId) {
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while world.server.server.lobby.sessions().get(account).is_some() {
+        assert!(tokio::time::Instant::now() < deadline);
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
+/// The names in the slots of `account`.
+async fn names(world: &World, account: ids::AccountId) -> Vec<(u8, String)> {
+    let list = world.repos.characters.list_characters(account).await.unwrap();
+    list.iter()
+        .map(|c| (c.slot.get(), c.name.as_str().to_owned()))
+        .collect()
+}
+
+/// Council G1 and G2: a fixture is checked whole and written in one step, so a refusal leaves everything as it was;
+/// it is refused while the account has a session (here on the character screen) and applies once it is gone.
+#[test]
+fn a_fixture_is_all_or_nothing_and_waits_for_the_accounts_sessions() {
+    on_memory(|repos| async move {
+        let world = world(repos, Mode::Development).await;
+        let with = |account: &str, characters: Value| json!({ "fixture": { "account": account, "password": "secret", "characters": characters } });
+        let refused = |answer: Result<Value, CallError>| {
+            assert!(
+                matches!(answer, Err(CallError::Command(game_api::CommandError::Refused(_)))),
+                "{answer:?}"
+            );
+        };
+        let applied = world
+            .call("fixture.apply", with("fixed", json!([{ "slot": 0, "name": "Fixed" }])))
+            .await
+            .unwrap();
+        let fixed = ids::AccountId::new(applied["account"].as_u64().unwrap());
+        world
+            .call("fixture.apply", with("other", json!([{ "slot": 0, "name": "Taken" }])))
+            .await
+            .unwrap();
+
+        // A replacement whose name another account keeps: slot 0 is not emptied, slot 1 not filled.
+        refused(
+            world
+                .call(
+                    "fixture.apply",
+                    with(
+                        "fixed",
+                        json!([{ "slot": 0, "name": "Renamed" }, { "slot": 1, "name": "taken" }]),
+                    ),
+                )
+                .await,
+        );
+        assert_eq!(names(&world, fixed).await, [(0, "Fixed".to_owned())]);
+        // A new account whose character cannot be stored: the account is not created.
+        refused(
+            world
+                .call(
+                    "fixture.apply",
+                    with(
+                        "fresh",
+                        json!([{ "slot": 0, "name": "Fresh" }, { "slot": 1, "name": "TAKEN" }]),
+                    ),
+                )
+                .await,
+        );
+        let fresh = persistence::LoginName::new("fresh").unwrap();
+        assert_eq!(world.repos.accounts.find_by_login(&fresh).await.unwrap(), None);
+        // One name twice, without case: refused before anything is written.
+        refused(
+            world
+                .call(
+                    "fixture.apply",
+                    with(
+                        "fixed",
+                        json!([{ "slot": 0, "name": "Twin" }, { "slot": 1, "name": "TWIN" }]),
+                    ),
+                )
+                .await,
+        );
+        assert_eq!(names(&world, fixed).await, [(0, "Fixed".to_owned())]);
+
+        // Signed in and on the character screen (a client that read the list): refused; applied once it left.
+        let granted = world
+            .server
+            .server
+            .login("fixed", "secret")
+            .await
+            .unwrap()
+            .granted()
+            .unwrap();
+        let (client, list) = world
+            .server
+            .server
+            .enter_with(&granted, "fixed", "secret", 1)
+            .await
+            .unwrap();
+        assert_eq!(list.len(), 1);
+        refused(
+            world
+                .call("fixture.apply", with("fixed", json!([{ "slot": 0, "name": "Again" }])))
+                .await,
+        );
+        assert_eq!(names(&world, fixed).await, [(0, "Fixed".to_owned())]);
+        client.close().await;
+        signed_out(&world, fixed).await;
+        world
+            .call("fixture.apply", with("fixed", json!([{ "slot": 0, "name": "Again" }])))
+            .await
+            .unwrap();
+        assert_eq!(names(&world, fixed).await, [(0, "Again".to_owned())]);
         world.server.stop().await;
     });
 }

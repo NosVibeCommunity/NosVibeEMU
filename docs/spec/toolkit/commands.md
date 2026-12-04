@@ -210,8 +210,16 @@ clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The 
   (default) or `martial_artist` with their starting values (`persistence::StartingValues`), then the given level and
   job level (at least 1), on the given walkable cell, or the content's start without one. It is saved once (version 1)
   so the world puts it where the fixture says, not on the start of a new character. *Here.*
-- Refused while a character of the account is in the world, before anything is written; checked: the account name,
-  slots (distinct, below the slot count), names, class, gender, map and cell. Unknown keys are refused. At most 16 KiB.
+- The whole fixture is checked before anything is written: the account name, role and password, slots (distinct,
+  below the slot count), names (valid, distinct without case), classes, genders, levels, maps and cells. Unknown keys
+  are refused. At most 16 KiB.
+- Refused while the account has a session in the lobby (signed in, on the character screen, in the world, leaving,
+  moving) or a character in the world; while it applies, the account is **held**: a login of it is refused
+  (`sessions.md` §2). *Here (council G2): a client that read the character list must not enter the world with a row
+  the fixture replaces.*
+- Then the account (when new), the soft deletion of every listed slot and the new characters are written in one step
+  (`CharacterRepository::replace_characters`, `data.md`): a name another character keeps, or an account created in
+  the meantime, refuses the whole fixture and nothing changes. *Here (council G1).*
 - The fixture is never logged (it carries a password): the front ends log the command's name and caller, never its
   arguments. *Here.*
 

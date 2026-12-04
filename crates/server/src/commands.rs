@@ -252,6 +252,9 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
     if mode == control::Mode::Development {
         tracing::warn!("development mode: the development commands are on (fixtures, injected packets, the clock)");
     }
+    let lobby_config = config.lobby();
+    // Made before the lobby starts: a fixture holds its account out of the lobby from the first command on.
+    let sessions = Arc::new(Lobby::sessions(&lobby_config));
     let state = ServerState {
         content: world.content(),
         content_path,
@@ -259,6 +262,7 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
         hasher: hasher()?,
         logs,
         dispatch: world.dispatch(),
+        sessions: Arc::clone(&sessions),
     };
     let control = match admin::build_control(mode, &registry, &world, state) {
         Ok(control) => control,
@@ -290,7 +294,7 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
         }
         _ => None,
     };
-    let lobby = match Lobby::start(config.lobby(), repos, hasher()?, world.gate()).await {
+    let lobby = match Lobby::start_with_sessions(lobby_config, repos, hasher()?, world.gate(), sessions).await {
         Ok(lobby) => lobby,
         Err(error) => {
             if let Some(mcp) = mcp {

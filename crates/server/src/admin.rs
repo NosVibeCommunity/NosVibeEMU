@@ -9,12 +9,11 @@ use game_api::{Access, Args, CommandError, Param, ParamKind, Role as CommandRole
 use ids::{CharacterSlot, Gender, HairColor, HairStyle, MapId};
 use lobby::rules::password_allowed;
 use persistence::{
-    AccountStatus, CharacterName, CharacterSnapshot, ClientPasswordDigest, CredentialHasher, LoginName, NewAccount,
-    NewCharacter, Position, Repositories, Role, StartingValues, Timestamp,
+    AccountStatus, CharacterName, ClientPasswordDigest, CredentialHasher, LoginName, NewAccount, NewCharacter,
+    Position, ReplaceAccount, ReplaceCharactersError, Repositories, Role, StartingValues, Timestamp,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
 use std::future::Future;
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -50,6 +49,8 @@ pub struct ServerState {
     pub logs: Arc<LogRing>,
     /// The way to the shards (a fixture checks that nobody plays the account).
     pub dispatch: Arc<dyn Dispatch>,
+    /// The lobby's sessions: a fixture holds its account out of the lobby while it applies.
+    pub sessions: Arc<lobby::Sessions>,
 }
 
 /// The command set of a server in `mode`: the systems' and the world's (`registry`), the runtime's, the server's.
@@ -352,24 +353,53 @@ async fn fixture_apply(state: Arc<ServerState>, args: String) -> Result<Value, C
     if text.len() > MAX_FIXTURE_BYTES {
         return Err(bad("the fixture is larger than 16 KiB"));
     }
+    // The whole fixture is checked before anything is written.
     let fixture: Fixture = serde_json::from_str(text).map_err(|_| bad("the fixture does not fit its form"))?;
     let login = LoginName::new(&fixture.account).map_err(|_| bad("the account name is not valid"))?;
     let role = match fixture.role.as_deref() {
         None => Role::Player,
         Some(text) => parse_role(text).ok_or(bad("the role must be player, moderator, trial-gm, gm or admin"))?,
     };
-    let mut slots = BTreeSet::new();
-    if !fixture.characters.iter().all(|character| slots.insert(character.slot)) {
-        return Err(bad("two characters of the fixture take one slot"));
+    let content = state.content.current();
+    // The account each character is for is set by the store (the account may not exist yet).
+    let mut characters: Vec<NewCharacter> = fixture
+        .characters
+        .iter()
+        .map(|character| new_character(&content, ids::AccountId::new(0), character))
+        .collect::<Result<_, _>>()?;
+    for (index, character) in characters.iter().enumerate() {
+        let before = characters.get(..index).unwrap_or_default();
+        if before.iter().any(|other| other.slot == character.slot) {
+            return Err(bad("two characters of the fixture take one slot"));
+        }
+        if before.iter().any(|other| other.name.same_as(&character.name)) {
+            return Err(bad("two characters of the fixture have one name"));
+        }
     }
     let repos = &state.repos;
     let existing = repos.accounts.find_by_login(&login).await.map_err(failed)?;
-    let (account, created) = match existing {
+    let (target, _hold) = match existing {
         Some(account) => {
             if fixture.role.is_some() && account.role != role {
                 return Err(bad("the account exists with another role"));
             }
-            (account, false)
+            // No session of the account (signed in, choosing, in the world), and none until the fixture is written:
+            // a client that read the character list never enters with a row the fixture replaces.
+            let hold = state
+                .sessions
+                .hold_account(account.id, tokio::time::Instant::now())
+                .map_err(|refused| match refused {
+                    lobby::HoldError::HasSession => bad("the account has a session: sign it out first"),
+                    lobby::HoldError::Held => bad("another fixture is being applied to the account"),
+                })?;
+            // The world may still hold a character whose session the lobby let go (its final save is late).
+            if in_world(state.dispatch.as_ref(), account.id).await? {
+                return Err(bad("a character of the account is in the world: leave first"));
+            }
+            for character in &mut characters {
+                character.account = account.id;
+            }
+            (ReplaceAccount::Existing(account.id), Some(hold))
         }
         None => {
             let password = fixture
@@ -384,53 +414,35 @@ async fn fixture_apply(state: Arc<ServerState>, args: String) -> Result<Value, C
                 .hash(&ClientPasswordDigest::from_password(password))
                 .await
                 .map_err(|_| CommandError::Refused("hashing the password failed"))?;
-            let account = repos
-                .accounts
-                .create_account(NewAccount {
-                    login,
-                    credential,
-                    role,
-                    status: AccountStatus::Active,
-                })
-                .await
-                .map_err(|_| bad("the account could not be created (taken in the meantime?)"))?;
-            (account, true)
+            let account = NewAccount {
+                login,
+                credential,
+                role,
+                status: AccountStatus::Active,
+            };
+            (ReplaceAccount::New(account), None)
         }
     };
-    let content = state.content.current();
-    let characters: Vec<NewCharacter> = fixture
+    let created = matches!(target, ReplaceAccount::New(_));
+    // The account, the slots' deletions and the new characters in one step: all or nothing. Each character is saved
+    // once (version 1), so the world puts it where the fixture says rather than on the start of a new character.
+    let replaced = repos
+        .characters
+        .replace_characters(target, characters, 1, Timestamp::now())
+        .await
+        .map_err(|error| match error {
+            ReplaceCharactersError::LoginTaken => bad("the account was created in the meantime: apply it again"),
+            ReplaceCharactersError::NameTaken => bad("a character's name is taken by another character"),
+            ReplaceCharactersError::SlotTwice => bad("two characters of the fixture take one slot"),
+            ReplaceCharactersError::Repo(error) => failed(error),
+        })?;
+    let answer: Vec<Value> = replaced
         .characters
         .iter()
-        .map(|character| new_character(&content, account.id, character))
-        .collect::<Result<_, _>>()?;
-    if in_world(state.dispatch.as_ref(), account.id).await? {
-        return Err(bad("a character of the account is in the world: leave first"));
-    }
-    let now = Timestamp::now();
-    let mut answer = Vec::with_capacity(characters.len());
-    for character in characters {
-        let slot = character.slot;
-        let stats = character.stats.clone();
-        repos
-            .characters
-            .delete_character(account.id, slot, now)
-            .await
-            .map_err(failed)?;
-        let created = repos
-            .characters
-            .create_character(character)
-            .await
-            .map_err(|_| bad("a character could not be created (its name is taken?)"))?;
-        // Saved once, so the world puts it where the fixture says rather than on the start of a new character.
-        repos
-            .characters
-            .save_character(CharacterSnapshot { id: created.id, stats }, 1)
-            .await
-            .map_err(failed)?;
-        answer.push(json!({ "slot": slot.get(), "character": created.id.get(), "name": created.name.as_str() }));
-    }
+        .map(|c| json!({ "slot": c.slot.get(), "character": c.id.get(), "name": c.name.as_str() }))
+        .collect();
     Ok(json!({
-        "account": account.id.get(),
+        "account": replaced.account.get(),
         "created": created,
         "characters": answer,
     }))
