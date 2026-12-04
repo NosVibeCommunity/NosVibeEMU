@@ -119,6 +119,10 @@ system fills sends nothing.
 Which slots are filled in Phase 2, and why the others are left out rather than sent empty, is in
 [`entry.md`](entry.md) §2–3.
 
+**Entity slots** (`MapJoinSlot::is_entity`): `portals` and `entities` (monsters, NPCs, drops) draw things of the map,
+not the joiner or the other players; they are the slots the entity refresh (§6) sends again after a `mapclear`.
+*Reference server: a map's entity packets (portals, monsters, drops, NPCs), which its map clear sends again.*
+
 ## 6. The shard (`shard`)
 
 ### Messages
@@ -163,6 +167,25 @@ systems must not stall the shard.*
 - **Leave.** Detach; a warm instance gets its wind-down timer; raise `LeftMap { from }`.
 - **Change map** (request). A missing map, a blocked cell or a player who stands nowhere is counted as stale and
   ignored. No cell means a random position. Leave, join, then save.
+- **Rejoin map** (request `RejoinMap`; Phase 3, for a reload's grid reconciler). The map change to the player's own
+  map, on the instance it stands on (a player on a staging instance stays apart from the others): leave, join that
+  instance again (the whole map join, so the client draws the map anew), then save. It lands on its cell when that is
+  still walkable, else on the nearest walkable cell at most 32 steps away (`world::nearest_walkable_cell`: rings of
+  growing distance over every cell, walls included; in a ring the closest in straight line, then the lower row, then
+  the lower column), else on a random position of the map (`random_open_cell`; `world::landing_cell` is the three);
+  a map that is gone, or has no walkable cell, sends it to the safe place instead (a map change there, to the safe
+  map's own instance). A player that stands nowhere is counted as stale. The leave of the instance's last player
+  schedules its wind-down and the join cancels it, so the instance stays active. *Here (`docs/plan/phase-3.md`, D41):
+  `at` tells the client which map to draw, so a changed grid or client map is drawn only through a map change; the
+  map change to one's own map exists (`player.teleport <map> <x> <y>`: reference server, a teleport with a map and a
+  cell changes map even to the same map). `player.teleport`'s forms stay the reference server's (a `<map>` without
+  a cell draws a random position); the rejoin and its map change share the engine's leave, join and save.*
+- **Refresh entities** (request `RefreshEntities { instance }`; Phase 3, for the portals' reconciler). `mapclear` to
+  the instance alone, then, player by player in the instance's order, every entity slot (§5), each in the instance's
+  fault scope. Nobody moves, nothing is saved. A fault ends it (the instance is dropped and its players join the safe
+  map with the whole join sequence, as any fault); an instance that is gone is counted as stale. *Reference server:
+  its map clear extension (map clear to the instance, then every entity of the map again; no player is sent again),
+  which its portal removal calls ([`packets.md`](packets.md), `mapclear`).*
 - **Exit.** Cancel the player's periodic save timer, save while still on the map, leave, raise `LeavingWorld`,
   remove, send `Left { final_save }`: the version of that save, or, when there was nothing new to save, the newest
   save still unanswered (a map change's or a periodic save in flight holds the last change, so the leave waits for

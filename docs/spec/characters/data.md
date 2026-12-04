@@ -195,6 +195,15 @@ deletion of the live character of each listed slot, and the new characters, each
 
 Tests: `repositories::*::a_replacement_*`, `a_refused_replacement_changes_nothing`, on both backends.
 
+### Counting characters on maps
+
+`CharacterRepository::count_on_maps(maps)` answers how many live characters are saved on each listed map, ascending
+by map, only maps with at least one character (a map listed twice counts once; deleted characters do not count; an
+empty list reads nothing). A content reload's dry run asks it for the maps the change removes: those characters enter
+at the safe place next time (`docs/plan/phase-3.md`, "Removed definitions"). PostgreSQL scans the live characters
+(no index on the map: the question is asked by an operator, rarely). *Here.* The shared suite holds both backends to
+it.
+
 ## Open questions
 
 1. **Where starting values live.** Defaults are in code (`StartingValues`) until the content pipeline exists; they

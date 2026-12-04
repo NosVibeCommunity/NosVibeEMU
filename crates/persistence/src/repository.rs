@@ -10,7 +10,7 @@ use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
 use crate::time::Timestamp;
-use ids::{AccountId, CharacterId, CharacterSlot};
+use ids::{AccountId, CharacterId, CharacterSlot, MapId};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -111,6 +111,11 @@ pub trait CharacterRepository: Send + Sync {
         save_version: u64,
         now: Timestamp,
     ) -> RepoFuture<'_, Replaced, ReplaceCharactersError>;
+
+    /// How many live (not deleted) characters are saved on each of `maps`: the saved references a content reload's
+    /// dry run reports for the maps it removes (`docs/plan/phase-3.md`, "Removed definitions"). Ascending by map, only
+    /// the maps with at least one character; a map listed twice is counted once; an empty list reads nothing.
+    fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].

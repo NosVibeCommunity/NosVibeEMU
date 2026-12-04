@@ -3,12 +3,16 @@
 
 use crate::dispatch::{Faulted, Scope};
 use crate::message::{CharacterRecord, Outbound, SaveSnapshot};
-use crate::shard::{EngineTimer, Shard};
+use crate::shard::{EngineTimer, Shard, State};
 use content::{CellPos, Content, Place};
 use game_api::{Arrival, DisconnectReason, Event, Request};
 use ids::{AccountId, ChannelId, MapId};
+use packets::world::MapClear;
 use proto::Codepage;
-use world::{Appearance, Levels, NewPlayer, Player, PlayerKey, Rng, Role, SessionId, random_open_cell};
+use world::{
+    Appearance, Audience, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Rng, Role, SessionId, landing_cell,
+    random_open_cell,
+};
 
 /// A character entering, as [`crate::Inbound::Enter`] gives it.
 #[derive(Debug)]
@@ -211,9 +215,85 @@ impl Shard {
             self.state.stats.stale_requests += 1;
             return;
         };
+        self.move_to(player, Destination::Base(map), cell);
+    }
+
+    /// Moves a player to its own map again, on the instance it stands on ([`Request::RejoinMap`]): on its cell when it
+    /// is still walkable, else the nearest walkable cell, else a random position ([`landing_cell`]); the safe place
+    /// when its map is gone or has no walkable cell.
+    ///
+    /// Source: here (`docs/plan/phase-3.md`, D41): `at` is what tells the client which map to draw, so a map whose
+    /// grid or client map changed is drawn anew only through a map change; the map change to one's own map exists
+    /// (`player.teleport <map> <x> <y>`, reference server: a teleport with a map and a cell changes map, even to the
+    /// same map). The same instance, not the base one: a player on a staging instance stays apart from the others.
+    fn rejoin_map(&mut self, player: PlayerKey) {
+        let Some(at) = self.state.world.player(player).and_then(Player::location) else {
+            self.state.stats.stale_requests += 1;
+            return;
+        };
+        let content = &self.env.content;
+        let landing = content
+            .map(at.map)
+            .and_then(|map| landing_cell(map.grid(), at.cell, &mut self.state.rng));
+        if let Some(cell) = landing {
+            self.move_to(player, Destination::Instance(at.instance), cell);
+        } else {
+            let safe = content.world().safe();
+            self.change_map(player, safe.map, Some(safe.cell));
+        }
+    }
+
+    /// The end of every map change: off its map, onto the destination on `cell` (checked by the caller), then a save.
+    fn move_to(&mut self, player: PlayerKey, destination: Destination, cell: CellPos) {
         self.leave(player);
-        if self.join(player, map, cell).is_ok() {
+        let joined = match destination {
+            Destination::Base(map) => self.join(player, map, cell),
+            Destination::Instance(instance) => self.join_instance(player, instance, cell),
+        };
+        if joined.is_ok() {
             self.save(player);
+        }
+    }
+
+    /// Draws a map instance's entities again ([`Request::RefreshEntities`]): `mapclear` to the instance, then, player
+    /// by player in the instance's order, every map join slot that draws entities ([`game_api::MapJoinSlot::is_entity`]),
+    /// each in the instance's fault scope. A fault ends it: the instance is gone, its players were moved to safety and
+    /// joined the safe map with the whole join sequence.
+    ///
+    /// Source: reference server, its map clear extension (map clear broadcast to the instance, then every entity of
+    /// the map again; no player is sent again), which its portal removal calls.
+    fn refresh_entities(&mut self, instance: MapInstanceId) {
+        if self.state.world.instance(instance).is_none() {
+            self.state.stats.stale_requests += 1;
+            return;
+        }
+        let State { world, text, .. } = &mut self.state;
+        text.clear();
+        proto::encode_into(&MapClear, text);
+        world.broadcast(&self.env.content, Audience::Instance(instance), text);
+        // Slot contributors cannot move players between instances (that is a request, run later), so the instance's
+        // player list stays as it is while they run, unless a fault drops the instance.
+        for index in 0.. {
+            let Some(player) = self
+                .state
+                .world
+                .instance(instance)
+                .and_then(|map| map.players().get(index).copied())
+            else {
+                break;
+            };
+            for slot in 0..self.env.registry.map_join().len() {
+                let Some(&(kind, contributor)) = self.env.registry.map_join().get(slot) else {
+                    break;
+                };
+                if !kind.is_entity() {
+                    continue;
+                }
+                let scope = Scope::instance(contributor.system, "entity refresh", instance);
+                if self.call(scope, |ctx| (contributor.function)(ctx, player)).is_err() {
+                    return;
+                }
+            }
         }
     }
 
@@ -295,6 +375,8 @@ impl Shard {
     pub(crate) fn perform(&mut self, request: Request) {
         match request {
             Request::ChangeMap { player, map, cell } => self.change_map(player, map, cell),
+            Request::RejoinMap { player } => self.rejoin_map(player),
+            Request::RefreshEntities { instance } => self.refresh_entities(instance),
             Request::Save { player } => {
                 self.save(player);
             }
@@ -313,6 +395,15 @@ impl Shard {
             }
         }
     }
+}
+
+/// Where a map change puts a player.
+#[derive(Clone, Copy, Debug)]
+enum Destination {
+    /// The base instance of a map on the player's channel (opened if cold).
+    Base(MapId),
+    /// An instance that is open.
+    Instance(MapInstanceId),
 }
 
 /// Whether `place` is a walkable cell of a map of `content`.

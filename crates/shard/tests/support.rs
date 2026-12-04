@@ -39,14 +39,21 @@ pub fn content() -> Arc<Content> {
 
 /// The same maps with another safe map.
 pub fn content_with_safe(safe: MapId) -> Arc<Content> {
+    content_variant(safe, TOWN_GRID, true)
+}
+
+/// The town's grid: (2, 1) is blocked.
+pub const TOWN_GRID: &str = "......\n..#...\n......\n......";
+
+/// The maps of [`content`] with the town drawn as `town` and, unless `field`, without the field: what a reload may
+/// change under players (a shard restored from a snapshot on it stands where it stood).
+pub fn content_variant(safe: MapId, town: &str, field: bool) -> Arc<Content> {
     let base = |id: u16| MapDoc {
         flags: vec![MapFlag::Base],
         ..MapDoc::new(id, 1000 + u32::from(id), u32::from(id))
     };
-    let content = ContentBuilder::new(content::testing::world_doc(safe.get(), (1, 1)))
-        // The town: (2, 1) is blocked.
-        .grid(1, Grid::from_text("......\n..#...\n......\n......").unwrap())
-        .grid(2, Grid::from_text("........\n........").unwrap())
+    let mut builder = ContentBuilder::new(content::testing::world_doc(safe.get(), (1, 1)))
+        .grid(1, Grid::from_text(town).unwrap())
         .grid(3, Grid::from_text("...\n...\n...").unwrap())
         .grid(5, Grid::from_text("...\n...").unwrap())
         .grid(6, Grid::from_text("...\n...").unwrap())
@@ -54,7 +61,6 @@ pub fn content_with_safe(safe: MapId) -> Arc<Content> {
             linked: Some(TWIN.get()),
             ..base(1)
         })
-        .map(base(2))
         .map(base(3))
         .map(base(5))
         .map(MapDoc::new(6, 1006, 6))
@@ -62,10 +68,13 @@ pub fn content_with_safe(safe: MapId) -> Arc<Content> {
             client_map: Some(1),
             linked: Some(TOWN.get()),
             ..base(7)
-        })
-        .build()
-        .unwrap();
-    Arc::new(content)
+        });
+    if field {
+        builder = builder
+            .grid(2, Grid::from_text("........\n........").unwrap())
+            .map(base(2));
+    }
+    Arc::new(builder.build().unwrap())
 }
 
 /// The registry of the test systems.
@@ -73,6 +82,45 @@ pub fn registry() -> Arc<Registry> {
     let mut builder = RegistryBuilder::new();
     builder.add("probe", probe);
     Arc::new(builder.build().unwrap())
+}
+
+/// The probe and `drawn`, a system that draws the map's entities.
+pub fn registry_with_entities() -> Arc<Registry> {
+    let mut builder = RegistryBuilder::new();
+    builder.add("probe", probe);
+    builder.add("drawn", drawn);
+    Arc::new(builder.build().unwrap())
+}
+
+std::thread_local! {
+    /// Whether `drawn`'s entity slot breaks.
+    pub static ENTITIES_BREAK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The instance `mark` noted.
+    static MARKED: std::cell::Cell<Option<world::MapInstanceId>> = const { std::cell::Cell::new(None) };
+}
+
+/// Draws a portal (`gp <map>`) and an NPC (`npc <map>`) for each joiner, and a map object (`obj`, not an entity
+/// slot). Its NPC slot panics in the town while [`ENTITIES_BREAK`] is set.
+fn drawn(r: &mut Registrar<'_>) {
+    r.map_join(MapJoinSlot::Entities, |ctx, player| {
+        let map = ctx
+            .player(player)
+            .and_then(|p| p.location())
+            .map_or(0, |at| at.map.get());
+        assert!(
+            !(ENTITIES_BREAK.with(std::cell::Cell::get) && map == TOWN.get()),
+            "the NPCs broke"
+        );
+        ctx.send_text(player, &format!("npc {map}"));
+    });
+    r.map_join(MapJoinSlot::Portals, |ctx, player| {
+        let map = ctx
+            .player(player)
+            .and_then(|p| p.location())
+            .map_or(0, |at| at.map.get());
+        ctx.send_text(player, &format!("gp {map}"));
+    });
+    r.map_join(MapJoinSlot::MapObjects, |ctx, player| ctx.send_text(player, "obj"));
 }
 
 /// A system that speaks stand-in packets, in the shapes later systems will have.
@@ -117,6 +165,32 @@ pub fn probe(r: &mut Registrar<'_>) {
         for _ in 0..n {
             ctx.request(Request::Save { player });
         }
+        Ok(())
+    });
+    r.packet("rejoin", |ctx, player, _| {
+        ctx.request(Request::RejoinMap { player });
+        Ok(())
+    });
+    r.packet("refresh", |ctx, player, _| {
+        let instance = ctx
+            .player(player)
+            .and_then(|p| p.instance())
+            .ok_or(PacketError::NotNow)?;
+        ctx.request(Request::RefreshEntities { instance });
+        Ok(())
+    });
+    // `mark`: notes the player's instance; `refresh-marked`: refreshes the noted one, wherever the player is.
+    r.packet("mark", |ctx, player, _| {
+        let instance = ctx
+            .player(player)
+            .and_then(|p| p.instance())
+            .ok_or(PacketError::NotNow)?;
+        MARKED.with(|marked| marked.set(Some(instance)));
+        Ok(())
+    });
+    r.packet("refresh-marked", |ctx, _, _| {
+        let instance = MARKED.with(std::cell::Cell::get).ok_or(PacketError::NotNow)?;
+        ctx.request(Request::RefreshEntities { instance });
         Ok(())
     });
     r.packet("hop", |ctx, player, line| {

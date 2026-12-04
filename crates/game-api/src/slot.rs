@@ -152,4 +152,14 @@ impl MapJoinSlot {
         Self::Entities,
         Self::Players,
     ];
+
+    /// Whether the slot draws entities of the map (portals; monsters, NPCs and drops) rather than the joiner itself or
+    /// the other players: the slots the engine sends again after a `mapclear` (`Request::RefreshEntities`).
+    ///
+    /// Source: reference server, a map's entity packets (the list its map clear sends again: each portal's `gp`, then
+    /// monsters, drops and NPCs, never a player).
+    #[must_use]
+    pub const fn is_entity(self) -> bool {
+        matches!(self, Self::Portals | Self::Entities)
+    }
 }

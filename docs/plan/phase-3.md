@@ -255,7 +255,7 @@ linked instance; "instance" audience is the instance alone (`world::Audience`).
 - A player standing on a portal's cell when the portal moves stays; a `preq` uses the new cells.
 - Players between two maps (no location) are skipped; their next join reads the new version.
 - `RefreshEntities` is an engine sequence (task 3.2): `mapclear` to the instance, then every map join slot marked as an
-  entity slot (`MapJoinSlot::is_entity`, today `Portals`) for each player of the instance. Whether `mapclear` also
+  entity slot (`MapJoinSlot::is_entity`: `Portals` and `Entities`; today only `Portals` is filled) for each player of the instance. Whether `mapclear` also
   clears the players drawn on the map is an open question of `docs/spec/world/portals.md`, settled on the live rung;
   the reference server sends no player again after it.
 - **Server-side checkers.** Each reconciler registers with a checker that verifies the state it keeps against a
