@@ -943,6 +943,7 @@ dependencies = [
 name = "rules"
 version = "0.0.0"
 dependencies = [
+ "content",
  "workspace-hack",
 ]
 
