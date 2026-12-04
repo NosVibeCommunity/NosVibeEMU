@@ -87,7 +87,8 @@ or profile number by name (§5); an unknown name is refused. `lang`: `cz`, `de`,
   upgrade).
 - **Apart from the totals** (*plan D64: conditional apart*): `conditional` (with the condition as data: `kind`, its
   words, and the race or threshold it reads), `apart` (always on but never added: per-source chances and thresholds,
-  factors, setters, caps; with `op` and `stacking`), `procs` (chance, amount, trigger, action), `states` (names),
+  factors, setters, caps; with `op` and `stacking`), `procs` (chance, amount, trigger, action, and the `condition` as for `conditional` when the proc counts only under
+  one: council P4B, Y11; a field added, `schema` stays 1), `states` (names),
   `specials`, `unknown` (effects no source explains). With `stat` given, only that target's entries, and no procs,
   states, specials or unknowns.
 - **Stability**: the names, source kinds and this shape are the API's contract; `schema` goes up on any breaking

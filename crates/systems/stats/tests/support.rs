@@ -51,7 +51,12 @@ pub fn hero(n: u64, level: u8, items: Vec<(ItemPlace, ItemInstance)>) -> Charact
 
 /// The game's systems with `records` stored and entered, in order; what they received on entering is dropped.
 pub fn entered(records: Vec<CharacterRecord>) -> (Simulator, Vec<SessionId>) {
-    let mut sim = Simulator::with_game(content(), SimConfig::default()).expect("the game's registry builds");
+    entered_on(content(), records)
+}
+
+/// [`entered`] on `content`.
+pub fn entered_on(content: Arc<Content>, records: Vec<CharacterRecord>) -> (Simulator, Vec<SessionId>) {
+    let mut sim = Simulator::with_game(content, SimConfig::default()).expect("the game's registry builds");
     let mut sessions = Vec::new();
     for record in records {
         let n = record.id.get();

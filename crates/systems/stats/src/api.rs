@@ -413,6 +413,10 @@ pub fn render(player: &Player, view: View<'_, Reads>, only: Option<Target>, lang
             if let EffectKind::Proc { action, .. } = entry.effect.what {
                 json.field_str("action", &format!("{action:?}"));
             }
+            // A proc that counts only under a condition says it, as a conditional stat does (council P4B, Y11).
+            if entry.effect.condition != Condition::None {
+                condition(&mut json, entry.effect.condition, &entry.effect);
+            }
             contribution(&mut json, &described);
             json.end();
         }

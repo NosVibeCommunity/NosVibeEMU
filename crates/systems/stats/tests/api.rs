@@ -45,3 +45,29 @@ fn chat_lines_are_cut_at_twenty_with_a_pointer_to_the_rest() {
     assert_eq!(lines[CHAT_LINES - 2], "18");
     assert_eq!(lines[CHAT_LINES - 1], "... (stats.get has all)");
 }
+
+/// Y11: a proc that counts only under a condition carries it as data, as a conditional stat does: the sword's effect
+/// changed to BCard 30.3 (a card on the opponent, main weapon only).
+#[test]
+fn stats_get_gives_a_procs_condition() {
+    let synthetic = crate::support::content();
+    let items = synthetic.source().file("items/00.toml").expect("the items file");
+    let text = std::str::from_utf8(items).unwrap().replacen(
+        "effects = [{ bcard = \"25.1\", first = 4, second = 1, cast = 1 }]",
+        "effects = [{ bcard = \"30.3\", first = 20, second = 1 }]",
+        1,
+    );
+    let mut changes = content::ChangeSet::new();
+    changes.write("items/00.toml", text.into_bytes());
+    let content = content::prepare(&synthetic, changes)
+        .expect("the sword's proc")
+        .into_content();
+    let (mut sim, _) = crate::support::entered_on(
+        std::sync::Arc::new(content),
+        vec![hero(1, 10, vec![(ItemPlace::Worn(EquipSlot::MainWeapon), item(1, 1))])],
+    );
+    let answer = operator(&mut sim, "stats.get", "player=Hero1").unwrap();
+    let procs = &answer[answer.find("\"procs\":[").expect("procs")..];
+    let procs = &procs[..procs.find("],\"states\"").expect("the end of procs")];
+    assert!(procs.contains("\"condition\":{\"kind\":\"weapon.main\""), "{procs}");
+}
