@@ -1581,6 +1581,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "rules",
  "runtime",
  "serde_json",
  "shard",

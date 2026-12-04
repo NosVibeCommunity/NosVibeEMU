@@ -37,5 +37,7 @@ serde_json = { version = "1", default-features = false, features = ["std"] }
 tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
+# The stat sheet's allocation and time measurements and its full-content check (`cases::sheet`).
+rules.workspace = true
 # The commands' cases drive the command front end and read its JSON answers (`docs/spec/toolkit/commands.md`).
 control.workspace = true
