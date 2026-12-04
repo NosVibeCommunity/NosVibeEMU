@@ -92,8 +92,11 @@ measures `incremental_system`: a one-line change in the first system crate, or i
 - **Packet handlers** get the line after the header; `decode::<P>` reads it with the real codec. `Err(Malformed)` and
   `Err(NotNow)` are counted and otherwise ignored. *Reference server: its packet handlers drop packets they cannot
   parse or that do not apply now, without an answer.* An unknown header is counted and ignored the same way.
-- **Commands** have a name, a summary, an `Access { role, changes_state }` and a handler that returns the answer as
-  text or a `CommandError`. A player below the role gets `Forbidden`; the operator (console, MCP) passes every check.
+- **Commands** have a name, aliases for the `$` line, a summary, parameters, an `Access { role, changes_state }`, a
+  `Reach` (every shard, or the one that holds the target) and a handler that returns the answer as JSON text or a
+  `CommandError`; the handler reads keyed arguments (`Args`). A player below the role gets `Forbidden`; the operator
+  (console, MCP) passes every check. The front ends and the rules are in
+  [`../toolkit/commands.md`](../toolkit/commands.md).
 
 ## 5. Entry slots (plan D27)
 
@@ -218,8 +221,8 @@ systems must not stall the shard.*
 
 1. **Tracing in strict crates.** Faults and stale requests are counted in `ShardStats` and reported as messages; no
    `tracing` call happens inside the shard. Should the host log them, or should strict crates get `tracing`?
-2. **Command answers** are plain text. Task 2.10 (MCP, CLI) may want structured answers (JSON); the handler type would
-   then change in `game-api`.
+2. *Settled* (task 2.10, [`../toolkit/commands.md`](../toolkit/commands.md)): **command answers** are one JSON value as
+   text; the handler type is unchanged.
 3. **Saves in the simulator** use `SimStore`, not `persistence`. After task 2.2 the simulator could save through the
    memory backend of `persistence`, at the cost of an edge from `testkit` that it already has.
 4. *Settled* ([`saves.md`](saves.md) §6: such a panic poisons its shard). **No catch-all around a whole message.** Each system call is contained; a panic inside the engine itself (not in

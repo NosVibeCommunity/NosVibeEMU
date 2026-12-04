@@ -171,6 +171,9 @@ fn probe(r: &mut Registrar<'_>) {
     r.command(CommandSpec {
         name: "stall",
         summary: "waits until the test lets the shard go on",
+        aliases: &[],
+        params: &[],
+        reach: game_api::Reach::Every,
         access: Access {
             role: Role::Administrator,
             changes_state: false,
@@ -186,6 +189,9 @@ fn probe(r: &mut Registrar<'_>) {
     r.command(CommandSpec {
         name: "hold",
         summary: "waits until the test lets the shard go on (a second gate)",
+        aliases: &[],
+        params: &[],
+        reach: game_api::Reach::Every,
         access: Access {
             role: Role::Administrator,
             changes_state: false,

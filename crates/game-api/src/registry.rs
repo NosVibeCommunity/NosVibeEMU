@@ -2,7 +2,7 @@
 //! `pub fn register(r: &mut Registrar<'_>)`; the `game` crate calls them all in a fixed order and builds the
 //! [`Registry`] the shards run on.
 
-use crate::command::CommandSpec;
+use crate::command::{CommandSpec, Param, is_command_name};
 use crate::ctx::Ctx;
 use crate::event::{Event, EventKind};
 use crate::slot::{MapJoinSlot, WorldEntrySlot};
@@ -95,12 +95,22 @@ pub enum RegistryError {
         /// The system that registered it again.
         second: &'static str,
     },
-    /// Two commands with one name, or a name that is empty or holds a space.
+    /// A command whose name or alias is taken (by a name or an alias) or malformed
+    /// ([`crate::command::is_command_name`]).
     BadCommand {
-        /// The name.
+        /// The name or alias.
         name: &'static str,
         /// The system.
         system: &'static str,
+    },
+    /// A command whose parameters do not make one argument line: a name that is malformed or taken twice, a rest of
+    /// the line ([`crate::ParamKind::is_rest`]) that is not last, or a required parameter after one that may be left
+    /// out (a `$` line could not leave it out).
+    BadParams {
+        /// The command.
+        command: &'static str,
+        /// The parameter.
+        param: &'static str,
     },
     /// Two placement handlers.
     DuplicatePlacement {
@@ -138,9 +148,12 @@ impl fmt::Display for RegistryError {
                 write!(f, "map join slot {slot:?} is filled by `{first}` and `{second}`")
             }
             Self::BadCommand { name, system } => {
+                write!(f, "system `{system}`: command name {name:?} is taken or malformed")
+            }
+            Self::BadParams { command, param } => {
                 write!(
                     f,
-                    "system `{system}`: command {name:?} is taken, empty or holds a space"
+                    "command `{command}`: parameter {param:?} is malformed, taken or out of order"
                 )
             }
             Self::DuplicatePlacement { first, second } => {
@@ -283,9 +296,30 @@ impl Registrar<'_> {
     /// Adds a command.
     pub fn command(&mut self, spec: CommandSpec) {
         let system = self.system;
-        let name = spec.name;
-        if name.is_empty() || name.contains(' ') || self.builder.commands.iter().any(|(_, c)| c.name == name) {
+        let taken = |name: &str| {
+            self.builder
+                .commands
+                .iter()
+                .any(|(_, c)| c.name == name || c.aliases.contains(&name))
+        };
+        let names = core::iter::once(spec.name).chain(spec.aliases.iter().copied());
+        let bad = names.enumerate().find(|&(index, name)| {
+            !is_command_name(name)
+                || taken(name)
+                || core::iter::once(spec.name)
+                    .chain(spec.aliases.iter().copied())
+                    .take(index)
+                    .any(|earlier| earlier == name)
+        });
+        if let Some((_, name)) = bad {
             self.builder.errors.push(RegistryError::BadCommand { name, system });
+            return;
+        }
+        if let Some(param) = bad_param(spec.params) {
+            self.builder.errors.push(RegistryError::BadParams {
+                command: spec.name,
+                param,
+            });
             return;
         }
         self.builder.commands.push((system, spec));
@@ -303,6 +337,26 @@ impl Registrar<'_> {
         }
         self.builder.placement = Some(registered(system, handler));
     }
+}
+
+/// The first parameter of `params` that breaks the rules of [`RegistryError::BadParams`].
+fn bad_param(params: &[Param]) -> Option<&'static str> {
+    let mut optional_seen = false;
+    for (index, param) in params.iter().enumerate() {
+        let well_formed = !param.name.is_empty()
+            && param
+                .name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+        let taken = params.iter().take(index).any(|p| p.name == param.name);
+        let rest_not_last = param.kind.is_rest() && index + 1 != params.len();
+        let required_after_optional = param.required && optional_seen;
+        if !well_formed || taken || rest_not_last || required_after_optional {
+            return Some(param.name);
+        }
+        optional_seen |= !param.required;
+    }
+    None
 }
 
 const fn registered<F>(system: &'static str, function: F) -> Registered<F> {
@@ -480,7 +534,7 @@ impl Registry {
         &self.ticks
     }
 
-    /// A command by name, with its system.
+    /// A command by name, with its system. (Aliases are the front ends' to resolve: they hand the shard the name.)
     #[must_use]
     pub fn command(&self, name: &str) -> Option<(&'static str, &CommandSpec)> {
         let index = self.commands.binary_search_by(|(_, c)| c.name.cmp(name)).ok()?;

@@ -132,6 +132,9 @@ pub fn probe(r: &mut Registrar<'_>) {
     r.command(CommandSpec {
         name: "players.count",
         summary: "how many players the shard has",
+        aliases: &[],
+        params: &[],
+        reach: game_api::Reach::Every,
         access: Access {
             role: Role::GameMaster,
             changes_state: false,
@@ -141,6 +144,9 @@ pub fn probe(r: &mut Registrar<'_>) {
     r.command(CommandSpec {
         name: "crash",
         summary: "panics",
+        aliases: &[],
+        params: &[],
+        reach: game_api::Reach::Every,
         access: Access {
             role: Role::Player,
             changes_state: true,
