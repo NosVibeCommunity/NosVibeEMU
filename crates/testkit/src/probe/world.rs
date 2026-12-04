@@ -6,11 +6,13 @@ use super::{ProbeFailure, ProbeReads};
 use crate::sim::{CharacterRecord, CommandCaller, Login, Region, Role, SessionId, SimConfig, SimError, Simulator};
 use content::probe::Focus;
 use content::{CellPos, Content, View};
-use game_api::items::{ItemInstance, ItemPlace, ItemsSnapshot, Lines, RuneLine, RuneLines};
+use game_api::items::{
+    CellonLine, ItemInstance, ItemPlace, ItemsSnapshot, Lines, RuneLine, RuneLines, ShellLine, ShellLines, Tattoo,
+};
 use game_api::{Ctx, PacketError, PinKey, PlayerKey, Register, Registrar, Registry, RegistryErrors};
 use ids::{
     AccountId, ChannelId, CharacterId, CharacterSlot, Class, EquipSlot, Gender, HairColor, HairStyle, ItemInstanceId,
-    MapId,
+    ItemKind, ItemVnum, MapId,
 };
 use std::sync::Arc;
 
@@ -442,6 +444,13 @@ impl ProbeWorld {
             }
         }
 
+        // The game masters' commands and the stats API on the first client: what the item commands read (shells,
+        // cellons, tattoos: each line set again as it is), and what `stats.get`, `stats.show` and `monster.inspect`
+        // read (texts, card names, monsters).
+        if let Some(&index) = open.first() {
+            self.commands_on(index)?;
+        }
+
         // Onto an open portal of the focus map, then through it once the cooldown is over.
         let portal = view
             .portals_on(self.focus.map)
@@ -508,6 +517,84 @@ impl ProbeWorld {
         self.pump().map(drop)
     }
 
+    /// The activity's commands on client `index` (see [`ProbeWorld::activity`]): each worn item's shell and cellon
+    /// lines and its first tattoo set again as they are, then `stats.get`, `stats.show` and `monster.inspect`.
+    ///
+    /// # Errors
+    /// [`ProbeFailure`] when a command is refused.
+    fn commands_on(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let Some(player) = self.player(index) else {
+            return Ok(());
+        };
+        let Some(client) = self.clients.get(index) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let content = Arc::clone(&self.current);
+        let mut calls: Vec<(&str, String)> = Vec::new();
+        for (slot, item) in player.items().worn() {
+            let Some(lines) = item.lines.as_deref() else {
+                continue;
+            };
+            if let Some(shell) = &lines.shell {
+                let set: Vec<String> = shell
+                    .lines
+                    .iter()
+                    .map(|line| format!("{}:{}", line.option.get(), line.value))
+                    .collect();
+                let grade = match shell.grade {
+                    content::ShellGrade::C => "c",
+                    content::ShellGrade::B => "b",
+                    content::ShellGrade::A => "a",
+                    content::ShellGrade::S => "s",
+                    content::ShellGrade::Pvp => "pvp",
+                };
+                calls.push((
+                    "item.shell",
+                    format!(
+                        "slot={} action=set grade={grade} level={} lines={} player={name}",
+                        slot.name(),
+                        shell.level,
+                        set.join(",")
+                    ),
+                ));
+            }
+            if !lines.cellons.is_empty() {
+                calls.push((
+                    "item.cellon",
+                    format!("slot={} option=clear player={name}", slot.name()),
+                ));
+                for line in &lines.cellons {
+                    calls.push((
+                        "item.cellon",
+                        format!(
+                            "slot={} option={} value={} player={name}",
+                            slot.name(),
+                            line.option.get(),
+                            line.value
+                        ),
+                    ));
+                }
+            }
+        }
+        if let Some(tattoo) = player.items().tattoos().iter().flatten().next() {
+            calls.push((
+                "player.tattoo",
+                format!("skill={} level={} player={name}", tattoo.skill.get(), tattoo.level),
+            ));
+        }
+        calls.push(("stats.get", format!("player={name}")));
+        calls.push(("stats.show", format!("player={name}")));
+        if let Some(monster) = content.monsters().iter().next() {
+            calls.push(("monster.inspect", format!("vnum={}", monster.id.get())));
+        }
+        for (command, args) in calls {
+            self.command(channel, command, &args)
+                .map_err(|e| ProbeFailure::setup(format!("{command} {args}: {e}")))?;
+        }
+        self.pump().map(drop)
+    }
+
     /// Moves the clock, then reads what the clients got.
     pub fn advance(&mut self, ms: u64) -> Result<(), ProbeFailure> {
         self.sim.advance(ms).map_err(|e| ProbeFailure::sim("advancing", &e))?;
@@ -555,38 +642,121 @@ fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {
     content.item(item)?.stats().slot
 }
 
-/// What every probe player wears, so the readers of the item parts are exercised: the probe item in its slot, with
-/// the content's first rune line at its first tier when there is one, and the content's first fairy. Item numbers
-/// are a million plus the character's number times 16 plus a few: unique in the probe world, and above the
-/// simulator's first blocks.
+/// What every probe player wears, so the readers of the item parts are exercised (plan, "The probe": both weapons,
+/// armour, a jewel with cellons, shells and runes, a fairy, two tattoos): the probe item in its slot with a shell line
+/// and a rune line; the content's first item of each other slot of a secondary weapon, armour, jewel (with cellon
+/// slots) and fairy; the armour with a shell line and a rune line, the jewel with a cellon line per slot (two at
+/// most); the first skill of each of the first two tattoo designs at level 1. Lines take their option's least value
+/// at the lowest grade or level. Item numbers are a million plus the character's number times 16 plus a few: unique in
+/// the probe world, and above the simulator's first blocks.
 fn gear(content: &Content, character: u64) -> ItemsSnapshot {
-    let mut items = Vec::new();
     let id = |k: u64| ItemInstanceId::new(1_000_000 + character * 16 + k);
-    if let (Some(vnum), Some(slot)) = (content::probe::probe_item(content), worn_probe_slot(content)) {
-        let mut item = ItemInstance::new(id(1), vnum, 1);
-        if let Some(rune) = content.runes().runes().first() {
-            item.lines = Some(Box::new(Lines {
-                runes: Some(RuneLines {
-                    level: 1,
-                    lines: Box::new([RuneLine { rune: rune.id, tier: 1 }]),
-                }),
-                ..Lines::default()
-            }));
+    let shell = |armor: bool| -> Option<ShellLines> {
+        let option = content.shells().options().iter().find(|option| option.armor == armor)?;
+        let (grade, [least, _]) = *option.ranges.first()?;
+        // Ranges are a level-100 shell's (`docs/spec/content/format.md` §2): at level 100 the least value is drawn as is.
+        Some(ShellLines {
+            grade,
+            level: 100,
+            lines: Box::new([ShellLine {
+                option: option.id,
+                value: least.max(1),
+            }]),
+        })
+    };
+    let rune = |armor: bool| -> Option<RuneLines> {
+        let rune = content.runes().runes().iter().find(|rune| rune.armor == armor)?;
+        Some(RuneLines {
+            level: 1,
+            lines: Box::new([RuneLine { rune: rune.id, tier: 1 }]),
+        })
+    };
+    let mut items: Vec<(ItemPlace, ItemInstance)> = Vec::new();
+    let mut put = |slot: EquipSlot, vnum: ItemVnum, lines: Lines| {
+        if items.iter().any(|(place, _)| *place == ItemPlace::Worn(slot)) {
+            return;
         }
+        let mut item = ItemInstance::new(id(items.len() as u64 + 1), vnum, 1);
+        item.lines = (!lines.is_empty()).then(|| Box::new(lines));
         items.push((ItemPlace::Worn(slot), item));
+    };
+    if let (Some(vnum), Some(slot)) = (content::probe::probe_item(content), worn_probe_slot(content)) {
+        let weapon = content
+            .item(vnum)
+            .is_some_and(|item| item.stats().kind == ItemKind::Weapon);
+        let lines = Lines {
+            shell: shell(false).filter(|_| weapon),
+            runes: rune(false).or_else(|| {
+                content.runes().runes().first().map(|r| RuneLines {
+                    level: 1,
+                    lines: Box::new([RuneLine { rune: r.id, tier: 1 }]),
+                })
+            }),
+            ..Lines::default()
+        };
+        put(slot, vnum, lines);
     }
-    let fairy = content
-        .items()
+    let first = |slots: &[EquipSlot]| {
+        content
+            .items()
+            .iter()
+            .find(|item| {
+                item.stats().slot.is_some_and(|slot| slots.contains(&slot))
+                    && (!slots.contains(&EquipSlot::Ring) || item.stats().cellons.is_some())
+            })
+            .and_then(|item| Some((item.stats().slot?, item.id(), item.stats().cellons)))
+    };
+    if let Some((slot, vnum, _)) = first(&[EquipSlot::SecondaryWeapon]) {
+        put(slot, vnum, Lines::default());
+    }
+    if let Some((slot, vnum, _)) = first(&[EquipSlot::Armor]) {
+        let lines = Lines {
+            shell: shell(true),
+            runes: rune(true),
+            ..Lines::default()
+        };
+        put(slot, vnum, lines);
+    }
+    if let Some((slot, vnum, cellons)) = first(&[EquipSlot::Ring, EquipSlot::Necklace, EquipSlot::Bracelet]) {
+        let slots = usize::from(cellons.map_or(0, |c| c.slots)).min(2);
+        let lines: Vec<CellonLine> = content
+            .cellons()
+            .options()
+            .iter()
+            .take(slots)
+            .filter_map(|option| {
+                Some(CellonLine {
+                    option: option.id,
+                    value: option.ranges.first()?[0].max(1),
+                })
+            })
+            .collect();
+        put(
+            slot,
+            vnum,
+            Lines {
+                cellons: lines.into_boxed_slice(),
+                ..Lines::default()
+            },
+        );
+    }
+    if let Some((slot, vnum, _)) = first(&[EquipSlot::Fairy]) {
+        put(slot, vnum, Lines::default());
+    }
+    let mut tattoos = [None; 2];
+    let skills = content
+        .tattoos()
+        .designs()
         .iter()
-        .find(|item| item.stats().slot == Some(EquipSlot::Fairy));
-    if let Some(fairy) = fairy {
-        items.push((
-            ItemPlace::Worn(EquipSlot::Fairy),
-            ItemInstance::new(id(2), fairy.id(), 1),
-        ));
+        .filter_map(|design| design.skills.first().copied())
+        .filter(|&skill| content.skill(skill).is_some());
+    for (slot, skill) in tattoos.iter_mut().zip(skills) {
+        *slot = Some(Tattoo { skill, level: 1 });
     }
+    items.sort_by_key(|(place, _)| *place);
     ItemsSnapshot {
         items,
+        tattoos,
         ..ItemsSnapshot::default()
     }
 }

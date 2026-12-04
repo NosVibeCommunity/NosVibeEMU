@@ -340,11 +340,23 @@ pub fn world(world: &mut ProbeWorld, problem: &mut dyn FnMut(String)) {
                 view.client_map(at.map)
             ));
         }
-        let base = view.base_speed(client.class);
-        if player.speed != base || model.speed != Some(base) {
+        let window = rules::stats::window(&player.stats.sheet);
+        if player.speed != window.speed || model.speed != Some(window.speed) {
             problem(format!(
-                "{who}: speed {} on the server, {:?} on the client, the base speed is {base}",
-                player.speed, model.speed
+                "{who}: speed {} on the server, {:?} on the client, its sheet gives {}",
+                player.speed, model.speed, window.speed
+            ));
+        }
+        window_problems(&who, model, &window, problem);
+        let worn: BTreeSet<(u8, u32)> = player
+            .items()
+            .worn()
+            .map(|(slot, item)| (slot.code(), item.vnum.get()))
+            .collect();
+        if model.equipment.as_deref().map(worn_in_equip) != Some(worn.clone()) {
+            problem(format!(
+                "{who}: the client's equipment is {:?}, the server's worn items are {worn:?}",
+                model.equipment
             ));
         }
         let expected: BTreeMap<u32, String> = view
@@ -379,4 +391,63 @@ pub fn world(world: &mut ProbeWorld, problem: &mut dyn FnMut(String)) {
             ));
         }
     }
+}
+
+/// What a client's character window must show of its sheet's window: its last `sc` field for field, and the maxima of
+/// its last `stat` (`docs/spec/stats/api.md` §2).
+fn window_problems(who: &str, model: &super::ClientModel, w: &rules::stats::Window, problem: &mut dyn FnMut(String)) {
+    let attack = |a: &rules::stats::WindowAttack| {
+        [
+            i64::from(a.kind),
+            i64::from(a.upgrade),
+            i64::from(a.min),
+            i64::from(a.max),
+            i64::from(a.hit),
+            i64::from(a.crit_chance),
+            i64::from(a.crit_damage),
+        ]
+    };
+    let mut expected: Vec<i64> = attack(&w.main).into_iter().chain(attack(&w.secondary)).collect();
+    expected.extend([
+        i64::from(w.armor_upgrade),
+        i64::from(w.melee_defence),
+        i64::from(w.melee_dodge),
+        i64::from(w.ranged_defence),
+        i64::from(w.ranged_dodge),
+        i64::from(w.magic_defence),
+    ]);
+    expected.extend(w.resistances.map(i64::from));
+    let shown: Option<Vec<i64>> = model.statistics.as_deref().map(|line| {
+        line.split(' ')
+            .skip(1)
+            .map(|field| field.parse().unwrap_or(i64::MIN))
+            .collect()
+    });
+    if shown.as_ref() != Some(&expected) {
+        problem(format!(
+            "{who}: the client's `sc` is {:?}, its sheet gives {expected:?}",
+            model.statistics
+        ));
+    }
+    let maxima = (
+        u32::try_from(w.hp_max).unwrap_or(0),
+        u32::try_from(w.mp_max).unwrap_or(0),
+    );
+    if model.maxima != Some(maxima) {
+        problem(format!(
+            "{who}: the client's HP and MP maxima are {:?}, its sheet gives {maxima:?}",
+            model.maxima
+        ));
+    }
+}
+
+/// The (slot, item) pairs of an `equip` line: `equip <main> <armour> <slot>.<vnum>.<rarity>.<upgrade>.0.<runes> ...`.
+fn worn_in_equip(line: &str) -> BTreeSet<(u8, u32)> {
+    line.split(' ')
+        .skip(3)
+        .filter_map(|item| {
+            let mut fields = item.split('.');
+            Some((fields.next()?.parse().ok()?, fields.next()?.parse().ok()?))
+        })
+        .collect()
 }
