@@ -30,7 +30,7 @@ use ids::{AccountId, ChannelId, CharacterId};
 use persistence::LoginName;
 use proto::Region;
 use proto::channel::SessionKey;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::num::NonZeroU64;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -217,6 +217,29 @@ pub enum IssueError {
     KeyInUse,
 }
 
+/// Why an account cannot be held ([`Sessions::hold_account`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HoldError {
+    /// The account has a session: signed in, on a channel, in the world, leaving or moving.
+    HasSession,
+    /// The account is held already.
+    Held,
+}
+
+/// An account kept out of the lobby while it lives: no login of it gets a session ([`IssueError::AlreadyConnected`]).
+/// Made by [`Sessions::hold_account`]; dropping it lets logins in again.
+#[derive(Debug)]
+pub struct AccountHold {
+    sessions: Arc<Sessions>,
+    account: AccountId,
+}
+
+impl Drop for AccountHold {
+    fn drop(&mut self) {
+        self.sessions.inner().held.remove(&self.account);
+    }
+}
+
 /// Why a handshake cannot take its session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClaimError {
@@ -302,6 +325,8 @@ struct Inner {
     leaving: VecDeque<(Instant, AccountId, Ticket)>,
     /// The number of the last entry into the world.
     entered: u64,
+    /// Accounts kept out while something outside the lobby changes them ([`AccountHold`]).
+    held: HashSet<AccountId>,
 }
 
 impl Sessions {
@@ -329,7 +354,8 @@ impl Sessions {
     /// its handshake (or whose leaving or move lapsed). Returns the session's ticket.
     ///
     /// # Errors
-    /// [`IssueError::AlreadyConnected`] when the account is on a channel, leaving or moving; [`IssueError::KeyInUse`]
+    /// [`IssueError::AlreadyConnected`] when the account is on a channel, leaving or moving, or held
+    /// ([`Sessions::hold_account`]); [`IssueError::KeyInUse`]
     /// when any session has the key, including the one this login replaces (the caller draws another: a handshake
     /// that read the old session must never find the new one under the same key).
     pub fn issue(&self, login: SignedIn, key: SessionKey, now: Instant) -> Result<Ticket, IssueError> {
@@ -337,6 +363,7 @@ impl Sessions {
         inner.forget_lapsed(now);
         match inner.by_account.get(&login.account) {
             Some(old) if holds_account(old.state, now) => return Err(IssueError::AlreadyConnected),
+            _ if inner.held.contains(&login.account) => return Err(IssueError::AlreadyConnected),
             _ => {}
         }
         if let Some(&holder) = inner.by_key.get(&key) {
@@ -372,6 +399,29 @@ impl Sessions {
             },
         );
         Ok(ticket)
+    }
+
+    /// Keeps `account` out of the lobby while the returned hold lives, if it has no session at `now` (none, or one
+    /// that lapsed): a login of it is refused as already connected. For a change to the account's stored characters
+    /// that a session must not see half done (`fixture.apply`): with no session, no client has read a character it
+    /// could enter the world with, and none can sign in until the change is over.
+    ///
+    /// # Errors
+    /// [`HoldError::HasSession`] when the account has a session that has not lapsed (signed in and waiting for its
+    /// handshake included); [`HoldError::Held`] when another hold has it.
+    pub fn hold_account(self: &Arc<Self>, account: AccountId, now: Instant) -> Result<AccountHold, HoldError> {
+        let mut inner = self.inner();
+        inner.forget_lapsed(now);
+        if inner.by_account.get(&account).is_some_and(|s| !s.state.lapsed(now)) {
+            return Err(HoldError::HasSession);
+        }
+        if !inner.held.insert(account) {
+            return Err(HoldError::Held);
+        }
+        Ok(AccountHold {
+            sessions: Arc::clone(self),
+            account,
+        })
     }
 
     /// Whether the account is on a channel, leaving it or moving to another at `now`: a login of it is refused.

@@ -110,6 +110,31 @@ impl Lobby {
         hasher: CredentialHasher,
         world: Arc<dyn WorldGate>,
     ) -> io::Result<RunningLobby> {
+        let sessions = Arc::new(Self::sessions(&config));
+        Self::start_with_sessions(config, repos, hasher, world, sessions).await
+    }
+
+    /// The session registry a lobby with `config` runs on: made apart when something outside the lobby needs it before
+    /// the lobby starts ([`Sessions::hold_account`] for the server's fixtures).
+    #[must_use]
+    pub fn sessions(config: &LobbyConfig) -> Sessions {
+        Sessions::with_bounds(SessionBounds {
+            leave: config.timeouts.leave,
+            move_ticket: config.session_key_lifetime,
+        })
+    }
+
+    /// [`Lobby::start`] on `sessions` (made with [`Lobby::sessions`]).
+    ///
+    /// # Errors
+    /// The operating system's error when a port cannot be bound.
+    pub async fn start_with_sessions(
+        config: LobbyConfig,
+        repos: Repositories,
+        hasher: CredentialHasher,
+        world: Arc<dyn WorldGate>,
+        sessions: Arc<Sessions>,
+    ) -> io::Result<RunningLobby> {
         let login_listener = Listener::bind(config.login).await?;
         let login_addr = login_listener.local_addr()?;
         let mut channel_listeners = Vec::with_capacity(config.channels.len());
@@ -138,10 +163,7 @@ impl Lobby {
             repos,
             hasher,
             world,
-            sessions: Arc::new(Sessions::with_bounds(SessionBounds {
-                leave: config.timeouts.leave,
-                move_ticket: config.session_key_lifetime,
-            })),
+            sessions,
             creation_cooldowns: Mutex::new(HashMap::new()),
             config,
         });

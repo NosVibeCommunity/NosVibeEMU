@@ -50,6 +50,7 @@ The world's side (the save, its retries, what happens to a character still held 
 | Each login is a new issuance (`lobby::Ticket`: the key and a number no other login gets); a handshake claims, and a connection ends, its own issuance only, so a key that came free (expired, replaced) and was issued again is never taken by a handshake that read the old session; a login that replaces a waiting session never gets that session's key | ours (the reference server's keys are never reused) |
 | Keys are 31 random bits from the operating system, `1` to `2147483647` (the client reads the key as a signed 32-bit number, [`protocol.md`](protocol.md) §3.2), never two alike at once | ours: the reference server counts keys up from 2 by 2, so the next key is guessable, and the key is the first secret the handshake checks |
 | The end of the channel connection ends the session; the account may sign in again at once | reference server: channel close disconnects the session |
+| An account can be **held** (`Sessions::hold_account`) only while it has no session that has not lapsed (`Issued` included); while held, a login of it is refused as on a channel (`failc 4`). The server holds an account while `fixture.apply` rewrites its characters ([`../toolkit/commands.md`](../toolkit/commands.md) §10) | ours: council G2, a client that read the character list must not enter the world with a row the fixture replaces |
 
 ## 3. Channel handshake
 

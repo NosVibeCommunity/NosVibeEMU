@@ -2,8 +2,8 @@
 
 use ids::{AccountId, ChannelId, CharacterId};
 use lobby::{
-    ChannelMove, ChannelMoveError, ClaimError, ExitCompletion, IssueError, LinkId, LoginMethod, Session, SessionBounds,
-    SessionState, Sessions, SignedIn, Ticket, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused,
+    ChannelMove, ChannelMoveError, ClaimError, ExitCompletion, HoldError, IssueError, LinkId, LoginMethod, Session,
+    SessionBounds, SessionState, Sessions, SignedIn, Ticket, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused,
 };
 use persistence::LoginName;
 use proto::Region;
@@ -757,4 +757,33 @@ fn a_handshake_claims_only_the_move_it_started_waiting_for() {
         let (_, character) = sessions.claim_move(current, OTHER, Instant::now()).unwrap();
         assert_eq!(character, CHARACTER);
     });
+}
+
+/// Council G2: an account is held (for a fixture) only while it has no session; while held, no login gets one.
+#[test]
+fn an_account_is_held_only_without_a_session_and_keeps_logins_out() {
+    let sessions = Arc::new(Sessions::new());
+    let now = Instant::now();
+    let account = AccountId::new(1);
+    // Signed in (waiting for its handshake), then on the character screen: refused.
+    let ticket = sessions.issue(signed_in(1, now), key(7), now).unwrap();
+    assert_eq!(sessions.hold_account(account, now).err(), Some(HoldError::HasSession));
+    sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
+    assert_eq!(sessions.hold_account(account, now).err(), Some(HoldError::HasSession));
+    sessions.release(account, ticket);
+
+    let hold = sessions.hold_account(account, now).unwrap();
+    assert_eq!(
+        sessions.issue(signed_in(1, now), key(8), now),
+        Err(IssueError::AlreadyConnected)
+    );
+    assert_eq!(sessions.hold_account(account, now).err(), Some(HoldError::Held));
+    // Other accounts are not held.
+    sessions.issue(signed_in(2, now), key(9), now).unwrap();
+    drop(hold);
+    sessions.issue(signed_in(1, now), key(8), now).unwrap();
+
+    // A key that expired unused does not hold the account.
+    let later = now + Duration::from_secs(241);
+    drop(sessions.hold_account(account, later).unwrap());
 }
