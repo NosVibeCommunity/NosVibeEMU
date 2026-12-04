@@ -250,8 +250,10 @@ sent, is §5.
   the new grid; the plan's `impact(&Diff)` could not say*).
 - **The checkers** (`Shard::check_content`, `content.check`): every reconciler's checker on the shard, the engine's
   first; each violation names its system, part and what is wrong.
-- **A recording** in format 4 cannot hold a content change: a commit cuts it there (it ends marked cut). *Task 3.4
-  brings format 5, which records the commit.*
+- **A recording** (format 5, D46) goes on across a commit: the shard records it where it took it, with the files
+  that changed, and the reconcile work where the host ran it; a replay prepares each change set again and commits it
+  at the same place. `record.start` refuses while reconcile work is queued, and while a pin holds an older version
+  ([`../toolkit/recorder.md`](../toolkit/recorder.md) §1–4). *Task 3.4.*
 
 ### Pins
 
@@ -304,7 +306,7 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
   sent; the new music at the next join, the new cooldown at the next `preq`); every probe mutation and its undoing
   run twice with equal transcripts. `crates/shard/tests/commit.rs`: the queue's order, the budget over two steps
   and the shard kept awake, a commit before the last one's work is done, a reconciler that panics, the dry run, the
-  checkers before and after the reconcile, a pin across a commit, a recording cut by a commit. `crates/game-api/tests`:
+  checkers before and after the reconcile, a pin across a commit, recordings across commits (format 5). `crates/game-api/tests`:
   the registry's refusals, a view of an unregistered declaration, read tracking, pins and their undoing.
 
 ## 6. Commands and the report

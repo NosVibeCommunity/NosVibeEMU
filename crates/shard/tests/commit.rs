@@ -1,11 +1,13 @@
 //! The commit and the reconcile queue (`docs/spec/content/reload.md` §4–5, D39–D40, D51): the order of the work, its
-//! budget, faults, a commit before the last one's work is done, the dry run's impact, the checkers, pins, and a
-//! recording that meets a commit.
+//! budget, faults, a commit before the last one's work is done, the dry run's impact, the checkers, pins, and
+//! recordings across commits (recording format 5, `docs/spec/toolkit/recorder.md`).
 
 use crate::support::{CHANNEL, FIELD, Harness, SAFE, TOWN, TOWN_GRID, TWIN, cell, content, content_with};
 use content::reload::ContentPart;
 use content::{Content, ContentVersion, Diff};
 use game_api::{Ctx, PacketError, PinKey, PlayerKey, Registrar, Registry, RegistryBuilder};
+use ids::MapId;
+use shard::record::{Event, FormatErrorKind, RecordError, Recording, ReplayError, SnapshotError, replay};
 use shard::{FaultReport, Inbound, Outbound, RECONCILE_BUDGET, ReconcileCount};
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;
@@ -387,20 +389,179 @@ fn a_pin_keeps_reading_its_version_after_a_commit_until_it_lets_go() {
     assert!(h.take(1).is_empty(), "a pin let go reads nothing");
 }
 
+/// The recorded content events of a recording: (version, files).
+fn content_events(recording: &Recording) -> Vec<(u64, Vec<String>)> {
+    recording
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Content { version, changes, .. } => {
+                Some((version.get(), changes.iter().map(|(path, _)| path.to_owned()).collect()))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// D46: a commit is recorded where the shard took it, with its change set, and its reconcile work where the host ran
+/// it; the recording goes on across commits and a rollback and replays from the content it started on (the replay
+/// prepares each change set again and checks its version and digest).
 #[test]
-fn a_commit_cuts_a_running_recording() {
+fn a_recording_runs_across_commits_and_a_rollback_and_replays() {
+    let registry = with(&[("keeper", keeper)]);
+    let mut h = Harness::new(content(), Arc::clone(&registry), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    h.enter(2, FIELD, cell(0, 0));
+    h.advance_to(100);
+    h.take(1);
+    h.shard.start_recording().unwrap();
+    h.send(1, &["echo before", "keep"]);
+    h.commit(&cooldown(5000));
+    h.send(1, &["echo after", "read-kept"]);
+    assert_eq!(h.take(1), ["echo before", "echo after", "cooldown 2000"]);
+    // A blocked cell under player 1 (the grid reconciler sends `tp`) and the field removed (player 2 goes to safety).
+    h.commit(&content_with(SAFE, "#.....\n..#...\n......\n......", false, |_| {}));
+    assert_eq!(h.location(1), Some((TOWN, cell(1, 0))));
+    assert_eq!(h.location(2), Some((SAFE, cell(1, 1))));
+    h.advance_to(200);
+    // Back to the first version's files.
+    h.commit(&content());
+    h.send(2, &["echo back"]);
+    h.advance_to(400_000);
+    let recording = h.shard.stop_recording().unwrap();
+    assert!(!recording.truncated);
+
+    let grid = content::grid_path(MapId::new(1));
+    let field_grid = content::grid_path(MapId::new(2));
+    let contents = content_events(&recording);
+    assert_eq!(contents.len(), 3, "{contents:?}");
+    assert_eq!(contents[0].0, 2);
+    assert_eq!(contents[1].0, 3);
+    assert_eq!(contents[2].0, 4);
+    assert!(
+        contents[1].1.contains(&grid) && contents[1].1.contains(&field_grid),
+        "{contents:?}"
+    );
+    assert_eq!(
+        contents[2].1,
+        [grid.as_str(), field_grid.as_str(), "maps/builder.toml"],
+        "the rollback changes the map files back"
+    );
+    assert!(recording.events.iter().any(|e| matches!(e, Event::Reconciles { .. })));
+
+    // Replayed from the first version, in memory and through the file.
+    let replayed = replay(&recording, content(), Arc::clone(&registry)).unwrap();
+    assert!(replayed.packets > 5);
+    let text = recording.to_text();
+    assert!(
+        text.contains(&format!("\nfile path={grid} bytes=")),
+        "the change set is in the file"
+    );
+    let read = Recording::from_text(&text).unwrap();
+    assert_eq!(read, recording);
+    replay(&read, content(), registry).unwrap();
+}
+
+/// A recording's change set that another build would prepare into another version, or that no longer applies,
+/// stops the replay at that event (`recorder.md` §3).
+#[test]
+fn a_change_set_that_prepares_otherwise_or_not_at_all_is_reported() {
     let mut h = Harness::standard();
     h.enter(1, TOWN, cell(0, 0));
     h.shard.start_recording().unwrap();
+    h.commit(&cooldown(5000));
+    let recording = h.shard.stop_recording().unwrap();
+    let index = recording
+        .events
+        .iter()
+        .position(|e| matches!(e, Event::Content { .. }))
+        .unwrap();
+
+    let mut other = recording.clone();
+    if let Some(Event::Content { digest, .. }) = other.events.get_mut(index) {
+        *digest ^= 1;
+    }
+    let error = replay(&other, content(), crate::support::registry()).unwrap_err();
+    assert!(
+        matches!(error, ReplayError::ChangeDiffers { index: i, .. } if i == index),
+        "{error}"
+    );
+
+    let mut broken = recording.clone();
+    if let Some(Event::Content { changes, .. }) = broken.events.get_mut(index) {
+        changes.write("world.toml", b"not = [toml".to_vec());
+    }
+    let error = replay(&broken, content(), crate::support::registry()).unwrap_err();
+    assert!(
+        matches!(error, ReplayError::ChangeRefused { index: i, .. } if i == index),
+        "{error}"
+    );
+    replay(&recording, content(), crate::support::registry()).unwrap();
+}
+
+/// The snapshot cannot hold a commit's reconcile work (the version before it): `record.start` refuses until it is
+/// done. It holds the pins of the version the shard runs on, under their keys, and refuses pins of an older one.
+#[test]
+fn a_recording_waits_for_the_reconcile_and_carries_the_pins_of_its_version() {
+    let registry = with(&[("keeper", keeper)]);
+    let mut h = Harness::new(content(), Arc::clone(&registry), 7);
+    h.enter(1, TOWN, cell(0, 0));
+    let commit = h.prepare(&content_with(SAFE, "#.....\n..#...\n......\n......", true, |_| {}));
+    let second = Arc::clone(&commit.content);
+    h.shard.handle(Inbound::Commit(commit), h.now, &mut h.queues);
+    assert_eq!(
+        h.shard.start_recording(),
+        Err(RecordError::Snapshot(SnapshotError::Reconciling(1)))
+    );
+    h.advance_to(10);
+
+    // A pin of the version the shard runs on is carried, with the next key.
+    h.send(1, &["keep", "keep"]);
+    h.shard.start_recording().unwrap();
+    h.send(1, &["read-kept", "drop-kept", "keep", "read-kept"]);
+    let recording = h.shard.stop_recording().unwrap();
+    let pins: Vec<_> = recording
+        .snapshot
+        .pins
+        .iter()
+        .map(|pin| (pin.key.get(), &*pin.system))
+        .collect();
+    assert_eq!(pins, [(1, "keeper"), (2, "keeper")]);
+    assert_eq!(recording.snapshot.next_pin.get(), 3);
+    let read = Recording::from_text(&recording.to_text()).unwrap();
+    assert_eq!(read, recording);
+    // `keeper` keeps its key outside the world (a test's shortcut): put it back as it was when the recording started.
+    KEPT.with(|kept| kept.set(Some(PinKey::new(2))));
+    replay(&read, Arc::clone(&second), Arc::clone(&registry)).unwrap();
+    // A build without the pinning system cannot restore them.
+    assert!(matches!(
+        replay(&read, second, crate::support::registry()),
+        Err(ReplayError::Restore(shard::record::RestoreError::UnknownSystem(_)))
+    ));
+
+    // A pin of an older version is not.
+    h.commit(&cooldown(5000));
+    assert_eq!(
+        h.shard.start_recording(),
+        Err(RecordError::Snapshot(SnapshotError::OlderPins(2)))
+    );
+}
+
+/// A change set counts against the recording's limit: one that does not fit cuts the recording before it, and the
+/// prefix replays.
+#[test]
+fn a_change_set_counts_against_the_recording_limit() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.shard
+        .start_recording_with_limit(16 * size_of::<Event>() + 64)
+        .unwrap();
     h.send(1, &["echo before"]);
     h.commit(&cooldown(5000));
-    h.send(1, &["echo after"]);
     let recording = h.shard.stop_recording().unwrap();
-    assert!(recording.truncated, "format 4 cannot hold a content change");
-    let after = recording.events.iter().any(|event| {
-        matches!(event, shard::record::Event::Message { lines, .. } if lines.iter().any(|l| l.contains("after")))
-    });
-    assert!(!after, "nothing is recorded past the commit");
+    assert!(recording.truncated);
+    assert!(content_events(&recording).is_empty());
+    replay(&recording, content(), crate::support::registry()).unwrap();
 }
 
 #[test]
@@ -410,4 +571,49 @@ fn the_diff_of_a_commit_is_the_one_prepare_gives() {
     assert_eq!(*commit.diff, Diff::between(h.shard.content(), &commit.content));
     assert!(commit.diff.changed(ContentPart::WorldSettings));
     assert_eq!(commit.diff.parts().count(), 1);
+}
+
+/// A content event's change set reads back byte for byte (an empty file and a removal included); a damaged one names
+/// its line (`recorder.md` §4).
+#[test]
+fn a_change_set_reads_back_and_a_damaged_one_names_its_line() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.shard.start_recording().unwrap();
+    h.commit(&content_with(SAFE, TOWN_GRID, false, |world| {
+        world.portals.cooldown_ms = 9
+    }));
+    let mut recording = h.shard.stop_recording().unwrap();
+    // A file with no bytes, and one with every byte value, as a hand-edited recording might hold.
+    if let Some(Event::Content { changes, .. }) =
+        recording.events.iter_mut().find(|e| matches!(e, Event::Content { .. }))
+    {
+        changes.write("drawings/empty.txt", Vec::new());
+        changes.write("drawings/all.bin", (0..=255).collect::<Vec<u8>>());
+    }
+    let text = recording.to_text();
+    assert!(text.contains("\nremoved path=grids/2.bin\n"), "{text}");
+    assert!(text.contains("\nfile path=drawings/empty.txt bytes=-\n"), "{text}");
+    assert_eq!(Recording::from_text(&text).unwrap(), recording);
+
+    let line_of = |needle: &str| text.lines().position(|line| line.starts_with(needle)).unwrap() + 1;
+    let error = Recording::from_text(&text.replacen("bytes=00", "bytes=0g", 1)).unwrap_err();
+    assert_eq!(
+        (error.line, error.kind),
+        (
+            line_of("file path=drawings/all.bin"),
+            FormatErrorKind::BadValue("bytes")
+        )
+    );
+    let error = Recording::from_text(&text.replacen("removed path=", "deleted path=", 1)).unwrap_err();
+    assert_eq!(
+        (error.line, error.kind),
+        (line_of("removed path="), FormatErrorKind::UnexpectedLine)
+    );
+    let error = Recording::from_text(&text.replacen("removed path=grids/2.bin", "removed path=world.toml", 1));
+    assert_eq!(
+        error.unwrap_err().kind,
+        FormatErrorKind::BadValue("files"),
+        "two lines for one path"
+    );
 }

@@ -149,6 +149,13 @@ pub(crate) struct Reconciling {
     report: Option<ReconcileReport>,
 }
 
+impl Reconciling {
+    /// How many items wait.
+    pub(crate) fn pending(&self) -> usize {
+        self.items.len()
+    }
+}
+
 /// A violation a checker found: the state a reconciler keeps does not agree with the current version.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Violation {
@@ -295,6 +302,11 @@ impl Shard {
         self.advance(now);
         if self.state.stopped {
             return;
+        }
+        if let Some(recorder) = &mut self.state.recorder
+            && !self.state.reconciling.items.is_empty()
+        {
+            recorder.push(crate::record::Event::Reconciles { at: now });
         }
         for _ in 0..RECONCILE_BUDGET {
             if !self.run_reconcile_item() {

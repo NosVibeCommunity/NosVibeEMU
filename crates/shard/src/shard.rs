@@ -205,12 +205,11 @@ impl Shard {
     /// Handles one inbox message at `now`; `queues` gives the lines of [`Inbound::Packets`].
     pub fn handle(&mut self, message: Inbound, now: GameTime, queues: &mut dyn PacketQueues) {
         if let Some(recorder) = &mut self.state.recorder {
-            match message {
+            match &message {
                 // A batch of lines is recorded once taken, with the lines.
                 Inbound::Packets { .. } => {}
-                // Recording format 4 cannot hold a content change: the recording stops there and says it was cut
-                // (task 3.4 records it).
-                Inbound::Commit(_) => recorder.cut(),
+                // A commit is recorded as the files that changed, which a replay prepares again.
+                Inbound::Commit(commit) => recorder.content(now, &self.env.content, &commit.content),
                 _ => recorder.message(now, &message, Vec::new()),
             }
         }
