@@ -236,6 +236,14 @@ into `upgrades/*.toml`, then ours and edited by hand. Each file says so in its h
 - The YAML is read by a small reader of its own (`upgrades/yaml.rs`): block mappings and sequences, flow lists of
   scalars, comments, quoted scalars without escapes; anything else is refused at its line, and nothing is written
   when a file cannot be read.
+- The four files are written as a re-import is (§8): assembled with the destination's other files in
+  `.import-staging`, loaded and checked, then put in place with the same journal. A reference entry naming a skill or
+  item the destination lacks (a tattoo design's skill or pattern item, a rune power's card) is **refused, not left
+  out**: the command fails with the content's problem (`tattoos.toml tattoo.skills: unknown skill …`) and writes
+  nothing. Leaving it out with a report line would also drop nothing silently, but the conversion runs once (D69) and
+  its files are ours from then on, so an entry left out would be lost for good; an absent skill or item means the
+  destination is not the imported client (`importer game-data` comes first) or the reference entry is wrong, and both
+  are fixed before the run, not after (review of PR #11). *Ours.*
 
 *Source:* reference server (its configuration folder; its shell generation, carving handlers and rune generation for
 what the values mean: format.md §2). Tests: `tests/upgrades.rs`.

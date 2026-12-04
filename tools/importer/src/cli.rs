@@ -27,7 +27,8 @@ commands:
       Converts the reference server's shell, carved rune, cellon and tattoo configuration (its systems/
       folder) into <content-dir>/upgrades/: shells.toml, runes.toml, cellons.toml, tattoos.toml (decision
       D69: run once; the files are ours from then on). The tattoo designs' cast numbers come from the
-      content's skills. Nothing is written if any file is refused.
+      content's skills. Nothing is written if any file is refused or the content refuses the result
+      (a tattoo design naming a skill or item the content lacks).
   maps <NStcData.NOS> <content-dir>
       Writes the grid of every map in the client's NStcData.NOS to <content-dir>/grids/<map>.bin.
       Entries that are not grids are skipped and listed.
@@ -194,13 +195,9 @@ fn import_upgrades(systems: &Path, content: &Path) -> Result<(), String> {
         }
         message
     })?;
-    for (relative, bytes) in &converted.files {
-        let path = content.join(relative);
-        if let Some(folder) = path.parent() {
-            fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
-        }
-        fs::write(&path, bytes).map_err(|error| format!("{}: {error}", path.display()))?;
-    }
+    // Checked with the content's other files before anything is written: a design naming a skill or item the content
+    // lacks is refused, not left out (`docs/spec/content/import.md` §10).
+    publish::replace(content, &converted.files, &[])?;
     for note in &converted.notes {
         println!("{note}");
     }
