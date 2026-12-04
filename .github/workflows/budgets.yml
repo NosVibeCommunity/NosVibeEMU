@@ -1,6 +1,9 @@
 # Nightly runtime budgets on `dev` (task 2.12, plan §11, docs/spec/toolkit/budgets.md): the live memory budgets and
-# the latency benches, optimised, against the `server` binary with 100 bots of the swarm. The budgets of every pull
-# request (allocations, the simulator's estimators, maps idling out) run in `xtask check` already (nextest).
+# the latency benches, optimised, against the `server` binary with 100 bots of the swarm, and the instruction count of
+# one packet under callgrind (the `benches/` workspace). The budgets of every pull request (allocations, the
+# simulator's estimators, maps idling out) run in `xtask check` already (nextest). The gates this machine cannot
+# measure (the full content until the runner has a checkout; the walking budgets until batch B) are listed by `xtask`
+# in target/budgets/not-measured-<command>.txt and shown here as warnings: never a silent pass.
 # A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
 #
 # GitHub runs scheduled workflows only from the default branch (`main`), so this starts working once it reaches
@@ -41,9 +44,28 @@ jobs:
       # Start time, idle server, each extra idle channel, idle in-world session (and the simulator's budgets again).
       - name: cargo xtask mem
         run: cargo xtask mem
-      # One packet through the shard; the shard step p99 with 100 bots acting twice a second.
+      # The instruction count needs valgrind (installed on the runner) and iai-callgrind's runner binary, of the
+      # version benches/Cargo.toml pins; installed into the runner's cargo once, then kept.
+      - name: iai-callgrind-runner 0.16.2
+        run: |
+          valgrind --version
+          if ! iai-callgrind-runner --version 2>/dev/null | grep -q '0\.16\.2'; then
+            cargo install iai-callgrind-runner --version 0.16.2 --locked
+          fi
+      # The benches/ workspace's licences, as fuzz/'s: the main workspace's `cargo deny` does not see it.
+      - name: cargo deny (benches/)
+        run: cargo deny --manifest-path benches/Cargo.toml --locked check licenses bans sources
+      # One packet through the shard (time, and instructions under callgrind); the shard step p99 with 100 bots acting
+      # twice a second.
       - name: cargo xtask bench
         run: cargo xtask bench
+      - name: Gates not measured
+        if: always()
+        run: |
+          for listed in target/budgets/not-measured-*.txt; do
+            [ -s "$listed" ] || continue
+            while IFS= read -r gate; do echo "::warning title=Budget not measured::$gate"; done < "$listed"
+          done
       - name: Keep the measurements
         if: always()
         run: find target/budgets -type f -print -exec cat {} \;
