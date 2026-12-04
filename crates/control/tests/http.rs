@@ -62,6 +62,14 @@ fn a_head_is_read_once_complete() {
     assert!(self::head("POST /mcp HTTP/1.0\r\n\r\n").close);
     assert!(!self::head("POST /mcp HTTP/1.0\r\nConnection: keep-alive\r\n\r\n").close);
     assert!(self::head("POST /mcp HTTP/1.1\r\nConnection: Close\r\n\r\n").close);
+    // Council J9: the options of every `Connection` field count, and `close` wins whatever comes after it.
+    for version in ["1.0", "1.1"] {
+        let text = format!("POST /mcp HTTP/{version}\r\nConnection: close\r\nConnection: keep-alive\r\n\r\n");
+        assert!(self::head(&text).close, "{version}");
+        let text = format!("POST /mcp HTTP/{version}\r\nConnection: keep-alive, Close\r\n\r\n");
+        assert!(self::head(&text).close, "{version}");
+    }
+    assert!(!self::head("POST /mcp HTTP/1.0\r\nConnection: Upgrade\r\nConnection: Keep-Alive\r\n\r\n").close);
     // Two lengths that differ.
     assert!(self::head("POST /mcp HTTP/1.1\r\nContent-Length: 1\r\nContent-Length: 2\r\n\r\n").bad_length);
     assert!(self::head("POST /mcp HTTP/1.1\r\nContent-Length: x\r\n\r\n").bad_length);

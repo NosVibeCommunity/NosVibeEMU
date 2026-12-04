@@ -189,9 +189,11 @@ pub fn parse_head(buf: &[u8]) -> Result<Option<(Head, usize)>, HeadError> {
         method: request.method.ok_or(HeadError::Malformed)?.to_owned(),
         path: path.split_once('?').map_or(path, |(path, _)| path).to_owned(),
         minor,
-        close: minor == 0,
         ..Head::default()
     };
+    // The options of every `Connection` field together (RFC 9110 §7.6.1: a list split over fields is one list);
+    // `close` wins over `keep-alive`, in any order.
+    let (mut asked_close, mut asked_keep_alive) = (false, false);
     for header in request.headers.iter() {
         let value = header.value;
         let text = || String::from_utf8_lossy(value).trim().to_owned();
@@ -208,11 +210,10 @@ pub fn parse_head(buf: &[u8]) -> Result<Option<(Head, usize)>, HeadError> {
         } else if name.eq_ignore_ascii_case("transfer-encoding") {
             head.transfer_encoding = true;
         } else if name.eq_ignore_ascii_case("connection") {
-            let value = text().to_ascii_lowercase();
-            if value.split(',').any(|v| v.trim() == "close") {
-                head.close = true;
-            } else if value.split(',').any(|v| v.trim() == "keep-alive") && minor == 0 {
-                head.close = false;
+            for option in text().split(',') {
+                let option = option.trim();
+                asked_close |= option.eq_ignore_ascii_case("close");
+                asked_keep_alive |= option.eq_ignore_ascii_case("keep-alive");
             }
         } else if name.eq_ignore_ascii_case("authorization") {
             head.authorization = Some(value.to_vec());
@@ -227,6 +228,8 @@ pub fn parse_head(buf: &[u8]) -> Result<Option<(Head, usize)>, HeadError> {
             head.protocol_version = Some(text());
         }
     }
+    // HTTP/1.0 closes unless asked to keep the connection; 1.1 keeps it unless asked to close.
+    head.close = asked_close || (minor == 0 && !asked_keep_alive);
     Ok(Some((head, length)))
 }
 

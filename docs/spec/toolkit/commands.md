@@ -103,8 +103,10 @@ JSON-RPC 2.0 over the Streamable HTTP transport, JSON answers only (no event str
   most 256 KiB (else 413). The head: at most 8 KiB and 32 headers (else 431). `Expect: 100-continue` is answered.
   Connections are kept alive. A refused request's body is not read, so the connection closes after the refusal when
   the request may have a body (a `Content-Length` above 0, a `Transfer-Encoding`, a bad length) or asked to close
-  (`Connection: close`, HTTP/1.0). *Here: the requests are small; refusing chunked bodies keeps the reader simple;
-  council G11: an unread body must never be read as the next request.*
+  (`Connection: close`, HTTP/1.0). The options of every `Connection` field are read together and `close` wins over
+  `keep-alive` in any order; HTTP/1.0 keeps the connection only when asked to. *Here: the requests are small; refusing
+  chunked bodies keeps the reader simple; council G11: an unread body must never be read as the next request; RFC 9110
+  §7.6.1 and council J9 for the fields.*
 - At most `control.max_connections` connections (default 8, 1 to 64); one more is closed at once. A request must
   arrive within 10 s; an idle connection closes after 60 s; a client must take each answer within 10 s, else the
   connection closes. *Here: a few operators and agents on the machine; council G10: a client that stops reading must
