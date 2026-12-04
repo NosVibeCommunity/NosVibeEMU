@@ -486,6 +486,11 @@ fn a_channel_move_sends_the_client_on_once_its_save_is_written() {
     assert_eq!(sim.received(moving).unwrap(), owned(&["mz 127.0.0.1 4002 0", "it 3"]));
     assert!(sim.is_closed(moving));
     assert_eq!(sim.moved_to(moving), Some(CH2));
+    // Council B S5: the ticket is taken once, as the lobby takes it; where the session was sent stays known.
+    assert_eq!(sim.claim_move(moving), Some(CH2));
+    assert_eq!(sim.claim_move(moving), None);
+    assert_eq!(sim.moved_to(moving), Some(CH2));
+    assert_eq!(sim.claim_move(watcher), None, "no move, no ticket");
     assert_eq!(sim.received(watcher).unwrap(), owned(&["out 1 1"]));
     let saved = sim
         .events()

@@ -382,9 +382,12 @@ impl Backend for SimBackend {
             .get(client)
             .ok_or_else(|| Error::Usage(format!("no client {client}")))?;
         let sim = self.sim();
-        let channel = sim
-            .moved_to(old.session)
+        sim.moved_to(old.session)
             .ok_or_else(|| Error::NoMove(Self::name_of(sim, old.character)))?;
+        // The ticket is used by the `DAC` that follows the move, before the world entry, as the lobby takes it.
+        let channel = sim
+            .claim_move(old.session)
+            .ok_or_else(|| Error::TicketUsed(Self::name_of(sim, old.character)))?;
         let role = self
             .accounts
             .values()

@@ -99,8 +99,10 @@ Every function is written once over a backend per mode; the modes differ only wh
   owns the channel, then sends the client the host's own `mz` and `it` (`runtime::channel_move_packets`), closes it
   and hands its exit to the shard; `follow` enters the target channel with the account's slot. The simulator has no
   listeners, so its `mz` names a made-up address, `127.0.0.1` on port 4001 for channel 1, 4002 for channel 2, ...
-  (`Simulator::channel_address`): a script reads `mz.slot`, not the address, which only a live run makes real.
-  *Plan 2.13; here: one script for both modes, as everywhere.*
+  (`Simulator::channel_address`): a script reads `mz.slot`, not the address, which only a live run makes real. A
+  move's ticket is taken once: a second `follow` of the same move fails in both modes, the lobby refusing the used
+  `DAC` live and the simulator its used ticket (`Simulator::claim_move`), with the same error. *Plan 2.13; here: one
+  script for both modes, as everywhere; council B S5: the simulator once let a used ticket in.*
 - **Leaving.** `leave()` returns once the world let the character go, its final save done (live: until the server
   lists no session of its account, at most 15 s). *Here: a `login` right after it reads the saved place in both modes
   (plan D22).*

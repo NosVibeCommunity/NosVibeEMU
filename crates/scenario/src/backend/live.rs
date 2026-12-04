@@ -273,6 +273,8 @@ struct LiveClient {
     session: Arc<Granted>,
     /// Where the last `mz` the client received sends it, with the slot it names.
     moved: Option<(SocketAddr, u8)>,
+    /// It followed that move: the lobby refuses the ticket again ([`Error::TicketUsed`]).
+    followed: bool,
 }
 
 /// The channel the server list names at `addr`, the whole address `mz` gave (two channels may share a port on two
@@ -474,6 +476,7 @@ impl LiveBackend {
             name: name.clone(),
             session,
             moved: None,
+            followed: false,
         });
         Ok(Entered {
             client: self.clients.len() - 1,
@@ -592,6 +595,7 @@ impl Backend for LiveBackend {
         let Some((addr, slot)) = live.moved else {
             return Err(Error::NoMove(live.name.clone()));
         };
+        let (followed, name) = (live.followed, live.name.clone());
         let session = Arc::clone(&live.session);
         let channel = listed_channel(&session.channels, addr).ok_or_else(|| {
             Error::Client(ClientError::Unexpected(format!(
@@ -612,12 +616,16 @@ impl Backend for LiveBackend {
             Ok(connection)
         };
         let connection = match block_on_until(&self.runtime, until, true, connect) {
+            // The lobby ends a connection whose ticket was used (`docs/spec/connection/sessions.md` §3.1).
+            Ok(Err(ClientError::Closed)) if followed => return Err(Error::TicketUsed(name)),
             Ok(connected) => connected?,
             Err(Stopped::Interrupted) => return Err(Error::Interrupted),
             Err(Stopped::Elapsed) if cut => return Err(Error::OutOfTime),
             Err(Stopped::Elapsed) => return Err(Error::Client(ClientError::TimedOut)),
         };
-        Ok((self.entered(connection, session)?, channel))
+        let entered = self.entered(connection, session)?;
+        self.client(client)?.followed = true;
+        Ok((entered, channel))
     }
 
     /// Writes the line within [`SEND_WAIT`], cut at the run's deadline (a server that stops reading must not hold the

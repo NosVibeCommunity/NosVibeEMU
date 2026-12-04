@@ -308,7 +308,8 @@ pub const METHODS: &[Method] = &[
                   until the connection closes (live: waiting up to `within_ms`, default 5000), connects to the channel \
                   `mz` names with the session's key (`DAC`) and enters the world there with the same character. \
                   Returns it as a new client on that channel once it read its whole map join (`client.join`), as \
-                  `quick_login`; this one stays closed. Fails when no move came.",
+                  `quick_login`; this one stays closed. Fails when no move came, or when it was followed already (the lobby \
+                  takes a move's ticket once).",
         call: client_follow,
     },
     Method {

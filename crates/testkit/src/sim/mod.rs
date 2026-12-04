@@ -230,6 +230,8 @@ pub struct Simulator {
     moves: BTreeMap<SessionId, (ChannelId, u64)>,
     /// Channel moves granted: where each session was sent.
     moved: BTreeMap<SessionId, ChannelId>,
+    /// The granted moves whose ticket a client used ([`Simulator::claim_move`]): the lobby takes it once.
+    claimed: BTreeSet<SessionId>,
     /// Channel moves granted while the player's own `$` line that asked for them is not answered: carried out once it
     /// is ([`Simulator::answer_line`]), as the host does.
     granted: BTreeMap<SessionId, ChannelId>,
@@ -285,6 +287,7 @@ impl Simulator {
             held: BTreeMap::new(),
             moves: BTreeMap::new(),
             moved: BTreeMap::new(),
+            claimed: BTreeSet::new(),
             granted: BTreeMap::new(),
             line: None,
             asking: None,
@@ -550,6 +553,14 @@ impl Simulator {
     #[must_use]
     pub fn moved_to(&self, session: SessionId) -> Option<ChannelId> {
         self.moved.get(&session).copied()
+    }
+
+    /// Uses the ticket of the channel move `session` was granted, as a client's `DAC` on the target channel does: the
+    /// channel the first time, `None` once it was used (the lobby takes a ticket once,
+    /// `docs/spec/connection/sessions.md` §3.1) or when there was no move.
+    pub fn claim_move(&mut self, session: SessionId) -> Option<ChannelId> {
+        let channel = self.moved_to(session)?;
+        self.claimed.insert(session).then_some(channel)
     }
 
     /// The shard (from 0) that owns `channel`.
