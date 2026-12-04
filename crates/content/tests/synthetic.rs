@@ -42,7 +42,7 @@ fn the_synthetic_content_loads() {
     let content = content::load(&root()).unwrap_or_else(|refused| panic!("{refused}"));
     assert_eq!(content.maps().len(), 5);
     assert!(content.maps().iter().all(|map| map.flags().is_base()));
-    assert_eq!(content.portals().len(), 6);
+    assert_eq!(content.portals().len(), 7);
     // The field's portal to the safe room leads to a random cell; every other portal to a fixed one.
     let random = content
         .portals()

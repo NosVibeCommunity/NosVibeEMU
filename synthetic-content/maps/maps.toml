@@ -16,7 +16,8 @@ name_id = 1002
 music = 2
 flags = ["base"]
 
-# A corridor, 38 cells long and 3 wide, for walk checks; one pillar in its middle row at (20, 2).
+# A corridor, 38 cells long and 3 wide, for walk checks; one pillar in its middle row at (20, 2). A portal on its east
+# end leads back to its west part.
 [[map]]
 id = 3
 name_id = 1003

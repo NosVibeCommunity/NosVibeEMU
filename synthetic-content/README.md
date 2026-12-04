@@ -8,11 +8,11 @@ world settings, which are the reference server's values. The format is `docs/spe
 |---|---|---|
 | 1, town | 24 × 14 | the start point (12, 6), radius 2, some of it blocked on purpose; portal 1 east to the field, portal 2 west to the corridor; linked to map 5 |
 | 2, field | 32 × 20 | an open field with walls; portal 3 back to town, portal 4 to a random cell of the safe room |
-| 3, corridor | 40 × 5 | walk checks: 38 cells long, 3 wide, one pillar at (20, 2); portal 5 back to town |
+| 3, corridor | 40 × 5 | walk checks: 38 cells long, 3 wide, one pillar at (20, 2); portal 5 back to town, portal 7 on the east end to (5, 2) of the corridor itself (a portal on the same map) |
 | 4, safe room | 8 × 8 | the safe place (3, 3); portal 6 back to town |
 | 5, twin town | 24 × 14 (the town's grid) | linked to the town (`linked`): the players of each see those of the other; no portals |
 
-Each arrival cell is next to a portal back, never on it.
+Each arrival cell on another map is next to a portal back, never on it.
 
 ## Changing a map
 
