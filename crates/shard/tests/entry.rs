@@ -31,7 +31,14 @@ fn a_blocked_stored_cell_becomes_a_random_walkable_cell_of_the_same_map() {
     let (map, at) = h.location(1).unwrap();
     assert_eq!(map, TOWN);
     assert_ne!(at, cell(2, 1));
-    assert!(h.shard.content().map(TOWN).unwrap().grid().is_walkable(at));
+    assert!(
+        h.shard
+            .content()
+            .view::<game_api::EngineReads>()
+            .grid(TOWN)
+            .unwrap()
+            .is_walkable(at)
+    );
     // A cell outside the grid too.
     h.enter(2, TOWN, cell(400, 400));
     assert_eq!(h.location(2).unwrap().0, TOWN);

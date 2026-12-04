@@ -68,7 +68,13 @@ fn a_teleport_without_a_cell_picks_an_open_cell_of_the_map() {
     let answer = operator(&mut sim, "player.teleport", "map=2 player=Hero1").unwrap();
     let (map, cell) = position(&sim, moved);
     assert_eq!(map, FIELD);
-    assert!(content().map(FIELD).unwrap().grid().is_walkable(cell));
+    assert!(
+        content()
+            .view::<system_portals::Reads>()
+            .grid(FIELD)
+            .unwrap()
+            .is_walkable(cell)
+    );
     assert!(
         answer.contains(&format!(r#""map":2,"player":"Hero1","x":{},"y":{}"#, cell.x, cell.y)),
         "{answer}"

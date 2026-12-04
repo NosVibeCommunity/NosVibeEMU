@@ -1,7 +1,7 @@
 //! Loading a directory (`docs/spec/content/format.md`, "Layout"): what is read, what is refused, and where each
 //! problem is reported.
 
-use crate::support::{ROOM, Scratch, problems, reasons};
+use crate::support::{ROOM, Scratch, grid, problems, reasons};
 use content::reload::ContentKind;
 use content::{CellPos, ContentVersion, Grid, GridError, Reason};
 use ids::MapId;
@@ -78,7 +78,7 @@ fn a_directory_loads_as_the_first_version() {
     let map = content.map(MapId::new(1)).unwrap();
     assert!(map.flags().is_base());
     assert_eq!((map.name_id(), map.music()), (7, 3));
-    assert!(map.grid().is_walkable(CellPos::new(1, 1)));
+    assert!(grid(&content, 1).is_walkable(CellPos::new(1, 1)));
     assert!(content.portals().is_empty());
     assert_eq!(
         content::load_version(scratch.root(), ContentVersion::new(9))

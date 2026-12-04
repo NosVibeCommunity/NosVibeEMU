@@ -160,7 +160,7 @@ fn a_random_destination_is_an_open_cell_of_its_map_and_the_same_for_the_same_see
     let (map, cell) = position(&sim, SessionId::new(1));
     assert_eq!(map, SAFE_ROOM);
     let content = content();
-    let grid = content.map(SAFE_ROOM).unwrap().grid();
+    let grid = content.view::<system_portals::Reads>().grid(SAFE_ROOM).unwrap();
     for dx in -1..=1_i32 {
         for dy in -1..=1_i32 {
             let near = CellPos::new(

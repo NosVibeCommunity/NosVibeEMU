@@ -113,3 +113,30 @@ pub fn synthetic_root() -> PathBuf {
 pub fn synthetic() -> content::Content {
     content::load(&synthetic_root()).unwrap_or_else(|refused| panic!("{refused}"))
 }
+
+content::declare_reads!(
+    /// The tests read every part, as a host does (`docs/spec/content/reload.md` §3: outside the crate, the grid, the
+    /// client map and the base speeds are reached through a view).
+    pub struct Everything {
+        MapGrid: ReadAtUse,
+        MapAttributes: ReadAtUse,
+        Portals: ReadAtUse,
+        WorldSettings: ReadAtUse,
+        BaseSpeed: ReadAtUse,
+    }
+);
+
+/// A map's grid.
+pub fn grid(content: &content::Content, map: u16) -> &Grid {
+    content.view::<Everything>().grid(ids::MapId::new(map)).unwrap()
+}
+
+/// The client map a map is drawn as.
+pub fn client_map(content: &content::Content, map: u16) -> ids::MapId {
+    content.view::<Everything>().client_map(ids::MapId::new(map)).unwrap()
+}
+
+/// A class's base speed.
+pub fn base_speed(content: &content::Content, class: ids::Class) -> u8 {
+    content.view::<Everything>().base_speed(class)
+}

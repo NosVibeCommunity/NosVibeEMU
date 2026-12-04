@@ -1,7 +1,7 @@
 //! What a content version refuses (`docs/spec/content/format.md`, "Validation"), through the builder: the same
 //! checks run on a directory.
 
-use crate::support::{ROOM, base_map, portal, reasons, two_rooms};
+use crate::support::{ROOM, base_map, base_speed, client_map, grid, portal, reasons, two_rooms};
 use content::reload::ContentKind;
 use content::{CellPos, ContentBuilder, ContentVersion, Destination, Grid, MapDoc, MapFlag, Reason, testing};
 use ids::{Class, MapId, PortalId, PortalType};
@@ -18,7 +18,10 @@ fn valid_content_has_every_definition_by_its_id() {
     let ids: Vec<MapId> = content.maps().iter().map(content::MapDef::id).collect();
     assert_eq!(ids, [MapId::new(1), MapId::new(2)]);
     let map = content.map(MapId::new(2)).unwrap();
-    assert_eq!((map.client_map(), map.name_id(), map.music()), (MapId::new(2), 102, 2));
+    assert_eq!(
+        (client_map(&content, 2), map.name_id(), map.music()),
+        (MapId::new(2), 102, 2)
+    );
     assert!(!map.flags().is_base());
     let seven = content.portals().get(PortalId::new(7)).unwrap();
     assert_eq!(
@@ -48,11 +51,14 @@ fn maps_of_one_client_map_share_one_grid() {
         content.map(MapId::new(2)).unwrap(),
         content.map(MapId::new(3)).unwrap(),
     );
-    assert_eq!(three.client_map(), MapId::new(1));
+    assert_eq!(client_map(&content, three.id().get()), MapId::new(1));
     assert!(three.flags().is_base());
-    assert!(three.shares_grid_with(one));
+    let shared = |a: &content::MapDef, b: &content::MapDef| {
+        std::ptr::eq(grid(&content, a.id().get()), grid(&content, b.id().get()))
+    };
+    assert!(shared(three, one));
     // Equal bytes, but another client map: not shared.
-    assert!(!two.shares_grid_with(one));
+    assert!(!shared(two, one));
     assert_eq!(content.grid_bytes(), 2 * 24);
 }
 
@@ -387,7 +393,7 @@ fn each_class_has_its_base_speed() {
         (Class::MartialArtist, 14),
     ];
     for (class, speed) in speeds {
-        assert_eq!(world.base_speed(class), speed, "{class:?}");
+        assert_eq!(base_speed(&content, class), speed, "{class:?}");
     }
     assert_eq!(world.start().cell, CellPos::new(1, 1));
     assert_eq!(world.safe().map, MapId::new(1));

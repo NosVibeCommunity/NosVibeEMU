@@ -125,7 +125,7 @@ fn cold_maps_cost_nothing() {
 
 /// The first walkable cell of a map, row by row.
 fn walkable_cell(content: &Content, map: MapId) -> CellPos {
-    let grid = content.map(map).unwrap().grid();
+    let grid = content.view::<runtime::HostReads>().grid(map).unwrap();
     let index = grid
         .cells()
         .iter()

@@ -1,7 +1,7 @@
 //! The probe's mutations (`docs/spec/content/reload.md` §3, decision D47): each is accepted by `prepare` and changes
 //! exactly its part, on the synthetic content and on the full content.
 
-use crate::support::synthetic;
+use crate::support::{grid, synthetic};
 use content::probe::{self, Focus, ProbeError};
 use content::reload::ContentPart;
 use content::{CellPos, Content, Touched};
@@ -13,7 +13,11 @@ fn every_mutation_changes_its_part(content: &Content) -> Focus {
     let focus = probe::focus(content, Class::Adventurer).expect("a focus map");
     let map = content.map(focus.map).unwrap();
     assert!(map.flags().is_base() && content.portals_on(focus.map).len() > 0);
-    assert!(focus.cells().all(|cell| map.grid().is_walkable(cell)));
+    assert!(
+        focus
+            .cells()
+            .all(|cell| grid(content, focus.map.get()).is_walkable(cell))
+    );
     for part in ContentPart::ALL {
         let changes = probe::mutation(part, content, &focus).unwrap_or_else(|error| panic!("{part:?}: {error}"));
         let prepared = content::prepare(content, changes).unwrap_or_else(|refused| panic!("{part:?}: {refused}"));
@@ -43,7 +47,7 @@ fn every_mutation_changes_its_part_on_the_synthetic_content() {
         next.diff().maps(ContentPart::MapGrid),
         Touched::Maps(&[1, 2, 5].map(MapId::new))
     );
-    let town = next.content().map(MapId::new(1)).unwrap().grid();
+    let town = crate::support::grid(next.content(), 1);
     assert!(focus.cells().all(|cell| !town.is_walkable(cell)));
 
     // The portals: the town has two; the first is moved and flipped, the second removed, one added.

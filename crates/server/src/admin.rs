@@ -323,10 +323,11 @@ fn new_character(
             y: world_start.cell.y,
         },
         (Some(map), Some(x), Some(y)) => {
-            let def = content
-                .map(MapId::new(map))
+            let grid = content
+                .view::<runtime::HostReads>()
+                .grid(MapId::new(map))
                 .ok_or(bad("a character's map does not exist"))?;
-            if !def.grid().is_walkable(content::CellPos::new(x, y)) {
+            if !grid.is_walkable(content::CellPos::new(x, y)) {
                 return Err(bad("a character's cell is not walkable"));
             }
             Position {
