@@ -36,8 +36,9 @@ testkit.workspace = true
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
-# Live mode: the headless client's sockets, and the scratch database of the live rung.
-tokio = { version = "1", default-features = false, features = ["net", "rt", "time"] }
+# Live mode: the headless client's sockets, and the scratch database of the live rung; SIGINT and SIGTERM stop a run
+# with its teardown (`cancel`).
+tokio = { version = "1", default-features = false, features = ["net", "rt", "signal", "time"] }
 # The Luau VM of the scenarios (plan §10.2.4, decision D24): `luau` builds Luau's VM and compiler from C++ sources it
 # always carries (`luau0-src`), the largest compile item of Phase 2, kept in this crate so it never rebuilds with game
 # code. Not `vendored`: for Luau it changes nothing and only adds the sources of Lua 5.x and LuaJIT (`lua-src`,
