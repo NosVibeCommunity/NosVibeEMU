@@ -463,7 +463,8 @@ the slot). A slot's missing definition is a gap only while the version a change 
 many slots or more: a change that removes a card, skill or monster a slot still names (card 1483, which card 1482's
 aura applies), or adds a slot naming one that does not exist, is refused (`Unknown`, at the first slot naming it;
 D67, the plan's validation table). A rollback may bring back the gaps of its target, a version that was accepted
-with them. Content read from scratch (a folder at start, content built in code) keeps the client's own gaps as
+with them; a recording's replay applies that rule to every recorded change, the recorded version as the target
+(`content::prepare_recorded`, `toolkit/recorder.md`). Content read from scratch (a folder at start, content built in code) keeps the client's own gaps as
 reported gaps. Everything a field names by itself (a card on expiry, a monster's skill, a
 skill's base, a tattoo design's item and skills, an option's text, a rune line's card) is always refused.
 *Source:* the owner's client (task 4.3's import); plan D59, D67 and "Validation"; question 16.
