@@ -55,8 +55,6 @@ pub(crate) enum Envelope {
     Message(Inbound),
     /// The session's connection ended; `done` completes once its final save is durable.
     Exit { session: SessionId, done: ExitCompletion },
-    /// A newer session took the session's character: the old one leaves at once (sessions open question 7).
-    Supersede { session: SessionId },
     /// The save worker answered.
     Saved(SaveAnswer),
     /// A command, answered on `reply`.
@@ -85,7 +83,6 @@ impl std::fmt::Debug for Envelope {
             Self::Enter(entering) => f.debug_tuple("Enter").field(entering).finish(),
             Self::Message(message) => f.debug_tuple("Message").field(message).finish(),
             Self::Exit { session, .. } => f.debug_struct("Exit").field("session", session).finish_non_exhaustive(),
-            Self::Supersede { session } => f.debug_struct("Supersede").field("session", session).finish(),
             Self::Saved(answer) => f.debug_tuple("Saved").field(answer).finish(),
             Self::Command { name, caller, .. } => f
                 .debug_struct("Command")
@@ -496,7 +493,11 @@ impl ShardHost {
     fn envelope(&mut self, envelope: Envelope, now: GameTime) {
         if matches!(
             envelope,
-            Envelope::Enter(_) | Envelope::Command { .. } | Envelope::Inspect(_) | Envelope::Task(_)
+            Envelope::Enter(_)
+                | Envelope::Command { .. }
+                | Envelope::Inspect(_)
+                | Envelope::Task(_)
+                | Envelope::Wake(_)
         ) {
             self.hub.taken(self.index);
         }
@@ -508,7 +509,6 @@ impl ShardHost {
             Envelope::Enter(entering) => self.enter(*entering, now),
             Envelope::Message(message) => self.handle(message, now),
             Envelope::Exit { session, done } => self.exit(session, done, now),
-            Envelope::Supersede { session } => self.supersede(session, now),
             Envelope::Saved(answer) => self.saved(answer, now),
             Envelope::Command {
                 name,
@@ -610,20 +610,6 @@ impl ShardHost {
             self.handle(Inbound::Exit { session }, now);
         }
         self.try_finish(session);
-    }
-
-    fn supersede(&mut self, session: SessionId, now: GameTime) {
-        let Some(held) = self.sessions.get(&session) else {
-            return;
-        };
-        if held.phase != Phase::InWorld {
-            return;
-        }
-        tracing::warn!(shard = self.index, %session, character = %held.character,
-            "a newer session took the character: the old one leaves the world");
-        held.outbox.abort();
-        self.queues.close(session);
-        self.handle(Inbound::Exit { session }, now);
     }
 
     fn saved(&mut self, answer: SaveAnswer, now: GameTime) {
@@ -841,7 +827,6 @@ impl ShardHost {
             Envelope::Exit { done, .. } => done.complete_unsaved(),
             Envelope::Halt => self.halted = true,
             Envelope::Message(_)
-            | Envelope::Supersede { .. }
             | Envelope::Saved(_)
             | Envelope::Command { .. }
             | Envelope::Inspect(_)

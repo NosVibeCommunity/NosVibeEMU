@@ -411,7 +411,15 @@ fn a_stale_save_after_a_later_claim_is_taken_over_without_a_read() {
     b.worker.submit(job(OLD, 5, 10)); // held
     b.started(1);
     b.worker.release(HERO, OLD);
-    assert_eq!(b.worker.claim(HERO, NEW, 5).floor, 5);
+    let claimed = b.worker.claim(HERO, NEW, 5);
+    // The write in flight is handed over though its number is not above the row read; it is never stored (below), so
+    // the floor is above the row: the new session counts itself as unsaved and writes that state itself (review of
+    // PR #5: an inherited position must not be taken as stored).
+    assert_eq!((claimed.floor, claimed.newer_stored), (6, false));
+    assert_eq!(
+        claimed.newer.map(|state| state.snapshot),
+        Some(job(OLD, 5, 10).snapshot)
+    );
     b.worker.release(HERO, NEW);
     b.release_one();
     b.drain(&rt);
@@ -435,7 +443,14 @@ fn a_takeover_during_the_refresh_drops_the_save() {
         assert!(std::time::Instant::now() < deadline, "no read started");
         std::thread::sleep(Duration::from_millis(1));
     }
-    assert_eq!(b.worker.claim(HERO, THIRD, 5).floor, 2);
+    // The save is handed over (it is the newest state) and, unstored, puts the floor above the row read: the third
+    // session writes it itself.
+    let claimed = b.worker.claim(HERO, THIRD, 5);
+    assert_eq!((claimed.floor, claimed.newer_stored), (6, false));
+    assert_eq!(
+        claimed.newer.map(|state| state.snapshot),
+        Some(job(NEW, 2, 10).snapshot)
+    );
     b.store.read_gate.add_permits(1);
     b.drain(&rt);
     assert_eq!(b.store.attempts(), [(2, 10)]);
@@ -502,10 +517,22 @@ fn a_newer_session_takes_the_character_over() {
     b.worker.submit(job(OLD, 5, 10)); // held in flight
     b.started(1);
     b.worker.submit(job(OLD, 6, 11)); // the final save, waiting behind it
-    let highest = b.worker.claim(HERO, NEW, 0).floor;
+    let claimed = b.worker.claim(HERO, NEW, 0);
+    let highest = claimed.floor;
     assert_eq!(
         highest, 6,
         "the new session starts above every version the old one took"
+    );
+    // The dropped final save's state goes with the new session, which saves it itself (council round 3).
+    assert_eq!(
+        (claimed.newer, claimed.newer_stored),
+        (
+            Some(Written {
+                version: 6,
+                snapshot: job(OLD, 6, 11).snapshot
+            }),
+            false
+        )
     );
     b.worker.submit(job(OLD, 7, 12)); // a late save of the old session
     b.worker.submit(job(NEW, highest + 1, 99));
@@ -549,7 +576,14 @@ fn a_character_let_go_is_forgotten_once_written() {
         "a save taken before the release is still written"
     );
     // Nothing is kept (`remember` is zero here): the next session starts from the stored version alone.
-    assert_eq!(b.worker.claim(HERO, NEW, 0), Claimed { floor: 0, newer: None });
+    assert_eq!(
+        b.worker.claim(HERO, NEW, 0),
+        Claimed {
+            floor: 0,
+            newer: None,
+            newer_stored: false
+        }
+    );
     // A save of a session that let go is dropped.
     b.worker.submit(job(OLD, 5, 11));
     assert_eq!(b.answers().last(), Some(&(5, SaveOutcome::TakenOver)));
@@ -577,4 +611,103 @@ fn a_claim_after_a_write_landed_hands_over_the_written_state() {
     );
     b.worker.release(HERO, NEW);
     assert_eq!(b.worker.claim(HERO, THIRD, 4).newer, None, "the row read is as new");
+}
+
+/// Council round 3: a new session claims the character while the old session's write is in flight (it may already
+/// be committed, the worker has not recorded it yet). The claim hands over the snapshot being written, so the new
+/// session does not enter with the older row and later write that older position over it.
+#[test]
+fn a_claim_during_a_write_hands_over_the_snapshot_being_written() {
+    let rt = runtime();
+    let b = bench(&rt, false, REMEMBER);
+    b.worker.claim(HERO, OLD, 1);
+    b.worker.submit(job(OLD, 2, 10));
+    b.worker.release(HERO, OLD);
+    b.started(1);
+    let claimed = b.worker.claim(HERO, NEW, 1);
+    assert_eq!(claimed.floor, 2);
+    assert_eq!(
+        claimed.newer,
+        Some(Written {
+            version: 2,
+            snapshot: job(OLD, 2, 10).snapshot
+        })
+    );
+    assert!(
+        !claimed.newer_stored,
+        "still being written: the session saves it itself"
+    );
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.row(), (2, 10));
+    // Once recorded, the written state is handed over as before.
+    b.worker.release(HERO, NEW);
+    let claimed = b.worker.claim(HERO, THIRD, 1);
+    assert_eq!(
+        (claimed.newer.map(|w| w.version), claimed.newer_stored),
+        (Some(2), true)
+    );
+}
+
+/// Review of PR #5: a write renumbered above a refusal (the session read version 1, the row holds 5, so its save 2 is
+/// written as 6) is still in flight when the session's final save 3 waits behind it and a new session claims the
+/// character, having read version 5. The claim orders the old session's states by when they were taken, not by their
+/// numbers: the dropped final save is the newest, and goes with the new session.
+#[test]
+fn a_claim_hands_over_the_newest_state_even_after_a_renumbered_write() {
+    let rt = runtime();
+    let b = bench(&rt, false, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    b.worker.claim(HERO, OLD, 1);
+    b.worker.submit(job(OLD, 2, 10));
+    b.release_one(); // version 2 is refused as stale; written again as 6, held
+    b.started(2);
+    b.worker.submit(job(OLD, 3, 30)); // the final save, waiting behind it
+    let claimed = b.worker.claim(HERO, NEW, 5);
+    assert_eq!(claimed.floor, 6);
+    assert_eq!(
+        (claimed.newer, claimed.newer_stored),
+        (
+            Some(Written {
+                version: 3,
+                snapshot: job(OLD, 3, 30).snapshot
+            }),
+            false
+        ),
+        "the final save, though numbered below the row read"
+    );
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.attempts(), [(2, 10), (6, 10)]);
+    assert_eq!(
+        b.answers_stored(),
+        [(3, 3, SaveOutcome::TakenOver), (2, 6, SaveOutcome::Durable)]
+    );
+}
+
+/// The same renumbered write with nothing behind it: the claim hands it over under the version it is written as.
+#[test]
+fn a_claim_during_a_renumbered_write_hands_it_over() {
+    let rt = runtime();
+    let b = bench(&rt, false, FAST);
+    b.store.stored.lock().unwrap().rows.insert(HERO, (5, 50));
+    b.worker.claim(HERO, OLD, 1);
+    b.worker.submit(job(OLD, 2, 10));
+    b.worker.release(HERO, OLD);
+    b.release_one();
+    b.started(2);
+    let claimed = b.worker.claim(HERO, NEW, 5);
+    assert_eq!(
+        (claimed.newer, claimed.newer_stored),
+        (
+            Some(Written {
+                version: 6,
+                snapshot: job(OLD, 2, 10).snapshot
+            }),
+            false
+        )
+    );
+    b.release_one();
+    b.drain(&rt);
+    assert_eq!(b.store.row(), (6, 10));
 }

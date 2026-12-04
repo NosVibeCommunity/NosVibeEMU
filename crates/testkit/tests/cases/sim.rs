@@ -361,3 +361,17 @@ fn the_simulator_runs_the_games_registry() {
         CellPos::new(12, 6)
     );
 }
+
+/// The client's keep-alive (`0`, every 10 seconds) stays in the lobby over TCP; the simulator keeps it from the shard
+/// the same way, so it is neither dispatched nor counted as an unknown packet.
+#[test]
+fn a_keepalive_never_reaches_the_shard() {
+    let mut sim = simulator(SimConfig::default());
+    let a = sim.enter(login(1, CH1, Region::English)).unwrap();
+    let b = sim.enter(login(2, CH1, Region::English)).unwrap();
+    sim.received(b).unwrap();
+    sim.send(a, &["0", "say after", "0"]).unwrap();
+    assert_eq!(sim.received(b).unwrap(), owned(&["say 1 after"]));
+    let stats = sim.shard(0).unwrap().stats();
+    assert_eq!((stats.packets, stats.unknown_packets), (1, 0));
+}

@@ -15,3 +15,11 @@ pub mod login;
 pub mod movement;
 pub mod ui;
 pub mod world;
+
+/// Whether a client line with this header carries a secret (a password) after the handshake: a log shows only its
+/// header and length. The handshake's own lines (session key, account, password) are never shown.
+#[must_use]
+pub fn carries_secret(header: &str) -> bool {
+    use proto::Packet as _;
+    header == character_screen::DeleteCharacter::HEADER
+}

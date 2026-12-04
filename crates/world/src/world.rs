@@ -101,6 +101,9 @@ pub struct World {
     active: Vec<MapInstanceId>,
     /// Sessions whose output became non-empty since the last flush, in that order.
     pending: Vec<PlayerKey>,
+    /// Sessions whose buffer a burst grew beyond [`OUTPUT_KEEP`]: it shrinks back at the first flush that finds it
+    /// empty, so a session that goes quiet after a burst does not keep the capacity ([`Output::listed`]).
+    oversized: Vec<PlayerKey>,
     /// Scratch: recipients of a broadcast.
     recipients: Vec<PlayerKey>,
     /// Scratch: a packet's text in a codepage.
@@ -475,6 +478,22 @@ impl World {
     /// Hands every session's output of the step to `flush`, in the order the sessions first got output, and empties
     /// the buffers (they keep their capacity).
     pub fn flush(&mut self, flush: &mut dyn FnMut(Flushed<'_>)) {
+        // A grown buffer that got nothing in this step shrinks back; one still in use keeps its capacity. A key whose
+        // player left (or whose slot a new player took) just leaves the list.
+        let players = &mut self.players;
+        self.oversized.retain(|key| {
+            let Some(entry) = players.get_mut(key.0) else {
+                return false;
+            };
+            if !entry.output.listed {
+                return false;
+            }
+            if entry.output.is_idle() {
+                entry.output.shrink();
+                return false;
+            }
+            true
+        });
         for key in self.pending.drain(..) {
             let Some(entry) = self.players.get_mut(key.0) else {
                 continue; // It left in the same step.
@@ -484,7 +503,9 @@ impl World {
                 bytes: &entry.output.bytes,
                 overflowed: entry.output.overflowed,
             });
-            entry.output.clear();
+            if entry.output.clear() {
+                self.oversized.push(key);
+            }
         }
     }
 
@@ -512,7 +533,8 @@ impl World {
                 + self.by_character.len() * size_of::<(CharacterId, PlayerKey)>()
                 + self.base.len() * size_of::<((ChannelId, MapId), MapInstanceId)>())
             + self.active.capacity() * size_of::<MapInstanceId>();
-        let scratch = (self.pending.capacity() + self.recipients.capacity()) * size_of::<PlayerKey>()
+        let scratch = (self.pending.capacity() + self.oversized.capacity() + self.recipients.capacity())
+            * size_of::<PlayerKey>()
             + self.stage.touched.capacity() * size_of::<(PlayerKey, usize, bool)>()
             + self.encoded.capacity()
             + self.packed.capacity()

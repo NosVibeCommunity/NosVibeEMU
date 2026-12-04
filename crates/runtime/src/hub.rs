@@ -269,34 +269,50 @@ impl WorldGate for Gate {
             return Err(WorldRefused);
         }
         let session = SessionId::new(hub.next_session.fetch_add(1, Ordering::Relaxed));
+        // A running shard that still holds the character in the world has not handled the older session's exit yet
+        // (it is busy past the lobby's wait for leaving): its final state exists only there, so the entry waits for
+        // it (refused: the client signs in again). A shard that no longer runs lost that state with its panic; the
+        // entry takes the character over (`docs/spec/world/saves.md` §5).
+        let mut presences = hub.presences();
+        if let Some(previous) = presences.get(&character)
+            && hub
+                .shards
+                .get(previous.shard)
+                .is_some_and(|held| held.state() == ShardState::Running)
+        {
+            let previous = *previous;
+            drop(presences);
+            link.release_place();
+            tracing::warn!(%character, old = %previous.session, shard = previous.shard,
+                "the character is still in the world with an older session whose exit is not handled yet: refused");
+            return Err(WorldRefused);
+        }
+        if let Some(previous) = presences.insert(character, Presence { session, shard }) {
+            tracing::warn!(%character, old = %previous.session, new = %session, shard = previous.shard,
+                "the character is still held by an older session on a shard that no longer runs; it is taken over");
+        }
+        drop(presences);
         let wake = Waker::from(Arc::new(PacketWake {
             inbox: link.inbox.clone(),
             session,
         }));
         let (world_link, inbound) = entry.link(LinkId::new(session.get()), wake);
 
-        // A session that still holds the character (its connection ended, its final save still retries, and the
-        // lobby's bound on leaving lapsed) leaves first; its later saves are dropped, and this session's versions
-        // start above every version it took (sessions open question 7, `docs/spec/world/saves.md` §5).
-        let previous = hub.presences().insert(character, Presence { session, shard });
-        if let Some(previous) = previous {
-            tracing::warn!(%character, old = %previous.session, new = %session,
-                "the character is still held by an older session; it is replaced");
-            let _ = hub.send(
-                previous.shard,
-                Envelope::Supersede {
-                    session: previous.session,
-                },
-            );
-        }
+        // An older session whose final save still waits or retries (the lobby's bound on leaving lapsed) is
+        // superseded: its later saves are dropped, its newest state comes with this session, and this session's
+        // versions start above every version it took (sessions open question 7, `docs/spec/world/saves.md` §5).
         let claimed = hub.saves.claim(character, session, entry.character.save_version);
         // An older session's save landed after the lobby read the row: the character enters as that save stored it,
         // not as the row was read (`docs/spec/world/saves.md` §4).
+        // A save still being written hands over its state but not its version: the session keeps the version it read,
+        // so it is dirty and writes that state itself (the write in flight may fail).
         if let Some(newer) = claimed.newer {
-            tracing::info!(%character, %session, read = entry.character.save_version, stored = newer.version,
-                "the character was saved after it was read: it enters as saved");
+            tracing::info!(%character, %session, read = entry.character.save_version, newer = newer.version,
+                stored = claimed.newer_stored, "the character was saved after it was read: it enters as saved");
             entry.character.stats = newer.snapshot.stats;
-            entry.character.save_version = newer.version;
+            if claimed.newer_stored {
+                entry.character.save_version = newer.version;
+            }
         }
         // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
         // session's saves still in flight took); the floor numbers this session's saves above all of them.

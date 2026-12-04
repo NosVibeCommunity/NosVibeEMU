@@ -60,8 +60,18 @@ mod host {
     }
 
     #[test]
+    fn clock_advances_are_refused_while_a_stalled_shard_has_no_room() {
+        crate::support::on_memory(super::clock_advances_are_refused_while_a_stalled_shard_has_no_room);
+    }
+
+    #[test]
     fn an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session() {
         crate::support::on_memory(super::an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session);
+    }
+
+    #[test]
+    fn an_entry_waits_for_a_busy_shard_to_handle_the_older_exit() {
+        crate::support::on_memory(super::an_entry_waits_for_a_busy_shard_to_handle_the_older_exit);
     }
 
     #[test]
@@ -766,6 +776,32 @@ async fn a_full_inbox_refuses_commands_and_entries_but_takes_exits(repos: Reposi
     server.stop().await;
 }
 
+/// saves.md §2: a manual clock's wake counts against a shard's inbox bound like a command. While the shard is stalled,
+/// advances fill its place and are then refused before the clock moves; once it runs again, they are taken.
+async fn clock_advances_are_refused_while_a_stalled_shard_has_no_room(repos: Repositories) {
+    let config = lobby_config();
+    let mut world = WorldServer::world_config(&config);
+    world.inbox_limit = 2;
+    let server = start_world(repos, config, &world).await;
+    let guard = stall(&server).await;
+    let first = server.runtime.advance_clock(1_000).unwrap();
+    let second = server.runtime.advance_clock(1_000).unwrap();
+    assert_eq!(second.as_millis() - first.as_millis(), 1_000);
+    assert!(matches!(server.runtime.advance_clock(1_000), Err(RuntimeError::Busy)));
+    assert_eq!(
+        server.runtime.now(),
+        second,
+        "a refused advance does not move the clock"
+    );
+    drop(guard);
+    let deadline = tokio::time::Instant::now() + CLOSE_WAIT;
+    while server.runtime.advance_clock(1_000).is_err() {
+        assert!(tokio::time::Instant::now() < deadline, "the shard took its wakes");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    server.stop().await;
+}
+
 /// Council E3: the old session's exit is still in the shard's inbox (the thread is busy) when the lobby's wait for
 /// it lapses and the account enters again, while the inbox is full. The entry is refused before it takes anything:
 /// the old session is not superseded and its final save is written (version 1), not dropped for an entry that never
@@ -807,6 +843,48 @@ async fn an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session(r
         (1, position(&player)),
         "the old session's final save is written"
     );
+    server.stop().await;
+}
+
+/// Review of PR #5: the old session's exit is still in the shard's inbox (the thread is busy past the lobby's wait for
+/// it) when the account enters again. The old session's final state exists only in that shard, so the entry is
+/// refused rather than taking the character over with the older row; once the shard handles the exit, its final save
+/// is written and the next login enters with it.
+async fn an_entry_waits_for_a_busy_shard_to_handle_the_older_exit(repos: Repositories) {
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(1);
+    let server = start_with(repos.clone(), config).await;
+    let account = server.server.account("alice", "secret").await;
+    let mut old = server.in_world("alice", "secret", 1).await.unwrap();
+    old.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let player = players_until(&server, |p| p.len() == 1).await.remove(0);
+    assert!(player.save.dirty, "a new character: only its final save stores it");
+
+    let guard = stall(&server).await;
+    old.close().await;
+    // The login waits out the leave bound; the shard still holds the character.
+    let mut refused = server.in_world("alice", "secret", 1).await.unwrap();
+    assert!(
+        refused.closed_within(CLOSE_WAIT).await,
+        "refused while the old exit waits"
+    );
+    drop(guard);
+    let saved = stored_until(&repos, account, 1).await;
+    assert_eq!(
+        (saved.save_version, stored_position(&saved)),
+        (1, position(&player)),
+        "the old session's final save is written"
+    );
+
+    let mut new = server.in_world("alice", "secret", 1).await.unwrap();
+    new.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let entered = players_until(&server, |p| p.len() == 1).await.remove(0);
+    assert_eq!(
+        (entered.save.version, entered.save.dirty, position(&entered)),
+        (1, false, position(&player)),
+        "it enters as the final save stored it"
+    );
+    new.close().await;
     server.stop().await;
 }
 

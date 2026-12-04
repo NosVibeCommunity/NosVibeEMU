@@ -46,7 +46,8 @@ impl FakeSession {
         }
     }
 
-    /// Sends `line` from the client, and gives it back as the server reads it (without its packet number).
+    /// Sends `line` from the client, and gives it back as the server reads it (without its packet number); a
+    /// keep-alive stays here, as the lobby keeps it from the world.
     pub(crate) fn client_to_server(&mut self, line: &str, read: &mut dyn FnMut(&str)) -> Result<(), FrameError> {
         self.bytes.clear();
         self.encoder.encode(line, &mut self.bytes);
@@ -55,7 +56,9 @@ impl FakeSession {
             self.scratch.clear();
             self.codepage.decode_into(packet, &mut self.scratch);
             let text = self.scratch.split_once(' ').map_or("", |(_, text)| text);
-            read(text);
+            if !(net::ClientPacket { number: 0, text }).is_keepalive() {
+                read(text);
+            }
         }
         Ok(())
     }

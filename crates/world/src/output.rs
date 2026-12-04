@@ -22,7 +22,8 @@ pub enum Audience {
 pub const OUTPUT_LIMIT: usize = 256 * 1024;
 
 /// The capacity a session's buffer keeps after a quiet step; a buffer a burst grew beyond it shrinks back at the first
-/// flush of less than a quarter of it, so an idle session holds little and a busy one does not reallocate every step.
+/// flush of less than a quarter of it, or at the first flush that finds it empty, so an idle session holds little and
+/// a busy one does not reallocate every step.
 pub const OUTPUT_KEEP: usize = 4 * 1024;
 
 /// One session's output for the host, after a step.
@@ -41,6 +42,8 @@ pub struct Flushed<'a> {
 pub(crate) struct Output {
     pub(crate) bytes: Vec<u8>,
     pub(crate) overflowed: bool,
+    /// Whether the world lists it as grown beyond [`OUTPUT_KEEP`], to shrink once the session goes quiet.
+    pub(crate) listed: bool,
 }
 
 impl Output {
@@ -55,13 +58,32 @@ impl Output {
         was_empty
     }
 
-    pub(crate) fn clear(&mut self) {
+    /// Empties the buffer after a flush; whether it must now be listed as grown (it kept a burst's capacity and was
+    /// not listed yet).
+    pub(crate) fn clear(&mut self) -> bool {
         let quiet = self.bytes.len() < OUTPUT_KEEP / 4;
         self.bytes.clear();
         self.overflowed = false;
-        if quiet && self.bytes.capacity() > OUTPUT_KEEP {
+        if quiet {
+            self.shrink();
+            return false;
+        }
+        let list = self.bytes.capacity() > OUTPUT_KEEP && !self.listed;
+        self.listed |= list;
+        list
+    }
+
+    /// Whether nothing was written to it since the last flush.
+    pub(crate) fn is_idle(&self) -> bool {
+        self.bytes.is_empty() && !self.overflowed
+    }
+
+    /// Gives back the capacity beyond [`OUTPUT_KEEP`].
+    pub(crate) fn shrink(&mut self) {
+        if self.bytes.capacity() > OUTPUT_KEEP {
             self.bytes.shrink_to(OUTPUT_KEEP);
         }
+        self.listed = false;
     }
 }
 

@@ -493,9 +493,17 @@ async fn wait_packet(shared: Arc<Shared>, args: String) -> Result<Value, Command
     }
 }
 
+/// What a clock command answers when the clock did not change.
+fn clock_error(error: RuntimeError) -> CommandError {
+    match error {
+        RuntimeError::RealClock => CommandError::Refused("the clock runs: freeze it first (time.freeze)"),
+        _ => CommandError::Refused("a shard is busy: try again"),
+    }
+}
+
 async fn time_freeze(shared: Arc<Shared>, args: String) -> Result<Value, CommandError> {
     let frozen = Args::new(&args).get("state").unwrap_or("on") != "off";
-    let now = shared.set_frozen(frozen);
+    let now = shared.set_frozen(frozen).map_err(clock_error)?;
     shared.barrier().await;
     Ok(json!({ "frozen": frozen, "now_ms": now.as_millis() }))
 }
@@ -507,9 +515,7 @@ async fn time_advance(shared: Arc<Shared>, args: String) -> Result<Value, Comman
     if ms > MAX_ADVANCE_MS {
         return Err(CommandError::Usage("time.advance <ms> (at most 86400000)"));
     }
-    let now = shared
-        .advance_clock(ms)
-        .ok_or(CommandError::Refused("the clock runs: freeze it first (time.freeze)"))?;
+    let now = shared.advance_clock(ms).map_err(clock_error)?;
     // Everything that became due has run on every shard before the answer.
     shared.barrier().await;
     Ok(json!({ "now_ms": now.as_millis() }))

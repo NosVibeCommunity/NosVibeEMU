@@ -96,6 +96,7 @@ entry when known, the field, and a reason (`content::Reason`):
 | a portal stands on a walkable cell; a fixed destination is a walkable cell | `NotWalkable`, `OutsideGrid` | plan |
 | a destination has `to_x` and `to_y`, or neither | `HalfDestination` | reference server: portal trigger (`-1, -1` is random) |
 | the start centre and the safe cell are walkable cells of known maps | `UnknownMap`, `NotWalkable`, `OutsideGrid` | plan |
+| the start and the safe maps are base maps (flag `base`): positions are saved only there (`docs/spec/world/saves.md`) | `NotBase` | plan |
 | base speeds, `walk.cell_ms_at_speed_1` and `saves.interval_seconds` are above zero | `Zero` | ours: they divide or repeat |
 | `world.toml` exists (a file that exists but cannot be read or parsed is reported once, for that, not also as missing) | `MissingWorld` | ours |
 

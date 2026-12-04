@@ -226,7 +226,7 @@ close the database).
 | Key | Default | Meaning |
 |---|---|---|
 | `server.name` | (required) | the name in the server list; no `:`, `^` or control character (a line end would split the server list's frame); with the channels it must keep the server list within 8 KiB ([`login.md`](login.md) §5) |
-| `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error. `debug` adds each login line (its password hash or launcher code hidden). `trace` adds the wire log (target `wire`): the first 64 raw bytes of each read, in hex; each client line after the handshake (during it only its number and length: its lines are the session key, the account and the password); each line sent on a channel, and the header of the login answer (the server list carries the session key) |
+| `server.log` | `info` | `error`, `warn`, `info`, `debug` or `trace`; logs go to standard error. `debug` adds each login line (its password hash or launcher code hidden). `trace` adds the wire log (target `wire`): the size of each read (not its bytes: the ciphers are fixed or have 256 keys, so raw bytes would give the secrets away); each client line after the handshake (during it only its number and length: its lines are the session key, the account and the password; a line with a password, `Char_DEL`, only its header and length, `packets::carries_secret`); each line sent on a channel, and the header of the login answer (the server list carries the session key) |
 | `server.maintenance` | `false` | start in maintenance |
 | `server.client_version` | absent (any) | the pinned client build ([`login.md`](login.md) §4) |
 | `server.workers` | `4` | worker threads of the network runtime |
@@ -315,7 +315,8 @@ list, and that the entry sequence draws the character and the map ([`../world/en
 7. **Leave bound.** 30 s for the world's final save (§1) is ours; it covers a save with its retries (about 7 s of
    waits, [`../world/saves.md`](../world/saves.md) §4) on a healthy database. *Settled for what happens when it
    lapses:* the new session takes the character over, the old session's later saves are dropped and the new session's
-   versions start above them ([`../world/saves.md`](../world/saves.md) §5).
+   versions start above them; while the old session's shard still runs and has not handled its exit, the entry is
+   refused instead, since the final state exists only there ([`../world/saves.md`](../world/saves.md) §5).
 8. **Inbound limit.** 32 KiB of lines per session (§5) is ours. What the real client sends in its largest burst (after
    entering a map, while walking fast) is not measured yet; the live rung should check it stays far below.
 9. **`failc` on a channel connection.** The reference server answers refused cross-channel handshakes with `failc`

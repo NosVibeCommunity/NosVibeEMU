@@ -69,3 +69,16 @@ fn an_empty_map_winds_down_after_the_idle_time_unless_someone_comes_back() {
     assert!(h.shard.world().instance(town).is_none());
     assert_eq!(h.shard.world().instance_count(), 1, "only the field runs");
 }
+
+#[test]
+fn trips_between_empty_maps_keep_one_wind_down_per_map() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    let before = h.shard.pending_timers();
+    for n in 0..50 {
+        h.advance_to(1_000 * (n + 1));
+        h.send(1, &[if n % 2 == 0 { "go 2 0 0" } else { "go 1 0 0" }]);
+    }
+    // The map left last waits for its wind-down; the one the player stands on has none.
+    assert_eq!(h.shard.pending_timers(), before + 1);
+}

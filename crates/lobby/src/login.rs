@@ -103,7 +103,10 @@ struct Redacted<'a>(&'a str);
 
 impl std::fmt::Display for Redacted<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut fields = self.0.split(' ');
+        // The fields as the sign-in reads them (runs of spaces are one separator), so the field hidden is the one
+        // the sign-in takes for the secret.
+        let mut reader = Reader::line(self.0);
+        let mut fields = std::iter::from_fn(|| reader.next_token());
         let header = fields.next().unwrap_or_default();
         let secret = match header {
             "NoS0575" => 2,
@@ -477,5 +480,16 @@ mod tests {
             Redacted("hello secret").to_string(),
             "hello (not a login packet, 12 bytes)"
         );
+    }
+
+    /// The fields as the sign-in reads them: a run of spaces is one separator and leading ones are skipped, so the
+    /// hidden field is the secret the sign-in takes.
+    #[test]
+    fn a_logged_login_line_with_extra_spaces_hides_its_secret() {
+        assert_eq!(
+            Redacted("  NoS0575  4031   admin 3a9f NONE").to_string(),
+            "NoS0575 4031 admin <hidden> NONE"
+        );
+        assert_eq!(Redacted("NoS0577  61626364 NONE").to_string(), "NoS0577 <hidden> NONE");
     }
 }
