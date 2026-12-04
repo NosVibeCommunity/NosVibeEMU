@@ -27,11 +27,14 @@ const MAX_HEADERS: usize = 32;
 /// The shortest token accepted: 32 characters (a guess costs nothing locally, so it must be long).
 pub const MIN_TOKEN_LEN: usize = 32;
 
+/// The longest token accepted: it travels in the request head, which is bounded ([`MAX_HEAD`]).
+pub const MAX_TOKEN_LEN: usize = 256;
+
 /// The bearer token every request carries. Compared in constant time; never printed.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Token(Box<str>);
 
-/// A token that is too short or holds a character outside printable ASCII (or a space).
+/// A token that is too short or too long, or holds a character outside printable ASCII (or a space).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BadToken;
 
@@ -39,7 +42,7 @@ impl fmt::Display for BadToken {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "the control token must be at least {MIN_TOKEN_LEN} printable ASCII characters without spaces"
+            "the control token must be {MIN_TOKEN_LEN} to {MAX_TOKEN_LEN} printable ASCII characters without spaces"
         )
     }
 }
@@ -50,10 +53,10 @@ impl Token {
     /// The token `text`.
     ///
     /// # Errors
-    /// [`BadToken`] when it is shorter than [`MIN_TOKEN_LEN`] or holds a space or a character outside printable
-    /// ASCII (it travels in an HTTP header).
+    /// [`BadToken`] when it is shorter than [`MIN_TOKEN_LEN`] or longer than [`MAX_TOKEN_LEN`], or holds a space or
+    /// a character outside printable ASCII (it travels in an HTTP header).
     pub fn new(text: &str) -> Result<Self, BadToken> {
-        if text.len() < MIN_TOKEN_LEN || !text.bytes().all(|b| b.is_ascii_graphic()) {
+        if !(MIN_TOKEN_LEN..=MAX_TOKEN_LEN).contains(&text.len()) || !text.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(BadToken);
         }
         Ok(Self(text.into()))

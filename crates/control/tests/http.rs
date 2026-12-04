@@ -24,6 +24,8 @@ fn the_token_is_long_printable_and_compared_whole() {
     assert!(Token::new("short").is_err());
     assert!(Token::new("0123456789abcdef0123456789abcde f").is_err());
     assert!(Token::new("0123456789abcdef0123456789abcdeé").is_err());
+    assert!(Token::new(&"x".repeat(control::http::MAX_TOKEN_LEN)).is_ok());
+    assert!(Token::new(&"x".repeat(control::http::MAX_TOKEN_LEN + 1)).is_err());
     let token = token();
     assert!(token.matches(TOKEN.as_bytes()));
     assert!(!token.matches(b"0123456789abcdef0123456789abcdeF"));
