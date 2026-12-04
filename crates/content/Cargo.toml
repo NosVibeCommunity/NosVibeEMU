@@ -20,6 +20,7 @@ ids.workspace = true
 workspace-hack.workspace = true
 
 # Content documents are TOML (decision D20 in docs/plan/phase-2.md), read into typed structs with serde, as the
-# server's configuration is. `parse` and `serde` only: content is read here, never written.
+# server's configuration is. `display` writes TOML too (phase 3): `ContentBuilder` writes its documents as the files
+# of a source, and the probe's mutations edit documents by key (`docs/spec/content/reload.md` §1).
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
-toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+toml = { version = "1", default-features = false, features = ["display", "parse", "serde", "std"] }
