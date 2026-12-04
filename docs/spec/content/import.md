@@ -246,14 +246,16 @@ give one set or the other). Each item is in the client import.
 ## 12. The owner's client, imported (2026-12-05)
 
 `importer game-data` on the owner's `NostaleData` (8 languages), then `importer upgrades` on the reference
-configuration, then `classes.toml`; `importer check` accepts the result.
+configuration, then `classes.toml`; `importer check` accepts the result. Re-imported after the council's fixes
+(2026-12-05): 16 more card rows and 342 monster rows kept (empty-typed slots holding values: X10), miniland sides of 0
+written 1 (X20); nothing else changed.
 
 | Kind | Definitions | Effect slots | Kept in `unknown` (row: definitions) |
 |---|---|---|---|
 | items | 7,820 | 5,333 | `linedesc` 4,777, `index` 2,102, `flag` 1,684, `data` 1,112, `type` 243, `buff` 225 |
-| cards | 2,787 | 5,670 | `1st` 141, `effect` 66, `2st` 37 |
+| cards | 2,787 | 5,670 | `1st` 141, `effect` 66, `2st` 53 |
 | skills | 1,965 | 3,917 | `data` 1,412, `z_desc` 464, `basic` 231, `effect` 179, `cell` 155, `level` 5 |
-| monsters | 2,724 | 2,669 | `item` 2,724, `weapon` 2,684, `winfo` 864, `setting` 500, `race` 447, `etc` 429, `skill` 333, `petinfo` 279, `zskill` 13, `ainfo` 3 |
+| monsters | 2,724 | 2,669 | `item` 2,724, `weapon` 2,684, `winfo` 864, `setting` 500, `race` 447, `etc` 429, `skill` 333, `petinfo` 279, `basic` 246, `card` 52, `mode` 44, `zskill` 13, `ainfo` 3 |
 
 - **BCard templates:** 656 (3 sub-types without a text, 1 outside the table, 277 whose negative text is their text).
 - **Texts:** 248,500 in all; per language about 11,540 item, 4,190 card, 3,250 skill (tr 2,867), 2,798 monster, 1,398
@@ -261,7 +263,8 @@ configuration, then `classes.toml`; `importer check` accepts the result.
   dropped: 5–6 per language.
 - **Upgrades:** 80 shell options (codes 1–40, 42, 43, 51–88), 48 runes, 21 carving steps, 6 cellon options, 5 tattoo
   designs; classes 5.
-- **Coverage** (`importer check`): decoded 709 server ids (17,441 uses), dormant 23 (167), inert 5 (25: 27.51, 44.41,
+- **Coverage** (`importer check`): decoded 709 server ids (17,474 uses, the tattoo skills' slots counted again as
+  tattoos), dormant 23 (167), inert 5 (25: 27.51, 44.41,
   49.11, 49.21, 51.11), unknown 3 (4: 61.11, 63.21, 74.21).
 - **Texts report:** keys a language lacks, falling back to uk: cz 122, de 50, es 62, fr 54, it 64, pl 60, tr 449; 29
   texts whose `%s` count differs from uk's.
