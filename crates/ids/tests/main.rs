@@ -137,3 +137,15 @@ fn rarity_is_minus_two_to_eight() {
     assert_eq!(Rarity::try_from(9), Err(9));
     assert_eq!(i8::from(Rarity::NORMAL), 0);
 }
+
+/// Text tables name the content's text files (`texts/<lang>/<table>.txt`, `docs/plan/phase-4.md` D59): each name
+/// reads back as its table and no two tables share one.
+#[test]
+fn text_table_names_read_back() {
+    for table in ids::TextTable::ALL {
+        assert_eq!(ids::TextTable::from_name(table.name()), Some(table));
+    }
+    assert_eq!(ids::TextTable::from_name("Item"), None);
+    let key = ids::TextKey::new(ids::TextTable::Item, 3);
+    assert_eq!(key.to_string(), "item:zts3e");
+}

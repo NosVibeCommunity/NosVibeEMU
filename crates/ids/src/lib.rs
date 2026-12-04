@@ -9,6 +9,7 @@
 
 mod account;
 mod appearance;
+mod card;
 mod channel;
 mod character;
 mod character_slot;
@@ -19,10 +20,13 @@ mod map;
 mod monster;
 mod portal;
 mod server;
+mod skill;
+mod text;
 mod upgrade;
 
 pub use account::AccountId;
 pub use appearance::{Gender, HairColor, HairStyle, UnknownCode};
+pub use card::CardId;
 pub use channel::ChannelId;
 pub use character::CharacterId;
 pub use character_slot::CharacterSlot;
@@ -33,4 +37,6 @@ pub use map::MapId;
 pub use monster::MonsterVnum;
 pub use portal::{PortalId, PortalType};
 pub use server::ServerId;
+pub use skill::SkillVnum;
+pub use text::{TextKey, TextTable};
 pub use upgrade::{CellonOptionId, RuneId, ShellOptionId};
