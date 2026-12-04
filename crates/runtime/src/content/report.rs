@@ -398,8 +398,8 @@ mod tests {
             readers(&registry, prepared.diff()),
             json!([{
                 "part": "base_speed",
-                "readers": [{ "system": ENGINE, "policy": "reconcile" }],
-                "reconcilers": [ENGINE],
+                "readers": [{ "system": ENGINE, "policy": "read_at_use" }],
+                "reconcilers": [],
             }])
         );
         assert_eq!(diff(prepared.diff())["parts"]["base_speed"]["classes"], json!(["Mage"]));
