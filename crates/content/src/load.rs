@@ -1,64 +1,36 @@
-//! Loading a content directory (`docs/spec/content/format.md`, "Layout").
+//! Reading a content folder (`docs/spec/content/format.md` §1).
 //!
 //! ```text
+//! <root>/content.toml      the format: `format = 1`
 //! <root>/world.toml        the world settings
 //! <root>/maps/*.toml       map documents, any number of [[map]] per file
 //! <root>/portals/*.toml    portal documents, any number of [[portal]] per file
 //! <root>/grids/<n>.bin     the grid of client map n, as the client stores it
 //! ```
 //!
-//! Other entries of the root are not read. Files are read in name order, so the problems of a refused directory come
-//! in the same order on every machine.
+//! Other entries of the root are not read; names starting with `.` are skipped; a grid no map uses is not read.
+//! Loading a folder is [`crate::prepare`] from nothing with every file of the folder it reads.
 
-use crate::assemble::{GridSlot, Located, Sources, WorldSlot, assemble};
-use crate::grid::Grid;
+use crate::assemble::Located;
 use crate::kinds::map::MapDoc;
-use crate::kinds::portal::PortalDoc;
-use crate::kinds::world::WorldDoc;
+use crate::prepare::prepare_as;
 use crate::problem::{Location, Problem, Reason, Refused};
+use crate::source::{
+    ChangeSet, FORMAT_FILE, FileKind, GRIDS_FOLDER, MAPS_FOLDER, PORTALS_FOLDER, Parsed, Source, SourceFile, WORLD_FILE,
+};
 use crate::version::{Content, ContentVersion};
 use ids::MapId;
-use serde::Deserialize;
-use serde::de::DeserializeOwned;
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
-use toml::Spanned;
-
-/// The world settings file.
-pub const WORLD_FILE: &str = "world.toml";
-/// The folder of map documents.
-pub const MAPS_FOLDER: &str = "maps";
-/// The folder of portal documents.
-pub const PORTALS_FOLDER: &str = "portals";
-/// The folder of grids.
-pub const GRIDS_FOLDER: &str = "grids";
-/// The extension of a grid file.
-pub const GRID_EXTENSION: &str = "bin";
-
-/// A file of map documents.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MapFile {
-    #[serde(default)]
-    map: Vec<Spanned<MapDoc>>,
-}
-
-/// A file of portal documents.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PortalFile {
-    #[serde(default)]
-    portal: Vec<Spanned<PortalDoc>>,
-}
 
 /// Loads and checks the content under `root` as [`ContentVersion::FIRST`].
 ///
 /// # Errors
 ///
-/// [`Refused`] with every problem found: unreadable files, documents that do not parse, and everything validation
+/// [`Refused`] with every problem found: unreadable files ([`read_folder`]), then everything [`crate::prepare`]
 /// refuses.
 pub fn load(root: &Path) -> Result<Content, Refused> {
     load_version(root, ContentVersion::FIRST)
@@ -70,121 +42,129 @@ pub fn load(root: &Path) -> Result<Content, Refused> {
 ///
 /// As [`load`].
 pub fn load_version(root: &Path, version: ContentVersion) -> Result<Content, Refused> {
-    let mut sources = Sources {
-        root: Some(Location::file(WORLD_FILE)),
-        ..Sources::default()
-    };
+    let files = read_folder(root)?;
+    Ok(prepare_as(None, files, version)?.into_content())
+}
+
+/// Every file of a content folder but the grids no map uses, as a change set of writes (the folder's whole content):
+/// `content.toml`, `world.toml`, every file of `maps/` and `portals/`, the grid files of `grids/` that a map of the
+/// folder draws on (`format.md` §1: the importer writes every grid of the client, the maps decide which are read), and
+/// every other file of `grids/` (badly named: [`crate::prepare`] refuses it). Its paths are relative to `root`, with
+/// `/`. A grid no map uses is listed, never read.
+///
+/// # Errors
+///
+/// [`Refused`] with every entry that could not be read (the root, a folder, a file), or that is not a file in a
+/// content folder (a subfolder, a link, a name that is not UTF-8): a folder that cannot be read whole is not checked
+/// further.
+pub fn read_folder(root: &Path) -> Result<ChangeSet, Refused> {
+    read_folder_under(root, &ChangeSet::new())
+}
+
+/// [`read_folder`] for a candidate that lays `over` on the folder (the development overlay): the grids read are those
+/// the maps of the folder with `over` on top draw on. `over` itself is not in the result: the caller lays it on.
+///
+/// # Errors
+///
+/// As [`read_folder`].
+pub fn read_folder_under(root: &Path, over: &ChangeSet) -> Result<ChangeSet, Refused> {
+    read_folder_with(root, over, None, &mut |path| fs::read(path).map(Arc::from), &mut |_| {})
+}
+
+/// [`read_folder_under`] with another way to get a file's bytes: `read` is given the path of each file whose bytes the
+/// result holds (`content.toml`, `world.toml`, the files of `maps/` and `portals/`, then the files of `grids/` that a
+/// map draws on, or that are badly named, in that order) and answers its bytes, or the error of reading it
+/// (`NotFound` for `content.toml` or `world.toml`: the file is not there). The grids a map draws on are found in the
+/// bytes `read` answers for the map documents, with `over` laid on them. `listed` is given the path of each grid file
+/// no map uses, in order: listed, never read, not in the result. The host's rescan uses it to read only the files
+/// whose length or modification time changed, and the development watcher to look at every file's metadata
+/// (`docs/spec/content/reload.md` §8): the folder's rules (which entries count, which are refused) stay here. A map
+/// document `known` (the current version's source) holds with the same bytes is not parsed again to find its grids.
+///
+/// # Errors
+///
+/// As [`read_folder`]; an error of `read` is a [`Reason::Read`] problem of that file.
+pub fn read_folder_with(
+    root: &Path,
+    over: &ChangeSet,
+    known: Option<&Source>,
+    read: &mut dyn FnMut(&Path) -> io::Result<Arc<[u8]>>,
+    listed: &mut dyn FnMut(&Path),
+) -> Result<ChangeSet, Refused> {
+    let mut files = ChangeSet::new();
+    let mut problems = Vec::new();
     if let Err(error) = fs::read_dir(root) {
         let problem = Problem::new(Location::file(root), Reason::Read(error.kind()));
         return Err(Refused::new(vec![problem]));
     }
-    let problems = &mut sources.problems;
-    sources.world = read_world(root, problems);
-    for (file, text) in documents(root, MAPS_FOLDER, problems) {
-        if let Some(doc) = parse::<MapFile>(&file, &text, problems) {
-            sources
-                .maps
-                .extend(doc.map.into_iter().map(|map| located(&file, &text, map)));
-        }
-    }
-    for (file, text) in documents(root, PORTALS_FOLDER, problems) {
-        if let Some(doc) = parse::<PortalFile>(&file, &text, problems) {
-            sources
-                .portals
-                .extend(doc.portal.into_iter().map(|portal| located(&file, &text, portal)));
-        }
-    }
-    let files = grid_files(root, problems);
-    let wanted: Vec<MapId> = sources.client_maps().map(|(client_map, _)| client_map).collect();
-    for client_map in wanted {
-        if sources.grids.contains_key(&client_map) {
-            continue;
-        }
-        let Some(file) = files.get(&client_map) else { continue };
-        let slot = match fs::read(root.join(file)) {
-            Ok(bytes) => match Grid::parse(&bytes) {
-                Ok(grid) => GridSlot::Ready(Arc::new(grid)),
-                Err(error) => {
-                    sources
-                        .problems
-                        .push(Problem::new(Location::file(file), Reason::Grid(error)));
-                    GridSlot::Refused
-                }
-            },
-            Err(error) => {
-                sources
-                    .problems
-                    .push(Problem::new(Location::file(file), Reason::Read(error.kind())));
-                GridSlot::Refused
+    for file in [FORMAT_FILE, WORLD_FILE] {
+        match read(&root.join(file)) {
+            Ok(bytes) => {
+                files.write(file, bytes);
             }
-        };
-        sources.grids.insert(client_map, slot);
-    }
-    assemble(sources, version)
-}
-
-/// The world document: missing (the assembly reports that), refused (its problem is listed here, once), or read.
-fn read_world(root: &Path, problems: &mut Vec<Problem>) -> WorldSlot {
-    let text = match fs::read_to_string(root.join(WORLD_FILE)) {
-        Ok(text) => text,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return WorldSlot::Missing,
-        Err(error) => {
-            problems.push(Problem::new(Location::file(WORLD_FILE), Reason::Read(error.kind())));
-            return WorldSlot::Refused;
-        }
-    };
-    match parse::<WorldDoc>(Path::new(WORLD_FILE), &text, problems) {
-        Some(doc) => WorldSlot::Ready(Located {
-            location: Location::file(WORLD_FILE),
-            doc,
-        }),
-        None => WorldSlot::Refused,
-    }
-}
-
-/// The `.toml` files of a folder, by name, with their text (paths relative to the root). A missing folder has none.
-fn documents(root: &Path, folder: &str, problems: &mut Vec<Problem>) -> Vec<(PathBuf, String)> {
-    let mut found = Vec::new();
-    for file in folder_files(root, folder, problems) {
-        if file.extension().is_none_or(|extension| extension != "toml") {
-            problems.push(Problem::new(Location::file(file), Reason::UnexpectedFile));
-            continue;
-        }
-        match fs::read_to_string(root.join(&file)) {
-            Ok(text) => found.push((file, text)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => problems.push(Problem::new(Location::file(file), Reason::Read(error.kind()))),
         }
     }
-    found
-}
-
-/// The grid files, by client map. Only the grids a map uses are read afterwards.
-fn grid_files(root: &Path, problems: &mut Vec<Problem>) -> BTreeMap<MapId, PathBuf> {
-    let mut files = BTreeMap::new();
-    for file in folder_files(root, GRIDS_FOLDER, problems) {
-        match grid_number(&file) {
-            Some(client_map) => {
-                files.insert(client_map, file);
-            }
-            None => problems.push(Problem::new(Location::file(file), Reason::UnexpectedFile)),
+    for folder in [MAPS_FOLDER, PORTALS_FOLDER] {
+        for (path, entry) in list_files(root, folder, &mut problems) {
+            read_file(root, path, entry, read, &mut files, &mut problems);
         }
     }
-    files
-}
-
-/// The client map a grid file is named for: `<n>.bin`, `n` a map number written without leading zeros.
-fn grid_number(file: &Path) -> Option<MapId> {
-    if file.extension()? != GRID_EXTENSION {
-        return None;
+    let grids = list_files(root, GRIDS_FOLDER, &mut problems);
+    let used = used_grids(&files, over, known);
+    for (path, entry) in grids {
+        // A grid no map uses is listed, not read; an entry that is not a file is refused all the same.
+        let unused = matches!(FileKind::of(&path), FileKind::Grid(client_map) if !used.contains(&client_map));
+        if unused && entry.as_ref().is_ok_and(fs::FileType::is_file) {
+            listed(&root.join(&path));
+        } else {
+            read_file(root, path, entry, read, &mut files, &mut problems);
+        }
     }
-    let stem = file.file_stem()?.to_str()?;
-    let canonical = stem.bytes().all(|byte| byte.is_ascii_digit()) && (stem == "0" || !stem.starts_with('0'));
-    canonical.then(|| stem.parse().ok().map(MapId::new)).flatten()
+    if problems.is_empty() {
+        Ok(files)
+    } else {
+        Err(Refused::new(problems))
+    }
 }
 
-/// The entries of a folder of the root, by name, as paths relative to the root; hidden entries (a name starting with
-/// `.`) are skipped. A subfolder is an unexpected file.
-fn folder_files(root: &Path, folder: &str, problems: &mut Vec<Problem>) -> Vec<PathBuf> {
+/// The client maps the map documents of `files` with `over` laid on them draw on; a document `known` holds with the
+/// same bytes is read from there, not parsed again. A file that does not parse names none: [`crate::prepare`] refuses
+/// it.
+fn used_grids(files: &ChangeSet, over: &ChangeSet, known: Option<&Source>) -> BTreeSet<MapId> {
+    let mut candidate = files.clone();
+    candidate.layer(over);
+    let mut used = BTreeSet::new();
+    let mut add = |maps: &[Located<MapDoc>]| {
+        used.extend(
+            maps.iter()
+                .map(|map| MapId::new(map.doc.client_map.unwrap_or(map.doc.id))),
+        );
+    };
+    for (path, bytes) in candidate.iter() {
+        let (FileKind::Maps, Some(bytes)) = (FileKind::of(path), bytes) else {
+            continue;
+        };
+        if let Some(maps) = known.and_then(|known| known.parsed_maps(path, bytes)) {
+            add(maps);
+        } else if let Ok(SourceFile {
+            parsed: Parsed::Maps(maps),
+            ..
+        }) = SourceFile::read(path, FileKind::Maps, Arc::clone(bytes))
+        {
+            add(&maps);
+        }
+    }
+    used
+}
+
+/// An entry of a folder of the root, by path: whether it is a file.
+type Entry = io::Result<fs::FileType>;
+
+/// The entries of a folder of the root, by name, as content paths; hidden entries (a name starting with `.`) are
+/// skipped and a name that is not UTF-8 is a problem. A missing folder has none.
+fn list_files(root: &Path, folder: &str, problems: &mut Vec<Problem>) -> Vec<(String, Entry)> {
     let entries = match fs::read_dir(root.join(folder)) {
         Ok(entries) => entries,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Vec::new(),
@@ -193,7 +173,7 @@ fn folder_files(root: &Path, folder: &str, problems: &mut Vec<Problem>) -> Vec<P
             return Vec::new();
         }
     };
-    let mut files = Vec::new();
+    let mut found = Vec::new();
     for entry in entries {
         let entry = match entry {
             Ok(entry) => entry,
@@ -206,43 +186,39 @@ fn folder_files(root: &Path, folder: &str, problems: &mut Vec<Problem>) -> Vec<P
         if name.as_encoded_bytes().starts_with(b".") {
             continue;
         }
-        let file = Path::new(folder).join(&name);
-        match entry.file_type() {
-            Ok(kind) if kind.is_file() => files.push(file),
-            Ok(_) => problems.push(Problem::new(Location::file(file), Reason::UnexpectedFile)),
-            Err(error) => problems.push(Problem::new(Location::file(file), Reason::Read(error.kind()))),
+        found.push((name, entry.file_type()));
+    }
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut listed = Vec::with_capacity(found.len());
+    for (name, kind) in found {
+        match name.to_str() {
+            Some(name) => listed.push((format!("{folder}/{name}"), kind)),
+            None => {
+                let shown = Path::new(folder).join(&name);
+                problems.push(Problem::new(Location::file(shown), Reason::UnexpectedFile));
+            }
         }
     }
-    files.sort();
-    files
+    listed
 }
 
-/// A document parsed, or its syntax problem listed.
-fn parse<T: DeserializeOwned>(file: &Path, text: &str, problems: &mut Vec<Problem>) -> Option<T> {
-    toml::from_str(text)
-        .map_err(|error| {
-            let line = error.span().map(|span| line_of(text, span.start));
-            problems.push(Problem::new(
-                Location::line(file, line),
-                Reason::Syntax(error.message().to_owned()),
-            ));
-        })
-        .ok()
-}
-
-/// An entry of a document, with the line it starts on.
-fn located<T>(file: &Path, text: &str, entry: Spanned<T>) -> Located<T> {
-    let line = line_of(text, entry.span().start);
-    Located {
-        location: Location::line(file, Some(line)),
-        doc: entry.into_inner(),
+/// Reads one listed entry into `files`: a file's bytes, or the problem of an entry that is not a file.
+fn read_file(
+    root: &Path,
+    path: String,
+    entry: Entry,
+    read: &mut dyn FnMut(&Path) -> io::Result<Arc<[u8]>>,
+    files: &mut ChangeSet,
+    problems: &mut Vec<Problem>,
+) {
+    match entry {
+        Ok(kind) if kind.is_file() => match read(&root.join(&path)) {
+            Ok(bytes) => {
+                files.write(path, bytes);
+            }
+            Err(error) => problems.push(Problem::new(Location::file(path), Reason::Read(error.kind()))),
+        },
+        Ok(_) => problems.push(Problem::new(Location::file(path), Reason::UnexpectedFile)),
+        Err(error) => problems.push(Problem::new(Location::file(path), Reason::Read(error.kind()))),
     }
-}
-
-/// The line, from 1, of a byte offset.
-fn line_of(text: &str, offset: usize) -> usize {
-    text.as_bytes()
-        .get(..offset)
-        .map_or(0, |before| before.iter().filter(|&&byte| byte == b'\n').count())
-        + 1
 }

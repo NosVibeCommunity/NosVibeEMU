@@ -1,0 +1,276 @@
+//! The content service's answers as JSON (`docs/spec/content/reload.md` §6): the diff, the dry run's impact per
+//! shard, the readers and reconcilers of each changed part, and what each shard did with a commit.
+//!
+//! Everything here is deterministic but the times, which are under one key (`timings_us`) so a transcript drops them
+//! whole.
+
+use content::reload::{ContentPart, ReloadPolicy};
+use content::{ChangeSet, Changes, Diff, Touched};
+use game_api::{ENGINE, Registry};
+use ids::{ChannelId, MapId, PortalId};
+use serde_json::{Map, Value, json};
+use shard::{Impact, PinInfo, ReconcileReport};
+use std::time::Duration;
+use world::World;
+
+/// A duration in microseconds, for `timings_us`.
+pub(crate) fn micros(time: Duration) -> u64 {
+    u64::try_from(time.as_micros()).unwrap_or(u64::MAX)
+}
+
+/// The files of a change set, in path order: each with the length of its new bytes, or removed.
+pub fn files(changes: &ChangeSet) -> Value {
+    changes
+        .iter()
+        .map(|(path, bytes)| match bytes {
+            Some(bytes) => json!({ "path": path, "bytes": bytes.len() }),
+            None => json!({ "path": path, "removed": true }),
+        })
+        .collect()
+}
+
+/// A part's name as a JSON key: `map_grid`, `map_attributes`, `portals`, `world_settings`, `base_speed`.
+pub fn part_key(part: ContentPart) -> String {
+    part.name().replace(' ', "_")
+}
+
+fn policy_name(policy: ReloadPolicy) -> &'static str {
+    match policy {
+        ReloadPolicy::ReadAtUse => "read_at_use",
+        ReloadPolicy::Reconcile => "reconcile",
+        ReloadPolicy::Pin => "pin",
+    }
+}
+
+/// A number of a typed ID, for JSON.
+trait Number: Copy {
+    fn number(self) -> u64;
+}
+
+impl Number for MapId {
+    fn number(self) -> u64 {
+        self.get().into()
+    }
+}
+
+impl Number for PortalId {
+    fn number(self) -> u64 {
+        self.get().into()
+    }
+}
+
+fn ids<I: Number>(ids: &[I]) -> Value {
+    ids.iter().map(|&id| Value::from(id.number())).collect()
+}
+
+fn changes<I: Number>(changes: &Changes<I>) -> Map<String, Value> {
+    let mut part = Map::new();
+    part.insert("added".into(), ids(changes.added()));
+    part.insert("removed".into(), ids(changes.removed()));
+    part.insert("changed".into(), ids(changes.changed()));
+    part
+}
+
+/// The maps a part's change touches: `"all"`, or their IDs.
+fn touched(touched: Touched<'_>) -> Value {
+    match touched {
+        Touched::None => json!([]),
+        Touched::All => json!("all"),
+        Touched::Maps(maps) => ids(maps),
+    }
+}
+
+/// The diff: the parts that changed, each with its IDs and the maps it touches (`reload.md` §2), and its text.
+pub fn diff(diff: &Diff) -> Value {
+    let mut parts = Map::new();
+    for part in diff.parts() {
+        let mut value = match part {
+            ContentPart::MapGrid => changes(diff.map_grid()),
+            ContentPart::MapAttributes => {
+                let mut value = Map::new();
+                value.insert("changed".into(), ids(diff.map_attributes().changed()));
+                value
+            }
+            ContentPart::Portals => changes(diff.portals()),
+            ContentPart::WorldSettings => Map::new(),
+            ContentPart::BaseSpeed => {
+                let mut value = Map::new();
+                let classes: Vec<String> = diff.base_speed().iter().map(|class| format!("{class:?}")).collect();
+                value.insert("classes".into(), json!(classes));
+                value
+            }
+        };
+        value.insert("maps".into(), touched(diff.maps(part)));
+        parts.insert(part_key(part), Value::Object(value));
+    }
+    json!({ "parts": parts, "text": diff.to_string() })
+}
+
+/// Who reads each changed part and under which policy, and who reconciles it, in the order they run (the engine's
+/// first): the plan's "readers and reconcilers of each changed part".
+pub fn readers(registry: &Registry, diff: &Diff) -> Value {
+    diff.parts()
+        .map(|part| {
+            let readers: Vec<Value> = registry
+                .readers_of(part)
+                .map(|(system, policy)| json!({ "system": system, "policy": policy_name(policy) }))
+                .collect();
+            let engine = shard::engine_reconcilers()
+                .filter(|&(reconciled, _)| reconciled == part)
+                .map(|_| ENGINE);
+            let systems = registry
+                .reconcilers()
+                .iter()
+                .filter(|entry| entry.part == part)
+                .map(|entry| entry.system);
+            let reconcilers: Vec<&str> = engine.chain(systems).collect();
+            json!({ "part": part_key(part), "readers": readers, "reconcilers": reconcilers })
+        })
+        .collect()
+}
+
+/// A pin, as `content.status` and the dry run show it.
+pub fn pin(pin: &PinInfo) -> Value {
+    json!({
+        "key": pin.key.get(),
+        "system": pin.system,
+        "version": pin.version.get(),
+        "since_ms": pin.since.as_millis(),
+    })
+}
+
+/// A shard's part of the dry run (`Shard::impact`).
+pub fn impact(impact: &Impact) -> Value {
+    let characters = |list: &[ids::CharacterId]| -> Value { list.iter().map(|c| Value::from(c.get())).collect() };
+    let instances: Vec<Value> = impact
+        .instances
+        .iter()
+        .map(|instance| {
+            let parts: Vec<String> = instance.parts.iter().map(|&part| part_key(part)).collect();
+            json!({
+                "map": instance.map.get(),
+                "channel": instance.channel.get(),
+                "players": instance.players,
+                "parts": parts,
+            })
+        })
+        .collect();
+    json!({
+        "instances": instances,
+        "on_removed_maps": characters(&impact.on_removed_maps),
+        "on_redrawn_maps": characters(&impact.on_redrawn_maps),
+        "on_blocked_cells": characters(&impact.on_blocked_cells),
+        "speed_changes": characters(&impact.speed_changes),
+        "pins": impact.pins.iter().map(pin).collect::<Vec<_>>(),
+    })
+}
+
+/// Where each item of a reconcile ran (parallel to [`ReconcileReport::ran`]): its instance's map and channel, looked up
+/// in the shard's world when the report is taken; none for a reconciler of the whole shard or an instance dropped
+/// since. An instance's key is the shard's own (another server numbers them otherwise), so answers show its map and
+/// channel.
+pub fn places(report: &ReconcileReport, world: &World) -> Vec<Option<(MapId, ChannelId)>> {
+    report
+        .ran
+        .iter()
+        .map(|run| {
+            run.instance
+                .and_then(|instance| world.instance(instance))
+                .map(|open| (open.map(), open.channel()))
+        })
+        .collect()
+}
+
+/// What a shard's reconcile did with a commit (`Shard::reconcile_report`): per (system, part) the items queued and
+/// run, each item that ran with its instance's map and channel (`places`, from [`places`]), stale items, faults.
+pub fn reconciled(report: &ReconcileReport, places: &[Option<(MapId, ChannelId)>]) -> Value {
+    let counts: Vec<Value> = report
+        .counts
+        .iter()
+        .map(|count| {
+            json!({
+                "system": count.system,
+                "part": part_key(count.part),
+                "queued": count.queued,
+                "ran": count.ran,
+            })
+        })
+        .collect();
+    let runs: Vec<Value> = report
+        .ran
+        .iter()
+        .enumerate()
+        .map(|(index, run)| {
+            let mut value = json!({ "system": run.system, "part": part_key(run.part) });
+            if let (Some((map, channel)), Value::Object(value)) = (places.get(index).copied().flatten(), &mut value) {
+                value.insert("map".into(), json!(map.get()));
+                value.insert("channel".into(), json!(channel.get()));
+            }
+            value
+        })
+        .collect();
+    json!({
+        "items": counts,
+        "runs": runs,
+        "stale": report.stale,
+        "faults": report.faults,
+        "at_ms": report.at.as_millis(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    fn synthetic() -> content::Content {
+        content::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")).unwrap()
+    }
+
+    /// The diff names what changed per part, with the maps each touches; a world setting touches every map.
+    #[test]
+    fn the_diff_lists_each_changed_part_with_its_ids_and_maps() {
+        let current = synthetic();
+        let world = String::from_utf8(current.source().file("world.toml").unwrap().to_vec()).unwrap();
+        let mut edit = ChangeSet::new();
+        edit.write(
+            "world.toml",
+            world.replace("cooldown_ms = ", "cooldown_ms = 1").into_bytes(),
+        );
+        edit.remove("portals/portals.toml");
+        let prepared = content::prepare(&current, edit).unwrap();
+        let value = diff(prepared.diff());
+        let parts = value["parts"].as_object().unwrap();
+        assert_eq!(
+            parts.keys().collect::<Vec<_>>(),
+            ["portals", "world_settings"],
+            "only the parts that changed, in part order"
+        );
+        assert_eq!(parts["world_settings"]["maps"], "all");
+        let removed = parts["portals"]["removed"].as_array().unwrap();
+        assert_eq!(removed.len(), current.portals().len());
+        assert!(!parts["portals"]["maps"].as_array().unwrap().is_empty());
+        assert_eq!(value["text"], prepared.diff().to_string());
+    }
+
+    /// Each changed part names its readers with their policies and its reconcilers, the engine's first.
+    #[test]
+    fn the_readers_and_reconcilers_of_each_changed_part() {
+        let registry = game_api::RegistryBuilder::new().build().unwrap();
+        let current = synthetic();
+        let world = String::from_utf8(current.source().file("world.toml").unwrap().to_vec()).unwrap();
+        let mut edit = ChangeSet::new();
+        edit.write("world.toml", world.replace("mage = 13", "mage = 12").into_bytes());
+        let prepared = content::prepare(&current, edit).unwrap();
+        assert_eq!(prepared.diff().parts().collect::<Vec<_>>(), [ContentPart::BaseSpeed]);
+        assert_eq!(
+            readers(&registry, prepared.diff()),
+            json!([{
+                "part": "base_speed",
+                "readers": [{ "system": ENGINE, "policy": "reconcile" }],
+                "reconcilers": [ENGINE],
+            }])
+        );
+        assert_eq!(diff(prepared.diff())["parts"]["base_speed"]["classes"], json!(["Mage"]));
+    }
+}

@@ -1,4 +1,5 @@
-//! [`RuntimeConfig`]: what the host is told by the server's configuration (`[world]`, `docs/spec/world/saves.md`).
+//! [`RuntimeConfig`]: what the host is told by the server's configuration (`[world]` and `[content]`,
+//! `docs/spec/world/saves.md` §1).
 //!
 //! Only operational values live here. The tunable game values the runtime's core reads (how long a map stays warm,
 //! how often players are saved, the safe place) are content (`world.toml`), read by the shards at use.
@@ -80,6 +81,71 @@ pub struct RuntimeConfig {
     pub inbox_limit: usize,
     /// The folder `record.stop` writes recordings to (`docs/spec/toolkit/recorder.md`); created when needed.
     pub recordings: PathBuf,
+    /// The content's sources, the versions kept and the change log (`docs/spec/content/reload.md` §8).
+    pub content: ContentConfig,
+}
+
+/// Where the content comes from and what the host keeps of its changes: `[world] content` and `[content]`
+/// (`docs/spec/content/reload.md` §8).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContentConfig {
+    /// The content folder the server started from, which `content.apply` rescans; none for content built in code (a
+    /// test), which only change sets sent to it change.
+    pub folder: Option<PathBuf>,
+    /// Whether the development watcher applies the folder's changes by itself (development only).
+    pub watch: bool,
+    /// How often the watcher looks at the folder, in milliseconds.
+    pub watch_ms: u32,
+    /// How many versions are kept, the current one included (at least 1): what `content.rollback` can go back to.
+    pub retain: usize,
+    /// The change log's file; none keeps the last changes in memory only.
+    pub log: Option<PathBuf>,
+    /// How long the content service waits for the shards and the database ([`ContentWaits::DEFAULT`]; shorter in
+    /// tests). Not in the configuration file.
+    pub waits: ContentWaits,
+}
+
+/// How long the content service waits (`docs/spec/content/reload.md` §6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ContentWaits {
+    /// For every shard's answer to the dry run: an apply a shard did not answer is refused.
+    pub impact: Duration,
+    /// For every shard to settle a commit: one that did not is reported `unsettled`, the commit stays.
+    pub settle: Duration,
+    /// For the characters saved on the maps a change removes: none counted is a warning.
+    pub saved: Duration,
+    /// For every shard's answer to `content.check` and to the pins `content.status` lists.
+    pub ask: Duration,
+}
+
+impl ContentWaits {
+    /// 10 s for the dry run and the settling, 3 s for the saved characters, 5 s for a check or the pins.
+    pub const DEFAULT: Self = Self {
+        impact: Duration::from_secs(10),
+        settle: Duration::from_secs(10),
+        saved: Duration::from_secs(3),
+        ask: Duration::from_secs(5),
+    };
+}
+
+impl Default for ContentWaits {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
+
+impl Default for ContentConfig {
+    /// No folder, no watcher (looking every second when on), 8 versions kept, the change log in memory only.
+    fn default() -> Self {
+        Self {
+            folder: None,
+            watch: false,
+            watch_ms: crate::content::DEFAULT_WATCH_MS,
+            retain: content::Versions::DEFAULT_RETAIN,
+            log: None,
+            waits: ContentWaits::DEFAULT,
+        }
+    }
 }
 
 /// The default [`RuntimeConfig::recordings`], relative to the working directory.
@@ -90,7 +156,7 @@ pub const DEFAULT_INBOX_LIMIT: usize = 4096;
 
 impl RuntimeConfig {
     /// The defaults for `channels`: `min(channels, 2)` shards (at least 1), seed 0, the shard's default tick, the
-    /// real clock, the default retries, recordings in `recordings/`.
+    /// real clock, the default retries, recordings in `recordings/`, the default [`ContentConfig`].
     #[must_use]
     pub fn new(channels: Vec<ChannelId>) -> Self {
         Self {
@@ -102,6 +168,7 @@ impl RuntimeConfig {
             saves: SavePolicy::default(),
             inbox_limit: DEFAULT_INBOX_LIMIT,
             recordings: PathBuf::from(DEFAULT_RECORDINGS),
+            content: ContentConfig::default(),
         }
     }
 }

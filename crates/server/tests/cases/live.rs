@@ -423,3 +423,76 @@ fn the_binary_serves_commands_over_mcp_and_in_game() {
     runtime.block_on(scratch.drop_database()).unwrap();
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Council P3B (U10): with `[content] retain = 1`, the version the server started with is not kept once another is
+/// current: the server's start holds no reference of its own, so `content.status` lists the current version alone
+/// and a rollback to the first is refused.
+#[test]
+#[ignore = "starts the server binary; run with --run-ignored only"]
+fn the_start_version_is_released_with_retain_one() {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let scratch = runtime.block_on(ScratchDatabase::create()).unwrap();
+    let url = scratch.url().to_owned();
+    let (login, channel, mcp) = (free_port(), free_port(), free_port());
+    let dir = std::env::temp_dir().join(format!("nosvibe-live-retain-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let synthetic = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content");
+    let config = dir.join("server.toml");
+    std::fs::write(
+        &config,
+        format!(
+            "[server]\nname = \"Live\"\nlog = \"info\"\nmode = \"development\"\n\
+             [login]\nbind = \"127.0.0.1:{login}\"\n\
+             [[channels]]\nid = 1\nbind = \"127.0.0.1:{channel}\"\npublic_address = \"127.0.0.1\"\n\
+             [database]\nurl = \"{url}\"\n\
+             [world]\ncontent = \"{content}\"\nseed = 1\n\
+             [content]\nretain = 1\nlog = \"{log}\"\n\
+             [control]\nmcp_bind = \"127.0.0.1:{mcp}\"\n",
+            content = synthetic.display(),
+            log = dir.join("changes.jsonl").display(),
+        ),
+    )
+    .unwrap();
+    let mut child = isolated(&url, &["run"], &config)
+        .env(server::config::CONTROL_TOKEN_VAR, CONTROL_TOKEN)
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let stderr = child.stderr.take().unwrap();
+    let process = Killed(child);
+    let (lines, log) = std::sync::mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        for line in std::io::BufRead::lines(std::io::BufReader::new(stderr)).map_while(Result::ok) {
+            eprintln!("{line}");
+            if lines.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    log_line(&log, "MCP listening");
+
+    let world = std::fs::read_to_string(synthetic.join("world.toml")).unwrap();
+    let line = world.lines().find(|line| line.starts_with("cooldown_ms")).unwrap();
+    let files = serde_json::json!({ "files": { "world.toml": world.replacen(line, "cooldown_ms = 2500", 1) } });
+    let (ok, laid) = control(&url, &config, "content.overlay", Some(&files.to_string()));
+    assert!(ok, "{laid}");
+    let (ok, applied) = control(&url, &config, "content.apply", None);
+    assert!(ok && applied.contains(r#""result":"applied""#), "{applied}");
+    let (ok, status) = control(&url, &config, "content.status", None);
+    assert!(ok, "{status}");
+    let status: serde_json::Value = serde_json::from_str(&status).unwrap();
+    let versions: Vec<_> = status["versions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|version| version["version"].clone())
+        .collect();
+    assert_eq!(versions, [serde_json::json!(2)], "{status}");
+    let (ok, refused) = control(&url, &config, "content.rollback", Some(r#"{"version": 1}"#));
+    assert!(ok && refused.contains("not retained"), "{refused}");
+    stop(process, &log);
+    let _ = std::fs::remove_dir_all(&dir);
+}

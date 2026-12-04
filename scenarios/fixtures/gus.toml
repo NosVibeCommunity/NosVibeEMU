@@ -1,0 +1,10 @@
+# A player in the corridor, for the live probe (scenarios/content/probe.luau).
+account = "scn_gus"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Gus"
+map = 3
+x = 10
+y = 2

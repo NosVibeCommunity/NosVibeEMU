@@ -4,12 +4,39 @@
 
 pub mod live;
 pub mod sim;
+pub mod sim_content;
 
 use crate::error::Error;
 use crate::fixture::Fixture;
+use control::{Commands, CommandsBuilder};
 use serde_json::{Map, Value};
 use std::collections::VecDeque;
+use std::sync::OnceLock;
 use std::time::Instant;
+
+/// The dotted name of a command a script names by its name, alias or MCP tool name: the content commands, and the
+/// game's and the world's commands as the server registers them. `None` for a name none of them has (a host command
+/// of the server's: sent as given).
+#[must_use]
+pub fn command_name(name: &str) -> Option<&'static str> {
+    if let Some(dotted) = sim_content::content_command(name) {
+        return Some(dotted);
+    }
+    static COMMANDS: OnceLock<Option<Commands>> = OnceLock::new();
+    let commands = COMMANDS.get_or_init(|| {
+        let mut systems = game::builder();
+        systems.add(runtime::WORLD_COMMANDS, runtime::register_world_commands);
+        let registry = systems.build().ok()?;
+        let mut commands = CommandsBuilder::new(control::Mode::Development);
+        commands.shard_commands(&registry);
+        commands.build().ok()
+    });
+    let commands = commands.as_ref()?;
+    commands
+        .get(name)
+        .or_else(|| commands.by_tool(name))
+        .map(|command| command.name)
+}
 
 /// A client of a script, numbered from 0 in the order it entered.
 pub type ClientId = usize;

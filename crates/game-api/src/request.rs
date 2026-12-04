@@ -2,7 +2,7 @@
 
 use content::CellPos;
 use ids::{ChannelId, MapId};
-use world::PlayerKey;
+use world::{MapInstanceId, PlayerKey};
 
 /// Something only the engine does, because it runs a sequence other systems take part in (`docs/spec/world/runtime.md`,
 /// "Sequences"). Requests run in the order they were made, after the handler that made them.
@@ -16,6 +16,23 @@ pub enum Request {
         map: MapId,
         /// The cell; a random walkable cell of the map when `None`.
         cell: Option<CellPos>,
+    },
+    /// Moves a player to its own map again, on the instance it stands on: off the map (`LeftMap`), onto it again (map
+    /// join slots, `JoinedMap`), then a save. The client loads the map again, so it draws what the map's current
+    /// content says (a reload changed the map's grid or the client map it is drawn as). It lands on its cell when that
+    /// is still walkable, else on the nearest walkable cell at most `world::LANDING_RADIUS` steps away, else on a
+    /// random position of the map (`world::landing_cell`); a map that is gone or has no walkable cell sends it to the
+    /// safe place instead (a map change there). A player that stands nowhere is counted as stale.
+    RejoinMap {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// Draws a map instance's entities again: `mapclear` to the instance, then, for each of its players, every map join
+    /// slot that draws entities ([`crate::MapJoinSlot::is_entity`]: the portals' `gp`s; later monsters, NPCs and
+    /// drops). Nobody changes map. An instance that is gone is counted as stale.
+    RefreshEntities {
+        /// The instance.
+        instance: MapInstanceId,
     },
     /// Saves a player now, if anything saved changed.
     Save {

@@ -5,10 +5,10 @@
 
 use crate::grid::CellPos;
 use ids::{Class, MapId};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// The world settings document as written.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct WorldDoc {
     /// `[start]`: where new characters appear.
@@ -28,7 +28,7 @@ pub struct WorldDoc {
 }
 
 /// `[start]`.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct StartDoc {
     /// The map.
@@ -42,7 +42,7 @@ pub struct StartDoc {
 }
 
 /// A map and a cell (`[safe]`).
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct PlaceDoc {
     /// The map.
@@ -54,7 +54,7 @@ pub struct PlaceDoc {
 }
 
 /// `[base_speed]`, one value per class.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct BaseSpeedDoc {
     /// Adventurers.
@@ -71,7 +71,7 @@ pub struct BaseSpeedDoc {
 
 /// `[walk]`: a walk is accepted when its target is at most `base_distance + speed × distance_per_10_speed / 10` cells
 /// from the expected position (plus `vehicle_margin` on a vehicle).
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct WalkDoc {
     /// Cells always allowed.
@@ -86,7 +86,7 @@ pub struct WalkDoc {
 }
 
 /// `[portals]`.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct PortalRulesDoc {
     /// How long after a map change a portal may be taken again, in milliseconds.
@@ -96,7 +96,7 @@ pub struct PortalRulesDoc {
 }
 
 /// `[maps]`.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct MapsDoc {
     /// How long a map instance stays after its last player left, in seconds.
@@ -104,7 +104,7 @@ pub struct MapsDoc {
 }
 
 /// `[saves]`.
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct SavesDoc {
     /// How often a player in the world is saved, in seconds.
@@ -145,7 +145,11 @@ pub struct WalkRules {
 }
 
 /// The world settings. Not `Clone`: readers borrow them from the version.
-#[derive(Debug)]
+///
+/// Two parts of the content (`docs/spec/content/reload.md` §2): the base speeds
+/// ([`crate::reload::ContentPart::BaseSpeed`]) and every other setting
+/// ([`crate::reload::ContentPart::WorldSettings`]). Compared whole inside the crate only: a reader outside compares the
+/// part a view gives it ([`WorldSettingsRef`]).
 pub struct WorldSettings {
     start: StartPoint,
     safe: Place,
@@ -155,6 +159,115 @@ pub struct WorldSettings {
     portal_reach: u8,
     map_idle_seconds: u32,
     save_interval_seconds: u32,
+}
+
+impl core::fmt::Debug for WorldSettings {
+    /// Every setting but the base speeds: those are another part, read through a view that declares it.
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("WorldSettings")
+            .field("start", &self.start)
+            .field("safe", &self.safe)
+            .field("walk", &self.walk)
+            .field("portal_cooldown_ms", &self.portal_cooldown_ms)
+            .field("portal_reach", &self.portal_reach)
+            .field("map_idle_seconds", &self.map_idle_seconds)
+            .field("save_interval_seconds", &self.save_interval_seconds)
+            .finish_non_exhaustive()
+    }
+}
+
+impl crate::table::Same for WorldSettings {
+    fn same(&self, other: &Self) -> bool {
+        self.same_but_base_speed(other) && self.base_speed == other.base_speed
+    }
+}
+
+/// The world settings but the base speeds ([`crate::reload::ContentPart::WorldSettings`]), as a view gives them
+/// ([`crate::View::world`]): two compare equal when those settings are, whatever the base speeds, and its debug text
+/// shows nothing else. Borrowed from the version for one step.
+#[derive(Clone, Copy)]
+pub struct WorldSettingsRef<'c>(&'c WorldSettings);
+
+impl<'c> WorldSettingsRef<'c> {
+    pub(crate) const fn new(world: &'c WorldSettings) -> Self {
+        Self(world)
+    }
+
+    /// Where new characters appear.
+    #[must_use]
+    pub const fn start(self) -> StartPoint {
+        self.0.start
+    }
+
+    /// Where players go when their map is lost (a removed map, a map instance that failed).
+    #[must_use]
+    pub const fn safe(self) -> Place {
+        self.0.safe
+    }
+
+    /// The walk tolerances.
+    #[must_use]
+    pub const fn walk(self) -> WalkRules {
+        self.0.walk
+    }
+
+    /// How long after a map change a portal may be taken again, in milliseconds.
+    #[must_use]
+    pub const fn portal_cooldown_ms(self) -> u32 {
+        self.0.portal_cooldown_ms
+    }
+
+    /// How far from a portal, in cells on each axis, a player may take it.
+    #[must_use]
+    pub const fn portal_reach(self) -> u8 {
+        self.0.portal_reach
+    }
+
+    /// How long a map instance stays after its last player left, in seconds.
+    #[must_use]
+    pub const fn map_idle_seconds(self) -> u32 {
+        self.0.map_idle_seconds
+    }
+
+    /// How often a player in the world is saved, in seconds; above zero.
+    #[must_use]
+    pub const fn save_interval_seconds(self) -> u32 {
+        self.0.save_interval_seconds
+    }
+}
+
+impl PartialEq for WorldSettingsRef<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.same_but_base_speed(other.0)
+    }
+}
+
+impl Eq for WorldSettingsRef<'_> {}
+
+impl core::fmt::Debug for WorldSettingsRef<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        // The settings' own debug text leaves the base speeds out.
+        self.0.fmt(f)
+    }
+}
+
+/// Every world setting, the base speeds included, as text: what the world settings' digest hashes.
+pub(crate) struct AllSettings<'a>(pub(crate) &'a WorldSettings);
+
+impl core::fmt::Debug for AllSettings<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let world = self.0;
+        f.debug_struct("WorldSettings")
+            .field("start", &world.start)
+            .field("safe", &world.safe)
+            .field("base_speed", &world.base_speed)
+            .field("walk", &world.walk)
+            .field("portal_cooldown_ms", &world.portal_cooldown_ms)
+            .field("portal_reach", &world.portal_reach)
+            .field("map_idle_seconds", &world.map_idle_seconds)
+            .field("save_interval_seconds", &world.save_interval_seconds)
+            .finish()
+    }
 }
 
 impl WorldSettings {
@@ -203,9 +316,10 @@ impl WorldSettings {
         self.safe
     }
 
-    /// A class's speed before items and buffs; above zero.
+    /// A class's speed before items and buffs; above zero. Readers outside the crate reach it through a view
+    /// ([`crate::View::base_speed`]), which needs the base speeds declared.
     #[must_use]
-    pub fn base_speed(&self, class: Class) -> u8 {
+    pub(crate) fn base_speed(&self, class: Class) -> u8 {
         let speed = &self.base_speed;
         match class {
             Class::Adventurer => speed.adventurer,
@@ -214,6 +328,17 @@ impl WorldSettings {
             Class::Mage => speed.mage,
             Class::MartialArtist => speed.martial_artist,
         }
+    }
+
+    /// Whether every setting but the base speeds is the same.
+    pub(crate) fn same_but_base_speed(&self, other: &Self) -> bool {
+        self.start == other.start
+            && self.safe == other.safe
+            && self.walk == other.walk
+            && self.portal_cooldown_ms == other.portal_cooldown_ms
+            && self.portal_reach == other.portal_reach
+            && self.map_idle_seconds == other.map_idle_seconds
+            && self.save_interval_seconds == other.save_interval_seconds
     }
 
     /// The walk tolerances.

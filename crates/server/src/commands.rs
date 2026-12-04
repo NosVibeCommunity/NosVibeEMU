@@ -260,9 +260,10 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
     let repos = database.repositories();
     let mut world_config = config.runtime(fresh_seed());
     world_config.recordings = config.recordings_path(config_dir);
+    world_config.content = config.content(config_dir);
     let world = runtime::Runtime::start(
         &world_config,
-        Arc::clone(&content),
+        content,
         Arc::clone(&registry),
         &repos,
         tokio::runtime::Handle::current(),
@@ -280,7 +281,6 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
     let sessions = Arc::new(Lobby::sessions(&lobby_config));
     let state = ServerState {
         content: world.content(),
-        content_path,
         repos: repos.clone(),
         hasher: hasher()?,
         logs,

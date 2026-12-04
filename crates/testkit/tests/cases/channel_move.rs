@@ -78,6 +78,10 @@ impl CharacterRepository for RefusedSaves {
     ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
         self.inner.replace_characters(account, characters, save_version, now)
     }
+
+    fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>> {
+        self.inner.count_on_maps(maps)
+    }
 }
 
 /// A repository whose saves wait for a permit of `gate` while `holding`, then are refused while `refusing` (as
@@ -133,6 +137,10 @@ impl CharacterRepository for GatedSaves {
         now: Timestamp,
     ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
         self.inner.replace_characters(account, characters, save_version, now)
+    }
+
+    fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>> {
+        self.inner.count_on_maps(maps)
     }
 }
 

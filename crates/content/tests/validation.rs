@@ -1,9 +1,9 @@
 //! What a content version refuses (`docs/spec/content/format.md`, "Validation"), through the builder: the same
 //! checks run on a directory.
 
-use crate::support::{ROOM, base_map, portal, reasons, two_rooms};
+use crate::support::{ROOM, base_map, base_speed, client_map, grid, portal, reasons, two_rooms};
 use content::reload::ContentKind;
-use content::{CellPos, ContentBuilder, ContentVersion, Destination, Grid, Location, MapDoc, MapFlag, Reason, testing};
+use content::{CellPos, ContentBuilder, ContentVersion, Destination, Grid, MapDoc, MapFlag, Reason, testing};
 use ids::{Class, MapId, PortalId, PortalType};
 
 #[test]
@@ -18,7 +18,10 @@ fn valid_content_has_every_definition_by_its_id() {
     let ids: Vec<MapId> = content.maps().iter().map(content::MapDef::id).collect();
     assert_eq!(ids, [MapId::new(1), MapId::new(2)]);
     let map = content.map(MapId::new(2)).unwrap();
-    assert_eq!((map.client_map(), map.name_id(), map.music()), (MapId::new(2), 102, 2));
+    assert_eq!(
+        (client_map(&content, 2), map.name_id(), map.music()),
+        (MapId::new(2), 102, 2)
+    );
     assert!(!map.flags().is_base());
     let seven = content.portals().get(PortalId::new(7)).unwrap();
     assert_eq!(
@@ -48,11 +51,14 @@ fn maps_of_one_client_map_share_one_grid() {
         content.map(MapId::new(2)).unwrap(),
         content.map(MapId::new(3)).unwrap(),
     );
-    assert_eq!(three.client_map(), MapId::new(1));
+    assert_eq!(client_map(&content, three.id().get()), MapId::new(1));
     assert!(three.flags().is_base());
-    assert!(three.shares_grid_with(one));
+    let shared = |a: &content::MapDef, b: &content::MapDef| {
+        std::ptr::eq(grid(&content, a.id().get()), grid(&content, b.id().get()))
+    };
+    assert!(shared(three, one));
     // Equal bytes, but another client map: not shared.
-    assert!(!two.shares_grid_with(one));
+    assert!(!shared(two, one));
     assert_eq!(content.grid_bytes(), 2 * 24);
 }
 
@@ -67,9 +73,7 @@ fn a_portals_map_lists_its_portals_in_id_order() {
         .unwrap();
     let on = |map| {
         content
-            .portals()
-            .on_map(MapId::new(map))
-            .iter()
+            .portals_on(MapId::new(map))
             .map(|p| p.id().get())
             .collect::<Vec<_>>()
     };
@@ -101,10 +105,14 @@ fn an_id_given_twice_is_refused_at_the_second() {
             },
         ]
     );
+    // The builder writes every map to one file, an entry each: the third entry is the duplicate.
+    let location = &refused.problems()[0].location;
     assert_eq!(
-        refused.problems()[0].location,
-        Location::file(Location::BUILDER).field("id")
+        (location.file.to_str(), location.field),
+        (Some(content::BUILDER_MAPS), Some("id"))
     );
+    let lines: Vec<usize> = refused.problems().iter().filter_map(|p| p.location.line).collect();
+    assert_eq!(lines.len(), 2, "every entry has its line");
 }
 
 #[test]
@@ -385,7 +393,7 @@ fn each_class_has_its_base_speed() {
         (Class::MartialArtist, 14),
     ];
     for (class, speed) in speeds {
-        assert_eq!(world.base_speed(class), speed, "{class:?}");
+        assert_eq!(base_speed(&content, class), speed, "{class:?}");
     }
     assert_eq!(world.start().cell, CellPos::new(1, 1));
     assert_eq!(world.safe().map, MapId::new(1));
@@ -403,8 +411,15 @@ fn a_refusal_lists_every_problem_in_one_report() {
         .unwrap_err();
     let report = refused.to_string();
     assert!(report.starts_with("the content is refused (2 problems):"), "{report}");
-    assert!(report.contains("\n  <builder> (map): there is no map 9"), "{report}");
-    assert!(report.contains("\n  <builder> (to_map): there is no map 9"), "{report}");
+    // The builder writes its portals to one file, an entry each, at its line.
+    assert!(
+        report.contains("\n  portals/builder.toml:1 (map): there is no map 9"),
+        "{report}"
+    );
+    assert!(
+        report.contains("\n  portals/builder.toml:10 (to_map): there is no map 9"),
+        "{report}"
+    );
 }
 
 /// Council round 1 of Phase 2: duplicates were found only among the rows already built, so an ID whose first

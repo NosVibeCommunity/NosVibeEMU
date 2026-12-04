@@ -78,14 +78,31 @@ the same as the command's `<x> <y>` form.
 
 ## 4. Content and reload
 
-The system declares each part it reads with the part's own policy (`r.reads(ContentPart::…)`, `content::reload`;
-[`../content/format.md`](../content/format.md) §5, plan "Reload policies"):
+The system declares what it reads with its own policy per part (`system_portals::Reads`, `content::declare_reads!`;
+the policy is the reader's: [`../content/reload.md`](../content/reload.md) §3) and reads through `ctx.view::<Reads>()`:
 
 | Part | Read | Declared policy | On a reload |
 |---|---|---|---|
-| `Portals` | at every `preq` and map join | `Reconcile` | a `preq` and a map join read the version they run in; the players on a map whose portals changed are to get the new `gp` list from the part's reconciler at the commit. *Today no reload runs (Phase 3 brings the commit step) and no reconciler exists yet: players keep the `gp`s of their last map join until then* |
-| `MapGrid` | destinations, random cells | `Reconcile` | read at use here; the grid's reconciler (moving players off cells that became blocked) is the part's, not portals' |
+| `Portals` | at every `preq` and map join | `Reconcile` | a `preq` and a map join read the version they run in; the clients keep the `gp` list their last map join sent, which the reconciler repairs (below) |
 | `WorldSettings` | `portal_cooldown_ms`, `portal_reach` | `ReadAtUse` | read at use |
+
+Not the grid: a destination's cell is checked, and a random one picked, by the engine when it moves the player
+(`ctx.move_player`, `Request::ChangeMap`), which reads the grid at use; moving players off cells that became blocked
+is the engine's reconciler. *Task 3.4: the probe found the earlier `MapGrid: ReadAtUse` declaration never read.*
+
+**The reconciler** (`reconcile::reconcile_portals`), on each open instance of a map whose portals changed (the maps a
+changed portal stood on, before and after):
+
+| What changed on the instance's map | The instance gets | Source |
+|---|---|---|
+| a portal that stood there is gone: removed, or moved to another map or another cell | `mapclear`, then each player its entity slots again (`Request::RefreshEntities`: the map's `gp`s; later monsters, NPCs, drops) | reference server: its portal removal calls its map clear (`mapclear` to the map, every entity again, no player) |
+| otherwise, portals added there or changed (destination, type, disabled mark) | one `gp` each, in ID order | reference server: its portal spawn broadcasts the new `gp`; its portal lock sends `gp` again with the new type or disabled mark |
+
+To the instance alone (`Audience::Instance`): each map shows its own portals, the linked map's players do not get
+them. An instance without players gets nothing. A player standing on a portal's cell when the portal moves stays; a
+`preq` uses the new cells. A removed portal still drawn (if `mapclear` did not clear it: the live rung) is refused
+when taken, as any `preq` reads the current version. It keeps no state of its own: no checker (the probe checks the
+clients' `gp` lists through its client model).
 
 Live state holds no portal: a player holds only its map and cell, and the time of its last map change.
 
@@ -107,6 +124,9 @@ between steps. The map join sends one `gp` per portal (a handful per map).
   with the server's systems, the world's `player.teleport` to another map, to a cell of the same map (`tp`), with
   the same map and a cell (a map change), to a random cell, every refusal, a game master moving itself and another,
   a player forbidden.
+- `crates/testkit/tests/cases/reload.rs`: the reconciler on the synthetic field (a portal added and one disabled: two
+  `gp`s to the field alone; moved: `mapclear` and the `gp`s to each player; removed: the same) and the town's
+  `mapclear` when the corridor it leads to is removed ([`../content/reload.md`](../content/reload.md) §5).
 - `crates/testkit/tests/cases/replay.rs`: a recording with walks, a rest, a portal, a teleport and a channel move
   replays ([`../toolkit/recorder.md`](../toolkit/recorder.md)).
 - `crates/systems/presence/tests`: the town's map join now ends with its two `gp`s.

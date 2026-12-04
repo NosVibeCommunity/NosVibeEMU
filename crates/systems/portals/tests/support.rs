@@ -7,6 +7,14 @@ use game_api::{Ctx, PacketError, PlayerKey, Registrar, RegistryBuilder, Role};
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
+
+content::declare_reads!(
+    /// What the tests read of the grid to check a destination: `portals` itself does not read it (the engine checks a
+    /// destination cell when it moves the player).
+    pub struct GridReads {
+        MapGrid: ReadAtUse,
+    }
+);
 use testkit::sim::{CharacterRecord, HostEvent, Login, Region, SessionId, SimConfig, Simulator};
 
 pub const TOWN: MapId = MapId::new(1);

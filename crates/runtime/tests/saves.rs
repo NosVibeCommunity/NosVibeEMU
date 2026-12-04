@@ -155,6 +155,10 @@ impl CharacterRepository for FakeStore {
     ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
         Box::pin(async { Err(RepoError::UnknownAccount.into()) })
     }
+
+    fn count_on_maps<'a>(&'a self, _: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
 }
 
 /// A worker on a fake store, its answers collected.

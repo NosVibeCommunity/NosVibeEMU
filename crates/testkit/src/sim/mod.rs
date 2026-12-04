@@ -27,12 +27,13 @@ pub use shard::{CharacterRecord, CommandCaller};
 pub use world::{Role, SessionId};
 
 use client::FakeSession;
-use content::Content;
+use content::{Content, Diff};
 use game_api::{CommandError, Registry, RegistryErrors};
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot};
 use proto::FrameError;
 use shard::{
-    CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardConfig, assign_channels,
+    CommandId, Commit, FaultReport, Impact, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardConfig,
+    Violation, assign_channels,
 };
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
@@ -333,6 +334,50 @@ impl Simulator {
     #[must_use]
     pub fn shard(&self, index: usize) -> Option<&Shard> {
         self.shards.get(index).map(|s| &s.shard)
+    }
+
+    /// A shard, to attach a read log or run its checkers (`shard::Shard::attach_read_log`, the probe).
+    pub fn shard_mut(&mut self, index: usize) -> Option<&mut Shard> {
+        self.shards.get_mut(index).map(|s| &mut s.shard)
+    }
+
+    /// Commits a content version to every shard, as the host does (`docs/spec/content/reload.md` §4): each takes it
+    /// as its next inbox message ([`Inbound::Commit`]: it switches at once and queues the reconcile work of `diff`),
+    /// then the simulator steps at the current time until no shard has reconcile work left and everything it asked
+    /// ran and was flushed. `diff` is what changed from the version the shards run on (`content::prepare` gives
+    /// both; `content::Versions::commit` too).
+    ///
+    /// # Errors
+    /// [`SimError::Codec`]; [`SimError::Unsettled`] when reconcile work is still queued after [`DRAIN_BATCHES`]
+    /// steps (the shards switched all the same).
+    pub fn commit_content(&mut self, content: Arc<Content>, diff: Arc<Diff>) -> Result<(), SimError> {
+        for index in 0..self.shards.len() {
+            let commit = Commit {
+                content: Arc::clone(&content),
+                diff: Arc::clone(&diff),
+            };
+            self.push(index, Inbound::Commit(commit));
+        }
+        for _ in 0..DRAIN_BATCHES {
+            self.step()?;
+            if self.shards.iter().all(|s| s.shard.reconciles_pending() == 0) {
+                return Ok(());
+            }
+        }
+        Err(SimError::Unsettled)
+    }
+
+    /// What committing `content` (its `diff` from the version the shards run on) would touch, shard by shard: the
+    /// live part of a dry run (`shard::Shard::impact`). Changes nothing.
+    #[must_use]
+    pub fn impact(&self, content: &Content, diff: &Diff) -> Vec<Impact> {
+        self.shards.iter().map(|s| s.shard.impact(content, diff)).collect()
+    }
+
+    /// Every checker of every shard on the state the reconcilers keep (`content.check`): the violations, shard by
+    /// shard in order; empty when the world agrees with the version it runs on.
+    pub fn check_content(&mut self) -> Vec<Violation> {
+        self.shards.iter_mut().flat_map(|s| s.shard.check_content()).collect()
     }
 
     /// Starts recording the shard of `channel` (`docs/spec/toolkit/recorder.md`): between two calls the simulator
@@ -758,6 +803,8 @@ impl Simulator {
         while let Some(message) = sim_shard.inbox.pop_front() {
             sim_shard.shard.handle(message, now, &mut self.queues);
         }
+        busy |= sim_shard.shard.reconciles_pending() > 0;
+        sim_shard.shard.run_reconciles(now);
         sim_shard.shard.run_due_timers(now);
         sim_shard.shard.tick_active_maps(now);
 

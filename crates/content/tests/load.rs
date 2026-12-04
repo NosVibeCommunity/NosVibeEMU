@@ -1,7 +1,7 @@
 //! Loading a directory (`docs/spec/content/format.md`, "Layout"): what is read, what is refused, and where each
 //! problem is reported.
 
-use crate::support::{ROOM, Scratch, problems, reasons};
+use crate::support::{ROOM, Scratch, grid, problems, reasons};
 use content::reload::ContentKind;
 use content::{CellPos, ContentVersion, Grid, GridError, Reason};
 use ids::MapId;
@@ -55,10 +55,11 @@ fn room() -> Vec<u8> {
     Grid::from_text(ROOM).unwrap().to_bytes()
 }
 
-/// A directory with the world, one map and its grid.
+/// A directory with the format, the world, one map and its grid.
 fn base(name: &str) -> Scratch {
     let scratch = Scratch::new(name);
     scratch
+        .write("content.toml", "format = 1\n")
         .write("world.toml", WORLD)
         .write("maps/one.toml", ONE_MAP)
         .write("grids/1.bin", room());
@@ -77,7 +78,7 @@ fn a_directory_loads_as_the_first_version() {
     let map = content.map(MapId::new(1)).unwrap();
     assert!(map.flags().is_base());
     assert_eq!((map.name_id(), map.music()), (7, 3));
-    assert!(map.grid().is_walkable(CellPos::new(1, 1)));
+    assert!(grid(&content, 1).is_walkable(CellPos::new(1, 1)));
     assert!(content.portals().is_empty());
     assert_eq!(
         content::load_version(scratch.root(), ContentVersion::new(9))
@@ -193,7 +194,10 @@ fn files_are_read_in_name_order_and_ids_are_unique_across_files() {
 #[test]
 fn content_without_world_settings_is_refused() {
     let scratch = Scratch::new("no-world");
-    scratch.write("maps/one.toml", ONE_MAP).write("grids/1.bin", room());
+    scratch
+        .write("content.toml", "format = 1")
+        .write("maps/one.toml", ONE_MAP)
+        .write("grids/1.bin", room());
     let refused = content::load(scratch.root()).unwrap_err();
     assert_eq!(
         problems(&refused),
@@ -206,7 +210,6 @@ fn a_file_not_of_its_folders_kind_is_refused() {
     let scratch = base("unexpected");
     scratch
         .write("maps/notes.md", "")
-        .write("portals/nested/x.toml", "")
         .write("grids/01.bin", room())
         .write("grids/1.grid", room())
         .write("grids/65536.bin", room())
@@ -214,11 +217,11 @@ fn a_file_not_of_its_folders_kind_is_refused() {
     let refused = content::load(scratch.root()).unwrap_err();
     let files: Vec<_> = problems(&refused).into_iter().map(|p| (p.0, p.3)).collect();
     let unexpected = |file: &str| (file.to_owned(), Reason::UnexpectedFile);
+    // Maps, then grids, each folder in name order.
     assert_eq!(
         files,
         [
             unexpected("maps/notes.md"),
-            unexpected("portals/nested"),
             unexpected("grids/01.bin"),
             unexpected("grids/1.grid"),
             unexpected("grids/65536.bin"),
@@ -227,12 +230,42 @@ fn a_file_not_of_its_folders_kind_is_refused() {
     );
 }
 
+/// A subfolder cannot be read as a file: the folder is refused before anything is checked.
+#[test]
+fn a_subfolder_of_a_content_folder_is_refused_when_read() {
+    let scratch = base("subfolder");
+    scratch
+        .write("portals/nested/x.toml", "")
+        .write("maps/broken.toml", "not toml");
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert_eq!(
+        problems(&refused),
+        [("portals/nested".to_owned(), None, None, Reason::UnexpectedFile)]
+    );
+    // Named as a grid no map uses: not read, still refused.
+    let scratch = base("grid-folder");
+    scratch.write("grids/7.bin/x", "");
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert_eq!(
+        problems(&refused),
+        [("grids/7.bin".to_owned(), None, None, Reason::UnexpectedFile)]
+    );
+}
+
 #[test]
 fn only_the_grids_of_defined_maps_are_read() {
     let scratch = base("unused-grids");
-    // Not a grid, but no map uses client map 2: never read.
+    // Not a grid, but no map uses client map 2: never read, not in the version.
     scratch.write("grids/2.bin", b"broken");
-    assert!(content::load(scratch.root()).is_ok());
+    let loaded = content::load(scratch.root()).unwrap();
+    assert!(loaded.source().file("grids/2.bin").is_none());
+    assert!(loaded.source().file("grids/1.bin").is_some());
+    assert!(
+        content::read_folder(scratch.root())
+            .unwrap()
+            .get("grids/2.bin")
+            .is_none()
+    );
     // A map on client map 2: its grid is read and refused once, without a second problem for the map.
     scratch.write(
         "maps/two.toml",
@@ -267,6 +300,7 @@ fn a_missing_root_is_one_read_problem() {
 fn a_world_file_that_does_not_parse_is_not_also_missing() {
     let scratch = Scratch::new("broken-world");
     scratch
+        .write("content.toml", "format = 1")
         .write("maps/one.toml", ONE_MAP)
         .write("grids/1.bin", room())
         .write("world.toml", "[start\nmap = 1\n");
@@ -275,4 +309,162 @@ fn a_world_file_that_does_not_parse_is_not_also_missing() {
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].0, "world.toml");
     assert_ne!(found[0].3, Reason::MissingWorld);
+}
+
+/// `docs/spec/content/format.md` §1: a folder of another format, or without one, is one problem, whatever else its
+/// files hold.
+#[test]
+fn content_of_another_format_is_one_problem() {
+    let scratch = base("format");
+    scratch.write("maps/broken.toml", "not toml");
+    let format = |refused: &content::Refused| problems(refused);
+    scratch.write("content.toml", "format = 2\nnew_key = true\n");
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert_eq!(
+        format(&refused),
+        [(
+            "content.toml".to_owned(),
+            None,
+            Some("format"),
+            Reason::Format { found: Some(2) }
+        )]
+    );
+    assert_eq!(
+        refused.to_string(),
+        "the content is refused (1 problem):\n  content.toml (format): this server reads content format 1; the content \
+         says format 2"
+    );
+    scratch.write("content.toml", "version = 1\n");
+    assert_eq!(
+        reasons(&content::load(scratch.root()).unwrap_err()),
+        [Reason::Format { found: None }]
+    );
+    std::fs::remove_file(scratch.root().join("content.toml")).unwrap();
+    assert_eq!(
+        reasons(&content::load(scratch.root()).unwrap_err()),
+        [Reason::Format { found: None }]
+    );
+    // Format 1 with a key it does not have: a syntax problem of the file, alone.
+    scratch.write("content.toml", "format = 1\nname = \"x\"\n");
+    let refused = content::load(scratch.root()).unwrap_err();
+    assert!(
+        matches!(&reasons(&refused)[..], [Reason::Syntax(message)] if message.contains("name")),
+        "{refused}"
+    );
+}
+
+/// `read_folder_with` reads the files `read_folder_under` reads, in its order, through the reader it is given, and
+/// lists the grids no map uses without reading them; the grids a map draws on are those of the bytes the reader
+/// answers, with the overlay on top. The reader's error is the file's problem, and `NotFound` for a root file means
+/// the file is not there.
+#[test]
+fn a_folder_read_with_another_reader_asks_it_for_each_file_in_order() {
+    let scratch = base("reader");
+    scratch
+        .write("portals/a.toml", "")
+        .write("README.md", "not content")
+        .write("maps/.hidden.toml", "skipped")
+        .write("grids/2.bin", room())
+        .write("grids/3.bin", room());
+    let relative = |path: &std::path::Path| path.strip_prefix(scratch.root()).unwrap().display().to_string();
+    let mut asked = Vec::new();
+    let mut listed = Vec::new();
+    let mut over = content::ChangeSet::new();
+    over.write("maps/two.toml", ONE_MAP.replace("id = 1", "id = 2").into_bytes());
+    let files = content::read_folder_with(
+        scratch.root(),
+        &over,
+        None,
+        &mut |path| {
+            asked.push(relative(path));
+            if path.ends_with("world.toml") {
+                return Err(ErrorKind::NotFound.into());
+            }
+            std::fs::read(path).map(std::sync::Arc::from)
+        },
+        &mut |path| listed.push(relative(path)),
+    )
+    .unwrap();
+    assert_eq!(
+        asked,
+        [
+            "content.toml",
+            "world.toml",
+            "maps/one.toml",
+            "portals/a.toml",
+            "grids/1.bin",
+            "grids/2.bin"
+        ]
+    );
+    assert_eq!(listed, ["grids/3.bin"], "a grid no map uses is listed, not read");
+    let paths: Vec<_> = files.iter().map(|(path, _)| path).collect();
+    assert_eq!(
+        paths,
+        [
+            "content.toml",
+            "grids/1.bin",
+            "grids/2.bin",
+            "maps/one.toml",
+            "portals/a.toml"
+        ]
+    );
+    let refused = content::read_folder_with(
+        scratch.root(),
+        &content::ChangeSet::new(),
+        None,
+        &mut |path| {
+            if path.ends_with("maps/one.toml") {
+                Err(ErrorKind::PermissionDenied.into())
+            } else {
+                std::fs::read(path).map(std::sync::Arc::from)
+            }
+        },
+        &mut |_| {},
+    )
+    .unwrap_err();
+    assert_eq!(
+        problems(&refused),
+        [(
+            "maps/one.toml".to_owned(),
+            None,
+            None,
+            Reason::Read(ErrorKind::PermissionDenied)
+        )]
+    );
+}
+
+/// The grids a map draws on are found in the version's own parsed documents when it holds the same map files (a rescan
+/// of an unchanged folder parses no map), and in the folder's when they differ.
+#[test]
+fn a_known_source_gives_the_grids_of_its_unchanged_maps() {
+    let scratch = base("known");
+    scratch.write("grids/2.bin", room());
+    let known = content::load(scratch.root()).unwrap();
+    let read = |known: Option<&content::Source>| {
+        let files = content::read_folder_with(
+            scratch.root(),
+            &content::ChangeSet::new(),
+            known,
+            &mut |path| {
+                // The bytes the version holds, as a rescan shares them.
+                let relative = path.strip_prefix(scratch.root()).unwrap().to_str().unwrap().to_owned();
+                match known.and_then(|known| known.file(&relative)) {
+                    Some(bytes) if **bytes == *std::fs::read(path)? => Ok(std::sync::Arc::clone(bytes)),
+                    _ => std::fs::read(path).map(std::sync::Arc::from),
+                }
+            },
+            &mut |_| {},
+        )
+        .unwrap();
+        files.iter().map(|(path, _)| path.to_owned()).collect::<Vec<_>>()
+    };
+    assert_eq!(read(Some(known.source())), read(None));
+    assert!(read(Some(known.source())).contains(&"grids/1.bin".to_owned()));
+    // The folder's map moves to grid 2: the folder's bytes count, not the version's.
+    scratch.write("maps/one.toml", ONE_MAP.replace("id = 1\n", "id = 1\nclient_map = 2\n"));
+    let moved = read(Some(known.source()));
+    assert!(
+        moved.contains(&"grids/2.bin".to_owned()) && !moved.contains(&"grids/1.bin".to_owned()),
+        "{moved:?}"
+    );
 }

@@ -15,11 +15,14 @@ mod cases {
     mod characters;
     mod commands;
     mod concurrency;
+    mod content_live;
     mod failures;
     mod handover;
     mod headless;
     mod launcher;
     mod login;
+    mod probe;
+    mod reload;
     mod replay;
     mod selection;
     mod sim;

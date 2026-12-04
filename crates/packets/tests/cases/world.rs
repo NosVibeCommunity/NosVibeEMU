@@ -10,8 +10,8 @@ use ids::{CharacterId, Class, Gender, HairColor, HairStyle, ItemVnum, MapId, Por
 use packets::entity::EntityRef;
 use packets::world::{
     Appearance, CharacterInfo, CharacterMode, ClientMap, EntityOut, EquipmentList, EquippedItem, EquippedItems,
-    FamilyRef, Invisibility, Levels, MapArrival, MapLeft, PaddedUpgradeRarity, PlayerIn, PlayerTag, PortalOnMap,
-    Statistics, UpgradeRarity, Vitals, WornItems,
+    FamilyRef, Invisibility, Levels, MapArrival, MapClear, MapLeft, PaddedUpgradeRarity, PlayerIn, PlayerTag,
+    PortalOnMap, Statistics, UpgradeRarity, Vitals, WornItems,
 };
 use proto::{DecodeErrorKind, Nullable, decode_line};
 
@@ -498,6 +498,11 @@ fn cl_of_a_player_of_a_linked_map() {
 #[test]
 fn mapout_has_no_fields() {
     wire!(MapLeft, "mapout", MapLeft);
+}
+
+#[test]
+fn mapclear_has_no_fields() {
+    wire!(MapClear, "mapclear", MapClear);
 }
 
 #[test]

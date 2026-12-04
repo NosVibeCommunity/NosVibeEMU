@@ -5,9 +5,11 @@
 use crate::command::{CommandSpec, Param, is_command_name};
 use crate::ctx::Ctx;
 use crate::event::{Event, EventKind};
+use crate::reconcile::{Checker, EngineReads, Reconciler, ReconcilerEntry};
 use crate::slot::{MapJoinSlot, WorldEntrySlot};
 use content::reload::{ContentPart, ReadDeclaration, ReloadPolicy};
-use content::{CellPos, Place};
+use content::{CellPos, Declared, Place};
+use core::any::TypeId;
 use core::fmt;
 use ids::MapId;
 use proto::DecodeError;
@@ -119,8 +121,20 @@ pub enum RegistryError {
         /// The system that registered it again.
         second: &'static str,
     },
-    /// A system declared one part of the content twice with different policies.
-    ConflictingRead {
+    /// A system registered a second declaration of what it reads ([`Registrar::reads`]): one type says it all.
+    TwoDeclarations {
+        /// The system.
+        system: &'static str,
+    },
+    /// A system declares a part `Reconcile` and registers no reconciler for it.
+    MissingReconciler {
+        /// The system.
+        system: &'static str,
+        /// The part.
+        part: ContentPart,
+    },
+    /// A system registers a reconciler of a part its declaration does not say `Reconcile` (or registers it twice).
+    UnexpectedReconciler {
         /// The system.
         system: &'static str,
         /// The part.
@@ -159,9 +173,19 @@ impl fmt::Display for RegistryError {
             Self::DuplicatePlacement { first, second } => {
                 write!(f, "the placement is registered by `{first}` and `{second}`")
             }
-            Self::ConflictingRead { system, part } => {
-                write!(f, "system `{system}` declares {part:?} with two policies")
+            Self::TwoDeclarations { system } => {
+                write!(f, "system `{system}` registers two declarations of what it reads")
             }
+            Self::MissingReconciler { system, part } => {
+                write!(
+                    f,
+                    "system `{system}` declares {part:?} `Reconcile` without a reconciler"
+                )
+            }
+            Self::UnexpectedReconciler { system, part } => write!(
+                f,
+                "system `{system}` registers a reconciler of {part:?} it does not declare `Reconcile`, or two"
+            ),
         }
     }
 }
@@ -212,25 +236,44 @@ pub struct Registrar<'b> {
 }
 
 impl Registrar<'_> {
-    /// Declares a part of the content the system reads, under that part's policy (plan §7; `content::reload`).
-    pub fn reads(&mut self, part: ContentPart) {
-        self.reads_with(ReadDeclaration::of(part));
+    /// Declares what the system reads: the parts of the content and its own policy for each, as the type `R` made by
+    /// `content::declare_reads!` in the system's crate (plan §7.1; the policy is the reader's: `docs/plan/phase-3.md`
+    /// D37). [`Ctx::view`] gives views of `R` only, so the system reads nothing else. One declaration per system.
+    pub fn reads<R: Declared>(&mut self) {
+        let system = self.system;
+        if self.builder.declarations.iter().any(|d| d.system == system) {
+            self.builder.errors.push(RegistryError::TwoDeclarations { system });
+            return;
+        }
+        self.builder.declarations.push(Declaration {
+            system,
+            reader: TypeId::of::<R>(),
+            reads: R::READS,
+        });
     }
 
-    /// Declares a part of the content the system reads, under a policy of its own.
-    pub fn reads_with(&mut self, declaration: ReadDeclaration) {
+    /// Registers the system's reconciler of a part it declares `Reconcile`, and the checker of the state it keeps
+    /// (`None` when that state is the clients': `docs/spec/content/reload.md` §5). The registry refuses a `Reconcile`
+    /// declaration without its reconciler and a reconciler without its declaration.
+    pub fn reconcile(&mut self, part: ContentPart, reconcile: Reconciler, check: Option<Checker>) {
         let system = self.system;
-        let reads = &mut self.builder.reads;
-        match reads.iter().find(|(s, d)| *s == system && d.part == declaration.part) {
-            Some((_, existing)) if existing.policy != declaration.policy => {
-                self.builder.errors.push(RegistryError::ConflictingRead {
-                    system,
-                    part: declaration.part,
-                });
-            }
-            Some(_) => {}
-            None => reads.push((system, declaration)),
+        if self
+            .builder
+            .reconcilers
+            .iter()
+            .any(|r| r.system == system && r.part == part)
+        {
+            self.builder
+                .errors
+                .push(RegistryError::UnexpectedReconciler { system, part });
+            return;
         }
+        self.builder.reconcilers.push(ReconcilerEntry {
+            system,
+            part,
+            reconcile,
+            check,
+        });
     }
 
     /// Handles the client packet with `header`.
@@ -363,24 +406,33 @@ const fn registered<F>(system: &'static str, function: F) -> Registered<F> {
     Registered { system, function }
 }
 
-/// The name the engine's own content declarations go under ([`Registry::reads`]).
+/// The name the engine's own content declaration ([`EngineReads`]) and its code go under.
 pub const ENGINE: &str = "engine";
 
-/// The parts of the content the engine (`shard`) reads itself, each under its part's policy: grids (walkable checks),
-/// map attributes (whether a map is a base map), the world settings (the safe place, the idle time, the save
-/// interval) and the base speeds (a player's speed on entry). Every registry declares them first.
-pub const ENGINE_READS: [ContentPart; 4] = [
-    ContentPart::MapGrid,
-    ContentPart::MapAttributes,
-    ContentPart::WorldSettings,
-    ContentPart::BaseSpeed,
-];
+/// A reader's declaration, as registered: its marker type and what it lists.
+#[derive(Clone, Copy, Debug)]
+struct Declaration {
+    system: &'static str,
+    reader: TypeId,
+    reads: &'static [ReadDeclaration],
+}
+
+impl Declaration {
+    fn of<R: Declared>(system: &'static str) -> Self {
+        Self {
+            system,
+            reader: TypeId::of::<R>(),
+            reads: R::READS,
+        }
+    }
+}
 
 /// Gathers the registrations of every system, then checks and freezes them into a [`Registry`].
 #[derive(Debug)]
 pub struct RegistryBuilder {
     systems: Vec<&'static str>,
-    reads: Vec<(&'static str, ReadDeclaration)>,
+    declarations: Vec<Declaration>,
+    reconcilers: Vec<ReconcilerEntry>,
     packets: Vec<(&'static str, PacketEntry)>,
     world_entry: Vec<(WorldEntrySlot, Registered<SlotContributor>)>,
     map_join: Vec<(MapJoinSlot, Registered<SlotContributor>)>,
@@ -398,12 +450,14 @@ impl Default for RegistryBuilder {
 }
 
 impl RegistryBuilder {
-    /// Nothing registered but the engine's own content declarations ([`ENGINE_READS`]).
+    /// Nothing registered but the engine's own content declaration ([`EngineReads`], whose reconcilers are the
+    /// shard's).
     #[must_use]
     pub fn new() -> Self {
         Self {
             systems: Vec::new(),
-            reads: ENGINE_READS.map(|part| (ENGINE, ReadDeclaration::of(part))).to_vec(),
+            declarations: vec![Declaration::of::<EngineReads>(ENGINE)],
+            reconcilers: Vec::new(),
             packets: Vec::new(),
             world_entry: Vec::new(),
             map_join: Vec::new(),
@@ -433,9 +487,11 @@ impl RegistryBuilder {
     /// The registry, or every registration it refused.
     ///
     /// # Errors
-    /// [`RegistryErrors`] when two systems registered the same packet, slot, command or placement, or a header or
-    /// a command name is malformed.
-    pub fn build(self) -> Result<Registry, RegistryErrors> {
+    /// [`RegistryErrors`] when two systems registered the same packet, slot, command or placement, a header or a
+    /// command name is malformed, a system declared its reads twice, or a `Reconcile` declaration and the reconcilers
+    /// do not match.
+    pub fn build(mut self) -> Result<Registry, RegistryErrors> {
+        self.check_reconcilers();
         if !self.errors.is_empty() {
             return Err(RegistryErrors(self.errors));
         }
@@ -447,9 +503,16 @@ impl RegistryBuilder {
         map_join.sort_unstable_by_key(|(slot, _)| *slot);
         let mut commands = self.commands;
         commands.sort_unstable_by_key(|(_, spec)| spec.name);
+        let reads = self
+            .declarations
+            .iter()
+            .flat_map(|d| d.reads.iter().map(move |read| (d.system, *read)))
+            .collect();
         Ok(Registry {
             systems: self.systems.into_boxed_slice(),
-            reads: self.reads.into_boxed_slice(),
+            declarations: self.declarations.into_boxed_slice(),
+            reads,
+            reconcilers: self.reconcilers.into_boxed_slice(),
             packets: packets.into_boxed_slice(),
             world_entry: world_entry.into_boxed_slice(),
             map_join: map_join.into_boxed_slice(),
@@ -461,13 +524,54 @@ impl RegistryBuilder {
     }
 }
 
+impl RegistryBuilder {
+    /// Refuses every `Reconcile` declaration of a system without its reconciler, and every reconciler of a part the
+    /// system does not declare `Reconcile` (D37: the reader that keeps derived state repairs it). The engine's
+    /// reconcilers are the shard's own: its declaration is not checked here.
+    fn check_reconcilers(&mut self) {
+        for declaration in &self.declarations {
+            if declaration.system == ENGINE {
+                continue;
+            }
+            for read in declaration.reads {
+                let reconciled = self
+                    .reconcilers
+                    .iter()
+                    .any(|r| r.system == declaration.system && r.part == read.part);
+                if read.policy == ReloadPolicy::Reconcile && !reconciled {
+                    self.errors.push(RegistryError::MissingReconciler {
+                        system: declaration.system,
+                        part: read.part,
+                    });
+                }
+            }
+        }
+        for reconciler in &self.reconcilers {
+            let declared = self.declarations.iter().any(|d| {
+                d.system == reconciler.system
+                    && d.reads
+                        .iter()
+                        .any(|read| read.part == reconciler.part && read.policy == ReloadPolicy::Reconcile)
+            });
+            if !declared {
+                self.errors.push(RegistryError::UnexpectedReconciler {
+                    system: reconciler.system,
+                    part: reconciler.part,
+                });
+            }
+        }
+    }
+}
+
 /// Everything the systems registered, checked and in the order the engine runs it: packets by header (a binary
 /// search per packet), slots in their sequence's order, subscribers and ticks in the order the systems were added.
 /// Immutable; every shard shares one.
 #[derive(Debug)]
 pub struct Registry {
     systems: Box<[&'static str]>,
+    declarations: Box<[Declaration]>,
     reads: Box<[(&'static str, ReadDeclaration)]>,
+    reconcilers: Box<[ReconcilerEntry]>,
     packets: Box<[(&'static str, PacketEntry)]>,
     world_entry: Box<[(WorldEntrySlot, Registered<SlotContributor>)]>,
     map_join: Box<[(MapJoinSlot, Registered<SlotContributor>)]>,
@@ -484,10 +588,24 @@ impl Registry {
         &self.systems
     }
 
-    /// Every content declaration: the system (or [`ENGINE`]) and what it reads under which policy.
+    /// Every content declaration: the system (or [`ENGINE`]) and what it reads under which policy, the engine's
+    /// first, then the systems' in the order they declared.
     #[must_use]
     pub fn reads(&self) -> &[(&'static str, ReadDeclaration)] {
         &self.reads
+    }
+
+    /// The marker type a system (or [`ENGINE`]) declared its reads with ([`Registrar::reads`]): the only type
+    /// [`Ctx::view`] accepts while its code runs. One comparison per system: there are few.
+    #[must_use]
+    pub fn reader(&self, system: &str) -> Option<TypeId> {
+        self.declarations.iter().find(|d| d.system == system).map(|d| d.reader)
+    }
+
+    /// The systems' reconcilers, in the order the systems were added (the engine's are the shard's own).
+    #[must_use]
+    pub fn reconcilers(&self) -> &[ReconcilerEntry] {
+        &self.reconcilers
     }
 
     /// The policies under which `part` is read, by whom.

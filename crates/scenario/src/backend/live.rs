@@ -34,6 +34,42 @@ const SAVE_WAIT: Duration = Duration::from_secs(15);
 /// How long a packet line may take to be written to the connection, or the connection to close.
 const SEND_WAIT: Duration = Duration::from_secs(10);
 
+/// How long a content change waits for another one to end (a dev server's watcher, another operator's): the content
+/// service runs one at a time and refuses the others at once (`runtime::content_answers::CONTENT_BUSY`).
+const CONTENT_BUSY_WAIT: Duration = Duration::from_secs(15);
+
+/// Whether a content command's error says another content change runs: worth a retry.
+#[must_use]
+pub fn content_busy(message: &str) -> bool {
+    message
+        == control::CallError::Command(game_api::CommandError::Refused(runtime::content_answers::CONTENT_BUSY))
+            .to_string()
+}
+
+/// The content commands (by their dotted names) that change the content, the overlay or the staged plan: a script that
+/// ran one leaves the server's content as the folder has it, and no plan staged, when it ends.
+fn changes_content(name: &str) -> bool {
+    matches!(
+        name,
+        "content.overlay" | "content.plan" | "content.apply" | "content.rollback"
+    )
+}
+
+/// Whether a client's line is a `$` command that may change the content: its name or alias read as the game front end
+/// reads it (the word after `$`, up to a space or `^`). Such a line is undone at the end of the run like the MCP call.
+fn line_changes_content(line: &str) -> bool {
+    let Some(line) = line.strip_prefix('$') else {
+        return false;
+    };
+    let name = line.split_once([' ', '^']).map_or(line, |(name, _)| name);
+    changes_content(super::command_name(name).unwrap_or(name))
+}
+
+/// The content commands (by their dotted names) the service runs one at a time.
+fn reloads(name: &str) -> bool {
+    matches!(name, "content.plan" | "content.apply" | "content.rollback")
+}
+
 /// What MCP answers when the shard that would run a command has no room in its inbox: worth a retry.
 fn is_busy(message: &str) -> bool {
     message == control::CallError::Unavailable(control::DispatchError::Busy).to_string()
@@ -307,6 +343,9 @@ pub struct LiveBackend {
     marked: BTreeSet<String>,
     /// When the run must end: every wait of the script stops there ([`Backend::set_deadline`]).
     deadline: Option<Instant>,
+    /// The script changed the content or the overlay (an MCP call or a client's `$` line): the end of the run brings
+    /// the folder's content back.
+    content_changed: bool,
 }
 
 impl LiveBackend {
@@ -323,6 +362,7 @@ impl LiveBackend {
             accounts: BTreeSet::new(),
             marked: BTreeSet::new(),
             deadline: None,
+            content_changed: false,
         })
     }
 
@@ -345,6 +385,53 @@ impl LiveBackend {
     fn call(&self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
         let (until, cut) = self.until(MCP_TIMEOUT);
         self.server.command(name, args, until, cut, true)
+    }
+
+    /// A content change, asked again while another one runs (at most [`CONTENT_BUSY_WAIT`], cut at `until`).
+    /// `cancellable`: as [`LiveServer::command`].
+    fn content_change(
+        &self,
+        name: &str,
+        args: &Map<String, Value>,
+        until: Instant,
+        cut: bool,
+        cancellable: bool,
+    ) -> Result<Value, Error> {
+        let busy_until = Instant::now() + CONTENT_BUSY_WAIT;
+        loop {
+            match self.server.command(name, args.clone(), until, cut, cancellable) {
+                Err(Error::Command { message, .. })
+                    if content_busy(&message) && Instant::now() < busy_until.min(until) =>
+                {
+                    if cancellable && cancel::requested() {
+                        return Err(Error::Interrupted);
+                    }
+                    std::thread::sleep(POLL);
+                }
+                answered => return answered,
+            }
+        }
+    }
+
+    /// Brings the folder's content back: the overlay cleared and the staged plan dropped (a plan an earlier script
+    /// staged is not the next one's to apply), then `content.apply` (`content.reset`). `cancellable`: a script's call;
+    /// the end of a run's is not, and has its own time.
+    fn reset_content(&self, cancellable: bool) -> Result<(), Error> {
+        let (until, cut) = if cancellable {
+            self.until(MCP_TIMEOUT)
+        } else {
+            (Instant::now() + MCP_TIMEOUT, false)
+        };
+        let clear = object(json!({ "clear": "yes", "drop_plan": "yes" }));
+        self.server.command("content.overlay", clear, until, cut, cancellable)?;
+        let answer = self.content_change("content.apply", &Map::new(), until, cut, cancellable)?;
+        match answer["result"].as_str() {
+            Some("applied" | "unchanged") => Ok(()),
+            _ => Err(Error::Command {
+                name: "content.apply".into(),
+                message: format!("the folder's content was not brought back: {answer}"),
+            }),
+        }
     }
 
     /// Whether the world holds a session of `account` (in the world, or leaving until its final save is durable),
@@ -564,13 +651,14 @@ impl Backend for LiveBackend {
         self.deadline = Some(deadline);
     }
 
-    /// The server is laid out already: a script's channels must be among its own, which the login checks.
+    /// The server is laid out already: a script's channels must be among its own, which the login checks. Its
+    /// content is brought back to the folder's (the overlay cleared, then applied): a script starts from the content
+    /// the simulator starts from, whatever an earlier one left.
     fn setup(&mut self, _: Setup) -> Result<(), Error> {
-        if self.clients.is_empty() {
-            Ok(())
-        } else {
-            Err(Error::Usage("setup comes before anything else".into()))
+        if !self.clients.is_empty() {
+            return Err(Error::Usage("setup comes before anything else".into()));
         }
+        self.reset_content(true)
     }
 
     fn apply(&mut self, fixture: &Fixture) -> Result<Applied, Error> {
@@ -632,6 +720,10 @@ impl Backend for LiveBackend {
     /// Writes the line within [`SEND_WAIT`], cut at the run's deadline (a server that stops reading must not hold the
     /// run past its limit).
     fn send(&mut self, client: ClientId, line: &str) -> Result<(), Error> {
+        // Marked before it is sent: a line written in part may still reach the server.
+        if line_changes_content(line) {
+            self.content_changed = true;
+        }
         let (until, cut) = self.until(SEND_WAIT);
         let runtime = &self.runtime;
         let live = self
@@ -700,8 +792,22 @@ impl Backend for LiveBackend {
         self.wait_gone(account, &name, true)
     }
 
+    /// A content change is asked again while another one runs (on a dev server that watches its folder, the watcher
+    /// may be reloading; the scratch server does not watch); one that changes the content or the overlay is undone
+    /// when the script ends.
     fn command(&mut self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
-        self.call(name, args)
+        // MCP takes a command's name or tool name, not its aliases (`commands.md` §1): an alias the script uses
+        // (`reload`, `tp`) is sent as the command's name, as the simulator resolves it.
+        let name = super::command_name(name).unwrap_or(name);
+        if changes_content(name) {
+            self.content_changed = true;
+        }
+        if reloads(name) {
+            let (until, cut) = self.until(MCP_TIMEOUT);
+            self.content_change(name, &args, until, cut, true)
+        } else {
+            self.call(name, args)
+        }
     }
 
     /// `time.advance` moves the frozen clock in one jump and answers once every shard ran what became due; the saves
@@ -745,6 +851,41 @@ impl Backend for LiveBackend {
                 failed.get_or_insert(error);
             }
         }
+        if core::mem::take(&mut self.content_changed)
+            && let Err(error) = self.reset_content(false)
+        {
+            failed.get_or_insert(error);
+        }
         failed.map_or(Ok(None), Err)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::line_changes_content;
+
+    /// The review of PR #10: a content change from a client's `$` line is undone at the end of the run too.
+    #[test]
+    fn a_dollar_line_that_changes_the_content_is_found() {
+        for line in [
+            "$reload",
+            "$reload plan=3",
+            "$content.rollback version=1",
+            "$content.apply^plan=2",
+            "$content.overlay clear=yes",
+            "$content.plan",
+        ] {
+            assert!(line_changes_content(line), "{line}");
+        }
+        for line in [
+            "$content.status",
+            "$content.check",
+            "$tp 1 2 3",
+            "reload",
+            "say $reload",
+            "$",
+        ] {
+            assert!(!line_changes_content(line), "{line}");
+        }
     }
 }

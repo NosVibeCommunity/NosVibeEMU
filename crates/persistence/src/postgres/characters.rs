@@ -365,4 +365,30 @@ impl CharacterRepository for Database {
             })
         })
     }
+
+    fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>> {
+        Box::pin(async move {
+            // A plan's question, asked rarely: a scan of the live characters is fine, no index on the map.
+            const SQL: &str = "SELECT map_id, count(*) AS characters FROM characters \
+                               WHERE deleted_at IS NULL AND map_id = ANY($1) GROUP BY map_id ORDER BY map_id";
+            if maps.is_empty() {
+                return Ok(Vec::new());
+            }
+            let maps: Vec<i32> = maps.iter().map(|map| i32::from(map.get())).collect();
+            let found = sqlx::query(SQL)
+                .bind(maps)
+                .fetch_all(self.pool())
+                .await
+                .map_err(database("counting the characters on maps"))?;
+            found
+                .iter()
+                .map(|row| {
+                    Ok((
+                        MapId::new(rows::value::<i32, u16>(row, "map_id", "characters.map_id")?),
+                        rows::value::<i64, u64>(row, "characters", "characters.count")?,
+                    ))
+                })
+                .collect()
+        })
+    }
 }

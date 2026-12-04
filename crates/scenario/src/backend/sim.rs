@@ -1,17 +1,20 @@
 //! [`SimBackend`]: a script's world in the simulator (`testkit::sim`): the game's systems and the world's commands, as
 //! the server registers them, on virtual time.
 
+use super::sim_content::{SimContent, World, content_command};
 use super::{Applied, Backend, ClientId, Entered, Mode, Setup};
 use crate::error::Error;
 use crate::fixture::{Fixture, FixtureError};
 use content::Content;
 use control::{
-    Caller, CommandsBuilder, Control, Dispatch, DispatchError, GameAnswer, JoinError, PlayerCaller, Run, ShardAnswers,
+    Caller, CommandsBuilder, Control, Dispatch, DispatchError, GameAnswer, HostCall, HostHandler, JoinError,
+    PlayerCaller, Run, ShardAnswers,
 };
 use game::builder;
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, VecDeque};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Waker};
 use std::time::Instant;
@@ -37,12 +40,56 @@ struct SimClient {
     slot: u8,
 }
 
-/// The way from the command front end (`control::Control`) to the simulator's shards, for the `$` lines: the
-/// simulator is lent to it for one line. A player's own shard runs the command as the player, the others as the
-/// operator, as the host's dispatch does (`commands.md` §3).
-#[derive(Debug, Default)]
+/// The way from the command front end (`control::Control`) to the simulator's shards, for the `$` lines and the
+/// content commands: the simulator is lent to it for one call. A player's own shard runs the command as the player,
+/// the others as the operator, as the host's dispatch does (`commands.md` §3).
+#[derive(Debug)]
 struct SimDispatch {
     sim: Mutex<Option<Simulator>>,
+    /// The content commands' world: the versions, the overlay, the staged plan.
+    content: Mutex<SimContent>,
+    /// Every character the script made, for the saved references of a removed map.
+    characters: Mutex<Vec<CharacterId>>,
+}
+
+impl SimDispatch {
+    /// A content command's handler: its arguments read by the host's parser, run on the lent simulator.
+    fn content_handler(dispatch: &Arc<Self>, registry: &Arc<game_api::Registry>, name: &'static str) -> HostHandler {
+        let (dispatch, registry) = (Arc::clone(dispatch), Arc::clone(registry));
+        Arc::new(move |call: HostCall| {
+            let answer = dispatch.run_content(name, &call, &registry);
+            Box::pin(core::future::ready(answer))
+        })
+    }
+
+    fn run_content(
+        &self,
+        name: &'static str,
+        call: &HostCall,
+        registry: &game_api::Registry,
+    ) -> Result<String, game_api::CommandError> {
+        let read = runtime::content_answers::ContentCall::read(name, &call.args)?;
+        let caller = match &call.caller {
+            Caller::Operator => "operator".to_owned(),
+            Caller::Player(player) => player.name.to_string(),
+        };
+        let mut lent = self.sim.lock().unwrap_or_else(PoisonError::into_inner);
+        let sim = lent
+            .as_mut()
+            .ok_or(game_api::CommandError::Refused("the simulator is not built"))?;
+        let characters = self.characters.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let world = World {
+            sim,
+            registry,
+            characters: &characters,
+        };
+        let answer = self
+            .content
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .command(read, &caller, world);
+        Ok(answer.to_string())
+    }
 }
 
 impl Dispatch for SimDispatch {
@@ -84,10 +131,10 @@ fn run_now<F: Future>(future: F) -> Option<F::Output> {
 /// A script's world in the simulator. Accounts and characters are numbered from 1 in the order fixtures create them,
 /// sessions in the order clients enter, so two runs of one script see the same numbers.
 pub struct SimBackend {
-    content: Arc<Content>,
     registry: Arc<game_api::Registry>,
     /// The command front end over the shards' commands (the `$` lines and [`Backend::command`]).
     control: Control,
+    /// The lent simulator, and the content commands' world (the versions, the overlay, the staged plan).
     dispatch: Arc<SimDispatch>,
     setup: Setup,
     sim: Option<Simulator>,
@@ -96,6 +143,9 @@ pub struct SimBackend {
     next_account: u64,
     next_character: u64,
     clients: Vec<SimClient>,
+    /// What the content commands answered, each after the transcript entry it came at: rendered into the transcript
+    /// (`content.status` is a look, and left out).
+    notes: Vec<(usize, String)>,
 }
 
 impl std::fmt::Debug for SimBackend {
@@ -128,23 +178,35 @@ impl std::error::Error for BuildError {}
 
 impl SimBackend {
     /// The game's systems with the world's commands, as `server` registers them (`docs/spec/toolkit/commands.md`
-    /// §1), on `content`.
+    /// §1), on `content`, read from `folder` if given (`content.apply` reads it again, as a server's rescan does).
     ///
     /// # Errors
     /// [`BuildError`] when the registrations conflict (a bug).
-    pub fn new(content: Arc<Content>) -> Result<Self, BuildError> {
+    pub fn new(content: Arc<Content>, folder: Option<PathBuf>) -> Result<Self, BuildError> {
         let mut systems = builder();
         systems.add(runtime::WORLD_COMMANDS, runtime::register_world_commands);
         let registry = Arc::new(systems.build().map_err(BuildError::Registry)?);
+        let dispatch = Arc::new(SimDispatch {
+            sim: Mutex::new(None),
+            content: Mutex::new(SimContent::new(&content, folder)),
+            characters: Mutex::new(Vec::new()),
+        });
         let mut commands = CommandsBuilder::new(control::Mode::Development);
         commands.shard_commands(&registry);
+        // The content commands as the server registers them (its specs: names, alias, parameters, roles, modes).
+        for spec in runtime::content_answers::content_specs() {
+            commands.host(
+                "runtime",
+                spec,
+                SimDispatch::content_handler(&dispatch, &registry, spec.name),
+            );
+        }
         let commands = commands.build().map_err(|errors| {
             BuildError::Commands(errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; "))
         })?;
-        let dispatch = Arc::new(SimDispatch::default());
         let control = Control::new(commands, Arc::clone(&dispatch) as Arc<dyn Dispatch>);
         Ok(Self {
-            content,
+            notes: Vec::new(),
             registry,
             control,
             dispatch,
@@ -159,15 +221,24 @@ impl SimBackend {
 
     /// The simulator, built on first use from the setup.
     fn sim(&mut self) -> &mut Simulator {
-        let (content, registry, setup) = (&self.content, &self.registry, self.setup);
+        // The version the world runs, from the store: no other reference to the start's version is kept (a script's
+        // world releases it as a server does, `retain` permitting).
+        let (dispatch, registry, setup) = (&self.dispatch, &self.registry, self.setup);
         self.sim.get_or_insert_with(|| {
+            let content = Arc::clone(
+                dispatch
+                    .content
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .current(),
+            );
             let config = SimConfig {
                 channels: (1..=setup.channels).map(ChannelId::new).collect(),
                 shards: usize::from(setup.channels.min(2)),
                 seed: setup.seed,
                 ..SimConfig::default()
             };
-            let mut sim = Simulator::new(Arc::clone(content), Arc::clone(registry), &config);
+            let mut sim = Simulator::new(content, Arc::clone(registry), &config);
             sim.mark_join_ends(super::JOIN_END);
             sim
         })
@@ -269,6 +340,65 @@ impl SimBackend {
     }
 }
 
+impl SimBackend {
+    /// Runs a content command through the command front end, as MCP runs it live (its arguments checked against its
+    /// parameters, then read by the host's parser); its answer, noted in the transcript where it ran (but
+    /// `content.status`'s).
+    fn content_command(&mut self, dotted: &'static str, args: &Map<String, Value>) -> Result<Value, Error> {
+        let sim = self.sim();
+        let at = sim.transcript().entries().len();
+        let time = sim.now().as_millis();
+        *self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner) = self.sim.take();
+        let answer = run_now(self.control.call_json(dotted, args));
+        self.sim = self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let text = answer
+            .unwrap_or(Err(control::CallError::Command(game_api::CommandError::Refused(
+                "waits for the host",
+            ))))
+            .map_err(|error| Error::Command {
+                name: dotted.to_owned(),
+                message: error.to_string(),
+            })?;
+        let answer: Value = serde_json::from_str(&text).map_err(|_| Error::NotJson(dotted.to_owned()))?;
+        if dotted != "content.status" {
+            let line = format!("[{:>5}.{:03}] {dotted} {answer}", time / 1000, time % 1000);
+            self.notes.push((at, line));
+        }
+        Ok(answer)
+    }
+
+    /// Every character the script made (the current ones of every account's slots), for the content commands.
+    fn note_characters(&self) {
+        let characters = self
+            .accounts
+            .values()
+            .flat_map(|account| account.slots.values().copied())
+            .collect();
+        *self.dispatch.characters.lock().unwrap_or_else(PoisonError::into_inner) = characters;
+    }
+}
+
+/// The transcript with each note before the entry it came at (notes at the end after every entry). One transcript
+/// line per entry: a packet line holds no line break.
+fn with_notes(transcript: &str, notes: &[(usize, String)]) -> String {
+    let mut text =
+        String::with_capacity(transcript.len() + notes.iter().map(|(_, note)| note.len() + 1).sum::<usize>());
+    let mut notes = notes.iter().peekable();
+    for (index, line) in transcript.lines().enumerate() {
+        while let Some((_, note)) = notes.next_if(|(at, _)| *at <= index) {
+            text.push_str(note);
+            text.push('\n');
+        }
+        text.push_str(line);
+        text.push('\n');
+    }
+    for (_, note) in notes {
+        text.push_str(note);
+        text.push('\n');
+    }
+    text
+}
+
 fn refused(why: &'static str) -> Error {
     Error::Fixture(FixtureError::Invalid(why))
 }
@@ -304,7 +434,14 @@ impl Backend for SimBackend {
         let mut records = Vec::with_capacity(fixture.characters.len());
         for (offset, character) in (0..).zip(&fixture.characters) {
             let id = CharacterId::new(self.next_character + offset);
-            records.push(character.record(id, &self.content)?);
+            let current = Arc::clone(
+                self.dispatch
+                    .content
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .current(),
+            );
+            records.push(character.record(id, &current)?);
         }
         if existing.is_some_and(|account| self.playing(account)) {
             return Err(refused("a character of the account is in the world: leave first"));
@@ -343,6 +480,7 @@ impl Backend for SimBackend {
         if let Some(stored) = self.accounts.get_mut(&key) {
             stored.slots.extend(slots);
         }
+        self.note_characters();
         Ok(Applied { account: account.get() })
     }
 
@@ -432,8 +570,12 @@ impl Backend for SimBackend {
         Ok(self.sim().disconnect(session)?)
     }
 
-    /// A shard command, as a host runs it: on every shard, the answers joined by its reach (`commands.md` §3).
+    /// A shard command, as a host runs it: on every shard, the answers joined by its reach (`commands.md` §3); a
+    /// content command as the host's content service answers it ([`SimContent`]), noted in the transcript.
     fn command(&mut self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
+        if let Some(dotted) = content_command(name) {
+            return self.content_command(dotted, &args);
+        }
         let commands = self.control.commands();
         let command = commands
             .get(name)
@@ -485,6 +627,29 @@ impl Backend for SimBackend {
     }
 
     fn finish(&mut self) -> Result<Option<String>, Error> {
-        Ok(Some(self.sim().transcript().render()))
+        let transcript = self.sim().transcript().render();
+        Ok(Some(with_notes(&transcript, &self.notes)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::with_notes;
+
+    /// A note goes before the entry it came at, notes at one place in their order, and those after every entry last.
+    #[test]
+    fn notes_go_where_they_came() {
+        let transcript = "[    0.000] #1 < a\n[    0.000] #1 < b\n";
+        let notes = [
+            (0, "first".to_owned()),
+            (1, "second".to_owned()),
+            (1, "third".to_owned()),
+            (2, "last".to_owned()),
+        ];
+        assert_eq!(
+            with_notes(transcript, &notes),
+            "first\n[    0.000] #1 < a\nsecond\nthird\n[    0.000] #1 < b\nlast\n"
+        );
+        assert_eq!(with_notes(transcript, &[]), transcript);
     }
 }

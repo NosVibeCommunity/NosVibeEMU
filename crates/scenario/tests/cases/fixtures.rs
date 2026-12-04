@@ -144,7 +144,7 @@ fn a_refused_fixture_leaves_nothing_in_the_simulator() {
     use scenario::backend::Backend;
     use scenario::backend::sim::SimBackend;
     let dir = root().join("scenarios/fixtures");
-    let mut backend = SimBackend::new(content()).unwrap();
+    let mut backend = SimBackend::new(content(), None).unwrap();
     assert_eq!(backend.apply(&load(&dir, "ada").unwrap()).unwrap().account, 1);
     let mut taken = load(&dir, "bo").unwrap();
     taken.account = "scn_other".into();

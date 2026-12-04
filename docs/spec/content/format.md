@@ -1,9 +1,9 @@
 # Content: file format and the kinds of Phase 2
 
 How game content is written, loaded and checked, and the kinds of Phase 2 (`map`, `portal`, `world`). Code:
-`crates/content`, `tools/importer`. The format is provisional (decision D20 in `docs/plan/phase-2.md`): Phase 3 owns
-it and may change it with the binary cache; the fields are what this phase settles. What maps and grids mean to the
-game is [`../world/maps.md`](../world/maps.md).
+`crates/content`, `tools/importer`. The format is TOML documents and grid bytes (decision D20 in
+`docs/plan/phase-2.md`, settled in phase 3), numbered (§1). What maps and grids mean to the game is
+[`../world/maps.md`](../world/maps.md); how a running server changes its content is [`reload.md`](reload.md).
 
 Sources: **reference server** (file and method in prose), **plan** (`docs/plan.md`, `docs/plan/phase-2.md`), **ours**
 (a choice of this repository, with its reason).
@@ -11,6 +11,7 @@ Sources: **reference server** (file and method in prose), **plan** (`docs/plan.m
 ## 1. Layout
 
 ```text
+<root>/content.toml      the format: `format = 1` (required)
 <root>/world.toml        the world settings (required)
 <root>/maps/*.toml       map documents: any number of [[map]] per file
 <root>/portals/*.toml    portal documents: any number of [[portal]] per file
@@ -20,11 +21,24 @@ Sources: **reference server** (file and method in prose), **plan** (`docs/plan.m
 - Documents are TOML with unknown fields refused (plan D20). Grid files are the client's bytes (`maps.md` §1).
 - A grid file is named by its client map number in decimal, without leading zeros. Only the grids that a map uses
   are read: the importer writes every grid of the client, the map documents decide which exist (ours: a cold map costs
-  nothing beyond its shared grid, plan §11).
+  nothing beyond its shared grid, plan §11). The loader lists `grids/` and reads the files of the client maps the
+  maps draw on; the others' bytes are never read (a badly named file is still read, to be refused).
 - Any other file in `maps/`, `portals/` or `grids/` (another extension, a badly named grid, a subfolder) is refused, so
   a typo does not silently drop content. Names starting with `.` are skipped. Other entries of the root (a README,
   `drawings/`) are not read. Files are read in name order. *Ours.*
 - The real content lives in `NosVibeEMU-content` (its rules 1–5); tests use `synthetic-content/` in this repository.
+- A folder that cannot be read whole (an entry that cannot be read, a subfolder of `maps/`, `portals/` or `grids/`, a
+  name that is not UTF-8) is refused before anything is checked, with every such entry (`reload.md` §1). *Ours.*
+
+### The format number
+
+`content.toml` names the format the folder is written in: `format = 1`, nothing else. A server reads one format
+(`content::FORMAT`); a folder without `content.toml`, or of another format, is refused with that one problem
+(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 1 with another
+key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
+
+A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
+(`content/<topic>`) in the same batch, which converts its files and the number.
 
 ## 2. Documents
 
@@ -85,13 +99,17 @@ a stable identity to diff a reloaded kind.
 
 ## 3. Validation
 
-Everything is checked when a version is built, from a directory or from `ContentBuilder`, through the same code; every
-problem is listed (not only the first) with its file (relative to the root, `<builder>` in code), the line of the
-entry when known, the field, and a reason (`content::Reason`):
+Everything is checked when a version is built, from a directory, from `ContentBuilder` or from a change set applied to
+a version, through the same code (`content::prepare`, [`reload.md`](reload.md) §1); every problem is listed (not only
+the first) with its file (relative to the root; `ContentBuilder` writes `maps/builder.toml` and
+`portals/builder.toml`), the line of the entry when known, the field, and a reason (`content::Reason`):
 
 | Rule | Reason | Source |
 |---|---|---|
+| `content.toml` exists and says `format = 1`; when it does not, this is the only problem | `Format` | plan (phase 3, D52) |
+| a document is UTF-8 | `Read` (`InvalidData`) | ours |
 | a document parses as its kind, without unknown fields | `Syntax` (the TOML parser's message, at its line) | plan D20 |
+| a path of a change set is a relative path inside the folder (not empty, absolute, `.`, `..`, a backslash or an empty part) | `BadPath` | ours |
 | one definition per ID within a kind, across files (the first in file order wins, the later ones are reported, also when the first was refused for another problem: a second definition never takes its place) | `Duplicate` | ours |
 | a map's client map has a grid file, and the grid is valid | `MissingGrid`, `Grid` (once per grid file) | plan |
 | a portal's maps exist | `UnknownMap` | plan |
@@ -107,25 +125,32 @@ Nothing of a refused directory is used: a version exists only when there is no p
 
 ## 4. Versions and tables
 
-- A `Content` is one version (`ContentVersion`, 1 at start): a table per kind, each in an `Arc` so that a later
-  version sharing an unchanged kind shares its table (plan §7.1). Building later versions is Phase 3's.
-- Tables are sorted by ID, looked up by binary search, iterated in ID order (deterministic). Portals are also grouped
-  by map: `portals().on_map(map)` is a slice, in ID order.
-- Definitions (`MapDef`, `PortalDef`, `WorldSettings`) are immutable and not `Clone`: live state keeps IDs (plan §7.1).
-- A grid is shared by every map of its client map (`Arc`); `Content::grid_bytes` counts each once.
+- A `Content` is one version: its number (`ContentVersion`, 1 at start, one more per committed change), its digest,
+  the files it was built from (`Source`), a table per kind and the derived indexes, each in an `Arc` that a later
+  version shares when it is equal (plan §7.1). How versions are made from change sets, compared and kept is
+  [`reload.md`](reload.md) §1.
+- Tables are sorted by ID, looked up by binary search, iterated in ID order (deterministic). The portals standing on a
+  map are a derived index: `portals_on(map)`, in ID order.
+- Definitions (`MapDef`, `PortalDef`, `WorldSettings`) are immutable and not `Clone`: live state keeps IDs (plan
+  §7.1). They are `PartialEq`: a version keeps the previous one's table when every definition is equal.
+- A grid holds its file's bytes and is shared by every map of its client map (`Arc`); `Content::grid_bytes` counts
+  each once.
 
 ## 5. Reload policies
 
-Declared now, applied in Phase 3 (plan, phase 2, "Reload policies"). A reader declares `ReadDeclaration { part,
-policy }` per part it reads (`content::reload`):
+A reader declares every part it reads with its own policy: the policy is the reader's, not the part's (phase 3 D37,
+which replaces the phase 2 table of one policy per part). The parts, what a change of each is, the policy of each
+reader and who reconciles are [`reload.md`](reload.md) §2–3; what the clients are sent is its §5.
 
-| Part | Policy | On a change |
-|---|---|---|
-| `MapGrid` | `Reconcile` | instances switch grid at the commit step; a player on a cell that became blocked moves to the nearest walkable cell (`tp`); a removed map's players go to the safe place |
-| `MapAttributes` (client map, name, music, flags, `linked`) | `ReadAtUse` | — ; `linked` is read from the content version at each map broadcast (`World::linked_instance`, one look-up in the maps table), nothing of it is kept, so a new link crosses from the next broadcast on and a removed one stops crossing. Players already shown across a removed link stay in each other's view until one of them joins a map again: no `out` is sent for a link (the twin's players never left their map), as no `in` is sent for a new one (they are shown at their next map join) |
-| `Portals` | `Reconcile` | portal checks read the current version; players on a map whose portals changed get the new `gp` list |
-| `WorldSettings` (all but base speeds) | `ReadAtUse` | — |
-| `BaseSpeed` | `Reconcile` | speeds recomputed, `cond` sent |
+What the readers that read at use see after a change:
+
+- **`MapAttributes`**: name and music are seen at a player's next map join; flags at the next save. `linked` is read
+  from the content version at each map broadcast (`World::linked_instance`, one look-up in the maps table), but what
+  the clients draw across a link derives from it: the engine reconciles a changed link at once, both ways (`out` for a
+  link gone, `in` and `cl` for a link made; until then the old links hold: [`reload.md`](reload.md) §5).
+- **`WorldSettings`**: the start and the safe place at their next use; reach and cooldown at the next `preq`; walk
+  tolerances at the next `walk`; idle time and save interval: timers already scheduled keep their deadline, the next
+  ones use the new value.
 
 ## 6. Importer
 
@@ -137,6 +162,7 @@ policy }` per part it reads (`content::reload`):
 | `importer portals <map_portals-dir> <content-dir>` | converts the reference server's portal folder to `portals/imported.toml` |
 | `importer grid-from-text <drawing.txt> <grid.bin>` | writes the grid of a drawing (synthetic content) |
 | `importer check <content-dir>` | loads and validates a directory, lists every problem; exit code 1 when refused |
+| `importer diff <old-dir> <new-dir>` | prints what changed from the first directory to the second: the files written and removed, then the diff per part ([`reload.md`](reload.md) §2), for a content pull request's description; the second directory is prepared against the first, as a reload would; exit code 1 when either is refused |
 
 Exit codes: 0 done, 1 failed (the message says why), 2 a usage error.
 

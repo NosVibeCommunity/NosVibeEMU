@@ -198,7 +198,7 @@ fn run(args: RunArgs) -> ExitCode {
                 Err(e) => return finish(&results, report, Some(&format!("{}: {e}", content_dir.display()))),
             };
             for scenario in &suite.scenarios {
-                let outcome = runner::run_simulated(&suite, scenario, &content, args.golden);
+                let outcome = runner::run_simulated(&suite, scenario, &content, &content_dir, args.golden);
                 results.add(&scenario.name, &outcome);
                 if cancel::requested() {
                     break;
@@ -317,14 +317,7 @@ fn replay(mut args: impl Iterator<Item = String>) -> ExitCode {
         return ExitCode::from(2);
     };
     let content_dir = content.unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content"));
-    let content = match content::load(&content_dir) {
-        Ok(content) => Arc::new(content),
-        Err(e) => {
-            eprintln!("scenario: {}: {e}", content_dir.display());
-            return ExitCode::from(2);
-        }
-    };
-    match testkit::replay::replay_file(&recording, content) {
+    match testkit::replay::replay_file(&recording, &content_dir) {
         Ok(replayed) => {
             println!(
                 "scenario: {} replays as recorded ({} events, {} packets)",

@@ -63,6 +63,15 @@ players of its linked instance saw them: each gets the `out` of every evacuee it
 master) before the instance is dropped, sent by the engine itself so that no system runs during the recovery
 (`crates/shard`, `dispatch`). *Here (council B R3): otherwise the twin's clients keep drawing players who are gone.*
 
+A content commit can change a link (add it, remove it, remove the linked map) while players stand on both maps. What
+the clients draw across a link derives from it, so the engine reconciles it (`docs/spec/content/reload.md` §5): until
+its link item runs, every broadcast and every join reads the links of the version before (the departures of that
+time, a fault's evacuees included, are heard by the players who drew them); the item then tells each side of a link
+gone the other's players left (`out`) and raises `Event::Linked` for each link made, on which presence draws each side
+to the other (`in` with the effect shown, field `0`, then `cl <character> 1 <gm>`, as a join across the link does).
+An invisible game master is never shown. *Here (council P3A): otherwise a removed link leaves ghosts on both sides,
+and a new one sends `mv` and `out` of players the other side never drew.*
+
 ## 4. Invisible game masters
 
 A game master can be invisible (`PlayerFlags::invisible`), set by the command `player.invisible [on|off] [<player>]`

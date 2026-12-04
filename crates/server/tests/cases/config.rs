@@ -240,6 +240,56 @@ fn the_world_section_reaches_the_runtime() {
     );
 }
 
+/// `[content]` (`docs/spec/world/saves.md` §1, `docs/spec/content/reload.md` §8): its defaults, its ranges, the
+/// watcher refused in production, and the paths read from the configuration's folder.
+#[test]
+fn the_content_section_reaches_the_runtime() {
+    let dir = Path::new("/srv/nosvibe");
+    let config = Config::parse(SMALLEST).unwrap();
+    let content = config.content(dir);
+    assert_eq!(content.folder.as_deref(), Some(Path::new("/srv/nosvibe/content")));
+    assert_eq!((content.watch, content.watch_ms, content.retain), (false, 1000, 8));
+    assert_eq!(
+        content.log.as_deref(),
+        Some(Path::new("/srv/nosvibe/content-changes.jsonl"))
+    );
+
+    let development = SMALLEST.replace("[server]\n", "[server]\nmode = \"development\"\n");
+    let section = "\n[content]\nwatch = true\nwatch_ms = 250\nretain = 3\nlog = \"/var/log/nosvibe/content.jsonl\"\n";
+    let config = Config::parse(&format!("{development}{section}")).unwrap();
+    let content = config.content(dir);
+    assert_eq!((content.watch, content.watch_ms, content.retain), (true, 250, 3));
+    assert_eq!(
+        content.log.as_deref(),
+        Some(Path::new("/var/log/nosvibe/content.jsonl"))
+    );
+    // The watcher is refused in production (D45: a release is applied by command).
+    let refused = Config::parse(&format!("{SMALLEST}{section}"));
+    assert!(
+        matches!(refused, Err(ConfigError::Invalid(message)) if message.contains("content.watch")),
+        "the watcher in production"
+    );
+    for (key, value, ok) in [
+        ("watch_ms", "99", false),
+        ("watch_ms", "100", true),
+        ("watch_ms", "60000", true),
+        ("watch_ms", "60001", false),
+        ("retain", "0", false),
+        ("retain", "1", true),
+        ("retain", "64", true),
+        ("retain", "65", false),
+        ("log", "\"\"", false),
+    ] {
+        let text = format!("{SMALLEST}\n[content]\n{key} = {value}\n");
+        assert_eq!(Config::parse(&text).is_ok(), ok, "{key} = {value}");
+    }
+    let unknown = format!("{SMALLEST}\n[content]\nfolder = \"x\"\n");
+    assert!(
+        matches!(Config::parse(&unknown), Err(ConfigError::Syntax(_))),
+        "the folder is world.content"
+    );
+}
+
 #[test]
 fn a_shard_owns_whole_channels() {
     for (shards, ok) in [(0, false), (1, true), (3, true), (4, false)] {

@@ -14,8 +14,8 @@ pub fn send_portals(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
         return;
     };
     // The portals borrow from the content version, not from the context: the loop holds no borrow of `ctx`.
-    let content = ctx.content();
-    for portal in content.portals().on_map(map) {
+    let view = ctx.view::<crate::Reads>();
+    for portal in view.portals_on(map) {
         ctx.send(joiner, &portal_on_map(portal));
     }
 }

@@ -123,9 +123,35 @@ fn cold_maps_cost_nothing() {
     check("cold_map_bytes", cold as f64).unwrap();
 }
 
+/// A version kept beside the current one after one portal changed costs only what it does not share with it
+/// (`docs/spec/toolkit/budgets.md` §8, decision D53): the portals' file, its document, the portals' table and the index
+/// of portals by map; every map, grid and the world settings are shared.
+#[test]
+fn a_retained_version_shares_all_but_what_changed() {
+    let first = synthetic_content();
+    let portals = std::str::from_utf8(first.source().file("portals/portals.toml").unwrap()).unwrap();
+    let edited = portals.replacen("type = -1", "type = -1\ndisabled = true", 1);
+    let mut changes = content::ChangeSet::new();
+    changes.write("portals/portals.toml", edited.into_bytes());
+    let next = content::prepare(&first, changes).unwrap().into_content();
+    assert_eq!(
+        next.portals().len(),
+        first.portals().len(),
+        "one portal changed, none added"
+    );
+    let unshared = first.unshared_bytes(&next);
+    assert!(
+        unshared > 0 && unshared + first.grid_bytes() <= first.heap_bytes(),
+        "{unshared} of {}: the grids are shared",
+        first.heap_bytes()
+    );
+    report("content_version_heap_bytes", first.heap_bytes() as f64);
+    check("content_version_unshared_bytes", unshared as f64).unwrap();
+}
+
 /// The first walkable cell of a map, row by row.
 fn walkable_cell(content: &Content, map: MapId) -> CellPos {
-    let grid = content.map(map).unwrap().grid();
+    let grid = content.view::<runtime::HostReads>().grid(map).unwrap();
     let index = grid
         .cells()
         .iter()

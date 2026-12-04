@@ -4,8 +4,9 @@
 use crate::config::ShardConfig;
 use crate::message::{CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, SaveFailed};
 use crate::record::{ContentStamp, Event, RECORDING_LIMIT, RecordError, Recorder, Recording, RecordingHeader};
-use content::Content;
-use game_api::{Queue, Registry, Scheduled, TimerEdits};
+use crate::reload::Reconciling;
+use content::{Content, ReadLog, View};
+use game_api::{EngineReads, Pins, Queue, Registry, Scheduled, TimerEdits};
 use ids::CharacterId;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -43,6 +44,18 @@ pub(crate) struct Env {
     pub(crate) config: ShardConfig,
     pub(crate) content: Arc<Content>,
     pub(crate) registry: Arc<Registry>,
+    /// Where views note their reads, while the probe has one attached.
+    pub(crate) read_log: Option<Box<ReadLog>>,
+}
+
+impl Env {
+    /// The engine's view of the version the shard runs on (`game_api::EngineReads`), noted when a log is attached.
+    pub(crate) fn view(&self) -> View<'_, EngineReads> {
+        match &self.read_log {
+            Some(log) => View::noted(&self.content, log, crate::dispatch::ENGINE),
+            None => View::new(&self.content),
+        }
+    }
 }
 
 /// What the shard owns and changes.
@@ -55,6 +68,10 @@ pub(crate) struct State {
     pub(crate) system_timers: Timers<Scheduled>,
     /// The timer changes of the call running now, kept or undone when it returns.
     pub(crate) timer_edits: TimerEdits,
+    /// The versions systems pinned.
+    pub(crate) pins: Pins,
+    /// The reconcile work of the last commit.
+    pub(crate) reconciling: Reconciling,
     /// Each player's next periodic save, cancelled when it leaves the world.
     pub(crate) save_timers: BTreeMap<PlayerKey, TimerKey>,
     /// Each warm map instance's wind-down timer: one per instance, cancelled when a player arrives or a newer one
@@ -86,6 +103,7 @@ const TIMER_BUDGET: u32 = 4096;
 ///
 /// ```text
 /// for each inbox message: shard.handle(message, now, queues)
+/// shard.run_reconciles(now)      a commit's reconcile work, within its budget
 /// shard.run_due_timers(now)
 /// shard.tick_active_maps(now)
 /// shard.flush_output(...)        bytes per session, to the connections' queues
@@ -114,6 +132,7 @@ impl Shard {
                 config,
                 content,
                 registry,
+                read_log: None,
             },
             state: State {
                 now: GameTime::ZERO,
@@ -122,6 +141,8 @@ impl Shard {
                 timers: Timers::new(),
                 system_timers: Timers::new(),
                 timer_edits: TimerEdits::new(),
+                pins: Pins::new(),
+                reconciling: Reconciling::default(),
                 save_timers: BTreeMap::new(),
                 wind_downs: BTreeMap::new(),
                 queue: Queue::new(),
@@ -183,11 +204,16 @@ impl Shard {
 
     /// Handles one inbox message at `now`; `queues` gives the lines of [`Inbound::Packets`].
     pub fn handle(&mut self, message: Inbound, now: GameTime, queues: &mut dyn PacketQueues) {
-        if let Some(recorder) = &mut self.state.recorder
-            && !matches!(message, Inbound::Packets { .. })
-        {
-            // A batch of lines is recorded once taken, with the lines.
-            recorder.message(now, &message, Vec::new());
+        if let Some(recorder) = &mut self.state.recorder {
+            match &message {
+                // A batch of lines is recorded once taken, with the lines.
+                Inbound::Packets { .. } => {}
+                // A commit is recorded as the files that changed, which a replay prepares again; a stopped shard
+                // ignores it, so a replay must not take it either.
+                Inbound::Commit(_) if self.state.stopped => {}
+                Inbound::Commit(commit) => recorder.content(now, &self.env.content, &commit.content),
+                _ => recorder.message(now, &message, Vec::new()),
+            }
         }
         self.advance(now);
         if self.state.stopped && !matches!(message, Inbound::SaveDone { .. }) {
@@ -224,6 +250,7 @@ impl Shard {
                 result,
             } => self.save_done(character, version, result),
             Inbound::Shutdown => self.shutdown(),
+            Inbound::Commit(commit) => self.commit(commit),
         }
         self.settle();
     }
@@ -309,10 +336,14 @@ impl Shard {
         self.state.scratch_instances = active;
     }
 
-    /// When the shard next has something to do without a message: the earliest timer or tick; never, once stopped.
+    /// When the shard next has something to do without a message: now while reconcile work waits, else the earliest
+    /// timer or tick; never, once stopped.
     pub fn next_deadline(&mut self) -> Option<GameTime> {
         if self.state.stopped {
             return None;
+        }
+        if self.reconciles_pending() > 0 {
+            return Some(self.state.now);
         }
         [
             self.state.timers.next_deadline(),
@@ -414,7 +445,7 @@ impl Shard {
         self.state.recorder.as_ref().map(|recorder| recorder.len())
     }
 
-    fn advance(&mut self, now: GameTime) {
+    pub(crate) fn advance(&mut self, now: GameTime) {
         self.state.now = self.state.now.max(now);
     }
 
@@ -553,6 +584,7 @@ impl Shard {
             self.settle();
         }
         self.state.stopped = true;
+        self.drop_reconciles();
         self.state.outbound.push(Outbound::Stopped);
     }
 }

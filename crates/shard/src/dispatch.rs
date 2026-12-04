@@ -8,7 +8,7 @@ use game_api::{Ctx, CtxParts, DisconnectReason, Event};
 use packets::entity::EntityRef;
 use packets::world::EntityOut;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use world::{Audience, MapInstanceId, Player};
+use world::{Audience, MapInstanceId, Player, PlayerKey};
 
 /// Where a call runs: whose code, doing what, and the map instance a panic poisons.
 #[derive(Clone, Copy, Debug)]
@@ -44,6 +44,17 @@ impl Shard {
     /// and cancelled, output. On success it stands; on a panic all of it is dropped and the fault is contained: the
     /// scope's map instance is dropped and its players are moved to the safe place.
     pub(crate) fn call<R>(&mut self, scope: Scope, f: impl FnOnce(&mut Ctx<'_>) -> R) -> Result<R, Faulted> {
+        self.call_seeing(scope, false, f)
+    }
+
+    /// [`Shard::call`] for a reconciler of the last commit: its context alone (`previous`) gets the version before the
+    /// commit ([`Ctx::previous_view`]); the calls its fault recovery makes do not.
+    pub(crate) fn call_seeing<R>(
+        &mut self,
+        scope: Scope,
+        previous: bool,
+        f: impl FnOnce(&mut Ctx<'_>) -> R,
+    ) -> Result<R, Faulted> {
         let Self { env, state } = self;
         let mark = state.queue.mark();
         state.world.stage_output();
@@ -53,20 +64,31 @@ impl Shard {
             rng,
             system_timers,
             timer_edits,
+            pins,
+            reconciling,
             queue,
             text,
             settled,
             ..
         } = state;
+        let previous = if previous {
+            reconciling.previous.as_deref()
+        } else {
+            None
+        };
         let outcome = catch_unwind(AssertUnwindSafe(|| {
             let mut ctx = Ctx::new(CtxParts {
                 system: scope.system,
                 now: *now,
                 content: &env.content,
+                previous,
+                reader: env.registry.reader(scope.system),
+                read_log: env.read_log.as_deref(),
                 world,
                 rng,
                 timers: system_timers,
                 edits: timer_edits,
+                pins,
                 queue,
                 text,
                 settled,
@@ -76,12 +98,14 @@ impl Shard {
         match outcome {
             Ok(value) => {
                 self.state.timer_edits.commit(&mut self.state.system_timers);
+                self.state.pins.commit();
                 self.state.world.commit_output();
                 Ok(value)
             }
             Err(payload) => {
                 self.state.queue.rollback(mark);
                 self.state.timer_edits.rollback(&mut self.state.system_timers);
+                self.state.pins.rollback();
                 self.state.world.rollback_output();
                 self.fault(scope, payload.as_ref());
                 Err(Faulted)
@@ -98,6 +122,7 @@ impl Shard {
             Event::EnteredWorld { player } | Event::JoinedMap { player } | Event::LeavingWorld { player } => {
                 self.state.world.player(player).and_then(Player::instance)
             }
+            Event::Linked { instance, .. } => Some(instance),
         };
         for index in 0..self.env.registry.subscribers(kind).len() {
             let Some(&subscriber) = self.env.registry.subscribers(kind).get(index) else {
@@ -176,12 +201,12 @@ impl Shard {
         if evicted.is_empty() {
             return;
         }
-        let safe = self.env.content.world().safe();
+        let safe = self.env.view().world().safe();
         let staging = self.state.world.open_instance(channel, safe.map, self.state.now);
         self.state.recovering += 1;
         for player in evicted {
             if self.state.world.instance(staging).is_some() {
-                let _ = self.join_instance(player, staging, safe.cell);
+                let _ = self.join_instance(player, staging, safe.cell, crate::sequence::Cooldown::Restart);
             } else {
                 // An evacuee before broke it: the rest are not sent into a failed instance.
                 self.disconnect(player, DisconnectReason::Fault);
@@ -202,32 +227,50 @@ impl Shard {
 impl Shard {
     /// Tells the players of `instance`'s linked instance that each player of `instance` they see left (`out`), before
     /// the instance is dropped: nobody stays drawn on the twin map after a fault moved the players away
-    /// (`docs/spec/world/visibility.md` §3; council B R3). An invisible game master was never shown there. Engine code,
-    /// so no system runs during the recovery.
+    /// (`docs/spec/world/visibility.md` §3; council B R3). While a commit's link reconcile waits, the link is the one
+    /// the clients still draw (`World::hold_links`). An invisible game master was never shown there. Engine code, so
+    /// no system runs during the recovery.
     fn depart_across_the_link(&mut self, instance: MapInstanceId) {
-        let Some(linked) = self.state.world.linked_instance(&self.env.content, instance) else {
+        let Some(heard) = self.state.world.linked_instance(&self.env.content, instance) else {
             return;
         };
+        self.tell_all_out(instance, heard);
+    }
+
+    /// Tells the players of `heard` that each player of `instance` left (`out`), but an invisible game master.
+    pub(crate) fn tell_all_out(&mut self, instance: MapInstanceId, heard: MapInstanceId) {
         let count = self.state.world.instance(instance).map_or(0, |map| map.players().len());
         for index in 0..count {
-            let world = &self.state.world;
-            let Some(character) = world
+            let Some(&player) = self
+                .state
+                .world
                 .instance(instance)
                 .and_then(|map| map.players().get(index))
-                .and_then(|&key| world.player(key))
-                .filter(|player| !player.flags.invisible)
-                .map(Player::character)
             else {
                 continue;
             };
-            let out = EntityOut {
-                entity: EntityRef::player(character),
-            };
-            let State { world, text, .. } = &mut self.state;
-            text.clear();
-            proto::encode_into(&out, text);
-            world.broadcast(&self.env.content, Audience::Instance(linked), text);
+            self.tell_out(heard, player);
         }
+    }
+
+    /// Sends `instance`'s players the `out` of `player`, unless it is an invisible game master (never shown).
+    fn tell_out(&mut self, instance: MapInstanceId, player: PlayerKey) {
+        let Some(character) = self
+            .state
+            .world
+            .player(player)
+            .filter(|p| !p.flags.invisible)
+            .map(Player::character)
+        else {
+            return;
+        };
+        let out = EntityOut {
+            entity: EntityRef::player(character),
+        };
+        let State { world, text, .. } = &mut self.state;
+        text.clear();
+        proto::encode_into(&out, text);
+        world.broadcast(&self.env.content, Audience::Instance(instance), text);
     }
 }
 

@@ -200,7 +200,7 @@ pub(crate) fn register_host(shared: &Arc<Shared>, commands: &mut CommandsBuilder
     );
 }
 
-pub(super) const fn spec(
+pub(crate) const fn spec(
     name: &'static str,
     aliases: &'static [&'static str],
     summary: &'static str,
@@ -219,7 +219,7 @@ pub(super) const fn spec(
 }
 
 /// Registers a host command whose handler is an async function of the shared state and its keyed arguments.
-pub(super) fn host<F, Fut>(commands: &mut CommandsBuilder, shared: &Arc<Shared>, spec: HostSpec, run: F)
+pub(crate) fn host<F, Fut>(commands: &mut CommandsBuilder, shared: &Arc<Shared>, spec: HostSpec, run: F)
 where
     F: Fn(Arc<Shared>, String) -> Fut + Send + Sync + 'static,
     Fut: Future<Output = Result<Value, CommandError>> + Send + 'static,
@@ -394,18 +394,17 @@ async fn map_inspect(shared: Arc<Shared>, args: String) -> Result<Value, Command
     let definition = {
         // Read at use (`ReadAtUse`): the version the world runs now, not one kept since the start.
         let content = shared.content();
-        let content = &*content;
-        let map = content.map(id).ok_or(CommandError::NotFound("map"))?;
-        let grid = map.grid();
+        let view = content.view::<super::HostReads>();
+        let (Some(map), Some(grid), Some(client_map)) = (view.map(id), view.grid(id), view.client_map(id)) else {
+            return Err(CommandError::NotFound("map"));
+        };
         let walkable = grid
             .cells()
             .iter()
             .filter(|&&cell| content::CellFlags::new(cell).is_walkable())
             .count();
-        let portals: Vec<Value> = content
-            .portals()
-            .on_map(id)
-            .iter()
+        let portals: Vec<Value> = view
+            .portals_on(id)
             .map(|portal| {
                 let (to_map, to) = match portal.destination() {
                     Destination::Cell { map, cell } => (map, Some([cell.x, cell.y])),
@@ -424,7 +423,7 @@ async fn map_inspect(shared: Arc<Shared>, args: String) -> Result<Value, Command
             .collect();
         json!({
             "map": id.get(),
-            "client_map": map.client_map().get(),
+            "client_map": client_map.get(),
             "name_id": map.name_id(),
             "music": map.music(),
             "base": map.flags().is_base(),

@@ -2,6 +2,7 @@
 
 use crate::clock::Clock;
 use crate::config::{ClockMode, RuntimeConfig};
+use crate::content::ContentHost;
 use crate::host::{ChangeRun, Envelope, ShardHost, ShardView};
 use crate::hub::{Admission, Gate, Hub, ShardLink, ShardState};
 use crate::saves::{AnswerSink, SaveWorker};
@@ -9,13 +10,13 @@ use content::Content;
 use game_api::{CommandError, Registry};
 use ids::{AccountId, ChannelId};
 use lobby::WorldGate;
-use persistence::Repositories;
+use persistence::{CharacterRepository, Repositories};
 use shard::{CommandCaller, Inbound, Shard, ShardConfig, assign_channels};
 use std::collections::HashMap;
 use std::fmt;
 use std::net::SocketAddr;
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use tokio::sync::oneshot;
 use tokio::time::Instant;
@@ -40,16 +41,28 @@ pub(crate) struct Shared {
     /// Held while the clock is moved, frozen or resumed and the shards' wakes are queued: two changes at once queue
     /// their wakes in the same order on every shard.
     advancing: Mutex<()>,
-    /// The content the shards run on. Host commands read it at each use (`ReadAtUse`, plan §7): the live reload
-    /// (Phase 3) replaces it at its commit, and nothing keeps the old version.
-    content: Mutex<Arc<Content>>,
+    /// The content: the versions kept, the current one being what the shards run. Host commands read it at each use
+    /// (`ReadAtUse`, plan §7).
+    pub(crate) content: ContentHost,
+    /// The systems the shards run: the dry run names the readers and reconcilers of each changed part.
+    pub(crate) registry: Arc<Registry>,
+    /// The characters: the dry run counts those saved on the maps a version removes.
+    pub(crate) characters: Characters,
+}
+
+/// The characters' store, as the content service reads it.
+pub(crate) struct Characters(pub(crate) Arc<dyn CharacterRepository>);
+
+impl fmt::Debug for Characters {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Characters")
+    }
 }
 
 impl Shared {
     /// The content the world runs now.
     pub(crate) fn content(&self) -> Arc<Content> {
-        // Nothing panics while holding the lock.
-        Arc::clone(&self.content.lock().unwrap_or_else(PoisonError::into_inner))
+        self.content.current()
     }
 }
 
@@ -97,8 +110,7 @@ impl Shared {
     /// [`RuntimeError::RealClock`] when the clock runs; [`RuntimeError::Busy`] when a shard has no room for the change
     /// (the clock did not move).
     pub(crate) fn advance_clock(&self, ms: u64) -> Result<ClockChanged, RuntimeError> {
-        // Nothing panics while holding the lock.
-        let _advancing = self.advancing.lock().unwrap_or_else(PoisonError::into_inner);
+        let _advancing = self.global_change();
         if self.clock.mode() != ClockMode::Manual {
             return Err(RuntimeError::RealClock);
         }
@@ -115,7 +127,7 @@ impl Shared {
     /// # Errors
     /// [`RuntimeError::Busy`] when a shard has no room for the change (the clock did not change).
     pub(crate) fn set_frozen(&self, frozen: bool) -> Result<ClockChanged, RuntimeError> {
-        let _advancing = self.advancing.lock().unwrap_or_else(PoisonError::into_inner);
+        let _advancing = self.global_change();
         self.admit_changes()?;
         let now = if frozen {
             self.clock.freeze()
@@ -125,9 +137,15 @@ impl Shared {
         Ok(self.send_changes(now))
     }
 
-    /// Takes a place for a clock change in the inbox of every shard whose thread still runs, or none
-    /// (`docs/spec/world/saves.md` §2: a clock change is admitted like a command).
-    fn admit_changes(&self) -> Result<(), RuntimeError> {
+    /// The lock every global change takes while it is admitted and sent (clock changes and content commits): two
+    /// changes at once reach every shard in the same order. Nothing panics or waits on I/O while holding it.
+    pub(crate) fn global_change(&self) -> MutexGuard<'_, ()> {
+        self.advancing.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Takes a place for a global change (a clock change, a commit) in the inbox of every shard whose thread still
+    /// runs, or none (`docs/spec/world/saves.md` §2: a clock change is admitted like a command).
+    pub(crate) fn admit_changes(&self) -> Result<(), RuntimeError> {
         for (index, link) in self.hub.shards.iter().enumerate() {
             if Self::woken(link) && !link.admit() {
                 self.release_changes(index);
@@ -138,14 +156,14 @@ impl Shared {
     }
 
     /// Gives back the places taken in the first `count` shards.
-    fn release_changes(&self, count: usize) {
+    pub(crate) fn release_changes(&self, count: usize) {
         for link in self.hub.shards.iter().take(count).filter(|link| Self::woken(link)) {
             link.release_place();
         }
     }
 
     /// An ended thread takes nothing more.
-    fn woken(link: &ShardLink) -> bool {
+    pub(crate) fn woken(link: &ShardLink) -> bool {
         link.state() != ShardState::Ended
     }
 
@@ -312,7 +330,7 @@ impl Runtime {
                 let _ = inbox.send(Envelope::Saved(answer));
             }
         });
-        let saves = SaveWorker::new(Arc::clone(&repos.characters), config.saves, tokio, sink);
+        let saves = SaveWorker::new(Arc::clone(&repos.characters), config.saves, tokio.clone(), sink);
         let links = senders
             .into_iter()
             .map(|sender| ShardLink::new(sender, config.inbox_limit.max(1)))
@@ -323,7 +341,9 @@ impl Runtime {
             hub: Arc::clone(&hub),
             clock: Arc::clone(&clock),
             advancing: Mutex::new(()),
-            content: Mutex::new(Arc::clone(&content)),
+            content: ContentHost::new(Arc::clone(&content), config.content.clone()),
+            registry: Arc::clone(&registry),
+            characters: Characters(Arc::clone(&repos.characters)),
         });
 
         let mut threads = Vec::with_capacity(assigned.len());
@@ -354,6 +374,7 @@ impl Runtime {
             }
         }
         tracing::info!(shards = threads.len(), seed = config.seed, clock = ?config.clock, "world started");
+        crate::content::start_watcher(&shared, &tokio);
         Ok(Self { shared, threads })
     }
 
@@ -427,11 +448,12 @@ impl Runtime {
     }
 
     /// Adds the host's commands (sessions, packets, the clock, maps: `docs/spec/toolkit/commands.md`; step times
-    /// and memory: `docs/spec/toolkit/budgets.md`).
+    /// and memory: `docs/spec/toolkit/budgets.md`; the content: `docs/spec/content/reload.md` §6, §8).
     pub fn register_commands(&self, commands: &mut control::CommandsBuilder) {
         crate::commands::register_host(&self.shared, commands);
         crate::commands::register_metrics(&self.shared, commands);
         crate::commands::register_record(&self.shared, commands);
+        crate::content::register_content(&self.shared, commands);
     }
 
     /// From now on, hands every `$` line of a player to the returned queue, for the in-game front end
@@ -515,11 +537,20 @@ impl Runtime {
     pub(crate) async fn shutdown_within(mut self, deadline: Instant, recording_budget: std::time::Duration) -> Stopped {
         // No `$` line goes to the front end any more; its task ends once its queue is drained, which breaks the cycle
         // through the hub (the queue's sender) and the front end (the commands that hold the runtime). No shard holds
-        // its inbox back for due work: the stop is in it.
-        self.shared.hub.begin_stop();
-        for shard in 0..self.shared.hub.shards.len() {
-            let _ = self.shared.hub.send(shard, Envelope::Message(Inbound::Shutdown));
+        // its inbox back for due work: the stop is in it. The content watcher asks for no more reloads, and a commit
+        // is refused from now on.
+        //
+        // The stop and its messages go under the global-change lock a commit is admitted and sent under: a commit
+        // either reached every shard before the stop, or sees the stop and is refused (none reaches a shard after
+        // its stop, which would ignore it while the host runs it).
+        {
+            let _changing = self.shared.global_change();
+            self.shared.hub.begin_stop();
+            for shard in 0..self.shared.hub.shards.len() {
+                let _ = self.shared.hub.send(shard, Envelope::Message(Inbound::Shutdown));
+            }
         }
+        self.shared.content.stop_watcher();
         let shards_late = self.wait_for_shards(ShardState::Stopped, deadline).await;
         let saves_drained = self.shared.hub.saves.drained(deadline).await;
         for shard in 0..self.shared.hub.shards.len() {
@@ -546,6 +577,15 @@ impl Runtime {
                 let _ = thread.join();
             }
         }
+        // A commit admitted before the stop settles and logs its line in a task of its own (its caller may have been
+        // cancelled): it is waited for, at most the settling's wait (the shards ended, so it ends at once), before
+        // the change log's last lines reach its file (its writer never holds a reload; here it gets a moment).
+        let settling = Instant::now() + self.shared.content.config.waits.settle;
+        if !self.shared.content.service.idle(settling).await {
+            tracing::warn!("a content change still runs at the stop: its line may miss the change log");
+        }
+        let shared = Arc::clone(&self.shared);
+        let _ = tokio::task::spawn_blocking(move || shared.content.log.flush(LOG_FLUSH)).await;
         let recordings_unfinished = self
             .shared
             .hub
@@ -628,13 +668,20 @@ fn admission_error(refused: Admission) -> RuntimeError {
     }
 }
 
+/// How long the stop waits for the change log's last lines to be written.
+const LOG_FLUSH: std::time::Duration = std::time::Duration::from_secs(2);
+
 impl Drop for Runtime {
     /// A runtime dropped without [`Runtime::shutdown`] (a test that ends early, an embedder) still ends its threads:
     /// they hold the hub that holds their inboxes, so they would otherwise wait for ever. It lets the `$` lines' queue
     /// go too: the front end's task waiting on it holds the hub through its commands, which holds the queue's sender
     /// (council J8), so on a tokio runtime that stays up it would otherwise wait for ever as well.
     fn drop(&mut self) {
-        self.shared.hub.begin_stop();
+        {
+            let _changing = self.shared.global_change();
+            self.shared.hub.begin_stop();
+        }
+        self.shared.content.stop_watcher();
         for shard in 0..self.shared.hub.shards.len() {
             let _ = self.shared.hub.send(shard, Envelope::Halt);
         }

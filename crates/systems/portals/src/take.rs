@@ -33,8 +33,8 @@ pub const TOO_EARLY: &str = "You will be able to move shortly.";
 /// [`PacketError::Malformed`] when the line is not a `preq`; [`PacketError::NotNow`] for every refusal above.
 pub fn take_portal(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let _: TakePortal = game_api::decode(line)?;
-    let content = ctx.content();
-    let settings = content.world();
+    let view = ctx.view::<crate::Reads>();
+    let settings = view.world();
     let taker = ctx.player(player).ok_or(PacketError::NotNow)?;
     let at = taker.location().ok_or(PacketError::NotNow)?;
     if in_cooldown(taker, ctx.now(), settings.portal_cooldown_ms()) {
@@ -49,7 +49,7 @@ pub fn take_portal(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(
     if !is_alive(taker) {
         return Err(PacketError::NotNow);
     }
-    let portal = first_within_reach(content.portals().on_map(at.map), at.cell, settings.portal_reach())
+    let portal = first_within_reach(view.portals_on(at.map), at.cell, settings.portal_reach())
         .filter(|portal| may_take(portal.kind()) && !portal.is_disabled())
         .ok_or(PacketError::NotNow)?;
     match portal.destination() {
@@ -92,9 +92,13 @@ pub const fn is_alive(player: &Player) -> bool {
 /// Source: reference server, portal request handler (the first portal of the map's list in the square around the
 /// player, which the portal trigger then accepts or refuses).
 #[must_use]
-pub fn first_within_reach(portals: &[PortalDef], cell: CellPos, reach: u8) -> Option<&PortalDef> {
+pub fn first_within_reach<'c>(
+    portals: impl IntoIterator<Item = &'c PortalDef>,
+    cell: CellPos,
+    reach: u8,
+) -> Option<&'c PortalDef> {
     portals
-        .iter()
+        .into_iter()
         .find(|portal| within_reach(cell, portal.cell(), u16::from(reach)))
 }
 

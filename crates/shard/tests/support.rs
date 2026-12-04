@@ -39,33 +39,96 @@ pub fn content() -> Arc<Content> {
 
 /// The same maps with another safe map.
 pub fn content_with_safe(safe: MapId) -> Arc<Content> {
+    content_variant(safe, TOWN_GRID, true)
+}
+
+/// The town's grid: (2, 1) is blocked.
+pub const TOWN_GRID: &str = "......\n..#...\n......\n......";
+
+/// The maps of [`content`] with the town drawn as `town` and, unless `field`, without the field: what a reload may
+/// change under players (a shard restored from a snapshot on it stands where it stood).
+pub fn content_variant(safe: MapId, town: &str, field: bool) -> Arc<Content> {
+    content_with(safe, town, field, |_| {})
+}
+
+/// [`content_variant`] with world settings changed by `world`.
+pub fn content_with(safe: MapId, town: &str, field: bool, world: impl FnOnce(&mut content::WorldDoc)) -> Arc<Content> {
+    content_built(safe, town, field, Twin::Linked(1), world)
+}
+
+/// [`content`] with the twin drawn as client map `twin`.
+pub fn content_with_twin_on(twin: u16) -> Arc<Content> {
+    content_built(SAFE, TOWN_GRID, true, Twin::Linked(twin), |_| {})
+}
+
+/// [`content`] with the twin, not linked to the town.
+pub fn content_with_twin_unlinked() -> Arc<Content> {
+    content_built(SAFE, TOWN_GRID, true, Twin::Unlinked, |_| {})
+}
+
+/// [`content`] without the twin: the town is linked to nothing.
+pub fn content_without_twin() -> Arc<Content> {
+    content_built(SAFE, TOWN_GRID, true, Twin::None, |_| {})
+}
+
+/// The twin of the town in a content set.
+#[derive(Clone, Copy)]
+enum Twin {
+    /// Drawn as this client map, linked to the town.
+    Linked(u16),
+    /// On the town's grid, not linked.
+    Unlinked,
+    /// No twin.
+    None,
+}
+
+fn content_built(
+    safe: MapId,
+    town: &str,
+    field: bool,
+    twin: Twin,
+    world: impl FnOnce(&mut content::WorldDoc),
+) -> Arc<Content> {
     let base = |id: u16| MapDoc {
         flags: vec![MapFlag::Base],
         ..MapDoc::new(id, 1000 + u32::from(id), u32::from(id))
     };
-    let content = ContentBuilder::new(content::testing::world_doc(safe.get(), (1, 1)))
-        // The town: (2, 1) is blocked.
-        .grid(1, Grid::from_text("......\n..#...\n......\n......").unwrap())
-        .grid(2, Grid::from_text("........\n........").unwrap())
+    let mut settings = content::testing::world_doc(safe.get(), (1, 1));
+    world(&mut settings);
+    let mut builder = ContentBuilder::new(settings)
+        .grid(1, Grid::from_text(town).unwrap())
         .grid(3, Grid::from_text("...\n...\n...").unwrap())
         .grid(5, Grid::from_text("...\n...").unwrap())
         .grid(6, Grid::from_text("...\n...").unwrap())
         .map(MapDoc {
-            linked: Some(TWIN.get()),
+            linked: matches!(twin, Twin::Linked(_)).then_some(TWIN.get()),
             ..base(1)
         })
-        .map(base(2))
         .map(base(3))
         .map(base(5))
-        .map(MapDoc::new(6, 1006, 6))
-        .map(MapDoc {
-            client_map: Some(1),
-            linked: Some(TOWN.get()),
-            ..base(7)
-        })
-        .build()
-        .unwrap();
-    Arc::new(content)
+        .map(MapDoc::new(6, 1006, 6));
+    match twin {
+        Twin::Linked(client_map) => {
+            builder = builder.map(MapDoc {
+                client_map: Some(client_map),
+                linked: Some(TOWN.get()),
+                ..base(7)
+            });
+        }
+        Twin::Unlinked => {
+            builder = builder.map(MapDoc {
+                client_map: Some(1),
+                ..base(7)
+            });
+        }
+        Twin::None => {}
+    }
+    if field {
+        builder = builder
+            .grid(2, Grid::from_text("........\n........").unwrap())
+            .map(base(2));
+    }
+    Arc::new(builder.build().unwrap())
 }
 
 /// The registry of the test systems.
@@ -73,6 +136,45 @@ pub fn registry() -> Arc<Registry> {
     let mut builder = RegistryBuilder::new();
     builder.add("probe", probe);
     Arc::new(builder.build().unwrap())
+}
+
+/// The probe and `drawn`, a system that draws the map's entities.
+pub fn registry_with_entities() -> Arc<Registry> {
+    let mut builder = RegistryBuilder::new();
+    builder.add("probe", probe);
+    builder.add("drawn", drawn);
+    Arc::new(builder.build().unwrap())
+}
+
+std::thread_local! {
+    /// Whether `drawn`'s entity slot breaks.
+    pub static ENTITIES_BREAK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The instance `mark` noted.
+    static MARKED: std::cell::Cell<Option<world::MapInstanceId>> = const { std::cell::Cell::new(None) };
+}
+
+/// Draws a portal (`gp <map>`) and an NPC (`npc <map>`) for each joiner, and a map object (`obj`, not an entity
+/// slot). Its NPC slot panics in the town while [`ENTITIES_BREAK`] is set.
+pub fn drawn(r: &mut Registrar<'_>) {
+    r.map_join(MapJoinSlot::Entities, |ctx, player| {
+        let map = ctx
+            .player(player)
+            .and_then(|p| p.location())
+            .map_or(0, |at| at.map.get());
+        assert!(
+            !(ENTITIES_BREAK.with(std::cell::Cell::get) && map == TOWN.get()),
+            "the NPCs broke"
+        );
+        ctx.send_text(player, &format!("npc {map}"));
+    });
+    r.map_join(MapJoinSlot::Portals, |ctx, player| {
+        let map = ctx
+            .player(player)
+            .and_then(|p| p.location())
+            .map_or(0, |at| at.map.get());
+        ctx.send_text(player, &format!("gp {map}"));
+    });
+    r.map_join(MapJoinSlot::MapObjects, |ctx, player| ctx.send_text(player, "obj"));
 }
 
 /// A system that speaks stand-in packets, in the shapes later systems will have.
@@ -117,6 +219,32 @@ pub fn probe(r: &mut Registrar<'_>) {
         for _ in 0..n {
             ctx.request(Request::Save { player });
         }
+        Ok(())
+    });
+    r.packet("rejoin", |ctx, player, _| {
+        ctx.request(Request::RejoinMap { player });
+        Ok(())
+    });
+    r.packet("refresh", |ctx, player, _| {
+        let instance = ctx
+            .player(player)
+            .and_then(|p| p.instance())
+            .ok_or(PacketError::NotNow)?;
+        ctx.request(Request::RefreshEntities { instance });
+        Ok(())
+    });
+    // `mark`: notes the player's instance; `refresh-marked`: refreshes the noted one, wherever the player is.
+    r.packet("mark", |ctx, player, _| {
+        let instance = ctx
+            .player(player)
+            .and_then(|p| p.instance())
+            .ok_or(PacketError::NotNow)?;
+        MARKED.with(|marked| marked.set(Some(instance)));
+        Ok(())
+    });
+    r.packet("refresh-marked", |ctx, _, _| {
+        let instance = MARKED.with(std::cell::Cell::get).ok_or(PacketError::NotNow)?;
+        ctx.request(Request::RefreshEntities { instance });
         Ok(())
     });
     r.packet("hop", |ctx, player, line| {
@@ -537,7 +665,27 @@ impl Harness {
         self.finish_step();
     }
 
-    fn finish_step(&mut self) {
+    /// Commits `content` (as the host does: its diff from the version the shard runs on) and runs one step of its
+    /// reconcile work.
+    pub fn commit(&mut self, content: &Content) {
+        let commit = self.prepare(content);
+        self.handle(Inbound::Commit(commit));
+    }
+
+    /// The commit of `content` as the host prepares it: the files that differ from the version the shard runs on,
+    /// prepared against it (the next version number, the diff).
+    pub fn prepare(&self, content: &Content) -> shard::Commit {
+        let current = self.shard.content();
+        let changes = content::ChangeSet::between(current.source(), content.source());
+        let (content, diff, _) = content::prepare(current, changes).unwrap().into_parts();
+        shard::Commit {
+            content: Arc::new(content),
+            diff: Arc::new(diff),
+        }
+    }
+
+    pub fn finish_step(&mut self) {
+        self.shard.run_reconciles(self.now);
         let received = &mut self.received;
         self.shard.flush_output(&mut |flushed| {
             let mut decoder = ChannelDecoder::from_server(1 << 20);
