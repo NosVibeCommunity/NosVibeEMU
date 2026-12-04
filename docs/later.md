@@ -18,6 +18,10 @@ remove it here and settle its spec question.
    2026-12-04:* the other classes are a task for much later. *Spec:*
    [`spec/characters/selection.md`](spec/characters/selection.md) §7 question 8,
    [`spec/connection/packets.md`](spec/connection/packets.md) §6 question 9.
+3. **Command answers in chat are raw JSON.** *Found:* the owner's play test of Phase 3, 2026-12-04: `$content.status`,
+   `$content.plan`, `$reload` and the other commands answer a game master with the same JSON as MCP, long and hard to
+   read in the chat window. *Wanted:* a short readable answer per command for the `$` front end (MCP keeps the JSON).
+   *Owner, 2026-12-04:* later. *Spec:* [`spec/toolkit/commands.md`](spec/toolkit/commands.md) §6.
 
 ## Decided to leave as they are
 
