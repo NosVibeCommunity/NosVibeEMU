@@ -242,12 +242,16 @@ fn client(scratch: &Scratch) {
     }
 }
 
-/// A content folder: the synthetic content without what names its items and skills (the tattoo designs), then the
-/// client imported into it.
+/// A content folder: the synthetic content without what names its items and skills (the tattoo designs, the starting
+/// items), then the client imported into it.
 fn imported(scratch: &Scratch) -> content::Content {
     client(scratch);
     scratch.copy(synthetic(), "content");
     std::fs::remove_file(scratch.path("content/upgrades/tattoos.toml")).unwrap();
+    let world = std::fs::read_to_string(scratch.path("content/world.toml")).unwrap();
+    let (start, rest) = world.split_once("[[start.items]]").unwrap();
+    let safe = rest.find("[safe]").unwrap();
+    scratch.write("content/world.toml", format!("{start}{}", &rest[safe..]));
     let args: Vec<OsString> = [
         "game-data".into(),
         scratch.path("client").into(),
