@@ -328,7 +328,7 @@ impl ShardHost {
     fn envelope(&mut self, envelope: Envelope, now: GameTime) {
         if matches!(
             envelope,
-            Envelope::Enter(_) | Envelope::Command { .. } | Envelope::Inspect(_)
+            Envelope::Enter(_) | Envelope::Command { .. } | Envelope::Inspect(_) | Envelope::Wake(_)
         ) {
             self.hub.taken(self.index);
         }

@@ -60,6 +60,11 @@ mod host {
     }
 
     #[test]
+    fn clock_advances_are_refused_while_a_stalled_shard_has_no_room() {
+        crate::support::on_memory(super::clock_advances_are_refused_while_a_stalled_shard_has_no_room);
+    }
+
+    #[test]
     fn an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session() {
         crate::support::on_memory(super::an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session);
     }
@@ -757,6 +762,32 @@ async fn a_full_inbox_refuses_commands_and_entries_but_takes_exits(repos: Reposi
         inspect.await.unwrap();
     }
     players_until(&server, <[PlayerView]>::is_empty).await;
+    server.stop().await;
+}
+
+/// saves.md §2: a manual clock's wake counts against a shard's inbox bound like a command. While the shard is stalled,
+/// advances fill its place and are then refused before the clock moves; once it runs again, they are taken.
+async fn clock_advances_are_refused_while_a_stalled_shard_has_no_room(repos: Repositories) {
+    let config = lobby_config();
+    let mut world = WorldServer::world_config(&config);
+    world.inbox_limit = 2;
+    let server = start_world(repos, config, &world).await;
+    let guard = stall(&server).await;
+    let first = server.runtime.advance_clock(1_000).unwrap();
+    let second = server.runtime.advance_clock(1_000).unwrap();
+    assert_eq!(second.as_millis() - first.as_millis(), 1_000);
+    assert!(matches!(server.runtime.advance_clock(1_000), Err(RuntimeError::Busy)));
+    assert_eq!(
+        server.runtime.now(),
+        second,
+        "a refused advance does not move the clock"
+    );
+    drop(guard);
+    let deadline = tokio::time::Instant::now() + CLOSE_WAIT;
+    while server.runtime.advance_clock(1_000).is_err() {
+        assert!(tokio::time::Instant::now() < deadline, "the shard took its wakes");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
     server.stop().await;
 }
 
