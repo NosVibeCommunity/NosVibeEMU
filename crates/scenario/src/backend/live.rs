@@ -234,6 +234,16 @@ struct LiveClient {
     moved: Option<(SocketAddr, u8)>,
 }
 
+/// The channel the server list names at `addr`, the whole address `mz` gave (two channels may share a port on two
+/// addresses): its IP address and its port.
+#[must_use]
+pub fn listed_channel(channels: &[client::ListedChannel], addr: SocketAddr) -> Option<u8> {
+    channels
+        .iter()
+        .find(|listed| listed.port == addr.port() && listed.addr.parse::<IpAddr>().ok() == Some(addr.ip()))
+        .map(|listed| listed.channel)
+}
+
 /// Where an `mz` line sends the client, and the slot it names.
 fn move_target(line: &str) -> Option<(SocketAddr, u8)> {
     let moved = client::decode::<ChannelMove<'_>>(line).ok()?;
@@ -520,17 +530,11 @@ impl Backend for LiveBackend {
             return Err(Error::NoMove(live.name.clone()));
         };
         let session = Arc::clone(&live.session);
-        let channel = session
-            .channels
-            .iter()
-            .find(|listed| listed.port == addr.port())
-            .map(|listed| listed.channel)
-            .ok_or_else(|| {
-                Error::Client(ClientError::Unexpected(format!(
-                    "mz names port {}, which the server list does not",
-                    addr.port()
-                )))
-            })?;
+        let channel = listed_channel(&session.channels, addr).ok_or_else(|| {
+            Error::Client(ClientError::Unexpected(format!(
+                "mz names {addr}, which the server list does not"
+            )))
+        })?;
         let (until, cut) = self.until(ENTRY_WAIT);
         let dac = format!("DAC {} {slot} 0", session.account);
         let connect = async {

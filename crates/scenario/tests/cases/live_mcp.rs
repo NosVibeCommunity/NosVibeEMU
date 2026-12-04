@@ -239,3 +239,24 @@ fn a_signal_before_the_first_scenario_still_releases_the_clock() {
         "frozen, then let go"
     );
 }
+
+/// Council B R8: `follow` finds the channel `mz` names by its whole address, not its port alone: two channels may
+/// listen on one port at two addresses.
+#[test]
+fn a_channel_move_is_followed_to_the_channel_at_its_whole_address() {
+    use scenario::backend::live::listed_channel;
+    use testkit::client::ListedChannel;
+    let listed = |addr: &str, port: u16, channel: u8| ListedChannel {
+        addr: addr.to_owned(),
+        port,
+        load: 0,
+        channel,
+        server_name: "Test".to_owned(),
+    };
+    let channels = [listed("10.0.0.1", 4001, 1), listed("10.0.0.2", 4001, 2)];
+    let at = |addr: &str| listed_channel(&channels, addr.parse().unwrap());
+    assert_eq!(at("10.0.0.2:4001"), Some(2));
+    assert_eq!(at("10.0.0.1:4001"), Some(1));
+    assert_eq!(at("10.0.0.3:4001"), None, "the port alone does not name a channel");
+    assert_eq!(at("10.0.0.1:4002"), None);
+}

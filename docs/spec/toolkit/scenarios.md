@@ -74,7 +74,9 @@ Every function is written once over a backend per mode; the modes differ only wh
   of the connection; [`../world/channels.md`](../world/channels.md)): it reads what is left until the connection
   closes, enters the channel `mz` names with the same character and returns it as a new client (the old one stays
   closed). Live, the client connects to the address and port of `mz` with its session's key and `DAC <account>
-  <slot> 0`, then `game_start`, as the game client does. The simulator carries the move out as the host does
+  <slot> 0`, then `game_start`, as the game client does; the channel is the one the server list names at that whole
+  address (IP and port: two channels may share a port on two addresses; council B R8), and an `mz` the list does not
+  name is an error. The simulator carries the move out as the host does
   (`testkit::sim`): it waits for the save before the move, cancels the move when that save is refused or no shard
   owns the channel, then sends the client the host's own `mz` and `it` (`runtime::channel_move_packets`), closes it
   and hands its exit to the shard; `follow` enters the target channel with the account's slot. The simulator has no
