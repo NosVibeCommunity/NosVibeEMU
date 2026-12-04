@@ -234,3 +234,40 @@ fn a_fault_in_an_entity_slot_ends_the_refresh_and_moves_the_players_to_safety() 
     assert!(h.take(1).is_empty());
     assert_eq!(h.shard.stats().stale_requests, stale + 1);
 }
+
+/// Council P3A: a reload that blocks a whole large map under a full step of players moves them all to safety in that
+/// step at little cost: the grid knows it has no walkable cell, so no player's landing scans it, nor its rejoin.
+#[test]
+fn a_large_map_blocked_whole_under_many_players_is_left_in_one_cheap_step() {
+    let grid = |c: char| vec![c.to_string().repeat(1024); 512].join("\n");
+    let mut h = Harness::new(content_variant(SAFE, &grid('.'), true), registry(), 7);
+    let players = u16::try_from(shard::RECONCILE_BUDGET).unwrap();
+    // Entered in one step (the harness decodes every session's output after each of its steps).
+    for n in 0..players {
+        let enter = shard::Inbound::Enter {
+            session: world::SessionId::new(u64::from(n) + 1),
+            account: ids::AccountId::new(u64::from(n) + 1),
+            role: world::Role::Player,
+            character: crate::support::record(u64::from(n) + 1, TOWN, cell(n, 0)),
+            save_floor: 0,
+            channel: CHANNEL,
+            region: proto::Region::English,
+        };
+        h.shard.handle(enter, h.now, &mut h.queues);
+    }
+    let blocked = content_variant(SAFE, &grid('#'), true);
+    let commit = h.prepare(&blocked);
+    let started = std::time::Instant::now();
+    h.handle(shard::Inbound::Commit(commit));
+    let took = started.elapsed();
+    assert_eq!(h.shard.reconciles_pending(), 0, "one step");
+    for n in 0..players {
+        assert_eq!(
+            h.location(u64::from(n) + 1).map(|(map, _)| map),
+            Some(SAFE),
+            "player {}",
+            n + 1
+        );
+    }
+    assert!(took < std::time::Duration::from_secs(10), "the step took {took:?}");
+}

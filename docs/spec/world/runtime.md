@@ -45,10 +45,12 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   (virtual clock). Game crates never read a clock.
 - **Randomness** is `Rng` (xoshiro256**, seeded through SplitMix64; `below` is Lemire's unbiased method). Each shard
   gets `Rng::for_shard(seed, index)`. Test vectors in `crates/world/tests/rng.rs` were computed independently.
-- **Random walkable cell**: 64 random draws, then a scan from a random index; `None` when the map has no walkable
-  cell. *Here: the scan bounds the loop.*
+- **Random walkable cell**: 64 random draws, then one of the walkable cells drawn by number; `None` at once when the
+  map has no walkable cell. A grid counts its walkable cells, and its open ones (below), per row when it is made, so
+  the draw by number reads one row (`Grid::nth_walkable`, `Grid::nth_open`). *Here: the count bounds the search: a
+  reload that blocks a whole large map under many players costs a few reads per player (council P3A).*
 - **Random position** (`random_open_cell`): the same search for a cell whose 3×3 neighbourhood is walkable (a cell
-  outside the grid counts as blocked); a random walkable cell when no cell has that room. *Reference server: a map's
+  outside the grid counts as blocked, `Grid::is_open`); a random walkable cell when no cell has that room. *Reference server: a map's
   random position draws among the cells it can "walk around" (the cell and its eight neighbours walkable); on a map
   with none its draw fails, the fallback is ours.* Placement and a map change without a cell use it.
 
@@ -177,8 +179,9 @@ systems must not stall the shard.*
   instance again (the whole map join, so the client draws the map anew), then save. It lands on its cell when that is
   still walkable, else on the nearest walkable cell at most 32 steps away (`world::nearest_walkable_cell`: rings of
   growing distance over every cell, walls included; in a ring the closest in straight line, then the lower row, then
-  the lower column), else on a random position of the map (`random_open_cell`; `world::landing_cell` is the three);
-  a map that is gone, or has no walkable cell, sends it to the safe place instead (a map change there, to the safe
+  the lower column), else on a random position of the map (`random_open_cell`; `world::landing_cell` is the three,
+  and answers at once for a grid with no walkable cell, so the grid reconciler's landing and the rejoin's cost one
+  search per player between them); a map that is gone, or has no walkable cell, sends it to the safe place instead (a map change there, to the safe
   map's own instance). A player that stands nowhere is counted as stale. Neither the rejoin nor its fallback to the
   safe place starts the portal cooldown again (the time of the last map change stays): a reload is not the player's
   action (*brain, 2026-12-04*; a teleport and a portal start it). The leave of the instance's last player
