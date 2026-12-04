@@ -240,6 +240,16 @@ fn ids_are_once_and_in_their_thousands_file() {
             file: "items/02.toml".into()
         }
     );
+    // Each entry's problem is on its own line, however many entries come before it.
+    let text = file(&content, "items/00.toml")
+        .replacen("id = 12\n", "id = 1012\n", 1)
+        .replacen("id = 20\n", "id = 1020\n", 1);
+    let lines: Vec<Option<usize>> = problems(&with(&content, &[("items/00.toml", &text)]).unwrap_err())
+        .into_iter()
+        .filter(|problem| problem.0 == "items/00.toml")
+        .map(|problem| problem.1)
+        .collect();
+    assert_eq!(lines, [Some(34), Some(45)]);
     for path in [
         "items/1.toml",
         "items/001.toml",

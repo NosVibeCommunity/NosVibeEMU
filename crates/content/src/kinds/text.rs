@@ -402,6 +402,18 @@ impl Texts {
         &self.templates
     }
 
+    /// Whether these files (in any order) and templates are the very ones it holds (the same allocations; two empty
+    /// template tables are the same).
+    pub(crate) fn same_sources(&self, files: &[TextFile], templates: &Arc<Templates>) -> bool {
+        let same_templates =
+            Arc::ptr_eq(&self.templates, templates) || (self.templates.all().is_empty() && templates.all().is_empty());
+        same_templates
+            && files.len() == self.files.len()
+            && files
+                .iter()
+                .all(|(at, chunk)| self.file(at.0, at.1).is_some_and(|ours| Arc::ptr_eq(ours, chunk)))
+    }
+
     /// Whether both hold the very same files and templates.
     pub(crate) fn same_chunks(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.templates, &other.templates)

@@ -88,8 +88,15 @@ pub(crate) struct DataSources {
 }
 
 impl Data {
-    /// The tables of the sources (checked by the caller): an absent file is an empty table.
-    pub(crate) fn new(sources: DataSources) -> Self {
+    /// The tables of the sources (checked by the caller): an absent file is an empty table. The texts are `base`'s
+    /// when they are its very files and templates: their report compares every language with `uk`, which a reload
+    /// that changed no text file need not do again.
+    pub(crate) fn new(sources: DataSources, base: Option<&Self>) -> Self {
+        let templates = sources.templates.unwrap_or_default();
+        let texts = match base {
+            Some(base) if base.texts.same_sources(&sources.texts, &templates) => Arc::clone(&base.texts),
+            _ => Arc::new(Texts::new(sources.texts, templates)),
+        };
         let mut data = Self {
             items: Arc::new(ChunkedTable::new(sources.items)),
             cards: Arc::new(ChunkedTable::new(sources.cards)),
@@ -100,7 +107,7 @@ impl Data {
             cellons: sources.cellons.unwrap_or_default(),
             tattoos: sources.tattoos.unwrap_or_default(),
             classes: sources.classes.unwrap_or_default(),
-            texts: Arc::new(Texts::new(sources.texts, sources.templates.unwrap_or_default())),
+            texts,
             coverage: Arc::default(),
             gaps: Arc::default(),
         };
@@ -129,7 +136,7 @@ impl Data {
 
     /// Every table empty: content with no game data.
     pub(crate) fn empty() -> Self {
-        Self::new(DataSources::default())
+        Self::new(DataSources::default(), None)
     }
 
     /// The digest of each table.
