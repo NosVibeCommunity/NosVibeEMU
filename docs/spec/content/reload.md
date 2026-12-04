@@ -91,7 +91,9 @@ retained) while something still holds it (a pin), and is forgotten when nothing 
   removal hides a folder file. `changes_from(folder)` is what an apply changes: the folder's files with the overlay on
   top, against the current version. Clearing the overlay brings the folder's files back at the next apply.
 - **the staged dry run**: `stage(prepared)` gives a `PlanId`; `take_staged(plan)` gives it back for the commit while
-  the version it was prepared against is current (else `Stale`; an unknown or replaced plan is `Unknown`).
+  the version it was prepared against is current (else `Stale`; an unknown or replaced plan is `Unknown`). A prepared
+  version knows its base by number, digest and identity (the version itself, not one of the same number in another
+  store or made again with other content: *ours, council P3A*).
 - **rollbacks**: `prepare_rollback(k)` is the change set from the current source to version `k`'s, prepared, then
   every table equal to `k`'s replaced by `k`'s own: the new version has a new number, `k`'s digest and `k`'s tables.
   `k` must be retained or pinned (`NotRetained`).

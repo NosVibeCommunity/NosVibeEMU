@@ -70,7 +70,8 @@ impl fmt::Display for PlanId {
 pub enum StageError {
     /// No staged plan has this ID (another was staged since, or it was committed).
     Unknown(PlanId),
-    /// It was prepared against another version than the current one: prepare it again.
+    /// It was prepared against another version than the current one (another number, or the same number of another
+    /// store or another content): prepare it again.
     Stale {
         /// The version it was prepared against (none: from scratch).
         prepared_against: Option<ContentVersion>,
@@ -83,6 +84,14 @@ impl fmt::Display for StageError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Unknown(plan) => write!(f, "there is no staged plan {plan}"),
+            Self::Stale {
+                prepared_against: Some(against),
+                current,
+            } if against == current => write!(
+                f,
+                "prepared against another version {against} than the current one (another store's, or other \
+                 content): plan again"
+            ),
             Self::Stale {
                 prepared_against: Some(against),
                 current,
@@ -323,7 +332,7 @@ impl Versions {
     pub fn staged(&self) -> Option<(PlanId, &Prepared)> {
         self.staged
             .as_ref()
-            .filter(|(_, prepared)| prepared.base() == Some(self.current.content.version()))
+            .filter(|(_, prepared)| prepared.prepared_from(&self.current.content))
             .map(|(plan, prepared)| (*plan, prepared))
     }
 
@@ -373,7 +382,7 @@ impl Versions {
 
     fn check_base(&self, prepared: &Prepared) -> Result<(), StageError> {
         let current = self.current.content.version();
-        if prepared.base() == Some(current) {
+        if prepared.prepared_from(&self.current.content) {
             Ok(())
         } else {
             Err(StageError::Stale {

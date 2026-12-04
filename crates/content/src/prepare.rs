@@ -25,9 +25,29 @@ use std::time::{Duration, Instant};
 pub struct Prepared {
     content: Content,
     diff: Diff,
-    base: Option<ContentVersion>,
+    base: Option<Base>,
     changes: ChangeSet,
     timings: Timings,
+}
+
+/// The version a [`Prepared`] was made from, as it can be told from another: its number, its digest and where it
+/// lives. Two stores both have a version 1; the same number in another store, or a version made again with other
+/// content, is another base (council P3A r2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Base {
+    version: ContentVersion,
+    digest: u64,
+    address: usize,
+}
+
+impl Base {
+    fn of(content: &Content) -> Self {
+        Self {
+            version: content.version(),
+            digest: content.digest(),
+            address: core::ptr::from_ref(content).addr(),
+        }
+    }
 }
 
 /// How long each stage of [`prepare`] took. The only part of a [`Prepared`] that is not deterministic: reports show
@@ -58,7 +78,17 @@ impl Prepared {
     /// The version it was made from; none for content read from scratch (a folder at start, content built in code).
     #[must_use]
     pub const fn base(&self) -> Option<ContentVersion> {
-        self.base
+        match self.base {
+            Some(base) => Some(base.version),
+            None => None,
+        }
+    }
+
+    /// Whether it was made from `content` itself: the same version of the same store, not only one of the same
+    /// number (what [`crate::Versions`] checks before it stages or commits it).
+    #[must_use]
+    pub fn prepared_from(&self, content: &Content) -> bool {
+        self.base == Some(Base::of(content))
     }
 
     /// The files whose bytes changed: what a recording keeps of the change.
@@ -180,7 +210,7 @@ pub(crate) fn prepare_as(
     Ok(Prepared {
         content,
         diff,
-        base: base.map(Content::version),
+        base: base.map(Base::of),
         changes: effective,
         timings: Timings {
             parse: parsed.duration_since(started),

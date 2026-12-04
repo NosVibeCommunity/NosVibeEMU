@@ -248,3 +248,28 @@ fn an_overlay_removal_of_a_bad_path_is_refused() {
         assert_eq!(refused.problems()[0].reason, reason, "{bad}");
     }
 }
+
+/// A prepared version commits only against the version it was prepared from, not another store's version of the same
+/// number (council P3A r2).
+#[test]
+fn a_version_prepared_in_another_store_does_not_commit() {
+    let mut mine = Versions::new(synthetic(), Origin::Start, 0, 8);
+    let mut theirs = Versions::new(synthetic(), Origin::Start, 0, 8);
+    // Their version 2 has other content than mine: the same number, another base.
+    commit(&mut theirs, 9, 1);
+    commit(&mut mine, 12, 1);
+    let prepared = theirs.prepare(mage(theirs.current(), 11)).unwrap();
+    assert_eq!(prepared.base(), Some(ContentVersion::new(2)));
+    let plan = mine.stage(prepared);
+    assert!(mine.staged().is_none());
+    assert!(matches!(mine.take_staged(plan), Err(StageError::Stale { .. })));
+    let prepared = theirs.prepare(mage(theirs.current(), 11)).unwrap();
+    assert!(matches!(
+        mine.commit(prepared, Origin::Apply, 2),
+        Err(StageError::Stale { .. })
+    ));
+    assert_eq!(base_speed(mine.current(), Class::Mage), 12);
+    // Prepared against the same store's own version, it commits.
+    let prepared = mine.prepare(mage(mine.current(), 11)).unwrap();
+    mine.commit(prepared, Origin::Apply, 3).unwrap();
+}
