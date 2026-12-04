@@ -1,0 +1,12 @@
+# A second player in the town, two cells east of Ada.
+account = "scn_bo"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Bo"
+class = "martial_artist"
+gender = 1
+map = 1
+x = 14
+y = 6

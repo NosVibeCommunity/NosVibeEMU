@@ -1,1 +1,6 @@
 * text=auto eol=lf
+# Written by tools, reviewed as their output (`xtask council` leaves them out of the batch size): the scenarios'
+# golden transcripts (`scenario run --bless`) and the scenario API's types and document (`scenario api`).
+scenarios/**/*.transcript linguist-generated
+scenarios/api.d.luau linguist-generated
+docs/spec/toolkit/scenario-api.md linguist-generated
