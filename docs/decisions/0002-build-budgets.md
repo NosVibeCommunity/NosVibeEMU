@@ -78,3 +78,12 @@ C++ objects, which build in every clean build, so `clean_sccache_warm` is re-tun
 The other budgets stay: the incremental builds 1.0–1.1 s (`systems`) and 1.9–2.2 s (`ids`, budget 2 s). The `ids` probe gave 1.8–2.7 s on
 the base commit too, with the other build slot busy (load average 8): machine noise, not this change. Nothing in the
 game crates' inner loop rebuilds `mlua`.
+
+## Note, 2026-12-04: task 2.12's re-tune
+
+The note above says the incremental budgets stayed; task 2.12 (the `telemetry` crate, the recorder, the swarm and the
+budget code) then re-tuned two by this decision's rule (1f8844f), on its branch: the clean build with a warm sccache
+measured 14.6 s and 13.6 s against 14 s, so `clean_sccache_warm` became 22 s (14.6 × 1.5, rounded up: the value 2.11's
+note also reached), and the incremental build after a one-line change in `ids` measured 2.0 s and 2.2 s against 2 s
+(the rebuild now includes the larger `shard` and `testkit`), so `incremental_ids` became 4 s (2.2 × 1.5 = 3.3, rounded
+up). `clean_no_sccache_jobs6` (109 s) and `incremental_system` (4 s) stay.

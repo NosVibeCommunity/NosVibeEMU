@@ -26,7 +26,7 @@ depend on `runtime`.*
 `control` gathers them into one set ([`Commands`]) built at start: the shard commands from the registry, then each
 owner's host commands. A name or alias given twice is a start error. *Here.*
 
-`runtime` also registers `metrics`, `metrics.reset`, `memory` (`budgets.md` §4) and `record.start`, `record.stop`
+`runtime` also registers `metrics`, `metrics.reset`, `memory` (`budgets.md` §6, §7) and `record.start`, `record.stop`
 (`recorder.md` §5): their state is the host's (the shard threads' step times, the allocator, the recorders). *Task
 2.12.*
 
@@ -149,9 +149,9 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `wait.packet` | `player` `header` [`timeout_ms`] [`after`] | admin | | | §8 |
 | `time.freeze` | [`state`: `on`, `off`] | admin | W | Dev | §9 |
 | `time.advance` | `ms` | admin | W | Dev | §9 |
-| `metrics` | | gm | | | each shard thread since its start or the last reset: step times (count, min, p50, p90, p99, p99.9, max, mean, ns), inbox messages, the busiest step, the shard's counters, players, instances, pending timers (`budgets.md` §4) |
+| `metrics` | | gm | | | each shard thread since its start or the last reset: step times (count, min, p50, p90, p99, p99.9, max, mean, ns), inbox messages, the busiest step, the shard's counters, players, instances, pending timers (`budgets.md` §7) |
 | `metrics.reset` | | admin | W | | starts the step times and message counts again |
-| `memory` | | gm | | | resident size, the allocator's bytes per thread role, the content's grid bytes, each shard's world estimators (`budgets.md` §4) |
+| `memory` | | gm | | | resident size, the allocator's bytes per thread role, the content's grid bytes, each shard's world estimators (`budgets.md` §6, §7) |
 | `record.start` | [`channel`] | admin | W | | starts the recorder of every shard, or of the channel's (`recorder.md` §5) |
 | `record.stop` | [`channel`] | admin | W | | stops them and writes each recording to a file; answers per shard its file, or the error (the recording is then kept for the next `record.stop`) |
 | `content.status` | | gm | | | the content's version, folder, maps, portals and grid bytes; `reload: none` until live reload (Phase 3) |
