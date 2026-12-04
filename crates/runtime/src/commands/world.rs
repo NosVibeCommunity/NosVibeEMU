@@ -8,7 +8,7 @@ use game_api::{
     Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Player, PlayerKey, Reach,
     Registrar, Request, Role, random_open_cell,
 };
-use ids::MapId;
+use ids::{CharacterId, MapId};
 use packets::entity::EntityRef;
 use packets::movement::Teleported;
 use serde_json::{Value, json};
@@ -227,7 +227,12 @@ fn player_teleport(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, C
                 map,
                 cell: Some(cell),
             });
-            Ok(json!({ "player": name, "map": map.get(), "x": cell.x, "y": cell.y, "changed_map": true }).to_string())
+            // The answer is written once the map change ran (council J7): where the player stands then.
+            ctx.answer_when_settled(teleported);
+            Ok(json!({
+                "player": name, "character": character.get(), "map": map.get(), "x": cell.x, "y": cell.y,
+            })
+            .to_string())
         }
         Destination::Here(cell) => {
             ctx.move_player(key, cell)
@@ -255,6 +260,38 @@ fn player_teleport(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, C
             )
         }
     }
+}
+
+/// The answer of a teleport with a map change, once the change ran: where the player stands, when it is where it was
+/// sent. `asked` is the handler's answer: the player's name and character, and the destination.
+fn teleported(ctx: &Ctx<'_>, asked: &str) -> Result<String, CommandError> {
+    const FAILED: CommandError = CommandError::Refused(
+        "the map change failed: the player is not where it was sent (a fault while joining the map moves it to the \
+         safe place; see the log)",
+    );
+    let asked: Value = serde_json::from_str(asked).map_err(|_| FAILED)?;
+    let character = asked["character"].as_u64().map(CharacterId::new).ok_or(FAILED)?;
+    let at = ctx
+        .world()
+        .player_by_character(character)
+        .and_then(|key| ctx.player(key))
+        .ok_or(CommandError::Refused("the player left the world during the map change"))?
+        .location()
+        .ok_or(FAILED)?;
+    let sent = (asked["map"].as_u64(), asked["x"].as_u64(), asked["y"].as_u64());
+    if sent
+        != (
+            Some(at.map.get().into()),
+            Some(at.cell.x.into()),
+            Some(at.cell.y.into()),
+        )
+    {
+        return Err(FAILED);
+    }
+    Ok(json!({
+        "player": asked["player"], "map": at.map.get(), "x": at.cell.x, "y": at.cell.y, "changed_map": true,
+    })
+    .to_string())
 }
 
 fn maps_list(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {

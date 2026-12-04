@@ -4,11 +4,14 @@
 
 use crate::support::{CLOSE_WAIT, both, on_memory};
 use control::{CallError, CommandsBuilder, Control, Mode};
-use game_api::{Access, CommandError, CommandSpec, Param, ParamKind, Reach, Registrar, Role as GameRole};
+use game_api::{
+    Access, CommandError, CommandSpec, Event, EventKind, Param, ParamKind, Reach, Registrar, Role as GameRole,
+};
 use packets::world::map::MapArrival;
 use persistence::{AccountStatus, Repositories, Role};
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use testkit::client::{self, ChannelClient};
 use testkit::harness::{WorldServer, test_config};
@@ -127,9 +130,24 @@ impl World {
     }
 }
 
+/// While set, joining the field (map 2) breaks: a subscriber of `JoinedMap` panics there, and the shard moves the
+/// player to the safe place (`runtime.md` §6, "Faults").
+static BROKEN_FIELD: AtomicBool = AtomicBool::new(false);
+
 /// `test.invisible <player>`: makes a player an invisible game master (the game master commands that set it are not
 /// built yet). `test.flood <player> <bytes>`: writes a `flood` line of that many bytes to the player in the step.
 fn test_commands(r: &mut Registrar<'_>) {
+    r.on(EventKind::JoinedMap, |ctx, event| {
+        let Event::JoinedMap { player } = *event else { return };
+        let on_field = ctx
+            .player(player)
+            .and_then(|p| p.location())
+            .is_some_and(|at| at.map.get() == 2);
+        assert!(
+            !(on_field && BROKEN_FIELD.load(Ordering::Relaxed)),
+            "the field's join broke"
+        );
+    });
     r.command(CommandSpec {
         name: "test.flood",
         aliases: &[],
@@ -354,6 +372,21 @@ async fn a_teleport_moves_the_player_on_its_map_and_to_another_case(repos: Repos
         (json!(at.map.get()), json!(at.x), json!(at.y)),
         (moved["map"].clone(), moved["x"].clone(), moved["y"].clone())
     );
+
+    // Council J7: the join of the destination fails; the fault moves the player to the safe place (the synthetic
+    // safe room, map 4, 3 3), and the answer is the failure, not the place asked for.
+    BROKEN_FIELD.store(true, Ordering::Relaxed);
+    let failed = teleport(json!({ "player": "aliceHero", "map": 2, "x": 3, "y": 10 })).await;
+    assert!(
+        matches!(failed, Err(CallError::Command(CommandError::Refused(_)))),
+        "{failed:?}"
+    );
+    let players = world.ok("players.list", no_args()).await;
+    assert_eq!(
+        (&players[0]["map"], &players[0]["x"], &players[0]["y"]),
+        (&json!(4), &json!(3), &json!(3))
+    );
+    BROKEN_FIELD.store(false, Ordering::Relaxed);
     world.stop().await;
 }
 
