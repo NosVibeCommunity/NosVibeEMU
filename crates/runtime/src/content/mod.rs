@@ -20,10 +20,10 @@ use crate::config::ContentConfig;
 use crate::runtime::Shared;
 use content::{ChangeSet, Content, Origin, Versions};
 use log::ChangeLog;
-use service::{Asker, Ended, Reloading, Wanted};
+use service::{Asker, Ended, ServiceLock, Wanted};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, SystemTime};
-use watch::{QUIET, ReloadFn, WatchStatus, Watcher};
+use watch::{QUIET, ReloadFn, Reloaded, WatchStatus, Watcher};
 
 /// The content the host keeps: the versions (`content::Versions`: the current one, the retained ones, the overlay,
 /// the staged dry run), its configuration, the service's lock, the watcher and the change log.
@@ -36,10 +36,10 @@ pub(crate) struct ContentHost {
     pub(crate) log: ChangeLog,
     /// One reload at a time: held from the change set to the report (`reload.md` §6). Commands that find it taken
     /// are refused as busy; the watcher waits for it.
-    pub(crate) reloading: tokio::sync::Mutex<Reloading>,
-    /// The files of the content the server started with: what a server without a folder (content built in code, a
-    /// test) applies the overlay over.
-    start_files: ChangeSet,
+    pub(crate) service: ServiceLock,
+    /// Without a folder (content built in code, a test), the files of the content the server started with: what the
+    /// overlay is applied over. None with a folder, which is read again instead (the start's bytes are not kept).
+    start_files: Option<ChangeSet>,
     /// The development watcher, while it runs.
     watcher: Mutex<Option<Watcher>>,
 }
@@ -47,17 +47,20 @@ pub(crate) struct ContentHost {
 impl ContentHost {
     /// The host of the content the server started with.
     pub(crate) fn new(first: Arc<Content>, config: ContentConfig) -> Self {
-        let mut start_files = ChangeSet::new();
-        for (path, bytes) in first.source().files() {
-            start_files.write(path, Arc::clone(bytes));
-        }
+        let start_files = config.folder.is_none().then(|| {
+            let mut files = ChangeSet::new();
+            for (path, bytes) in first.source().files() {
+                files.write(path, Arc::clone(bytes));
+            }
+            files
+        });
         let versions = Versions::new(first, Origin::Start, unix_ms(), config.retain);
         let log = ChangeLog::new(config.log.clone());
         Self {
             versions: Mutex::new(versions),
             config,
             log,
-            reloading: tokio::sync::Mutex::new(Reloading::default()),
+            service: ServiceLock::default(),
             start_files,
             watcher: Mutex::new(None),
         }
@@ -74,9 +77,9 @@ impl ContentHost {
         self.versions.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The files of the content the server started with.
-    pub(crate) const fn start_files(&self) -> &ChangeSet {
-        &self.start_files
+    /// The files of the content the server started with, when it has no folder.
+    pub(crate) const fn start_files(&self) -> Option<&ChangeSet> {
+        self.start_files.as_ref()
     }
 
     /// The watcher's state; `None` when it does not run.
@@ -108,9 +111,9 @@ pub(crate) fn start_watcher(shared: &Arc<Shared>, tokio: &tokio::runtime::Handle
         let weak = Weak::clone(&weak);
         let task = spawner.spawn(async move {
             let Some(shared) = weak.upgrade() else {
-                return true;
+                return Reloaded::Ended;
             };
-            let mut reloading = shared.content.reloading.lock().await;
+            let service = shared.content.service.take().await;
             let asker = Asker {
                 origin: Origin::Watch,
                 caller: "watcher".into(),
@@ -121,18 +124,28 @@ pub(crate) fn start_watcher(shared: &Arc<Shared>, tokio: &tokio::runtime::Handle
                 full: false,
                 quiet: Some(quiet),
             };
-            let (ended, answer) = service::reload(&shared, &mut reloading, wanted, &asker, false).await;
+            let (ended, answer) = service::reload(&shared, service, wanted, &asker, false).await;
             match ended {
                 Ended::Applied => {
                     tracing::info!(version = %answer["version"], "the watcher applied the folder's change");
+                    Reloaded::Ended
                 }
-                Ended::Refused => tracing::warn!(reason = %answer["reason"], problems = %answer["problems"],
-                    "the watcher's reload was refused: nothing changed"),
-                Ended::Unchanged | Ended::Planned | Ended::Moved => {}
+                // The content itself: not asked again until the folder changes.
+                Ended::Refused { content: true } => {
+                    tracing::warn!(reason = %answer["reason"], problems = %answer["problems"],
+                        "the watcher's reload was refused: nothing changed");
+                    Reloaded::Ended
+                }
+                // The world, for now (a shard busy or not answering, a stale candidate): asked again.
+                Ended::Refused { content: false } => {
+                    tracing::info!(reason = %answer["reason"], "the watcher's reload was refused for now: it tries again");
+                    Reloaded::Retry
+                }
+                Ended::Unchanged | Ended::Planned => Reloaded::Ended,
+                Ended::Moved => Reloaded::Moved,
             }
-            ended != Ended::Moved
         });
-        Box::pin(async move { task.await.unwrap_or(true) })
+        Box::pin(async move { task.await.unwrap_or(Reloaded::Ended) })
     });
     let every = Duration::from_millis(shared.content.config.watch_ms.max(1).into());
     let watcher = Watcher::start(folder, every, QUIET, tokio, reload);

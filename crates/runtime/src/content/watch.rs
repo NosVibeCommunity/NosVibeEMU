@@ -22,6 +22,10 @@ use tokio::time::Instant;
 /// a `git checkout`, is one reload, not one per file.
 pub(crate) const QUIET: Duration = Duration::from_millis(300);
 
+/// The longest wait before a reload the world refused for now (a shard busy, the dry run not answered) is asked
+/// again: the wait doubles from the look interval up to it.
+pub(crate) const RETRY_MAX: Duration = Duration::from_secs(30);
+
 /// The default `[content] watch_ms`.
 pub const DEFAULT_WATCH_MS: u32 = 1000;
 
@@ -80,6 +84,8 @@ pub(crate) struct Quiet {
     settled: Option<Look>,
     /// A look that differs from `settled`, and when it was first seen.
     pending: Option<(Look, Instant)>,
+    /// The wait before the next retry of a reload the world refused for now; zero after a reload that ended.
+    backoff: Duration,
 }
 
 impl Quiet {
@@ -91,6 +97,7 @@ impl Quiet {
             quiet,
             settled: None,
             pending: None,
+            backoff: Duration::ZERO,
         }
     }
 
@@ -116,11 +123,20 @@ impl Quiet {
         }
     }
 
-    /// The reload asked for `look` ended (applied, refused or unchanged: a refused folder is not asked again until it
-    /// changes).
+    /// The reload asked for `look` ended (applied, unchanged, or the content refused: a refused folder is not asked
+    /// again until it changes).
     pub(crate) fn reloaded(&mut self, look: Look) {
         self.settled = Some(look);
         self.pending = None;
+        self.backoff = Duration::ZERO;
+    }
+
+    /// The world refused the reload for now (not the content): the folder still counts as changed, so after the
+    /// returned wait (doubling from the look interval up to [`RETRY_MAX`]) the watcher waits for quiet and asks again.
+    pub(crate) fn refused_for_now(&mut self) -> Duration {
+        self.pending = None;
+        self.backoff = (self.backoff * 2).max(self.every).min(RETRY_MAX.max(self.every));
+        self.backoff
     }
 
     /// The reload asked for found the folder changed since the quiet look: the wait starts again from the next look.
@@ -134,11 +150,21 @@ impl Quiet {
     }
 }
 
+/// How a reload the watcher asked for ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Reloaded {
+    /// Applied, unchanged, or the content refused: not asked again until the folder changes.
+    Ended,
+    /// The folder changed since the quiet look: the watcher waits for quiet again.
+    Moved,
+    /// The world refused it for now (a shard busy or not answering, a stale candidate): asked again after a wait.
+    Retry,
+}
+
 /// What the watcher asks for: a reload of the folder as the quiet look saw it (the content service's apply with
-/// [`content::Origin::Watch`]); the watcher waits for it before it looks again. It answers whether it ended (applied,
-/// refused or unchanged), or found the folder changed since the look (`false`: the watcher waits for quiet again). If
-/// the watcher stops meanwhile, the future is dropped: what must finish runs in a task of its own.
-pub(crate) type ReloadFn = Arc<dyn Fn(Look) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
+/// [`content::Origin::Watch`]); the watcher waits for it before it looks again. If the watcher stops meanwhile, the
+/// future is dropped: what must finish runs in a task of its own.
+pub(crate) type ReloadFn = Arc<dyn Fn(Look) -> Pin<Box<dyn Future<Output = Reloaded> + Send>> + Send + Sync>;
 
 /// The watcher's state, for `content.status`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -218,17 +244,23 @@ async fn run(folder: PathBuf, mut quiet: Quiet, status: Arc<Mutex<WatchStatus>>,
                             status.reloads += 1;
                             status.reloading = true;
                         });
-                        if reload(seen).await {
-                            quiet.reloaded(seen);
-                        } else {
-                            tracing::info!(folder = %folder.display(), "the content folder changed during the reload: waiting for it to be quiet");
-                            quiet.moved();
-                        }
+                        let after = match reload(seen).await {
+                            Reloaded::Ended => {
+                                quiet.reloaded(seen);
+                                quiet.every
+                            }
+                            Reloaded::Moved => {
+                                tracing::info!(folder = %folder.display(), "the content folder changed during the reload: waiting for it to be quiet");
+                                quiet.moved();
+                                quiet.every
+                            }
+                            Reloaded::Retry => quiet.refused_for_now(),
+                        };
                         update(&|status| {
                             status.reloading = false;
                             status.waiting = false;
                         });
-                        quiet.every
+                        after
                     }
                 }
             }
@@ -289,6 +321,28 @@ mod tests {
         quiet.moved();
         assert_eq!(quiet.saw(at(start, 1300), Look(3)), Next::LookAfter(QUIET));
         assert_eq!(quiet.saw(at(start, 1600), Look(3)), Next::Reload);
+    }
+
+    /// A reload the world refused for now (council P3B r2, W11) is asked again once the folder is quiet, after a wait
+    /// that doubles from the look interval up to [`RETRY_MAX`]; one that ended resets the wait.
+    #[test]
+    fn a_reload_refused_for_now_is_asked_again_after_a_growing_wait() {
+        let start = Instant::now();
+        let mut quiet = Quiet::new(EVERY, QUIET);
+        quiet.reloaded(Look(1));
+        assert_eq!(quiet.saw(at(start, 0), Look(2)), Next::LookAfter(QUIET));
+        assert_eq!(quiet.saw(at(start, 300), Look(2)), Next::Reload);
+        assert_eq!(quiet.refused_for_now(), EVERY);
+        // The same folder is still a change: quiet again, then reloaded again.
+        assert_eq!(quiet.saw(at(start, 1300), Look(2)), Next::LookAfter(QUIET));
+        assert_eq!(quiet.saw(at(start, 1600), Look(2)), Next::Reload);
+        assert_eq!(quiet.refused_for_now(), EVERY * 2);
+        let waits: Vec<_> = (0..6).map(|_| quiet.refused_for_now()).collect();
+        assert_eq!(waits[2], EVERY * 16);
+        assert_eq!(*waits.last().unwrap(), RETRY_MAX);
+        quiet.reloaded(Look(2));
+        assert_eq!(quiet.saw(at(start, 99_000), Look(2)), Next::LookAfter(EVERY));
+        assert_eq!(quiet.refused_for_now(), EVERY);
     }
 
     #[test]
@@ -358,7 +412,7 @@ mod tests {
             let counted = Arc::clone(&counted);
             Box::pin(async move {
                 counted.fetch_add(1, Ordering::SeqCst);
-                true
+                Reloaded::Ended
             })
         });
         let watcher = Watcher::start(

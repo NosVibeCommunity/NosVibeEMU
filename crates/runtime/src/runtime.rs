@@ -577,7 +577,13 @@ impl Runtime {
                 let _ = thread.join();
             }
         }
-        // The change log's last lines reach its file (its writer never holds a reload; here it gets a moment).
+        // A commit admitted before the stop settles and logs its line in a task of its own (its caller may have been
+        // cancelled): it is waited for, at most the settling's wait (the shards ended, so it ends at once), before
+        // the change log's last lines reach its file (its writer never holds a reload; here it gets a moment).
+        let settling = Instant::now() + self.shared.content.config.waits.settle;
+        if !self.shared.content.service.idle(settling).await {
+            tracing::warn!("a content change still runs at the stop: its line may miss the change log");
+        }
         let shared = Arc::clone(&self.shared);
         let _ = tokio::task::spawn_blocking(move || shared.content.log.flush(LOG_FLUSH)).await;
         let recordings_unfinished = self

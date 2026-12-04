@@ -4,7 +4,7 @@
 
 use super::log::{KEPT, origin_name};
 use super::report;
-use super::service::{self, Asker, Wanted, hex};
+use super::service::{self, Asker, Gathered, Wanted, hex};
 use super::source::register_overlay;
 use crate::commands::spec;
 use crate::host::ShardHost;
@@ -178,14 +178,14 @@ async fn reload(shared: Arc<Shared>, call: HostCall, mode: Mode) -> Result<Value
             (Wanted::Rollback(to), Origin::Rollback { to })
         }
     };
-    let Ok(mut reloading) = shared.content.reloading.try_lock() else {
+    let Some(service) = shared.content.service.try_take() else {
         return Err(CommandError::Refused(CONTENT_BUSY));
     };
     let asker = Asker {
         origin,
         caller: caller_name(&call.caller),
     };
-    let (_, answer) = service::reload(&shared, &mut reloading, wanted, &asker, mode == Mode::Plan).await;
+    let (_, answer) = service::reload(&shared, service, wanted, &asker, mode == Mode::Plan).await;
     Ok(answer)
 }
 
@@ -200,20 +200,18 @@ async fn ask_all<T: Send + 'static>(
         .map(|shard| {
             let host = Arc::clone(shared);
             let task = task.clone();
-            tokio::spawn(async move { host.hub.ask(shard, task).await })
+            async move { host.hub.ask(shard, task).await }
         })
         .collect();
-    let deadline = tokio::time::Instant::now() + wait;
-    let mut answers = Vec::with_capacity(asks.len());
-    for ask in asks {
-        answers.push(match tokio::time::timeout_at(deadline, ask).await {
-            Ok(Ok(Ok(answer))) => Ok(answer),
-            Ok(Ok(Err(error))) => Err(error.to_string()),
-            Ok(Err(_)) => Err(RuntimeError::ShardGone.to_string()),
-            Err(_) => Err(format!("did not answer within {} ms", wait.as_millis())),
-        });
-    }
-    answers
+    service::gather(asks, tokio::time::Instant::now() + wait)
+        .await
+        .into_iter()
+        .map(|gathered| match gathered {
+            Gathered::Answered(answer) => answer.map_err(|error| error.to_string()),
+            Gathered::Failed => Err(RuntimeError::ShardGone.to_string()),
+            Gathered::Late => Err(format!("did not answer within {} ms", wait.as_millis())),
+        })
+        .collect()
 }
 
 /// What a shard's checkers found, with the version they checked and whether reconcile work was still queued.
@@ -355,7 +353,7 @@ async fn status(shared: Arc<Shared>, _: HostCall) -> Result<Value, CommandError>
         "overlay": overlay,
         "overlay_applied": applied,
         "watcher": watcher,
-        "reloading": shared.content.reloading.try_lock().is_err(),
+        "reloading": shared.content.service.running(),
         "changes": changes,
         "changes_kept": KEPT,
         "log": json!({ "dropped": dropped, "failed": failed }),

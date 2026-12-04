@@ -2,7 +2,7 @@
 //! synthetic content in a scratch folder, the commands through the command set, and the commit's ordering, admission
 //! and settling seen from the shard threads.
 
-use super::service::{self, Asker, Candidate, CommitRefused, Ended, Reloading, Wanted};
+use super::service::{self, Asker, Candidate, CommitRefused, Ended, Wanted};
 use super::watch;
 use crate::config::{ClockMode, ContentWaits, RuntimeConfig};
 use crate::host::{Envelope, ShardHost};
@@ -655,7 +655,7 @@ fn a_rollback_brings_back_an_earlier_version() {
 fn a_second_reload_is_refused_as_busy() {
     let world = World::start("lock");
     cooldown(&world, 2500);
-    let held = world.runtime().shared.content.reloading.try_lock().unwrap();
+    let held = world.runtime().shared.content.service.try_take().unwrap();
     for command in ["content.apply", "content.plan"] {
         assert!(
             matches!(
@@ -1116,12 +1116,12 @@ fn a_watcher_reload_of_a_folder_changed_since_its_quiet_look_reads_nothing() {
         caller: "watcher".into(),
     };
     let (ended, answer) = world.tokio.block_on(async {
-        let mut reloading = shared.content.reloading.lock().await;
+        let held = shared.content.service.take().await;
         let wanted = Wanted::Folder {
             full: false,
             quiet: Some(quiet),
         };
-        service::reload(shared, &mut reloading, wanted, &asker, false).await
+        service::reload(shared, held, wanted, &asker, false).await
     });
     assert_eq!(ended, Ended::Moved, "{answer}");
     assert_eq!(world.version(), 1);
@@ -1129,12 +1129,12 @@ fn a_watcher_reload_of_a_folder_changed_since_its_quiet_look_reads_nothing() {
     // Quiet again: the whole change.
     let quiet = watch::look(&world.folder.0);
     let (ended, answer) = world.tokio.block_on(async {
-        let mut reloading = Reloading::default();
+        let held = shared.content.service.take().await;
         let wanted = Wanted::Folder {
             full: false,
             quiet: Some(quiet),
         };
-        service::reload(shared, &mut reloading, wanted, &asker, false).await
+        service::reload(shared, held, wanted, &asker, false).await
     });
     assert_eq!(ended, Ended::Applied, "{answer}");
     let files: Vec<_> = answer["files"]
@@ -1167,12 +1167,12 @@ fn a_watcher_reload_keeps_the_applied_overlay_not_the_one_laid() {
     let watched = |world: &World| {
         let quiet = watch::look(&world.folder.0);
         world.tokio.block_on(async {
-            let mut reloading = shared.content.reloading.lock().await;
+            let held = shared.content.service.take().await;
             let wanted = Wanted::Folder {
                 full: false,
                 quiet: Some(quiet),
             };
-            service::reload(shared, &mut reloading, wanted, &asker, false).await
+            service::reload(shared, held, wanted, &asker, false).await
         })
     };
     // The watcher's first look: the folder did not change, the overlay laid is not applied.
@@ -1363,4 +1363,203 @@ fn a_shard_halted_with_work_queued_does_not_report_its_commit_settled() {
         .tokio
         .block_on(async { tokio::time::timeout(WAIT, done.next().unwrap().unwrap()).await.unwrap() });
     assert!(run.is_err(), "reported gone, not settled: {run:?}");
+}
+
+/// W1 (D44): once a commit is admitted, its settling and its change log line are the runtime's: a caller cancelled
+/// while a shard settles (the stop cancels the MCP handler) loses its answer, not the line, and the service stays
+/// taken until the line is logged; the stop waits for it before the log's last flush.
+#[test]
+fn a_commit_whose_caller_is_cancelled_is_still_logged() {
+    let (gate, started) = Gate::new();
+    let log = std::env::temp_dir().join(format!("nosvibe-service-cancelled-{}.jsonl", std::process::id()));
+    let _ = fs::remove_file(&log);
+    let path = log.clone();
+    let mut world = World::start_gated(
+        "cancelled",
+        move |config| {
+            config.content.log = Some(path);
+            config.content.waits = ContentWaits {
+                saved: WAIT,
+                ..ContentWaits::DEFAULT
+            };
+        },
+        Vec::new(),
+        Some(Arc::clone(&gate)),
+    );
+    world.remove_corridor();
+    let control = Arc::clone(&world.control);
+    let apply = world
+        .tokio
+        .spawn(async move { control.call_json("content.apply", &serde_json::Map::new()).await });
+    // The dry run was answered; shard 1 is held before the commit reaches it, so the settling waits.
+    started.recv_timeout(WAIT).unwrap();
+    let held = world.stall(1);
+    gate.open();
+    let deadline = std::time::Instant::now() + WAIT;
+    while world.version() < 2 {
+        assert!(std::time::Instant::now() < deadline, "the commit is admitted");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    apply.abort();
+    assert!(world.tokio.block_on(apply).unwrap_err().is_cancelled());
+    let shared = Arc::clone(&world.runtime().shared);
+    assert!(shared.content.service.running(), "the settling holds the service");
+    assert!(shared.content.service.try_take().is_none());
+    // The stop: shard 1 is let go as it begins.
+    let runtime = world.runtime.take().unwrap();
+    let stopping = world
+        .tokio
+        .spawn(runtime.shutdown(tokio::time::Instant::now() + Duration::from_secs(5)));
+    drop(held);
+    world.tokio.block_on(stopping).unwrap();
+    let lines: Vec<Value> = fs::read_to_string(&log)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    let _ = fs::remove_file(&log);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(
+        (lines[0]["result"].clone(), lines[0]["version"].clone()),
+        (json!("applied"), json!(2))
+    );
+    assert!(!shared.content.service.running());
+}
+
+/// W3: answers are gathered against one deadline by when they came, not by when their turn to be looked at came: an
+/// answer that came after the deadline is late even when it is ready by the time it is looked at (a runtime thread
+/// held past the deadline).
+#[test]
+fn an_answer_after_the_deadline_is_late_whichever_order_it_is_looked_at() {
+    use super::service::{Gathered, gather};
+    use std::future::Future;
+    use std::pin::Pin;
+    let tokio = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let gathered = tokio.block_on(async {
+        let start = tokio::time::Instant::now();
+        let deadline = start + Duration::from_millis(300);
+        // The runtime's one thread is busy from before the deadline to after it.
+        tokio::spawn(async move {
+            tokio::time::sleep_until(start + Duration::from_millis(200)).await;
+            std::thread::sleep(Duration::from_millis(200));
+        });
+        // The second answer comes 50 ms after the deadline, while the thread is busy.
+        let (send, late) = tokio::sync::oneshot::channel();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(350));
+            let _ = send.send(2);
+        });
+        let asks: Vec<Pin<Box<dyn Future<Output = Option<u32>> + Send>>> = vec![
+            Box::pin(async move {
+                tokio::time::sleep_until(start + Duration::from_millis(100)).await;
+                Some(1)
+            }),
+            Box::pin(async move { late.await.ok() }),
+        ];
+        gather(asks, deadline).await
+    });
+    assert_eq!(gathered, [Gathered::Answered(Some(1)), Gathered::Late]);
+}
+
+/// W5: an apply that changes nothing still records the overlay it was made with: a cleared overlay whose bytes the
+/// folder now holds no longer masks the folder for the watcher.
+#[test]
+fn an_apply_that_changes_nothing_records_its_overlay() {
+    let world = World::start("overlay-unchanged");
+    let shared = &world.runtime().shared;
+    let text = world.folder.read("world.toml");
+    let line = text.lines().find(|line| line.starts_with("cooldown_ms")).unwrap();
+    let laid = text.replacen(line, "cooldown_ms = 2500", 1);
+    world.ok("content.overlay", json!({ "files": { "world.toml": laid } }));
+    assert_eq!(world.ok("content.apply", json!({}))["result"], "applied");
+    // The same bytes in the folder, the overlay cleared: nothing changes, and the version holds no overlay any more.
+    world.folder.write("world.toml", &laid);
+    world.ok("content.overlay", json!({ "clear": "yes" }));
+    assert_eq!(world.ok("content.apply", json!({}))["result"], "unchanged");
+    let status = world.ok("content.status", json!({}));
+    assert_eq!(status["overlay_applied"], json!([]), "{status}");
+    // The watcher follows the folder's next edit of the file.
+    world
+        .folder
+        .edit("world.toml", "cooldown_ms = 2500", "cooldown_ms = 2600");
+    let quiet = watch::look(&world.folder.0);
+    let asker = Asker {
+        origin: Origin::Watch,
+        caller: "watcher".into(),
+    };
+    let (ended, answer) = world.tokio.block_on(async {
+        let held = shared.content.service.take().await;
+        let wanted = Wanted::Folder {
+            full: false,
+            quiet: Some(quiet),
+        };
+        service::reload(shared, held, wanted, &asker, false).await
+    });
+    assert_eq!(ended, Ended::Applied, "{answer}");
+    assert_eq!(world.version(), 3);
+}
+
+/// W11: the watcher asks again for a reload the world refused for now (a busy shard), once the folder is quiet; only
+/// the content's own refusal waits for the folder to change.
+#[test]
+fn the_watcher_retries_a_reload_the_world_refused_for_now() {
+    let world = World::start_with(
+        "watch-retry",
+        |config| {
+            config.content.watch = true;
+            config.content.watch_ms = 20;
+            config.content.waits = SHORT;
+            config.inbox_limit = 1;
+        },
+        Vec::new(),
+    );
+    let deadline = std::time::Instant::now() + WAIT;
+    while world.runtime().shared.content.watcher().unwrap().reloads < 1 {
+        assert!(std::time::Instant::now() < deadline, "the watcher looks");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    // Shard 1 is held and its one place taken: the commit is refused as busy.
+    let held = world.stall(1);
+    world
+        .runtime()
+        .shared
+        .hub
+        .send_admitted(1, Envelope::Task(Box::new(|_| {})))
+        .unwrap();
+    cooldown(&world, 2500);
+    while world.changes().is_empty() {
+        assert!(std::time::Instant::now() < deadline, "the watcher's reload is refused");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let refused = world.changes();
+    assert_eq!(refused[0]["result"], "refused", "{refused:?}");
+    assert_eq!(world.version(), 1);
+    drop(held);
+    while world.version() < 2 {
+        assert!(std::time::Instant::now() < deadline, "the watcher asks again");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(world.changes().last().unwrap()["result"], "applied");
+}
+
+/// W12: whether a reload runs is a flag the guard sets, read by `content.status` without the service's lock.
+#[test]
+fn the_status_reads_whether_a_reload_runs_without_the_lock() {
+    let world = World::start("status-flag");
+    let service = &world.runtime().shared.content.service;
+    assert!(!world.ok("content.status", json!({}))["reloading"].as_bool().unwrap());
+    let held = service.try_take().unwrap();
+    assert!(world.ok("content.status", json!({}))["reloading"].as_bool().unwrap());
+    drop(held);
+    assert!(!service.running());
+    // A status answered between two applies never stands in their way.
+    for ms in [2500, 2600, 2700] {
+        cooldown(&world, ms);
+        let status = world.ok("content.status", json!({}));
+        assert!(!status["reloading"].as_bool().unwrap());
+        assert_eq!(world.ok("content.apply", json!({}))["result"], "applied");
+    }
 }

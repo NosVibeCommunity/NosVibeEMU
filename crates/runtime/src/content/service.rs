@@ -8,9 +8,10 @@
 //!  staged plan                     references (database)     or none admitted     (10 s at most)
 //! ```
 //!
-//! The service's lock ([`super::ContentHost::reloading`]) is held from the change set to the report: a command that
-//! finds it taken is refused as busy; the watcher waits for it. A refused reload or a dry run changes nothing: not
-//! the host's version, not a shard, not the overlay.
+//! The service's lock ([`ServiceLock`]) is held from the change set to the report: a command that finds it taken is
+//! refused as busy; the watcher waits for it. A refused reload or a dry run changes nothing: not the host's version,
+//! not a shard, not the overlay. Once a commit is admitted, its settling and its change log line belong to a task of
+//! the runtime that holds the lock (not to the caller, who may be cancelled), and the stop waits for it.
 
 use super::log::{ChangeRecord, Outcome, Stages, origin_name, problems_json};
 use super::report;
@@ -25,15 +26,72 @@ use content::{
 use ids::MapId;
 use serde_json::{Map, Value, json};
 use shard::{Commit, Impact};
+use std::future::Future;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
-use tokio::sync::oneshot;
+use tokio::sync::{OwnedMutexGuard, oneshot};
 
 /// What the service keeps between reloads, behind its lock.
 #[derive(Debug, Default)]
 pub(crate) struct Reloading {
     /// The folder rescan, with the bytes it read (none before the first rescan, or after one that panicked).
     scan: Option<FolderScan>,
+}
+
+/// The service's lock: one reload at a time (`reload.md` §6), and whether one runs, read without the lock.
+#[derive(Debug, Default)]
+pub(crate) struct ServiceLock {
+    lock: Arc<tokio::sync::Mutex<Reloading>>,
+    /// Set while a guard is held: `content.status` reads it, never the lock, so it cannot make an apply look busy.
+    held: Arc<AtomicBool>,
+}
+
+impl ServiceLock {
+    /// The lock if it is free now.
+    pub(crate) fn try_take(&self) -> Option<ServiceGuard> {
+        let guard = Arc::clone(&self.lock).try_lock_owned().ok()?;
+        Some(ServiceGuard::new(guard, &self.held))
+    }
+
+    /// The lock, once it is free.
+    pub(crate) async fn take(&self) -> ServiceGuard {
+        let guard = Arc::clone(&self.lock).lock_owned().await;
+        ServiceGuard::new(guard, &self.held)
+    }
+
+    /// Whether a reload runs (or its commit settles).
+    pub(crate) fn running(&self) -> bool {
+        self.held.load(Ordering::Acquire)
+    }
+
+    /// Waits until no reload runs, at most until `until`: whether none does.
+    pub(crate) async fn idle(&self, until: tokio::time::Instant) -> bool {
+        tokio::time::timeout_at(until, self.lock.lock()).await.is_ok()
+    }
+}
+
+/// The service's lock, held; owned, so a commit's settling task keeps it after the caller is gone.
+#[derive(Debug)]
+pub(crate) struct ServiceGuard {
+    reloading: OwnedMutexGuard<Reloading>,
+    held: Arc<AtomicBool>,
+}
+
+impl ServiceGuard {
+    fn new(reloading: OwnedMutexGuard<Reloading>, held: &Arc<AtomicBool>) -> Self {
+        held.store(true, Ordering::Release);
+        Self {
+            reloading,
+            held: Arc::clone(held),
+        }
+    }
+}
+
+impl Drop for ServiceGuard {
+    fn drop(&mut self) {
+        self.held.store(false, Ordering::Release);
+    }
 }
 
 /// What a reload works from.
@@ -67,8 +125,9 @@ pub(crate) enum Ended {
     Planned,
     /// No file to change: nothing happened, and nothing is logged.
     Unchanged,
-    /// Refused: nothing changed.
-    Refused,
+    /// Refused: nothing changed. `content` when the content itself was refused (its problems are listed); otherwise
+    /// the world refused it for now (a shard busy or not answering, the world stopping, a stale candidate).
+    Refused { content: bool },
     /// The folder changed since the watcher's quiet look: nothing was read into a version, nothing is logged; the
     /// watcher waits for quiet again.
     Moved,
@@ -79,13 +138,26 @@ pub(crate) enum Ended {
 struct Refusal {
     reason: String,
     problems: Vec<Problem>,
+    /// The content itself was refused (not the world, for now).
+    content: bool,
 }
 
 impl Refusal {
+    /// A refusal of the world, for now: nothing about the content.
     fn because(reason: impl Into<String>) -> Self {
         Self {
             reason: reason.into(),
             problems: Vec::new(),
+            content: false,
+        }
+    }
+
+    /// The content is refused, with its problems.
+    fn content(reason: &str, problems: &[Problem]) -> Self {
+        Self {
+            reason: reason.into(),
+            problems: problems.to_vec(),
+            content: true,
         }
     }
 }
@@ -241,15 +313,18 @@ impl Shared {
     }
 }
 
-/// Runs one reload: the change set `wanted` names, prepared against the current version, the dry run, and unless
-/// `dry_run` the commit, its settling, the report and the change log's line. The caller holds the service's lock.
+/// Runs one reload under the service's lock `service`: the change set `wanted` names, prepared against the current
+/// version, the dry run, and unless `dry_run` the commit, its settling, the report and the change log's line. Once
+/// the commit is admitted, the rest runs in a task of the runtime that keeps the lock until the line is logged: a
+/// caller dropped meanwhile (a command cancelled by the stop) loses the answer, never the line.
 pub(crate) async fn reload(
     shared: &Arc<Shared>,
-    reloading: &mut Reloading,
+    mut service: ServiceGuard,
     wanted: Wanted,
     asker: &Asker,
     dry_run: bool,
 ) -> (Ended, Value) {
+    let reloading = &mut *service.reloading;
     let waits = shared.content.config.waits;
     let previous = shared.content.current().version();
     let folder_commit = folder_commit(shared).await;
@@ -287,16 +362,13 @@ pub(crate) async fn reload(
             let current = shared.content.current();
             let changes = Versions::changes_with(&current, &files, &overlay);
             if changes.is_empty() {
-                return run.unchanged();
+                return run.unchanged(Some(overlay));
             }
             let logged = changes.clone();
             match tokio::task::spawn_blocking(move || content::prepare(&current, changes)).await {
                 Ok(Ok(prepared)) => (Arc::new(prepared), None, overlay),
                 Ok(Err(refused)) => {
-                    let refusal = Refusal {
-                        reason: "the content is refused".into(),
-                        problems: refused.problems().to_vec(),
-                    };
+                    let refusal = Refusal::content("the content is refused", refused.problems());
                     return run.refused(refusal, &logged, None, stages);
                 }
                 Err(_) => {
@@ -327,10 +399,7 @@ pub(crate) async fn reload(
                     return run.refused(refusal, &ChangeSet::new(), None, stages);
                 }
                 Err(RollbackError::Refused(refused)) => {
-                    let refusal = Refusal {
-                        reason: "the version's files are refused".into(),
-                        problems: refused.problems().to_vec(),
-                    };
+                    let refusal = Refusal::content("the version's files are refused", refused.problems());
                     return run.refused(refusal, &ChangeSet::new(), None, stages);
                 }
             };
@@ -341,10 +410,7 @@ pub(crate) async fn reload(
                         RollbackError::Refused(refused) => refused.problems().to_vec(),
                         RollbackError::NotRetained(_) => Vec::new(),
                     };
-                    let refusal = Refusal {
-                        reason: "the version's files are refused".into(),
-                        problems,
-                    };
+                    let refusal = Refusal::content("the version's files are refused", &problems);
                     return run.refused(refusal, &ChangeSet::new(), None, stages);
                 }
                 Err(_) => {
@@ -355,7 +421,7 @@ pub(crate) async fn reload(
         }
     };
     if prepared.changes().is_empty() {
-        return run.unchanged();
+        return run.unchanged(staged.is_none().then_some(overlay));
     }
     let timings = prepared.timings();
     stages.parse = Some(timings.parse);
@@ -448,48 +514,100 @@ pub(crate) async fn reload(
     tracing::info!(version = %sent.content.version(), %previous, origin = %asker.origin, caller = %asker.caller,
         diff = %sent.diff, "content committed");
 
-    // 4. Settling.
-    let settled = settle(sent.done, sent.sent, waits.settle).await;
-    stages.commit = Some(sent.sent.elapsed());
-    answer.insert("result".into(), json!("applied"));
-    answer.insert("version".into(), json!(sent.content.version().get()));
-    answer.insert("digest".into(), json!(hex(sent.content.digest())));
-    answer.insert("shards".into(), settled_json(&settled, sent.content.version()));
-    for (shard, settled) in settled.iter().enumerate() {
-        match settled {
-            Settled::Gone => warnings.push(format!("shard {shard} is gone: it did not take the commit")),
-            Settled::Unsettled => warnings.push(format!(
-                "shard {shard} did not settle within {} ms: its reconcile goes on",
-                waits.settle.as_millis()
-            )),
-            Settled::Ran(_) => {}
-        }
-    }
-    answer.insert("warnings".into(), json!(warnings));
-    let steps: Vec<Option<Duration>> = settled
-        .iter()
-        .map(|settled| match settled {
-            Settled::Ran(run) => Some(run.step),
-            Settled::Gone | Settled::Unsettled => None,
-        })
-        .collect();
-    answer.insert("timings_us".into(), timings_json(&stages, &steps));
-    let record = ChangeRecord {
-        at_ms: unix_ms(),
-        origin: asker.origin,
-        caller: &asker.caller,
-        previous,
-        outcome: Outcome::Applied {
-            version: sent.content.version(),
-            digest: sent.content.digest(),
-        },
-        changes: &sent.changes,
-        commit: folder_commit.as_ref(),
-        diff: Some(&sent.diff),
+    // 4. Settling and the log's line, in a task of the runtime that holds the lock (no await since the commit: a
+    // caller cancelled from here on cannot drop them).
+    let version = sent.content.version();
+    let settling = Settling {
+        shared: Arc::clone(shared),
+        service,
+        sent,
+        answer,
+        warnings,
         stages,
+        previous,
+        asker: asker.clone(),
+        commit: folder_commit,
     };
-    shared.content.log.append(record.line());
-    (Ended::Applied, Value::Object(answer))
+    match tokio::spawn(settling.run(waits.settle)).await {
+        Ok(ended) => ended,
+        // Its task panicked (a bug: see the log); the commit stands.
+        Err(_) => (
+            Ended::Applied,
+            json!({ "result": "applied", "version": version.get(), "previous": previous.get() }),
+        ),
+    }
+}
+
+/// A commit sent, from its settling to the report and the change log's line.
+struct Settling {
+    shared: Arc<Shared>,
+    /// Held until the line is logged: the next reload, and the stop's flush of the log, wait for it.
+    service: ServiceGuard,
+    sent: CommitSent,
+    answer: Map<String, Value>,
+    warnings: Vec<String>,
+    stages: Stages,
+    previous: ContentVersion,
+    asker: Asker,
+    commit: Option<GitCommit>,
+}
+
+impl Settling {
+    async fn run(self, wait: Duration) -> (Ended, Value) {
+        let Self {
+            shared,
+            service,
+            sent,
+            mut answer,
+            mut warnings,
+            mut stages,
+            previous,
+            asker,
+            commit,
+        } = self;
+        let settled = settle(sent.done, sent.sent, wait).await;
+        stages.commit = Some(sent.sent.elapsed());
+        answer.insert("result".into(), json!("applied"));
+        answer.insert("version".into(), json!(sent.content.version().get()));
+        answer.insert("digest".into(), json!(hex(sent.content.digest())));
+        answer.insert("shards".into(), settled_json(&settled, sent.content.version()));
+        for (shard, settled) in settled.iter().enumerate() {
+            match settled {
+                Settled::Gone => warnings.push(format!("shard {shard} is gone: it did not take the commit")),
+                Settled::Unsettled => warnings.push(format!(
+                    "shard {shard} did not settle within {} ms: its reconcile goes on",
+                    wait.as_millis()
+                )),
+                Settled::Ran(_) => {}
+            }
+        }
+        answer.insert("warnings".into(), json!(warnings));
+        let steps: Vec<Option<Duration>> = settled
+            .iter()
+            .map(|settled| match settled {
+                Settled::Ran(run) => Some(run.step),
+                Settled::Gone | Settled::Unsettled => None,
+            })
+            .collect();
+        answer.insert("timings_us".into(), timings_json(&stages, &steps));
+        let record = ChangeRecord {
+            at_ms: unix_ms(),
+            origin: asker.origin,
+            caller: &asker.caller,
+            previous,
+            outcome: Outcome::Applied {
+                version: sent.content.version(),
+                digest: sent.content.digest(),
+            },
+            changes: &sent.changes,
+            commit: commit.as_ref(),
+            diff: Some(&sent.diff),
+            stages,
+        };
+        shared.content.log.append(record.line());
+        drop(service);
+        (Ended::Applied, Value::Object(answer))
+    }
 }
 
 /// What every answer and line of one reload shares.
@@ -502,8 +620,16 @@ struct Run<'a> {
 }
 
 impl Run<'_> {
-    /// No file to change: nothing happened, and nothing is logged.
-    fn unchanged(&self) -> (Ended, Value) {
+    /// No file to change: nothing happened, and nothing is logged. An apply (not a dry run, not the watcher's) made
+    /// with `overlay` records it as the current version's overlay: the files are the same, the overlay they come from
+    /// is the one asked for (a cleared overlay no longer masks the folder for the watcher).
+    fn unchanged(&self, overlay: Option<ChangeSet>) -> (Ended, Value) {
+        if let Some(overlay) = overlay
+            && !self.dry_run
+            && self.asker.origin != Origin::Watch
+        {
+            self.shared.content.versions().applied_unchanged(overlay);
+        }
         let answer = json!({ "result": "unchanged", "version": self.previous.get() });
         (Ended::Unchanged, answer)
     }
@@ -540,7 +666,12 @@ impl Run<'_> {
         insert_origin(&mut answer, self.asker);
         answer.insert("reason".into(), json!(refusal.reason));
         answer.insert("problems".into(), problems_json(&refusal.problems));
-        (Ended::Refused, Value::Object(answer))
+        (
+            Ended::Refused {
+                content: refusal.content,
+            },
+            Value::Object(answer),
+        )
     }
 }
 
@@ -564,7 +695,7 @@ async fn read_folder(
     quiet: Option<Look>,
 ) -> Result<Option<ChangeSet>, Refusal> {
     let Some(folder) = shared.content.config.folder.clone() else {
-        return Ok(Some(shared.content.start_files().clone()));
+        return Ok(Some(shared.content.start_files().cloned().unwrap_or_default()));
     };
     let mut scan = reloading.scan.take().unwrap_or_else(|| FolderScan::new(folder.clone()));
     let current = shared.content.current();
@@ -603,10 +734,45 @@ async fn read_folder(
             );
             Some(scan.files)
         })
-        .map_err(|refused| Refusal {
-            reason: "the content folder is refused".into(),
-            problems: refused.problems().to_vec(),
+        .map_err(|refused| Refusal::content("the content folder is refused", refused.problems()))
+}
+
+/// What a question came to by its deadline.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Gathered<T> {
+    Answered(T),
+    /// Not answered by the deadline.
+    Late,
+    /// Its task panicked.
+    Failed,
+}
+
+/// Awaits every question at once, each in a task of its own that notes when its answer came, until `deadline`: an
+/// answer that came after the deadline is [`Gathered::Late`] whichever order they are looked at in (a ready answer
+/// is not taken for an early one because its turn came late).
+pub(crate) async fn gather<T, F>(asks: Vec<F>, deadline: tokio::time::Instant) -> Vec<Gathered<T>>
+where
+    T: Send + 'static,
+    F: Future<Output = T> + Send + 'static,
+{
+    let tasks: Vec<_> = asks
+        .into_iter()
+        .map(|ask| {
+            tokio::spawn(async move {
+                let answer = ask.await;
+                (answer, tokio::time::Instant::now())
+            })
         })
+        .collect();
+    let mut gathered = Vec::with_capacity(tasks.len());
+    for task in tasks {
+        gathered.push(match tokio::time::timeout_at(deadline, task).await {
+            Ok(Ok((answer, at))) if at <= deadline => Gathered::Answered(answer),
+            Ok(Ok(_)) | Err(_) => Gathered::Late,
+            Ok(Err(_)) => Gathered::Failed,
+        });
+    }
+    gathered
 }
 
 /// Asks every shard what the candidate would touch there (`Shard::impact`), all at once, waiting at most `wait`.
@@ -615,26 +781,25 @@ async fn impacts(shared: &Arc<Shared>, prepared: &Arc<Prepared>, wait: Duration)
         .map(|shard| {
             let host = Arc::clone(shared);
             let prepared = Arc::clone(prepared);
-            tokio::spawn(async move {
+            async move {
                 host.hub
                     .ask(shard, move |host| {
                         host.shard.impact(prepared.content(), prepared.diff())
                     })
                     .await
-            })
+            }
         })
         .collect();
-    let deadline = tokio::time::Instant::now() + wait;
-    let mut impacts = Vec::with_capacity(asks.len());
-    for ask in asks {
-        impacts.push(match tokio::time::timeout_at(deadline, ask).await {
-            Ok(Ok(Ok(impact))) => ShardImpact::Answered(impact),
-            Ok(Ok(Err(RuntimeError::Busy))) => ShardImpact::Busy,
-            Ok(_) => ShardImpact::Gone,
-            Err(_) => ShardImpact::Unanswered,
-        });
-    }
-    impacts
+    gather(asks, tokio::time::Instant::now() + wait)
+        .await
+        .into_iter()
+        .map(|gathered| match gathered {
+            Gathered::Answered(Ok(impact)) => ShardImpact::Answered(impact),
+            Gathered::Answered(Err(RuntimeError::Busy)) => ShardImpact::Busy,
+            Gathered::Answered(Err(_)) | Gathered::Failed => ShardImpact::Gone,
+            Gathered::Late => ShardImpact::Unanswered,
+        })
+        .collect()
 }
 
 /// The characters saved on the maps the candidate removes (`CharacterRepository::count_on_maps`), or why they could
@@ -653,19 +818,24 @@ async fn saved_references(shared: &Shared, diff: &Diff, wait: Duration) -> Resul
 
 /// Waits for every shard's completion of a commit, at most until `wait` after it was sent.
 async fn settle(done: Vec<Option<oneshot::Receiver<CommitRun>>>, sent: Instant, wait: Duration) -> Vec<Settled> {
-    let deadline = tokio::time::Instant::from_std(sent + wait);
-    let mut settled = Vec::with_capacity(done.len());
-    for done in done {
-        settled.push(match done {
-            None => Settled::Gone,
-            Some(done) => match tokio::time::timeout_at(deadline, done).await {
-                Ok(Ok(run)) => Settled::Ran(run),
-                Ok(Err(_)) => Settled::Gone,
-                Err(_) => Settled::Unsettled,
-            },
-        });
-    }
-    settled
+    let asks: Vec<_> = done
+        .into_iter()
+        .map(|done| async move {
+            match done {
+                Some(done) => done.await.ok(),
+                None => None,
+            }
+        })
+        .collect();
+    gather(asks, tokio::time::Instant::from_std(sent + wait))
+        .await
+        .into_iter()
+        .map(|gathered| match gathered {
+            Gathered::Answered(Some(run)) => Settled::Ran(run),
+            Gathered::Answered(None) | Gathered::Failed => Settled::Gone,
+            Gathered::Late => Settled::Unsettled,
+        })
+        .collect()
 }
 
 /// A digest as 16 hex digits.
