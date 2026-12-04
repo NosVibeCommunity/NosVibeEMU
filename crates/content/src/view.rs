@@ -4,9 +4,9 @@
 
 use crate::grid::Grid;
 use crate::index::PortalsOn;
-use crate::kinds::map::MapDef;
+use crate::kinds::map::{MapAttributesRef, MapDef};
 use crate::kinds::portal::PortalDef;
-use crate::kinds::world::WorldSettings;
+use crate::kinds::world::WorldSettingsRef;
 use crate::parts::{self, Declared, ReadsNow, ReadsPinned};
 use crate::reload::{ContentPart, ReadDeclaration, ReloadPolicy, declares};
 use crate::version::{Content, ContentVersion};
@@ -118,15 +118,16 @@ impl<'c, R: Declared> View<'c, R> {
         self.content.map(map).map(MapDef::client_map)
     }
 
-    /// A map, for its name, music, flags and linked map ([`ContentPart::MapAttributes`]).
+    /// A map's attributes: its name, music, flags and linked map ([`ContentPart::MapAttributes`]); none for a map the
+    /// version does not define. They compare and show as the attributes alone, not the grid.
     #[must_use]
-    pub fn map(&self, map: MapId) -> Option<&'c MapDef>
+    pub fn map(&self, map: MapId) -> Option<MapAttributesRef<'c>>
     where
         R: ReadsNow<parts::MapAttributes>,
     {
         listed!(MapAttributes, false);
         self.note(ContentPart::MapAttributes);
-        self.content.map(map)
+        self.content.map(map).map(MapAttributesRef::new)
     }
 
     /// The portals on a map, in ID order ([`ContentPart::Portals`]).
@@ -151,15 +152,16 @@ impl<'c, R: Declared> View<'c, R> {
         self.content.portal(id)
     }
 
-    /// The world settings ([`ContentPart::WorldSettings`]; the base speeds are [`View::base_speed`]).
+    /// The world settings ([`ContentPart::WorldSettings`]; the base speeds are [`View::base_speed`]). They compare and
+    /// show as those settings alone, not the base speeds.
     #[must_use]
-    pub fn world(&self) -> &'c WorldSettings
+    pub fn world(&self) -> WorldSettingsRef<'c>
     where
         R: ReadsNow<parts::WorldSettings>,
     {
         listed!(WorldSettings, false);
         self.note(ContentPart::WorldSettings);
-        self.content.world()
+        WorldSettingsRef::new(self.content.world())
     }
 
     /// A class's base speed ([`ContentPart::BaseSpeed`]).
@@ -253,15 +255,15 @@ impl<'c, R: Declared> PinnedView<'c, R> {
         self.content.map(map).map(MapDef::client_map)
     }
 
-    /// A map, for its name, music, flags and linked map ([`ContentPart::MapAttributes`]).
+    /// A map's attributes ([`ContentPart::MapAttributes`]), as [`View::map`].
     #[must_use]
-    pub fn map(&self, map: MapId) -> Option<&'c MapDef>
+    pub fn map(&self, map: MapId) -> Option<MapAttributesRef<'c>>
     where
         R: ReadsPinned<parts::MapAttributes>,
     {
         listed!(MapAttributes, true);
         self.note(ContentPart::MapAttributes);
-        self.content.map(map)
+        self.content.map(map).map(MapAttributesRef::new)
     }
 
     /// The portals on a map, in ID order ([`ContentPart::Portals`]).
@@ -286,15 +288,15 @@ impl<'c, R: Declared> PinnedView<'c, R> {
         self.content.portal(id)
     }
 
-    /// The world settings ([`ContentPart::WorldSettings`]).
+    /// The world settings ([`ContentPart::WorldSettings`]), as [`View::world`].
     #[must_use]
-    pub fn world(&self) -> &'c WorldSettings
+    pub fn world(&self) -> WorldSettingsRef<'c>
     where
         R: ReadsPinned<parts::WorldSettings>,
     {
         listed!(WorldSettings, true);
         self.note(ContentPart::WorldSettings);
-        self.content.world()
+        WorldSettingsRef::new(self.content.world())
     }
 
     /// A class's base speed ([`ContentPart::BaseSpeed`]).

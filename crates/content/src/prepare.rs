@@ -13,6 +13,7 @@ use crate::index::{IndexDecl, PortalsByMap};
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::reload::ContentKind;
 use crate::source::{ChangeSet, FORMAT_FILE, FileKind, Parsed, Source, SourceFile, grid_path, rank, same_bytes};
+use crate::table::Same;
 use crate::version::{Content, ContentVersion, Parts};
 use ids::MapId;
 use std::collections::{BTreeMap, BTreeSet};
@@ -270,21 +271,21 @@ fn read_grids<'a>(files: &'a BTreeMap<Arc<str>, Arc<SourceFile>>, sources: &mut 
 fn share(base: Option<&Content>, tables: Tables, source: Source, version: ContentVersion) -> Content {
     let Tables { maps, portals, world } = tables;
     let (maps, maps_digest) = match base {
-        Some(base) if **base.maps_arc() == maps => (Arc::clone(base.maps_arc()), base.digests().maps),
+        Some(base) if base.maps_arc().same(&maps) => (Arc::clone(base.maps_arc()), base.digests().maps),
         _ => {
             let digest = digest::maps(&maps);
             (Arc::new(maps), digest)
         }
     };
     let (portals, portals_digest) = match base {
-        Some(base) if **base.portals_arc() == portals => (Arc::clone(base.portals_arc()), base.digests().portals),
+        Some(base) if base.portals_arc().same(&portals) => (Arc::clone(base.portals_arc()), base.digests().portals),
         _ => {
             let digest = digest::portals(&portals);
             (Arc::new(portals), digest)
         }
     };
     let (world, world_digest) = match base {
-        Some(base) if **base.world_arc() == world => (Arc::clone(base.world_arc()), base.digests().world),
+        Some(base) if base.world_arc().same(&world) => (Arc::clone(base.world_arc()), base.digests().world),
         _ => {
             let digest = digest::world(&world);
             (Arc::new(world), digest)

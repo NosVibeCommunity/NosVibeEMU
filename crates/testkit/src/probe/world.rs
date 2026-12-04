@@ -152,7 +152,7 @@ impl ProbeWorld {
         let view = View::<ProbeReads>::new(&content);
         let safe = view.world().safe().map;
         let start = view.world().start().map;
-        let linked = view.map(focus.map).and_then(content::MapDef::linked);
+        let linked = view.map(focus.map).and_then(content::MapAttributesRef::linked);
         let away = content
             .maps()
             .iter()

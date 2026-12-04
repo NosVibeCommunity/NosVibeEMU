@@ -5,7 +5,7 @@
 //! without items (plan D29); `entry.md` lists each such value as an open question until its system exists.
 
 use crate::Reads;
-use content::{MapDef, View};
+use content::{MapAttributesRef, View};
 use game_api::{Ctx, Location, Player, PlayerKey};
 use ids::Class;
 use packets::entity::EntityRef;
@@ -333,7 +333,7 @@ fn standing<'c, 'w>(
     ctx: &'w Ctx<'_>,
     view: View<'c, Reads>,
     key: PlayerKey,
-) -> Option<(&'w Player, Location, &'c MapDef)> {
+) -> Option<(&'w Player, Location, MapAttributesRef<'c>)> {
     let player = ctx.player(key)?;
     let at = player.location()?;
     let map = view.map(at.map)?;

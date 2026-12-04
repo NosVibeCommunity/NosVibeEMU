@@ -7,7 +7,7 @@ use crate::kinds::portal::PortalDef;
 use crate::kinds::world::WorldSettings;
 use crate::reload::ContentKind;
 use crate::source::Source;
-use crate::table::Table;
+use crate::table::{Same, Table};
 use core::fmt;
 use ids::{MapId, PortalId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -245,16 +245,16 @@ impl Content {
         if self.source.same_files(&other.source) {
             self.source = Source::from_files(other.source.entries().clone());
         }
-        if *self.maps == *other.maps {
+        if self.maps.same(&other.maps) {
             self.maps = Arc::clone(&other.maps);
             self.digests.maps = other.digests.maps;
         }
-        if *self.portals == *other.portals {
+        if self.portals.same(&other.portals) {
             self.portals = Arc::clone(&other.portals);
             self.digests.portals = other.digests.portals;
             self.portals_by_map = Arc::clone(&other.portals_by_map);
         }
-        if *self.world == *other.world {
+        if self.world.same(&other.world) {
             self.world = Arc::clone(&other.world);
             self.digests.world = other.digests.world;
         }

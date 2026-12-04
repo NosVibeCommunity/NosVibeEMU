@@ -64,7 +64,7 @@ fn a_view_reads_its_version() {
     assert_eq!(view.version(), ContentVersion::FIRST);
     assert_eq!(view.client_map(twin), Some(town));
     assert_eq!(view.grid(twin).map(content::Grid::width), Some(24));
-    assert_eq!(view.map(twin).and_then(content::MapDef::linked), Some(town));
+    assert_eq!(view.map(twin).and_then(content::MapAttributesRef::linked), Some(town));
     assert_eq!(view.portals_on(town).len(), 2);
     assert_eq!(
         view.portal(PortalId::new(3)).map(content::PortalDef::map),
@@ -227,7 +227,7 @@ fn an_undeclared_read_does_not_compile() {
             "undeclared",
             "content::declare_reads!(pub struct Reads { MapGrid: ReadAtUse });
              pub fn music(view: content::View<'_, Reads>) -> Option<u32> {
-                 view.map(ids::MapId::new(1)).map(content::MapDef::music)
+                 view.map(ids::MapId::new(1)).map(content::MapAttributesRef::music)
              }",
             "ReadsNow<content::parts::MapAttributes>` is not satisfied",
         ),
@@ -254,6 +254,16 @@ fn an_undeclared_read_does_not_compile() {
             "no rules expected",
         ),
         (
+            "whole-map",
+            "pub fn same(a: &content::MapDef, b: &content::MapDef) -> bool { a == b }",
+            "MapDef` does not implement `PartialEq`",
+        ),
+        (
+            "whole-world",
+            "pub fn same(a: &content::WorldSettings, b: &content::WorldSettings) -> bool { a == b }",
+            "WorldSettings` does not implement `PartialEq`",
+        ),
+        (
             "by-hand",
             "pub struct Sneaky;
              impl content::Declared for Sneaky { const READS: &'static [content::reload::ReadDeclaration] = &[]; }
@@ -275,4 +285,46 @@ fn a_view_is_free_to_copy_and_names_its_reader() {
     let copy = view;
     assert_eq!(copy.version(), view.version());
     assert!(format!("{view:?}").contains("Walker"));
+}
+
+/// D38, council P3A r2: what a view gives compares as its part alone. A reader of the world settings sees no change of
+/// the base speeds, a reader of the attributes none of the grid, even by comparing two versions' values.
+#[test]
+fn a_views_values_compare_as_their_part_alone() {
+    let first = synthetic();
+    let edit = |path: &str, from: &str, to: &str| {
+        let text = String::from_utf8(first.source().file(path).unwrap().to_vec()).unwrap();
+        assert!(text.contains(from), "{path}: {from}");
+        let mut changes = ChangeSet::new();
+        changes.write(path, text.replacen(from, to, 1).into_bytes());
+        content::prepare(&first, changes).unwrap().into_content()
+    };
+    let faster = edit("world.toml", "mage = 13", "mage = 12");
+    let (before, after) = (View::<Everything>::new(&first), View::<Everything>::new(&faster));
+    assert_ne!(before.base_speed(Class::Mage), after.base_speed(Class::Mage));
+    assert_eq!(
+        before.world(),
+        after.world(),
+        "the base speeds are not part of the world settings"
+    );
+    assert!(!format!("{:?}", after.world()).contains("base_speed"));
+
+    // The town's grid with its walkable cell (1, 1) blocked: the attributes compare equal, the grid does not.
+    let mut grid = first.source().file("grids/1.bin").unwrap().to_vec();
+    let width = usize::from(View::<Everything>::new(&first).grid(MapId::new(1)).unwrap().width());
+    grid[content::Grid::HEADER_LEN + width + 1] |= content::CellFlags::NOT_WALKABLE;
+    let mut changes = ChangeSet::new();
+    changes.write("grids/1.bin", grid);
+    let blocked = content::prepare(&first, changes).unwrap().into_content();
+    let town = MapId::new(1);
+    let (before, after) = (View::<Everything>::new(&first), View::<Everything>::new(&blocked));
+    assert_ne!(before.grid(town), after.grid(town));
+    assert_eq!(
+        before.map(town),
+        after.map(town),
+        "the grid is not part of the attributes"
+    );
+    // A change of the attributes is seen.
+    let louder = edit("maps/maps.toml", "music = 1\n", "music = 7\n");
+    assert_ne!(before.map(town), View::<Everything>::new(&louder).map(town));
 }

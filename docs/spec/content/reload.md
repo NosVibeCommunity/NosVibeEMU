@@ -182,14 +182,18 @@ sent, is §5.
   | Accessor | Part |
   |---|---|
   | `grid(map)`, `client_map(map)` | `MapGrid` |
-  | `map(map)` (name, music, flags, `linked`) | `MapAttributes` |
+  | `map(map)` (`MapAttributesRef`: name, music, flags, `linked`) | `MapAttributes` |
   | `portals_on(map)`, `portal(id)` | `Portals` |
-  | `world()` (all but the base speeds) | `WorldSettings` |
+  | `world()` (`WorldSettingsRef`: all but the base speeds) | `WorldSettings` |
   | `base_speed(class)` | `BaseSpeed` |
 
   Each accessor also checks at compile time that the part is in `R::READS` with a matching policy, so a `ReadsNow`
   implemented by hand (outside the macro) cannot widen the reads either: what the reader registers is what it can
-  read. `PinnedView<'c, R>` is the same over a pinned version, with the `ReadsPinned` bounds. Both are `Copy`, borrow
+  read. What an accessor gives carries its part alone, in what it compares as well as what it shows: two
+  `MapAttributesRef`s are equal when the attributes are, whatever the grid, two `WorldSettingsRef`s when the settings
+  but the base speeds are; `MapDef` and `WorldSettings` compare whole only inside `content` (prepare, the diff), so a
+  reader comparing two versions' values sees no change of a part it did not declare (*council P3A*).
+  `PinnedView<'c, R>` is the same over a pinned version, with the `ReadsPinned` bounds. Both are `Copy`, borrow
   the version for one step and allocate nothing. `crates/content/tests/views.rs` compiles an undeclared read, reads
   at the wrong policy, a part declared twice, an unknown policy and a hand-written declaration, and checks that each
   is refused (D38).

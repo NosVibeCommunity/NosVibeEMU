@@ -82,9 +82,9 @@ impl MapFlags {
 /// Its fields form two parts of the content (`docs/spec/content/reload.md` §2, decision D36): the grid part
 /// ([`crate::reload::ContentPart::MapGrid`]: the client map and its grid) and the attributes
 /// ([`crate::reload::ContentPart::MapAttributes`]: name, music, flags, linked map). Two definitions are equal when both
-/// parts are; a grid compares by its cells, not by where they are stored. Its debug text shows its attributes only:
-/// the grid part is read through a view that declares it.
-#[derive(PartialEq, Eq)]
+/// parts are (inside the crate: a reader outside compares the part a view gives it, [`MapAttributesRef`] or the grid);
+/// a grid compares by its cells, not by where they are stored. Its debug text shows its attributes only: the grid part
+/// is read through a view that declares it.
 pub struct MapDef {
     id: MapId,
     client_map: MapId,
@@ -175,6 +175,69 @@ impl MapDef {
             && self.music == other.music
             && self.flags == other.flags
             && self.linked == other.linked
+    }
+}
+
+impl crate::table::Same for MapDef {
+    fn same(&self, other: &Self) -> bool {
+        self.id == other.id && self.same_grid(other) && self.same_attributes(other)
+    }
+}
+
+/// A map's attributes ([`crate::reload::ContentPart::MapAttributes`]: name, music, flags, linked map), as a view gives
+/// them ([`crate::View::map`]): two compare equal when the attributes of the same map are, whatever its grid, and its
+/// debug text shows nothing else. Borrowed from the version for one step.
+#[derive(Clone, Copy)]
+pub struct MapAttributesRef<'c>(&'c MapDef);
+
+impl<'c> MapAttributesRef<'c> {
+    pub(crate) const fn new(map: &'c MapDef) -> Self {
+        Self(map)
+    }
+
+    /// The map's ID.
+    #[must_use]
+    pub const fn id(self) -> MapId {
+        self.0.id
+    }
+
+    /// The text ID of its name (`c_map`).
+    #[must_use]
+    pub const fn name_id(self) -> u32 {
+        self.0.name_id
+    }
+
+    /// Its music (`at`).
+    #[must_use]
+    pub const fn music(self) -> u32 {
+        self.0.music
+    }
+
+    /// Its flags.
+    #[must_use]
+    pub const fn flags(self) -> MapFlags {
+        self.0.flags
+    }
+
+    /// The map linked to this one ([`MapDef::linked`]).
+    #[must_use]
+    pub const fn linked(self) -> Option<MapId> {
+        self.0.linked
+    }
+}
+
+impl PartialEq for MapAttributesRef<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.id == other.0.id && self.0.same_attributes(other.0)
+    }
+}
+
+impl Eq for MapAttributesRef<'_> {}
+
+impl core::fmt::Debug for MapAttributesRef<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        // The definition's own debug text shows the attributes only.
+        self.0.fmt(f)
     }
 }
 
