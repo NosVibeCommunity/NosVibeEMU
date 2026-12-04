@@ -55,6 +55,16 @@ fn changes_content(name: &str) -> bool {
     )
 }
 
+/// Whether a client's line is a `$` command that may change the content: its name or alias read as the game front end
+/// reads it (the word after `$`, up to a space or `^`). Such a line is undone at the end of the run like the MCP call.
+fn line_changes_content(line: &str) -> bool {
+    let Some(line) = line.strip_prefix('$') else {
+        return false;
+    };
+    let name = line.split_once([' ', '^']).map_or(line, |(name, _)| name);
+    changes_content(super::command_name(name).unwrap_or(name))
+}
+
 /// The content commands (by their dotted names) the service runs one at a time.
 fn reloads(name: &str) -> bool {
     matches!(name, "content.plan" | "content.apply" | "content.rollback")
@@ -333,7 +343,8 @@ pub struct LiveBackend {
     marked: BTreeSet<String>,
     /// When the run must end: every wait of the script stops there ([`Backend::set_deadline`]).
     deadline: Option<Instant>,
-    /// The script changed the content or the overlay: the end of the run brings the folder's content back.
+    /// The script changed the content or the overlay (an MCP call or a client's `$` line): the end of the run brings
+    /// the folder's content back.
     content_changed: bool,
 }
 
@@ -709,6 +720,10 @@ impl Backend for LiveBackend {
     /// Writes the line within [`SEND_WAIT`], cut at the run's deadline (a server that stops reading must not hold the
     /// run past its limit).
     fn send(&mut self, client: ClientId, line: &str) -> Result<(), Error> {
+        // Marked before it is sent: a line written in part may still reach the server.
+        if line_changes_content(line) {
+            self.content_changed = true;
+        }
         let (until, cut) = self.until(SEND_WAIT);
         let runtime = &self.runtime;
         let live = self
@@ -842,5 +857,35 @@ impl Backend for LiveBackend {
             failed.get_or_insert(error);
         }
         failed.map_or(Ok(None), Err)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::line_changes_content;
+
+    /// The review of PR #10: a content change from a client's `$` line is undone at the end of the run too.
+    #[test]
+    fn a_dollar_line_that_changes_the_content_is_found() {
+        for line in [
+            "$reload",
+            "$reload plan=3",
+            "$content.rollback version=1",
+            "$content.apply^plan=2",
+            "$content.overlay clear=yes",
+            "$content.plan",
+        ] {
+            assert!(line_changes_content(line), "{line}");
+        }
+        for line in [
+            "$content.status",
+            "$content.check",
+            "$tp 1 2 3",
+            "reload",
+            "say $reload",
+            "$",
+        ] {
+            assert!(!line_changes_content(line), "{line}");
+        }
     }
 }
