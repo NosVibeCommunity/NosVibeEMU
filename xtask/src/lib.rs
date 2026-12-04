@@ -9,6 +9,7 @@ pub mod council;
 pub mod deps_check;
 pub mod metadata;
 pub mod proc;
+pub mod scenarios;
 pub mod slot;
 pub mod verify;
 

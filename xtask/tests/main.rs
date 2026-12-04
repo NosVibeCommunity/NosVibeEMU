@@ -837,3 +837,34 @@ mod buildtime {
         assert!(!scratch_left, "{} is left", scratch.display());
     }
 }
+
+mod scenarios {
+    use xtask::scenarios::{Outcome, parse_report};
+    use xtask::verify::not_verified;
+
+    #[test]
+    fn the_runner_s_report_gives_the_evidence_lines() {
+        let all = parse_report("mode simulator\npass presence/a\npass presence/b\n");
+        assert!(all.passed());
+        assert_eq!(all.evidence(), "2/2 (presence/a, presence/b)");
+        let some = parse_report("mode live\npass presence/a\nfail presence/b no `in` packet within 5000 ms\n");
+        assert!(!some.passed());
+        assert_eq!(some.evidence(), "1/2 (failed: presence/b)");
+        let none = parse_report("mode live\nerror the scratch database (postgres): refused\n");
+        assert_eq!(none.evidence(), "not run: the scratch database (postgres): refused");
+        assert!(!parse_report("mode simulator\n").passed(), "no scenario is no evidence");
+        assert_eq!(not_verified(&all, &all), "nothing the ladder covers");
+        assert_eq!(
+            not_verified(&all, &none),
+            "scenarios, live (not run: the scratch database (postgres): refused)"
+        );
+        assert_eq!(
+            Outcome::Ran {
+                passed: vec![],
+                failed: vec![]
+            }
+            .evidence(),
+            "0/0 (none found)"
+        );
+    }
+}
