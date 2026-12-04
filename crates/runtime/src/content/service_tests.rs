@@ -228,6 +228,10 @@ impl ItemRepository for SavedItems {
     fn item_events(&self, item: ItemInstanceId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
         self.inner.item_events(item)
     }
+
+    fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
+        self.inner.tattoo_events(character)
+    }
 }
 
 /// Two shards (channels 1 and 2) on the folder's content, the manual clock, the content commands.

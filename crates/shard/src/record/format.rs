@@ -61,6 +61,8 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// of live reload (per table, D50).
 /// 6: items (D72): each player's and each entering character's items, tattoos and item events waiting to be stored
 /// (`item` and `event` lines after its line), the shard's item numbers, and the `item_ids` messages.
+/// 7: each player's last saved place (`saved_at`), each shell line's own grade, the tattoo events (`kind=tattoo`,
+/// `item=-`).
 pub const FORMAT_VERSION: u32 = 7;
 
 /// Why a recording file does not read.
@@ -370,7 +372,7 @@ fn write_pending(out: &mut String, pending: &PendingEvent) -> fmt::Result {
             .map_or_else(|| "-".to_owned(), |(version, seq)| format!("{version}:{seq}")),
         event.at.as_millis(),
         event.kind.name(),
-        event.item.get(),
+        optional(event.item.map(ItemInstanceId::get)),
         event.vnum.get(),
         event.amount,
     )?;
@@ -1199,7 +1201,10 @@ fn read_pending(f: &Fields<'_>) -> Result<PendingEvent, FormatError> {
         event: ItemEvent {
             at: f.time("at")?,
             kind: f.mapped("kind", ItemEventKind::from_name)?,
-            item: ItemInstanceId::new(f.num("item")?),
+            item: match f.raw("item")? {
+                "-" => None,
+                _ => Some(ItemInstanceId::new(f.num("item")?)),
+            },
             vnum: ItemVnum::new(f.num("vnum")?),
             amount: f.num("amount")?,
             source: f.text("source")?.into_boxed_str(),

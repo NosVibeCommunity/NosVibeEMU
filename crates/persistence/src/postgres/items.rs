@@ -271,7 +271,13 @@ pub(super) async fn log(
     let mut seqs = Vec::with_capacity(events.len());
     for event in events {
         at.push(rows::ts(event.at));
-        items.push(i64::try_from(event.item.get()).map_err(unstorable("item_events.item_id"))?);
+        items.push(
+            event
+                .item
+                .map(|item| i64::try_from(item.get()))
+                .transpose()
+                .map_err(unstorable("item_events.item_id"))?,
+        );
         kinds.push(event.kind.name());
         sources.push(event.source.as_str());
         vnums.push(i64::from(event.vnum.get()));
@@ -305,7 +311,7 @@ pub(super) fn created(items: &[NewItem], ids: &[ItemInstanceId], source: &str, a
             key: (0, seq),
             at,
             kind: ItemEventKind::Created,
-            item: id,
+            item: Some(id),
             vnum: item.values.vnum,
             amount: item.values.amount,
             source: source.to_owned(),
@@ -380,32 +386,60 @@ impl ItemRepository for Database {
                 .fetch_all(self.pool())
                 .await
                 .map_err(database("reading item events"))?;
-            found
-                .iter()
-                .map(|row| {
-                    let column = "item_events.kind";
-                    Ok(StoredItemEvent {
-                        character: CharacterId::new(rows::value::<i64, u64>(
-                            row,
-                            "character_id",
-                            "item_events.character_id",
-                        )?),
-                        event: NewItemEvent {
-                            key: (
-                                rows::value::<i64, u64>(row, "save_version", "item_events.save_version")?,
-                                rows::value::<i64, u32>(row, "seq", "item_events.seq")?,
-                            ),
-                            at: rows::timestamp(row, "at")?,
-                            kind: rows::parsed(row, "kind", column, |text: &str| ItemEventKind::from_name(text))?,
-                            item: ItemInstanceId::new(rows::value::<i64, u64>(row, "item_id", "item_events.item_id")?),
-                            vnum: ItemVnum::new(rows::value::<i64, u32>(row, "vnum", "item_events.vnum")?),
-                            amount: rows::value::<i32, u16>(row, "amount", "item_events.amount")?,
-                            source: row.try_get("source").map_err(database("reading a row"))?,
-                            detail: row.try_get("detail").map_err(database("reading a row"))?,
-                        },
-                    })
-                })
-                .collect()
+            found.iter().map(event_from_row).collect()
         })
     }
+
+    fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
+        Box::pin(async move {
+            // `item_events_key` starts with the character: its index serves this.
+            const SQL: &str = concat!(
+                "SELECT character_id, save_version, seq, ",
+                ts_column!("at"),
+                " AS at, kind, item_id, vnum, amount, source, detail::text AS detail FROM item_events ",
+                "WHERE character_id = $1 AND kind = 'tattoo' ORDER BY id"
+            );
+            let Some(character) = rows::db_id(character.get()) else {
+                return Ok(Vec::new());
+            };
+            let found = sqlx::query(SQL)
+                .bind(character)
+                .fetch_all(self.pool())
+                .await
+                .map_err(database("reading tattoo events"))?;
+            found.iter().map(event_from_row).collect()
+        })
+    }
+}
+
+/// A stored item event of a row of `item_events`.
+fn event_from_row(row: &PgRow) -> Result<StoredItemEvent, RepoError> {
+    let item: Option<i64> = row.try_get("item_id").map_err(database("reading a row"))?;
+    Ok(StoredItemEvent {
+        character: CharacterId::new(rows::value::<i64, u64>(
+            row,
+            "character_id",
+            "item_events.character_id",
+        )?),
+        event: NewItemEvent {
+            key: (
+                rows::value::<i64, u64>(row, "save_version", "item_events.save_version")?,
+                rows::value::<i64, u32>(row, "seq", "item_events.seq")?,
+            ),
+            at: rows::timestamp(row, "at")?,
+            kind: rows::parsed(row, "kind", "item_events.kind", |text: &str| {
+                ItemEventKind::from_name(text)
+            })?,
+            item: item
+                .map(|id| u64::try_from(id).map(ItemInstanceId::new))
+                .transpose()
+                .map_err(|_| RepoError::Corrupt {
+                    column: "item_events.item_id",
+                })?,
+            vnum: ItemVnum::new(rows::value::<i64, u32>(row, "vnum", "item_events.vnum")?),
+            amount: rows::value::<i32, u16>(row, "amount", "item_events.amount")?,
+            source: row.try_get("source").map_err(database("reading a row"))?,
+            detail: row.try_get("detail").map_err(database("reading a row"))?,
+        },
+    })
 }

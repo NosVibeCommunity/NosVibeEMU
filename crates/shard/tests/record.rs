@@ -431,7 +431,7 @@ fn an_entrys_items_and_a_grants_runs_count_towards_the_limit() {
             event: ItemEvent {
                 at: GameTime::ZERO,
                 kind: ItemEventKind::Created,
-                item: ids::ItemInstanceId::new(n + 1),
+                item: Some(ids::ItemInstanceId::new(n + 1)),
                 vnum: ids::ItemVnum::new(2024),
                 amount: 1,
                 source: "x".repeat(100).into(),

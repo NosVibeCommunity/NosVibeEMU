@@ -138,6 +138,9 @@ pub trait ItemRepository: Send + Sync {
 
     /// The item events of an item, oldest first (by the order they were stored).
     fn item_events(&self, item: ItemInstanceId) -> RepoFuture<'_, Vec<StoredItemEvent>>;
+
+    /// The tattoo changes of a character (item events of no item), oldest first (by the order they were stored).
+    fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].

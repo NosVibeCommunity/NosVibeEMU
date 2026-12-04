@@ -212,7 +212,7 @@ pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
         let event = ItemEvent {
             at: now,
             kind: ItemEventKind::Changed,
-            item: worn.id,
+            item: Some(worn.id),
             vnum: worn.vnum,
             amount: worn.amount,
             source: "client wear".into(),

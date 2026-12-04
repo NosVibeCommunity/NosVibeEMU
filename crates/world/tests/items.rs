@@ -273,7 +273,7 @@ fn every_change_is_marked_for_the_save_and_events_keep_their_key_until_stored() 
     let event = ItemEvent {
         at: GameTime::from_millis(5),
         kind: ItemEventKind::Created,
-        item: ItemInstanceId::new(1),
+        item: Some(ItemInstanceId::new(1)),
         vnum: POTION,
         amount: 1,
         source: "start".into(),
@@ -302,7 +302,7 @@ fn every_change_is_marked_for_the_save_and_events_keep_their_key_until_stored() 
     items(&mut world).log(ItemEvent {
         at: GameTime::from_millis(9),
         kind: ItemEventKind::Destroyed,
-        item: ItemInstanceId::new(1),
+        item: Some(ItemInstanceId::new(1)),
         vnum: POTION,
         amount: 1,
         source: "client b_i".into(),

@@ -55,7 +55,7 @@ pub fn destroy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
             items.log(ItemEvent {
                 at: now,
                 kind: ItemEventKind::Destroyed,
-                item: item.id,
+                item: Some(item.id),
                 vnum: item.vnum,
                 amount: item.amount,
                 source: "client b_i".into(),

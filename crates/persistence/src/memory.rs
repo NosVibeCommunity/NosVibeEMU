@@ -144,7 +144,7 @@ impl State {
                     key: (0, seq),
                     at: now,
                     kind: ItemEventKind::Created,
-                    item: item_id,
+                    item: Some(item_id),
                     vnum: item.values.vnum,
                     amount: item.values.amount,
                     source: source.to_owned(),
@@ -504,7 +504,18 @@ impl ItemRepository for MemoryStore {
 
     fn item_events(&self, item: ItemInstanceId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
         let state = self.state();
-        let found = state.events.iter().filter(|e| e.event.item == item).cloned().collect();
+        let found = state.events.iter().filter(|e| e.event.item == Some(item)).cloned().collect();
+        ready(Ok(found))
+    }
+
+    fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
+        let state = self.state();
+        let found = state
+            .events
+            .iter()
+            .filter(|e| e.character == character && e.event.kind == ItemEventKind::Tattoo)
+            .cloned()
+            .collect();
         ready(Ok(found))
     }
 }

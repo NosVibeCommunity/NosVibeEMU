@@ -146,7 +146,7 @@ fn a_timed_costume_asks_then_binds_and_logs_it() {
     let suit = player.items().worn_in(EquipSlot::CostumeSuit).unwrap();
     assert_eq!(suit.bound, Some(CharacterId::new(1)));
     let event = &player.items().events()[0].event;
-    assert_eq!(event.item, suit.id);
+    assert_eq!(event.item, Some(suit.id));
     assert_eq!(
         (event.kind, &*event.source, event.detail.as_deref()),
         (ItemEventKind::Changed, "client wear", Some("{\"bound\":1}"))

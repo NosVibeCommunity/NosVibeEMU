@@ -547,7 +547,7 @@ fn make(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketEr
     items.log(world::items::ItemEvent {
         at: now,
         kind: world::items::ItemEventKind::Created,
-        item: id,
+        item: Some(id),
         vnum: ids::ItemVnum::new(vnum),
         amount,
         source: "make".into(),

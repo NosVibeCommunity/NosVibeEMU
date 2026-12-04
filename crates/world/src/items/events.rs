@@ -12,6 +12,8 @@ pub enum ItemEventKind {
     Destroyed,
     /// Its values changed (a command set its rarity, upgrade or lines).
     Changed,
+    /// A tattoo slot changed (a command set, replaced or cleared it): an event of no item.
+    Tattoo,
 }
 
 impl ItemEventKind {
@@ -22,6 +24,7 @@ impl ItemEventKind {
             Self::Created => "created",
             Self::Destroyed => "destroyed",
             Self::Changed => "changed",
+            Self::Tattoo => "tattoo",
         }
     }
 
@@ -32,6 +35,7 @@ impl ItemEventKind {
             "created" => Self::Created,
             "destroyed" => Self::Destroyed,
             "changed" => Self::Changed,
+            "tattoo" => Self::Tattoo,
             _ => return None,
         })
     }
@@ -44,11 +48,13 @@ pub struct ItemEvent {
     pub at: GameTime,
     /// What happened.
     pub kind: ItemEventKind,
-    /// The item.
-    pub item: ItemInstanceId,
-    /// Its definition.
+    /// The item; `None` exactly for [`ItemEventKind::Tattoo`].
+    pub item: Option<ItemInstanceId>,
+    /// Its definition; for a tattoo change, the design's item (after the change, else before; 0 when the content no
+    /// longer has the design).
     pub vnum: ItemVnum,
-    /// Its amount after the event (what was destroyed, for [`ItemEventKind::Destroyed`]).
+    /// Its amount after the event (what was destroyed, for [`ItemEventKind::Destroyed`]); for a tattoo change, 1 when
+    /// a tattoo is held after it, 0 when it was cleared.
     pub amount: u16,
     /// What did it: `command <name> by <character>`, `client b_i`, `start`, ...
     pub source: Box<str>,

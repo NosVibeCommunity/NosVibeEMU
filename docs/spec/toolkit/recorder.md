@@ -194,7 +194,7 @@ end truncated=0
   since the Unix epoch or `-`), `lines` (0 or 1), and with lines `shell` (`<level>[,<grade>:<option>:<value>]…` or
   `-`), `runes` (`<level>[,<rune>:<tier>]…` or `-`), `cellons` (`<option>:<value>,…` or `-`), `fairy` (or `-`). An
   `event` line: `key` (`<version>:<seq>`, `-` before a snapshot carried it), `at` (game ms), `kind` (`created`,
-  `destroyed`, `changed`), `item`, `vnum`, `amount`, `source` and `detail` (escaped; `-` for no detail). Items that
+  `destroyed`, `changed`, `tattoo`), `item` (`-` for a tattoo change, which names no item), `vnum`, `amount`, `source` and `detail` (escaped; `-` for no detail). Items that
   would not restore (a place or number twice) refuse the file. *Plan D72; here for the form.*
 - Messages: `enter` (the session, account, role, save floor, channel, region and the stored character, with its
   items), `item_ids` (`runs=…`, a grant of item numbers), `packets`
@@ -212,7 +212,9 @@ end truncated=0
   build's, and a version-4 recording stopped, cut, at a commit). Version 6 (task 4.4) added the items: the snapshot's
   item numbers, each player's and each entry's inventory, the `item_ids` message; a version-5 file is refused (its
   players have no items, and its shard no numbers). Version 7 (council P4B) added `saved_at` (Y5: a save off a
-  base map keeps the last saved place) and each shell line's own grade (Y4); a version-6 file is refused. A change set's line names its count (`files`): a
+  base map keeps the last saved place), each shell line's own grade (Y4) and the tattoo events (`kind=tattoo item=-`,
+  PR #12 P2: version 7 is not merged into `dev` yet, so it took them without a new number); a version-6 file is
+  refused. A change set's line names its count (`files`): a
   line missing, another kind, two lines for one path or a bad hex digit is refused with its line.
 - The `<` lines are the `Outbound`'s debug text: exact within one build, and changed by a rename in the code. *Open
   question 1.*

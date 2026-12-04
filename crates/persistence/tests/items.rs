@@ -21,6 +21,7 @@ both_backends!(
     a_refused_save_writes_nothing,
     a_save_without_items_leaves_the_rows,
     tattoos_are_saved_in_extra,
+    a_tattoo_change_is_an_event_of_no_item,
     item_numbers_are_never_handed_out_twice,
     items_are_counted_per_vnum_without_the_deleted,
     a_replacement_stores_its_items_as_a_fixture,
@@ -108,7 +109,7 @@ fn event(key: (u64, u32), item: ItemInstanceId, kind: ItemEventKind, source: &st
         key,
         at: t0(),
         kind,
-        item,
+        item: Some(item),
         vnum: ItemVnum::new(4129),
         amount: 1,
         source: source.to_owned(),
@@ -418,6 +419,80 @@ async fn tattoos_are_saved_in_extra(repos: Repositories) {
         .await
         .unwrap();
     assert_eq!(read(&repos, &hero).await.stats, stats);
+}
+
+/// PR #12 P2 (`instances.md` §4): a tattoo change is an item event of kind `tattoo` and no item, saved with the
+/// tattoos under the same version guard and stored once by its key; an item's event without an item, or a tattoo
+/// event with one, cannot be stored.
+async fn a_tattoo_change_is_an_event_of_no_item(repos: Repositories) {
+    let hero = created(&repos, "Hero").await;
+    let mut stats = hero.stats.clone();
+    stats.extra.tattoos = [Some(StoredTattoo { skill: 700, level: 9 }), None];
+    let tattoo = NewItemEvent {
+        key: (2, 0),
+        at: t0(),
+        kind: ItemEventKind::Tattoo,
+        item: None,
+        vnum: ItemVnum::new(4200),
+        amount: 1,
+        source: "command player.tattoo by 1".to_owned(),
+        detail: Some(r#"{"slot":0,"before":null,"after":{"skill":700,"level":9}}"#.to_owned()),
+    };
+    let save = |version: u64, events: Vec<NewItemEvent>| {
+        let snapshot = CharacterSnapshot {
+            items: Some(hero.items.clone()),
+            events,
+            ..CharacterSnapshot::of_stats(hero.id, stats.clone())
+        };
+        let repos = repos.clone();
+        async move { repos.characters.save_character(snapshot, version).await }
+    };
+    save(2, vec![tattoo.clone()]).await.unwrap();
+    // A retry of the save carries it again (a later snapshot too): stored once.
+    save(3, vec![tattoo.clone()]).await.unwrap();
+    // A stale save writes no event.
+    let mut stale = tattoo.clone();
+    stale.key = (1, 0);
+    assert!(matches!(save(1, vec![stale]).await, Err(SaveCharacterError::Stale)));
+    let stored = repos.items.tattoo_events(hero.id).await.unwrap();
+    assert_eq!(stored.len(), 1, "{stored:?}");
+    assert_eq!(stored[0].character, hero.id);
+    let got = &stored[0].event;
+    assert_eq!(
+        (got.key, got.kind, got.item, got.vnum, got.amount, got.source.as_str()),
+        (
+            (2, 0),
+            ItemEventKind::Tattoo,
+            None,
+            ItemVnum::new(4200),
+            1,
+            "command player.tattoo by 1"
+        )
+    );
+    let detail: serde_json::Value = serde_json::from_str(got.detail.as_deref().unwrap()).unwrap();
+    assert_eq!(
+        detail,
+        serde_json::json!({ "slot": 0, "before": null, "after": { "skill": 700, "level": 9 } })
+    );
+    assert_eq!(read(&repos, &hero).await.stats.extra.tattoos, stats.extra.tattoos);
+    // Not an item's history, and no other character's.
+    assert!(events_of(&repos, hero.items[0].id).await.iter().all(|e| e.2 != ItemEventKind::Tattoo));
+    let other = created(&repos, "Other").await;
+    assert_eq!(repos.items.tattoo_events(other.id).await.unwrap(), []);
+    // The kind and the item go together.
+    let mut with_item = tattoo.clone();
+    with_item.key = (5, 0);
+    with_item.item = Some(hero.items[0].id);
+    let mut without_item = event((5, 0), hero.items[0].id, ItemEventKind::Changed, "x");
+    without_item.item = None;
+    for wrong in [with_item, without_item] {
+        let result = save(5, vec![wrong]).await;
+        assert!(
+            matches!(result, Err(SaveCharacterError::Repo(RepoError::Unstorable { column: "item_events.item_id" }))),
+            "{result:?}"
+        );
+    }
+    assert_eq!(repos.items.tattoo_events(hero.id).await.unwrap().len(), 1);
 }
 
 /// D66: blocks of numbers, never one number twice, whoever takes them and in whatever order; the starting items of

@@ -271,6 +271,8 @@ pub enum ItemEventKind {
     Destroyed,
     /// Its values changed.
     Changed,
+    /// A tattoo slot changed (set, replaced or cleared): an event of no item.
+    Tattoo,
 }
 
 impl ItemEventKind {
@@ -281,6 +283,7 @@ impl ItemEventKind {
             Self::Created => "created",
             Self::Destroyed => "destroyed",
             Self::Changed => "changed",
+            Self::Tattoo => "tattoo",
         }
     }
 
@@ -291,6 +294,7 @@ impl ItemEventKind {
             "created" => Self::Created,
             "destroyed" => Self::Destroyed,
             "changed" => Self::Changed,
+            "tattoo" => Self::Tattoo,
             _ => return None,
         })
     }
@@ -306,11 +310,13 @@ pub struct NewItemEvent {
     pub at: Timestamp,
     /// What happened.
     pub kind: ItemEventKind,
-    /// The item.
-    pub item: ItemInstanceId,
-    /// Its definition.
+    /// The item; `None` exactly for a tattoo change ([`ItemEventKind::Tattoo`]).
+    pub item: Option<ItemInstanceId>,
+    /// Its definition; for a tattoo change, the design's item (after the change, else before; 0 when the content no
+    /// longer has the design).
     pub vnum: ItemVnum,
-    /// Its amount after the event (what was destroyed, for a destruction).
+    /// Its amount after the event (what was destroyed, for a destruction); for a tattoo change, 1 when a tattoo is
+    /// held after it, 0 when it was cleared.
     pub amount: u16,
     /// What did it.
     pub source: String,
@@ -372,7 +378,8 @@ pub(crate) fn check_items<'a>(
     Ok(())
 }
 
-/// Checks that events fit their columns: the key fits, the detail is a JSON object.
+/// Checks that events fit their columns: the key fits, an item's event names a storable item and a tattoo change none,
+/// the detail is a JSON object.
 pub(crate) fn check_events(events: &[NewItemEvent]) -> Result<(), RepoError> {
     for event in events {
         if i64::try_from(event.key.0).is_err() {
@@ -380,7 +387,12 @@ pub(crate) fn check_events(events: &[NewItemEvent]) -> Result<(), RepoError> {
                 column: "item_events.save_version",
             });
         }
-        if i64::try_from(event.item.get()).is_err() || event.item.get() == 0 {
+        let item = match (event.kind, event.item) {
+            (ItemEventKind::Tattoo, None) => true,
+            (ItemEventKind::Tattoo, Some(_)) | (_, None) => false,
+            (_, Some(item)) => i64::try_from(item.get()).is_ok() && item.get() != 0,
+        };
+        if !item {
             return Err(RepoError::Unstorable {
                 column: "item_events.item_id",
             });

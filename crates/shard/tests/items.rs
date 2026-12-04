@@ -149,7 +149,7 @@ fn a_character_enters_with_its_items_and_saves_events_handed_over_at_once() {
             event: ItemEvent {
                 at: GameTime::from_millis(3),
                 kind: ItemEventKind::Changed,
-                item: ItemInstanceId::new(40),
+                item: Some(ItemInstanceId::new(40)),
                 vnum: ItemVnum::new(1),
                 amount: 1,
                 source: "an older session".into(),

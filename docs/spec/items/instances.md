@@ -123,15 +123,20 @@ Contract: migrations (D67). PostgreSQL is the store; the memory backend keeps th
 |---|---|
 | `id` | identity primary key |
 | `at` | `timestamptz`: when it happened (the event's game time, converted with the runtime's start, `Clock::wall_time`) |
-| `item_id` | the item; **no foreign key**, a destroyed item's row is gone and its events stay |
+| `item_id` | the item; **no foreign key**, a destroyed item's row is gone and its events stay; null exactly for `tattoo` (a CHECK) |
 | `character_id` | → `characters`: who owned it |
-| `kind` | `created`, `destroyed` or `changed` |
+| `kind` | `created`, `destroyed`, `changed`, or `tattoo`: a tattoo slot set, replaced or cleared (`commands.md` §6), an event of no item (PR #12, P2) |
 | `source` | what did it: `start` (a new character's starting items), `fixture`, `command <name> by <character>`, `client b_i`, … |
-| `vnum`, `amount` | the item's at the event; amount 0 to 65,535 (0: none left) |
+| `vnum`, `amount` | the item's at the event; amount 0 to 65,535 (0: none left). For `tattoo`: the design's item (after the change, else before; 0 when the content no longer has the design: item numbers start at 1) and 1 when a tattoo is held after it, 0 when it was cleared |
 | `detail` | `jsonb` object or null: what changed |
 | `save_version`, `seq` | the event's key (§6); `item_events_key UNIQUE (character_id, save_version, seq)` |
 
-Index `item_events_item (item_id)`: an item's history (`ItemRepository::item_events`).
+Index `item_events_item (item_id)`: an item's history (`ItemRepository::item_events`). A character's tattoo changes
+(`ItemRepository::tattoo_events`) read through `item_events_key`, which starts with the character.
+
+*Ours (PR #12, P2):* a tattoo has no instance, but its changes are a game master's changes of what a character wears
+like any other (plan: every change is an event), so they go in the same log, under the same save version guard and
+event key, with an explicit kind and no item, rather than in a table of their own.
 
 **`characters.extra` version 2** adds the two tattoos (`tattoos`: two entries, each null or `skill` and `level`).
 Version 1 still reads (no tattoos); a version above 2 is refused (`Corrupt`). *Plan D67.*
@@ -143,6 +148,7 @@ Version 1 still reads (no tattoos); a version above 2 is refused (`Corrupt`). *P
 | `ItemRepository::reserve_item_ids(n)` | `n` fresh numbers from the sequence, as runs (`IdRun { first, count }`): concurrent reservations may interleave, so a block is not always one run |
 | `ItemRepository::count_by_vnum(vnums)` | the saved instances of each listed definition, live characters only, ascending, only those with at least one |
 | `ItemRepository::item_events(item)` | an item's events in the order stored (tests and audits) |
+| `ItemRepository::tattoo_events(character)` | a character's tattoo changes in the order stored (tests and audits) |
 | `CharacterRepository::create_character` | the character, its starting items (§7) and their `created` events (`source` `start`, key version 0), in one transaction |
 | `character_in_slot` | the character with every item, sorted by place |
 | `list_characters` | each character with its **worn** items only (`clist`) |

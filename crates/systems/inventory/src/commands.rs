@@ -289,7 +289,7 @@ fn create(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     p.items_mut().log(ItemEvent {
         at: now,
         kind,
-        item: instance,
+        item: Some(instance),
         vnum,
         amount: logged,
         source,
@@ -378,7 +378,7 @@ fn changed(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, command: &str
     p.items_mut().log(ItemEvent {
         at: now,
         kind: ItemEventKind::Changed,
-        item: instance,
+        item: Some(instance),
         vnum,
         amount,
         source,
