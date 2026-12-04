@@ -136,7 +136,7 @@ reference server sends it to the map).
 - A player leaving a map stands up, so it arrives standing on the next one (*reference server: leave map event*).
 - A newcomer sees a sitting player sitting (`in` field 16; [`visibility.md`](visibility.md) §2).
 - Walking does not stand a player up, and a sitting player may walk: the reference server checks neither (open
-  question 7).
+  question 4).
 
 Not in this phase: the reference server refuses to sit within 4 s of using a skill or of being hit, and on a vehicle
 or in a form (with a chat line); those come with combat and vehicles.

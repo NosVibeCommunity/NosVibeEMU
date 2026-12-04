@@ -266,8 +266,8 @@ fn the_development_file_finds_its_content() {
 
 const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 
-/// The open question of MCP in production (`docs/spec/toolkit/commands.md`): until the owner settles it, MCP is off
-/// unless configured, only on a loopback address, and the mode defaults to production.
+/// MCP in production (`docs/spec/toolkit/commands.md` open question 1, settled by the owner, D32): MCP is off unless
+/// configured, only on a loopback address, and the mode defaults to production.
 #[test]
 fn mcp_is_off_unless_configured_and_only_on_loopback() {
     let config = Config::parse(SMALLEST).unwrap();

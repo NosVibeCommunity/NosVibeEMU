@@ -22,7 +22,7 @@ The engine asks the placement system on every entry ([`runtime.md`](runtime.md) 
 
 - The start point of a new character replaces the position the lobby stored at creation (`persistence::StartingValues`):
   the lobby has no map data, the world does. This settles [`../characters/selection.md`](../characters/selection.md)
-  open question 4.
+  open question 3.
 - A player that stands where it was saved is not marked for saving; any other place is saved by the next save, so a
   new character's start cell is stored by its first periodic save (engine: [`runtime.md`](runtime.md) §6).
 - Every draw comes from the shard's seeded generator: the same seed and the same messages give the same cells.
