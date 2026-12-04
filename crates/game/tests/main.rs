@@ -27,10 +27,15 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_presence::NAME, "MapGrid", "ReadAtUse"),
         (system_presence::NAME, "MapAttributes", "ReadAtUse"),
         (system_presence::NAME, "WorldSettings", "ReadAtUse"),
+        (system_presence::NAME, "ItemStats", "ReadAtUse"),
+        (system_presence::NAME, "ItemAttributes", "ReadAtUse"),
         (system_movement::NAME, "MapGrid", "ReadAtUse"),
         (system_movement::NAME, "WorldSettings", "ReadAtUse"),
         (system_portals::NAME, "Portals", "Reconcile"),
         (system_portals::NAME, "WorldSettings", "ReadAtUse"),
+        (system_inventory::NAME, "ItemStats", "ReadAtUse"),
+        (system_inventory::NAME, "ItemAttributes", "ReadAtUse"),
+        (system_inventory::NAME, "Runes", "ReadAtUse"),
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))

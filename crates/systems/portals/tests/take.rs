@@ -52,14 +52,14 @@ fn a_portal_takes_the_player_to_its_destination_and_both_maps_see_it() {
     assert_eq!(
         order,
         [
-            "c_map", "mapout", "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "gp",
-            "gp", "in"
+            "c_map", "mapout", "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy",
+            "gp", "gp", "in"
         ]
     );
     assert_eq!(lines[0], "c_map 0 1001 0", "leaving the town");
     assert_eq!(lines_with(&lines, "at"), ["at 1 2 3 10 2 0 2 -1"]);
     assert_eq!(lines_with(&lines, "gp"), FIELD_GP);
-    assert!(lines[14].starts_with("in 1 Hero3 - 3 10 10 "), "{}", lines[14]);
+    assert!(lines[15].starts_with("in 1 Hero3 - 3 10 10 "), "{}", lines[15]);
     assert_eq!(sim.received(town_watcher).unwrap(), ["out 1 1"]);
     let arrival = sim.received(field_watcher).unwrap();
     assert_eq!(arrival.len(), 1);

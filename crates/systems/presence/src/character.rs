@@ -1,8 +1,9 @@
 //! The map join slots that draw the joiner's own character and its map (`docs/spec/world/entry.md` §2).
 //!
 //! Each contributor sends one packet to the player who joins. What the world does not hold yet (experience,
-//! reputation, equipment, statistics) is sent as the reference server sends it for a level-1 character of the class
-//! without items (plan D29); `entry.md` lists each such value as an open question until its system exists.
+//! reputation, statistics) is sent as the reference server sends it for a level-1 character of the class without
+//! items (plan D29); `entry.md` lists each such value as an open question until its system exists. What it wears is
+//! [`crate::look`]'s.
 
 use crate::Reads;
 use content::{MapAttributesRef, View};
@@ -10,10 +11,7 @@ use game_api::{Ctx, Location, Player, PlayerKey};
 use ids::Class;
 use packets::entity::EntityRef;
 use packets::movement::Condition;
-use packets::world::{
-    Appearance, CharacterInfo, CharacterMode, ClientMap, EquippedItems, Levels, MapArrival, PaddedUpgradeRarity,
-    Statistics, UpgradeRarity, Vitals, WornItems,
-};
+use packets::world::{CharacterInfo, CharacterMode, ClientMap, Levels, MapArrival, Statistics, Vitals};
 
 /// The size a character is drawn at unless something changed it (reference server: player entity's default size).
 pub const DEFAULT_SIZE: u8 = 100;
@@ -84,20 +82,6 @@ pub fn send_mode(ctx: &mut Ctx<'_>, player: PlayerKey) {
             arena_winner: 0,
             size: DEFAULT_SIZE,
             wings_morph: 0,
-        },
-    );
-}
-
-/// `equip`: the equipment window, empty.
-///
-/// Source: reference server, `equip` generation ("refresh equipment").
-pub fn send_equipment(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    ctx.send(
-        player,
-        &EquippedItems {
-            main_weapon: UpgradeRarity::NONE,
-            armor: UpgradeRarity::NONE,
-            items: None,
         },
     );
 }
@@ -181,32 +165,6 @@ pub fn send_condition(ctx: &mut Ctx<'_>, player: PlayerKey) {
         cannot_attack: false,
         cannot_move: false,
         speed: p.speed,
-    };
-    ctx.send(player, &packet);
-}
-
-/// `eq`: the character's look, without items.
-///
-/// Source: reference server, `eq` generation (`gm_mode` 2 for a game master, 6 for an invisible one).
-pub fn send_look(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(p) = ctx.player(player) else {
-        return;
-    };
-    let gm_mode = match (p.role().is_game_master(), p.flags.invisible) {
-        (false, _) => 0,
-        (true, false) => 2,
-        (true, true) => 6,
-    };
-    let packet = Appearance {
-        character: p.character(),
-        gm_mode,
-        gender: p.appearance.gender,
-        hair_style: p.appearance.hair_style,
-        hair_color: p.appearance.hair_color,
-        class: p.appearance.class,
-        worn: WornItems::default(),
-        main_weapon: PaddedUpgradeRarity(UpgradeRarity::NONE),
-        armor: PaddedUpgradeRarity(UpgradeRarity::NONE),
     };
     ctx.send(player, &packet);
 }
