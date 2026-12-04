@@ -692,6 +692,51 @@ fn a_record_without_definitions_replaces_nothing() {
     }
 }
 
+/// Review of PR #11 (B1): the replacement was published file by file, so a write refused part-way (here a language
+/// folder that cannot be written) left the folders before it replaced and the texts overwritten. Every step is undone
+/// in reverse: the old definitions and the old texts are all there, and no staging or backup folder is left.
+#[cfg(unix)]
+#[test]
+fn a_write_refused_part_way_puts_everything_back() {
+    use std::os::unix::fs::PermissionsExt;
+    let scratch = Scratch::new("game-data-late-failure");
+    prepared(&scratch);
+    // A French text the import replaces before it reaches the folder it cannot write (texts/uk, after texts/fr).
+    scratch.write("content/texts/fr/item.txt", "1\tAncien\n");
+    let before = snapshot(&scratch.path("content"));
+    let uk = scratch.path("content/texts/uk");
+    std::fs::set_permissions(&uk, std::fs::Permissions::from_mode(0o555)).unwrap();
+    // Root writes into any folder: the failure cannot be made then.
+    let probe = uk.join("probe");
+    let writable = std::fs::write(&probe, "").is_ok();
+    let _ = std::fs::remove_file(&probe);
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    let code = run(&args);
+    std::fs::set_permissions(&uk, std::fs::Permissions::from_mode(0o755)).unwrap();
+    if writable {
+        eprintln!("skipped: the folder stays writable for this user (root)");
+        return;
+    }
+    assert_eq!(code, ExitCode::FAILURE);
+    assert_eq!(
+        changed(&before, &snapshot(&scratch.path("content"))),
+        Vec::<String>::new()
+    );
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
+    // A backup an earlier import could not put back is never overwritten: the next import stops until it is dealt with.
+    scratch.write("content/.import-backup/items/00.toml", "kept");
+    let before = snapshot(&scratch.path("content"));
+    assert_eq!(run(&args), ExitCode::FAILURE);
+    assert_eq!(
+        changed(&before, &snapshot(&scratch.path("content"))),
+        Vec::<String>::new()
+    );
+}
+
 /// A `BASIC` row's positions past the sixth (what a slot reads) are kept: a non-zero one keeps the rows in
 /// `unknown.basic`, each as wide as the widest (council P4A).
 #[test]

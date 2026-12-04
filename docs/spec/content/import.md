@@ -194,6 +194,15 @@ maps, the texts no archive replaces). Only a result the content accepts replaces
 is renamed into place, each imported text file renamed over the content's. A refused result or a failed write
 leaves the content as it was. *Ours.*
 
+The replacement is journaled (`importer::publish`, review of PR #11): each owned folder or file, and each text file
+the import writes over, is first moved to a second hidden folder (`.import-backup`), then the staged one is moved in;
+a step that fails (a language folder that cannot be written) undoes every step before it, the last first, so the old
+definitions and texts are back. The backup folder is deleted only once the whole replacement is in place (or wholly
+undone). When undoing fails too, the command says so and keeps `.import-backup`, whose files sit at their paths in
+the content folder; the next import refuses to run while it exists, so it is never overwritten. A data record that
+has no `VNUM` block at all (`Item.dat`, `Card.dat`, `Skill.dat`, `monster.dat`, `BCard.dat`) is refused: it would
+replace its kind's folder with nothing. *Ours.*
+
 ## 9. `BCard.dat` → `bcards.toml`
 
 Per type's block: `LIST<k>-1` is sub-type `k`'s text, `LIST<k>-2` its negative text (the text itself when absent),
