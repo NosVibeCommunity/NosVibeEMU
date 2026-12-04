@@ -189,6 +189,18 @@ pub fn run_case(
     .map_err(|error: ProbeError| ProbeFailure::setup(format!("{case}: the mutation: {error}")))?;
     let mut problems = Vec::new();
     let change = stage(&mut world, case, "change", changes, &mut problems)?;
+    // The rollback runs in a new probe world taken to the changed version without the change's activity: that activity
+    // moves every client off the focus, through a portal and to the other channel (and the twin winds down), so a
+    // rollback in the same world would find nobody to repair (PR #9 review).
+    let changed = Arc::clone(&world.current);
+    drop(world);
+    let mut world = ProbeWorld::new(Arc::clone(content), focus, seed, extra)?;
+    apply(&mut world, case, ChangeSet::between(content.source(), changed.source()))?;
+    if world.current.digest() != changed.digest() {
+        problems.push(format!(
+            "{case}, rollback: the new world's change is not the first world's"
+        ));
+    }
     let back = ChangeSet::between(world.current.source(), content.source());
     let rollback = stage(&mut world, case, "rollback", back, &mut problems)?;
     if world.current.digest() != content.digest() {
@@ -199,6 +211,21 @@ pub fn run_case(
     } else {
         Err(ProbeFailure { problems })
     }
+}
+
+/// Commits `changes` and lets the world settle, with no checks: the setup of the rollback's world.
+fn apply(world: &mut ProbeWorld, case: Case, changes: ChangeSet) -> Result<(), ProbeFailure> {
+    let prepared = content::prepare(&world.current, changes)
+        .map_err(|refused| ProbeFailure::setup(format!("{case}, rollback setup: prepare refused it: {refused}")))?;
+    let (next, diff, _) = prepared.into_parts();
+    let next = Arc::new(next);
+    world
+        .sim
+        .commit_content(Arc::clone(&next), Arc::new(diff))
+        .map_err(|e| ProbeFailure::setup(format!("{case}, rollback setup: {e}")))?;
+    world.current = next;
+    world.pump()?;
+    Ok(())
 }
 
 /// One commit and its checks (see the module documentation); problems are added to `problems`.

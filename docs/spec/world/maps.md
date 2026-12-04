@@ -105,8 +105,12 @@ A map's two parts change differently ([`../content/reload.md`](../content/reload
   the same map, on their cell when still walkable (else the nearest walkable one), so the client loads the new map
   from `at`. Cells blocked under players: those players are put on the nearest walkable cell, with `tp`. Every map
   drawn on a changed grid is touched (the town and its twin share one).
-- **The attributes** (name, music, flags, `linked`) are read at use: a new name or music is seen at the player's next
-  map join (owner, 2026-12-04); a flag at the next save; a link at each broadcast. Nothing is sent at the commit.
+- **The attributes** (name, music, flags) are read at use: a new name or music is seen at the player's next map join
+  (owner, 2026-12-04); a flag at the next save. Nothing is sent for them at the commit.
+- **The link** (`linked`) is reconciled by the engine, because clients draw players across it: until its reconcile
+  runs, broadcasts and joins still use the old links; then each side of a removed link gets the other side's `out`,
+  and a new link raises `Linked`, on which presence sends `in` and `cl` both ways (invisible game masters stay
+  hidden) ([`visibility.md`](visibility.md), [`../content/reload.md`](../content/reload.md) §5).
 
 ## 4. Portals are server data
 
