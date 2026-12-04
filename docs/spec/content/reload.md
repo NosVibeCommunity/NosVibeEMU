@@ -346,9 +346,10 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
   fault of an entity refresh a reconciler asked, the recovery from a reconciler's fault without the previous version,
   a shard that stops with work queued, (council P3A r2) an exit between a commit that removes the twin or its link and
   the link reconcile (heard across the old link), a link removed and added (`out` both ways, `Linked` once per pair,
-  an invisible game master never shown), a large map blocked whole under a step's worth of players;
-  `crates/testkit/tests/cases/reload.rs` also removes the linked twin under its players (the town hears them leave),
-  and removes the town's link and adds it back (the `out`s, then the `in`s and `cl`s, both ways).
+  an invisible game master never shown); `crates/testkit/tests/cases/reload.rs` also removes the linked twin under its
+  players (the town hears them leave), removes the town's link and adds it back (the `out`s, then the `in`s and
+  `cl`s, both ways), and blocks a large map whole under a step's worth of players (one step, timed: a game crate's
+  tests read no clock).
   `crates/game-api/tests`:
   the registry's refusals, a view of an unregistered declaration, read tracking, pins and their undoing.
 

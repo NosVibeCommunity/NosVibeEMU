@@ -512,3 +512,78 @@ fn a_link_removed_then_added_again_is_drawn_both_ways() {
     assert!(report.settled() && report.faults == 0);
     assert!(sim.check_content().is_empty());
 }
+
+/// Lines no session sends.
+struct NoLines;
+
+impl shard::PacketQueues for NoLines {
+    fn take(&mut self, _: SessionId, _: &mut shard::PacketBatch) {}
+}
+
+/// Council P3A r2: a reload that blocks a whole large map under a step's worth of players moves them all to safety in
+/// that step at little cost: the grid knows it has no walkable cell, so no player's landing scans it, nor its rejoin
+/// (before, this step took more than a minute). The engine alone, on one shard.
+#[test]
+fn a_large_map_blocked_whole_under_a_steps_players_is_left_in_one_cheap_step() {
+    let grid = |c: char| vec![c.to_string().repeat(1024); 512].join("\n");
+    let base = |id: u16| content::MapDoc {
+        flags: vec![content::MapFlag::Base],
+        ..content::MapDoc::new(id, 1000 + u32::from(id), u32::from(id))
+    };
+    let build = |town: &str| {
+        content::ContentBuilder::new(content::testing::world_doc(2, (0, 0)))
+            .grid(1, Grid::from_text(town).unwrap())
+            .grid(2, Grid::from_text("..\n..").unwrap())
+            .map(base(1))
+            .map(base(2))
+            .build()
+            .unwrap()
+    };
+    let config = shard::ShardConfig {
+        index: 0,
+        channels: vec![CH1],
+        seed: 7,
+        tick_ms: 100,
+    };
+    let registry = Arc::new(game_api::RegistryBuilder::new().build().unwrap());
+    let mut shard = shard::Shard::new(config, Arc::new(build(&grid('.'))), registry);
+    let now = world::GameTime::ZERO;
+    let players = u16::try_from(shard::RECONCILE_BUDGET).unwrap();
+    for n in 0..players {
+        let character = record(u64::from(n) + 1, Class::Swordsman, TOWN, (n, 0));
+        let enter = shard::Inbound::Enter {
+            session: SessionId::new(u64::from(n) + 1),
+            account: AccountId::new(u64::from(n) + 1),
+            role: Role::Player,
+            character,
+            save_floor: 0,
+            channel: CH1,
+            region: Region::English,
+        };
+        shard.handle(enter, now, &mut NoLines);
+    }
+    let blocked = build(&grid('#'));
+    let current = shard.content();
+    let changes = ChangeSet::between(current.source(), blocked.source());
+    let (next, diff, _) = content::prepare(current, changes).unwrap().into_parts();
+    let commit = shard::Commit {
+        content: Arc::new(next),
+        diff: Arc::new(diff),
+    };
+
+    let started = std::time::Instant::now();
+    shard.handle(shard::Inbound::Commit(commit), now, &mut NoLines);
+    shard.run_reconciles(now);
+    let took = started.elapsed();
+    assert_eq!(shard.reconciles_pending(), 0, "one step");
+    let world = shard.world();
+    for n in 1..=u64::from(players) {
+        let player = world.player_by_character(CharacterId::new(n)).unwrap();
+        assert_eq!(
+            world.player(player).unwrap().location().map(|at| at.map),
+            Some(FIELD),
+            "player {n}"
+        );
+    }
+    assert!(took < std::time::Duration::from_secs(10), "the step took {took:?}");
+}
