@@ -236,3 +236,25 @@ pub struct EquippedItem {
     /// The upgrade of its carved runes.
     pub rune_upgrade: u8,
 }
+
+/// `pairy`, server to client: the fairy a character shows (to its map when it changes, to itself on a map join).
+///
+/// Source: reference server, fairy packet (`pairy 1 <character> 0 0 0 0` without a fairy; with one, `4`, the
+/// character's element, the fairy's element rate and its look).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "pairy")]
+pub struct FairyLook {
+    /// The entity kind: `1`, a player.
+    pub kind: u8,
+    /// The character.
+    #[packet(as = u64)]
+    pub character: CharacterId,
+    /// `4` with a fairy, `0` without.
+    pub fairy: u8,
+    /// The element it shows (`0` neutral, `1` fire, `2` water, `3` light, `4` shadow).
+    pub element: u8,
+    /// The fairy's element rate.
+    pub rate: u16,
+    /// The fairy's look.
+    pub morph: u16,
+}
