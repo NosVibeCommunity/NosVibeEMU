@@ -12,7 +12,8 @@ use crate::repository::{
     AccountRepository, CharacterRepository, ReplaceAccount, Replaced, RepoFuture, Repositories, check_replacements,
 };
 use crate::time::Timestamp;
-use ids::{AccountId, CharacterId, CharacterSlot};
+use ids::{AccountId, CharacterId, CharacterSlot, MapId};
+use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// The in-memory backend. Nothing survives the process.
@@ -347,5 +348,18 @@ impl CharacterRepository for MemoryStore {
             account: id,
             characters: stored,
         }))
+    }
+
+    fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>> {
+        let mut counts: BTreeMap<MapId, u64> = BTreeMap::new();
+        if !maps.is_empty() {
+            for character in self.state().live_characters() {
+                let map = character.stats.position.map;
+                if maps.contains(&map) {
+                    *counts.entry(map).or_default() += 1;
+                }
+            }
+        }
+        ready(Ok(counts.into_iter().collect()))
     }
 }

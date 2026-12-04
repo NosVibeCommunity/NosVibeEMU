@@ -314,6 +314,10 @@ impl CharacterRepository for HeldSaves {
     ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
         self.inner.replace_characters(account, characters, save_version, now)
     }
+
+    fn count_on_maps<'a>(&'a self, maps: &'a [ids::MapId]) -> RepoFuture<'a, Vec<(ids::MapId, u64)>> {
+        self.inner.count_on_maps(maps)
+    }
 }
 
 /// Council J3: the lobby let a session go whose final save still waits (the leave bound passed); the world holds it

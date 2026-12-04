@@ -604,6 +604,10 @@ impl CharacterRepository for HeldSaves {
     ) -> RepoFuture<'_, Replaced, ReplaceCharactersError> {
         self.inner.replace_characters(account, characters, save_version, now)
     }
+
+    fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>> {
+        self.inner.count_on_maps(maps)
+    }
 }
 
 /// Sessions open question 7: the final save hangs past the lobby's wait for a leaving session (1 s here); the account
