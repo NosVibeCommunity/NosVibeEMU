@@ -260,3 +260,60 @@ fn a_channel_move_is_followed_to_the_channel_at_its_whole_address() {
     assert_eq!(at("10.0.0.3:4001"), None, "the port alone does not name a channel");
     assert_eq!(at("10.0.0.1:4002"), None);
 }
+
+/// Council B R4: a freeze that errs after the clock changed (a shard gone or poisoned before it ran the change, one
+/// that did not settle) may have frozen the healthy shards: the start lets the clock run again before it fails. A
+/// refusal before the change (a shard without room) leaves it alone. The texts are the server's.
+#[test]
+fn a_freeze_that_errs_after_the_change_is_undone() {
+    fn after(name: &str, n: usize) -> Option<(String, bool)> {
+        match name {
+            "time.advance" => Some(("the clock runs".into(), true)),
+            "time.freeze" if n == 0 => Some((
+                "the clock changed, but a shard is gone or poisoned and did not run the change".into(),
+                true,
+            )),
+            "time.freeze" => Some((json!({}).to_string(), false)),
+            _ => None,
+        }
+    }
+    let (mcp, calls) = endpoint(after);
+    let error = connect_to(mcp).unwrap_err();
+    assert!(matches!(error, Error::Command { .. }), "{error}");
+    assert_eq!(
+        calls.lock().unwrap().get("time.freeze").copied(),
+        Some(2),
+        "frozen, then let go"
+    );
+
+    fn busy(name: &str, _: usize) -> Option<(String, bool)> {
+        let refused = control::CallError::Command(game_api::CommandError::Refused(runtime::CLOCK_BUSY));
+        match name {
+            "time.advance" => Some(("the clock runs".into(), true)),
+            "time.freeze" => Some((refused.to_string(), true)),
+            _ => None,
+        }
+    }
+    let (mcp, calls) = endpoint(busy);
+    assert!(matches!(connect_to(mcp), Err(Error::Command { .. })));
+    assert_eq!(calls.lock().unwrap().get("time.freeze").copied(), Some(1), "nothing to undo");
+}
+
+#[test]
+fn the_errors_a_command_reports_before_it_acts_are_told_apart() {
+    use control::CallError;
+    use game_api::CommandError;
+    use scenario::backend::live::refused_before_change;
+    assert!(refused_before_change(&CallError::Unknown.to_string()));
+    assert!(refused_before_change(&CallError::Forbidden.to_string()));
+    assert!(refused_before_change(
+        &CallError::Command(CommandError::Refused(runtime::CLOCK_BUSY)).to_string()
+    ));
+    assert!(refused_before_change("`ms` is not a number; usage: time.advance <ms>"));
+    assert!(!refused_before_change(
+        &CallError::Command(CommandError::Refused(runtime::UNSETTLED)).to_string()
+    ));
+    assert!(!refused_before_change(
+        &CallError::Unavailable(control::DispatchError::Gone).to_string()
+    ));
+}

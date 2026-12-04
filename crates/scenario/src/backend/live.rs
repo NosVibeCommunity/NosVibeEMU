@@ -39,6 +39,23 @@ fn is_busy(message: &str) -> bool {
     message == control::CallError::Unavailable(control::DispatchError::Busy).to_string()
 }
 
+/// Whether a clock command's error says it was refused before it changed anything: no such command (a production
+/// server), not allowed, arguments that do not read, a clock that runs (`time.advance`), a shard without room for the
+/// change. Any other error may come after the change reached some shards (one gone or not settled after it):
+/// the caller undoes it.
+#[must_use]
+pub fn refused_before_change(message: &str) -> bool {
+    use control::CallError;
+    use game_api::CommandError;
+    let refused = |error: CallError| message == error.to_string();
+    refused(CallError::Unknown)
+        || refused(CallError::Forbidden)
+        || refused(CallError::Command(CommandError::Refused(runtime::CLOCK_BUSY)))
+        || refused(CallError::Command(CommandError::Refused(runtime::CLOCK_RUNS)))
+        // `CallError::Args`: the reason, then the command's usage.
+        || message.contains("; usage: ")
+}
+
 /// What `player.inspect` answers when no shard holds the player.
 fn is_no_player(message: &str) -> bool {
     message == control::CallError::Command(game_api::CommandError::NotFound("player")).to_string()
@@ -59,9 +76,11 @@ pub struct LiveServer {
 
 impl LiveServer {
     /// Connects to the server whose login listens on `login` and MCP on `mcp` (with `token`), and freezes its clock.
-    /// Both calls end when a signal stops the run ([`Error::Interrupted`]); a freeze that may have reached the server
-    /// (cut short by the signal or a lost answer, not refused) is undone: the clock is let go as at
-    /// [`LiveServer::release`], which the first signal does not cut.
+    /// Both calls end when a signal stops the run ([`Error::Interrupted`]); a freeze that may have changed something
+    /// on the server (cut short by the signal or a lost answer, or an error the command reports after it acted: a
+    /// shard gone or not settled after the clock changed) is undone: the clock is let go as at
+    /// [`LiveServer::release`], which the first signal does not cut. Only an error the command reports before it acts
+    /// ([`refused_before_change`]) leaves the clock alone.
     ///
     /// # Errors
     /// [`Error`] when MCP does not answer or the clock cannot be frozen (a production server: `time.*` and
@@ -85,8 +104,10 @@ impl LiveServer {
         server.thaw = true;
         match answer(&start, "time.freeze", object(json!({ "state": "on" }))) {
             Ok(_) => Ok(server),
-            // Refused: the clock runs as before.
-            Err(error @ Error::Command { .. }) => Err(error),
+            // Refused before it acted: the clock runs as before.
+            Err(Error::Command { name, message }) if refused_before_change(&message) => {
+                Err(Error::Command { name, message })
+            }
             Err(error) => {
                 let error = interrupted(error);
                 match server.release() {

@@ -535,11 +535,18 @@ async fn wait_packet(shared: Arc<Shared>, args: String) -> Result<Value, Command
     }
 }
 
+/// What `time.advance` answers on a running clock: refused before anything changed.
+pub const CLOCK_RUNS: &str = "the clock runs: freeze it first (time.freeze)";
+
+/// What a clock command answers when a shard has no room for the change: refused before anything changed (no shard
+/// took it).
+pub const CLOCK_BUSY: &str = "a shard is busy: try again";
+
 /// What a clock command answers when the clock did not change.
 fn clock_error(error: RuntimeError) -> CommandError {
     match error {
-        RuntimeError::RealClock => CommandError::Refused("the clock runs: freeze it first (time.freeze)"),
-        _ => CommandError::Refused("a shard is busy: try again"),
+        RuntimeError::RealClock => CommandError::Refused(CLOCK_RUNS),
+        _ => CommandError::Refused(CLOCK_BUSY),
     }
 }
 

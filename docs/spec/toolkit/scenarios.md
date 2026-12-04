@@ -222,8 +222,11 @@ failure: a live run lets the server's clock run again (`time.freeze off`), a scr
 its database and folder. The report ends with `error interrupted by a signal` and the exit status is 130.
 
 The start is cut the same way, and undoes what it may have done by then. A live start's two calls (the probe
-`time.advance 0` and `time.freeze`) observe the flag; a freeze that may have reached the server (cut by the signal,
-or its answer lost; not one the server refused) is followed by `time.freeze off`. A scratch start makes its
+`time.advance 0` and `time.freeze`) observe the flag; a freeze that may have changed something on the server (cut by
+the signal, its answer lost, or an error the command reports after the clock changed on some shards: one gone,
+poisoned or not settled) is followed by `time.freeze off`, which the first signal does not cut. Only an error the
+command reports before it acts leaves the clock alone (`live::refused_before_change`: no such command, as on a
+production server, not allowed, arguments that do not read, a shard without room for the change; council B R4). A scratch start makes its
 database's name before anything else (`persistence::scratch::ScratchSlot`) and notes when `CREATE DATABASE` is
 sent; the creation and the migrations observe the flag (every 100 ms), the connection to the administration database
 gives up after 10 s, and a start cut after the creation was sent drops the database by name (within 30 s). After the
