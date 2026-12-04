@@ -320,3 +320,25 @@ fn a_long_wait_ends_at_the_run_s_deadline() {
         );
     }
 }
+
+/// A script's tables that share children are bounded where native code walks them: a command's arguments and
+/// `assert_eq` stop at the limits with a clear error, and the same table is equal to itself without being expanded
+/// (council K6).
+#[test]
+fn shared_tables_are_bounded_in_arguments_and_comparisons() {
+    const GRAPH: &str = "local function graph() local t = {} local c = t \
+        for i = 1, 30 do local n = {} c.a = n c.b = n c = n end return t end";
+    fails_with(
+        &format!("{GRAPH}\nworld.command('players.list', {{ filter = graph() }})"),
+        "more than 100000 values",
+    );
+    fails_with(
+        &format!("{GRAPH}\nassert_eq(graph(), graph())"),
+        "assert_eq: more than 100000 values",
+    );
+    simulate(&format!("{GRAPH}\nlocal g = graph() assert_eq(g, g)")).unwrap();
+    fails_with(
+        "local t = {} t.self = t assert_eq(t, { self = {} })",
+        "assert_eq: a table holds itself",
+    );
+}

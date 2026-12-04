@@ -8,8 +8,10 @@ mod cases {
     mod api;
     mod fixtures;
     mod json;
+    mod live_mcp;
     mod replay;
     mod scratch;
     mod shapes;
     mod suite;
+    mod waits;
 }

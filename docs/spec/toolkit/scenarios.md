@@ -54,14 +54,18 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   missed are skipped; maps whose idle time passed idle out. When it returns, what that caused is done: the simulator
   steps until the world is idle (saves stored and answered); live, `time.advance` answers once every shard ran what
   became due, then the runner waits (up to 15 s) until every save of the script's characters in the world is
-  answered (`player.inspect`: `answered` reaches `sent`). A script that needs a timer to fire at its own time advances
+  answered (`player.inspect`: `answered` reaches `sent`). A character no shard holds ("player not found") has left
+  and has nothing to wait for; a shard too busy to answer ("a shard is busy") is asked again within the wait; any
+  other failure (a shard gone) fails the call. *Council K10: a busy shard is not a character that left.* A script that needs a timer to fire at its own time advances
   to it. *Plan §10.2.4 ("a 10-minute buff expires in milliseconds"); commands §9; here: a live server cannot step to
   deadlines it does not show, so both modes jump.*
 - **Waiting.** In the simulator nothing is waited for: every call steps the simulator until the world has nothing
   left to do at this time, so what the world sends without time passing has arrived when the call returns, and an
   `expect` that finds nothing fails at once. Live, `expect` waits for its packet up to `within_ms` (default 5000) and
-  `expect_none` watches for `within_ms` (default 1000). *Here: virtual time cannot be spent waiting, and on the wire a
-  packet takes a moment.*
+  `expect_none` watches for `within_ms` (default 1000). A connection that closed ends either wait at once: `expect`
+  fails with "no `<header>` packet … (the connection is closed)" and `expect_none` passes (nothing more can come),
+  also when the run's deadline would have cut the wait. *Here: virtual time cannot be spent waiting, and on the wire a
+  packet takes a moment; council K8.*
 - **Leaving.** `leave()` returns once the world let the character go, its final save done (live: until the server
   lists no session of its account, at most 15 s). *Here: a `login` right after it reads the saved place in both modes
   (plan D22).*
@@ -87,8 +91,16 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   stopped after 120 s of wall clock or 256 MiB. The 120 s are one deadline for the whole run: the VM's interrupt stops
   a script that computes, and every wait the API makes (an `expect`'s `within_ms`, a login, a `leave`, a command, the
   saves after `time.advance`) is cut at it, failing with "the scenario ran past its wall-clock limit while it waited"
-  (the interrupt cannot run inside such a wait). *Here: nothing a script can reach differs between two runs, and no run outlasts its
-  limit.*
+  (the interrupt cannot run inside such a wait). Live, every MCP request (each poll of a wait included) and every
+  write to a connection ends by the earlier of its own limit and the run's deadline, and one the deadline cuts reports
+  that error, not an I/O one. *Here: nothing a script can reach differs between two runs, and no run outlasts its
+  limit; council K7.*
+- **Native work is bounded too.** A script's tables are walked by native code (outside the VM's memory limit and its
+  interrupt) when they become a command's arguments and in `assert_eq`. A table held in several places is walked at
+  each, so a few tables that share children expand to millions of values: both walks stop at 100 000 values or 16 MiB
+  of text with "more than 100000 values or … bytes of text", refuse a table that holds itself ("a table holds
+  itself"), and look at the run's deadline as they go. `assert_eq` of a table with itself is true without a walk.
+  *Here (council K6).*
 
 Batch B's scenarios slot in as entries of the same table: client methods for its packets (walking, portals) and
 `world` functions for its commands (`channel.move`), with the shapes of `mv`, `mz` and `it`; `client:send` already
@@ -153,9 +165,10 @@ loopback ports, a fresh token, the manual clock, generous login rates; stopped w
   `dbname` parameter in `NOSVIBE_TEST_DATABASE_URL` cannot name another database. *Here: `NOSVIBE_DATABASE_URL`
   overrides the configuration's database, so a shell set up for a shared development database would otherwise let
   `fixture.apply` replace characters there.*
-- The teardown is part of the run: a server that does not stop within 30 s of SIGTERM (it is killed), exits with a
-  failure, or whose database is not dropped makes the run end with an `error teardown: …` line in the report and exit
-  status 2, whatever the scenarios gave; so does a live run that cannot let the server's clock run again. A runner
+- The teardown is part of the run, and always runs, also after a run that failed: a server that does not stop within
+  30 s of SIGTERM (it is killed), exits with a failure, or whose database is not dropped makes the run end with an
+  `error teardown: …` line in the report (beside the run's own error, when it had one) and exit status 2, whatever the
+  scenarios gave; so does a live run that cannot let the server's clock run again. A runner
   that panics still kills the server and drops its database. *Here: a scratch server or database left behind is a
   failure, not a footnote.*
 

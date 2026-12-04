@@ -199,11 +199,18 @@ fn run(args: RunArgs) -> ExitCode {
             if ran.is_err() || results.passed != results.total {
                 eprintln!("scenario: the scratch server's last log lines:\n{}", server.last_log());
             }
-            // The teardown is part of the run: a server that does not stop cleanly, or a database left behind, is
-            // an error in the report and the exit status, whatever the scenarios gave.
-            let error = ran
-                .err()
-                .or_else(|| server.stop().err().map(|why| format!("teardown: {why}")));
+            // The teardown is part of the run, and always runs: a server that does not stop cleanly, or a database
+            // left behind, is an error in the report and the exit status, whatever the scenarios gave, and beside
+            // the run's own error when it had one.
+            let stopped = server.stop().err().map(|why| format!("teardown: {why}"));
+            let error = match (ran.err(), stopped) {
+                // The report keeps one line per error: both on the first, the run's in full on standard error.
+                (Some(ran), Some(stopped)) => {
+                    eprintln!("scenario: {ran}");
+                    Some(format!("{}; {stopped}", ran.lines().next().unwrap_or_default()))
+                }
+                (ran, stopped) => ran.or(stopped),
+            };
             finish(&results, report, error.as_deref())
         }
     }

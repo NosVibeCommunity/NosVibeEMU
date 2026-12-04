@@ -418,10 +418,12 @@ impl Session {
             self.inbox(client)?.unread = unread;
             if !came? {
                 let simulated = self.backend.mode() == crate::backend::Mode::Simulator;
-                if cut && !simulated {
+                let closed = self.backend.is_closed(client);
+                // A connection that closed answers for itself: nothing more can come, whether or not the run's
+                // deadline cut the wait too. Only an open one whose wait was cut ran out of time.
+                if cut && !simulated && !closed {
                     return Err(Error::OutOfTime);
                 }
-                let closed = self.backend.is_closed(client);
                 let unread = self
                     .inbox(client)?
                     .unread
@@ -453,10 +455,12 @@ impl Session {
         let found = unread.iter().find(|line| header_of(line) == header).cloned();
         self.inbox(client)?.unread = unread;
         watched?;
+        let closed = self.backend.is_closed(client);
         match found {
             Some(line) => Err(Error::Unwanted { line }),
-            // The window was cut short: nothing was proven.
-            None if cut && self.backend.mode() == crate::backend::Mode::Live => Err(Error::OutOfTime),
+            // The window was cut short on an open connection: nothing was proven. A closed one can send nothing
+            // more, so its absence is proven however short the window was.
+            None if cut && !closed && self.backend.mode() == crate::backend::Mode::Live => Err(Error::OutOfTime),
             None => Ok(()),
         }
     }
@@ -583,44 +587,68 @@ fn login(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
 
 fn assert_eq(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
     let (actual, expected, what): (Value, Value, Option<String>) = args(lua, values)?;
-    if !equal(&actual, &expected, 0)? {
+    let mut budget = json::Budget::new(json::Limits::until(run_deadline(lua)));
+    let same = equal(&actual, &expected, 0, &mut budget).map_err(|error| match error {
+        json::NotJson::OutOfTime => mlua::Error::from(Error::OutOfTime),
+        json::NotJson::TooDeep => mlua::Error::runtime("assert_eq: tables nested too deep"),
+        other => mlua::Error::runtime(format!("assert_eq: {other}")),
+    })?;
+    if !same {
         let what = what.map_or_else(String::new, |what| format!("{what}: "));
         return Err(mlua::Error::runtime(format!(
             "{what}expected {}, got {}",
-            show(&expected),
-            show(&actual)
+            show(lua, &expected),
+            show(lua, &actual)
         )));
     }
     ().into_lua_multi(lua)
 }
 
-/// Whether two values are equal; tables by content, at most 32 deep.
-fn equal(a: &Value, b: &Value, depth: usize) -> mlua::Result<bool> {
+/// The run's deadline, when the API runs inside the runner.
+fn run_deadline(lua: &Lua) -> Option<Instant> {
+    lua.app_data_ref::<Session>().map(|session| session.deadline)
+}
+
+/// Whether two values are equal; tables by content, at most 32 deep, within `budget` (the values compared count, a
+/// table held in several places at each; the run's deadline). The same table is equal to itself without a look
+/// inside: a shared child is compared once per pair of places, not expanded.
+fn equal(a: &Value, b: &Value, depth: usize, budget: &mut json::Budget) -> Result<bool, json::NotJson> {
     if depth > 32 {
-        return Err(mlua::Error::runtime("assert_eq: tables nested too deep"));
+        return Err(json::NotJson::TooDeep);
     }
+    budget.spend(0)?;
     Ok(match (a, b) {
+        (Value::Table(a), Value::Table(b)) if a.to_pointer() == b.to_pointer() => true,
         (Value::Table(a), Value::Table(b)) => {
-            for pair in a.pairs::<Value, Value>() {
-                let (key, item) = pair?;
-                if !equal(&item, &b.raw_get::<Value>(key)?, depth + 1)? {
-                    return Ok(false);
-                }
-            }
-            // Every key of `b` must be in `a` too.
-            for pair in b.pairs::<Value, Value>() {
-                let (key, _) = pair?;
-                if a.raw_get::<Value>(key)?.is_nil() {
-                    return Ok(false);
-                }
-            }
-            true
+            budget.enter(a)?;
+            let same = equal_tables(a, b, depth, budget);
+            budget.leave();
+            same?
         }
         (a, b) => match (as_number(a), as_number(b)) {
             (Some(a), Some(b)) => a == b,
             _ => a == b,
         },
     })
+}
+
+fn equal_tables(a: &Table, b: &Table, depth: usize, budget: &mut json::Budget) -> Result<bool, json::NotJson> {
+    for pair in a.pairs::<Value, Value>() {
+        let (key, item) = pair.map_err(|_| json::NotJson::Key)?;
+        let other = b.raw_get::<Value>(key).map_err(|_| json::NotJson::Key)?;
+        if !equal(&item, &other, depth + 1, budget)? {
+            return Ok(false);
+        }
+    }
+    // Every key of `b` must be in `a` too.
+    for pair in b.pairs::<Value, Value>() {
+        let (key, _) = pair.map_err(|_| json::NotJson::Key)?;
+        budget.spend(0)?;
+        if a.raw_get::<Value>(key).map_err(|_| json::NotJson::Key)?.is_nil() {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 fn as_number(value: &Value) -> Option<f64> {
@@ -631,11 +659,12 @@ fn as_number(value: &Value) -> Option<f64> {
     }
 }
 
-/// A value for a message: JSON when it has a JSON form.
-fn show(value: &Value) -> String {
+/// A value for a message: JSON when it has a JSON form within the limits.
+fn show(lua: &Lua, value: &Value) -> String {
     match value {
         Value::String(s) => format!("{:?}", s.to_string_lossy()),
-        other => json::from_lua(other).map_or_else(|_| format!("a {}", other.type_name()), |json| json.to_string()),
+        other => json::from_lua_within(other, json::Limits::until(run_deadline(lua)))
+            .map_or_else(|_| format!("a {}", other.type_name()), |json| json.to_string()),
     }
 }
 
@@ -696,7 +725,12 @@ fn world_command(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
     let (name, arguments): (String, Option<Value>) = args(lua, values)?;
     let arguments = match arguments {
         None => Json::Object(Map::new()),
-        Some(value) => json::from_lua(&value).map_err(mlua::Error::external)?,
+        Some(value) => {
+            json::from_lua_within(&value, json::Limits::until(run_deadline(lua))).map_err(|error| match error {
+                json::NotJson::OutOfTime => mlua::Error::from(Error::OutOfTime),
+                other => mlua::Error::external(other),
+            })?
+        }
     };
     // An empty table reads as an empty sequence.
     let arguments = match arguments {

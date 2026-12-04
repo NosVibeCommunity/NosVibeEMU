@@ -26,6 +26,18 @@ const POLL: Duration = Duration::from_millis(20);
 const MCP_TIMEOUT: Duration = Duration::from_secs(75);
 /// How long the saves a clock advance caused may take to be answered.
 const SAVE_WAIT: Duration = Duration::from_secs(15);
+/// How long a packet line may take to be written to the connection, or the connection to close.
+const SEND_WAIT: Duration = Duration::from_secs(10);
+
+/// What MCP answers when the shard that would run a command has no room in its inbox: worth a retry.
+fn is_busy(message: &str) -> bool {
+    message == control::CallError::Unavailable(control::DispatchError::Busy).to_string()
+}
+
+/// What `player.inspect` answers when no shard holds the player.
+fn is_no_player(message: &str) -> bool {
+    message == control::CallError::Command(game_api::CommandError::NotFound("player")).to_string()
+}
 
 /// A running dev server, shared by the scenarios of one run: its login address and its MCP endpoint. The world's
 /// clock is frozen while they run, so time moves only when a script says (`time.advance`), as in the simulator.
@@ -73,17 +85,43 @@ impl LiveServer {
         Ok(())
     }
 
-    /// Runs a command, waiting at most until `deadline`.
-    fn command(&self, name: &str, args: Map<String, Value>, deadline: Option<Instant>) -> Result<Value, Error> {
-        let Some(deadline) = deadline else {
-            return answer(&self.mcp, name, args);
-        };
-        let left = deadline.saturating_duration_since(Instant::now());
+    /// Runs a command, waiting at most until `until` (connecting, writing and each read). `cut`: `until` is the run's
+    /// deadline, so a call it cuts (or one asked for after it) fails with the run's time-limit error, not an I/O one.
+    fn command(&self, name: &str, args: Map<String, Value>, until: Instant, cut: bool) -> Result<Value, Error> {
+        let left = until.saturating_duration_since(Instant::now());
         if left.is_zero() {
-            return Err(Error::OutOfTime);
+            return Err(if cut {
+                Error::OutOfTime
+            } else {
+                Error::Mcp(control::client::ClientError::Io(std::io::ErrorKind::TimedOut.into()))
+            });
         }
         let mcp = McpClient::new(self.mcp_addr, self.token.clone(), left.min(MCP_TIMEOUT));
-        answer(&mcp, name, args)
+        match answer(&mcp, name, args) {
+            Err(Error::Mcp(_)) if cut && Instant::now() >= until => Err(Error::OutOfTime),
+            answered => answered,
+        }
+    }
+}
+
+/// What `player.inspect` tells of a character's saves after a clock advance: `true` when every save sent is answered,
+/// or no shard holds the character (it left: nothing of it to wait for); `false` while one is pending, or while the
+/// shard is too busy to answer (asked again within the wait).
+///
+/// # Errors
+/// Any other failure: a shard gone, a malformed answer, the run's time limit.
+pub fn saves_answered(inspected: Result<Value, Error>) -> Result<bool, Error> {
+    match inspected {
+        Ok(inspected) => {
+            let save = &inspected["save"];
+            match save["sent"].as_u64().zip(save["answered"].as_u64()) {
+                Some((sent, answered)) => Ok(answered >= sent),
+                None => Err(Error::NotJson("player.inspect".into())),
+            }
+        }
+        Err(Error::Command { message, .. }) if is_no_player(&message) => Ok(true),
+        Err(Error::Command { message, .. }) if is_busy(&message) => Ok(false),
+        Err(error) => Err(error),
     }
 }
 
@@ -158,29 +196,43 @@ impl LiveBackend {
         }
     }
 
-    /// A command of the script, cut at the run's deadline.
+    /// A command of the script: at most [`MCP_TIMEOUT`], cut at the run's deadline.
     fn call(&self, name: &str, args: Map<String, Value>) -> Result<Value, Error> {
-        self.server.command(name, args, self.deadline)
+        let (until, cut) = self.until(MCP_TIMEOUT);
+        self.server.command(name, args, until, cut)
     }
 
-    /// Whether the world holds a session of `account` (in the world, or leaving until its final save is durable).
-    fn has_session(&self, account: u64) -> Result<bool, Error> {
-        let sessions = self.server.command("sessions.list", Map::new(), None)?;
-        Ok(sessions
-            .as_array()
-            .is_some_and(|sessions| sessions.iter().any(|s| s["account"] == json!(account))))
+    /// Whether the world holds a session of `account` (in the world, or leaving until its final save is durable),
+    /// asked by `until`; `None` when the host was too busy to answer (worth a retry).
+    fn has_session(&self, account: u64, until: Instant, cut: bool) -> Result<Option<bool>, Error> {
+        let sessions = match self.server.command("sessions.list", Map::new(), until, cut) {
+            Ok(sessions) => sessions,
+            Err(Error::Command { message, .. }) if is_busy(&message) => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        Ok(Some(sessions.as_array().is_some_and(|sessions| {
+            sessions.iter().any(|s| s["account"] == json!(account))
+        })))
     }
 
     /// Waits until the world holds no session of `account`, at most [`LEAVE_WAIT`] (and, for the script's own
     /// `leave`, until the run's deadline; the end of a run waits the whole time, so the next scenario starts clean).
+    /// Every request of the wait ends by its deadline.
     fn wait_gone(&self, account: u64, name: &str, capped: bool) -> Result<(), Error> {
         let (deadline, cut) = if capped {
             self.until(LEAVE_WAIT)
         } else {
             (Instant::now() + LEAVE_WAIT, false)
         };
-        while self.has_session(account)? {
-            if Instant::now() > deadline {
+        loop {
+            match self.has_session(account, deadline, cut) {
+                Ok(Some(false)) => return Ok(()),
+                Ok(Some(true) | None) => {}
+                // The wait's own end cut the request: as if the session were still there.
+                Err(Error::Mcp(_)) if !cut && Instant::now() >= deadline => {}
+                Err(error) => return Err(error),
+            }
+            if Instant::now() >= deadline {
                 return Err(if cut {
                     Error::OutOfTime
                 } else {
@@ -189,30 +241,26 @@ impl LiveBackend {
             }
             std::thread::sleep(POLL);
         }
-        Ok(())
     }
 
     /// Waits until the saves of the script's characters in the world are answered (`player.inspect`: every save sent
     /// answered), at most [`SAVE_WAIT`] and the run's deadline: after a clock advance, the saves it caused are done
-    /// when the script goes on, as in the simulator.
+    /// when the script goes on, as in the simulator. A character no shard holds has nothing to wait for; a shard too
+    /// busy to answer is asked again within the wait; any other failure (a shard gone) is the wait's error.
     fn wait_saves_answered(&self) -> Result<(), Error> {
         let (deadline, cut) = self.until(SAVE_WAIT);
         for live in self.clients.iter().filter(|live| live.connection.is_some()) {
             loop {
-                let inspected = match self.call("player.inspect", object(json!({ "player": live.name }))) {
-                    Ok(inspected) => inspected,
-                    // Not in the world (any more): nothing of it to wait for.
-                    Err(Error::Command { .. }) => break,
-                    Err(error) => return Err(error),
+                let args = object(json!({ "player": live.name }));
+                let answered = match self.server.command("player.inspect", args, deadline, cut) {
+                    // The wait's own end cut the request: as if its saves were still pending.
+                    Err(Error::Mcp(_)) if !cut && Instant::now() >= deadline => false,
+                    inspected => saves_answered(inspected)?,
                 };
-                let save = &inspected["save"];
-                let (sent, answered) = (save["sent"].as_u64(), save["answered"].as_u64());
-                match sent.zip(answered) {
-                    Some((sent, answered)) if answered >= sent => break,
-                    Some(_) => {}
-                    None => return Err(Error::NotJson("player.inspect".into())),
+                if answered {
+                    break;
                 }
-                if Instant::now() > deadline {
+                if Instant::now() >= deadline {
                     return Err(if cut {
                         Error::OutOfTime
                     } else {
@@ -223,6 +271,14 @@ impl LiveBackend {
             }
         }
         Ok(())
+    }
+
+    /// Closes a connection, waiting at most until `until` for it to close (a connection that does not is dropped).
+    fn close(&self, connection: ChannelClient, until: Instant) {
+        let left = until.saturating_duration_since(Instant::now());
+        let _ = self
+            .runtime
+            .block_on(async { tokio::time::timeout(left, connection.close()).await });
     }
 
     /// Signs in with the fixture's account, enters `channel`, selects `slot` and sends `game_start`.
@@ -350,14 +406,23 @@ impl Backend for LiveBackend {
         })
     }
 
+    /// Writes the line within [`SEND_WAIT`], cut at the run's deadline (a server that stops reading must not hold the
+    /// run past its limit).
     fn send(&mut self, client: ClientId, line: &str) -> Result<(), Error> {
+        let (until, cut) = self.until(SEND_WAIT);
         let runtime = &self.runtime;
         let live = self
             .clients
             .get_mut(client)
             .ok_or_else(|| Error::Usage(format!("no client {client}")))?;
         let connection = live.connection.as_mut().ok_or_else(|| Error::Left(live.name.clone()))?;
-        Ok(runtime.block_on(connection.send(line))?)
+        let left = until.saturating_duration_since(Instant::now());
+        // The timer is made inside the runtime: a tokio timer needs its reactor when it is created.
+        match runtime.block_on(async { tokio::time::timeout(left, connection.send(line)).await }) {
+            Ok(sent) => Ok(sent?),
+            Err(_) if cut => Err(Error::OutOfTime),
+            Err(_) => Err(Error::Client(ClientError::TimedOut)),
+        }
     }
 
     fn receive(&mut self, client: ClientId, deadline: Instant, into: &mut VecDeque<String>) -> Result<bool, Error> {
@@ -393,10 +458,11 @@ impl Backend for LiveBackend {
     }
 
     fn leave(&mut self, client: ClientId) -> Result<(), Error> {
+        let (until, _) = self.until(SEND_WAIT);
         let live = self.client(client)?;
         let (account, name) = (live.account, live.name.clone());
         if let Some(connection) = live.connection.take() {
-            self.runtime.block_on(connection.close());
+            self.close(connection, until);
         }
         self.wait_gone(account, &name, true)
     }
@@ -423,10 +489,13 @@ impl Backend for LiveBackend {
     }
 
     fn finish(&mut self) -> Result<Option<String>, Error> {
-        for live in &mut self.clients {
-            if let Some(connection) = live.connection.take() {
-                self.runtime.block_on(connection.close());
-            }
+        let connections: Vec<ChannelClient> = self
+            .clients
+            .iter_mut()
+            .filter_map(|live| live.connection.take())
+            .collect();
+        for connection in connections {
+            self.close(connection, Instant::now() + SEND_WAIT);
         }
         for &account in &self.accounts {
             self.wait_gone(account, &format!("account {account}"), false)?;

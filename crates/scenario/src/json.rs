@@ -3,9 +3,103 @@
 
 use mlua::{Lua, Table, Value as LuaValue};
 use serde_json::{Map, Number, Value};
+use std::time::Instant;
 
 /// The deepest table a script may give as a command's argument.
 const MAX_DEPTH: usize = 32;
+
+/// The most values (every table, string, number... counted at each place it appears) one conversion expands. The
+/// work is native, outside the VM's memory limit and its interrupt: a table that holds the same child twice at every
+/// level expands to 2^depth values, so the count is bounded, not only the depth.
+pub const MAX_NODES: usize = 100_000;
+
+/// The most bytes of text (strings and keys, counted at each place they appear) one conversion copies out.
+pub const MAX_BYTES: usize = 16 * 1024 * 1024;
+
+/// How often (in values) a conversion or a comparison looks at the clock.
+const CLOCK_EVERY: usize = 1024;
+
+/// What one native walk over a script's tables may cost: [`MAX_NODES`] values, [`MAX_BYTES`] of text, and the run's
+/// deadline, looked at as it goes (the VM's interrupt does not run inside it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
+    /// The most values.
+    pub nodes: usize,
+    /// The most bytes of text.
+    pub bytes: usize,
+    /// When the run must end.
+    pub deadline: Option<Instant>,
+}
+
+impl Limits {
+    /// The standard limits, with the run's deadline.
+    #[must_use]
+    pub const fn until(deadline: Option<Instant>) -> Self {
+        Self {
+            nodes: MAX_NODES,
+            bytes: MAX_BYTES,
+            deadline,
+        }
+    }
+}
+
+/// A walk's spending against its [`Limits`], and the tables on its path (a table inside itself is refused).
+#[derive(Debug)]
+pub struct Budget {
+    limits: Limits,
+    nodes: usize,
+    bytes: usize,
+    path: Vec<*const core::ffi::c_void>,
+}
+
+impl Budget {
+    /// A walk within `limits`.
+    #[must_use]
+    pub const fn new(limits: Limits) -> Self {
+        Self {
+            limits,
+            nodes: 0,
+            bytes: 0,
+            path: Vec::new(),
+        }
+    }
+
+    /// One value more, of `bytes` bytes of text.
+    ///
+    /// # Errors
+    /// [`NotJson::TooLarge`] past the limits, [`NotJson::OutOfTime`] past the deadline.
+    pub fn spend(&mut self, bytes: usize) -> Result<(), NotJson> {
+        self.nodes += 1;
+        self.bytes = self.bytes.saturating_add(bytes);
+        if self.nodes > self.limits.nodes || self.bytes > self.limits.bytes {
+            return Err(NotJson::TooLarge);
+        }
+        if self.nodes.is_multiple_of(CLOCK_EVERY)
+            && self.limits.deadline.is_some_and(|deadline| Instant::now() > deadline)
+        {
+            return Err(NotJson::OutOfTime);
+        }
+        Ok(())
+    }
+
+    /// Enters `table`.
+    ///
+    /// # Errors
+    /// [`NotJson::Cycle`] when the table is already on the path (it holds itself).
+    pub fn enter(&mut self, table: &Table) -> Result<(), NotJson> {
+        let pointer = table.to_pointer();
+        if self.path.contains(&pointer) {
+            return Err(NotJson::Cycle);
+        }
+        self.path.push(pointer);
+        Ok(())
+    }
+
+    /// Leaves the table entered last.
+    pub fn leave(&mut self) {
+        self.path.pop();
+    }
+}
 
 /// A JSON value as a Luau value: `null` is `nil`, an array a sequence, an object a table with string keys.
 ///
@@ -49,6 +143,13 @@ pub enum NotJson {
     Number,
     /// Tables nested deeper than 32.
     TooDeep,
+    /// A table that holds itself.
+    Cycle,
+    /// More values or text than one conversion expands ([`MAX_NODES`], [`MAX_BYTES`]): a table that holds the same
+    /// child many times counts it each time.
+    TooLarge,
+    /// The run reached its deadline during the conversion.
+    OutOfTime,
 }
 
 impl core::fmt::Display for NotJson {
@@ -58,6 +159,13 @@ impl core::fmt::Display for NotJson {
             Self::Key => f.write_str("a table key must be a string, or the table a sequence"),
             Self::Number => f.write_str("a number must be finite"),
             Self::TooDeep => f.write_str("tables nested too deep"),
+            Self::Cycle => f.write_str("a table holds itself"),
+            Self::TooLarge => write!(
+                f,
+                "more than {MAX_NODES} values or {MAX_BYTES} bytes of text (a table held in several places counts \
+                 at each)"
+            ),
+            Self::OutOfTime => f.write_str("the scenario ran past its wall-clock limit while converting a table"),
         }
     }
 }
@@ -65,25 +173,56 @@ impl core::fmt::Display for NotJson {
 impl std::error::Error for NotJson {}
 
 /// A Luau value as JSON: a sequence (an empty table too) is an array, a table with string keys an object, a whole
-/// number an integer.
+/// number an integer. Within the standard [`Limits`], without a deadline.
 ///
 /// # Errors
-/// [`NotJson`] for a value without a JSON form.
+/// [`NotJson`] for a value without a JSON form, or beyond the limits.
 pub fn from_lua(value: &LuaValue) -> Result<Value, NotJson> {
-    from_lua_at(value, 0)
+    from_lua_within(value, Limits::until(None))
 }
 
-fn from_lua_at(value: &LuaValue, depth: usize) -> Result<Value, NotJson> {
+/// [`from_lua`] within `limits`.
+///
+/// # Errors
+/// [`NotJson`] for a value without a JSON form, a table that holds itself, more than the limits allow, or the
+/// deadline passed.
+pub fn from_lua_within(value: &LuaValue, limits: Limits) -> Result<Value, NotJson> {
+    from_lua_at(value, 0, &mut Budget::new(limits))
+}
+
+fn from_lua_at(value: &LuaValue, depth: usize, budget: &mut Budget) -> Result<Value, NotJson> {
     if depth > MAX_DEPTH {
         return Err(NotJson::TooDeep);
     }
     Ok(match value {
-        LuaValue::Nil => Value::Null,
-        LuaValue::Boolean(b) => Value::Bool(*b),
-        LuaValue::Integer(i) => Value::from(*i),
-        LuaValue::Number(n) => number(*n)?,
-        LuaValue::String(s) => Value::String(s.to_string_lossy()),
-        LuaValue::Table(table) => table_value(table, depth)?,
+        LuaValue::Nil => {
+            budget.spend(0)?;
+            Value::Null
+        }
+        LuaValue::Boolean(b) => {
+            budget.spend(0)?;
+            Value::Bool(*b)
+        }
+        LuaValue::Integer(i) => {
+            budget.spend(0)?;
+            Value::from(*i)
+        }
+        LuaValue::Number(n) => {
+            budget.spend(0)?;
+            number(*n)?
+        }
+        LuaValue::String(s) => {
+            let bytes = s.as_bytes();
+            budget.spend(bytes.len())?;
+            Value::String(String::from_utf8_lossy(&bytes).into_owned())
+        }
+        LuaValue::Table(table) => {
+            budget.spend(0)?;
+            budget.enter(table)?;
+            let value = table_value(table, depth, budget);
+            budget.leave();
+            value?
+        }
         other => return Err(NotJson::Kind(other.type_name())),
     })
 }
@@ -101,7 +240,7 @@ fn number(n: f64) -> Result<Value, NotJson> {
     Number::from_f64(n).map(Value::Number).ok_or(NotJson::Number)
 }
 
-fn table_value(table: &Table, depth: usize) -> Result<Value, NotJson> {
+fn table_value(table: &Table, depth: usize, budget: &mut Budget) -> Result<Value, NotJson> {
     let length = table.raw_len();
     let mut count = 0;
     let mut object = Map::new();
@@ -112,17 +251,22 @@ fn table_value(table: &Table, depth: usize) -> Result<Value, NotJson> {
         match key {
             LuaValue::String(key) => {
                 sequence = false;
-                object.insert(key.to_string_lossy(), from_lua_at(&item, depth + 1)?);
+                let key = key.as_bytes();
+                budget.spend(key.len())?;
+                object.insert(
+                    String::from_utf8_lossy(&key).into_owned(),
+                    from_lua_at(&item, depth + 1, budget)?,
+                );
             }
             LuaValue::Integer(_) | LuaValue::Number(_) => {}
             _ => return Err(NotJson::Key),
         }
     }
     if sequence && count == length {
-        let mut items = Vec::with_capacity(length);
+        let mut items = Vec::with_capacity(length.min(budget.limits.nodes));
         for index in 1..=length {
             let item: LuaValue = table.raw_get(index).map_err(|_| NotJson::Key)?;
-            items.push(from_lua_at(&item, depth + 1)?);
+            items.push(from_lua_at(&item, depth + 1, budget)?);
         }
         return Ok(Value::Array(items));
     }
