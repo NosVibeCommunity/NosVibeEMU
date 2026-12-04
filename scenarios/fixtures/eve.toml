@@ -1,0 +1,10 @@
+# A player in the town, for the live probe (scenarios/content/probe.luau).
+account = "scn_eve"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Eve"
+map = 1
+x = 9
+y = 12

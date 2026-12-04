@@ -1,0 +1,58 @@
+# content/grid_blocked: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
+[    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
+[    0.000] #1 < equip 0 0
+[    0.000] #1 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
+[    0.000] #1 < stat 221 221 221 221 0 0
+[    0.000] #1 < at 1 1 12 6 2 0 1 -1
+[    0.000] #1 < cond 1 1 0 0 14
+[    0.000] #1 < eq 1 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #1 < c_map 0 1001 1
+[    0.000] #1 < sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #1 < gp 22 6 2 -1 1 0
+[    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #2 < c_info Bo - -1 -1 - 2 0 1 0 0 4 0 0 0 0 0 0 0 0
+[    0.000] #2 < c_mode 1 2 0 0 0 0 100 0
+[    0.000] #2 < equip 0 0
+[    0.000] #2 < lev 81 0 55 0 300 14500 0 0 0 0 1068540 0
+[    0.000] #2 < stat 9801 9801 3306 3306 0 0
+[    0.000] #2 < at 2 1 14 6 2 0 1 -1
+[    0.000] #2 < cond 1 2 0 0 14
+[    0.000] #2 < eq 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #2 < c_map 0 1001 1
+[    0.000] #2 < sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0
+[    0.000] #2 < gp 22 6 2 -1 1 0
+[    0.000] #2 < gp 1 6 3 -1 2 0
+[    0.000] #2 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #1 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < c_info Cy - -1 -1 - 3 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #3 < c_mode 1 3 0 0 0 0 100 0
+[    0.000] #3 < equip 0 0
+[    0.000] #3 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
+[    0.000] #3 < stat 221 221 221 221 0 0
+[    0.000] #3 < at 3 1 20 10 2 0 1 -1
+[    0.000] #3 < cond 1 3 0 0 14
+[    0.000] #3 < eq 3 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #3 < c_map 0 1001 1
+[    0.000] #3 < sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #3 < gp 22 6 2 -1 1 0
+[    0.000] #3 < gp 1 6 3 -1 2 0
+[    0.000] #3 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #1 < in 1 Cy - 3 20 10 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < in 1 Cy - 3 20 10 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #1 > walk 16 6 0 14
+[    0.000] #2 < mv 1 1 16 6 14
+[    0.000] #3 < mv 1 1 16 6 14
+[    0.000] #1 < cond 1 1 0 0 14
+[    0.000] content.overlay {"overlay":[{"bytes":340,"path":"grids/1.bin"}]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,5],"maps":[1,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 5"},"digest":"b138dcb7edca1087","files":[{"bytes":340,"path":"grids/1.bin"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":3}],"on_blocked_cells":[1,2],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"}],"shard":1,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] #1 < tp 1 1 16 5 0
+[    0.000] #1 < tp 1 2 14 5 0
+[    0.000] #2 < tp 1 1 16 5 0
+[    0.000] #2 < tp 1 2 14 5 0
+[    0.000] #3 < tp 1 1 16 5 0
+[    0.000] #3 < tp 1 2 14 5 0
+[    0.000] content.check {"unchecked":[],"version":2,"violations":[]}
+[    0.000] content.overlay {"overlay":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,5],"maps":[1,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 5"},"digest":"6c95ae9bbfbe9b72","files":[{"bytes":340,"path":"grids/1.bin"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":3}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":2,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"}],"shard":1,"stale":0,"state":"settled"}],"version":3,"warnings":[]}

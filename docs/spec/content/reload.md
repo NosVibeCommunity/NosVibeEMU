@@ -467,7 +467,19 @@ rollback to the version before (the files back: a new version with the first one
 Where it runs: `crates/testkit/tests/cases/probe.rs` on the synthetic content (every pull request: rung 1), twice
 with one seed and equal reports, and against two systems it must catch (a declaration never read; a portal
 reconciler that clears the clients' map without drawing it again); on the full content in `NOSVIBE_FULL_CONTENT`
-(ignored; the nightly runs it). Live on rung 3 it is task 3.7's (`scenarios/content/probe.luau`).
+(ignored; the nightly runs it: `.github/workflows/nightly.yml`).
+
+**Live** (rung 3, and rung 2 in the simulator with its golden transcript): `scenarios/content/probe.luau` (task 3.7)
+makes the same kinds of change on the synthetic content as an operator would, through the overlay and
+`content.apply`, then `content.rollback` to the version before: the town's 3×3 square blocked (under a standing
+player, a walker's target, an invisible game master, the twin's player and a player of channel 2) and the field drawn
+as client map 6; the town's music (seen at the next join); a portal added, one moved, one disabled; the portal
+cooldown; the martial artists' base speed; the corridor removed with a player on it. Each change and each rollback is
+checked: every shard `settled` and ran every item it queued, without faults or stale items; `content.check` finds no
+violation; and every client's model of what it was sent (its cell, speed, client map and the portals it drew, read up
+to a `rest` it asked for: [`../toolkit/scenarios.md`](../toolkit/scenarios.md) §2) agrees with `player.inspect` and
+the version; again after the activity (time past the cooldown, every player walks a cell). The read log and the pin
+are the simulator probe's: a live server has no read log to attach. *Plan (D47); here.*
 
 *Found by the probe (task 3.4):* `portals` declared `MapGrid: ReadAtUse` for its destinations and never read it (the
 engine checks a destination cell and picks a random one); the declaration went (§3).
@@ -511,7 +523,7 @@ they are cleared. It applies nothing: `content.apply` applies the folder with th
 | `clear=yes` empties the overlay first (then the folder's files count again) | plan |
 | A refused path refuses the call: the answer lists every refused path with why (`<path>: <reason>`), and nothing changes, the clear asked with it included | ours: a call is all or nothing |
 | The answer: the overlay's paths in order, each with its length in bytes or `removed` | plan ("the overlay's paths") |
-| The overlay is in memory: a restart forgets it. The scenario runner clears it in `setup` (task 3.7) | ours |
+| The overlay is in memory: a restart forgets it. The scenario runner clears it and applies in `setup`, and at the end of a script that changed the content (task 3.7, [`../toolkit/scenarios.md`](../toolkit/scenarios.md) §2.1) | ours |
 
 In production the command does not exist: content changes by a checked-out release and `content.apply` (D45).
 
