@@ -124,7 +124,7 @@ comes with its scenarios (`scenarios/<system>/`) and their golden transcripts. P
 ## 7. Branches and pull requests
 
 - Branch `feature/<system>-<topic>` from `dev`; open the pull request into `dev`. Never commit to `main`.
-- One pull request per **batch** of related work: reviews cost money, so never open one for a small change. A batch is
-  normally a whole system or a large part of one. Split only above roughly 15,000 changed lines, not counting generated
-  files and fixtures.
+- One pull request per **batch** of related work: reviews cost money, so never open one for a small change. A batch is a
+  whole system or a whole phase part, whatever its size: there is no line limit (owner, 2026-12-04). Split only for a
+  real reason (independent parts, a review tool that cannot take the diff).
 - Every pull request carries the evidence block. Decisions go in `docs/decisions/` (see its README).

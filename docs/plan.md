@@ -520,15 +520,16 @@ Before a pull request is opened:
    performance, memory and live-reload compliance. No angles, no rotation (owner decision, 2026-12-03).
 3. **Structured output:** findings with severity (blocker / major / minor), file and line, a concrete failure scenario
    and a suggested fix, plus a score from 1 to 10 against a written rubric ("would merge into `dev` as is").
-4. **Gate:** open the pull request when the **average score is at least 8**, or after the second round (owner, 2026-12-04).
-5. **Rounds:** the implementer fixes or answers each finding with evidence. Each new round uses **fresh** reviewers
-   who get the previous findings and answers. At most 2 rounds (owner, 2026-12-04).
-6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each Greptile review
-   covers a lot (owner decision, 2026-12-03: reviews cost money). Split only when a reviewer could no longer follow
-   it, roughly above 15,000 changed lines excluding generated files and fixtures (owner decision, 2026-12-03: a batch is
-   normally a whole system or a large part of one, and the emulator is expected to exceed 500k lines).
-7. **Greptile** then reviews the pull request; its findings go through the same fix-or-answer step. The root agent
-   merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
+4. **One round, no gate** (owner, 2026-12-04: "One council round, then fix, and then PR. Greptile and Devin should
+   find the issues that were left"): the score is recorded, not gated on.
+5. **Fixes:** the implementer fixes or answers each finding with evidence and checks every fix against each caller
+   and concurrent path; then the pull request opens.
+6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each bot review
+   covers a lot (owner decision, 2026-12-03: reviews cost money). A batch is a whole system or a whole phase part,
+   **whatever its size: no line limit** (owner, 2026-12-04: "I don't want to be limited by this LoC"); split only for a
+   real reason (independent parts, a review tool that cannot take the diff).
+7. **Greptile and Devin** then review the pull request; their findings go through the same fix-or-answer step, all
+   fixes pushed once. The root agent merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
 
 ---
 
