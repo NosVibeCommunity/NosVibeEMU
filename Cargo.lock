@@ -942,6 +942,7 @@ dependencies = [
  "sha2",
  "sqlx",
  "tokio",
+ "url",
  "workspace-hack",
 ]
 
