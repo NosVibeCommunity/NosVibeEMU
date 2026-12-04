@@ -6,7 +6,7 @@ Phase 4 (items, buff cards, skills, monsters, the upgrade files, the class const
 `docs/plan/phase-2.md`, settled in phase 3; D57–D59 in `docs/plan/phase-4.md`), numbered (§1). What maps and grids mean
 to the game is [`../world/maps.md`](../world/maps.md); how a running server changes its content is
 [`reload.md`](reload.md); what the effect slots decode to is [`../combat/effects.md`](../combat/effects.md); how the
-importer maps the client's rows is `import.md` (task 4.3).
+importer maps the client's rows is [`import.md`](import.md).
 
 Sources: **reference server** (file and method in prose), **plan** (`docs/plan.md`, `docs/plan/phase-2.md`,
 `docs/plan/phase-4.md`), **catalogue** (the owner's BCard catalogue, outside the repositories), **ours** (a choice of
@@ -82,6 +82,7 @@ synthetic content uses.
 |---|---|---|---|---|
 | `start.map`, `start.x`, `start.y` | u16 | content | where new characters appear (the centre) | reference server: character creation, NosVille respawn point |
 | `start.radius` | u8 | content | cells around the centre on each axis | same (respawn radius) |
+| `[[start.items]]` | list | none | what new characters get, per class: `{ class, item, amount = 1, worn = false }`; a worn one is put in its slot, the others in their pocket | reference server: its starting inventory (adventurer: items 1, 12, 8 worn, 10 × 2024 and 2081; martial artist: 5826, 5832), D77 |
 | `safe.map`, `safe.x`, `safe.y` | u16 | content | where players go when their map is lost | plan (phase 2, faults and reload) |
 | `base_speed.adventurer` | u8 | 14 | speed before items and buffs | reference server: battle entity algorithms, speed by class |
 | `base_speed.swordsman` | u8 | 14 | | same |
@@ -96,6 +97,12 @@ synthetic content uses.
 | `portals.reach` | u8 | 1 | cells on each axis between a player and a portal they take | same |
 | `maps.idle_seconds` | u32 | 300 | how long an empty map instance stays | plan (phase 2, lifecycle) |
 | `saves.interval_seconds` | u32 | 300 | periodic save of a player in the world | plan (phase 2, persistence) |
+
+`[[start.items]]` is the one optional key (a content without it starts characters empty). Each item must exist
+(`Unknown`), its amount be 1 to the item's stack (`Zero`, `Stack`), and a worn one have a slot that no other starting
+item of its class is worn in (`NotWorn`). Which pocket slot each item takes, and how they become item rows, is task
+4.4's (D77). *Source:* reference server, its starting inventory files (the slots it names are its own: ours follow
+the inventory's rules).
 
 The walk keys describe the reference server's check (its numbers in integer form); task 2.7 owns the check itself.
 
@@ -176,10 +183,10 @@ client's rows (`import.md`), in named fields; a field whose value is the default
 | `level`, `job_level`, `reputation_level` | u8 | 0 | what wearing it needs; `heroic = true` makes `level` a hero level |
 | `stack` | u16 | 1 in the equipment, specialist and costume pockets, else 9999 | how many one slot holds |
 | `flags` | list | none | `cannot_sell`, `cannot_drop`, `cannot_trade`, `miniland_actionable`, `warehouse`, `warn_on_use`, `time_space_reward_box`, `show_description_on_hover`, `follow_mouse_on_use`, `bound_when_equipped`, `colorable`, `price_in_reputation`, `limited`, `play_sound_on_pickup` |
-| `attack`, `damage`, `hit_rate`, `crit` | | none | weapons only: `melee`/`ranged`/`magic`, `[least, most]`, u16, `{ chance, damage }` (percent) |
+| `attack`, `damage`, `hit_rate`, `crit` | | none | weapons only: `melee`/`ranged`/`magic`, `[least, most]`, u16, `{ chance, damage }` (percent, i16: a monster's crit values are signed) |
 | `upgrade` | u8 | 0 | the upgrade it comes with |
 | `defence` | table | none | `{ melee, ranged, magic, dodge }` |
-| `resistances` | table | none | `{ fire, water, light, dark }`, percent |
+| `resistances` | table | none | `{ fire, water, light, dark }`, percent, signed (i16) |
 | `element` | table | none | `{ element, rate, max_rate }` (fairies, partner specialists) |
 | `cellons` | table | none | `{ slots, level }` (jewels) |
 | `specialist` | table | none | required for a specialist card, refused otherwise: `{ partner, morph, points, speed, element, element_rate, partner_class }` (D76: data only) |
@@ -187,7 +194,7 @@ client's rows (`import.md`), in named fields; a field whose value is the default
 | `heal` | table | none | `{ hp, mp }` |
 | `usage` | table | none | `{ effect, value }`: the client's use effect code |
 | `duration`, `uses` | u32 | none | seconds it lasts once made; uses (amulets) |
-| `morph`, `color` | u16, u8 | 0 | the look it gives; its colour |
+| `morph`, `color` | i32, u8 | 0 | the look it gives (-1, the client's none, on most items); its colour |
 | `miniland` | table | none | `{ points, width, height }` of a miniland object (sizes 1 when absent) |
 | `effects` | list | none | at most 5 slots |
 
@@ -206,9 +213,9 @@ stack, flags, use, duration, look, miniland, unknown rows). A change of only the
 |---|---|---|---|
 | `id` | u16 | required | `CardId` |
 | `name`, `description` | u32 | required, none | keys of the `card` table |
-| `level`, `group` | u8, u32 | 0 | the card's level and its group (cards of a group replace each other) |
+| `level`, `group` | u8, i32 | 0 | the card's level and its group (cards of a group replace each other; the client writes -1 for none) |
 | `icon`, `visual_effect` | u32, i32 | 0 | |
-| `duration` | u32 | 0 | as the client stores it (§7, question 7) |
+| `duration` | i32 | 0 | as the client stores it (§7, question 7; the client writes -1 on some cards) |
 | `disposition` | string | `good` | `good`, `bad`, `neutral` for its holder |
 | `category` | string | `none` | `none`, `magic`, `disease`, `poison` |
 | `element` | string | none | |
@@ -233,13 +240,15 @@ stack, flags, use, duration, look, miniland, unknown rows). A change of only the
 | `target` | string | `target` | `target`, `user`, `self_or_target`, `non_target` |
 | `hit` | string | `target_only` | `target_only`, `enemies_in_area`, `allies_in_area`, `special_area`, `player_and_mates`, `special_zone` |
 | `affects` | string | `enemies` | `enemies`, `debuff_for_enemies`, `buff_for_allies`, `none` |
-| `range`, `area` | u8 | 0 | cells |
+| `range`, `area` | u8, u16 | 0 | cells (the client's area reaches 9999) |
 | `cast_time`, `cooldown` | u16 | 0 | as the client stores them (tenths of a second) |
 | `mp_cost`, `cp_cost`, `price`, `level` | | 0 | |
 | `class_levels` | table | none | the level each class needs |
 | `secondary_weapon` | bool | false | used with the secondary weapon |
 | `upgrade_of` | u16 | none | required for `kind = "upgrade"`, refused otherwise: the skill it upgrades |
 | `upgrade_type`, `passive_bonus`, `dash_speed` | | 0 | |
+| `special_cost` | u32 | 0 | its cost in gold beyond `price` |
+| `icon`, `cast_effect`, `cast_animation`, `hit_effect`, `hit_animation` | i32 | 0 | its icon; the effect and animation shown when it is cast and when it hits (-1, the client's none, on some) |
 | `combos` | list | none | at most 5: `{ hit, animation, effect }` |
 | `cells` | list | none | area cells `{ x, y, flag }` |
 | `effects` | list | none | at most 5 slots; decoded as `Skill`, or `SkillUpgrade` for an upgrade |
@@ -255,10 +264,10 @@ stack, flags, use, duration, look, miniland, unknown rows). A change of only the
 | `level`, `race` | u8, `{ race, sub }` | 0 | |
 | `element`, `resistances` | table | none | as items |
 | `hp`, `mp` | i32 | 0 | added to what its level and race give |
-| `xp`, `job_xp` | u32 | 0 | |
+| `xp`, `job_xp` | i32 | 0 | added to what its level gives; signed, as the client stores them |
 | `speed` | u8 | 0 | |
-| `attack` | table | zeros | `{ kind, level, upgrade, damage, hit_rate, crit, range, cooldown }` (added values) |
-| `defence` | table | zeros | `{ level, upgrade, added = { melee, ranged, magic, dodge } }` |
+| `attack` | table | zeros | `{ kind, level, upgrade, damage, hit_rate, crit, range, cooldown }` (added values: `damage` is what is added to the least and to the most damage, not a range, so its first may be the larger) |
+| `defence` | table | zeros | `{ level, upgrade, added = { melee, ranged, magic, dodge } }` (`added` signed) |
 | `skills` | list | none | at most 5: `{ skill, chance }` |
 | `basic_effects`, `card_effects`, `mode_effects` | list | none | slots with their `slot` number |
 | `ai` | table | none | named integers of the AI rows (notice range, hostility, ...): Phase 5 reads them |
@@ -282,43 +291,63 @@ weights = [3, 1]
 [[draw]]                  # per shell kind, side and rarity: the category of each line, in order
 shell = "full"
 armor = false
-rarity = 1
-lines = ["c_weapon"]
+rarity = 3
+lines = ["c_weapon", "b_weapon", "b_pvp_weapon"]
+chances = [100, 100, 50]  # per line, in percent; all 100 when absent (a line below 100 may be left out)
 ```
 
 The option's meaning and side come from its code (`effects::ShellOption`), not from a field: a name could disagree with
 it. *Source:* server-side data (D69): the reference server's shell option ranges (`c_range_values`, ...) and draw
-configuration, converted once by the owner; the codes from the client's option texts.
+configuration, converted once by the importer (`import.md` §10); the codes from the client's option texts.
+
+- **Ranges are for a level-100 shell.** A line of a shell of level `L` draws `floor(uniform(least × L, most × L) / 100)`,
+  at least 1 (reference server: the shell generation algorithm; its option configuration says the values are those of
+  a level-100 shell). Settles §7 question 9 for the reference data; the official scaling is not known.
+- **Chances.** A line with a chance below 100 is drawn only that often (the reference server's `is_random` lines are
+  drawn one time in two: 50); a line whose category has no option left (each option once per shell) is left out.
+- A chance outside 1–100, or a `chances` list of another length than `lines`, is refused (`Chance`, `Weights`).
 
 ### `upgrades/runes.toml`
 
 ```toml
+weapon = { lines = 5, powers = 2 }   # the most plain lines and rune powers a weapon holds
+armor = { lines = 3, powers = 2 }    # and an armour
+
 [[rune]]                  # a carved rune line (`RuneId`)
 id = 1
 armor = false             # an armour rune, else a weapon rune
 bcard = "3.1"
-first = [20, 40, 80]      # the value at each tier, from tier 1; `second`, `scale`, `second_scale`, `cast` as effects
+first = [20, 40, 80, 150, 200, 250]  # the value at each tier, from tier 1; `second`, `scale`, `second_scale`, `cast` as effects
 power = false             # a rune power (counted apart from plain lines)
 wand = true               # only on a wand (true), never on one (false); any weapon when absent
 weight = 1                # its weight in the draw; 1 when absent
 
-[[level]]                 # what carving gives at a level
-level = 1
-tier = 1                  # the tier of the values
-lines = 1                 # plain lines
-powers = 0                # rune powers
+[[level]]                 # a carving step: reaching this level draws one line
+level = 3
+power = true              # a rune power, else a plain line
 ```
 
-*Source:* server-side data (D69): the reference server's carving configuration. Every rune has a value at every tier
-the levels use.
+- **Carving** (reference server: its carving handlers and rune generation): each successful carving step raises the
+  item's carved level by one and draws one rune of the step's kind (plain or power), of the item's side, by weight
+  (wand rules on weapons). A rune the item already has rises one tier (up to its last); a new one comes in at tier 1,
+  unless the item already holds the side's most lines of that kind, when the draw is repeated among the runes it has.
+  In the reference data every third step (3, 6, …, 21) draws a power, the others a plain line; weapons hold 5 plain
+  lines, armours 3, both 2 powers; every rune has 6 tiers.
+- A rune power's `first` is the chance of the power and `second` the card it applies (catalogue: 105.x–106.x, 116.x–117.x
+  "f = chance %; s = card id"); the reference server stores the line's tier as the weapon powers' chance.
+
+*Source:* server-side data (D69): the reference server's carving configuration (bonus and power values per tier, the
+side limits, the wand exceptions; the steps from its carving handler), converted once by the importer (`import.md` §10).
+A rune without values, or with `second` values of another length than `first`, is refused (`Tiers`).
 
 ### `upgrades/cellons.toml` and `upgrades/tattoos.toml`
 
 ```toml
 [[option]]                # cellons.toml: a cellon option (`CellonOptionId`, its meaning from the code)
-id = 0
-text = 4                  # `client` table
-ranges = [[30, 100], [120, 200]]   # the range at each cellon level, from level 1
+id = 4
+text = 2315               # `client` table
+from_level = 6            # the first cellon level that has it; 1 when absent
+ranges = [[1, 7], [8, 12]]   # the range at each cellon level, from `from_level`
 
 [[tattoo]]                # tattoos.toml: a design, keyed by its item
 item = 900
@@ -397,7 +426,7 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | one definition per ID within a kind (across files, also within a one-document kind: shell options, runes, cellon options, tattoo designs by item, templates by sub-type) | `Duplicate`, `DuplicateName` | plan |
 | a `bcard` is in the client's table; `scale` and `second_scale` are known names | `BCard`, `Syntax` | plan; catalogue §0 |
 | a slot decodes in its container (a value the decode table refuses, an option code the client does not have) | `Decode` (the decoder's message) | 4.1 (`effects::decode`) |
-| a value a slot's decode names as a card, skill, monster or item (value formats 3, 4, 6, 7: `25.1` a card, `46.x` a monster, `70.5` a skill) exists | `Unknown` | plan; `effects::Decoded::references` |
+| a value a rune line's decode names as a card, skill, monster or item exists (the other definitions' slots: §3, "Gaps") | `Unknown` | plan; `effects::Decoded::references` |
 | at most 5 effects on an item or a skill, 3 effects and 2 side effects on a card, 5 skills and 5 combos | `TooMany` | reference server: the client's row sizes |
 | a monster's slot numbers are in their row (basic 1–10, card 1–4, mode 1–5), each once | `Slot` | the client's `monster.dat` rows |
 | a wearable item has a slot its kind can have; another kind has none | `MissingSlot`, `SlotNotForKind` | plan; `ids::ItemKind::slots` |
@@ -408,10 +437,21 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a monster's skills, a card's `on_expiry` card, a tattoo design's item and skills exist | `Unknown` | plan |
 | a shell option's code is a client option; a category names options with a range at its grade; a draw names known categories; categories and draws are unique | `Decode`, `Unknown`, `NoRange`, `UnknownName`, `DuplicateName` | plan; D69 |
 | weights are one per option, and a draw (a category, the weapon or the armour runes) can draw: not every weight 0 | `Weights`, `NoDraw` | plan |
-| a rune has a value at every tier the levels use (`second` as many as `first`); levels are unique, not 0, with a tier above 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a carved level must have its values |
+| a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: the reference server's optional lines (D69) |
+| a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
+| a starting item exists, 1 to its stack of it; a worn one has a slot no other starting item of its class is worn in | `Unknown`, `Zero`, `Stack`, `NotWorn` | plan (D77); ours: a character cannot wear two items in one slot |
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
-| every text a definition names (names, descriptions, option texts, template texts) exists in `uk` | `MissingText` | plan (D59) |
+| every shell and cellon option text exists in `uk` (names, descriptions and template texts: §3, "Gaps") | `MissingText` | plan (D59) |
+
+**Gaps.** The client's own data names texts its language files do not have (2,105 keys named 2,148 times: the names and
+descriptions of about 1,600 items, 387 skill names, 41 monster names, 27 card texts, 25 BCard template texts) and an
+effect slot names a card its data does not have (one: card 292, `import.md` §12), so these two are reported, not refused: `Content::gaps()` lists each missing text key and definition with
+its uses, `importer check` prints them, and a reader finds no text (the API falls back to `<table> <number>`) or no
+definition (Phase 5's effect code skips the slot). Everything a field names by itself (a card on expiry, a monster's
+skill, a skill's base, a tattoo design's item and skills, an option's text, a rune line's card) is still refused.
+*Source:* the owner's client (task 4.3's import); plan D59 and "Validation" refused both, which the client's own data
+cannot pass; question 16.
 
 Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
 inert effect marked `unknown` in the coverage report: plan §8.1); a key a language lacks (it falls back to `uk`); a
@@ -468,6 +508,8 @@ What the readers that read at use see after a change:
 |---|---|
 | `importer maps <NStcData.NOS> <content-dir>` | writes every grid of the client's archive to `grids/<n>.bin`; skipped entries are listed ([`maps.md`](../world/maps.md) §2) |
 | `importer portals <map_portals-dir> <content-dir>` | converts the reference server's portal folder to `portals/imported.toml` |
+| `importer game-data <NostaleData-dir> <content-dir>` | reads the client's `NSgtdData.NOS`, `NSlangData_<LANG>.NOS` and `NScliData_<LANG>.NOS` and rewrites `items/`, `cards/`, `skills/`, `monsters/`, `texts/` and `bcards.toml` ([`import.md`](import.md) §1–9); prints what it kept in `unknown` and why; writes nothing when a file cannot be read |
+| `importer upgrades <reference-systems-dir> <content-dir>` | converts the reference server's configuration of shells, carved runes, cellons and tattoo designs into `upgrades/*.toml`, once (D69; [`import.md`](import.md) §10) |
 | `importer grid-from-text <drawing.txt> <grid.bin>` | writes the grid of a drawing (synthetic content) |
 | `importer check <content-dir>` | loads and validates a directory, lists every problem; exit code 1 when refused. When accepted it prints the game data's counts, the coverage report and the texts' report (below) |
 | `importer diff <old-dir> <new-dir>` | prints what changed from the first directory to the second: the files written and removed, then the diff per part ([`reload.md`](reload.md) §2), for a content pull request's description; the second directory is prepared against the first, as a reload would; exit code 1 when either is refused |
@@ -478,7 +520,9 @@ How the owner fills `NosVibeEMU-content` from their own client (paths are exampl
 
 ```sh
 cargo run -p importer --release -- maps "<game folder>/NostaleData/NStcData.NOS" ../NosVibeEMU-content
-# write maps/*.toml and world.toml by hand (or from later importers), then:
+cargo run -p importer --release -- game-data "<game folder>/NostaleData" ../NosVibeEMU-content
+# write maps/*.toml and world.toml by hand; upgrades/*.toml and classes.toml came once from the reference server
+# (import.md §10–11) and are edited by hand. Then:
 cargo run -p importer --release -- check ../NosVibeEMU-content
 ```
 
@@ -486,7 +530,7 @@ What `importer check` prints for an accepted folder (the synthetic content's, th
 
 ```text
 synthetic-content: 5 maps, 7 portals, 1240 bytes of grids
-items 12, cards 2, skills 5, monsters 2, shell options 3, runes 3, cellon options 2, tattoo designs 2, classes 5, texts 70, bcard templates 4
+items 12, cards 2, skills 5, monsters 2, shell options 3, runes 3, cellon options 3, tattoo designs 2, classes 5, texts 70, bcard templates 4
 coverage: decoded 5 ids (14 uses), dormant 0 ids (0 uses), inert 0 ids (0 uses), unknown 0 ids (0 uses)
   3.11: uses 5, decoded, verified (reference)
   25.11: uses 2, decoded, assumed
@@ -549,26 +593,36 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
    symmetric, `[-radius, radius]`, with the same fallback ([`../world/maps.md`](../world/maps.md) §5).
 6. **Stack sizes.** The client's item data has no stack size. Ours: 1 in the equipment, specialist and costume pockets,
    else 9999 (the official inventory's limit; the reference server's 999 is its own setting). An item may write
-   `stack`. To check against the official client when the inventory lands (task 4.5).
-7. **Units of card durations and intervals, skill cast times and cooldowns.** Written as the client stores them; the
-   reference server reads them as tenths of a second, which the cards system (Phase 5) must confirm in game.
-8. **The plan's combo rule.** The plan refuses "a combo naming a missing skill", but a combo row (`hit`, `animation`,
+   `stack`. To check against the official client when the inventory lands (task 4.5). The import confirms the client
+   holds none: no position of `Item.dat` is a stack size ([`import.md`](import.md) §4).
+7. *Settled for card durations.* **Units of card durations and intervals, skill cast times and cooldowns.** Written as
+   the client stores them. A card's duration is in tenths of a second: the 14 cards whose description says how long
+   they last ("for 10 minutes", "for 3200 seconds") store exactly ten times it (client, `Card.dat` and the uk card
+   texts; the 5 others store 0 and are timed by their item). Intervals, skill cast times and cooldowns: no client text
+   states them; the reference server reads them as tenths too, which Phase 5 confirms in game.
+8. *Settled* (no rule). **The plan's combo rule.** The plan refuses "a combo naming a missing skill", but a combo row (`hit`, `animation`,
    `effect`) names no skill in the client's `Skill.dat`: there is nothing to check. If the importer (4.3) finds a
-   combo position that is a skill, it gets a field and the rule.
-9. **Shell option level scaling.** The ranges are written per grade at one shell level; how the reference server
-   scales a value with the shell's level (and whether the official game does) is not settled. The GM command
-   `$shell` (task 4.6) draws from the written ranges until it is.
-10. **Carving levels.** Which tier and how many lines and powers each carved level gives comes from the reference
-    server's configuration (D69); the official values are unknown and win when the owner finds them.
-11. **Monster AI rows.** `ai` is a map of named integers whose names 4.3 sets from the reference server's monster
-    reader; which ones Phase 5 reads, and their units, are its question.
-12. **Class constants.** `classes.toml` holds the reference server's per-class constants; the HP and MP curves
+   combo position that is a skill, it gets a field and the rule. It found none: `FCOMBO` is a flag and five steps of
+   (hit, animation, effect) (reference server: its skill codec; [`import.md`](import.md) §6).
+9. *Settled for the reference data* (§2, `upgrades/shells.toml`). **Shell option level scaling.** The ranges are those of
+   a level-100 shell and scale linearly with the shell's level (reference server, shell generation). Whether the
+   official game scales the same way is not known.
+10. *Settled for the reference data* (§2, `upgrades/runes.toml`). **Carving levels.** The reference server draws one line
+    per carving step (a power every third step), raising a line it draws again one tier; the official values (tiers,
+    limits, the power steps) are unknown and win when the owner finds them.
+11. *Names settled* ([`import.md`](import.md) §7). **Monster AI rows.** `ai` is a map of named integers, named after
+    the reference server's monster reader; which ones Phase 5 reads, and their units, are its question.
+12. *Written* ([`import.md`](import.md) §11). **Class constants.** `classes.toml` holds the reference server's per-class constants; the HP and MP curves
     themselves and the critical constants stay in the formula (`rules::stats::base`, task 4.6). A difference the owner
     finds in the official character window wins (D63).
 13. **BCard 85.6.** The plan bounds sub-types at 5 (1 for type 132), but the client's table has a sixth sub-type of
-    type 85 (`effects::BCardId`, 4.1); the content accepts it.
-14. **Unknown positions.** Every `unknown.<row>` the importer writes (4.3) is a question until a source settles it;
-    the content keeps any row name and never reads it.
+    type 85 (`effects::BCardId`, 4.1); the content accepts it. The client's data never uses it: `BCard.dat` gives type
+    85 six value formats but five texts (`LIST1`–`LIST5`), and no slot of the import names 85.6 (`import.md` §12).
+14. **Unknown positions.** Every `unknown.<row>` the importer writes is a question until a source settles it; the
+    content keeps any row name and never reads it. [`import.md`](import.md) §14 lists each position with its count.
 15. *Settled (task 4.4):* **Counting the instances of a removed item.** Item instances are stored, and the dry run
     counts them (`ItemRepository::count_by_vnum`); production refuses a removal with saved instances, or whose count
     could not be read ([`reload.md`](reload.md) §2, [`../items/instances.md`](../items/instances.md) §8).
+16. **Gaps.** A card or monster named only by effect slots can now be removed without a refusal (it shows in the gaps),
+    where the plan refused it; Phase 5's buffs and spawns, which read those slots, decide whether to pin them. The
+    client's own data has one such slot and 2,148 names without text (§3, "Gaps").

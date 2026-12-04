@@ -308,14 +308,16 @@ impl SourceFile {
             }
             FileKind::Maps => {
                 let (text, file) = document::<MapFile>(path, &bytes)?;
-                Parsed::Maps(file.map.into_iter().map(|map| located(path, text, map)).collect())
+                let mut lines = Lines::new(text);
+                Parsed::Maps(file.map.into_iter().map(|map| located(path, &mut lines, map)).collect())
             }
             FileKind::Portals => {
                 let (text, file) = document::<PortalFile>(path, &bytes)?;
+                let mut lines = Lines::new(text);
                 Parsed::Portals(
                     file.portal
                         .into_iter()
-                        .map(|portal| located(path, text, portal))
+                        .map(|portal| located(path, &mut lines, portal))
                         .collect(),
                 )
             }
@@ -470,8 +472,8 @@ fn syntax(path: &str, text: &str, error: &toml::de::Error) -> Problem {
 }
 
 /// An entry of a document, with the line it starts on.
-fn located<T>(path: &str, text: &str, entry: Spanned<T>) -> Located<T> {
-    let line = line_of(text, entry.span().start);
+fn located<T>(path: &str, lines: &mut Lines<'_>, entry: Spanned<T>) -> Located<T> {
+    let line = lines.at(entry.span().start);
     Located {
         location: Location::line(path, Some(line)),
         doc: entry.into_inner(),
@@ -509,8 +511,9 @@ where
     let mut coverage = Coverage::new();
     let mut rows: Vec<(D, u32)> = Vec::with_capacity(entries.len());
     let mut seen = std::collections::BTreeSet::new();
+    let mut lines = Lines::new(text);
     for entry in entries {
-        let Located { location, doc } = located(path, text, entry);
+        let Located { location, doc } = located(path, &mut lines, entry);
         let line = location.line.and_then(|line| u32::try_from(line).ok()).unwrap_or(0);
         let Some(def) = check(&doc, &location, &mut coverage, &mut problems) else {
             continue;
@@ -541,10 +544,43 @@ where
 
 /// The line, from 1, of a byte offset.
 fn line_of(text: &str, offset: usize) -> usize {
-    text.as_bytes()
-        .get(..offset)
-        .map_or(0, |before| before.iter().filter(|&&byte| byte == b'\n').count())
-        + 1
+    Lines::new(text).at(offset)
+}
+
+/// The lines of offsets met in file order: each counts on from the last, so a file's entries cost one pass over it,
+/// not one each (a file of a thousand items is 400 KB).
+struct Lines<'t> {
+    text: &'t [u8],
+    offset: usize,
+    line: usize,
+}
+
+impl<'t> Lines<'t> {
+    const fn new(text: &'t str) -> Self {
+        Self {
+            text: text.as_bytes(),
+            offset: 0,
+            line: 1,
+        }
+    }
+
+    /// The line, from 1, of a byte offset; an offset before the last one counts again from the start.
+    fn at(&mut self, offset: usize) -> usize {
+        if offset < self.offset {
+            *self = Self {
+                offset: 0,
+                line: 1,
+                ..*self
+            };
+        }
+        let end = offset.min(self.text.len());
+        self.line += self
+            .text
+            .get(self.offset..end)
+            .map_or(0, |between| between.iter().filter(|&&byte| byte == b'\n').count());
+        self.offset = end;
+        self.line
+    }
 }
 
 /// Every file a content version was built from: path → bytes, each with what it was read as.

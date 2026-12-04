@@ -128,6 +128,9 @@ pub struct ShellDrawDoc {
     pub rarity: i8,
     /// The category of each line, in order.
     pub lines: Vec<String>,
+    /// The chance of each line in percent, in order; all 100 when absent (a line below 100 may be left out).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chances: Vec<u8>,
 }
 
 /// A shell option, checked.
@@ -178,6 +181,8 @@ pub struct ShellDraw {
     pub rarity: i8,
     /// The category of each line, as positions in [`Shells::categories`].
     pub lines: Box<[u16]>,
+    /// The chance of each line in percent (100: always drawn).
+    pub chances: Box<[u8]>,
 }
 
 /// The shell options, categories and draw tables of a version ([`crate::reload::ContentPart::Shells`]).
@@ -341,11 +346,34 @@ impl Shells {
                     None => problems.push(Problem::new(field.clone(), Reason::UnknownName(line.clone()))),
                 }
             }
+            let chances = if draw.chances.is_empty() {
+                vec![100; draw.lines.len()]
+            } else {
+                if draw.chances.len() != draw.lines.len() {
+                    problems.push(Problem::new(
+                        location.field("draw.chances"),
+                        Reason::Weights {
+                            weights: draw.chances.len(),
+                            options: draw.lines.len(),
+                        },
+                    ));
+                }
+                for &chance in &draw.chances {
+                    if !(1..=100).contains(&chance) {
+                        problems.push(Problem::new(
+                            location.field("draw.chances"),
+                            Reason::Chance(u32::from(chance)),
+                        ));
+                    }
+                }
+                draw.chances.clone()
+            };
             draws.push(ShellDraw {
                 shell: draw.shell,
                 armor: draw.armor,
                 rarity: draw.rarity,
                 lines: lines.into(),
+                chances: chances.into(),
             });
         }
         let mut by_grade: Vec<(ShellGrade, bool, ShellOptionId)> = options
@@ -366,12 +394,30 @@ impl Shells {
 #[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct RunesDoc {
+    /// The most lines a weapon holds.
+    #[serde(default)]
+    pub weapon: RuneLimits,
+    /// The most lines an armour holds.
+    #[serde(default)]
+    pub armor: RuneLimits,
     /// The rune lines carving can give.
     #[serde(default)]
     pub rune: Vec<RuneDoc>,
-    /// What carving gives at each level.
+    /// The carving steps: what reaching each level draws.
     #[serde(default)]
     pub level: Vec<RuneLevelDoc>,
+}
+
+/// The most plain lines and rune powers an item of one side holds.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, Hash)]
+#[serde(deny_unknown_fields)]
+pub struct RuneLimits {
+    /// Plain lines.
+    #[serde(default)]
+    pub lines: u8,
+    /// Rune powers.
+    #[serde(default)]
+    pub powers: u8,
 }
 
 /// A rune line.
@@ -385,7 +431,8 @@ pub struct RuneDoc {
     pub armor: bool,
     /// Its BCard, `"<type>.<sub-type>"` (rune powers are 104.4–117.x).
     pub bcard: String,
-    /// The first value at each tier, from tier 1, with the client's sign.
+    /// The first value at each tier, from tier 1, with the client's sign: a line drawn again rises one tier, up to
+    /// its last.
     pub first: Vec<i32>,
     /// The second value at each tier; zeros when absent.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -414,20 +461,16 @@ const fn one() -> u32 {
     1
 }
 
-/// What carving gives at a level.
+/// A carving step: reaching this level draws one line of its kind (a new line at tier 1, or a line the item has one
+/// tier up), within the side's [`RuneLimits`].
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
 #[serde(deny_unknown_fields)]
 pub struct RuneLevelDoc {
     /// The carved rune level, from 1.
     pub level: u8,
-    /// The tier of the rune values at this level.
-    pub tier: u8,
-    /// How many plain lines an item carved to this level has.
+    /// The step draws a rune power, else a plain line.
     #[serde(default)]
-    pub lines: u8,
-    /// How many rune powers.
-    #[serde(default)]
-    pub powers: u8,
+    pub power: bool,
 }
 
 /// A rune line, checked.
@@ -463,6 +506,8 @@ impl RuneDef {
 pub struct Runes {
     runes: Box<[RuneDef]>,
     levels: Box<[RuneLevelDoc]>,
+    /// Weapon, then armour.
+    limits: [RuneLimits; 2],
     coverage: Coverage,
 }
 
@@ -482,13 +527,19 @@ impl Runes {
             .and_then(|index| self.runes.get(index))
     }
 
-    /// What carving gives at each level, by level (the index "runes by level").
+    /// The carving steps, by level (the index "runes by level").
     #[must_use]
     pub fn levels(&self) -> &[RuneLevelDoc] {
         &self.levels
     }
 
-    /// What carving gives at a level.
+    /// The most lines an item of a side holds.
+    #[must_use]
+    pub fn limits(&self, armor: bool) -> RuneLimits {
+        self.limits[usize::from(armor)]
+    }
+
+    /// The carving step of a level.
     #[must_use]
     pub fn level(&self, level: u8) -> Option<&RuneLevelDoc> {
         self.levels
@@ -514,7 +565,6 @@ impl Runes {
         let before = problems.len();
         let field = location.field("rune");
         let mut runes: Vec<RuneDef> = Vec::with_capacity(doc.rune.len());
-        let tiers = doc.level.iter().map(|level| level.tier).max().unwrap_or(0);
         let mut coverage = Coverage::new();
         for rune in &doc.rune {
             if runes.iter().any(|known| known.id.get() == rune.id) {
@@ -525,14 +575,12 @@ impl Runes {
                 problems.push(Problem::new(location.field("rune.id"), reason));
                 continue;
             }
-            if rune.first.len() < usize::from(tiers)
-                || (!rune.second.is_empty() && rune.second.len() != rune.first.len())
-            {
+            if rune.first.is_empty() || (!rune.second.is_empty() && rune.second.len() != rune.first.len()) {
                 problems.push(Problem::new(
                     field.clone(),
                     Reason::Tiers {
                         id: u32::from(rune.id),
-                        tiers,
+                        tiers: u8::try_from(rune.first.len()).unwrap_or(u8::MAX),
                     },
                 ));
                 continue;
@@ -588,12 +636,13 @@ impl Runes {
                 ));
             }
         }
-        if levels.iter().any(|level| level.level == 0 || level.tier == 0) {
+        if levels.iter().any(|level| level.level == 0) {
             problems.push(Problem::new(location.field("level"), Reason::Zero));
         }
         (problems.len() == before).then(|| Self {
             runes: runes.into(),
             levels: levels.into(),
+            limits: [doc.weapon, doc.armor],
             coverage,
         })
     }
@@ -616,8 +665,23 @@ pub struct CellonOptionDoc {
     pub id: u8,
     /// Its text: a key of `texts/<lang>/client.txt`.
     pub text: u32,
-    /// Its range per cellon level, from level 1: `[least, most]`.
+    /// The first cellon level that has the option; 1 when absent.
+    #[serde(default = "first_level", skip_serializing_if = "is_first_level")]
+    pub from_level: u8,
+    /// Its range per cellon level, from `from_level`: `[least, most]`.
     pub ranges: Vec<[i32; 2]>,
+}
+
+const fn first_level() -> u8 {
+    1
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if takes a reference"
+)]
+const fn is_first_level(level: &u8) -> bool {
+    *level == 1
 }
 
 /// A cellon option, checked.
@@ -630,8 +694,19 @@ pub struct CellonOptionDef {
     pub option: CellonOption,
     /// Its text key.
     pub text: u32,
-    /// Its range per cellon level, from level 1.
+    /// The first cellon level that has it.
+    pub from_level: u8,
+    /// Its range per cellon level, from `from_level`.
     pub ranges: Box<[[i32; 2]]>,
+}
+
+impl CellonOptionDef {
+    /// Its range at a cellon level (from 1), if the level has the option.
+    #[must_use]
+    pub fn range(&self, level: u8) -> Option<[i32; 2]> {
+        let index = level.checked_sub(self.from_level)?;
+        self.ranges.get(usize::from(index)).copied()
+    }
 }
 
 /// The cellon options of a version ([`crate::reload::ContentPart::Cellons`]).
@@ -677,10 +752,14 @@ impl Cellons {
                 problems.push(Problem::new(location.field("option.id"), reason));
                 continue;
             };
+            if option.from_level == 0 {
+                problems.push(Problem::new(location.field("option.from_level"), Reason::Zero));
+            }
             options.push(CellonOptionDef {
                 id: CellonOptionId::new(option.id),
                 option: kind,
                 text: option.text,
+                from_level: option.from_level,
                 ranges: option.ranges.as_slice().into(),
             });
         }

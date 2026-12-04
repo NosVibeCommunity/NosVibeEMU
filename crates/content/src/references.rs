@@ -1,57 +1,69 @@
-//! The whole-candidate checks of the game data (`docs/spec/content/format.md` §3, "References" and "Texts"): every
-//! definition a definition names exists in the candidate, and every text it names exists in `uk`. Each file was
+//! The whole-candidate checks of the game data (`docs/spec/content/format.md` §3, "References", "Texts" and "Gaps"):
+//! every definition a definition names exists in the candidate, and every text it names exists in `uk`. Each file was
 //! checked alone when it was read; these run over every table at each prepare, reading the chunks in place (a lookup
 //! each, no copy of a definition).
+//!
+//! The client's own data names texts its language files lack and monsters and cards its data lacks, so two of these
+//! are reported, not refused: the names and descriptions of items, cards, skills and monsters and the BCard templates'
+//! texts, and the definitions effect slots name ([`Gaps`]). A name a field holds by itself (a card on expiry, a
+//! monster's skill, a skill's base, a tattoo design's item and skills, an option's text) is refused.
 
 use crate::chunk::{Chunk, ChunkedTable, NumberedId};
-use crate::data::Data;
+use crate::data::{Data, Gaps};
 use crate::kinds::effect::Slot;
 use crate::problem::{Location, Problem, Reason};
 use crate::reload::ContentKind;
-use crate::source::{CELLONS_FILE, SHELLS_FILE, TATTOOS_FILE, TEMPLATES_FILE};
+use crate::source::{CELLONS_FILE, SHELLS_FILE, TATTOOS_FILE};
 use crate::table::Definition;
 use effects::Reference;
 use ids::{TextKey, TextTable};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// Lists every reference of `data` to a definition or a `uk` text it does not hold.
-pub(crate) fn check(data: &Data, problems: &mut Vec<Problem>) {
-    let mut refs = Refs { data, problems };
-    each(&data.items, |item, at| {
+/// Lists every reference of `data` to a definition or a `uk` text it does not hold: refused, or reported in the
+/// returned [`Gaps`].
+pub(crate) fn check(data: &Data, problems: &mut Vec<Problem>) -> Gaps {
+    let mut refs = Refs {
+        data,
+        problems,
+        texts: BTreeMap::new(),
+        definitions: BTreeMap::new(),
+    };
+    each(&data.items, |item, _| {
         let attributes = item.attributes();
-        refs.text(TextTable::Item, attributes.name, at("name"));
+        refs.name(TextTable::Item, attributes.name);
         if let Some(description) = attributes.description {
-            refs.text(TextTable::Item, description, at("description"));
+            refs.name(TextTable::Item, description);
         }
-        refs.slots(item.stats().effects.iter(), &at("effects"));
+        refs.slots(item.stats().effects.iter());
     });
     each(&data.cards, |card, at| {
-        refs.text(TextTable::Card, card.name, at("name"));
+        refs.name(TextTable::Card, card.name);
         if let Some(description) = card.description {
-            refs.text(TextTable::Card, description, at("description"));
+            refs.name(TextTable::Card, description);
         }
         if let Some((expiry, _)) = card.on_expiry {
             refs.exists(Reference::Card(expiry), at("on_expiry.card"));
         }
-        refs.slots(card.effects.iter().map(|slot| &slot.effect), &at("effects"));
-        refs.slots(card.side_effects.iter().map(|slot| &slot.effect), &at("side_effects"));
+        refs.slots(card.effects.iter().map(|slot| &slot.effect));
+        refs.slots(card.side_effects.iter().map(|slot| &slot.effect));
     });
     each(&data.skills, |skill, at| {
-        refs.text(TextTable::Skill, skill.name, at("name"));
+        refs.name(TextTable::Skill, skill.name);
         for &line in &skill.description {
-            refs.text(TextTable::Skill, line, at("description"));
+            refs.name(TextTable::Skill, line);
         }
         if let Some(base) = skill.upgrade_of {
             refs.exists(Reference::Skill(base), at("upgrade_of"));
         }
-        refs.slots(skill.effects.iter(), &at("effects"));
+        refs.slots(skill.effects.iter());
     });
     each(&data.monsters, |monster, at| {
-        refs.text(TextTable::Monster, monster.name, at("name"));
+        refs.name(TextTable::Monster, monster.name);
         for skill in &monster.skills {
             refs.exists(Reference::Skill(skill.skill), at("skills"));
         }
-        refs.slots(monster.effects.iter().map(|effect| &effect.effect), &at("effects"));
+        refs.slots(monster.effects.iter().map(|effect| &effect.effect));
     });
     for option in data.shells.options() {
         refs.text(
@@ -69,7 +81,11 @@ pub(crate) fn check(data: &Data, problems: &mut Vec<Problem>) {
     }
     let runes = Location::file(crate::source::RUNES_FILE).field("rune");
     for rune in data.runes.runes() {
-        refs.slots(rune.tiers.iter(), &runes);
+        for line in rune.tiers.iter() {
+            for reference in line.references() {
+                refs.exists(reference, runes.clone());
+            }
+        }
     }
     for design in data.tattoos.designs() {
         let at = Location::file(TATTOOS_FILE);
@@ -79,9 +95,16 @@ pub(crate) fn check(data: &Data, problems: &mut Vec<Problem>) {
         }
     }
     for template in data.texts.templates().all() {
-        let at = Location::file(TEMPLATES_FILE);
-        refs.text(TextTable::BCard, template.text, at.field("bcard.text"));
-        refs.text(TextTable::BCard, template.negative, at.field("bcard.negative"));
+        refs.name(TextTable::BCard, template.text);
+        refs.name(TextTable::BCard, template.negative);
+    }
+    Gaps {
+        texts: refs.texts.into_iter().collect(),
+        definitions: refs
+            .definitions
+            .into_iter()
+            .map(|((kind, id), uses)| (kind, id, uses))
+            .collect(),
     }
 }
 
@@ -89,11 +112,22 @@ pub(crate) fn check(data: &Data, problems: &mut Vec<Problem>) {
 struct Refs<'a> {
     data: &'a Data,
     problems: &'a mut Vec<Problem>,
+    /// Texts `uk` lacks that definitions name, with their uses.
+    texts: BTreeMap<TextKey, u32>,
+    /// Definitions effect slots name that the candidate lacks, with their uses.
+    definitions: BTreeMap<(ContentKind, u32), u32>,
 }
 
 impl Refs<'_> {
     /// Refuses a reference to a definition the candidate does not hold.
     fn exists(&mut self, reference: Reference, location: Location) {
+        if let Some((kind, id)) = self.missing(reference) {
+            self.problems.push(Problem::new(location, Reason::Unknown { kind, id }));
+        }
+    }
+
+    /// The kind and ID of a referenced definition the candidate does not hold.
+    fn missing(&self, reference: Reference) -> Option<(ContentKind, u32)> {
         let (kind, id, found) = match reference {
             Reference::Card(card) => (ContentKind::Card, u32::from(card.get()), self.data.cards.contains(card)),
             Reference::Skill(skill) => (
@@ -108,18 +142,26 @@ impl Refs<'_> {
             ),
             Reference::Item(item) => (ContentKind::Item, item.get(), self.data.items.contains(item)),
         };
-        if !found {
-            self.problems.push(Problem::new(location, Reason::Unknown { kind, id }));
+        (!found).then_some((kind, id))
+    }
+
+    /// Reports every definition a slot's decoded values name that the candidate does not hold (value formats 3, 4, 6
+    /// and 7 of the catalogue: a card, a monster, a skill; `effects::Decoded::references`).
+    fn slots<'s>(&mut self, slots: impl Iterator<Item = &'s Slot>) {
+        for slot in slots {
+            for reference in slot.references() {
+                if let Some(missing) = self.missing(reference) {
+                    *self.definitions.entry(missing).or_default() += 1;
+                }
+            }
         }
     }
 
-    /// Refuses every definition a slot's decoded values name that the candidate does not hold (value formats 3, 4, 6
-    /// and 7 of the catalogue: a card, a monster, a skill; `effects::Decoded::references`).
-    fn slots<'s>(&mut self, slots: impl Iterator<Item = &'s Slot>, location: &Location) {
-        for slot in slots {
-            for reference in slot.references() {
-                self.exists(reference, location.clone());
-            }
+    /// Reports a name or a description `uk` does not have.
+    fn name(&mut self, table: TextTable, number: u32) {
+        let key = TextKey::new(table, number);
+        if !self.data.texts.has(key) {
+            *self.texts.entry(key).or_default() += 1;
         }
     }
 

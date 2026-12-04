@@ -163,6 +163,11 @@ impl TextChunk {
     pub(crate) fn heap_bytes(&self) -> usize {
         size_of_val(&*self.index)
     }
+
+    /// The bytes of its file's text.
+    pub(crate) fn text_bytes(&self) -> usize {
+        self.bytes.len()
+    }
 }
 
 /// The length of the key of a line (the digits before the tab).
@@ -376,12 +381,37 @@ impl Texts {
         self.digest
     }
 
+    /// An estimate of the heap bytes the texts keep alive: every file's text (shared with the version's files), the
+    /// indexes of their keys and the BCard templates (`content_text_bytes`, `docs/spec/toolkit/budgets.md`).
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.files)
+            + size_of_val(self.templates.all())
+            + self
+                .files
+                .iter()
+                .map(|(_, chunk)| size_of::<TextChunk>() + chunk.text_bytes() + chunk.heap_bytes())
+                .sum::<usize>()
+    }
+
     pub(crate) fn files(&self) -> &[TextFile] {
         &self.files
     }
 
     pub(crate) const fn templates_arc(&self) -> &Arc<Templates> {
         &self.templates
+    }
+
+    /// Whether these files (in any order) and templates are the very ones it holds (the same allocations; two empty
+    /// template tables are the same).
+    pub(crate) fn same_sources(&self, files: &[TextFile], templates: &Arc<Templates>) -> bool {
+        let same_templates =
+            Arc::ptr_eq(&self.templates, templates) || (self.templates.all().is_empty() && templates.all().is_empty());
+        same_templates
+            && files.len() == self.files.len()
+            && files
+                .iter()
+                .all(|(at, chunk)| self.file(at.0, at.1).is_some_and(|ours| Arc::ptr_eq(ours, chunk)))
     }
 
     /// Whether both hold the very same files and templates.

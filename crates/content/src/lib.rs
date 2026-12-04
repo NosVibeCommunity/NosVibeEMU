@@ -48,6 +48,7 @@ pub use effects;
 
 pub use builder::{BUILDER_MAPS, BUILDER_PORTALS, ContentBuilder};
 pub use chunk::{ChunkedTable, IDS_PER_FILE, NumberedId};
+pub use data::Gaps;
 pub use diff::{Changes, Diff, Touched};
 pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
@@ -63,8 +64,8 @@ pub use kinds::item::{
 };
 pub use kinds::map::{MapAttributesRef, MapDef, MapDoc, MapFlag, MapFlags};
 pub use kinds::monster::{
-    MONSTER_SKILLS, MONSTER_SLOTS, MonsterAttack, MonsterDef, MonsterDefence, MonsterDoc, MonsterEffect, MonsterSkill,
-    MonsterSkillDoc, Race,
+    AddedDefence, MONSTER_SKILLS, MONSTER_SLOTS, MonsterAttack, MonsterDef, MonsterDefence, MonsterDoc, MonsterEffect,
+    MonsterSkill, MonsterSkillDoc, Race,
 };
 pub use kinds::names::{Name, class_name};
 pub use kinds::portal::{Destination, PortalDef, PortalDoc};
@@ -75,12 +76,12 @@ pub use kinds::skill::{
 pub use kinds::text::{Lang, Template, TemplateDoc, Templates, TemplatesDoc, TextReport, Texts, placeholders};
 pub use kinds::upgrade::{
     CellonOptionDef, CellonOptionDoc, Cellons, CellonsDoc, FIRST_ARMOR_SHELL_OPTION, GradeRanges, RuneDef, RuneDoc,
-    RuneLevelDoc, Runes, RunesDoc, ShellCategory, ShellCategoryDoc, ShellDraw, ShellDrawDoc, ShellGrade,
+    RuneLevelDoc, RuneLimits, Runes, RunesDoc, ShellCategory, ShellCategoryDoc, ShellDraw, ShellDrawDoc, ShellGrade,
     ShellOptionDef, ShellOptionDoc, Shells, ShellsDoc, TattooDef, TattooDoc, Tattoos, TattoosDoc,
 };
 pub use kinds::world::{
-    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartPoint, WalkDoc, WalkRules,
-    WorldDoc, WorldSettings, WorldSettingsRef,
+    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint,
+    WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use load::{load, load_version, read_folder, read_folder_under, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};

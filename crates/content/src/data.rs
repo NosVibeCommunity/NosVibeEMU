@@ -32,6 +32,27 @@ pub(crate) struct Data {
     /// The coverage report: how often the content's slots use each server id (a derived index of the items, cards,
     /// skills, monsters and runes, rebuilt when one of them is new).
     pub coverage: Arc<Coverage>,
+    /// What the definitions name and the content lacks, reported rather than refused (`references::check`).
+    pub gaps: Arc<Gaps>,
+}
+
+/// What the definitions name and the content does not hold, reported rather than refused: the client's own data names
+/// texts its language files lack and monsters and cards its data lacks (`docs/spec/content/format.md` §3, "Gaps").
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Gaps {
+    /// The texts definitions and templates name that `uk` lacks, sorted, each once, with how many names use each.
+    pub texts: Box<[(ids::TextKey, u32)]>,
+    /// The definitions effect slots name that the content lacks (kind and ID), sorted, each once, with how many slots
+    /// name each.
+    pub definitions: Box<[(crate::reload::ContentKind, u32, u32)]>,
+}
+
+impl Gaps {
+    /// Whether nothing is missing.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.texts.is_empty() && self.definitions.is_empty()
+    }
 }
 
 /// The digest of each game-data table.
@@ -67,8 +88,15 @@ pub(crate) struct DataSources {
 }
 
 impl Data {
-    /// The tables of the sources (checked by the caller): an absent file is an empty table.
-    pub(crate) fn new(sources: DataSources) -> Self {
+    /// The tables of the sources (checked by the caller): an absent file is an empty table. The texts are `base`'s
+    /// when they are its very files and templates: their report compares every language with `uk`, which a reload
+    /// that changed no text file need not do again.
+    pub(crate) fn new(sources: DataSources, base: Option<&Self>) -> Self {
+        let templates = sources.templates.unwrap_or_default();
+        let texts = match base {
+            Some(base) if base.texts.same_sources(&sources.texts, &templates) => Arc::clone(&base.texts),
+            _ => Arc::new(Texts::new(sources.texts, templates)),
+        };
         let mut data = Self {
             items: Arc::new(ChunkedTable::new(sources.items)),
             cards: Arc::new(ChunkedTable::new(sources.cards)),
@@ -79,8 +107,9 @@ impl Data {
             cellons: sources.cellons.unwrap_or_default(),
             tattoos: sources.tattoos.unwrap_or_default(),
             classes: sources.classes.unwrap_or_default(),
-            texts: Arc::new(Texts::new(sources.texts, sources.templates.unwrap_or_default())),
+            texts,
             coverage: Arc::default(),
+            gaps: Arc::default(),
         };
         data.coverage = Arc::new(data.coverage());
         data
@@ -107,7 +136,7 @@ impl Data {
 
     /// Every table empty: content with no game data.
     pub(crate) fn empty() -> Self {
-        Self::new(DataSources::default())
+        Self::new(DataSources::default(), None)
     }
 
     /// The digest of each table.
@@ -145,6 +174,11 @@ impl Data {
                 self.texts
             },
             coverage: self.coverage,
+            gaps: if self.gaps == base.gaps {
+                Arc::clone(&base.gaps)
+            } else {
+                self.gaps
+            },
         };
         data.keep_coverage(base);
         let digests = DataDigests {

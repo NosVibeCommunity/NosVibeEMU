@@ -208,7 +208,7 @@ pub(crate) fn prepare_as(
             Parsed::World(_) | Parsed::Format | Parsed::Grid(_) => {}
         }
     }
-    sources.data = Data::new(data);
+    sources.data = Data::new(data, base.map(Content::data));
     if refused_world {
         sources.world = WorldSlot::Refused;
     }

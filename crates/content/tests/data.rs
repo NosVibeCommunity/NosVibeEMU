@@ -2,7 +2,7 @@
 //! content of every kind, files read into chunks (D58), every validation rule, the texts and their report, the diff
 //! of each new part, the views.
 
-use crate::support::{problems, synthetic};
+use crate::support::{problems, synthetic, synthetic_root};
 use content::effects::{BCardId, Reference, Sign, Verification};
 use content::reload::{ContentKind, ContentPart};
 use content::{ChangeSet, Content, Lang, Reason, ShellGrade};
@@ -55,7 +55,7 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(content.monsters().len(), 2);
     assert_eq!(content.shells().options().len(), 3);
     assert_eq!(content.runes().runes().len(), 3);
-    assert_eq!(content.cellons().options().len(), 2);
+    assert_eq!(content.cellons().options().len(), 3);
     assert_eq!(content.tattoos().designs().len(), 2);
     assert_eq!(content.classes().all().len(), 5);
     assert_eq!(content.texts().templates().all().len(), 4);
@@ -180,8 +180,16 @@ fn each_new_part_has_its_diff() {
     )
     .unwrap();
     assert_eq!(rune.diff().runes().changed(), [RuneId::new(1)]);
-    let levels = edited(&content, "upgrades/runes.toml", "powers = 1", "powers = 2").unwrap();
+    let levels = edited(&content, "upgrades/runes.toml", "power = true", "power = false").unwrap();
     assert!(levels.diff().rune_levels() && levels.diff().runes().is_empty());
+    let limits = edited(
+        &content,
+        "upgrades/runes.toml",
+        "lines = 2, powers = 1",
+        "lines = 3, powers = 1",
+    )
+    .unwrap();
+    assert!(limits.diff().rune_levels() && limits.diff().runes().is_empty());
     let cellon = edited(&content, "upgrades/cellons.toml", "[[30, 100]", "[[30, 110]").unwrap();
     assert_eq!(cellon.diff().cellons().changed(), [CellonOptionId::new(0)]);
     let tattoo = edited(
@@ -214,7 +222,9 @@ fn each_new_part_has_its_diff() {
 #[test]
 fn ids_are_once_and_in_their_thousands_file() {
     let content = synthetic();
-    let twice = refused(&content, "items/01.toml", "id = 1002", "id = 1001");
+    let mut twice = refused(&content, "items/01.toml", "id = 1002", "id = 1001");
+    // What named item 1002 (a starting item) is refused too; the file's own problem is the duplicate.
+    twice.retain(|problem| problem.0 == "items/01.toml");
     assert_eq!(twice.len(), 1);
     assert_eq!((twice[0].0.as_str(), twice[0].2), ("items/01.toml", Some("id")));
     assert_eq!(
@@ -232,6 +242,16 @@ fn ids_are_once_and_in_their_thousands_file() {
             file: "items/02.toml".into()
         }
     );
+    // Each entry's problem is on its own line, however many entries come before it.
+    let text = file(&content, "items/00.toml")
+        .replacen("id = 12\n", "id = 1012\n", 1)
+        .replacen("id = 20\n", "id = 1020\n", 1);
+    let lines: Vec<Option<usize>> = problems(&with(&content, &[("items/00.toml", &text)]).unwrap_err())
+        .into_iter()
+        .filter(|problem| problem.0 == "items/00.toml")
+        .map(|problem| problem.1)
+        .collect();
+    assert_eq!(lines, [Some(34), Some(45)]);
     for path in [
         "items/1.toml",
         "items/001.toml",
@@ -275,23 +295,16 @@ fn bcards_are_the_clients_and_name_what_exists() {
         matches!(&scale[0].3, Reason::Syntax(message) if message.contains("scale")),
         "{scale:?}"
     );
-    let missing = refused(
+    // An effect slot naming a card the content lacks is reported, not refused: the client's own data has such slots.
+    let missing = edited(
         &content,
         "items/00.toml",
         "second = 1, cast = 1",
         "second = 9, cast = 1",
-    );
-    assert_eq!(
-        missing[0].3,
-        Reason::Unknown {
-            kind: ContentKind::Card,
-            id: 9
-        }
-    );
-    assert_eq!(
-        (missing[0].0.as_str(), missing[0].1, missing[0].2),
-        ("items/00.toml", Some(3), Some("effects"))
-    );
+    )
+    .unwrap();
+    assert_eq!(*missing.content().gaps().definitions, [(ContentKind::Card, 9, 1)]);
+    assert!(content.gaps().is_empty());
     let bad = refused(
         &content,
         "items/00.toml",
@@ -464,6 +477,21 @@ fn upgrades_and_classes_are_whole() {
         "lines = [\"d_armor\"]",
     );
     assert_eq!(category[0].3, Reason::UnknownName("d_armor".into()));
+    // A line's chance is a percent of 1 to 100, one per line.
+    let chance = refused(
+        &content,
+        "upgrades/shells.toml",
+        "chances = [100, 50]",
+        "chances = [100, 0]",
+    );
+    assert_eq!(chance[0].3, Reason::Chance(0));
+    let chances = refused(
+        &content,
+        "upgrades/shells.toml",
+        "chances = [100, 50]",
+        "chances = [100]",
+    );
+    assert_eq!(chances[0].3, Reason::Weights { weights: 1, options: 2 });
     // One rune of a kind at weight 0 still leaves a draw; every weapon rune at 0 does not.
     assert!(edited(&content, "upgrades/runes.toml", "weight = 2", "weight = 0").is_ok());
     let runes = file(&content, "upgrades/runes.toml")
@@ -473,8 +501,15 @@ fn upgrades_and_classes_are_whole() {
         .map(|_| ())
         .unwrap_err();
     assert_eq!(problems(&none)[0].3, Reason::NoDraw);
-    let tiers = refused(&content, "upgrades/runes.toml", "first = [1, 2, 4]", "first = [1, 2]");
+    let tiers = refused(
+        &content,
+        "upgrades/runes.toml",
+        "first = [1, 2, 4]",
+        "first = [1, 2, 4]\nsecond = [1, 2]",
+    );
     assert_eq!(tiers[0].3, Reason::Tiers { id: 2, tiers: 3 });
+    let empty = refused(&content, "upgrades/runes.toml", "first = [1, 2, 4]", "first = []");
+    assert_eq!(empty[0].3, Reason::Tiers { id: 2, tiers: 0 });
     let class = refused(&content, "classes.toml", "class = \"mage\"", "class = \"archer\"");
     assert!(
         class
@@ -509,10 +544,17 @@ fn texts_fall_back_to_uk_and_report_what_differs() {
     assert_eq!(report.fallbacks, [(Lang::De, 4)]);
     assert_eq!(report.absent.len(), 6);
     assert!(report.placeholders.is_empty());
+    // The texts' heap holds at least every text file's bytes (`content_text_bytes`).
+    let files: u64 = ["uk", "de"]
+        .iter()
+        .flat_map(|lang| std::fs::read_dir(synthetic_root().join("texts").join(lang)).unwrap())
+        .map(|entry| entry.unwrap().metadata().unwrap().len())
+        .sum();
+    assert!(content.texts().heap_bytes() as u64 > files);
 
-    let missing = refused(&content, "texts/uk/item.txt", "5\tStraw Hat\n", "");
-    assert_eq!(missing[0].3, Reason::MissingText(hat));
-    assert_eq!((missing[0].0.as_str(), missing[0].2), ("items/00.toml", Some("name")));
+    // A name uk lacks is reported, not refused: the client's own items name texts its language files lack.
+    let missing = edited(&content, "texts/uk/item.txt", "5\tStraw Hat\n", "").unwrap();
+    assert_eq!(*missing.content().gaps().texts, [(hat, 1)]);
     let placeholders = edited(&content, "texts/de/bcard.txt", "um %s erhöht.", "erhöht.").unwrap();
     assert_eq!(
         placeholders.content().texts().report().placeholders,
@@ -576,8 +618,12 @@ fn the_views_and_indexes_of_the_game_data() {
         "enhanced_damage"
     );
     let level = view.runes().level(3).unwrap();
-    assert_eq!((level.tier, level.lines, level.powers), (3, 2, 1));
+    assert!(level.power && !view.runes().level(2).unwrap().power);
     assert_eq!(view.runes().max_level(), 3);
+    assert_eq!(
+        (view.runes().limits(false).lines, view.runes().limits(true).lines),
+        (2, 1)
+    );
     let rune = view.rune(RuneId::new(1)).unwrap();
     assert_eq!(rune.at_tier(2).map(|line| line.raw.first), Some(40));
     assert_eq!(rune.at_tier(4), None);
@@ -585,9 +631,63 @@ fn the_views_and_indexes_of_the_game_data() {
         view.cellon_option(CellonOptionId::new(1)).unwrap().ranges[2],
         [270, 350]
     );
+    // An option from cellon level 2: none at level 1, its first range at 2.
+    let mp_cost = view.cellon_option(CellonOptionId::new(4)).unwrap();
+    assert_eq!(
+        (mp_cost.range(1), mp_cost.range(2), mp_cost.range(4)),
+        (None, Some([1, 7]), None)
+    );
     let swordsman = view.class_stats(Class::Swordsman).unwrap();
     assert_eq!(
         (swordsman.growth.melee, swordsman.hit_rate.melee, swordsman.hp),
         (8, 15, 8)
     );
+}
+
+/// `format.md` §2, `[[start.items]]` (D77): each an item of the content, 1 to its stack of it; a worn one has a slot and
+/// is the only one of its class worn there.
+#[test]
+fn starting_items_are_items_a_class_can_start_with() {
+    let content = synthetic();
+    let world = content.world();
+    let adventurer: Vec<(u32, u16, bool)> = world
+        .start_items(Class::Adventurer)
+        .map(|item| (item.item.get(), item.amount, item.worn))
+        .collect();
+    assert_eq!(
+        adventurer,
+        [(1, 1, true), (12, 1, true), (8, 1, true), (1002, 10, false)]
+    );
+    assert_eq!(world.start_items(Class::Mage).count(), 0);
+
+    let first = "class = \"adventurer\"\nitem = 1\n";
+    let reasons = |to: &str| -> Vec<Reason> {
+        refused(&content, "world.toml", first, to)
+            .into_iter()
+            .map(|problem| problem.3)
+            .collect()
+    };
+    let unknown = Reason::Unknown {
+        kind: ContentKind::Item,
+        id: 7,
+    };
+    assert_eq!(reasons("class = \"adventurer\"\nitem = 7\n"), [unknown]);
+    assert_eq!(
+        reasons("class = \"adventurer\"\nitem = 1\namount = 0\n"),
+        [Reason::Zero]
+    );
+    assert_eq!(
+        reasons("class = \"adventurer\"\nitem = 1\namount = 2\n"),
+        [Reason::Stack { most: 1 }]
+    );
+    // A potion has no slot; a second sword in the main weapon slot.
+    assert_eq!(
+        reasons("class = \"adventurer\"\nitem = 1001\n"),
+        [Reason::NotWorn(ItemVnum::new(1001))]
+    );
+    let twice = "class = \"adventurer\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
+    assert_eq!(reasons(twice), [Reason::NotWorn(ItemVnum::new(1))]);
+    // Another class may wear the same item in the same slot.
+    let other = "class = \"swordsman\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
+    assert!(edited(&content, "world.toml", first, other).is_ok());
 }

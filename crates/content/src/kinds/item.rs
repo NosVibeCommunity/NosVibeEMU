@@ -117,9 +117,9 @@ pub struct ItemDoc {
     /// How many uses it has (amulets that count uses).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uses: Option<u32>,
-    /// The look it gives (costumes, wings) or the morph of a specialist.
+    /// The look it gives (costumes, wings); -1 (the client's none) on most items.
     #[serde(default, skip_serializing_if = "is_default")]
-    pub morph: u16,
+    pub morph: i32,
     /// Its colour.
     #[serde(default, skip_serializing_if = "is_default")]
     pub color: u8,
@@ -274,9 +274,9 @@ pub struct Crit {
     /// The chance, in percent.
     #[serde(default)]
     pub chance: i16,
-    /// The damage added, in percent.
+    /// The damage added, in percent (a monster's can be negative).
     #[serde(default)]
-    pub damage: u16,
+    pub damage: i16,
 }
 
 /// Defences.
@@ -297,22 +297,22 @@ pub struct Defence {
     pub dodge: u16,
 }
 
-/// Resistances, in percent.
+/// Resistances, in percent (a monster's can be negative, or above 100: immune).
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, Hash)]
 #[serde(deny_unknown_fields)]
 pub struct Resistances {
     /// Fire.
     #[serde(default)]
-    pub fire: u8,
+    pub fire: i16,
     /// Water.
     #[serde(default)]
-    pub water: u8,
+    pub water: i16,
     /// Light.
     #[serde(default)]
-    pub light: u8,
+    pub light: i16,
     /// Shadow.
     #[serde(default)]
-    pub dark: u8,
+    pub dark: i16,
 }
 
 /// An element and its rate.
@@ -518,8 +518,8 @@ pub struct ItemAttributes {
     pub price: u64,
     /// The client's flags, sorted.
     pub flags: Box<[ItemFlag]>,
-    /// Its look or morph.
-    pub morph: u16,
+    /// Its look or morph (-1: none).
+    pub morph: i32,
     /// Its colour.
     pub color: u8,
     /// A miniland object's points and size.

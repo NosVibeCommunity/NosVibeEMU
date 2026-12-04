@@ -11,7 +11,7 @@ use crate::problem::{Location, Problem, Reason, Refused};
 use crate::reload::ContentKind;
 use crate::source::WORLD_FILE;
 use crate::table::Table;
-use ids::MapId;
+use ids::{Class, EquipSlot, ItemVnum, MapId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -79,19 +79,20 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
         world,
         grids,
         mut problems,
-        data,
+        mut data,
     } = sources;
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
     let world = match world {
-        WorldSlot::Ready(world) => world_settings(world, &maps, &mut problems),
+        WorldSlot::Ready(world) => world_settings(world, &maps, &data, &mut problems),
         WorldSlot::Refused => None,
         WorldSlot::Missing => {
             problems.push(Problem::new(Location::file(WORLD_FILE), Reason::MissingWorld));
             None
         }
     };
-    crate::references::check(&data, &mut problems);
+    let gaps = crate::references::check(&data, &mut problems);
+    data.gaps = std::sync::Arc::new(gaps);
     match world {
         Some(world) if problems.is_empty() => Ok(Tables {
             maps,
@@ -208,6 +209,7 @@ fn portal_table(docs: Vec<&Located<PortalDoc>>, maps: &Table<MapDef>, problems: 
 fn world_settings(
     world: &Located<WorldDoc>,
     maps: &Table<MapDef>,
+    data: &Data,
     problems: &mut Vec<Problem>,
 ) -> Option<WorldSettings> {
     let (doc, location) = (&world.doc, &world.location);
@@ -245,7 +247,38 @@ fn world_settings(
             problems.push(Problem::new(location.field(field), Reason::Zero));
         }
     }
+    start_items(doc, location, data, problems);
     (problems.len() == before).then(|| WorldSettings::new(doc))
+}
+
+/// The starting items (D77): each an item of the content, 1 to its stack of it, a worn one with a slot and the only
+/// one of its class worn in that slot.
+fn start_items(doc: &WorldDoc, location: &Location, data: &Data, problems: &mut Vec<Problem>) {
+    let mut worn: BTreeSet<(Class, EquipSlot)> = BTreeSet::new();
+    for start in &doc.start.items {
+        let field = location.field("start.items");
+        let vnum = ItemVnum::new(start.item);
+        let Some(item) = data.items.get(vnum) else {
+            let reason = Reason::Unknown {
+                kind: ContentKind::Item,
+                id: start.item,
+            };
+            problems.push(Problem::new(field, reason));
+            continue;
+        };
+        let stats = item.stats();
+        if start.amount == 0 {
+            problems.push(Problem::new(field.clone(), Reason::Zero));
+        } else if start.amount > stats.stack {
+            problems.push(Problem::new(field.clone(), Reason::Stack { most: stats.stack }));
+        }
+        if start.worn {
+            let free = stats.slot.is_some_and(|slot| worn.insert((start.class.0, slot)));
+            if !free {
+                problems.push(Problem::new(field, Reason::NotWorn(vnum)));
+            }
+        }
+    }
 }
 
 /// Checks that a place the world puts players on (the start, the safe place) is a walkable cell of a base map: positions
