@@ -63,7 +63,9 @@ pub fn fairy(view: View<'_, Reads>, items: &Inventory) -> Fairy {
     let extra = item.lines.as_deref().and_then(|lines| lines.fairy_rate).unwrap_or(0);
     let element = view.item(item.vnum).and_then(|stats| stats.element);
     // The content's morph is signed (some items store -1); a fairy's look is never negative: none then.
-    let morph = view.item_attributes(item.vnum).map_or(0, |attributes| u16::try_from(attributes.morph).unwrap_or(0));
+    let morph = view
+        .item_attributes(item.vnum)
+        .map_or(0, |attributes| u16::try_from(attributes.morph).unwrap_or(0));
     Fairy {
         flag: FAIRY_FLAG,
         element: element.map_or(0, |element| element.element as u8),
