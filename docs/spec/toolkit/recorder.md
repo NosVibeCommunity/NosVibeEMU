@@ -17,9 +17,13 @@ task, with its reason). The recorder has no client behaviour of its own; the ref
     the session's queue (after the host diverted `$` lines, so exactly what the shard dispatched);
   - each run of the timers (`@<ms> timers`) and the ticks (`@<ms> ticks`) in which something was due. *Here: a run
     with nothing due changes nothing a later message can see (times only grow), so it is left out;*
-  - each flush that had output (`flush`), followed by every packet sent, per session, as the client reads it (text);
-  - every message the shard gave the host (`Outbound`: saves, leaves, replies, faults, disconnects), as its debug text,
-    where the host took it.
+  - every flush (`flush`), followed by every packet sent, per session, as the client reads it (text);
+  - every take of the shard's messages by the host (`take`), followed by every message it took (`Outbound`: saves,
+    leaves, replies, faults, disconnects), as its debug text.
+  - Flushes and takes are recorded **also when empty**: they are the boundaries a replay is checked at, and a later
+    build that sends a packet or asks the host for something where the recorded one did nothing must differ there,
+    not at a later boundary (or never, after the last one). They cost one event each (a few dozen bytes, nothing on
+    the heap) per step and per message, within the limit below. *Here (council K3).*
 - Not recorded: what the host sends itself (answers to `$` lines, `packets.inject out`): not the shard's output.
 - A recording starts from a **snapshot** (§2), so it can start at any time, not only at the shard's start. *Plan: "the
   snapshot of every player present at the start".*
@@ -75,18 +79,19 @@ server's systems (`game::builder` plus the world's commands, as the server regis
    ticks where they ran, a flush where the host flushed, the host's take of messages where it took them.
 4. The two recordings are compared event by event; the first difference is reported with both events as file text
    (`ReplayError::Diverged`). A truncated recording is compared on its prefix. Output still unflushed when the
-   recording stopped is not compared (the live host had not flushed it either).
+   recording stopped is not compared (the live host had not flushed it either); since every flush and take is
+   recorded, that is only what came after the last one.
 
 `scenario replay <recording> [--content <folder>]` calls `testkit::replay::replay_file(path, content)` on the content
 folder it is given (default `synthetic-content/`; `--content` without a folder is refused) and exits 0 when the replay did what the recording says, 1 with the
 divergence printed when it differs, 2 when it could not run (no file, a malformed file, other content).
 
-## 4. File format (version 2)
+## 4. File format (version 3)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 2
+nosvibe-recording 3
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=-
@@ -99,11 +104,16 @@ timer save player=0 at=301200
 events
 @1250 packets session=1 lines=1
 | walk 13 6 1 11
+take
 @1250 command id=3 caller=operator name=player.teleport args=player=Hero1\smap=1\sx=3\sy=1
+take
+< Reply { id: CommandId(3), result: Ok("…") }
 @1250 save_done character=1 version=2 result=ok:2
+take
 @1300 timers
 flush
 > 2 mv 1 13 6 11
+take
 < Save { character: CharacterId(1), snapshot: SaveSnapshot { … }, version: 2 }
 end truncated=0
 ```
@@ -118,8 +128,10 @@ end truncated=0
 - Messages: `enter` (the session, account, role, save floor, channel, region and the stored character), `packets`
   (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
   (`result=ok:<version>` or `failed`), `shutdown`.
-- A reader refuses another format version, an unknown line, a missing field, a bad escape, and a file without its
-  `end` line, naming the line (`FormatError`). *Here: an edited file must fail loudly, not replay something else.*
+- A reader refuses another format version, an unknown line, a missing field, a bad escape, a file without its `end`
+  line, and any line after it (the file ends there), naming the line (`FormatError`). *Here: an edited file must
+  fail loudly, not replay something else.* Version 3 added the empty flushes and the `take` lines; a version-2 file
+  is refused (it lacks the boundaries).
 - The `<` lines are the `Outbound`'s debug text: exact within one build, and changed by a rename in the code. *Open
   question 1.*
 

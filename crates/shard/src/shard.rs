@@ -329,9 +329,9 @@ impl Shard {
             recorder,
             ..
         } = &mut self.state;
-        if let Some(recorder) = recorder
-            && world.has_output()
-        {
+        // Every flush is a boundary of the recording, an empty one too: a replay that sends something where the
+        // recorded shard sent nothing must differ there, not at a later flush (or never, after the last one).
+        if let Some(recorder) = recorder {
             recorder.push(Event::Flush);
         }
         world.flush(&mut |flushed| {
@@ -353,7 +353,9 @@ impl Shard {
     /// What the host does after the step, in order.
     pub fn drain_outbound(&mut self) -> std::vec::Drain<'_, Outbound> {
         let State { outbound, recorder, .. } = &mut self.state;
+        // Every take is a boundary too, an empty one included (see the flush).
         if let Some(recorder) = recorder {
+            recorder.push(Event::Take);
             for message in outbound.iter() {
                 recorder.outbound(message);
             }

@@ -313,8 +313,9 @@ fn a_damaged_file_names_its_line() {
 
     let error = Recording::from_text("hello\n").unwrap_err();
     assert_eq!((error.line, error.kind), (1, FormatErrorKind::NotARecording));
-    let error = Recording::from_text(&text.replacen(" 2\n", " 1\n", 1)).unwrap_err();
-    assert_eq!((error.line, error.kind), (1, FormatErrorKind::Version(1)));
+    let first = format!("{MAGIC} {FORMAT_VERSION}\n");
+    let error = Recording::from_text(&text.replacen(&first, &format!("{MAGIC} 2\n"), 1)).unwrap_err();
+    assert_eq!((error.line, error.kind), (1, FormatErrorKind::Version(2)));
     let error = Recording::from_text(&text.replacen("seed=", "sead=", 1)).unwrap_err();
     assert_eq!((error.line, error.kind), (3, FormatErrorKind::Missing("seed")));
     let cut = &text[..text.len() - "end truncated=0\n".len()];
@@ -323,5 +324,78 @@ fn a_damaged_file_names_its_line() {
     assert_eq!(
         Recording::from_text(&bad).unwrap_err().kind,
         FormatErrorKind::BadValue("@")
+    );
+    // The file ends at its `end` line: anything after it (an event pasted below, a second recording, even an empty
+    // line) is refused with the first such line, not dropped (council K14).
+    let end = text.lines().count();
+    for (after, line) in [("@1 exit session=1\n", end + 1), ("\n\nflush\n", end + 1)] {
+        let error = Recording::from_text(&format!("{text}{after}")).unwrap_err();
+        assert_eq!((error.line, error.kind), (line, FormatErrorKind::AfterEnd), "{after:?}");
+    }
+    let twice = Recording::from_text(&format!("{text}{text}")).unwrap_err();
+    assert_eq!((twice.line, twice.kind), (end + 1, FormatErrorKind::AfterEnd));
+    assert!(twice.to_string().contains(&format!("line {}", end + 1)), "{twice}");
+}
+
+/// The recorded shard of `registry()` sends nothing for `quiet` (no system takes the header). Another build's
+/// systems, which send a packet or ask the host for a save there, must diverge at that boundary: every flush and every
+/// take is recorded, the empty ones too, so nothing new can slip past a boundary the recorded shard left empty, even
+/// when no later flush or take comes (council K3).
+#[test]
+fn output_or_a_message_at_an_empty_recorded_boundary_diverges() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(2, 3));
+    h.shard.start_recording().unwrap();
+    h.send(1, &["quiet"]);
+    let recording = stop(&mut h);
+    assert_eq!(
+        recording.events.iter().skip(1).collect::<Vec<_>>(),
+        [&Event::Flush, &Event::Take],
+        "the message, then an empty flush and an empty take"
+    );
+    replay(&recording, content(), registry()).unwrap();
+    let text = recording.to_text();
+    assert!(text.contains("\nflush\ntake\nend "), "{text}");
+    assert_eq!(Recording::from_text(&text).unwrap(), recording);
+
+    let later_build = |system: fn(&mut game_api::Registrar<'_>)| {
+        let mut builder = game_api::RegistryBuilder::new();
+        builder.add("probe", crate::support::probe).add("later", system);
+        Arc::new(builder.build().unwrap())
+    };
+    let chatty = later_build(|r| {
+        r.packet("quiet", |ctx, player, _| {
+            ctx.send_text(player, "noise");
+            Ok(())
+        });
+    });
+    let Err(ReplayError::Diverged(divergence)) = replay(&recording, content(), chatty) else {
+        panic!("a packet where none was sent must diverge")
+    };
+    assert_eq!(divergence.index, 2, "{divergence}");
+    assert_eq!(
+        (divergence.expected.as_deref(), divergence.found.as_deref()),
+        (Some("take"), Some("> 1 noise"))
+    );
+    let disconnecting = later_build(|r| {
+        r.packet("quiet", |ctx, player, _| {
+            ctx.request(game_api::Request::Disconnect {
+                player,
+                reason: game_api::DisconnectReason::Duplicate,
+            });
+            Ok(())
+        });
+    });
+    let Err(ReplayError::Diverged(divergence)) = replay(&recording, content(), disconnecting) else {
+        panic!("a message to the host where none was asked must diverge")
+    };
+    assert_eq!(divergence.index, 3, "{divergence}");
+    assert_eq!(divergence.expected, None, "{divergence}");
+    assert!(
+        divergence
+            .found
+            .as_deref()
+            .is_some_and(|found| found.starts_with("< Disconnect")),
+        "{divergence}"
     );
 }

@@ -1,7 +1,8 @@
 //! The recorder at the shard inbox (D25, `docs/spec/toolkit/recorder.md`): a [`Recording`] is one shard's total
 //! order — the content it ran on, a [`Snapshot`] of the shard when the recording started, then every message with its
-//! [`GameTime`], every run of timers and ticks that fired something, and what the shard sent: each packet to each
-//! session (as text) and each message to the host.
+//! [`GameTime`], every run of timers and ticks that fired something, every flush and every take of the shard's
+//! messages by the host (empty ones too), and what the shard sent: each packet to each session (as text) and each
+//! message to the host.
 //!
 //! A shard restored from the snapshot ([`crate::Shard::restore`]) and fed the same messages at the same times sends
 //! the same packets and messages: `testkit`'s replay checks it event by event, so a bug seen on a live server becomes
@@ -100,7 +101,8 @@ pub enum Event {
         /// The time.
         at: GameTime,
     },
-    /// The host flushed the step's output; the packets follow as [`Event::Output`].
+    /// The host flushed the step's output; the packets follow as [`Event::Output`]. Recorded at every flush, also
+    /// one with nothing to send: a replay that sends something there differs at once.
     Flush,
     /// A packet sent to a session, as the client reads it.
     Output {
@@ -109,6 +111,9 @@ pub enum Event {
         /// The packet's text.
         line: Box<str>,
     },
+    /// The host took the shard's messages ([`crate::Shard::drain_outbound`]); they follow as [`Event::Outbound`].
+    /// Recorded at every take, also one with nothing to take, like [`Event::Flush`].
+    Take,
     /// A message to the host ([`Outbound`]), as its debug text.
     Outbound(Box<str>),
 }
@@ -125,7 +130,7 @@ impl Event {
                 };
                 message + lines.capacity() * size_of::<Box<str>>() + lines.iter().map(|line| line.len()).sum::<usize>()
             }
-            Self::Timers { .. } | Self::Ticks { .. } | Self::Flush => 0,
+            Self::Timers { .. } | Self::Ticks { .. } | Self::Flush | Self::Take => 0,
             Self::Output { line, .. } => line.len(),
             Self::Outbound(text) => text.len(),
         }

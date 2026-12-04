@@ -146,14 +146,13 @@ pub fn replay(recording: &Recording, content: Arc<Content>, registry: Arc<Regist
             Event::Timers { at } => shard.run_due_timers(*at),
             Event::Ticks { at } => shard.tick_active_maps(*at),
             Event::Flush => shard.flush_output(&mut |_| {}),
-            Event::Output { .. } => {}
-            // The host took the shard's messages here; the next ones of the run find nothing left.
-            Event::Outbound(_) => shard.drain_outbound().for_each(drop),
+            Event::Take => shard.drain_outbound().for_each(drop),
+            Event::Output { .. } | Event::Outbound(_) => {}
         }
     }
-    // Messages the replay asked for and the recording never took show up as extra events. Output not flushed when
-    // the recording stopped is not compared: the recorded host had not flushed it either.
-    shard.drain_outbound().for_each(drop);
+    // Every flush and take is a recorded boundary, so what the replay sends or asks for at one the recorded shard
+    // left empty is an extra event there. Output and messages pending after the last boundary are not compared: the
+    // recorded host had not flushed or taken them either.
     let replayed = shard.stop_recording().ok_or(ReplayError::Snapshot)?;
 
     let compared = if recording.truncated {

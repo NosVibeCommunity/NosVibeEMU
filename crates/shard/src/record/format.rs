@@ -2,7 +2,7 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 2
+//! nosvibe-recording 3
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=-
@@ -15,6 +15,7 @@
 //! | walk 13 6 1 11
 //! flush
 //! > 1 mv 1 1 13 6 11
+//! take
 //! < Save { … }
 //! end truncated=0
 //! ```
@@ -38,7 +39,8 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// The version of the format this build writes and reads.
 ///
 /// 2: the tables' layout (each value's slot and generation, the free slots) and the content's digest.
-pub const FORMAT_VERSION: u32 = 2;
+/// 3: every flush and every take of the shard's messages, empty ones too (`flush`, `take`); nothing after `end`.
+pub const FORMAT_VERSION: u32 = 3;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,6 +68,8 @@ pub enum FormatErrorKind {
     BadEscape,
     /// The file ends before its `end` line.
     Unfinished,
+    /// A line after the `end` line (the file must end there).
+    AfterEnd,
 }
 
 impl fmt::Display for FormatError {
@@ -81,6 +85,7 @@ impl fmt::Display for FormatError {
             FormatErrorKind::BadValue(field) => write!(f, "field `{field}` does not read"),
             FormatErrorKind::BadEscape => f.write_str("an escape sequence does not read"),
             FormatErrorKind::Unfinished => f.write_str("the file ends before its `end` line"),
+            FormatErrorKind::AfterEnd => f.write_str("a line after the `end` line"),
         }
     }
 }
@@ -247,6 +252,7 @@ fn write_event(out: &mut String, event: &Event) -> fmt::Result {
         Event::Timers { at } => writeln!(out, "@{} timers", at.as_millis()),
         Event::Ticks { at } => writeln!(out, "@{} ticks", at.as_millis()),
         Event::Flush => writeln!(out, "flush"),
+        Event::Take => writeln!(out, "take"),
         Event::Output { session, line } => {
             write!(out, "> {} ", session.get())?;
             escape_into(out, line, false);
@@ -652,6 +658,14 @@ impl Recording {
             let (n, line) = lines.next()?;
             if let Some(rest) = line.strip_prefix("end ") {
                 let truncated = Fields::new(n, rest).flag("truncated")?;
+                // The file ends with its footer: a line after it (two recordings pasted together, an edit below
+                // the end) would otherwise be dropped without a word.
+                if let Some((after, _)) = lines.lines.next() {
+                    return Err(FormatError {
+                        line: after + 1,
+                        kind: FormatErrorKind::AfterEnd,
+                    });
+                }
                 return Ok(Self {
                     header,
                     snapshot,
@@ -796,6 +810,9 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
     let bad = |kind| FormatError { line: n, kind };
     if line == "flush" {
         return Ok(Event::Flush);
+    }
+    if line == "take" {
+        return Ok(Event::Take);
     }
     if let Some(rest) = line.strip_prefix("> ") {
         let (session, text) = rest.split_once(' ').unwrap_or((rest, ""));
