@@ -1603,3 +1603,19 @@
 [   12.000] #8 > rest 2 1 8 1 8
 [   12.000] #8 < rest 1 8 1
 [   12.000] #8 < rest 1 8 0
+[   12.000] #1 x client left
+[   12.000] #2 < out 1 1
+[   12.000] #3 < out 1 1
+[   12.000] #4 < out 1 1
+[   12.000] #5 < out 1 1
+[   12.000] #2 x client left
+[   12.000] #3 < out 1 2
+[   12.000] #4 < out 1 2
+[   12.000] #5 < out 1 2
+[   12.000] #3 x client left
+[   12.000] #4 x client left
+[   12.000] #5 < out 1 4
+[   12.000] #5 x client left
+[   12.000] #6 x client left
+[   12.000] #7 x client left
+[   12.000] #8 x client left

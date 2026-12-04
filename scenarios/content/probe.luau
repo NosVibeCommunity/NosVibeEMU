@@ -348,3 +348,11 @@ end)
 
 local finish = content.status()
 assert_eq(finish.digest, start.digest, "the probe ends on the content it started on")
+
+-- Every player leaves and every map it opened idles out: the probe leaves the world as it found it (a later script
+-- counts the town's instances).
+for _, entry in players do
+    entry.client:leave()
+end
+time.advance(300000)
+assert_eq(world.maps(), {}, "no map left open")
