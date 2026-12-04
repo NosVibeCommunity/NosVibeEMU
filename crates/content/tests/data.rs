@@ -245,6 +245,30 @@ fn each_new_part_has_its_diff() {
     );
 }
 
+/// The texts are shared by value (D35): a comment in `bcards.toml`, or a text file written again with the same bytes in
+/// a new allocation, keeps the version's texts; a rollback to equal texts takes the older version's.
+#[test]
+fn texts_are_shared_by_value() {
+    let content = synthetic();
+    let templates = file(&content, "bcards.toml");
+    let commented = with(&content, &[("bcards.toml", &format!("# a comment\n{templates}"))]).unwrap();
+    assert!(commented.content().shares_table_with(&content, ContentKind::Text));
+    assert!(commented.diff().parts().next().is_none(), "{}", commented.diff());
+    // A text changed, then a rollback to the first version: its texts are the first's, compared by value.
+    let mut versions = content::Versions::new(synthetic(), content::Origin::Start, 0, 8);
+    let first = std::sync::Arc::clone(versions.current());
+    let text = file(&first, "texts/de/item.txt").replace("Strohhut", "Sonnenhut");
+    let mut changes = ChangeSet::new();
+    changes.write("texts/de/item.txt", text.into_bytes());
+    let prepared = versions.prepare(changes).unwrap();
+    versions
+        .commit(prepared, content::Origin::Apply, 1, ChangeSet::new())
+        .unwrap();
+    assert!(!versions.current().shares_table_with(&first, ContentKind::Text));
+    let rollback = versions.prepare_rollback(content::ContentVersion::FIRST).unwrap();
+    assert!(rollback.content().shares_table_with(&first, ContentKind::Text));
+}
+
 /// `format.md` §3, IDs: an ID twice in a kind, a row in the wrong thousands file; a file named otherwise.
 #[test]
 fn ids_are_once_and_in_their_thousands_file() {

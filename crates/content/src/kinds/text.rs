@@ -168,6 +168,11 @@ impl TextChunk {
     pub(crate) fn text_bytes(&self) -> usize {
         self.bytes.len()
     }
+
+    /// Whether both hold the same text: the same allocation, or equal bytes (the index follows from the bytes).
+    pub(crate) fn same(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.bytes, &other.bytes) || self.bytes == other.bytes
+    }
 }
 
 /// The length of the key of a line (the digits before the tab).
@@ -402,27 +407,21 @@ impl Texts {
         &self.templates
     }
 
-    /// Whether these files (in any order) and templates are the very ones it holds (the same allocations; two empty
-    /// template tables are the same).
+    /// Whether these files (in any order) and templates hold what it holds, compared by value: equal templates (a
+    /// comment in `bcards.toml` changes nothing) and, per (language, table), a file of the same bytes. The same
+    /// allocations are equal at once.
     pub(crate) fn same_sources(&self, files: &[TextFile], templates: &Arc<Templates>) -> bool {
-        let same_templates =
-            Arc::ptr_eq(&self.templates, templates) || (self.templates.all().is_empty() && templates.all().is_empty());
+        let same_templates = Arc::ptr_eq(&self.templates, templates) || *self.templates == **templates;
         same_templates
             && files.len() == self.files.len()
             && files
                 .iter()
-                .all(|(at, chunk)| self.file(at.0, at.1).is_some_and(|ours| Arc::ptr_eq(ours, chunk)))
+                .all(|(at, chunk)| self.file(at.0, at.1).is_some_and(|ours| ours.same(chunk)))
     }
 
-    /// Whether both hold the very same files and templates.
+    /// Whether both hold the same files and templates, by value ([`Self::same_sources`]).
     pub(crate) fn same_chunks(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.templates, &other.templates)
-            && self.files.len() == other.files.len()
-            && self
-                .files
-                .iter()
-                .zip(other.files.iter())
-                .all(|((a, x), (b, y))| a == b && Arc::ptr_eq(x, y))
+        self.same_sources(&other.files, &other.templates)
     }
 
     /// The fallbacks and the placeholder differences, from every file against `uk`'s.

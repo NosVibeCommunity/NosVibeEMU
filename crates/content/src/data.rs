@@ -276,7 +276,7 @@ impl Data {
             )*};
         }
         take!(shells, runes, cellons, tattoos, classes);
-        if self.texts.digest() == other.texts.digest() {
+        if self.texts.same_chunks(&other.texts) {
             self.texts = Arc::clone(&other.texts);
             digests.texts = theirs.texts;
         }
