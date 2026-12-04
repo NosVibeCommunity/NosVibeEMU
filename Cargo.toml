@@ -21,6 +21,7 @@ members = [
     "crates/server",
     "crates/shard",
     "crates/systems/*",
+    "crates/telemetry",
     "crates/testkit",
     "crates/workspace-hack",
     "crates/world",
@@ -54,6 +55,7 @@ rules = { path = "crates/rules" }
 runtime = { path = "crates/runtime" }
 shard = { path = "crates/shard" }
 system-presence = { path = "crates/systems/presence" }
+telemetry = { path = "crates/telemetry" }
 testkit = { path = "crates/testkit" }
 world = { path = "crates/world" }
 # Feature unification (`cargo hakari`); every member depends on it, added by `cargo hakari manage-deps`.

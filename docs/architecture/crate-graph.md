@@ -32,7 +32,8 @@ task 0.1 for the owner to confirm or change.
 | `persistence` | `ids`, `content` | proposal |
 | `lobby` | `ids`, `proto`, `packets`, `net`, `persistence`, `content` | decision 0004 (everything before the world: sessions, login, character screen) |
 | `control` | `ids`, `content`, `world`, `game-api` | proposal |
-| `runtime` | `ids`, `proto`, `packets`, `content`, `world`, `game-api`, `shard`, `lobby`, `net`, `persistence`, `control` | D17 (the host: shard threads, the clock, saves; `telemetry` joins when it exists) |
+| `telemetry` | nothing (a leaf: the counting allocator, histograms, the resident size) | D17 (low-level telemetry, the only crate besides `proto` allowed `unsafe`) |
+| `runtime` | `ids`, `proto`, `packets`, `content`, `world`, `game-api`, `shard`, `lobby`, `net`, `persistence`, `control`, `telemetry` | D17 (the host: shard threads, the clock, saves, the step metrics) |
 | `server` | every library crate above (the systems through `game`) | D17 |
 | `testkit` | every library crate above (the systems through `game`) | D17 |
 | `tools/damage-lab` | `rules`, `effects`, `content`, `ids` | plan (§8.5: a CLI over `rules`) + proposal for the rest |
@@ -60,7 +61,7 @@ build and must not compile the server's unified dependencies first (`deps-check`
 | A deterministic game crate never depends on `net`, `persistence`, `control`, `server`, `testkit` or `tools/*`. | proposal (follows from the determinism rule) |
 | No crate depends on `testkit` except as a dev-dependency. | proposal |
 | Dev-dependencies: any crate may use `testkit` and the crates it may already depend on. | proposal |
-| `unsafe_code` is `forbid` in `[workspace.lints]`, which every member inherits; only `proto` relaxes it to `deny`, in a table otherwise equal to `[workspace.lints]`. | plan (§5; the telemetry crate joins when it exists) |
+| `unsafe_code` is `forbid` in `[workspace.lints]`, which every member inherits; only `proto` and `telemetry` relax it to `deny`, each in a table otherwise equal to `[workspace.lints]`. | plan (§5: "`unsafe` is forbidden outside `proto` and low-level telemetry") |
 | No cycles (Cargo rejects them anyway). | — |
 
 ## Lint policy: strict and relaxed crates
@@ -70,7 +71,7 @@ Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the 
 | Level | Crates | `clippy.toml` |
 |---|---|---|
 | **Strict** | `rules`, `effects`, `world`, `game-api`, `systems/*`, `shard`, `game`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
-| **Relaxed** | `net`, `lobby`, `persistence`, `control`, `runtime`, `server`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
+| **Relaxed** | `net`, `lobby`, `persistence`, `control`, `runtime`, `server`, `telemetry`, `testkit`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
 
 - The root file bans what breaks determinism (plan §5, `AGENTS.md` §1.6): the wall clock and `thread::sleep`, global
   randomness (`rand::random`, `rand::rng`, `rand::thread_rng`), file, network, environment and process access,

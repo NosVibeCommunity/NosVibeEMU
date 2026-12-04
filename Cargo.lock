@@ -1404,6 +1404,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "telemetry"
+version = "0.0.0"
+dependencies = [
+ "workspace-hack",
+]
+
+[[package]]
 name = "testkit"
 version = "0.0.0"
 dependencies = [

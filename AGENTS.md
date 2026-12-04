@@ -46,9 +46,10 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
 | `lobby` | everything before the world: sessions, login, channel handshake, character screen (decision 0004) |
 | `persistence` | `sqlx`, migrations, write-behind; the only place with queries |
 | `control` | admin command front ends, MCP, metrics |
+| `telemetry` | the counting allocator, byte counters per thread role, step histograms; `unsafe` allowed (plan §5) |
 | `runtime` | the host: shard threads, inbound queues, the clock, output flush, write-behind saves |
 | `server` | composition and the binary |
-| `testkit` | simulator, headless client, scenario runner, replay |
+| `testkit` | simulator, headless client, replay of recordings, the swarm, the budget measurements |
 | `tools/damage-lab`, `tools/importer` | formula lab; reads a user's own client files into the content format |
 
 Dependency rules (`xtask deps-check` enforces them):

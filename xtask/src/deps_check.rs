@@ -49,6 +49,7 @@ pub const LIBRARIES: &[&str] = &[
     "persistence",
     "lobby",
     "control",
+    "telemetry",
     "runtime",
 ];
 
@@ -83,6 +84,7 @@ pub const EDGES: &[(&str, Allowed)] = &[
         Allowed::Only(&["ids", "proto", "packets", "net", "persistence", "content"]),
     ),
     ("control", Allowed::Only(&["ids", "content", "world", "game-api"])),
+    ("telemetry", Allowed::Only(&[])),
     (
         "runtime",
         Allowed::Only(&[
@@ -97,6 +99,7 @@ pub const EDGES: &[(&str, Allowed)] = &[
             "net",
             "persistence",
             "control",
+            "telemetry",
         ]),
     ),
     ("server", Allowed::Libraries),
@@ -133,6 +136,7 @@ pub const RELAXED: &[&str] = &[
     "control",
     "runtime",
     "server",
+    "telemetry",
     "testkit",
     "content",
     "tools/damage-lab",
@@ -145,9 +149,9 @@ pub const RELAXED: &[&str] = &[
 /// `world -> smallvec`: the small lists of entities (plan §6; dependency table of `docs/plan/phase-2.md`).
 pub const EXTERNAL_ALLOWED: &[(&str, &[&str])] = &[("world", &["smallvec"])];
 
-/// The only crate with its own `[lints]` table: `[workspace.lints]` entry for entry, with `unsafe_code` at `deny`
-/// instead of `forbid`.
-pub const OWN_LINTS: &str = "proto";
+/// The only crates with their own `[lints]` table: `[workspace.lints]` entry for entry, with `unsafe_code` at `deny`
+/// instead of `forbid` (plan §5: no `unsafe` outside `proto` and low-level telemetry).
+pub const OWN_LINTS: &[&str] = &["proto", "telemetry"];
 
 /// The policy key of a package name: `system-*` → `systems/*`, the tools by their folder, otherwise the name.
 pub fn key(name: &str) -> Option<&'static str> {
@@ -334,11 +338,11 @@ pub fn check_files(metadata: &Metadata) -> Vec<String> {
                 continue;
             }
         };
-        if key == Some(OWN_LINTS) {
+        if key.is_some_and(|key| OWN_LINTS.contains(&key)) {
             errors.extend(check_own_lints(name, &lints, &workspace));
         } else if lints != Lints::Workspace {
             errors.push(format!(
-                "`{name}` lacks `[lints] workspace = true` (found {lints:?}): only `{OWN_LINTS}` may relax \
+                "`{name}` lacks `[lints] workspace = true` (found {lints:?}): only {OWN_LINTS:?} may relax \
                  `unsafe_code = \"forbid\"`"
             ));
         }
@@ -506,7 +510,7 @@ pub fn check_workspace_lints(workspace: &LintTable) -> Vec<String> {
     match workspace.get(UNSAFE_CODE).map(String::as_str) {
         Some("forbid") => Vec::new(),
         found => vec![format!(
-            "the root `[workspace.lints]` must set `unsafe_code = \"forbid\"` (found {found:?}): only `{OWN_LINTS}` \
+            "the root `[workspace.lints]` must set `unsafe_code = \"forbid\"` (found {found:?}): only {OWN_LINTS:?} \
              relaxes it (plan §5)"
         )],
     }
