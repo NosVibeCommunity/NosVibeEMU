@@ -198,3 +198,43 @@ fn a_failed_call_undoes_its_pins() {
     let keys: Vec<_> = lent.pins.iter().map(|(key, _)| key).collect();
     assert_eq!(keys, [kept]);
 }
+
+/// A shard restored from a recording's snapshot gets its pins back under their keys, and the next pin the key the
+/// recorded shard would have given (`docs/spec/toolkit/recorder.md` §2): keys are never reused.
+#[test]
+fn restored_pins_keep_their_keys_and_the_next_key_goes_on() {
+    let content = content("..");
+    let mut lent = Lent::new();
+    for _ in 0..3 {
+        let key = lent.run("buffs", reader::<Reads>(), &content, None, 0, |ctx| ctx.pin());
+        lent.pins.commit();
+        if key.get() != 2 {
+            lent.run("buffs", reader::<Reads>(), &content, None, 0, |ctx| ctx.unpin(key));
+            lent.pins.commit();
+        }
+    }
+    assert_eq!(lent.pins.next_key().get(), 4);
+
+    let mut restored = Pins::new();
+    let since = GameTime::ZERO.plus_millis(7);
+    restored.restore(
+        game_api::PinKey::new(2),
+        Arc::clone(&content),
+        "buffs",
+        since,
+        lent.pins.next_key(),
+    );
+    let held: Vec<_> = restored
+        .iter()
+        .map(|(key, pin)| (key.get(), pin.system(), pin.since()))
+        .collect();
+    assert_eq!(held, [(2, "buffs", since)]);
+    assert_eq!(restored.next_key().get(), 4);
+
+    // A next key below a held one goes past it; with no pins it is taken as it is.
+    restored.resume_at(game_api::PinKey::new(1));
+    assert_eq!(restored.next_key().get(), 3);
+    let mut empty = Pins::new();
+    empty.resume_at(game_api::PinKey::new(9));
+    assert_eq!(empty.next_key().get(), 9);
+}
