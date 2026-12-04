@@ -244,7 +244,7 @@ impl FixtureCharacter {
         }
         let (map, cell) = match (self.map, self.x, self.y) {
             (None, None, None) => {
-                let start = content.world().start();
+                let start = content.view::<runtime::HostReads>().world().start();
                 (start.map, start.cell)
             }
             (Some(map), Some(x), Some(y)) => {
