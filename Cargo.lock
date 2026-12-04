@@ -417,6 +417,8 @@ name = "game"
 version = "0.0.0"
 dependencies = [
  "game-api",
+ "system-movement",
+ "system-portals",
  "system-presence",
  "workspace-hack",
 ]
@@ -942,6 +944,7 @@ dependencies = [
  "sha2",
  "sqlx",
  "tokio",
+ "url",
  "workspace-hack",
 ]
 
@@ -1039,6 +1042,7 @@ dependencies = [
 name = "rules"
 version = "0.0.0"
 dependencies = [
+ "content",
  "workspace-hack",
 ]
 
@@ -1230,6 +1234,7 @@ dependencies = [
  "content",
  "game-api",
  "ids",
+ "packets",
  "proto",
  "workspace-hack",
  "world",
@@ -1508,6 +1513,32 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "system-movement"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-portals"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
+ "testkit",
+ "workspace-hack",
 ]
 
 [[package]]

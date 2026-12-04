@@ -32,7 +32,7 @@ Checks in this order; the first that fails answers its code.
 
 | # | Check | Answer | Source |
 |---|---|---|---|
-| 1 | The address may try one more login (`limits.login_attempt_*`, shared with handshake passwords and deletions) | `failc 6` | ours (rate limit; the reference server's spam protector only limits connections) |
+| 1 | The address may try one more login (`limits.login_attempt_*`, shared with handshake passwords and deletions) | `failc 6` | ours (rate limit; the reference server's spam protector only limits connections); owner, 2026-12-04: per address only, no lockout per account (a per-account limit would let anyone lock a player out) |
 | 2 | The password field is a SHA-512 digest in hexadecimal (128 digits, either case) | `failc 5` | reference server: login handler (any other text fails its comparison) |
 | 3 | An account has exactly this login name | `failc 5` | reference server: login handler; a full password check runs anyway so the answer takes as long as a wrong password (ours) |
 | 4 | The password matches (argon2id over the client's SHA-512 digest, on the blocking pool, two at a time) | `failc 5` | reference server: login handler (compares the stored SHA-512 without case); hashing: `docs/spec/characters/data.md` |
@@ -126,8 +126,9 @@ version is refused when a pin is set.
   (its client data is never read, and the session it opens carries the version `BYPASS`). The client writes the
   version as a field of its own: `NoS0575 <number> <name> <password hash> NONE <random hex> <region> <version> 0
   <client hash>`, or the short `NoS0575 <number> <name> <password hash> NONE <random hex>` without any (client notes:
-  the password login's send templates). A server that must refuse old clients should only accept launcher logins;
-  open question 1.
+  the password login's send templates). A server that must refuse old clients should only accept launcher logins.
+  *Owner, 2026-12-04: no client version check on the password login for now* (neither the field nor the short layout
+  is refused).
 
 ## 5. Server list
 
@@ -189,22 +190,15 @@ as a constant string).
   server: it asks its own web service for a code, which that service stores for its own login server, so a code from
   `server token issue` never reaches it. A tester needs a small Windows program that serves the pipe with the four
   answers of §3.2 (the code from `server token issue` and the account's name) and starts the client with `gf <region>`
-  and the two environment variables. Until it exists, the launcher login is checked with the headless client only
-  ([`sessions.md`](sessions.md) §9); open question 3.
+  and the two environment variables. The launcher login is checked with the headless client only
+  ([`sessions.md`](sessions.md) §9). *Owner, 2026-12-04: no such development tool for now;* the launcher login waits
+  for a web front and the publisher's launcher.
 
 ## 8. Open questions
 
-1. **Password login version.** The layout is settled (§4: the seventh field, `<version>`, and absent from the short
-   layout), but the reference server does not check it, so neither do we. Should a pinned server check it when it is
-   present (and refuse the short layout)? Decide with the owner; it needs a capture of the pinned build.
-2. **Pinned version string.** Which exact text does the pinned build send (`0.9.3.3207` or with a build suffix)?
-3. **A pipe server for development.** How the code reaches the client is known (§3.2), but nothing here serves the
-   pipe, so the real client cannot use a code from `server token issue` yet (§7). Decide with the owner whether a dev
-   tool should serve it, or whether the launcher login waits for a web front and the publisher's launcher.
-4. **Code shape.** Codes from the publisher's service are GUIDs; ours are too. Does the client accept any text, or
+1. **Pinned version string.** Which exact text does the pinned build send (`0.9.3.3207` or with a build suffix)?
+2. **Code shape.** Codes from the publisher's service are GUIDs; ours are too. Does the client accept any text, or
    does it check the shape?
-5. **Lockout per account.** Attempts are limited per address only. A slow distributed guess at one account is not
-   limited; a per-account limit would also let anyone lock a player out. Decide with the owner.
-6. **Region after `NoS0575`.** The reference server always answers English (`0`); the client checks this number
+3. **Region after `NoS0575`.** The reference server always answers English (`0`); the client checks this number
    against its own region ("Error Language Mode" in the client notes). Do clients of other regions use `NoS0575` at
    all?

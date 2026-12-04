@@ -407,7 +407,13 @@ impl WorldServer {
             tokio::runtime::Handle::current(),
         )
         .map_err(io::Error::other)?;
+        let channels: Vec<ChannelId> = config.channels.iter().map(|channel| channel.id).collect();
         let server = TestServer::start_with_world(config, repos, Some(runtime.gate())).await?;
+        runtime.publish_channels(
+            channels
+                .into_iter()
+                .filter_map(|channel| Some((channel, server.lobby.channel_addr(channel)?))),
+        );
         Ok(Self { server, runtime })
     }
 

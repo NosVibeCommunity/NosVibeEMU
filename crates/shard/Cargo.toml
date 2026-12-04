@@ -19,6 +19,8 @@ workspace = true
 content.workspace = true
 game-api.workspace = true
 ids.workspace = true
+# The engine's own packet: a fault's departures across a link (`out`).
+packets.workspace = true
 proto.workspace = true
 world.workspace = true
 workspace-hack.workspace = true

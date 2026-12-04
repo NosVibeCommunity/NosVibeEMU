@@ -49,6 +49,24 @@ type MvPacket = Packet & { kind: number, id: number, x: number, y: number, speed
 -- `cond`: What an entity may do, and its speed.
 type CondPacket = Packet & { kind: number, id: number, cannot_attack: boolean, cannot_move: boolean, speed: number }
 
+-- `rest`: An entity sits down (`sitting`) or stands up.
+type RestPacket = Packet & { kind: number, id: number, sitting: boolean }
+
+-- `dir`: An entity faces a direction (0 to 7).
+type DirPacket = Packet & { kind: number, id: number, direction: number }
+
+-- `gp`: A portal of the map the player joins: its cell, the map it leads to, its type, number, and whether it is drawn disabled.
+type GpPacket = Packet & { x: number, y: number, destination: number, portal_type: number, portal: number, disabled: boolean }
+
+-- `cl`: How a player is drawn: invisible (a player of the linked map), and invisible as a game master.
+type ClPacket = Packet & { character: number, invisible: boolean, gm_invisible: boolean }
+
+-- `mz`: A channel move: the address and port of the channel to reconnect to, and the character's slot.
+type MzPacket = Packet & { address: string, port: number, slot: number }
+
+-- `it`: How the client shows the channel move that follows (`3`: to Port Alveus).
+type ItPacket = Packet & { mode: number }
+
 -- `say`: A chat line: who speaks, its colour (12 a command's answer, 11 its error), the text.
 type SayPacket = Packet & { kind: number, id: number, color: number, message: string }
 
@@ -57,16 +75,21 @@ declare class Client
     id: number
     account: number
     channel: number
+    join: { Packet }
     function send(self: Client, line: string)
     function expect(self: Client, header: string, options: Wait?): Packet
+    function expect_next(self: Client, header: string, options: Wait?): Packet
     function expect_none(self: Client, header: string, options: Wait?)
     function received(self: Client): { Packet }
+    function expect_join(self: Client, options: Wait?): { Packet }
+    function follow(self: Client, options: Wait?): Client
     function leave(self: Client)
 end
 
 declare function setup(options: Setup)
 declare function quick_login(fixture: string, options: QuickLogin?): Client
 declare function login(fixture: string, options: Login?): Client
+declare function find(packets: { Packet }, header: string): Packet
 declare function assert_eq(actual: any, expected: any, what: string?)
 
 declare world: {

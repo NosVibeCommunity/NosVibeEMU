@@ -29,7 +29,7 @@ clist_end
 | equipment | `-1` for every slot: items are not stored before Phase 2; a character that hides its hat shows `0` for the hat and the costume hat | reference server: list generator (hidden hat as `0`, weapon skin over the weapon) |
 | mates | 26 × `-1` (no mates before Phase 2) | same |
 | hat design | `0` | same (no dyeable hat worn) |
-| can rename | `0` | ours: renaming (`Char_REN`) is not implemented, so it is never offered |
+| can rename | `0` | owner, 2026-12-04: no character renaming for now; `Char_REN` is not handled, so it is never offered |
 
 A storage failure while reading the list closes the connection (ours: nothing better to answer).
 
@@ -82,7 +82,7 @@ In this order (reference server: create-martial-artist handler):
 
 Then the cooldown starts (§3.1), it is stored with the martial artist's starting values (level 81, job level 55:
 [`data.md`](data.md)), and the list is sent again. `<button>` is the index (1 to 4) of the class button the player pressed
-([`packets.md`](../connection/packets.md), `Char_NEW_JOB`); every index creates a martial artist (open question 10).
+([`packets.md`](../connection/packets.md), `Char_NEW_JOB`); every index creates a martial artist (open question 8).
 
 ### 3.1 Cooldown, names and texts
 
@@ -137,20 +137,17 @@ message, plan §3). `game_start` before `OK` is ignored.
    `Char_NEW` with gender `2` does not decode and is ignored (packets open question 1). Confirm with the real client.
 2. **Hair colour.** The reference server allows colours `0..=9` at creation; the client's creation screen may offer
    fewer or more. Check against the pinned build's screen.
-3. **Starting level.** The reference server raises new adventurers to level 55 (job 20, reputation 60,000); ours
-   starts at level 1 ([`data.md`](data.md) open question 2).
-4. *Settled:* **Starting position.** The reference server adds a random offset around the start point; it needs map
+3. *Settled:* **Starting position.** The reference server adds a random offset around the start point; it needs map
    data (walkable cells). The world places a character it never saved around the start point of the content
    ([`../world/entry.md`](../world/entry.md) §1); the position stored at creation is not used.
-5. **Starting equipment and skills.** The reference server gives items and skills on creation; items and skills are
+4. **Starting equipment and skills.** The reference server gives items and skills on creation; items and skills are
    not stored before Phase 2, and which ones are content data.
-6. **Texts and forbidden words as content.** Both are content data (per language for texts); defaults are in code and
+5. **Texts and forbidden words as content.** Both are content data (per language for texts); defaults are in code and
    the configuration until the content pipeline exists.
-7. **Cooldown persistence.** The cooldown is in memory: a restart clears it. The reference server keeps it in a cache
+6. **Cooldown persistence.** The cooldown is in memory: a restart clears it. The reference server keeps it in a cache
    that survives its channel restarts. Store it if it matters.
-8. **Renaming.** `can rename` is always `0` and `Char_REN` is not handled.
-9. **"Character online" check.** The reference server closes the connection when a character of the account is
+7. **"Character online" check.** The reference server closes the connection when a character of the account is
    already in the world on another channel. One session per account makes that impossible here; revisit if sessions
    ever span processes.
-10. **Class buttons.** `Char_NEW_JOB` carries the index of one of four class buttons; which class each stands for is
-    unknown (packets open question 9). Every index creates a martial artist until a source settles it.
+8. **Class buttons.** `Char_NEW_JOB` carries the index of one of four class buttons; which class each stands for is
+   unknown (packets open question 9). Every index creates a martial artist until a source settles it.

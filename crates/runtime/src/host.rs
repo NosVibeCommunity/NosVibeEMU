@@ -18,23 +18,24 @@
 use crate::capture::{Capture, Direction};
 use crate::clock::{Clock, Reading};
 use crate::convert;
-use crate::hub::{Hub, ShardState};
+use crate::hub::{Hub, ShardState, Take};
+use crate::joins::{JOIN_END, JoinWatch};
 use crate::metrics::StepMetrics;
 use crate::saves::{SaveAnswer, SaveJob, SaveOutcome};
 use content::CellPos;
 use control::GameAnswer;
 use game_api::CommandError;
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
-use lobby::{ExitCompletion, InboundBatch, InboundReceiver};
+use lobby::{ExitCompletion, InboundBatch, InboundReceiver, SessionHandle};
 use net::Outbox;
+use packets::channel::{ChannelMove, ChannelTravel, Travel};
 use packets::chat::{ChatColor, ChatText, CommandLine, Speech};
 use packets::entity::EntityRef;
-use persistence::CharacterStats;
+use persistence::{Character, CharacterStats};
 use proto::{Codepage, Region};
-use shard::{
-    CharacterRecord, CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardStats,
-};
+use shard::{CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, Shard, ShardStats};
 use std::collections::HashMap;
+use std::net::SocketAddrV4;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -95,11 +96,14 @@ pub(crate) enum Envelope {
     Exit { session: SessionId, done: ExitCompletion },
     /// The save worker answered.
     Saved(SaveAnswer),
-    /// A command, answered on `reply`.
+    /// A command, answered on `reply`. `line` is the number of the caller's `$` line it runs for
+    /// ([`control::PlayerCaller::line`]), on the player's own shard: a channel move it asks for waits for that line's
+    /// chat answer.
     Command {
         name: Box<str>,
         args: Box<str>,
         caller: CommandCaller,
+        line: Option<u64>,
         reply: oneshot::Sender<Result<String, CommandError>>,
     },
     /// A view of the shard, answered on the sender.
@@ -107,9 +111,11 @@ pub(crate) enum Envelope {
     /// A host command's work on this shard (admitted like a command).
     Task(HostTask),
     /// The answer to a `$` line of a session, for its chat; the line's place among the session's waiting lines is
-    /// free again. `done` is an injected line's completion, completed after the flush that writes the answer.
+    /// free again. `line` is the line's number ([`control::PlayerCaller::line`]); `done` is an injected line's
+    /// completion, completed after the flush that writes the answer.
     GameAnswer {
         session: SessionId,
+        line: u64,
         answer: GameAnswer,
         done: Option<LineDone>,
     },
@@ -169,16 +175,14 @@ pub(crate) struct Entering {
     pub(crate) session: SessionId,
     pub(crate) account: AccountId,
     pub(crate) role: Role,
-    pub(crate) record: CharacterRecord,
-    /// The highest version the save worker took for the character: the shard numbers its saves above it.
-    pub(crate) save_floor: u64,
+    /// The character as the lobby read it at `select`.
+    pub(crate) character: Character,
     pub(crate) channel: ChannelId,
-    pub(crate) slot: CharacterSlot,
     pub(crate) region: Region,
-    /// The character's stored progress: what a save writes besides what the world changed.
-    pub(crate) entered: CharacterStats,
     pub(crate) outbox: Outbox,
     pub(crate) inbound: InboundReceiver,
+    /// The lobby's session, for a channel move.
+    pub(crate) handle: SessionHandle,
 }
 
 /// A player of a shard, as an inspection shows it.
@@ -226,6 +230,23 @@ pub(crate) enum Phase {
     Left { final_save: Option<u64> },
 }
 
+/// A channel move the shard asked for, on its way (`docs/spec/world/channels.md` §2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Moving {
+    /// None.
+    No,
+    /// The move waits for the answer to this save; a save not written cancels it. `line` is the player's own `$`
+    /// line that asked for it, until that line is answered.
+    AfterSave {
+        channel: ChannelId,
+        version: u64,
+        line: Option<u64>,
+    },
+    /// The lobby granted it: `mz` and `it` go out after this step's flush (or, while the player's own `$` line that
+    /// asked for it is not answered, after the flush that writes its answer), then the connection closes.
+    Granted { address: SocketAddrV4, line: Option<u64> },
+}
+
 /// The host's record of a session on its shard.
 #[derive(Debug)]
 pub(crate) struct Held {
@@ -256,6 +277,11 @@ pub(crate) struct Held {
     done: Option<ExitCompletion>,
     /// The final save failed for good: the exit completes as unsaved, so a granted channel move is cancelled (D22).
     unsaved: bool,
+    /// The lobby's session, for a channel move.
+    handle: SessionHandle,
+    moving: Moving,
+    /// The ends of its map joins are marked (`packets.mark_joins`): its output is read for them.
+    pub(crate) joins: Option<Box<JoinWatch>>,
 }
 
 /// What the host knows of a session's saves without its player (see [`Held::saves`]).
@@ -412,6 +438,7 @@ struct PendingLine {
     hub: Arc<Hub>,
     shard: usize,
     session: SessionId,
+    line: u64,
     answer: Option<GameAnswer>,
     done: Option<LineDone>,
 }
@@ -430,6 +457,7 @@ impl Drop for PendingLine {
             self.shard,
             Envelope::GameAnswer {
                 session: self.session,
+                line: self.line,
                 answer,
                 done: self.done.take(),
             },
@@ -466,9 +494,17 @@ pub(crate) struct ShardHost {
     in_world: HashMap<CharacterId, SessionId>,
     pub(crate) queues: HostQueues,
     replies: HashMap<CommandId, CommandReply>,
-    /// Commands answered in this step, sent after the step's flush: the answer must not overtake the command's effect
-    /// on this shard's connections (a `tp` on another shard than the caller's).
+    /// Commands answered, sent after the step's flush: the answer must not overtake the command's effect on this
+    /// shard's connections (a `tp` on another shard than the caller's, a channel move's `mz`). Never held longer: a
+    /// shard's answer may be what another shard's move waits for (council B S1).
     answered: Vec<(CommandReply, Result<String, CommandError>)>,
+    /// The session and number of the `$` line whose command the shard runs now, if it runs one for a player on its
+    /// own shard: a channel move it asks for that player waits for that line's answer.
+    running_line: Option<(SessionId, u64)>,
+    /// The number of the next `$` line handed to the command front end.
+    next_line: u64,
+    /// Injected lines' completions, sent with the step's command answers (after the moves' packets).
+    line_dones: Vec<(LineDone, bool)>,
     /// Host tasks' answers sent after the step's flush, likewise (an injected line's effect).
     flushed_answers: Vec<FlushedAnswer>,
     next_command: u64,
@@ -514,6 +550,9 @@ impl ShardHost {
             queues: HostQueues::default(),
             replies: HashMap::new(),
             answered: Vec::new(),
+            running_line: None,
+            next_line: 1,
+            line_dones: Vec::new(),
             flushed_answers: Vec::new(),
             next_command: 1,
             outbound: Vec::new(),
@@ -662,24 +701,35 @@ impl ShardHost {
     }
 
     /// The step's output to the connections' queues, the answers of `$` lines, then what the step asked, then the
-    /// connections the step ended close. The end of every step; a recording's start runs it first, so the recording
-    /// starts with nothing pending.
+    /// connections the step ended close (a channel move's `mz` and `it` last, through the captured path), and only
+    /// then the step's command answers go (`docs/spec/toolkit/commands.md` §3). The end of every step; a recording's
+    /// start runs it first, so the recording starts with nothing pending.
     pub(crate) fn flush_step(&mut self) {
         if self.poisoned {
             return;
         }
-        let sessions = &self.sessions;
+        let sessions = &mut self.sessions;
         let captures = &mut self.queues.captures;
         let flushed = catch_unwind(AssertUnwindSafe(|| {
             self.shard.flush_output(&mut |flushed| {
+                let Some(held) = sessions.get_mut(&flushed.session) else {
+                    return;
+                };
                 // A closed or overflowing queue is a connection that is ending: its exit follows.
-                let pushed = sessions
-                    .get(&flushed.session)
-                    .is_some_and(|held| held.outbox.push(flushed.bytes).is_ok());
+                if held.outbox.push(flushed.bytes).is_err() {
+                    return;
+                }
                 // Only what reached the connection's queue is captured (and answers a `wait.packet`): bytes the
                 // client never gets are not its output (council G9, J1).
-                if pushed && let Some(capture) = captures.get_mut(&flushed.session) {
+                if let Some(capture) = captures.get_mut(&flushed.session) {
                     capture.record_output(flushed.bytes);
+                }
+                // A marked session's map join ends with this step's output to it (never captured: no script sees
+                // the line).
+                if let Some(watch) = held.joins.as_deref_mut()
+                    && watch.joins(flushed.bytes)
+                {
+                    let _ = held.outbox.push_channel_packet(JOIN_END.as_bytes());
                 }
             });
         }));
@@ -704,32 +754,55 @@ impl ShardHost {
             queued &= self.send_text(session, &packet);
             if let Some(done) = done {
                 // Answered only when the client gets the whole answer (an output queue that refused it: not).
-                let _ = done.send(queued);
+                self.line_dones.push((done, queued));
             }
         }
         self.queues.answers = answers;
-        // The step's output is in the connections' queues: its commands' answers may go now.
-        for (reply, result) in self.answered.drain(..) {
-            let _ = reply.send(result);
-        }
-        for answer in self.flushed_answers.drain(..) {
-            answer();
-        }
         for session in self.queues.refused.drain(..) {
             if let Some(held) = self.sessions.get_mut(&session) {
                 held.refused = false;
             }
         }
         self.carry_out();
-        // The step's output is in the queues: the connections the step ended may close now, both ways.
+        // The step's output is in the queues: the connections the step ended may close now, both ways, a granted
+        // channel move's `mz` and `it` last. A move asked for by its player's own `$` line (`$channel.move 2`) waits
+        // for that line's answer, and for nothing else: its chat answer reaches the client before `mz`
+        // (`docs/spec/world/channels.md` §1 step 6).
         let mut closing = std::mem::take(&mut self.queues.closing);
-        for session in closing.drain(..) {
+        closing.retain(|&session| {
+            let Some(held) = self.sessions.get_mut(&session) else {
+                self.queues.close(session);
+                return false;
+            };
+            if let Moving::Granted { address, line } = held.moving {
+                if held.phase == Phase::InWorld && line.is_some() {
+                    return true;
+                }
+                held.moving = Moving::No;
+                let slot = held.slot;
+                for line in channel_move_packets(address, slot) {
+                    // A closed queue is a connection that ended already: its exit follows, and the move the client
+                    // never heard of waits until its ticket expires.
+                    let _ = self.send_text(session, &line);
+                }
+            }
             if let Some(held) = self.sessions.get(&session) {
                 held.outbox.close();
             }
             self.queues.close(session);
-        }
+            false
+        });
         self.queues.closing = closing;
+        // The step's output and its moves are in the connections' queues: its answers may go now.
+        for (reply, result) in self.answered.drain(..) {
+            let _ = reply.send(result);
+        }
+        for (done, answered) in self.line_dones.drain(..) {
+            let _ = done.send(answered);
+        }
+        for answer in self.flushed_answers.drain(..) {
+            answer();
+        }
     }
 
     /// Runs `f` on the shard; a panic that escapes the shard core (the shard contains the panics of system code
@@ -807,11 +880,15 @@ impl ShardHost {
             else {
                 continue;
             };
+            // Numbered on the shard: a channel move the line asks for its player waits for this line's answer.
+            let number = self.next_line;
+            self.next_line += 1;
             let caller = control::PlayerCaller {
                 session,
                 channel: held.channel,
                 role: held.role,
                 name,
+                line: number,
             };
             // Counted until its answer comes back to this thread ([`Envelope::GameAnswer`]), which the reply sends
             // when it is called, or dropped unanswered (a front end that ended), so a place is never lost.
@@ -822,6 +899,7 @@ impl ShardHost {
                 hub: Arc::clone(&self.hub),
                 shard: self.index,
                 session,
+                line: number,
                 answer: None,
                 done,
             };
@@ -908,20 +986,40 @@ impl ShardHost {
                 name,
                 args,
                 caller,
+                line,
                 reply,
             } => {
                 let id = CommandId(self.next_command);
                 self.next_command += 1;
                 self.replies.insert(id, reply);
+                self.running_line = match caller {
+                    CommandCaller::Session(session) => line.map(|line| (session, line)),
+                    CommandCaller::Operator => None,
+                };
                 self.handle(Inbound::Command { id, name, args, caller }, now);
+                self.running_line = None;
             }
             Envelope::Inspect(reply) => {
                 let _ = reply.send(self.view());
             }
             Envelope::Task(task) => task(self),
-            Envelope::GameAnswer { session, answer, done } => {
+            Envelope::GameAnswer {
+                session,
+                line,
+                answer,
+                done,
+            } => {
                 if let Some(held) = self.sessions.get_mut(&session) {
                     held.lines = held.lines.saturating_sub(1);
+                    // The move this line asked for waits no longer: it goes after the flush that writes the answer.
+                    match &mut held.moving {
+                        Moving::AfterSave { line: waits, .. } | Moving::Granted { line: waits, .. }
+                            if *waits == Some(line) =>
+                        {
+                            *waits = None;
+                        }
+                        _ => {}
+                    }
                 }
                 self.answer_game_line(session, &answer, done);
             }
@@ -943,26 +1041,34 @@ impl ShardHost {
             session,
             account,
             role,
-            record,
-            save_floor,
+            character: mut stored,
             channel,
-            slot,
             region,
-            entered,
             outbox,
             inbound,
+            handle,
         } = entering;
-        let character = record.id;
-        let stored = record.save_version;
+        let character = stored.id;
         if self.shard.is_stopped() {
             // The stop overtook the entry (the gate saw the shard running): nothing will ever save or remove the
-            // character here, so the session is let go at once. Its connection ends and its exit completes at once.
+            // character here, so the session is let go at once, before it took anything over. Its connection ends
+            // and its exit completes at once.
             tracing::warn!(shard = self.index, %session, %character, "the shard stopped: the character is refused");
             outbox.close();
             inbound.close();
-            self.hub.release(character, session);
             return;
         }
+        let Some(save_floor) = self.take_over(session, &mut stored, now) else {
+            // Its final state exists only on the busy shard that holds it: the client signs in again once that shard
+            // handled the older session's exit.
+            outbox.close();
+            inbound.close();
+            return;
+        };
+        let record = convert::record(&stored);
+        let slot = stored.slot;
+        let entered = stored.stats;
+        let version = stored.save_version;
         self.in_world.insert(character, session);
         self.queues.receivers.insert(session, inbound);
         self.sessions.insert(
@@ -971,8 +1077,8 @@ impl ShardHost {
                 character,
                 name: record.name.clone(),
                 saves: HeldSaves {
-                    sent: stored,
-                    confirmed: stored,
+                    sent: version,
+                    confirmed: version,
                 },
                 account,
                 slot,
@@ -986,6 +1092,9 @@ impl ShardHost {
                 codepage: region.codepage(),
                 done: None,
                 unsaved: false,
+                handle,
+                moving: Moving::No,
+                joins: self.hub.marks_joins(&record.name).then(|| Box::new(JoinWatch::new())),
             },
         );
         tracing::info!(shard = self.index, %session, %account, %character, %channel, "character entered the world");
@@ -1001,6 +1110,85 @@ impl ShardHost {
             },
             now,
         );
+    }
+
+    /// The shard takes the character of an entry (`docs/spec/world/saves.md` §5): a session that still holds it (its
+    /// connection ended, its final save still waits or retries, and the lobby's bound on leaving lapsed) is
+    /// superseded, here at once when it is on this shard; the new session claims the character with the save worker,
+    /// which drops the older session's waiting snapshot and hands over the newest state it knows. Done on the thread
+    /// that takes the entry, so an entry refused before (the stop, a poisoned shard, a full inbox) takes nothing from
+    /// the older session. An older session still in the world on another shard that runs keeps the character: its
+    /// final state exists only there, and the entry is refused (`None`). Otherwise returns the save floor: this
+    /// session's versions start above every version the worker took.
+    fn take_over(&mut self, session: SessionId, stored: &mut Character, now: GameTime) -> Option<u64> {
+        let character = stored.id;
+        match self.hub.take(character, session, self.index) {
+            Take::Free => {}
+            Take::Held {
+                session: previous,
+                shard,
+            } => {
+                tracing::warn!(%character, old = %previous, new = %session, shard,
+                    "the character is still in the world on a busy shard whose exit is not handled yet: refused");
+                return None;
+            }
+            Take::Superseded {
+                session: previous,
+                shard,
+            } if shard == self.index => {
+                tracing::warn!(%character, old = %previous, new = %session,
+                    "the character is still held by an older session; it is replaced");
+                self.supersede(previous, now);
+                if self.poisoned {
+                    // The older session's exit panicked the shard: nothing here can take the character any more. The
+                    // claim the take made is given back, and the entry is refused like one that reaches a poisoned
+                    // shard.
+                    tracing::warn!(%character, %session, "the shard was poisoned while the older session left: refused");
+                    self.hub.release(character, session);
+                    return None;
+                }
+            }
+            Take::Superseded {
+                session: previous,
+                shard,
+            } => {
+                // That shard no longer runs: the older session's state went with it.
+                tracing::warn!(%character, old = %previous, new = %session, shard,
+                    "the character is still held by an older session on a shard that no longer runs; it is taken over");
+            }
+        }
+        let claimed = self.hub.saves.claim(character, session, stored.save_version);
+        // An older session's save landed after the lobby read the row: the character enters as that save stored it,
+        // not as the row was read (`docs/spec/world/saves.md` §4). A save still being written, or the older
+        // session's waiting snapshot the claim dropped, hands over its state but not its version: the session keeps
+        // the version it read, so it is dirty and writes that state itself (the write in flight may fail).
+        if let Some(newer) = claimed.newer {
+            tracing::info!(%character, %session, read = stored.save_version, newer = newer.version,
+                stored = claimed.newer_stored, "the character was saved after it was read: it enters as saved");
+            stored.stats = newer.snapshot.stats;
+            if claimed.newer_stored {
+                stored.save_version = newer.version;
+            }
+        }
+        // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
+        // session's saves still in flight took); the floor numbers this session's saves above all of them.
+        Some(claimed.floor)
+    }
+
+    /// A newer session on this shard took the character of `session`: if it still stands in the world, it leaves at
+    /// once (its output aborted, its inbound queue closed) and its final save goes to the worker before the claim.
+    fn supersede(&mut self, session: SessionId, now: GameTime) {
+        let Some(held) = self.sessions.get(&session) else {
+            return;
+        };
+        if held.phase != Phase::InWorld {
+            return;
+        }
+        tracing::warn!(shard = self.index, %session, character = %held.character,
+            "a newer session took the character: the old one leaves the world");
+        held.outbox.abort();
+        self.queues.close(session);
+        self.handle(Inbound::Exit { session }, now);
     }
 
     fn exit(&mut self, session: SessionId, done: ExitCompletion, now: GameTime) {
@@ -1035,6 +1223,32 @@ impl ShardHost {
                 },
                 now,
             );
+        }
+        if let Some(held) = self.sessions.get_mut(&answer.session)
+            && let Moving::AfterSave { channel, version, line } = held.moving
+            && answer.version >= version
+        {
+            match answer.outcome {
+                // Only a save that is written lets the move go (`docs/spec/world/channels.md` §1 step 3).
+                SaveOutcome::Durable => {
+                    held.moving = Moving::No;
+                    self.grant_move(answer.session, channel, line);
+                }
+                // A newer save replaced it before it was written (the worker answers that at once): the move waits
+                // for the newest save sent, which holds the state too and may still fail.
+                SaveOutcome::Superseded => {
+                    held.moving = Moving::AfterSave {
+                        channel,
+                        version: version.max(held.saves.sent),
+                        line,
+                    };
+                }
+                SaveOutcome::TakenOver | SaveOutcome::Failed => {
+                    held.moving = Moving::No;
+                    tracing::warn!(session = %answer.session, character = %answer.character, %channel, version,
+                        outcome = ?answer.outcome, "the save before a channel move was not written: the move is cancelled");
+                }
+            }
         }
         let Some(held) = self.sessions.get_mut(&answer.session) else {
             return;
@@ -1140,10 +1354,11 @@ impl ShardHost {
                 tracing::info!(shard = self.index, %session, %character, ?final_save, "character left the world");
                 self.let_go(session, final_save);
             }
-            Outbound::ChannelMove { session, channel, .. } => {
-                // The move itself (ticket, `mz`, `it`, the end of the connection) is task 2.8's.
-                tracing::warn!(shard = self.index, %session, %channel, "channel moves are not carried out yet");
-            }
+            Outbound::ChannelMove {
+                session,
+                channel,
+                after_save,
+            } => self.move_channel(session, channel, after_save),
             Outbound::Reply { id, result } => {
                 if let Some(reply) = self.replies.remove(&id) {
                     // Sent after the step's flush.
@@ -1157,6 +1372,57 @@ impl ShardHost {
             }
             Outbound::Stopped => self.hub.set_state(self.index, ShardState::Stopped),
         }
+    }
+
+    /// The shard asks to move a session to `channel` once `after_save` is written (`docs/spec/world/channels.md` §2):
+    /// a channel no shard owns or with no address for `mz` refuses the move at once; otherwise it waits for the save.
+    fn move_channel(&mut self, session: SessionId, channel: ChannelId, after_save: Option<u64>) {
+        let Some(held) = self.sessions.get_mut(&session) else {
+            return;
+        };
+        if held.phase != Phase::InWorld || held.moving != Moving::No || self.queues.closing.contains(&session) {
+            tracing::warn!(shard = self.index, %session, %channel, "the session is leaving or moving already: the move is dropped");
+            return;
+        }
+        if self.hub.shard_of(channel).is_none() || self.hub.address(channel).is_none() {
+            tracing::warn!(shard = self.index, %session, %channel,
+                "no shard owns the channel, or its address is not published: the move is refused");
+            return;
+        }
+        // Asked for by the player's own `$` line: the move waits for that line's answer too (not for its other lines,
+        // nor for anything that could wait for the move).
+        let line = self
+            .running_line
+            .filter(|&(caller, _)| caller == session)
+            .map(|(_, line)| line);
+        match after_save {
+            Some(version) => held.moving = Moving::AfterSave { channel, version, line },
+            None => self.grant_move(session, channel, line),
+        }
+    }
+
+    /// The save before a move is written (or there was none): the lobby grants the session a ticket for `channel`, and
+    /// the connection ends after this step's output with `mz` and `it` (or, while `line`, the player's own line that
+    /// asked for the move, is not answered, after the flush that writes its answer). A target that stopped taking
+    /// characters, or a session the lobby no longer has in the world, cancels the move; the player stays.
+    fn grant_move(&mut self, session: SessionId, channel: ChannelId, line: Option<u64>) {
+        let Some(held) = self.sessions.get_mut(&session) else {
+            return;
+        };
+        if held.phase != Phase::InWorld || self.queues.closing.contains(&session) {
+            return;
+        }
+        let Some(address) = self.hub.address(channel).filter(|_| self.hub.takes_characters(channel)) else {
+            tracing::warn!(shard = self.index, %session, %channel, "the channel takes no characters: the move is cancelled");
+            return;
+        };
+        if let Err(error) = held.handle.grant_channel_move(channel) {
+            tracing::warn!(shard = self.index, %session, %channel, %error, "the lobby refused the move: it is cancelled");
+            return;
+        }
+        tracing::info!(shard = self.index, %session, character = %held.character, %channel, "the character moves channel");
+        held.moving = Moving::Granted { address, line };
+        self.queues.closing.push(session);
     }
 
     /// The shard let go of a session's character (it left, or was refused): its queue closes, the character's
@@ -1229,16 +1495,17 @@ impl ShardHost {
         self.in_world.clear();
         self.replies.clear();
         self.answered.clear();
+        self.line_dones.clear();
         self.flushed_answers.clear();
         self.settling.clear();
     }
 
     fn envelope_when_poisoned(&mut self, envelope: Envelope) {
         match envelope {
+            // Refused before it took anything over: the older session of the character, if any, is left alone.
             Envelope::Enter(entering) => {
                 entering.outbox.abort();
                 entering.inbound.close();
-                self.hub.release(entering.record.id, entering.session);
             }
             // The shard's state was lost with the panic: nothing was saved since the last save.
             Envelope::Exit { done, .. } => done.complete_unsaved(),
@@ -1290,4 +1557,29 @@ impl ShardHost {
         self.hub.set_state(self.index, ShardState::Ended);
         tracing::debug!(shard = self.index, "shard ended");
     }
+}
+
+/// The two packets of a granted channel move: where to reconnect (`mz`, with the slot the client names in `DAC`),
+/// then how to show it (`it 3`, as the reference server's channel change event; `docs/spec/world/channels.md` §2).
+/// The simulator sends the same.
+#[must_use]
+pub fn channel_move_packets(address: SocketAddrV4, slot: CharacterSlot) -> [String; 2] {
+    let ip = address.ip().to_string();
+    let mut moved = String::new();
+    proto::encode_into(
+        &ChannelMove {
+            address: &ip,
+            port: address.port(),
+            slot,
+        },
+        &mut moved,
+    );
+    let mut travel = String::new();
+    proto::encode_into(
+        &ChannelTravel {
+            mode: Travel::ToPortAlveus,
+        },
+        &mut travel,
+    );
+    [moved, travel]
 }

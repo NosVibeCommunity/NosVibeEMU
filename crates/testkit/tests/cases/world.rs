@@ -47,6 +47,8 @@ both_backends!(
     a_last_packet_before_the_disconnect_is_in_the_final_save,
     an_entry_overtaken_by_the_stop_is_refused_and_let_go,
     a_poisoned_shard_ends_its_sessions_and_refuses_new_ones,
+    a_takeover_refused_by_a_shard_that_poisons_leaves_the_older_save_alone,
+    an_entry_whose_takeover_poisons_the_shard_is_refused,
 );
 
 /// Cases that do not depend on the storage backend.
@@ -107,8 +109,13 @@ mod host {
     }
 
     #[test]
-    fn an_entry_waits_for_a_busy_shard_to_handle_the_older_exit() {
-        crate::support::on_memory(super::an_entry_waits_for_a_busy_shard_to_handle_the_older_exit);
+    fn an_entry_on_another_shard_waits_for_a_busy_shard_to_handle_the_older_exit() {
+        crate::support::on_memory(super::an_entry_on_another_shard_waits_for_a_busy_shard_to_handle_the_older_exit);
+    }
+
+    #[test]
+    fn an_entry_on_the_busy_shard_follows_the_older_exit() {
+        crate::support::on_memory(super::an_entry_on_the_busy_shard_follows_the_older_exit);
     }
 
     #[test]
@@ -123,6 +130,7 @@ mod host {
 }
 
 const ONE: ChannelId = ChannelId::new(1);
+const TWO: ChannelId = ChannelId::new(2);
 /// The world settings' save interval and map idle time (synthetic content, `world.toml`).
 const FIVE_MINUTES: u64 = 300_000;
 
@@ -159,6 +167,9 @@ impl Drop for Held {
         HOLD.1.notify_all();
     }
 }
+
+/// While set, a player leaving the world breaks the engine ([`Bomb`]).
+static POISON_ON_LEAVE: AtomicBool = AtomicBool::new(false);
 
 /// A panic payload whose drop panics again: dropped by the shard core after the fault was contained, it escapes the
 /// core as an engine panic would (`docs/spec/world/saves.md` §6).
@@ -231,6 +242,11 @@ fn probe(r: &mut Registrar<'_>) {
         Ok(())
     });
     r.packet("poison", |_, _, _| std::panic::panic_any(Bomb));
+    r.on(game_api::EventKind::LeavingWorld, |_, _| {
+        if POISON_ON_LEAVE.load(Ordering::Acquire) {
+            std::panic::panic_any(Bomb);
+        }
+    });
     // Steps to the first walkable neighbour cell (a stand-in for `walk`).
     r.packet("nudge", |ctx, player, _| {
         let at = ctx
@@ -1215,11 +1231,11 @@ async fn an_entry_refused_by_a_full_inbox_takes_nothing_from_the_older_session(r
     server.stop().await;
 }
 
-/// Review of PR #5: the old session's exit is still in the shard's inbox (the thread is busy past the lobby's wait for
-/// it) when the account enters again. The old session's final state exists only in that shard, so the entry is
-/// refused rather than taking the character over with the older row; once the shard handles the exit, its final save
-/// is written and the next login enters with it.
-async fn an_entry_waits_for_a_busy_shard_to_handle_the_older_exit(repos: Repositories) {
+/// Review of PR #5: the old session's exit is still in its shard's inbox (the thread is busy past the lobby's wait
+/// for it) when the account enters again on a channel of another shard. The old session's final state exists only
+/// on the busy shard, so the entry is refused rather than taking the character over with the older row; once the
+/// busy shard handles the exit, its final save is written and the next login enters with it.
+async fn an_entry_on_another_shard_waits_for_a_busy_shard_to_handle_the_older_exit(repos: Repositories) {
     let mut config = lobby_config();
     config.timeouts.leave = Duration::from_secs(1);
     let server = start_with(repos.clone(), config).await;
@@ -1231,8 +1247,8 @@ async fn an_entry_waits_for_a_busy_shard_to_handle_the_older_exit(repos: Reposit
 
     let guard = stall(&server).await;
     old.close().await;
-    // The login waits out the leave bound; the shard still holds the character.
-    let mut refused = server.in_world("alice", "secret", 1).await.unwrap();
+    // The login waits out the leave bound; channel 1's shard still holds the character.
+    let mut refused = server.in_world("alice", "secret", 2).await.unwrap();
     assert!(
         refused.closed_within(CLOSE_WAIT).await,
         "refused while the old exit waits"
@@ -1245,13 +1261,48 @@ async fn an_entry_waits_for_a_busy_shard_to_handle_the_older_exit(repos: Reposit
         "the old session's final save is written"
     );
 
-    let mut new = server.in_world("alice", "secret", 1).await.unwrap();
+    let mut new = server.in_world("alice", "secret", 2).await.unwrap();
     new.wait_for("c_map", CLOSE_WAIT).await.unwrap();
-    let entered = players_until(&server, |p| p.len() == 1).await.remove(0);
+    // Entered on channel 2's shard.
+    let entered = server.runtime.inspect(TWO).await.unwrap().players.remove(0);
     assert_eq!(
         (entered.save.version, entered.save.dirty, position(&entered)),
         (1, false, position(&player)),
         "it enters as the final save stored it"
+    );
+    new.close().await;
+    server.stop().await;
+}
+
+/// The same on the busy shard's own channel: the entry waits in the inbox behind the old session's exit, which the
+/// shard handles first, so the new session enters with the old session's final state (written, or handed over while
+/// it is written), never with the older row.
+async fn an_entry_on_the_busy_shard_follows_the_older_exit(repos: Repositories) {
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(1);
+    let server = start_with(repos.clone(), config).await;
+    server.server.account("alice", "secret").await;
+    let mut old = server.in_world("alice", "secret", 1).await.unwrap();
+    old.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let player = players_until(&server, |p| p.len() == 1).await.remove(0);
+
+    let guard = stall(&server).await;
+    old.close().await;
+    let release = tokio::spawn(async move {
+        // Past the leave bound, with the entry queued behind the exit.
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        drop(guard);
+    });
+    let new = server.in_world("alice", "secret", 1).await;
+    release.await.unwrap();
+    let mut new = new.unwrap();
+    new.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let entered = players_until(&server, |p| p.len() == 1).await.remove(0);
+    assert_ne!(entered.session, player.session);
+    assert_eq!(
+        position(&entered),
+        position(&player),
+        "it enters as the old session left it"
     );
     new.close().await;
     server.stop().await;
@@ -1356,6 +1407,77 @@ async fn a_poisoned_shard_ends_its_sessions_and_refuses_new_ones(repos: Reposito
     assert_eq!((world.shards_late, world.threads_stuck), (0, 0), "{world:?}");
 }
 
+/// saves.md §5 (open question 3, settled): a takeover is committed only when the shard takes the entry. alice's old
+/// session on channel 2 leaves while a periodic save is still being written, so its final save waits behind it; she
+/// signs in again on channel 1, whose shard a message queued ahead of her entry poisons. The entry is refused there
+/// and took nothing over: the old session's final save is still written.
+async fn a_takeover_refused_by_a_shard_that_poisons_leaves_the_older_save_alone(repos: Repositories) {
+    let held = Arc::new(HeldSaves {
+        inner: Arc::clone(&repos.characters),
+        holding: AtomicBool::new(false),
+        gate: Semaphore::new(0),
+    });
+    let repos = Repositories {
+        accounts: Arc::clone(&repos.accounts),
+        characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
+    };
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(1);
+    let server = start_with(repos.clone(), config).await;
+    let account = server.server.account("alice", "secret").await;
+    server.server.account("bob", "secret").await;
+    let mut bob = server.in_world("bob", "secret", 1).await.unwrap();
+    bob.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let mut old = server.in_world("alice", "secret", 2).await.unwrap();
+    old.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let on_two = |check: fn(&[PlayerView]) -> bool| {
+        let server = &server;
+        async move {
+            let deadline = Instant::now() + CLOSE_WAIT;
+            loop {
+                let players = server.runtime.inspect(TWO).await.unwrap().players;
+                if check(&players) {
+                    return players;
+                }
+                assert!(Instant::now() < deadline, "{players:?}");
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        }
+    };
+
+    // The periodic save (version 1) hangs; a step makes alice dirty again, so her final save (version 2) waits.
+    held.holding.store(true, Ordering::Release);
+    server.runtime.advance_clock(FIVE_MINUTES).unwrap();
+    on_two(|p| p.first().is_some_and(|p| !p.save.dirty)).await;
+    old.send("nudge").await.unwrap();
+    let moved = on_two(|p| p.first().is_some_and(|p| p.save.dirty)).await.remove(0);
+    old.close().await;
+    on_two(<[PlayerView]>::is_empty).await;
+
+    // Channel 1's shard stalls with bob's `poison` behind the stall; alice's new entry (after the leave bound) queues
+    // behind the poison.
+    let guard = stall(&server).await;
+    bob.send("poison").await.unwrap();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let mut new = server.in_world("alice", "secret", 1).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    drop(guard);
+    assert!(
+        new.closed_within(CLOSE_WAIT).await,
+        "the poisoned shard refuses the entry"
+    );
+
+    held.holding.store(false, Ordering::Release);
+    held.gate.add_permits(8);
+    let saved = stored_until(&repos, account, 2).await;
+    assert_eq!(
+        (saved.save_version, stored_position(&saved)),
+        (2, position(&moved)),
+        "the old session's final save was not taken over"
+    );
+    server.stop().await;
+}
+
 /// Council K11: `metrics` runs inside a step, so it reports the shard's counters as of the end of the last completed
 /// step, the boundary its step times have: a packet handled earlier in the same step is not counted yet (its step's
 /// time is not either), and the next `metrics` counts both.
@@ -1397,5 +1519,83 @@ async fn metrics_report_the_counters_of_the_last_completed_step(repos: Repositor
         after["steps"]["count"].as_u64().unwrap() > during["steps"]["count"].as_u64().unwrap(),
         "with the step's time: {during} then {after}"
     );
+    server.stop().await;
+}
+
+/// The runtime's gate, but the exits it is told of wait in `held` while `holding` is set: the world does not hear
+/// that a connection ended, so its session stays in the world.
+struct HoldingGate {
+    inner: Arc<dyn lobby::WorldGate>,
+    holding: AtomicBool,
+    held: Mutex<Vec<(lobby::WorldExit, lobby::ExitCompletion)>>,
+}
+
+impl lobby::WorldGate for HoldingGate {
+    fn enter(&self, entry: lobby::WorldEntry) -> Result<lobby::WorldLink, lobby::WorldRefused> {
+        self.inner.enter(entry)
+    }
+
+    fn leave(&self, exit: lobby::WorldExit, done: lobby::ExitCompletion) {
+        if self.holding.load(Ordering::Acquire) {
+            self.held.lock().unwrap().push((exit, done));
+        } else {
+            self.inner.leave(exit, done);
+        }
+    }
+}
+
+/// Council B R12: a new entry takes a character whose older session is still in the world on the same shard (its exit
+/// never reached the world), and the older session's exit panics the engine. The shard is poisoned: the new entry is
+/// refused (its connection ends, its claim on the character is given back) instead of a session kept with open queues
+/// on a shard that no longer runs anything.
+async fn an_entry_whose_takeover_poisons_the_shard_is_refused(repos: Repositories) {
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(1);
+    let world = WorldServer::world_config(&config);
+    let runtime = runtime::Runtime::start(
+        &world,
+        testkit::harness::synthetic_content(),
+        registry(),
+        &repos,
+        tokio::runtime::Handle::current(),
+    )
+    .unwrap();
+    let gate = Arc::new(HoldingGate {
+        inner: runtime.gate(),
+        holding: AtomicBool::new(false),
+        held: Mutex::new(Vec::new()),
+    });
+    let channels: Vec<ChannelId> = config.channels.iter().map(|channel| channel.id).collect();
+    let lobby = testkit::harness::TestServer::start_with_world(config, repos, Some(Arc::clone(&gate) as _))
+        .await
+        .unwrap();
+    runtime.publish_channels(
+        channels
+            .into_iter()
+            .filter_map(|channel| Some((channel, lobby.lobby.channel_addr(channel)?))),
+    );
+    let server = WorldServer { server: lobby, runtime };
+    server.server.account("alice", "secret").await;
+    let mut old = server.in_world("alice", "secret", 1).await.unwrap();
+    old.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    players_until(&server, |p| p.len() == 1).await;
+
+    // The old connection ends, but the world does not hear it: the session stays in the world.
+    gate.holding.store(true, Ordering::Release);
+    old.close().await;
+    POISON_ON_LEAVE.store(true, Ordering::Release);
+    let mut new = server.in_world("alice", "secret", 1).await.unwrap();
+    assert!(
+        new.closed_within(CLOSE_WAIT).await,
+        "the poisoned shard refuses the entry"
+    );
+    let shard = server.runtime.inspect(ONE).await;
+    assert!(shard.is_err(), "the shard is poisoned: {shard:?}");
+
+    POISON_ON_LEAVE.store(false, Ordering::Release);
+    gate.holding.store(false, Ordering::Release);
+    for (exit, done) in gate.held.lock().unwrap().drain(..) {
+        gate.inner.leave(exit, done);
+    }
     server.stop().await;
 }

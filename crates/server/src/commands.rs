@@ -330,6 +330,14 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
             return Err(failed("binding the ports")(&error));
         }
     };
+    // Where a channel move sends the client (`mz`): each channel's public address and bound port.
+    let lobby_config = config.lobby();
+    world.publish_channels(
+        lobby_config
+            .channels
+            .iter()
+            .filter_map(|channel| Some((channel.id, lobby.channel_addr(channel.id)?))),
+    );
     stop_signal().await;
     tracing::info!("stopping");
     // The operators' front end first: no command reaches a world that stops.

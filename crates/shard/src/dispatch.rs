@@ -5,8 +5,10 @@ use crate::message::{FaultReport, Outbound};
 use crate::shard::{Shard, State};
 use core::any::Any;
 use game_api::{Ctx, CtxParts, DisconnectReason, Event};
+use packets::entity::EntityRef;
+use packets::world::EntityOut;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use world::{MapInstanceId, Player};
+use world::{Audience, MapInstanceId, Player};
 
 /// Where a call runs: whose code, doing what, and the map instance a panic poisons.
 #[derive(Clone, Copy, Debug)]
@@ -139,7 +141,8 @@ impl Shard {
     /// Contains a fault: reports it and, when it had a map instance, drops the instance and moves its players to a
     /// fresh instance of the safe place (with the map join sequence), opened for them alone: the players already on
     /// the safe map's own instance never share a failure of the recovery. A fault while moving players to safety
-    /// (the fresh instance failed) disconnects the evacuees instead, so recovery always ends.
+    /// (the fresh instance failed) disconnects the evacuees instead, so recovery always ends. The players of the
+    /// instance's linked instance saw the evacuees: they get their `out` first.
     fn fault(&mut self, scope: Scope, payload: &(dyn Any + Send)) {
         self.state.stats.faults += 1;
         let mut report = FaultReport {
@@ -157,6 +160,7 @@ impl Shard {
             report.instance = Some((dropped.map(), dropped.channel()));
             dropped.channel()
         });
+        self.depart_across_the_link(instance);
         let mut evicted = Vec::new();
         self.state.world.evict_instance(instance, &mut evicted);
         report.players = evicted.len();
@@ -191,6 +195,38 @@ impl Shard {
             .is_some_and(|map| map.players().is_empty())
         {
             self.state.world.wind_down(staging, 0);
+        }
+    }
+}
+
+impl Shard {
+    /// Tells the players of `instance`'s linked instance that each player of `instance` they see left (`out`), before
+    /// the instance is dropped: nobody stays drawn on the twin map after a fault moved the players away
+    /// (`docs/spec/world/visibility.md` §3; council B R3). An invisible game master was never shown there. Engine code,
+    /// so no system runs during the recovery.
+    fn depart_across_the_link(&mut self, instance: MapInstanceId) {
+        let Some(linked) = self.state.world.linked_instance(&self.env.content, instance) else {
+            return;
+        };
+        let count = self.state.world.instance(instance).map_or(0, |map| map.players().len());
+        for index in 0..count {
+            let world = &self.state.world;
+            let Some(character) = world
+                .instance(instance)
+                .and_then(|map| map.players().get(index))
+                .and_then(|&key| world.player(key))
+                .filter(|player| !player.flags.invisible)
+                .map(Player::character)
+            else {
+                continue;
+            };
+            let out = EntityOut {
+                entity: EntityRef::player(character),
+            };
+            let State { world, text, .. } = &mut self.state;
+            text.clear();
+            proto::encode_into(&out, text);
+            world.broadcast(&self.env.content, Audience::Instance(linked), text);
         }
     }
 }

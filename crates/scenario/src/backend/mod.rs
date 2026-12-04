@@ -57,6 +57,13 @@ pub struct Applied {
     pub account: u64,
 }
 
+/// The line that follows a map join in a client's stream, so a reader knows the join ended (it never reaches a
+/// script): right after the output of the step that joined the character (the step whose output to it holds a
+/// `c_info`), in both modes. Live, a development server writes it for the characters the backend names before they
+/// enter (`packets.mark_joins`); the simulator puts it at the same place
+/// (`testkit::sim::Simulator::mark_join_ends`). No other client is ever sent such a header.
+pub const JOIN_END: &str = runtime::JOIN_END;
+
 /// A client that entered the world.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entered {
@@ -68,7 +75,8 @@ pub struct Entered {
     pub character: u64,
     /// Its character's name.
     pub name: String,
-    /// What it received while entering and nobody read yet (live mode reads up to the map join's first packet).
+    /// What it received while entering and nobody read yet (live mode reads up to the map join's first packet; the
+    /// rest of the join, up to [`JOIN_END`], comes through [`Backend::receive`]).
     pub received: Vec<String>,
 }
 
@@ -115,6 +123,14 @@ pub trait Backend {
 
     /// Whether the client's connection is closed.
     fn is_closed(&self, client: ClientId) -> bool;
+
+    /// The client follows the channel move the world sent it (`mz`, after which the world closed its connection): it
+    /// connects to the channel `mz` names with its session's key and `DAC`, and enters the world there with the same
+    /// character. The new client, and its channel.
+    ///
+    /// # Errors
+    /// [`Error::NoMove`] when the world sent the client no move; [`Error`] when the entry fails.
+    fn follow(&mut self, client: ClientId) -> Result<(Entered, u8), Error>;
 
     /// The client's connection ends; returns once the world let it go (its final save included).
     ///

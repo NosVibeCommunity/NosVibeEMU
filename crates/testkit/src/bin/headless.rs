@@ -13,10 +13,13 @@
 //! secret given by mistake, as in `--password hunter2`); so is one that is not valid UTF-8.
 //!
 //! It signs in, enters a channel, creates a character when the account has none, selects the first one, sends
-//! `game_start` and checks the connection stays open. Each step is printed; the exit code is 0 when all passed.
+//! `game_start`, reads where it stands, walks onto its own cell (accepted) and far off the map (refused, put back),
+//! and checks the connection stays open. Each step is printed; the exit code is 0 when all passed.
 //! `docs/spec/connection/sessions.md`, "Live check", lists what only the real client can check.
 
 use packets::handshake::LAUNCHER_PASSWORD;
+use packets::movement::{Condition, Teleported};
+use packets::world::map::MapArrival;
 use std::ffi::OsString;
 use std::io::{BufRead, IsTerminal};
 use std::net::SocketAddr;
@@ -204,11 +207,69 @@ async fn run(args: &Args) -> Result<(), String> {
     }
     step(&format!("selected slot {slot}"));
     channel.send("game_start").await.map_err(fail("game_start"))?;
+    let (at, speed) = arrive(&mut channel).await?;
+    step(&format!(
+        "game_start: on map {} at ({}, {}), speed {speed}",
+        at.map.get(),
+        at.x,
+        at.y
+    ));
+    walk(&mut channel, &at, speed).await?;
     if channel.closed_within(Duration::from_secs(2)).await {
-        return Err("game_start: the server closed the connection".into());
+        return Err("the server closed the connection".into());
     }
-    step("game_start: handed over, connection open");
+    step("connection open");
     channel.close().await;
+    Ok(())
+}
+
+/// How long the world may take to answer.
+const WORLD_WAIT: Duration = Duration::from_secs(10);
+
+/// Reads the map join up to the player's own `cond`: where it stands (`at`) and its speed.
+async fn arrive(channel: &mut ChannelClient) -> Result<(MapArrival, u8), String> {
+    let line = channel
+        .wait_for("at", WORLD_WAIT)
+        .await
+        .map_err(|e| format!("game_start: no `at`: {e}"))?;
+    let at: MapArrival = client::decode(&line).map_err(|e| format!("at: {e}"))?;
+    let line = channel
+        .wait_for("cond", WORLD_WAIT)
+        .await
+        .map_err(|e| format!("game_start: no `cond`: {e}"))?;
+    let cond: Condition = client::decode(&line).map_err(|e| format!("cond: {e}"))?;
+    Ok((at, cond.speed))
+}
+
+/// Walks onto its own cell (always walkable and in reach: answered `cond`), then far off the map (refused: `tp`
+/// back to the same cell), so the live rung sees both answers of the walk check (`docs/spec/world/movement.md` §2).
+async fn walk(channel: &mut ChannelClient, at: &MapArrival, speed: u8) -> Result<(), String> {
+    channel
+        .walk(at.x, at.y, speed)
+        .await
+        .map_err(|e| format!("walk: {e}"))?;
+    channel
+        .wait_for("cond", WORLD_WAIT)
+        .await
+        .map_err(|e| format!("walk: no `cond`: {e}"))?;
+    step(&format!("walked onto ({}, {})", at.x, at.y));
+    let far = at.x.saturating_add(100);
+    channel.walk(far, at.y, speed).await.map_err(|e| format!("walk: {e}"))?;
+    let line = channel
+        .wait_for("tp", WORLD_WAIT)
+        .await
+        .map_err(|e| format!("an impossible walk: no `tp`: {e}"))?;
+    let back: Teleported = client::decode(&line).map_err(|e| format!("tp: {e}"))?;
+    if (back.x, back.y) != (at.x, at.y) {
+        return Err(format!(
+            "an impossible walk: put back on ({}, {}), not ({}, {})",
+            back.x, back.y, at.x, at.y
+        ));
+    }
+    step(&format!(
+        "a walk to ({far}, {}) refused: back on ({}, {})",
+        at.y, at.x, at.y
+    ));
     Ok(())
 }
 

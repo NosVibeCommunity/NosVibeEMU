@@ -36,6 +36,24 @@ pub fn slice_end(until: Instant) -> Instant {
     until.min(Instant::now() + POLL)
 }
 
+/// Runs `future` on `runtime` to its end, unless a signal asks the run to stop first: then `None`, and the future is
+/// dropped where it was (looked at before it starts and at least every [`POLL`]). The caller undoes what the future
+/// may have done by then.
+pub fn block_on_cancellable<F: std::future::Future>(runtime: &tokio::runtime::Runtime, future: F) -> Option<F::Output> {
+    // The timers are made inside the runtime: a tokio timer needs its reactor when it is created.
+    runtime.block_on(async {
+        let mut future = std::pin::pin!(future);
+        loop {
+            if requested() {
+                return None;
+            }
+            if let Ok(output) = tokio::time::timeout(POLL, future.as_mut()).await {
+                return Some(output);
+            }
+        }
+    })
+}
+
 /// Turns SIGINT and SIGTERM into [`request`] for the rest of the process (a thread of its own waits for them); the
 /// second signal exits at once with [`EXIT_INTERRUPTED`].
 ///

@@ -41,6 +41,13 @@ pub enum Error {
         /// The headers of the packets received and not read yet, in order.
         unread: Vec<String>,
     },
+    /// The next packet does not have the header the script said it would (`expect_next`).
+    NotNext {
+        /// The header the script expected.
+        header: String,
+        /// The packet that came first.
+        line: String,
+    },
     /// A packet came that the script said would not.
     Unwanted {
         /// The packet.
@@ -57,6 +64,10 @@ pub enum Error {
     Usage(String),
     /// The client already left.
     Left(String),
+    /// The world sent the client no channel move to follow (no `mz` before its connection closed).
+    NoMove(String),
+    /// The client's channel move was followed already: the lobby takes its ticket once.
+    TicketUsed(String),
     /// The world did not let a client go in time (live mode).
     StillThere(String),
     /// The saves a clock advance caused were not answered in time (live mode); the character.
@@ -65,6 +76,14 @@ pub enum Error {
     OutOfTime,
     /// A signal stopped the run ([`crate::cancel`]).
     Interrupted,
+    /// A step failed, and undoing what it may have done failed too (live mode: letting the clock run again after a
+    /// freeze cut short).
+    Undo {
+        /// Why the step failed.
+        error: Box<Error>,
+        /// Why the undoing failed.
+        undo: Box<Error>,
+    },
 }
 
 impl fmt::Display for Error {
@@ -101,10 +120,16 @@ impl fmt::Display for Error {
                     write!(f, "; unread: {}", unread.join(" "))
                 }
             }
+            Self::NotNext { header, line } => write!(f, "the next packet is not `{header}`: {line}"),
             Self::Unwanted { line } => write!(f, "a packet came that should not: {line}"),
             Self::Shape { line, why } => write!(f, "the packet does not fit its shape ({why}): {line}"),
             Self::Usage(text) => f.write_str(text),
             Self::Left(name) => write!(f, "{name} already left"),
+            Self::NoMove(name) => write!(f, "the world sent {name} no channel move (`mz`) to follow"),
+            Self::TicketUsed(name) => write!(
+                f,
+                "{name}'s channel move was followed already: the lobby takes its ticket once"
+            ),
             Self::StillThere(name) => write!(f, "the world did not let {name} go in time"),
             Self::SavesPending(name) => write!(
                 f,
@@ -112,6 +137,7 @@ impl fmt::Display for Error {
             ),
             Self::OutOfTime => f.write_str("the scenario ran past its wall-clock limit while it waited"),
             Self::Interrupted => f.write_str(crate::cancel::INTERRUPTED),
+            Self::Undo { error, undo } => write!(f, "{error}; teardown: {undo}"),
         }
     }
 }

@@ -2,7 +2,7 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 3
+//! nosvibe-recording 4
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=-
@@ -40,7 +40,7 @@ pub const MAGIC: &str = "nosvibe-recording";
 ///
 /// 2: the tables' layout (each value's slot and generation, the free slots) and the content's digest.
 /// 3: every flush and every take of the shard's messages, empty ones too (`flush`, `take`); nothing after `end`.
-pub const FORMAT_VERSION: u32 = 3;
+pub const FORMAT_VERSION: u32 = 4;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -217,19 +217,21 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     match p.last_walk {
         Some(walk) => write!(
             out,
-            "{},{},{},{},{}",
+            "{},{},{},{},{},{}",
             walk.from.x,
             walk.from.y,
             walk.to.x,
             walk.to.y,
-            walk.at.as_millis()
+            walk.at.as_millis(),
+            walk.until.as_millis()
         )?,
         None => out.push('-'),
     }
     let s = p.save;
     write!(
         out,
-        " map_changed_at={} save={},{},{},{},{} cell=",
+        " rested_at={} map_changed_at={} save={},{},{},{},{} cell=",
+        optional(p.rested_at.map(GameTime::as_millis)),
         p.map_changed_at.as_millis(),
         s.version,
         s.sent,
@@ -750,10 +752,11 @@ fn read_player(f: &Fields<'_>) -> Result<PlayerState, FormatError> {
             let cell =
                 |x: u64, y: u64| -> Option<CellPos> { Some(CellPos::new(x.try_into().ok()?, y.try_into().ok()?)) };
             let walk = match n.as_slice() {
-                &[fx, fy, tx, ty, at] => cell(fx, fy).zip(cell(tx, ty)).map(|(from, to)| Walk {
+                &[fx, fy, tx, ty, at, until] => cell(fx, fy).zip(cell(tx, ty)).map(|(from, to)| Walk {
                     from,
                     to,
                     at: GameTime::from_millis(at),
+                    until: GameTime::from_millis(until),
                 }),
                 _ => None,
             };
@@ -791,6 +794,7 @@ fn read_player(f: &Fields<'_>) -> Result<PlayerState, FormatError> {
             invisible: f.flag("invisible")?,
         },
         last_walk,
+        rested_at: f.optional("rested_at")?.map(GameTime::from_millis),
         map_changed_at: f.time("map_changed_at")?,
         save,
         cell: match f.raw("cell")? {

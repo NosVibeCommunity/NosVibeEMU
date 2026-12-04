@@ -53,7 +53,7 @@ Findings that shape this plan (details in the tasks):
 3. **Portals are server-only data**: source map and cell, destination map and cell (or random), type, disabled. The
    client has none of them (D21).
 4. **The reference server links two maps** (the town and its sea twin): a walk and a `say` on one are sent to the
-   other too. Hard-coded there; data here when it comes (open question, D19).
+   other too. Hard-coded there; data here: a map's `linked` setting (owner, 2026-12-04; D19).
 5. **Server-to-client packets carry no session key** (`proto::channel::encode_server_packet`): a broadcast is encoded
    and packed once per codepage present in its audience, then copied into each queue.
 
@@ -327,7 +327,7 @@ effort. Every task writes its spec part and keeps `docs/architecture/crate-graph
 - **Delivers:** the contributors for the world-entry and map-join slots; `in` of the joiner to everyone present and of
   everyone present to the joiner, `out` on leave; the saved position on a blocked or missing cell replaced by a random
   walkable cell of the map (reference server), a new character placed at the start point with a random offset on a
-  walkable cell (settles Phase 1 selection open question 4); invisible game masters left out of audiences. Simulator
+  walkable cell (settles Phase 1 selection open question 3); invisible game masters left out of audiences. Simulator
   tests: one, two and three clients, map idle-out, the fallback cells, determinism. Spec: `docs/spec/world/entry.md`,
   `visibility.md`.
 - **Owns:** `crates/systems/presence`, those specs.
@@ -455,7 +455,7 @@ A1 = 2.1–2.4 (content, engine and simulator, tested in the simulator), A2 = 2.
 | D16 | How is Phase 2 cut? | Three batches, each a pull request that makes sense alone: A world runtime and entering a map, B movement, portals and channels (chat left the phase: D31), C the agent toolkit. A first; then B and C side by side (one compiling agent each); C merges first, so B lands with its scenarios in Luau (2.13). *Brain proposal, for the owner's `dev → main` review.* |
 | D17 | Crates of the runtime | New `shard` (strict engine), `runtime` (relaxed host), `game` (lists every system; `server` and `testkit` use it, so the simulator runs the real systems), `telemetry` (allocator, `unsafe` allowed), `scenario` (keeps `mlua` out of `testkit`); `game-api` gains `proto`; command registration in `game-api`, front ends in `control`; `systems/canary` removed. Reason: game crates stay deterministic and free of threads, the simulator and the host drive one core, a change to a system rebuilds only it, `game` and the binaries. Replaces "only `server` lists every system" (plan §5). *Brain proposal (contract: crate graph).* |
 | D18 | Which maps does a shard own? | Every map instance of the channels assigned to it, channels round-robin over `world.shards` (default `min(channels, 2)`). Map changes stay in one thread; a channel change is a reconnect (`mz`), as in the game. Cross-shard transfer waits for instances (Phase 9). Reason: at 200 players a shard per one or two channels is far inside the 2 ms step budget, and nothing in this phase needs a transfer. *Brain proposal.* |
-| D19 | Visibility and the spatial index | The audience is the map instance, as on the wire (reference server); invisible game masters are filtered. The spatial index comes in Phase 4 with its first consumer; every position change goes through one function so it slots in. Linked maps (the town and its sea twin hear each other) are an open question for the owner: game behaviour or the reference server's addition? If game, a `map` field, not code. *Brain proposal.* |
+| D19 | Visibility and the spatial index | The audience is the map instance, as on the wire (reference server); invisible game masters are filtered. The spatial index comes in Phase 4 with its first consumer; every position change goes through one function so it slots in. Linked maps (the town and its sea twin hear each other) are the game's behaviour (*owner, 2026-12-04*): a map setting (`linked`, both ways), not code; the world's one audience function adds the linked map's base instance on the same channel, so every map broadcast (`in`, `out`, `mv`, `tp`, `rest`, `dir`, later chat) crosses, and invisible game masters stay hidden. *Brain proposal; linked maps: owner.* |
 | D20 | Content file format before Phase 3 | TOML documents and the client's grid bytes; fixtures in TOML too (replaces "fixtures in YAML", plan §10.2: `toml` is already in the tree and every file people edit is TOML; the serde YAML crates are unmaintained or young forks). Phase 3 may change the format; the fields are settled here. *Brain proposal.* |
 | D21 | Where portals come from | **Owner, 2026-12-04:** the owner provided the reference server's portal files and asked for our own data rather than its YAML. They are converted once with `tools/importer portals` into `NosVibeEMU-content/portals/`, which is the source from then on and is edited by hand; the YAML is not read again (the content repository's rule 5 has this exception). A missing coordinate in those files is 0 (they leave out zeros). Portals the content check refuses (18 of 492: maps the client does not have, unwalkable cells) are removed, the other IDs kept. |
 | D22 | A re-login or channel move before the last save is durable | The session stays *leaving* until the world's final save answers; a login of the account waits for it (bounded); a channel move saves before `mz`. Reason: the next channel or login loads the character from the database. *Brain proposal.* |
@@ -472,4 +472,4 @@ A1 = 2.1–2.4 (content, engine and simulator, tested in the simulator), A2 = 2.
 | D33 | What the performance budgets are for | **Owner, 2026-12-04:** "the budgets are just the idea to keep the source performant. we should not fight for any 2us." The runtime budgets are regression alarms, not targets: the gates stay as set (first measurement × 1.5, decision 0002) and fail on a regression past them, but they are not tightened and no effort goes into winning microseconds below them. The instruction count stays an alarm beside the time (`docs/spec/toolkit/budgets.md`, open question 2 settled). |
 
 Open for the owner: whether the client's own channel menu needs server support (checked on the live rung,
-2.8); linked maps (D19); MCP in production: decided (D32).
+2.8). Decided: linked maps (D19), MCP in production (D32).

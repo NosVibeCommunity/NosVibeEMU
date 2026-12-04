@@ -5,7 +5,7 @@
 use content::{CellFlags, CellPos, Content};
 use ids::{AccountId, ChannelId, CharacterId, MapId};
 use std::sync::Arc;
-use testkit::budgets::{BENCH_MV, StepBench, bench_character, check, report};
+use testkit::budgets::{BENCH_MV, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, bench_character, check, report};
 use testkit::harness::synthetic_content;
 use testkit::sim::{Login, Region, Role, SimConfig, Simulator};
 
@@ -36,15 +36,48 @@ fn per_round(warm: u32, rounds: u32, mut run: impl FnMut(u32)) -> f64 {
     total as f64 / f64::from(rounds)
 }
 
-/// An inbound packet no system handles (a `walk` before the movement system, batch B): queue, header, counters.
+/// An inbound packet no system handles: the queue, the header lookup, the counters.
 #[test]
 fn an_inbound_packet_allocates_nothing_after_warm_up() {
     let mut bench = StepBench::new(synthetic_content(), 10, TOWN, SQUARE).unwrap();
     let per_packet = per_round(100, 1000, |n| {
-        let line = if n % 2 == 0 { "walk 13 6 1 11" } else { "walk 12 6 1 11" };
+        let line = if n % 2 == 0 {
+            "bench_unknown 13 6"
+        } else {
+            "bench_unknown 12 6"
+        };
         bench.send(1, &[line]);
     });
+    assert_eq!(
+        bench.shard().stats().unknown_packets,
+        1100,
+        "{:?}",
+        bench.shard().stats()
+    );
     check("inbound_packet_allocations", per_packet).unwrap();
+}
+
+/// Movement's `walk` (`docs/spec/world/movement.md` §6): ten players walk one cell and back, each accepted walk
+/// answered with `cond` and shown to the nine others as `mv`; one walk in fifty is too far, answered with `cond` and
+/// `tp` to the map. Plan §11: no allocation per `walk` or `mv` once warm.
+#[test]
+fn a_walk_allocates_nothing_after_warm_up() {
+    let mut bench = StepBench::new(synthetic_content(), 10, TOWN, SQUARE).unwrap();
+    let per_walk = per_round(100, 1000, |n| {
+        let session = 1 + u64::from(n % 10);
+        let line = match (n % 50, n % 20) {
+            (49, _) => WALK_TOO_FAR,
+            (_, 0..10) => WALK_EAST,
+            _ => WALK_BACK,
+        };
+        bench.send(session, &[line]);
+    });
+    let stats = bench.shard().stats();
+    assert_eq!((stats.packets, stats.refused_packets), (1100, 0), "{stats:?}");
+    let world = bench.shard().world();
+    let walked = world.players().filter(|(_, player)| player.last_walk.is_some()).count();
+    assert_eq!(walked, 10, "every player's walks were accepted");
+    check("walk_allocations", per_walk).unwrap();
 }
 
 /// A walk-shaped packet handled, the player moved and `mv` broadcast to the nine others of its map: the engine's
@@ -182,4 +215,31 @@ fn bench_packet_dispatch() {
     }
     let per_packet = started.elapsed().as_nanos() as f64 / rounds as f64;
     check("packet_dispatch_ns", per_packet.round()).unwrap();
+}
+
+/// The time of one `walk` through the shard with the movement system (its checks, `cond` to the walker, `mv` to the
+/// nine others, the flush), optimised: plan §11's "client packet, parse and dispatch ≤ 2 µs" on the real walk path.
+/// Nightly, `xtask bench`.
+#[test]
+#[ignore = "a timing: run optimised, with `xtask bench`"]
+fn bench_walk_dispatch() {
+    let mut bench = StepBench::new(synthetic_content(), 10, TOWN, SQUARE).unwrap();
+    let line = |n: u64| {
+        if (n / 10).is_multiple_of(2) {
+            WALK_EAST
+        } else {
+            WALK_BACK
+        }
+    };
+    for n in 0..10_000u64 {
+        bench.send(1 + n % 10, &[line(n)]);
+    }
+    let rounds = 200_000u64;
+    let started = std::time::Instant::now();
+    for n in 0..rounds {
+        bench.send(1 + n % 10, &[line(n)]);
+    }
+    let per_walk = started.elapsed().as_nanos() as f64 / rounds as f64;
+    assert_eq!(bench.shard().stats().refused_packets, 0);
+    check("walk_dispatch_ns", per_walk.round()).unwrap();
 }

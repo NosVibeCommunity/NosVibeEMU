@@ -40,9 +40,9 @@ fn every_grid_is_its_drawing() {
 #[test]
 fn the_synthetic_content_loads() {
     let content = content::load(&root()).unwrap_or_else(|refused| panic!("{refused}"));
-    assert_eq!(content.maps().len(), 4);
+    assert_eq!(content.maps().len(), 5);
     assert!(content.maps().iter().all(|map| map.flags().is_base()));
-    assert_eq!(content.portals().len(), 6);
+    assert_eq!(content.portals().len(), 7);
     // The field's portal to the safe room leads to a random cell; every other portal to a fixed one.
     let random = content
         .portals()
@@ -55,6 +55,13 @@ fn the_synthetic_content_loads() {
     assert!(corridor.is_walkable(CellPos::new(19, 2)) && corridor.is_walkable(CellPos::new(20, 1)));
     let world = content.world();
     assert_eq!((world.start().map, world.safe().map), (MapId::new(1), MapId::new(4)));
+    // The town and its twin are linked both ways, the twin drawn on the town's grid.
+    let (town, twin) = (content.map(MapId::new(1)).unwrap(), content.map(MapId::new(5)).unwrap());
+    assert_eq!(
+        (town.linked(), twin.linked()),
+        (Some(MapId::new(5)), Some(MapId::new(1)))
+    );
+    assert!(twin.shares_grid_with(town));
 }
 
 /// The digest names the content: the same files give the same digest, and an edit that keeps every size (one cell, one

@@ -48,8 +48,8 @@ What decides the shard's next outputs, captured between two steps:
 - every map instance in table order: map, channel, base or not, warm since when, and its players **in arrival
   order** (the order of every broadcast);
 - every player in table order with every field of the world's `Player`: session, account, role, channel, codepage,
-  character, name, appearance, levels, points, speed, direction, flags, last accepted walk, when it last changed map,
-  save state, cell;
+  character, name, appearance, levels, points, speed, direction, flags, last accepted walk (and when the client is
+  expected on its target), when it last sat down or stood up, when it last changed map, save state, cell;
 - the engine's timers in firing order (deadline, then scheduling order, so ties fire as they would have): each
   player's periodic save, each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
   woken since) are left out.
@@ -87,19 +87,19 @@ server's systems (`game::builder` plus the world's commands, as the server regis
 folder it is given (default `synthetic-content/`; `--content` without a folder is refused) and exits 0 when the replay did what the recording says, 1 with the
 divergence printed when it differs, 2 when it could not run (no file, a malformed file, other content).
 
-## 4. File format (version 3)
+## 4. File format (version 4)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 3
+nosvibe-recording 4
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=-
 instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
-  last_walk=- map_changed_at=0 save=1,1,1,1,0 cell=11,6                       (one line in the file)
+  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 cell=11,6           (one line in the file)
 free players=1#1 instances=1#1
 timer save player=0 at=301200
 events
@@ -122,17 +122,18 @@ end truncated=0
 - Fields are `key=value`. In a value `\` is `\\`, a space `\s`, a line break `\n`, a carriage return `\r`, any other
   control character `\u{hex}`. The rest of a `|` (packet line), `>` (output: session, then the packet) or `<` line
   keeps its spaces and escapes the rest alike.
-- `-` is "none" (`next_tick`, `warm_since`, `last_walk`, `cell`, an empty free list). A table slot is
-  `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is `from_x,from_y,to_x,to_y,at`; `save`
-  is `version,sent,answered,confirmed,dirty`. Roles: `player`, `moderator`, `trial-gm`, `gm`, `admin`. Codepages by
-  number; regions by their wire number.
+- `-` is "none" (`next_tick`, `warm_since`, `last_walk`, `rested_at`, `cell`, an empty free list). A table slot is
+  `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is
+  `from_x,from_y,to_x,to_y,at,until`; `save` is `version,sent,answered,confirmed,dirty`. Roles: `player`, `moderator`,
+  `trial-gm`, `gm`, `admin`. Codepages by number; regions by their wire number.
 - Messages: `enter` (the session, account, role, save floor, channel, region and the stored character), `packets`
   (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
   (`result=ok:<version>` or `failed`), `shutdown`.
 - A reader refuses another format version, an unknown line, a missing field, a bad escape, a file without its `end`
   line, and any line after it (the file ends there), naming the line (`FormatError`). *Here: an edited file must
   fail loudly, not replay something else.* Version 3 added the empty flushes and the `take` lines; a version-2 file
-  is refused (it lacks the boundaries).
+  is refused (it lacks the boundaries). Version 4 added movement's state (task 2.7): the walk's expected end
+  (`until`) and the last rest (`rested_at`), which decide whether a walk is accepted; a version-3 file is refused.
 - The `<` lines are the `Outbound`'s debug text: exact within one build, and changed by a rename in the code. *Open
   question 1.*
 

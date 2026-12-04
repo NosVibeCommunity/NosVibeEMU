@@ -6,9 +6,9 @@
 //! map), and enters the world. It then reads everything the server sends (a bot that stops reading would be
 //! disconnected for a full output queue) and, while the swarm acts, does what its [`Behaviour`] says at a fixed period.
 //!
-//! The behaviour is pluggable: [`Idle`] does nothing; [`Walker`] walks between two cells. Walking is checked by the
-//! movement system (batch B); on a server without it, a `walk` is an inbound packet no system handles, which still
-//! measures the way a packet takes into the shard.
+//! The behaviour is pluggable: [`Idle`] does nothing; [`Walker`] walks between two cells; [`Patrol`] walks a closed
+//! ring of cells, each bot from its own place on it. The movement system checks every walk and shows an accepted one
+//! to the rest of the map (`mv`).
 //!
 //! The phases are the caller's: [`Swarm::enter`] (every bot on its map, with the time each took), then
 //! [`Swarm::act`] for a while, then [`Swarm::leave`]. Between them a measurement reads the server (`memory`,
@@ -80,6 +80,45 @@ impl Behaviour for Walker {
     }
 }
 
+/// Bots that walk a closed ring of cells, one cell of it per step, bot `n` starting `n` cells along it: the bots of
+/// a map walk different cells at once, each walk short enough to be accepted (a ring's neighbours, and its first cell
+/// from where the bots stand, within the tolerance of `docs/spec/world/movement.md` §2.4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Patrol {
+    /// The ring's cells, in order; the last leads back to the first.
+    pub ring: Vec<(u16, u16)>,
+    /// The speed the bots announce (their class's base speed).
+    pub speed: u8,
+}
+
+impl Patrol {
+    /// A ring around the middle of the synthetic town, (8, 5) to (12, 7): clear of its pillars, each cell at most two
+    /// cells from the next and four from the start point (12, 6), where new characters and the bots' fixtures stand.
+    #[must_use]
+    pub fn town(speed: u8) -> Self {
+        Self {
+            ring: vec![(9, 5), (11, 5), (12, 6), (11, 7), (9, 7), (8, 6)],
+            speed,
+        }
+    }
+}
+
+impl Behaviour for Patrol {
+    fn action(&self, bot: usize, step: u64) -> Action {
+        if self.ring.is_empty() {
+            return Action::Nothing;
+        }
+        let len = self.ring.len() as u64;
+        let at = (bot as u64 % len + step % len) % len;
+        let (x, y) = self.ring[usize::try_from(at).unwrap_or(0)];
+        Action::Walk {
+            x,
+            y,
+            speed: self.speed,
+        }
+    }
+}
+
 /// How a swarm logs in.
 #[derive(Clone, Debug)]
 pub struct SwarmConfig {
@@ -111,6 +150,8 @@ pub struct BotFailed {
 #[derive(Debug, Default)]
 struct Counters {
     received: AtomicU64,
+    moves: AtomicU64,
+    teleports: AtomicU64,
     actions: AtomicU64,
     lost: AtomicU64,
 }
@@ -124,6 +165,10 @@ pub struct SwarmReport {
     pub enter: Histogram,
     /// Packets the bots received.
     pub received: u64,
+    /// Of those, the `mv`s: another player's accepted walk (a refused one is a `tp`).
+    pub moves: u64,
+    /// Of those, the `tp`s: a refused walk puts its walker back, seen by the walker and its map.
+    pub teleports: u64,
     /// Actions the bots took.
     pub actions: u64,
     /// Bots whose connection ended while in the world.
@@ -267,8 +312,16 @@ impl Swarm {
                 // macros are not in the tree).
                 let slice = wait.saturating_duration_since(Instant::now()).min(PHASE_CHECK);
                 match client.recv_within(slice).await {
-                    Ok(_) => {
+                    Ok(line) => {
                         counters.received.fetch_add(1, Ordering::Relaxed);
+                        let counted = match line.split(' ').next() {
+                            Some("mv") => Some(&counters.moves),
+                            Some("tp") => Some(&counters.teleports),
+                            _ => None,
+                        };
+                        if let Some(counter) = counted {
+                            counter.fetch_add(1, Ordering::Relaxed);
+                        }
                         continue;
                     }
                     Err(ClientError::TimedOut) => {}
@@ -327,6 +380,8 @@ impl Swarm {
             bots: self.bots.len(),
             enter: self.enter.clone(),
             received: self.counters.received.load(Ordering::Relaxed),
+            moves: self.counters.moves.load(Ordering::Relaxed),
+            teleports: self.counters.teleports.load(Ordering::Relaxed),
             actions: self.counters.actions.load(Ordering::Relaxed),
             lost: self.counters.lost.load(Ordering::Relaxed),
         }

@@ -954,7 +954,14 @@ mod measure {
             ["player_entity_bytes"]
         );
         let runtime = xtask::buildtime::load_section(&xtask::root(), "runtime").unwrap();
-        assert!(required().contains(&"packet_dispatch_instructions"));
+        for walking in [
+            "walk_allocations",
+            "walk_dispatch_ns",
+            "walk_dispatch_instructions",
+            "step_p99_ns",
+        ] {
+            assert!(required().contains(&walking), "{walking}");
+        }
         assert_eq!(unbudgeted(required(), &runtime), Vec::<&str>::new());
     }
 
@@ -980,14 +987,21 @@ mod measure {
     }
 
     #[test]
-    fn the_instruction_count_is_read_from_the_benchmark_s_report() {
-        use xtask::measure::instruction_count;
+    fn each_benchmark_s_instruction_count_is_read_from_the_report() {
+        use xtask::measure::instruction_counts;
         let report = "dispatch::dispatch::packet_dispatch walk_shaped:warm_shard()\n  \
                       Instructions:                        4321|N/A             (*********)\n  \
-                      L1 Hits:                             5000|N/A             (*********)\n";
-        assert_eq!(instruction_count(report), Some(4321));
-        assert_eq!(instruction_count("Instructions: 12|10 (+20%)"), Some(12));
-        assert_eq!(instruction_count("nothing here"), None);
+                      L1 Hits:                             5000|N/A             (*********)\n\
+                      dispatch::dispatch::walk_dispatch accepted:warm_walks()\n  \
+                      Instructions:                        6045|6000            (+0.750%)\n  \
+                      L1 Hits:                             8791|N/A             (*********)\n";
+        assert_eq!(
+            instruction_counts(report),
+            [("packet_dispatch".to_owned(), 4321), ("walk_dispatch".to_owned(), 6045)]
+        );
+        // A count with no benchmark line before it names nothing.
+        assert!(instruction_counts("  Instructions: 12|10 (+20%)").is_empty());
+        assert!(instruction_counts("nothing here").is_empty());
     }
 
     /// The gates a command cannot measure here are listed, never left out silently.
@@ -1002,6 +1016,9 @@ mod measure {
                 .any(|gate| gate.contains("full_content")),
             "a checkout set measures it"
         );
-        assert!(!not_measured(Command::Bench, false).is_empty());
+        assert!(
+            not_measured(Command::Bench, false).is_empty(),
+            "batch B measures the walking budgets"
+        );
     }
 }

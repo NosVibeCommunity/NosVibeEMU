@@ -311,6 +311,101 @@ async fn a_recording_of_the_runtime_replays_from_its_file_case(repos: Repositori
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Movement and portals (tasks 2.7, 2.8) recorded and replayed (`recorder.md` §2): the recording starts after a walk
+/// and a rest, so its snapshot carries the walk's expected end and the rest's time (they decide the next walk's
+/// check); then walks (one accepted, one refused), a portal (`preq`, a map change), a teleport and a channel move.
+#[test]
+fn a_recording_of_walks_portals_and_a_channel_move_replays() {
+    on_memory(a_recording_of_walks_portals_and_a_channel_move_replays_case);
+}
+
+async fn a_recording_of_walks_portals_and_a_channel_move_replays_case(repos: Repositories) {
+    let dir = scratch_dir("movement-recordings");
+    let world = World::start(repos, &dir).await;
+    for name in ["alice", "bob"] {
+        world
+            .server
+            .server
+            .account_with(name, "secret", Role::Player, AccountStatus::Active)
+            .await;
+    }
+    let mut alice = world.server.in_world("alice", "secret", 1).await.unwrap();
+    alice.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    let mut bob = world.server.in_world("bob", "secret", 1).await.unwrap();
+    bob.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    alice.wait_for("in", CLOSE_WAIT).await.unwrap();
+    // Alice next to the town's portal to the field, on (22, 6) of the synthetic content; a walk and a rest.
+    world
+        .ok("player.teleport", json!({ "player": "aliceHero", "x": 19, "y": 6 }))
+        .await;
+    bob.wait_for("tp", CLOSE_WAIT).await.unwrap();
+    alice.walk(20, 6, 11).await.unwrap();
+    bob.wait_for("mv", CLOSE_WAIT).await.unwrap();
+    let players = world.ok("players.list", Value::Object(Map::new())).await;
+    let alice_id = players
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "aliceHero")
+        .and_then(|p| p["character"].as_u64())
+        .unwrap();
+    alice.send(&format!("rest 1 1 {alice_id}")).await.unwrap();
+    bob.wait_for("rest", CLOSE_WAIT).await.unwrap();
+
+    let started = world.ok("record.start", json!({ "channel": 1 })).await;
+    assert_eq!(started[0]["recording"], json!(true), "{started}");
+    alice.send(&format!("rest 1 1 {alice_id}")).await.unwrap();
+    alice.walk(22, 6, 11).await.unwrap();
+    bob.wait_for("mv", CLOSE_WAIT).await.unwrap();
+    // Too far: refused, `tp` back to the map.
+    alice.walk(22 + 40, 6, 11).await.unwrap();
+    bob.wait_for("tp", CLOSE_WAIT).await.unwrap();
+    // Past the portal cooldown since alice entered the map (`portals.md` §2).
+    world.ok("time.advance", json!({ "ms": 3000 })).await;
+    alice.send("preq").await.unwrap();
+    bob.wait_for("out", CLOSE_WAIT).await.unwrap();
+    alice.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    // Bob is sent to channel 2: the save, then the host's move (`mz`, `it`, the end of the connection).
+    let moved = world
+        .ok("channel.move", json!({ "player": "bobHero", "channel": 2 }))
+        .await;
+    assert_eq!(moved["channel"], json!(2), "{moved}");
+    bob.wait_for("mz", CLOSE_WAIT).await.unwrap();
+    assert!(bob.closed_within(CLOSE_WAIT).await, "the move ends the connection");
+    // Every step above is in the shard: a command waits behind them.
+    let _ = world.ok("players.list", Value::Object(Map::new())).await;
+
+    let stopped = world.ok("record.stop", json!({ "channel": 1 })).await;
+    let file = stopped[0]["file"]
+        .as_str()
+        .unwrap_or_else(|| panic!("the shard recorded: {stopped}"));
+    let path = PathBuf::from(file);
+    let replayed = replay_file(&path, synthetic_content()).unwrap();
+    assert!(replayed.packets > 5, "{} packets", replayed.packets);
+    let text = std::fs::read_to_string(&path).unwrap();
+    // The snapshot holds the walk with its end and the rest's time.
+    let snapshot = text
+        .lines()
+        .find(|line| line.starts_with("player ") && line.contains("name=aliceHero"))
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(snapshot.contains("last_walk=19,6,20,6,"), "{snapshot}");
+    assert!(!snapshot.contains("rested_at=-"), "{snapshot}");
+    for input in ["| walk 22 6 ", "| preq", "| rest 1 1 ", "name=channel.move"] {
+        assert!(text.contains(input), "{input}: {text}");
+    }
+    assert!(text.contains("< ChannelMove {"), "{text}");
+    // Edited (the refused walk made a short one), it fails at the first difference.
+    let edited = dir.join("edited.nvrec");
+    std::fs::write(&edited, text.replacen("| walk 62 6 ", "| walk 21 6 ", 1)).unwrap();
+    assert!(matches!(
+        replay_file(&edited, synthetic_content()),
+        Err(ReplayFileError::Replay(shard::record::ReplayError::Diverged(_)))
+    ));
+    drop(alice);
+    world.server.stop().await;
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// `record.stop` into a folder that cannot be made: every shard reports its error and keeps its recording (a new one
 /// is refused meanwhile); the next `record.stop`, once the folder can be made, writes them, whole, and they replay.
 #[test]

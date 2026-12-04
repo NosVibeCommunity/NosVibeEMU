@@ -123,6 +123,7 @@ fn player(role: Role) -> PlayerCaller {
         channel: ChannelId::new(2),
         role,
         name: "Gm".into(),
+        line: 1,
     }
 }
 

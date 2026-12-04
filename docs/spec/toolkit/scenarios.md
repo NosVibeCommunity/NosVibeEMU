@@ -29,20 +29,40 @@ and `shapes.rs`); a test of `scenario` fails when they are not current, so they 
 
 ## 2. The API, and what both modes share
 
-Globals `setup`, `quick_login`, `login`, `assert_eq`; namespaces `world` (the world's commands) and `time`; a
-`Client` with `name`, `id`, `account`, `channel`, `send`, `expect`, `expect_none`, `received`, `leave`. Every function
-is written once over a backend per mode; the modes differ only where noted. *Plan §10.2.4.*
+Globals `setup`, `quick_login`, `login`, `find`, `assert_eq`; namespaces `world` (the world's commands) and `time`; a
+`Client` with `name`, `id`, `account`, `channel`, `join`, `send`, `expect`, `expect_next`, `expect_none`, `expect_join`,
+`received`, `follow`, `leave`.
+Every function is written once over a backend per mode; the modes differ only where noted. *Plan §10.2.4.*
 
 - **Entering.** `quick_login(fixture, { map, x, y, slot, channel })` applies the fixture (the place given replaces the
   played character's) and enters the world with it; `login(fixture, { slot, channel })` enters with the character as
-  stored, without applying anything: how a script checks a save. Both return once the client is on its map, with every
-  packet from the map join on unread. Several clients per script. *Plan §10.2.4 ("`quick_login(fixture, { map, x, y
-  })`", "several clients in one script").*
+  stored, without applying anything: how a script checks a save. Both return once the client read its **whole map
+  join**, which is then in `client.join` (`find(client.join, "at")`), with nothing unread: what comes next is what the
+  script's actions cause, so an `expect` never takes a packet of the join for an answer (the join's `cond` for a
+  walk's). `follow` returns the same way. Several clients per script. *Plan §10.2.4 ("`quick_login(fixture, { map, x,
+  y })`", "several clients in one script"); council B R7: a join read in part raced the rest live.*
+- **Where a map join ends.** A join has no fixed last packet (its `gp`s and `in`s vary). A join ends with the output
+  of the step that joined the map (the step whose output to the client holds its `c_info`), and a line of the
+  runner's own, `JOIN_END` (`scenario_join_end`), marks that place in both modes. Live, before a client enters, the
+  backend names its character to the server (`packets.mark_joins`, development only); the host then writes the line
+  right after that step's output to it, read back from the flushed packets as a capture reads them (only named
+  characters cost anything; never captured), and the backend lets the name go when the script ends. The simulator
+  puts the same line at the same place (`Simulator::mark_join_ends`). Scripts never see it. A map change is read the
+  same way with `client:expect_join()`: the next join, whole (everything before it read too); two joins queued before
+  the client reads either come back one per call. *Council B S2: the backend once had the line written when it read
+  the `c_info`, which put it after everything queued by then: a second join queued behind the first was read as part
+  of it.* Two map changes in one step (two commands that moved the player before a flush) share one line; the reader
+  then ends the first join where the second change starts (its `c_map … 0` and `mapout`, else its `c_info`), so it
+  reads as two joins, as when they come in two steps. *PR #8 review (Greptile).*
 - **Reading packets.** Each client keeps what it received and the script has not read. `expect(header)` takes the first
   unread packet with that header and reads everything before it too; when none comes it fails, naming the unread
-  headers. `expect_none(header)` fails if an unread packet has the header and reads nothing; `received()` reads them
-  all. *Here: one cursor per client keeps order checks possible (expect in arrival order) without ever reading a
-  packet twice.*
+  headers. `expect_next(header)` takes the next packet, which must have the header: a client's lines are handled in
+  order, so after a `send` it proves that nothing came before the line's answer (a refused line said nothing).
+  `expect_none(header)` fails if an unread packet has the header and reads nothing. `received()` reads every packet
+  that **has arrived**, without waiting: live, what an action causes may not have arrived yet, so a scenario waits for
+  what it expects with `expect` or `expect_next` and for what it does not with `expect_none`, never with `received`
+  (scenarios use it only after a wait, for what that wait proved arrived). *Here: one cursor per client keeps order
+  checks possible (expect in arrival order) without ever reading a packet twice; council B R7.*
 - **A packet** is a table: `header`, `line`, `words` (after the header) and, when its header has a shape, every word by
   the name its type in `packets` gives it (an entity `<kind> <id>` is `kind` and `id`; flags are booleans). The shape
   first decodes the line with that type, and its word count must be the shape's: a shape cannot drift from its packet,
@@ -70,6 +90,21 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   fails with "no `<header>` packet … (the connection is closed)" and `expect_none` passes (nothing more can come),
   also when the run's deadline would have cut the wait. *Here: virtual time cannot be spent waiting, and on the wire a
   packet takes a moment; council K8.*
+- **Channel moves.** `follow()` follows the move the world sent the client (`channel.move`: `mz`, `it`, then the end
+  of the connection; [`../world/channels.md`](../world/channels.md)): it reads what is left until the connection
+  closes, enters the channel `mz` names with the same character and returns it as a new client (the old one stays
+  closed). Live, the client connects to the address and port of `mz` with its session's key and `DAC <account>
+  <slot> 0`, then `game_start`, as the game client does; the channel is the one the server list names at that whole
+  address (IP and port: two channels may share a port on two addresses; council B R8), and an `mz` the list does not
+  name is an error. The simulator carries the move out as the host does
+  (`testkit::sim`): it waits for the save before the move, cancels the move when that save is refused or no shard
+  owns the channel, then sends the client the host's own `mz` and `it` (`runtime::channel_move_packets`), closes it
+  and hands its exit to the shard; `follow` enters the target channel with the account's slot. The simulator has no
+  listeners, so its `mz` names a made-up address, `127.0.0.1` on port 4001 for channel 1, 4002 for channel 2, ...
+  (`Simulator::channel_address`): a script reads `mz.slot`, not the address, which only a live run makes real. A
+  move's ticket is taken once: a second `follow` of the same move fails in both modes, the lobby refusing the used
+  `DAC` live and the simulator its used ticket (`Simulator::claim_move`), with the same error. *Plan 2.13; here: one
+  script for both modes, as everywhere; council B S5: the simulator once let a used ticket in.*
 - **Leaving.** `leave()` returns once the world let the character go, its final save done (live: until the server
   lists no session of its account, at most 15 s). *Here: a `login` right after it reads the saved place in both modes
   (plan D22).*
@@ -110,9 +145,9 @@ is written once over a backend per mode; the modes differ only where noted. *Pla
   itself"), and look at the run's deadline as they go. `assert_eq` of a table with itself is true without a walk.
   *Here (council K6).*
 
-Batch B's scenarios slot in as entries of the same table: client methods for its packets (walking, portals) and
-`world` functions for its commands (`channel.move`), with the shapes of `mv`, `mz` and `it`; `client:send` already
-sends any line. *Plan 2.13.*
+Batch B's scenarios (`scenarios/world/`, task 2.13) send their packets with `client:send` (`walk`, `rest`, `dir`,
+`preq`) and run `channel.move` through `world.command`; they added `client:follow` and the shapes of `rest`, `dir`,
+`gp`, `cl`, `mz` and `it`. Every shape has golden lines that read through it (a test of `scenario`). *Plan 2.13.*
 
 ## 3. Fixtures
 
@@ -154,8 +189,10 @@ the virtual time and the session (`testkit::sim::Transcript`): `[    0.000] #1 <
 development mode (`fixture.apply` and `time.*` are development commands, commands §4).
 
 - The run freezes the server's clock first: `time.advance 0`, refused on a running clock, tells whether it runs; if so
-  `time.freeze` stops it and `time.freeze off` lets it run on when the run ends. *Here: a play-tester's clock is left
-  as it was.*
+  `time.freeze` stops it and `time.freeze off` lets it run on when the run ends. Only that refusal (`CLOCK_RUNS`)
+  says the clock runs: any other error of the probe (a shard gone or poisoned, a busy shard) ends the start before it
+  sends any `time.freeze`, so the clock stays as it is. *Here: a play-tester's clock is left as it was (council B S3:
+  a frozen server with a poisoned shard was once taken for a running one, and let run at the end).*
 - Each scenario ends with every client closed and no session of its accounts left on the server (§2, leaving), so the
   next one applies its fixtures to accounts nobody plays.
 - Every client signs in from one address: a server's login rate limit (`limits.login_attempt_burst`, 10 by default)
@@ -202,14 +239,36 @@ cleanly. A selection with no script in it (`scenario run scenarios/fixtures`) co
 
 **Ctrl-C and SIGTERM** (`scenario::cancel`). `scenario run` turns the first SIGINT or SIGTERM into a cancellation
 flag, looked at where the run's deadline is: the Luau interrupt, and every wait of live mode (packets, writes, the
-sign-in, MCP calls, the waits for saves and for a leaving session), at least every 100 ms. The scenario running then
-ends as `fail <name> interrupted by a signal`, no other one starts, and the teardown runs as after any failure: a live
-run lets the server's clock run again (`time.freeze off`), a scratch run stops the server and drops its database and
-folder (also when the signal comes while the server starts). The report ends with `error interrupted by a signal`
-and the exit status is 130. The teardown's own waits are not cut by the flag (they are bounded: 15 s per leaving
-session, 30 s for the scratch server's stop). A second signal exits at once with 130, without the teardown. *Here: a
-run stopped by hand must not leave a development server's clock frozen, or a scratch database and its folder
-behind.*
+sign-in, MCP calls, the waits for saves and for a leaving session), at least every 100 ms. An MCP call cut by the
+flag ends at once, also in the middle of writing its request or reading its answer (`control::client`). The scenario
+running then ends as `fail <name> interrupted by a signal`, no other one starts, and the teardown runs as after any
+failure: a live run lets the server's clock run again (`time.freeze off`), a scratch run stops the server and drops
+its database and folder. The report ends with `error interrupted by a signal` and the exit status is 130.
+
+The start is cut the same way, and undoes what it may have done by then. A live start's two calls (the probe
+`time.advance 0` and `time.freeze`) observe the flag; a freeze that may have changed something on the server (cut by
+the signal, its answer lost, or an error the command reports after the clock changed on some shards: one gone,
+poisoned or not settled) is followed by `time.freeze off`, which the first signal does not cut. Only an error the
+command reports before it acts leaves the clock alone (`live::refused_before_change`: no such command, as on a
+production server, not allowed, arguments that do not read, a shard without room for the change; council B R4). A scratch start makes its
+database's name before anything else (`persistence::scratch::ScratchSlot`) and notes when `CREATE DATABASE` is
+sent; the creation and the migrations observe the flag (every 100 ms), the connection to the administration database
+gives up after 10 s, and a start cut after the creation was sent drops the database by name (within 30 s). The
+server may still run that `CREATE DATABASE` (it notices the closed connection only when the statement ends) and would
+commit it after the drop: the drop first cancels it and waits until its process runs no statement (at most 10 s,
+`ScratchSlot::discard`; council B R5). After the
+creation, the flag is looked at again before the server process starts and while the runner waits for it to listen.
+
+The teardown's own waits are not cut by the flag; they are bounded: 15 s per leaving session, 75 s for the clock's
+release (MCP's timeout), 30 s for the scratch server's stop, 10 s to reach the administration database for a drop,
+10 s for the process that was sent the database's creation to end once terminated (it may still run the creation, or
+not have read it yet: either would commit after the drop; council B S4), and 10 s of drops until PostgreSQL no longer
+lists the database, tried again while it refuses to end a process on it (an autovacuum worker visiting it:
+`persistence::scratch::refused_to_end`); a database still listed then is reported as left behind, all within the
+teardown's 30 s for the discard.
+A second signal exits at once with 130, without the teardown. *Here: a run stopped by hand must not leave a
+development server's clock frozen, or a scratch database and its folder behind; a stalled server must not hold it
+until a timeout.*
 
 ## 7. Not built
 

@@ -13,12 +13,16 @@ use persistence::Repositories;
 use shard::{CommandCaller, Inbound, Shard, ShardConfig, assign_channels};
 use std::collections::HashMap;
 use std::fmt;
+use std::net::SocketAddr;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use tokio::sync::oneshot;
 use tokio::time::Instant;
 use world::GameTime;
+
+/// The highest port `mz` can name: the client keeps it as a signed 16-bit number.
+const MOVE_PORT_MAX: u16 = 32767;
 
 /// The world's host: one thread per shard, the save worker, the clock (`docs/spec/world/saves.md`).
 #[derive(Debug)]
@@ -353,6 +357,25 @@ impl Runtime {
         Ok(Self { shared, threads })
     }
 
+    /// Tells the world where each channel takes clients (the lobby's public address and bound port of each), for the
+    /// `mz` of a channel move (`docs/spec/world/channels.md` §2). Call it once the lobby listens. A move to a channel
+    /// with no address published, or one that is not IPv4, is refused. A port above `32767` is published with a
+    /// warning: the real client reads the port as a signed 16-bit number (`packets::channel::ChannelMove`) and cannot
+    /// reach it, so a server for it configures lower ports (tests bind free ports and use their own client).
+    pub fn publish_channels(&self, channels: impl IntoIterator<Item = (ChannelId, SocketAddr)>) {
+        for (channel, address) in channels {
+            let SocketAddr::V4(address) = address else {
+                tracing::warn!(%channel, %address, "the channel's address is not IPv4: moves there are refused");
+                continue;
+            };
+            if address.port() > MOVE_PORT_MAX {
+                tracing::warn!(%channel, %address,
+                    "the channel's port is above 32767: the client cannot follow a channel move there");
+            }
+            self.shared.hub.publish(channel, address);
+        }
+    }
+
     /// The lobby's way into the world.
     #[must_use]
     pub fn gate(&self) -> Arc<dyn WorldGate> {
@@ -461,6 +484,7 @@ impl Runtime {
             name: name.into(),
             args: args.into(),
             caller,
+            line: None,
             reply,
         };
         self.shared

@@ -12,6 +12,7 @@ use ids::{ChannelId, CharacterId};
 use lobby::{ExitCompletion, LinkId, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
 use shard::Inbound;
 use std::collections::HashMap;
+use std::net::SocketAddrV4;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -96,6 +97,9 @@ pub(crate) struct Hub {
     pub(crate) shards: Vec<ShardLink>,
     shard_of: HashMap<ChannelId, usize>,
     presences: Mutex<HashMap<CharacterId, Presence>>,
+    /// Where each channel takes the clients a channel move sends there (`mz`), once the lobby listens
+    /// ([`crate::Runtime::publish_channels`]).
+    addresses: Mutex<HashMap<ChannelId, SocketAddrV4>>,
     pub(crate) saves: SaveWorker,
     next_session: AtomicU64,
     /// Woken when a shard's state changes.
@@ -105,6 +109,9 @@ pub(crate) struct Hub {
     /// The runtime stops (or is dropped): a shard running a clock change's due work goes back to its inbox, where the
     /// stop waits.
     stopping: AtomicBool,
+    /// The characters, by name, whose sessions have the ends of their map joins marked (`packets.mark_joins`,
+    /// development only; a scenario's few): read once per entry.
+    join_marks: Mutex<Vec<Box<str>>>,
 }
 
 impl Hub {
@@ -113,12 +120,33 @@ impl Hub {
             shards,
             shard_of,
             presences: Mutex::new(HashMap::new()),
+            addresses: Mutex::new(HashMap::new()),
             saves,
             next_session: AtomicU64::new(1),
             changed: Notify::new(),
             game_commands: Mutex::new(None),
             stopping: AtomicBool::new(false),
+            join_marks: Mutex::new(Vec::new()),
         }
+    }
+
+    /// Marks the ends of the map joins of the character named `name` (without case) from its next entry on, or no
+    /// longer.
+    pub(crate) fn mark_joins(&self, name: &str, marked: bool) {
+        let mut marks = self.join_marks.lock().unwrap_or_else(PoisonError::into_inner);
+        marks.retain(|marked| !marked.eq_ignore_ascii_case(name));
+        if marked {
+            marks.push(name.into());
+        }
+    }
+
+    /// Whether the ends of the map joins of the character named `name` are marked.
+    pub(crate) fn marks_joins(&self, name: &str) -> bool {
+        self.join_marks
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .any(|marked| marked.eq_ignore_ascii_case(name))
     }
 
     /// The runtime stops: from now on no shard holds its inbox back for due work ([`Hub::stopping`]), and no `$` line
@@ -255,9 +283,60 @@ impl Hub {
         }
     }
 
+    /// Records where `channel` takes clients.
+    pub(crate) fn publish(&self, channel: ChannelId, address: SocketAddrV4) {
+        // Nothing panics while holding the lock.
+        self.addresses
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(channel, address);
+    }
+
+    /// Where `channel` takes clients, if the lobby published it.
+    pub(crate) fn address(&self, channel: ChannelId) -> Option<SocketAddrV4> {
+        self.addresses
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&channel)
+            .copied()
+    }
+
+    /// Whether the shard of `channel` takes characters.
+    pub(crate) fn takes_characters(&self, channel: ChannelId) -> bool {
+        self.shard_of(channel)
+            .and_then(|shard| self.shards.get(shard))
+            .is_some_and(|link| link.state() == ShardState::Running)
+    }
+
     fn presences(&self) -> MutexGuard<'_, HashMap<CharacterId, Presence>> {
         // Nothing panics while holding the lock.
         self.presences.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// `session`, on `shard`, takes `character` in the world (`docs/spec/world/saves.md` §5), unless an older session
+    /// still holds it on another shard that runs: that shard has not handled the older session's exit yet (it is busy
+    /// past the lobby's wait for leaving), and the older session's final state exists only there.
+    pub(crate) fn take(&self, character: CharacterId, session: SessionId, shard: usize) -> Take {
+        let mut presences = self.presences();
+        if let Some(previous) = presences.get(&character)
+            && previous.shard != shard
+            && self
+                .shards
+                .get(previous.shard)
+                .is_some_and(|link| link.state() == ShardState::Running)
+        {
+            return Take::Held {
+                session: previous.session,
+                shard: previous.shard,
+            };
+        }
+        match presences.insert(character, Presence { session, shard }) {
+            None => Take::Free,
+            Some(previous) => Take::Superseded {
+                session: previous.session,
+                shard: previous.shard,
+            },
+        }
     }
 
     /// `session` let go of `character`: the presence ends if it is still the session's, and so does its claim on the
@@ -309,12 +388,24 @@ impl Wake for PacketWake {
     }
 }
 
+/// What [`Hub::take`] found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Take {
+    /// No session held the character: the new one holds it now.
+    Free,
+    /// An older session held it, on this shard or on one that no longer runs: the new one holds it now, and the older
+    /// one is superseded.
+    Superseded { session: SessionId, shard: usize },
+    /// An older session holds it on another shard that runs: nothing changed, the entry is refused.
+    Held { session: SessionId, shard: usize },
+}
+
 /// The lobby's way into the world.
 #[derive(Debug, Clone)]
 pub(crate) struct Gate(pub(crate) Arc<Hub>);
 
 impl WorldGate for Gate {
-    fn enter(&self, mut entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
+    fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         let hub = &self.0;
         let character = entry.character.id;
         let Some(shard) = hub.shard_of(entry.channel) else {
@@ -330,65 +421,24 @@ impl WorldGate for Gate {
             return Err(WorldRefused);
         }
         let session = SessionId::new(hub.next_session.fetch_add(1, Ordering::Relaxed));
-        // A running shard that still holds the character in the world has not handled the older session's exit yet
-        // (it is busy past the lobby's wait for leaving): its final state exists only there, so the entry waits for
-        // it (refused: the client signs in again). A shard that no longer runs lost that state with its panic; the
-        // entry takes the character over (`docs/spec/world/saves.md` §5).
-        let mut presences = hub.presences();
-        if let Some(previous) = presences.get(&character)
-            && hub
-                .shards
-                .get(previous.shard)
-                .is_some_and(|held| held.state() == ShardState::Running)
-        {
-            let previous = *previous;
-            drop(presences);
-            link.release_place();
-            tracing::warn!(%character, old = %previous.session, shard = previous.shard,
-                "the character is still in the world with an older session whose exit is not handled yet: refused");
-            return Err(WorldRefused);
-        }
-        if let Some(previous) = presences.insert(character, Presence { session, shard }) {
-            tracing::warn!(%character, old = %previous.session, new = %session, shard = previous.shard,
-                "the character is still held by an older session on a shard that no longer runs; it is taken over");
-        }
-        drop(presences);
         let wake = Waker::from(Arc::new(PacketWake {
             inbox: link.inbox.clone(),
             session,
         }));
         let (world_link, inbound) = entry.link(LinkId::new(session.get()), wake);
-
-        // An older session whose final save still waits or retries (the lobby's bound on leaving lapsed) is
-        // superseded: its later saves are dropped, its newest state comes with this session, and this session's
-        // versions start above every version it took (sessions open question 7, `docs/spec/world/saves.md` §5).
-        let claimed = hub.saves.claim(character, session, entry.character.save_version);
-        // An older session's save landed after the lobby read the row: the character enters as that save stored it,
-        // not as the row was read (`docs/spec/world/saves.md` §4).
-        // A save still being written hands over its state but not its version: the session keeps the version it read,
-        // so it is dirty and writes that state itself (the write in flight may fail).
-        if let Some(newer) = claimed.newer {
-            tracing::info!(%character, %session, read = entry.character.save_version, newer = newer.version,
-                stored = claimed.newer_stored, "the character was saved after it was read: it enters as saved");
-            entry.character.stats = newer.snapshot.stats;
-            if claimed.newer_stored {
-                entry.character.save_version = newer.version;
-            }
-        }
-        // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
-        // session's saves still in flight took); the floor numbers this session's saves above all of them.
+        // The takeover of an older session that still holds the character (its presence and its claim on the
+        // character's saves) is the shard thread's, once it takes the entry: an entry the shard refuses (stopped,
+        // poisoned) takes nothing from the older session (`docs/spec/world/saves.md` §5).
         let entering = Entering {
             session,
             account: entry.account,
             role: convert::role(entry.role),
-            record: convert::record(&entry.character),
-            save_floor: claimed.floor,
+            character: entry.character,
             channel: entry.channel,
-            slot: entry.character.slot,
             region: entry.region,
-            entered: entry.character.stats,
             outbox: entry.outbox,
             inbound,
+            handle: entry.session,
         };
         if let Err(error) = link.inbox.send(Envelope::Enter(Box::new(entering))) {
             // The thread ended between the state check and here (the stop): its place is given back.
@@ -396,7 +446,6 @@ impl WorldGate for Gate {
             if let Envelope::Enter(entering) = error.0 {
                 entering.inbound.close();
             }
-            hub.release(character, session);
             return Err(WorldRefused);
         }
         Ok(world_link)

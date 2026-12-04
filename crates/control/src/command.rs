@@ -42,6 +42,9 @@ pub struct PlayerCaller {
     pub role: Role,
     /// Its character's name: the value of a player parameter it leaves out.
     pub name: Box<str>,
+    /// The line's number on its shard, given by the world, which the command's run on the player's own shard
+    /// carries: a channel move the line asks for waits for that line's answer (`docs/spec/world/channels.md` §1).
+    pub line: u64,
 }
 
 /// Who runs a command.

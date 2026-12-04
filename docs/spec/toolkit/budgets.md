@@ -16,13 +16,14 @@ choice made in this task).
 
 `xtask/budgets.json` has two sections: `build` (decision 0002's build times, read by `xtask buildtime`) and `runtime`
 (these). Names carry their unit. First measurement 2026-12-04 on the agent machine (Ryzen 5 5600X, WSL2), release
-build for the live and timed ones, the synthetic content.
+build for the live and timed ones, the synthetic content; the walking budgets the same day, once batch B brought
+movement (task 2.13).
 
 | Budget (`runtime` key) | Ceiling (plan) | First measurement | Budget | Measured by | Runs |
 |---|---|---|---|---|---|
 | `inbound_packet_allocations` (per packet) | 0 | 0 | 0 | counting allocator around shard steps (§3) | every pull request |
 | `mv_broadcast_allocations` (per broadcast to 9) | 0 | 0 | 0 | the same, `mv` from the bench system (§3) | every pull request |
-| allocations per `walk` | 0 | **not measured: needs batch B** | — | the same harness, `walk` with movement | every pull request, once batch B joins |
+| `walk_allocations` (per `walk`) | 0 | 0 | 0 | the same, movement's `walk`: accepted (`cond`, `mv` to 9) and refused (`cond`, `tp` to 10) (§3) | every pull request |
 | `player_entity_bytes` | 1024 | 176 | 264 | `World::player_bytes` | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128 | 1692 | `World::instance_bytes` | every pull request |
 | `cold_map_bytes` | 0 beyond the grid | 0 | 0 | `World::heap_bytes` of a shard nobody visited | every pull request |
@@ -35,7 +36,9 @@ build for the live and timed ones, the synthetic content.
 | `full_content_start_ms` (every map) | 2000 | 103 | 2000 (ceiling, D33) | as `start_ms`, on the full content (§2) | nightly (`xtask mem`) |
 | `packet_dispatch_ns` | 2000 | 325 | 488 | wall time of one walk-shaped packet through the shard (§4) | nightly (`xtask bench`) |
 | `packet_dispatch_instructions` | ~27000 (§4) | 4429 | 6644 | callgrind's instruction count of the same packet (§4) | nightly (`xtask bench`) |
-| `step_p99_ns` (100 bots, 2 actions/s each) | 2000000 | 57343 | 86015 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
+| `walk_dispatch_ns` | 2000 | 446 | 669 | wall time of one movement `walk` through the shard (§4) | nightly (`xtask bench`) |
+| `walk_dispatch_instructions` | ~27000 (§4) | 6045 | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
+| `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
 
 *Here:* the idle session sits at 86 % of its ceiling: the ceiling is its budget (0002 never goes above it). Its bulk
 is the connection's buffers (lobby, `net` queues, the decoder), not the world's entity (176 B); worth a look before
@@ -61,8 +64,8 @@ regression alarms, not targets; the start time is reported beside the ceiling.*
   *Plan.*
 - **Not measured, said**: each of `xtask mem` and `xtask bench` ends with the gates of the plan's table it did not
   measure on this machine and why (`budgets: NOT MEASURED: …`), also written to
-  `target/budgets/not-measured-<command>.txt`, which the nightly workflow shows as warnings. Today: the walking
-  budgets (batch B, open question 3), and on a machine without a content checkout the full-content gates. A missing
+  `target/budgets/not-measured-<command>.txt`, which the nightly workflow shows as warnings. Today: on a machine
+  without a content checkout, the full-content gates (the walking budgets are measured since batch B). A missing
   gate is never a silent pass, and neither is a missing budget: `xtask mem` and `xtask bench` refuse to run when a
   measurement they require has none in `xtask/budgets.json` (council K12). *Here.*
 - Each measuring test writes its numbers, one file each, to the folder `NOSVIBE_MEASUREMENTS` names; `xtask` sets it
@@ -90,21 +93,29 @@ regression alarms, not targets; the start time is reported beside the ceiling.*
   past one save interval (every player's first periodic save fires once: the timers' free list grows once) and 100
   steps, then counts 1000 steps on the calling thread. *Here: found that the first timer to fire grows the timers'
   free list (16 bytes, once): a warm-up, not a per-packet cost.*
-- `inbound_packet_allocations`: `walk` lines, which no system handles on this branch: the inbound queue swap, the
-  header lookup, the counters.
+- `inbound_packet_allocations`: lines whose header no system handles (`bench_unknown`): the inbound queue swap, the
+  header lookup, the counters. (Before batch B these were `walk` lines; movement handles those now.)
 - `mv_broadcast_allocations`: the bench system (`testkit::budgets::bench_system`) answers `bench_mv <x> <y> <check>
   <speed>` like movement answers `walk`: the player moves and `mv` (the real `packets::movement::Moved`) goes to the
   nine others of the map, written once and appended per session. It measures the engine's parse, dispatch and
-  broadcast path; movement's own `walk` (its checks) is measured on the same harness when batch B joins.
+  broadcast path alone.
+- `walk_allocations`: movement's own `walk` (`testkit::budgets::WALK_EAST`, `WALK_BACK`, `WALK_TOO_FAR`): ten
+  players walk one cell and back, each accepted walk checked (speed, cell, distance), answered with `cond` and shown
+  to the nine others as `mv`; one walk in fifty goes 11 cells, refused with `cond` and `tp` to the map. The test
+  checks every player's walks were accepted and no line was refused. Measured 0 at once: the walk path allocated
+  nothing to fix (`movement.md` §6).
 
 ## 4. Time of one packet
 
 `bench_packet_dispatch` (ignored; `xtask bench`, release): 10 000 warm steps, then 200 000 steps of one `bench_mv`
-each, mean wall time per step: queue, parse, dispatch, move, `mv` to nine, flush.
+each, mean wall time per step: queue, parse, dispatch, move, `mv` to nine, flush. `bench_walk_dispatch`: the same
+with movement's own `walk` (`walk_dispatch_ns`): its checks and the walker's `cond` besides.
 
-`packet_dispatch_instructions` (`xtask bench`): the same step counted by callgrind (`benches/benches/dispatch.rs`,
-`iai-callgrind` 0.16.2): ten players on the synthetic town, warmed as above (200 packets), then one `bench_mv` whose
-step is counted, the shard handed back so its drop is not. An instruction count does not move with the machine's
+`packet_dispatch_instructions` and `walk_dispatch_instructions` (`xtask bench`): the same steps counted by callgrind
+(`benches/benches/dispatch.rs`, `iai-callgrind` 0.16.2, one benchmark function each, `packet_dispatch` and
+`walk_dispatch`; `xtask` writes each function's count as `<function>_instructions`): ten players on the synthetic
+town, warmed as above (200 packets), then one packet whose step is counted, the shard handed back so its drop is
+not. An instruction count does not move with the machine's
 load, so it catches a slower path on a noisy night. `benches/` is its own workspace (like `fuzz/`): the pull request
 gate never compiles `iai-callgrind`; its licences are checked by the nightly workflow (`cargo deny --manifest-path
 benches/Cargo.toml`). *Plan §11 ("instruction counts of the `walk` path"), D26.*
@@ -113,7 +124,9 @@ The plan's ceiling is a time, 2 µs; an instruction count has none of its own. A
 for this step (4429 instructions in 325 ns, about 13.6 per ns), 2 µs is about 27 000 instructions: the budget,
 first measurement × 1.5 (0002), 6644, sits far below it. Two runs gave 4429 both (callgrind counts exactly). The
 count is a regression alarm, not a target (D33, open question 2 settled). *Here: the ceiling in instructions follows
-from the two measurements of the same step.*
+from the two measurements of the same step.* Movement's `walk` measured 6045 instructions and 446 ns (13.6 per ns
+again): budgets 9068 and 669, far below the ceiling. The bench system's packet counts 4761 since batch B (the
+engine grew by then), inside its budget of 6644.
 
 ## 5. Maps idle out
 
@@ -147,18 +160,25 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   other. *Here (council K11): the step gate reads both from one answer.*
 - **Swarm** (`testkit::swarm`): bots sign in with existing accounts, enter a channel, create a character when the
   account has none, enter the world and read everything; between `Swarm::enter` and `Swarm::leave`, `Swarm::act`
-  makes each do what its `Behaviour` says once per period, spread over the period by bot number. `Idle` and `Walker`
-  (two cells, back and forth) exist.
-- `step_p99_ns`: 100 bots (fixtures on the town), `metrics.reset` after they entered, then `Walker` every 500 ms for
-  10 s. It counts only under the planned load: the swarm must have sent at least 90 % of the planned 2000 actions, no
-  bot lost, every bot still in the world when `metrics` is read, and `metrics` is read once the shard handled every
-  action sent (its packet counters, from a baseline taken before the walk; up to 5 s). A swarm that fell behind
-  would measure p99 under a lighter load and pass. `swarm_actions` and `swarm_actions_planned` are reported. The
-  budget gates the optimised build `xtask bench` runs; the same test in a debug build (`cargo nextest run -p server
-  --run-ignored only`) checks the load conditions and only reports p99 (about 110 µs there, against 22.5 µs
-  optimised). *Here.* **On this branch the walks are packets no system handles** (movement is batch B): the number measures 100
-  sessions' inbound traffic and presence, not checked walks and `mv` to 99 others. It is re-measured, and its budget
-  re-set by 0002's rule, once batch B joins. *Plan; brief: "do not fake numbers".*
+  makes each do what its `Behaviour` says once per period, spread over the period by bot number. `Idle`, `Walker`
+  (two cells, back and forth) and `Patrol` (a closed ring of cells, one cell of it per step, bot `n` starting `n`
+  cells along it, so the bots of a map walk different cells at once; `Patrol::town`: six cells around the middle of
+  the synthetic town, each at most two cells from the next and four from the start point) exist.
+- `step_p99_ns`: 100 bots (fixtures on the town), `metrics.reset` after they entered, then `Patrol::town` every
+  500 ms for 10 s: every walk checked by movement, answered with `cond` and shown to the 99 others as `mv`. It counts
+  only under the planned load: the swarm must have sent at least 90 % of the planned 2000 actions, no bot lost,
+  every bot still in the world when `metrics` is read, `metrics` is read once the shard handled every action sent
+  (its packet counters, from a baseline taken before the walk; up to 5 s), and the walks were accepted: every bot
+  stands on the ring afterwards, the bots read at least 90 % of the walks' `mv`s, counted by header (`SwarmReport::
+  moves`, not all packets: refused walks answer `cond` and `tp`, which would pass a count of everything), and no `tp`
+  at all (`SwarmReport::teleports`: a refused walk, a lighter load). A swarm that fell behind would measure p99 under
+  a lighter load and pass. `swarm_actions`, `swarm_actions_planned`, `swarm_received` and `swarm_moves` are reported
+  (council B R9). The budget gates the optimised build
+  `xtask bench` runs; the same test in a debug build (`cargo nextest run -p server --run-ignored only`) checks the
+  load conditions and only reports p99 (several times the optimised one). *Here.* First measured with walking bots
+  2026-12-04: 1999 of 2000 walks sent, 199 900 packets read (a `cond` and 99 `mv`s each), p99 122 879 ns (p50
+  57 343 ns), against 57 343 ns before batch B, when the walks were packets no system handled. Its budget is re-set
+  by 0002's rule: 184 319 ns, a tenth of the plan's 2 ms. *Plan; D33.*
 
 ## 8. Open questions
 
@@ -166,6 +186,7 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
 2. *Settled (owner, 2026-12-04, D33):* the budgets are regression alarms, not targets ("we should not fight for any
    2us"): the time stays the gate against the plan's ceiling and the instruction count an alarm beside it, both at
    first measurement × 1.5; neither is tightened, and no effort goes into winning microseconds below them.
-3. The walking budgets (allocations per `walk`, step p99 with 100 walking bots) are measured once batch B is merged.
+3. *Settled (task 2.13):* the walking budgets (allocations per `walk`, the `walk` path's time and instruction
+   count, step p99 with 100 walking bots) are measured since batch B (§1, §3, §4, §7).
 4. Timed numbers depend on the machine's load (another build in the other slot): the nightly runs alone at night; a
    noisy night may need a re-run before a budget is called broken.

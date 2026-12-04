@@ -13,16 +13,16 @@ fn hero_in(n: u64, x: u16, y: u16, effect: u8) -> String {
     )
 }
 
-/// The lines after the map join's ten.
+/// The lines after the map join's ten and the town's two portals (`gp`, the portals system).
 fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<String> {
     let lines = sim.received(session).unwrap();
     assert_eq!(
-        headers(&lines)[..10],
+        headers(&lines)[..12],
         [
-            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc"
+            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "gp", "gp"
         ]
     );
-    lines[10..].to_vec()
+    lines[12..].to_vec()
 }
 
 #[test]
@@ -220,4 +220,110 @@ fn a_game_master_hides_with_its_command_and_shows_again() {
         run(&mut sim, "player=Nobody"),
         Err(game_api::CommandError::NotFound("player"))
     );
+}
+
+/// Linked maps (`visibility.md` §1; owner, 2026-12-04): the town (1) and its twin (5) on the synthetic content. Each
+/// side gets the other's players at its map join (`in`, then the `cl` that draws them as invisible), their moves
+/// (`mv`, `rest`, `dir`, `tp`) and their departure (`out`), both ways; portals' `gp` stays on its map.
+#[test]
+fn the_players_of_linked_maps_see_each_other_both_ways() {
+    use crate::support::character;
+    use content::CellPos;
+    use ids::MapId;
+    let mut sim = game(1);
+    let twin = MapId::new(5);
+    sim.store_mut().insert(character(5, twin, CellPos::new(12, 6)));
+    let town = sim.enter(login(1)).unwrap();
+    assert!(after_join(&mut sim, town).is_empty(), "the twin is empty");
+
+    let sea = sim.enter(login(5)).unwrap();
+    let lines = sim.received(sea).unwrap();
+    assert_eq!(
+        headers(&lines)[..10],
+        [
+            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc"
+        ],
+        "no gp: the twin has no portals, and the town's are not sent across"
+    );
+    assert_eq!(lines[10..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
+    // Across the link the joiner's `in` shows the effect (field `0`), as the joiner gets theirs (council B R10).
+    assert_eq!(
+        sim.received(town).unwrap(),
+        [hero_in(5, 12, 6, 0), "cl 5 1 0".to_owned()]
+    );
+
+    // Moves cross both ways.
+    let walk = |x: u16, y: u16| format!("walk {x} {y} {} 14", packets::movement::Walk::check_of(x, y));
+    sim.send(sea, &[&walk(13, 6)]).unwrap();
+    assert_eq!(sim.received(town).unwrap(), ["mv 1 5 13 6 14"]);
+    assert_eq!(
+        sim.received(sea).unwrap(),
+        ["cond 1 5 0 0 14"],
+        "the walker's own answer"
+    );
+    sim.send(town, &[&walk(10, 6)]).unwrap();
+    assert_eq!(sim.received(sea).unwrap(), ["mv 1 1 10 6 14"]);
+    sim.received(town).unwrap();
+    sim.received(sea).unwrap();
+    sim.send(sea, &["rest 1 1 5"]).unwrap();
+    assert_eq!(sim.received(town).unwrap(), ["rest 1 5 1"]);
+    assert_eq!(
+        sim.received(sea).unwrap(),
+        ["rest 1 5 1"],
+        "the map, the sitter included"
+    );
+    sim.send(town, &["dir 3 1 1"]).unwrap();
+    assert_eq!(sim.received(sea).unwrap(), ["dir 1 1 3"]);
+    // A walk too far is put back with `tp` to the map: across too.
+    sim.received(town).unwrap();
+    sim.send(town, &[&walk(50, 6)]).unwrap();
+    assert_eq!(sim.received(sea).unwrap(), ["tp 1 1 10 6 0"]);
+
+    // Leaving: `out` across.
+    sim.disconnect(town).unwrap();
+    assert_eq!(sim.received(sea).unwrap(), ["out 1 1"]);
+}
+
+/// An invisible game master stays hidden across the link: no `in`, `cl` or move of it reaches the other map, and it
+/// still sees the players there.
+#[test]
+fn an_invisible_game_master_stays_hidden_across_the_link() {
+    use crate::support::character;
+    use content::CellPos;
+    use ids::MapId;
+    use testkit::sim::CommandCaller;
+    let mut sim = game(1);
+    let twin = MapId::new(5);
+    sim.store_mut().insert(character(5, twin, CellPos::new(12, 6)));
+    let master = sim.enter(login_as(1, Role::GameMaster)).unwrap();
+    sim.command(
+        crate::support::CH1,
+        "player.invisible",
+        "state=on player=Hero1",
+        CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
+    sim.received(master).unwrap();
+
+    let sea = sim.enter(login(5)).unwrap();
+    let lines = sim.received(sea).unwrap();
+    assert!(
+        !lines.iter().any(|l| l.starts_with("in ") || l.starts_with("cl ")),
+        "{lines:?}"
+    );
+    assert_eq!(
+        sim.received(master).unwrap(),
+        [hero_in(5, 12, 6, 0), "cl 5 1 0".to_owned()]
+    );
+
+    let walk = format!("walk 10 6 {} 14", packets::movement::Walk::check_of(10, 6));
+    sim.send(master, &[&walk]).unwrap();
+    sim.send(master, &["rest 1 1 1", "dir 3 1 1"]).unwrap();
+    assert!(
+        sim.received(sea).unwrap().is_empty(),
+        "nothing of the game master crosses"
+    );
+    sim.disconnect(master).unwrap();
+    assert!(sim.received(sea).unwrap().is_empty(), "nor its departure");
 }

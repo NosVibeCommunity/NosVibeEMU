@@ -205,6 +205,29 @@ fn packets_dispatch_by_header_and_unknown_or_refused_ones_are_counted() {
     assert_eq!(h.shard.stats().packets, 3);
 }
 
+/// `packets.md` §0: a line whose first word starts with `#` is a dialog answer, read as the packet after the `#` with
+/// its `^` as separators (reference server: channel session). A `#` without a header right after it is not a packet.
+#[test]
+fn a_dialog_answer_is_the_packet_after_its_hash() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(0, 0));
+    h.take(1);
+    h.send(
+        1,
+        &[
+            "#echo^yes^1",
+            " #echo^2",
+            "#^echo 3",
+            "# echo 4",
+            "#nonsense^1",
+            "echo #5",
+        ],
+    );
+    assert_eq!(h.take(1), lines(&["echo yes^1", "echo 2", "echo #5"]));
+    let stats = h.shard.stats();
+    assert_eq!((stats.packets, stats.unknown_packets), (3, 3));
+}
+
 #[test]
 fn a_character_never_saved_stays_dirty_even_where_it_was_created() {
     let mut h = Harness::standard();

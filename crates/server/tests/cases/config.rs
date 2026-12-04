@@ -219,9 +219,16 @@ fn the_world_section_reaches_the_runtime() {
         Path::new("/srv/nosvibe/content")
     );
 
+    // The manual clock is refused in production (owner, 2026-12-04), the default mode, and taken in development.
+    let world = "\n[world]\ncontent = \"/data/content\"\nshards = 3\nseed = 7\nclock = \"manual\"\n";
+    let production = format!("{}{world}", with_channels("W", 3));
+    assert!(
+        matches!(Config::parse(&production), Err(ConfigError::Invalid(message)) if message.contains("world.clock")),
+        "the manual clock in production"
+    );
     let text = format!(
-        "{}\n[world]\ncontent = \"/data/content\"\nshards = 3\nseed = 7\nclock = \"manual\"\n",
-        with_channels("W", 3)
+        "{}{world}",
+        with_channels("W", 3).replace("[server]\n", "[server]\nmode = \"development\"\n")
     );
     let config = Config::parse(&text).unwrap();
     let runtime = config.runtime(42);
@@ -259,8 +266,8 @@ fn the_development_file_finds_its_content() {
 
 const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 
-/// The open question of MCP in production (`docs/spec/toolkit/commands.md`): until the owner settles it, MCP is off
-/// unless configured, only on a loopback address, and the mode defaults to production.
+/// MCP in production (`docs/spec/toolkit/commands.md` open question 1, settled by the owner, D32): MCP is off unless
+/// configured, only on a loopback address, and the mode defaults to production.
 #[test]
 fn mcp_is_off_unless_configured_and_only_on_loopback() {
     let config = Config::parse(SMALLEST).unwrap();

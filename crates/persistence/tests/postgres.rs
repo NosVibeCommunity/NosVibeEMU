@@ -131,6 +131,116 @@ fn a_scratch_database_is_gone_after_the_drop() {
     });
 }
 
+/// How many databases are named `name`.
+async fn databases_named(name: &str) -> i64 {
+    let mut admin = PgConnection::connect(&admin_url()).await.unwrap();
+    sqlx::query("SELECT count(*) FROM pg_database WHERE datname = $1")
+        .bind(name)
+        .fetch_one(&mut admin)
+        .await
+        .unwrap()
+        .get(0)
+}
+
+/// How many server processes ran (or run) the creation of the database `name`, as their last statement.
+async fn creators(name: &str) -> i64 {
+    let mut admin = PgConnection::connect(&admin_url()).await.unwrap();
+    sqlx::query("SELECT count(*) FROM pg_stat_activity WHERE query LIKE $1")
+        .bind(format!("CREATE DATABASE \"{name}\"%"))
+        .fetch_one(&mut admin)
+        .await
+        .unwrap()
+        .get(0)
+}
+
+#[test]
+fn a_slot_drops_what_its_creation_may_have_made() {
+    use persistence::scratch::ScratchSlot;
+    runtime().block_on(async {
+        // Made, then abandoned by its caller (a start cut short after the creation): the slot still drops it by name.
+        let slot = ScratchSlot::new();
+        let made = slot.create("").await.unwrap();
+        made.database().close().await;
+        assert!(slot.attempted());
+        assert_eq!(databases_named(slot.name()).await, 1);
+        slot.discard().await.unwrap();
+        assert_eq!(databases_named(slot.name()).await, 0);
+        // Refused by the server after it was sent: nothing to drop, and dropping nothing is fine.
+        let refused = ScratchSlot::new();
+        assert!(refused.create("LOCALE 'no-such-locale'").await.is_err());
+        assert!(refused.attempted());
+        refused.discard().await.unwrap();
+        assert_eq!(databases_named(refused.name()).await, 0);
+    });
+}
+
+/// Council B R5: a creation whose caller stopped waiting (a signal drops the future) still runs on the server, which
+/// does not notice the closed connection before the statement ends. Here it waits (PostgreSQL waits up to 5 s for the
+/// other sessions of its template to leave): a drop before it ended found nothing, and the creation committed after
+/// it. Council B S4: the creation's process may as well look idle with the statement unread in its socket, and run it
+/// after; so the discard terminates that process and waits until it is gone, not merely idle, before the drop: no
+/// process that sent the creation is left when the discard returns, and nothing is created after it.
+#[test]
+fn a_creation_cut_short_while_it_runs_on_the_server_leaves_nothing() {
+    use persistence::scratch::{ScratchDatabase, ScratchSlot};
+    runtime().block_on(async {
+        let template = ScratchDatabase::create().await.unwrap();
+        // A session on the template holds the creation from it.
+        let holding = PgConnection::connect(template.url()).await.unwrap();
+        let options: &'static str = Box::leak(format!("TEMPLATE \"{}\"", template.name()).into_boxed_str());
+        let slot = ScratchSlot::new();
+        let cut = tokio::time::timeout(std::time::Duration::from_millis(1000), slot.create(options)).await;
+        assert!(cut.is_err(), "the creation waits for the template's session");
+        assert!(slot.attempted());
+        assert_eq!(creators(slot.name()).await, 1, "the creation runs on");
+        slot.discard().await.unwrap();
+        assert_eq!(creators(slot.name()).await, 0, "the creation's process is gone");
+        // The template is free now: a creation still running would go on and commit.
+        holding.close().await.unwrap();
+        template.database().close().await;
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        let left = databases_named(slot.name()).await;
+        if left > 0 {
+            slot.discard().await.unwrap();
+        }
+        template.drop_database().await.unwrap();
+        assert_eq!(left, 0, "the creation committed after the discard");
+    });
+}
+
+/// A listener that accepts connections and never says anything; its address.
+fn silent_listener() -> std::net::SocketAddr {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        let held: Vec<_> = listener.incoming().take(4).collect();
+        std::thread::sleep(std::time::Duration::from_secs(60));
+        drop(held);
+    });
+    addr
+}
+
+#[test]
+fn a_slot_never_sent_has_nothing_to_drop_and_its_connection_wait_is_bounded() {
+    use persistence::scratch::{ADMIN_CONNECT_WAIT, ScratchSlot};
+    runtime().block_on(async {
+        // A server that accepts and never speaks PostgreSQL: the creation gives up at the connection wait, before it
+        // sent anything, so the discard does not even connect (it would wait again, and fail).
+        let slot = ScratchSlot::at(format!("postgres://scratch@{}/postgres", silent_listener()));
+        let started = std::time::Instant::now();
+        let error = slot.create("").await.unwrap_err();
+        let took = started.elapsed();
+        assert!(
+            took >= ADMIN_CONNECT_WAIT && took < ADMIN_CONNECT_WAIT * 2,
+            "{took:?}: {error}"
+        );
+        assert!(!slot.attempted());
+        let started = std::time::Instant::now();
+        slot.discard().await.unwrap();
+        assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    });
+}
+
 /// The administration URL as a test environment may give it, with the database named by a `dbname` parameter (which
 /// PostgreSQL's URL reader applies after the path): the scratch database's URL still connects to the scratch database,
 /// not to the administration database (council K2).
@@ -157,6 +267,28 @@ fn a_shown_url_carries_no_credentials() {
             "postgres:///postgres?host=/run&port=5433#frag",
         ),
         ("postgres://db/x?password=s3cret", "postgres://db/x"),
+        // A percent-encoded name is the same parameter to the URL reader, in any case.
+        (
+            "postgres://db/x?pass%77ord=s3cret&sslmode=disable",
+            "postgres://db/x?sslmode=disable",
+        ),
+        ("postgres://db/x?%50ASSWORD=s3cret", "postgres://db/x"),
+        ("postgres://db/x?%70%61%73%73%77%6F%72%64=s3cret#f", "postgres://db/x#f"),
+        // Every repeat goes, and a parameter that only looks alike stays.
+        (
+            "postgres://db/x?password=a&port=5433&password=b&passwords=c&password",
+            "postgres://db/x?port=5433&passwords=c",
+        ),
+        // User info with an encoded `@` and a `#` in a fragment after a password.
+        (
+            "postgres://u%40x:p%40ss@db/x?password=s#password=t",
+            "postgres://db/x#password=t",
+        ),
+        // A URL that does not parse (a bad port) is not shown.
+        (
+            "postgres://u:s3cret@db:notaport/x",
+            "the URL in NOSVIBE_TEST_DATABASE_URL",
+        ),
         ("host=db password=s3cret", "the URL in NOSVIBE_TEST_DATABASE_URL"),
     ];
     for (url, shown) in cases {

@@ -18,7 +18,7 @@ by the reference server's own deserializer.
 | Rule | Source |
 |---|---|
 | A client line's `^` is a space: the server reads it with `Reader::channel_line`, which splits on both. | reference server: channel session (replaces every `^` with a space before reading a packet) |
-| A client line whose first word starts with `#` is a dialog answer; the dispatcher drops the `#` and reads the rest as the packet (`#preq^1` is `preq 1`). | reference server: channel session (strips a leading `#`); client notes (dialog return packets) |
+| A client line whose first word starts with `#` is a dialog answer; the shard's dispatcher drops the `#` and reads the rest as the packet, for every header (`#preq^1` is `preq 1`, `#guri^…` is `guri …`): the handler gets the line without the `#`. A `#` with no header right after it (`# preq`, `#^preq`) is an unknown header. The line is recorded and captured as the client sent it. Two reference server handlers of later phases (`guri`, item use) also read whether the line was a dialog answer; they will need that mark passed on with the line (not built). | reference server: channel session (drops the `#` of the header before it finds the handler; reads `^` as a space); client notes (dialog return packets); ours for a bare `#` (the reference server finds no handler for the empty header) |
 | A client line whose first word starts with `$` is a command line, not a packet (§3, the command line). | reference server: channel session (routes `$` and `%` lines to the command handler, with the original text) |
 | Booleans are written `0` and `1`; read, any other number is `InvalidValue`. | ours (the reference server reads any non-zero as true; open question 10) |
 | `-1` is "none" (`Nullable`). | reference server: packet generator (writes `-1` for a missing value) |
@@ -59,7 +59,7 @@ handler, the part that sends the join information*):
 | 12 | `c_map` | yes | `entering` = 1 |
 | 13 | `sc` | yes | "refresh stat char" |
 | 14 | fairy, mini pet, buffs, zoom, party, `cond` again, map objects | no | later phases |
-| 15 | entities on the map, then one `gp` per portal | `gp` yes | monsters and NPCs later |
+| 15 | the map's entities: one `gp` per portal first, then monsters, drops, NPCs | `gp` yes | monsters and NPCs later; *reference server: map instance entities packets* |
 | 16 | `in` for each player already there, to the newcomer; the newcomer's `in` to each of them | yes | *reference server: the broadcast and receive part of the same handler* |
 
 Leaving a map, the leaver receives `c_map 0 <name> 0` and `mapout`, the others `out 1 <id>` (*reference server: map
@@ -178,7 +178,7 @@ name), `entering: bool`.
 
 `x`, `y: u16`, `destination: MapId` (`u16`), `portal_type: PortalType` (`i8`, `-1` the plain portal), `portal:
 PortalId` (`u32`), `disabled: bool`. **The client does not read field 5** (client notes: its `gp` handler reads fields
-0 to 3 and 5 of the arguments, never 4). This settles [`maps.md`](maps.md) open question 3: the number is free; ours
+0 to 3 and 5 of the arguments, never 4). This settles [`maps.md`](maps.md) open question 2: the number is free; ours
 sends the content's `PortalId`, the reference server `0`.
 
 ### `in`: a player on the map, S→C (`PlayerIn`)
@@ -212,6 +212,13 @@ monster's `in` never reads as a player's).
 *Source: reference server, `out` generator and map leave event. Golden line: `out 1 42`.*
 
 `entity: EntityRef`.
+
+### `cl`: draw a player as invisible, S→C (`Invisibility`)
+
+`character: CharacterId` (`u64`), `invisible: bool`, `gm_invisible: bool`. Sent after the `in` of each player of a
+linked map, with `invisible` = 1 ([`visibility.md`](visibility.md) §1). *Golden line: `cl 42 1 0`, in the field order
+of the reference server's invisibility packet class (not produced by it); reference server: map join (the forced
+`cl` of the linked maps' players).*
 
 ### `mapout`: the player left its map, S→C (`MapLeft`)
 
@@ -300,7 +307,7 @@ limits is `char_count()` (characters, not bytes).
 | Colour | Code | Used for |
 |---|---|---|
 | `WHITE` | `0` | a player's line on the map (*reference server: normal chat event*) |
-| `YELLOW` | `10` | a game master's shout |
+| `YELLOW` | `10` | a game master's shout; an information line (a portal taken too soon, [`portals.md`](portals.md) §2.1; *reference server: information chat message*) |
 | `RED` | `11` | a command that failed |
 | `GREEN` | `12` | a command that succeeded |
 
@@ -403,8 +410,8 @@ Hostile lines for every decoder are in `crates/packets/tests/cases/hostile.rs`; 
 5. **`rest` capacity.** Three pairs (the player and two mates). Can a player sit with more?
 6. **The first entry.** Which other packets the client needs on its first map entry (skills `ski`, friends `fd`,
    `gold`, `tit`, quick slots, ...) to be playable is for tasks 2.4 to 2.6 and the live rung.
-7. **`gp` destination.** The destination is our `MapId`; whether the client needs the map's client number when the two
-   differ (copies of a map) is for task 2.8.
+7. *Settled (task 2.8):* **`gp` destination.** Our `MapId`, as the reference server sends its server map number; a
+   copy of a map keeps its `MapId` ([`portals.md`](portals.md) open question 3).
 8. **`it` for a plain channel move.** The reference server sends `3` (to Port Alveus) for every channel change; the
    client's default is `2`. What the client does with each in a plain move is for the live rung.
 9. **A speaker-less `say`.** The reference server sends `say 1 -1 ...` for some system lines; `EntityRef` cannot hold

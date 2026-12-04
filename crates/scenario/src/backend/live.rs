@@ -8,14 +8,17 @@ use crate::fixture::Fixture;
 use crate::shapes::header_of;
 use control::client::McpClient;
 use control::http::Token;
+use packets::channel::ChannelMove;
 use packets::world::character::CharacterInfo;
+use proto::Packet;
+use proto::channel::SessionKey;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeSet, VecDeque};
 use std::future::Future;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use testkit::client::{self, ChannelClient, ClientError, LoginAnswer};
+use testkit::client::{self, ChannelClient, ClientError, Granted, LoginAnswer};
 use tokio::runtime::Runtime;
 
 /// How long a client waits for the world to put it on its map after `game_start`.
@@ -34,6 +37,30 @@ const SEND_WAIT: Duration = Duration::from_secs(10);
 /// What MCP answers when the shard that would run a command has no room in its inbox: worth a retry.
 fn is_busy(message: &str) -> bool {
     message == control::CallError::Unavailable(control::DispatchError::Busy).to_string()
+}
+
+/// Whether a clock command's error says it was refused before it changed anything: no such command (a production
+/// server), not allowed, arguments that do not read, a clock that runs (`time.advance`), a shard without room for the
+/// change. Any other error may come after the change reached some shards (one gone or not settled after it):
+/// the caller undoes it.
+#[must_use]
+pub fn refused_before_change(message: &str) -> bool {
+    use control::CallError;
+    use game_api::CommandError;
+    let refused = |error: CallError| message == error.to_string();
+    refused(CallError::Unknown)
+        || refused(CallError::Forbidden)
+        || refused(CallError::Command(CommandError::Refused(runtime::CLOCK_BUSY)))
+        || refused(CallError::Command(CommandError::Refused(runtime::CLOCK_RUNS)))
+        // `CallError::Args`: the reason, then the command's usage.
+        || message.contains("; usage: ")
+}
+
+/// Whether a `time.advance` error says the clock runs: the one answer of the start's probe that lets it freeze the
+/// clock (and so let it run again at the end).
+#[must_use]
+pub fn clock_runs(message: &str) -> bool {
+    message == control::CallError::Command(game_api::CommandError::Refused(runtime::CLOCK_RUNS)).to_string()
 }
 
 /// What `player.inspect` answers when no shard holds the player.
@@ -55,25 +82,63 @@ pub struct LiveServer {
 }
 
 impl LiveServer {
-    /// Connects to the server whose login listens on `login` and MCP on `mcp` (with `token`), and freezes its clock.
+    /// Connects to the server whose login listens on `login` and MCP on `mcp` (with `token`), and freezes its clock
+    /// if it runs: a probe (`time.advance 0`) tells, and any answer of it but a frozen clock's or a running one's
+    /// ([`clock_runs`]) ends the start without touching the clock.
+    /// Both calls end when a signal stops the run ([`Error::Interrupted`]); a freeze that may have changed something
+    /// on the server (cut short by the signal or a lost answer, or an error the command reports after it acted: a
+    /// shard gone or not settled after the clock changed) is undone: the clock is let go as at
+    /// [`LiveServer::release`], which the first signal does not cut. Only an error the command reports before it acts
+    /// ([`refused_before_change`]) leaves the clock alone.
     ///
     /// # Errors
     /// [`Error`] when MCP does not answer or the clock cannot be frozen (a production server: `time.*` and
-    /// `fixture.apply` exist in development mode only, decision D32).
+    /// `fixture.apply` exist in development mode only, decision D32); [`Error::Undo`] when the clock may be left
+    /// frozen.
     pub fn connect(login: SocketAddr, mcp: SocketAddr, token: Token) -> Result<Self, Error> {
-        let (mcp_addr, mcp) = (mcp, McpClient::new(mcp, token.clone(), MCP_TIMEOUT));
-        // Advancing by nothing works on a frozen clock and is refused on a running one: it tells which this is.
-        let running = mcp.call("time.advance", object(json!({ "ms": 0 })))?.is_error;
-        if running {
-            answer(&mcp, "time.freeze", object(json!({ "state": "on" })))?;
-        }
-        Ok(Self {
+        let mut server = Self {
             login,
-            mcp,
-            mcp_addr,
+            mcp: McpClient::new(mcp, token.clone(), MCP_TIMEOUT),
+            mcp_addr: mcp,
             token,
-            thaw: running,
-        })
+            thaw: false,
+        };
+        let start = server.mcp.clone().cancelled_by(&cancel::CANCELLED);
+        let interrupted = |error: Error| if cancel::requested() { Error::Interrupted } else { error };
+        // Advancing by nothing works on a frozen clock and is refused on a running one: it tells which this is. Only
+        // that refusal says the clock runs; any other error (a shard gone or poisoned, a production server) says
+        // nothing of it, so the start ends and leaves the clock as it is (council B S3: a frozen server with a
+        // poisoned shard was frozen again, then let run at the end).
+        let probe = start
+            .call("time.advance", object(json!({ "ms": 0 })))
+            .map_err(|error| interrupted(error.into()))?;
+        if !probe.is_error {
+            return Ok(server);
+        }
+        if !clock_runs(&probe.text) {
+            return Err(Error::Command {
+                name: "time.advance".into(),
+                message: probe.text,
+            });
+        }
+        server.thaw = true;
+        match answer(&start, "time.freeze", object(json!({ "state": "on" }))) {
+            Ok(_) => Ok(server),
+            // Refused before it acted: the clock runs as before.
+            Err(Error::Command { name, message }) if refused_before_change(&message) => {
+                Err(Error::Command { name, message })
+            }
+            Err(error) => {
+                let error = interrupted(error);
+                match server.release() {
+                    Ok(()) => Err(error),
+                    Err(undo) => Err(Error::Undo {
+                        error: Box::new(error),
+                        undo: Box::new(undo),
+                    }),
+                }
+            }
+        }
     }
 
     /// Lets the clock run again if the run froze it.
@@ -204,6 +269,29 @@ struct LiveClient {
     connection: Option<ChannelClient>,
     account: u64,
     name: String,
+    /// What a channel move needs: the session the login granted (its key, region, account name, channels).
+    session: Arc<Granted>,
+    /// Where the last `mz` the client received sends it, with the slot it names.
+    moved: Option<(SocketAddr, u8)>,
+    /// It followed that move: the lobby refuses the ticket again ([`Error::TicketUsed`]).
+    followed: bool,
+}
+
+/// The channel the server list names at `addr`, the whole address `mz` gave (two channels may share a port on two
+/// addresses): its IP address and its port.
+#[must_use]
+pub fn listed_channel(channels: &[client::ListedChannel], addr: SocketAddr) -> Option<u8> {
+    channels
+        .iter()
+        .find(|listed| listed.port == addr.port() && listed.addr.parse::<IpAddr>().ok() == Some(addr.ip()))
+        .map(|listed| listed.channel)
+}
+
+/// Where an `mz` line sends the client, and the slot it names.
+fn move_target(line: &str) -> Option<(SocketAddr, u8)> {
+    let moved = client::decode::<ChannelMove<'_>>(line).ok()?;
+    let ip = moved.address.parse::<IpAddr>().ok()?;
+    Some((SocketAddr::new(ip, moved.port), moved.slot.get()))
 }
 
 /// A script's world on a live server.
@@ -214,6 +302,9 @@ pub struct LiveBackend {
     clients: Vec<LiveClient>,
     /// Every account the script used: their sessions must be gone when it ends.
     accounts: BTreeSet<u64>,
+    /// The characters whose map joins the host marks ([`LiveBackend::mark_joins`]), by name without case: no longer
+    /// when the script ends.
+    marked: BTreeSet<String>,
     /// When the run must end: every wait of the script stops there ([`Backend::set_deadline`]).
     deadline: Option<Instant>,
 }
@@ -230,6 +321,7 @@ impl LiveBackend {
             runtime,
             clients: Vec::new(),
             accounts: BTreeSet::new(),
+            marked: BTreeSet::new(),
             deadline: None,
         })
     }
@@ -345,8 +437,76 @@ impl LiveBackend {
             .block_on(async { tokio::time::timeout(left, connection.close()).await });
     }
 
+    /// Reads the map join up to its first packet (`c_info`, which names the character: the world has it on its map
+    /// then) and keeps the client.
+    fn entered(&mut self, mut connection: ChannelClient, session: Arc<Granted>) -> Result<Entered, Error> {
+        let (until, cut) = self.until(ENTRY_WAIT);
+        let deadline = tokio::time::Instant::now() + until.saturating_duration_since(Instant::now());
+        let mut received = Vec::new();
+        let info = block_on_until(&self.runtime, until, true, async {
+            loop {
+                let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+                let line = connection.recv_within(left).await?;
+                let is_info = header_of(&line) == "c_info";
+                received.push(line);
+                if is_info {
+                    return Ok::<_, ClientError>(());
+                }
+            }
+        });
+        match info {
+            Err(Stopped::Interrupted) => return Err(Error::Interrupted),
+            Ok(Err(ClientError::TimedOut)) | Err(Stopped::Elapsed) if cut => return Err(Error::OutOfTime),
+            Err(Stopped::Elapsed) => return Err(Error::Client(ClientError::TimedOut)),
+            Ok(info) => info?,
+        }
+        let line = received.last().map_or("", String::as_str);
+        let info = client::decode::<CharacterInfo<'_>>(line)?;
+        let (character, name) = (info.character.get(), info.name.to_owned());
+        let players = self.call("players.list", Map::new())?;
+        let account = players
+            .as_array()
+            .and_then(|players| players.iter().find(|p| p["character"] == json!(character)))
+            .and_then(|player| player["account"].as_u64())
+            .ok_or_else(|| Error::NotJson("players.list".into()))?;
+        self.accounts.insert(account);
+        self.clients.push(LiveClient {
+            connection: Some(connection),
+            account,
+            name: name.clone(),
+            session,
+            moved: None,
+            followed: false,
+        });
+        Ok(Entered {
+            client: self.clients.len() - 1,
+            account,
+            character,
+            name,
+            received,
+        })
+    }
+
+    /// Has the host mark the end of each map join of the fixture's character in `slot` with [`super::JOIN_END`]
+    /// (`packets.mark_joins`), from its entry on: the host writes it after the output of the step that joined the
+    /// character, the place where the simulator puts it, so joins queued one after the other stay apart.
+    fn mark_joins(&mut self, fixture: &Fixture, slot: u8) -> Result<(), Error> {
+        let name = fixture
+            .characters
+            .iter()
+            .find(|character| character.slot == slot)
+            .map(|character| character.name.to_ascii_lowercase())
+            .ok_or_else(|| Error::Usage(format!("{} has no character in slot {slot}", fixture.account)))?;
+        // Kept for the teardown before the request: a request that reached the server but lost its answer is undone
+        // too.
+        if self.marked.insert(name.clone()) {
+            self.call("packets.mark_joins", object(json!({ "player": name })))?;
+        }
+        Ok(())
+    }
+
     /// Signs in with the fixture's account, enters `channel`, selects `slot` and sends `game_start`.
-    fn sign_in(&self, fixture: &Fixture, slot: u8, channel: u8) -> Result<ChannelClient, Error> {
+    fn sign_in(&self, fixture: &Fixture, slot: u8, channel: u8) -> Result<(ChannelClient, Granted), Error> {
         let password = fixture.password.as_deref().ok_or_else(|| {
             Error::Usage(format!(
                 "fixture of {} has no password to sign in with",
@@ -381,7 +541,7 @@ impl LiveBackend {
                 )));
             }
             connection.enter_world(slot).await?;
-            Ok(connection)
+            Ok((connection, granted))
         };
         match block_on_until(&self.runtime, until, true, sign_in) {
             Ok(signed_in) => signed_in,
@@ -423,50 +583,50 @@ impl Backend for LiveBackend {
     }
 
     fn enter(&mut self, fixture: &Fixture, slot: u8, channel: u8) -> Result<Entered, Error> {
-        let mut connection = self.sign_in(fixture, slot, channel)?;
-        // The map join's first packet names the character: the world has it on its map then.
+        self.mark_joins(fixture, slot)?;
+        let (connection, granted) = self.sign_in(fixture, slot, channel)?;
+        self.entered(connection, Arc::new(granted))
+    }
+
+    /// Waits for the client's connection to be closed after its `mz` (the world closes it), connects to the channel
+    /// `mz` names, sends the session's key and `DAC <account> <slot> 0`, then `game_start` once it is answered `OK`
+    /// (`docs/spec/connection/sessions.md` §3.1).
+    fn follow(&mut self, client: ClientId) -> Result<(Entered, u8), Error> {
+        let live = self.client(client)?;
+        let Some((addr, slot)) = live.moved else {
+            return Err(Error::NoMove(live.name.clone()));
+        };
+        let (followed, name) = (live.followed, live.name.clone());
+        let session = Arc::clone(&live.session);
+        let channel = listed_channel(&session.channels, addr).ok_or_else(|| {
+            Error::Client(ClientError::Unexpected(format!(
+                "mz names {addr}, which the server list does not"
+            )))
+        })?;
         let (until, cut) = self.until(ENTRY_WAIT);
-        let deadline = tokio::time::Instant::now() + until.saturating_duration_since(Instant::now());
-        let mut received = Vec::new();
-        let info = block_on_until(&self.runtime, until, true, async {
-            loop {
-                let left = deadline.saturating_duration_since(tokio::time::Instant::now());
-                let line = connection.recv_within(left).await?;
-                let is_info = header_of(&line) == "c_info";
-                received.push(line);
-                if is_info {
-                    return Ok::<_, ClientError>(());
-                }
+        let dac = format!("DAC {} {slot} 0", session.account);
+        let connect = async {
+            let key: SessionKey = session.key;
+            let mut connection =
+                ChannelClient::connect_with_lines(addr, &key.get().to_string(), key, &[&dac], session.region).await?;
+            let answer = connection.recv().await?;
+            if answer != "OK" {
+                return Err(ClientError::Unexpected(answer));
             }
-        });
-        match info {
+            connection.send("game_start").await?;
+            Ok(connection)
+        };
+        let connection = match block_on_until(&self.runtime, until, true, connect) {
+            // The lobby ends a connection whose ticket was used (`docs/spec/connection/sessions.md` §3.1).
+            Ok(Err(ClientError::Closed)) if followed => return Err(Error::TicketUsed(name)),
+            Ok(connected) => connected?,
             Err(Stopped::Interrupted) => return Err(Error::Interrupted),
-            Ok(Err(ClientError::TimedOut)) | Err(Stopped::Elapsed) if cut => return Err(Error::OutOfTime),
+            Err(Stopped::Elapsed) if cut => return Err(Error::OutOfTime),
             Err(Stopped::Elapsed) => return Err(Error::Client(ClientError::TimedOut)),
-            Ok(info) => info?,
-        }
-        let line = received.last().map_or("", String::as_str);
-        let info = client::decode::<CharacterInfo<'_>>(line)?;
-        let (character, name) = (info.character.get(), info.name.to_owned());
-        let players = self.call("players.list", Map::new())?;
-        let account = players
-            .as_array()
-            .and_then(|players| players.iter().find(|p| p["character"] == json!(character)))
-            .and_then(|player| player["account"].as_u64())
-            .ok_or_else(|| Error::NotJson("players.list".into()))?;
-        self.accounts.insert(account);
-        self.clients.push(LiveClient {
-            connection: Some(connection),
-            account,
-            name: name.clone(),
-        });
-        Ok(Entered {
-            client: self.clients.len() - 1,
-            account,
-            character,
-            name,
-            received,
-        })
+        };
+        let entered = self.entered(connection, session)?;
+        self.client(client)?.followed = true;
+        Ok((entered, channel))
     }
 
     /// Writes the line within [`SEND_WAIT`], cut at the run's deadline (a server that stops reading must not hold the
@@ -504,9 +664,15 @@ impl Backend for LiveBackend {
         };
         match came {
             Ok(line) => {
-                into.push_back(line);
+                let mut lines = vec![line];
                 // What else already arrived, without waiting.
                 while let Ok(line) = runtime.block_on(connection.recv_within(Duration::ZERO)) {
+                    lines.push(line);
+                }
+                for line in lines {
+                    if header_of(&line) == ChannelMove::HEADER {
+                        live.moved = move_target(&line);
+                    }
                     into.push_back(line);
                 }
                 Ok(true)
@@ -564,9 +730,21 @@ impl Backend for LiveBackend {
         for connection in connections {
             self.close(connection, Instant::now() + SEND_WAIT);
         }
+        // The teardown runs whole, even after the run's deadline or a signal: its requests get their own time and are
+        // not cut by the first signal, and a failed step does not skip the next (the first error is reported).
+        let mut failed = None;
         for &account in &self.accounts {
-            self.wait_gone(account, &format!("account {account}"), false)?;
+            if let Err(error) = self.wait_gone(account, &format!("account {account}"), false) {
+                failed.get_or_insert(error);
+            }
         }
-        Ok(None)
+        for name in core::mem::take(&mut self.marked) {
+            let args = object(json!({ "player": name, "state": "off" }));
+            let until = Instant::now() + MCP_TIMEOUT;
+            if let Err(error) = self.server.command("packets.mark_joins", args, until, false, false) {
+                failed.get_or_insert(error);
+            }
+        }
+        failed.map_or(Ok(None), Err)
     }
 }

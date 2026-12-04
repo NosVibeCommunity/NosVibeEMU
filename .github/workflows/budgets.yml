@@ -1,10 +1,10 @@
 # Nightly runtime budgets on `dev` (task 2.12, plan §11, docs/spec/toolkit/budgets.md): the live memory budgets and
-# the latency benches, optimised, against the `server` binary with 100 bots of the swarm, and the instruction count of
-# one packet under callgrind (the `benches/` workspace). The budgets of every pull request (allocations, the
-# simulator's estimators, maps idling out) run in `xtask check` already (nextest). The full content's start time and
-# idle RSS run on the runner's read-only content checkout. The gates this machine cannot measure (the walking budgets
-# until batch B) are listed by `xtask` in target/budgets/not-measured-<command>.txt and shown here as warnings: never a
-# silent pass. The budgets are regression alarms, not targets (decision D33).
+# the latency benches, optimised, against the `server` binary with 100 walking bots of the swarm, and the instruction
+# counts of one packet and of one `walk` under callgrind (the `benches/` workspace). The budgets of every pull request
+# (allocations per packet, `walk` and `mv`, the simulator's estimators, maps idling out) run in `xtask check` already
+# (nextest). The full content's start time and idle RSS run on the runner's read-only content checkout. A gate this
+# machine cannot measure is listed by `xtask` in target/budgets/not-measured-<command>.txt and shown here as a warning:
+# never a silent pass. The budgets are regression alarms, not targets (decision D33).
 # A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
 #
 # GitHub runs scheduled workflows only from the default branch (`main`), so this starts working once it reaches
@@ -88,8 +88,8 @@ jobs:
       # The benches/ workspace's licences, as fuzz/'s: the main workspace's `cargo deny` does not see it.
       - name: cargo deny (benches/)
         run: cargo deny --manifest-path benches/Cargo.toml --locked check licenses bans sources
-      # One packet through the shard (time, and instructions under callgrind); the shard step p99 with 100 bots acting
-      # twice a second.
+      # One packet and one `walk` through the shard (time, and instructions under callgrind); the shard step p99 with
+      # 100 bots walking twice a second.
       - name: cargo xtask bench
         run: cargo xtask bench
       - name: Gates not measured

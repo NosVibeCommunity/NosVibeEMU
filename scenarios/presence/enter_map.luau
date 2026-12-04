@@ -2,15 +2,15 @@
 -- is there to see.
 local ada = quick_login("ada")
 
-local info = ada:expect("c_info")
+local info = find(ada.join, "c_info")
 assert_eq(info.name, "Ada", "c_info names the character")
 assert_eq(info.character, ada.id, "c_info carries the character")
 assert_eq(info.authority, 0, "a player has no authority")
 
-local at = ada:expect("at")
+local at = find(ada.join, "at")
 assert_eq({ at.character, at.map, at.x, at.y }, { ada.id, 1, 12, 6 }, "at: the fixture's place")
 
-local cmap = ada:expect("c_map")
+local cmap = find(ada.join, "c_map")
 assert_eq(cmap.entering, true, "c_map enters the map")
 ada:expect_none("in")
 

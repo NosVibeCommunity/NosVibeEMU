@@ -10,7 +10,7 @@
 //! [`ScratchServer::stop`] (a panic), it still kills the process and drops the database.
 
 use control::http::Token;
-use persistence::scratch::{ScratchDatabase, shown_admin_url};
+use persistence::scratch::{ScratchDatabase, ScratchSlot, shown_admin_url};
 use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader};
@@ -24,6 +24,8 @@ use std::time::{Duration, Instant};
 const START_WAIT: Duration = Duration::from_secs(30);
 /// How long it may take to stop after SIGTERM.
 const STOP_WAIT: Duration = Duration::from_secs(30);
+/// How long dropping the database of a start cut short may take.
+pub const DISCARD_WAIT: Duration = Duration::from_secs(30);
 /// How many of its last log lines are kept, to show when it fails.
 const LOG_KEEP: usize = 200;
 pub use testkit::server::{CONTROL_TOKEN_VAR as TOKEN_VAR, DATABASE_URL_VAR};
@@ -84,6 +86,25 @@ pub fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     std::io::Write::write_all(&mut options.open(path)?, text.as_bytes())
 }
 
+/// `error`, with what its teardown could not do on a line of its own.
+fn with_teardown(error: String, teardown: Result<(), String>) -> String {
+    match teardown {
+        Ok(()) => error,
+        Err(problem) => format!("{error}\n(teardown: {problem})"),
+    }
+}
+
+/// Drops the database of a start cut short if its creation was sent (within [`DISCARD_WAIT`]; not cut by a signal).
+fn discard(runtime: &tokio::runtime::Runtime, slot: &ScratchSlot) -> Result<(), String> {
+    let left = |why: String| format!("the scratch database {} may be left behind: {why}", slot.name());
+    let discarded = runtime.block_on(async { tokio::time::timeout(DISCARD_WAIT, slot.discard()).await });
+    match discarded {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(error)) => Err(left(error.to_string())),
+        Err(_) => Err(left(format!("no drop within {} s", DISCARD_WAIT.as_secs()))),
+    }
+}
+
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -96,28 +117,57 @@ impl ScratchServer {
     /// not listen in time (its last log lines are in the message, and what its teardown could not do), or a signal
     /// stopped the run while it started ([`crate::cancel::INTERRUPTED`]).
     pub fn start(binary: &Path, content: &Path) -> Result<Self, String> {
+        Self::start_in(&ScratchSlot::new(), binary, content)
+    }
+
+    /// As [`ScratchServer::start`], on the scratch database of `slot`. Every wait of the start ends when a signal
+    /// stops the run (the database's creation and migrations too, looked at every [`crate::cancel::POLL`]); what the
+    /// start made by then is undone as after a failed start, and that teardown is not cut by the signal: a database
+    /// whose creation was sent is dropped (within [`DISCARD_WAIT`]), the process stopped, the folder removed.
+    ///
+    /// # Errors
+    /// As [`ScratchServer::start`].
+    pub fn start_in(slot: &ScratchSlot, binary: &Path, content: &Path) -> Result<Self, String> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .enable_all()
             .build()
             .map_err(|e| format!("a runtime for the database: {e}"))?;
-        let database = runtime
-            .block_on(ScratchDatabase::create())
-            .map_err(|e| format!("the scratch database ({}): {e}", shown_admin_url()))?;
+        let database = match crate::cancel::block_on_cancellable(&runtime, slot.create("")) {
+            Some(Ok(database)) => database,
+            failed => {
+                let error = match failed {
+                    Some(Err(e)) => format!("the scratch database ({}): {e}", shown_admin_url()),
+                    _ => crate::cancel::INTERRUPTED.to_owned(),
+                };
+                return Err(with_teardown(error, discard(&runtime, slot)));
+            }
+        };
         // A random part in the name: nobody can make the folder first and so read what the runner writes there.
-        let unique = lobby::random::hex_token().map_err(|e| format!("a name for the scratch folder: {e}"))?;
-        let dir = std::env::temp_dir().join(format!(
-            "nosvibe-scenario-{}-{}",
-            std::process::id(),
-            unique.get(..16).unwrap_or_default()
-        ));
-        let started = Self::spawn(binary, content, &dir, database.url());
-        let (child, login, mcp, token, log) = match started {
+        let dir = lobby::random::hex_token()
+            .map_err(|e| format!("a name for the scratch folder: {e}"))
+            .map(|unique| {
+                std::env::temp_dir().join(format!(
+                    "nosvibe-scenario-{}-{}",
+                    std::process::id(),
+                    unique.get(..16).unwrap_or_default()
+                ))
+            });
+        // A signal that came while the database was made: no process is started.
+        let started = match dir {
+            _ if crate::cancel::requested() => Err(crate::cancel::INTERRUPTED.to_owned()),
+            Err(error) => Err(error),
+            Ok(dir) => Self::spawn(binary, content, &dir, database.url()).map(|started| (started, dir)),
+        };
+        let ((child, login, mcp, token, log), dir) = match started {
             Ok(started) => started,
             Err(error) => {
-                let _ = runtime.block_on(database.drop_database());
-                let _ = std::fs::remove_dir_all(&dir);
-                return Err(error);
+                // `spawn` removes its folder when it fails after making it.
+                let name = database.name().to_owned();
+                let dropped = runtime
+                    .block_on(database.drop_database())
+                    .map_err(|e| format!("the scratch database {name} was not dropped: {e}"));
+                return Err(with_teardown(error, dropped));
             }
         };
         let mut server = Self {
@@ -132,10 +182,7 @@ impl ScratchServer {
         };
         if let Err(error) = server.wait_listening() {
             // Stopped as after a run: what did not end cleanly (a database left behind) is said too.
-            return Err(match server.stop() {
-                Ok(()) => error,
-                Err(stopped) => format!("{error}\n(teardown: {stopped})"),
-            });
+            return Err(with_teardown(error, server.stop()));
         }
         Ok(server)
     }
@@ -149,6 +196,22 @@ impl ScratchServer {
     ) -> Result<(Child, SocketAddr, SocketAddr, Token, Arc<Mutex<VecDeque<String>>>), String> {
         let (login, first, second, mcp) = (free_port()?, free_port()?, free_port()?, free_port()?);
         create_private_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let spawned = Self::spawn_in(binary, content, dir, url, [login, first, second, mcp]);
+        if spawned.is_err() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+        spawned
+    }
+
+    /// [`ScratchServer::spawn`] once its folder is made.
+    #[expect(clippy::type_complexity, reason = "the parts of a started server, once")]
+    fn spawn_in(
+        binary: &Path,
+        content: &Path,
+        dir: &Path,
+        url: &str,
+        [login, first, second, mcp]: [u16; 4],
+    ) -> Result<(Child, SocketAddr, SocketAddr, Token, Arc<Mutex<VecDeque<String>>>), String> {
         let config = dir.join("server.toml");
         let text = format!(
             "[server]\nname = \"Scenarios\"\nlog = \"info\"\nmode = \"development\"\n\

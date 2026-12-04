@@ -30,7 +30,8 @@ impl Backend for Silent {
             account: 1,
             character: 1,
             name: "Ada".into(),
-            received: Vec::new(),
+            // Its whole map join, at once.
+            received: vec!["c_info Ada".into(), scenario::backend::JOIN_END.into()],
         })
     }
     fn send(&mut self, _: ClientId, _: &str) -> Result<(), Error> {
@@ -47,6 +48,9 @@ impl Backend for Silent {
     }
     fn leave(&mut self, _: ClientId) -> Result<(), Error> {
         Ok(())
+    }
+    fn follow(&mut self, _: ClientId) -> Result<(scenario::backend::Entered, u8), Error> {
+        Err(Error::NoMove(String::new()))
     }
     fn command(&mut self, _: &str, _: Map<String, Value>) -> Result<Value, Error> {
         Ok(Value::Null)

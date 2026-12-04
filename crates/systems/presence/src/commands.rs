@@ -82,6 +82,7 @@ fn invisible(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Command
                         out.packet(&player_in(shown, at, PRESENT_TO_JOINER));
                     }
                 });
+                crate::visibility::mark_across_the_link(ctx, instance, key);
             }
         }
     }

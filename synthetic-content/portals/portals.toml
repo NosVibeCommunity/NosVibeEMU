@@ -1,4 +1,4 @@
-# The portals of the synthetic maps. Each arrival cell is next to a portal back, not on it.
+# The portals of the synthetic maps. Each arrival cell on another map is next to a portal back, not on it.
 
 # Town, east edge, to the field.
 [[portal]]
@@ -51,6 +51,17 @@ y = 2
 to_map = 1
 to_x = 3
 to_y = 6
+type = -1
+
+# Corridor, east end, to its own west part: a portal on the same map.
+[[portal]]
+id = 7
+map = 3
+x = 38
+y = 2
+to_map = 3
+to_x = 5
+to_y = 2
 type = -1
 
 # Safe room, back to town.

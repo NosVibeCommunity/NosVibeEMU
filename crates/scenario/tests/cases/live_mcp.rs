@@ -150,3 +150,215 @@ fn a_busy_shard_is_not_a_character_that_left() {
     );
     assert!(saves_answered(Ok(json!({}))).is_err());
 }
+
+/// Sets the cancellation flag after `after`, from another thread. (The flag is the process's: nextest runs each test
+/// in a process of its own.)
+fn signal_after(after: Duration) {
+    std::thread::spawn(move || {
+        std::thread::sleep(after);
+        scenario::cancel::request();
+    });
+}
+
+/// The server's answer to `time.advance` on a running clock.
+pub fn runs() -> String {
+    control::CallError::Command(game_api::CommandError::Refused(runtime::CLOCK_RUNS)).to_string()
+}
+
+/// Council B S3: only the probe's "the clock runs" lets the start freeze the clock. On a frozen server one of whose
+/// shards is poisoned, the probe errs otherwise: the start ends and sends no `time.freeze` at all, neither on nor
+/// off, so the clock stays as the operator left it.
+#[test]
+fn a_probe_that_errs_otherwise_leaves_the_clock_alone() {
+    const POISONED: &str = "the clock changed, but a shard is gone or poisoned and did not run the change";
+    fn busy() -> String {
+        control::CallError::Command(game_api::CommandError::Refused(runtime::CLOCK_BUSY)).to_string()
+    }
+    fn poisoned(name: &str, _: usize) -> Option<(String, bool)> {
+        match name {
+            "time.advance" => Some((POISONED.into(), true)),
+            "time.freeze" => Some((json!({}).to_string(), false)),
+            _ => None,
+        }
+    }
+    fn refused(name: &str, _: usize) -> Option<(String, bool)> {
+        match name {
+            "time.advance" => Some((busy(), true)),
+            "time.freeze" => Some((json!({}).to_string(), false)),
+            _ => None,
+        }
+    }
+    for (answers, probe) in [(poisoned as Answers, POISONED.to_owned()), (refused, busy())] {
+        let (mcp, calls) = endpoint(answers);
+        let error = connect_to(mcp).unwrap_err();
+        assert!(
+            matches!(&error, Error::Command { name, message } if name == "time.advance" && *message == probe),
+            "{error}"
+        );
+        assert_eq!(calls.lock().unwrap().get("time.freeze"), None, "{probe}");
+    }
+    assert!(scenario::backend::live::clock_runs(&runs()));
+    assert!(!scenario::backend::live::clock_runs(POISONED));
+}
+
+fn connect_to(mcp: SocketAddr) -> Result<LiveServer, Error> {
+    let token = control::http::Token::new("scenario-test-token-0123456789abcdef0123").unwrap();
+    LiveServer::connect(SocketAddr::from(([127, 0, 0, 1], 9)), mcp, token)
+}
+
+/// A signal while the live start waits for an MCP that accepts and never answers: the start ends soon with the
+/// interrupted outcome, not after MCP's 75 s timeout.
+#[test]
+fn a_signal_stops_a_live_start_whose_mcp_never_answers() {
+    let (mcp, calls) = endpoint(|_, _| None);
+    signal_after(Duration::from_millis(300));
+    let started = Instant::now();
+    let error = connect_to(mcp).unwrap_err();
+    assert!(matches!(error, Error::Interrupted), "{error}");
+    assert!(started.elapsed() < Duration::from_secs(2), "{:?}", started.elapsed());
+    // Only the probe was sent: nothing to undo.
+    assert_eq!(calls.lock().unwrap().get("time.freeze"), None);
+}
+
+/// A signal while the freeze waits for its answer: the freeze may have reached the server, so the start lets the
+/// clock run again before it ends (that call is not cut by the signal).
+#[test]
+fn a_freeze_cut_short_by_a_signal_is_undone() {
+    let (mcp, calls) = endpoint(|name, n| match name {
+        "time.advance" => Some((runs(), true)),
+        // The freeze is never answered; the release is.
+        "time.freeze" if n == 0 => None,
+        "time.freeze" => Some((json!({}).to_string(), false)),
+        _ => None,
+    });
+    signal_after(Duration::from_millis(300));
+    let started = Instant::now();
+    let error = connect_to(mcp).unwrap_err();
+    assert!(matches!(error, Error::Interrupted), "{error}");
+    assert!(started.elapsed() < Duration::from_secs(2), "{:?}", started.elapsed());
+    assert_eq!(
+        calls.lock().unwrap().get("time.freeze").copied(),
+        Some(2),
+        "frozen, then let go"
+    );
+}
+
+/// A freeze the server refused froze nothing: no release follows.
+#[test]
+fn a_refused_freeze_is_not_undone() {
+    let (mcp, calls) = endpoint(|name, _| match name {
+        "time.advance" => Some((runs(), true)),
+        "time.freeze" => Some(("no such command".into(), true)),
+        _ => None,
+    });
+    let error = connect_to(mcp).unwrap_err();
+    assert!(matches!(error, Error::Command { .. }), "{error}");
+    assert_eq!(calls.lock().unwrap().get("time.freeze").copied(), Some(1));
+}
+
+/// A signal after the start froze the clock and before the first scenario: no scenario starts, and the clock is let
+/// go.
+#[test]
+fn a_signal_before_the_first_scenario_still_releases_the_clock() {
+    let (mcp, calls) = endpoint(|name, _| match name {
+        "time.advance" => Some((runs(), true)),
+        "time.freeze" => Some((json!({}).to_string(), false)),
+        _ => None,
+    });
+    let server = Arc::new(connect_to(mcp).unwrap());
+    scenario::cancel::request();
+    let folder = crate::cases::cli::spinning_suite("before-first");
+    let suite = scenario::runner::discover(std::slice::from_ref(&folder)).unwrap();
+    let mut ran = Vec::new();
+    let released = scenario::runner::run_live_suite(&suite, &server, |scenario, _| ran.push(scenario.name.clone()));
+    let _ = std::fs::remove_dir_all(&folder);
+    released.unwrap();
+    assert!(ran.is_empty(), "{ran:?}");
+    assert_eq!(
+        calls.lock().unwrap().get("time.freeze").copied(),
+        Some(2),
+        "frozen, then let go"
+    );
+}
+
+/// Council B R8: `follow` finds the channel `mz` names by its whole address, not its port alone: two channels may
+/// listen on one port at two addresses.
+#[test]
+fn a_channel_move_is_followed_to_the_channel_at_its_whole_address() {
+    use scenario::backend::live::listed_channel;
+    use testkit::client::ListedChannel;
+    let listed = |addr: &str, port: u16, channel: u8| ListedChannel {
+        addr: addr.to_owned(),
+        port,
+        load: 0,
+        channel,
+        server_name: "Test".to_owned(),
+    };
+    let channels = [listed("10.0.0.1", 4001, 1), listed("10.0.0.2", 4001, 2)];
+    let at = |addr: &str| listed_channel(&channels, addr.parse().unwrap());
+    assert_eq!(at("10.0.0.2:4001"), Some(2));
+    assert_eq!(at("10.0.0.1:4001"), Some(1));
+    assert_eq!(at("10.0.0.3:4001"), None, "the port alone does not name a channel");
+    assert_eq!(at("10.0.0.1:4002"), None);
+}
+
+/// Council B R4: a freeze that errs after the clock changed (a shard gone or poisoned before it ran the change, one
+/// that did not settle) may have frozen the healthy shards: the start lets the clock run again before it fails. A
+/// refusal before the change (a shard without room) leaves it alone. The texts are the server's.
+#[test]
+fn a_freeze_that_errs_after_the_change_is_undone() {
+    fn after(name: &str, n: usize) -> Option<(String, bool)> {
+        match name {
+            "time.advance" => Some((runs(), true)),
+            "time.freeze" if n == 0 => Some((
+                "the clock changed, but a shard is gone or poisoned and did not run the change".into(),
+                true,
+            )),
+            "time.freeze" => Some((json!({}).to_string(), false)),
+            _ => None,
+        }
+    }
+    let (mcp, calls) = endpoint(after);
+    let error = connect_to(mcp).unwrap_err();
+    assert!(matches!(error, Error::Command { .. }), "{error}");
+    assert_eq!(
+        calls.lock().unwrap().get("time.freeze").copied(),
+        Some(2),
+        "frozen, then let go"
+    );
+
+    fn busy(name: &str, _: usize) -> Option<(String, bool)> {
+        let refused = control::CallError::Command(game_api::CommandError::Refused(runtime::CLOCK_BUSY));
+        match name {
+            "time.advance" => Some((runs(), true)),
+            "time.freeze" => Some((refused.to_string(), true)),
+            _ => None,
+        }
+    }
+    let (mcp, calls) = endpoint(busy);
+    assert!(matches!(connect_to(mcp), Err(Error::Command { .. })));
+    assert_eq!(
+        calls.lock().unwrap().get("time.freeze").copied(),
+        Some(1),
+        "nothing to undo"
+    );
+}
+
+#[test]
+fn the_errors_a_command_reports_before_it_acts_are_told_apart() {
+    use control::CallError;
+    use game_api::CommandError;
+    use scenario::backend::live::refused_before_change;
+    assert!(refused_before_change(&CallError::Unknown.to_string()));
+    assert!(refused_before_change(&CallError::Forbidden.to_string()));
+    assert!(refused_before_change(
+        &CallError::Command(CommandError::Refused(runtime::CLOCK_BUSY)).to_string()
+    ));
+    assert!(refused_before_change("`ms` is not a number; usage: time.advance <ms>"));
+    assert!(!refused_before_change(
+        &CallError::Command(CommandError::Refused(runtime::UNSETTLED)).to_string()
+    ));
+    assert!(!refused_before_change(
+        &CallError::Unavailable(control::DispatchError::Gone).to_string()
+    ));
+}

@@ -21,7 +21,8 @@ impl StartingValues {
     ///
     /// Source: the reference server's base character, with the values its creation handler sets on top (dignity,
     /// miniland points, options). Its handler also raises the level to 55, the job level to 20 and the reputation to
-    /// 60,000: a choice of that server, not the game's, so it is not the default here (open question 2).
+    /// 60,000: a choice of that server, not the game's, so it is not the default here (owner, 2026-12-04: the official
+    /// values; `docs/spec/characters/data.md`, "Starting values").
     #[must_use]
     pub fn adventurer() -> Self {
         Self {
@@ -50,7 +51,8 @@ impl StartingValues {
     /// A new martial artist, from its own creation packet: level 81, job level 55.
     ///
     /// Source: the reference server's martial artist creation handler (level, job level, hit and mana points,
-    /// reputation 60,000), on the same base character as [`adventurer`](Self::adventurer) (open question 3).
+    /// reputation 60,000), on the same base character as [`adventurer`](Self::adventurer); the official values (owner,
+    /// 2026-12-04: `docs/spec/characters/data.md`, "Starting values").
     #[must_use]
     pub fn martial_artist() -> Self {
         let mut start = Self::adventurer();

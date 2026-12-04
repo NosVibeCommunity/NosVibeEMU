@@ -255,16 +255,7 @@ fn live(
     results: &mut Results,
 ) -> Result<(), String> {
     let server = Arc::new(LiveServer::connect(login, mcp, token).map_err(|error| error.to_string())?);
-    for scenario in &suite.scenarios {
-        let outcome = runner::run_live(suite, scenario, &server);
-        results.add(&scenario.name, &outcome);
-        if cancel::requested() {
-            break;
-        }
-    }
-    server
-        .release()
-        .map_err(|error| format!("teardown: letting the server's clock run again: {error}"))
+    runner::run_live_suite(suite, &server, |scenario, outcome| results.add(&scenario.name, outcome))
 }
 
 fn api(check: bool) -> ExitCode {

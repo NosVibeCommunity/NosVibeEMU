@@ -11,6 +11,7 @@ static ALLOCATOR: telemetry::CountingAllocator = telemetry::CountingAllocator::n
 mod cases {
     mod budgets;
     mod channel;
+    mod channel_move;
     mod characters;
     mod commands;
     mod concurrency;

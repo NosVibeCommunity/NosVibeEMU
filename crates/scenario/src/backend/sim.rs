@@ -9,7 +9,7 @@ use control::{
     Caller, CommandsBuilder, Control, Dispatch, DispatchError, GameAnswer, JoinError, PlayerCaller, Run, ShardAnswers,
 };
 use game::builder;
-use ids::{AccountId, ChannelId, CharacterId};
+use ids::{AccountId, ChannelId, CharacterId, CharacterSlot};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -34,6 +34,7 @@ struct SimClient {
     account: AccountId,
     channel: ChannelId,
     character: CharacterId,
+    slot: u8,
 }
 
 /// The way from the command front end (`control::Control`) to the simulator's shards, for the `$` lines: the
@@ -166,7 +167,9 @@ impl SimBackend {
                 seed: setup.seed,
                 ..SimConfig::default()
             };
-            Simulator::new(Arc::clone(content), Arc::clone(registry), &config)
+            let mut sim = Simulator::new(Arc::clone(content), Arc::clone(registry), &config);
+            sim.mark_join_ends(super::JOIN_END);
+            sim
         })
     }
 
@@ -200,10 +203,40 @@ impl SimBackend {
 }
 
 impl SimBackend {
+    fn name_of(sim: &Simulator, character: CharacterId) -> String {
+        sim.store()
+            .get(character)
+            .map_or_else(String::new, |c| c.name.to_string())
+    }
+
+    /// A client enters with `login` and the character of `slot`.
+    fn enter_session(&mut self, login: Login, slot: u8) -> Result<Entered, Error> {
+        let sim = self.sim();
+        let session = sim.enter_from(login, CharacterSlot::new(slot))?;
+        let name = Self::name_of(sim, login.character);
+        self.clients.push(SimClient {
+            session,
+            account: login.account,
+            channel: login.channel,
+            character: login.character,
+            slot,
+        });
+        Ok(Entered {
+            client: self.clients.len() - 1,
+            account: login.account.get(),
+            character: login.character.get(),
+            name,
+            received: Vec::new(),
+        })
+    }
+
     /// Runs the `$` lines the shards took out since the last call, in order, and sends each answer to its client.
     fn run_command_lines(&mut self) -> Result<(), Error> {
+        // The simulator knows the line that runs ([`Simulator::begin_line`]): the number only fills the caller.
+        let mut line_number = 0;
         for (session, line) in self.sim().take_command_lines() {
             let Some(client) = self.clients.iter().find(|client| client.session == session).copied() else {
+                // No client of the script: nothing runs or is answered.
                 continue;
             };
             let role = self
@@ -216,19 +249,21 @@ impl SimBackend {
                 .store()
                 .get(client.character)
                 .map_or_else(|| "".into(), |character| character.name.clone());
+            line_number += 1;
             let caller = PlayerCaller {
                 session,
                 channel: client.channel,
                 role,
                 name,
+                line: line_number,
             };
+            self.sim().begin_line(session);
             *self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner) = self.sim.take();
             let answer = run_now(self.control.game_line(caller, &line));
             self.sim = self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner).take();
             let answer = answer.unwrap_or_else(|| GameAnswer::Failed(format!("{line}: waits for the host")));
-            for packet in runtime::answer_packets(client.character, &answer) {
-                self.sim().send_from_host(session, &packet)?;
-            }
+            let packets = runtime::answer_packets(client.character, &answer);
+            self.sim().answer_line(session, &packets)?;
         }
         Ok(())
     }
@@ -335,25 +370,37 @@ impl Backend for SimBackend {
             channel: ChannelId::new(channel),
             region: Region::English,
         };
+        self.enter_session(login, slot)
+    }
+
+    /// The simulator carried the move out as the host does (`testkit::sim`: `mz` and `it` after the save, then the
+    /// connection's end); the client enters the target channel with the same account, character and slot, as the
+    /// lobby's `DAC` takes it there.
+    fn follow(&mut self, client: ClientId) -> Result<(Entered, u8), Error> {
+        let old = *self
+            .clients
+            .get(client)
+            .ok_or_else(|| Error::Usage(format!("no client {client}")))?;
         let sim = self.sim();
-        let session = sim.enter(login)?;
-        let name = sim
-            .store()
-            .get(character)
-            .map_or_else(String::new, |c| c.name.to_string());
-        self.clients.push(SimClient {
-            session,
-            account: id,
-            channel: ChannelId::new(channel),
-            character,
-        });
-        Ok(Entered {
-            client: self.clients.len() - 1,
-            account: id.get(),
-            character: character.get(),
-            name,
-            received: Vec::new(),
-        })
+        sim.moved_to(old.session)
+            .ok_or_else(|| Error::NoMove(Self::name_of(sim, old.character)))?;
+        // The ticket is used by the `DAC` that follows the move, before the world entry, as the lobby takes it.
+        let channel = sim
+            .claim_move(old.session)
+            .ok_or_else(|| Error::TicketUsed(Self::name_of(sim, old.character)))?;
+        let role = self
+            .accounts
+            .values()
+            .find(|account| account.id == old.account)
+            .map_or(Role::Player, |account| account.role);
+        let login = Login {
+            account: old.account,
+            role,
+            character: old.character,
+            channel,
+            region: Region::English,
+        };
+        Ok((self.enter_session(login, old.slot)?, channel.get()))
     }
 
     /// The line goes to the world as the client's packet; a `$` line is taken out on the way, as the host does, and

@@ -4,6 +4,7 @@
 //! Ignored by default (it starts processes and needs free ports); run it with
 //! `cargo nextest run -p server --run-ignored only` (`docs/spec/connection/sessions.md`, "Live check").
 
+use packets::movement::Teleported;
 use packets::world::map::{ClientMap, MapArrival};
 use persistence::scratch::ScratchDatabase;
 use std::io::Write;
@@ -14,6 +15,10 @@ use std::time::{Duration, Instant};
 use testkit::client::{self, ChannelClient, LoginAnswer};
 
 pub(super) const SERVER: &str = env!("CARGO_BIN_EXE_server");
+
+/// The centre of the synthetic content's start point (`synthetic-content/world.toml`): a new character starts at most
+/// two cells from it on each axis.
+const START: (u16, u16) = (12, 6);
 
 /// A free loopback port (released at once: a small race with other processes, acceptable for an ignored test).
 pub(super) fn free_port() -> u16 {
@@ -194,15 +199,23 @@ fn the_binary_takes_the_headless_client_onto_a_map() {
         // ...and put it on a map of the synthetic content: `at` names the map and the cell, `c_map` its name.
         let at = on_map(&mut client).await;
         assert_eq!(at.map, ids::MapId::new(1), "a new character starts in the town: {at:?}");
+        // It walks to the start point's centre, at most two cells away on each axis (accepted: `cond`), then far
+        // off the map (refused: `tp` back to the centre), at an adventurer's speed (`movement.md` §2).
+        let (x, y) = START;
+        client.walk(x, y, 14).await.unwrap();
+        client.wait_for("cond", Duration::from_secs(5)).await.unwrap();
+        client.walk(x + 100, y, 14).await.unwrap();
+        let back = client.wait_for("tp", Duration::from_secs(5)).await.unwrap();
+        let back: Teleported = client::decode(&back).unwrap();
+        assert_eq!((back.x, back.y), START, "put back where it walked to");
         // The connection stays open.
         assert!(!client.closed_within(Duration::from_millis(500)).await);
-        (at, client)
+        (MapArrival { x, y, ..at }, client)
     });
     let (first, mut client) = first;
     // A graceful stop (SIGTERM) while the client is still in the world: the stop ends its connection, and the exit
     // it brings saves the character before the database closes (`saves.md` §7). The database holds the place the
-    // client was shown, under a save version (a restart alone would place a new character on the same cell again,
-    // with the same seed, saved or not)...
+    // client walked to, under a save version...
     let left = stop_seeing(process, &log, &["character left the world"]);
     assert!(
         left[0].contains("final_save=Some("),

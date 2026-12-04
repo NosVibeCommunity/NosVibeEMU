@@ -15,7 +15,7 @@ server the owner provides; handler named in prose), **here** (a choice made in t
 | `world` | players table, map instances and their lifecycle, `Timers`, `GameTime`, `Rng`, output buffers and audiences, `heap_bytes` estimators | plan D17 |
 | `game-api` | `Ctx`, events, requests, timers of systems, entry slots, packet handlers by header, commands, content declarations | plan D17 |
 | `shard` | inbox messages, dispatch, the step, engine timers, ticks, map changes, saves, fault containment | plan D17 |
-| `game` | `SYSTEMS` (every system: `presence` so far) and `registry()` | plan D17 |
+| `game` | `SYSTEMS` (every system: `presence`, `movement`, `portals` so far) and `registry()` | plan D17 |
 | `testkit::sim` | shards on one thread, virtual clock, fake sessions through the real codec, `SimStore`, transcripts, `run_twice` | plan 2.4 |
 
 All five but `testkit` are strict (`docs/architecture/crate-graph.md`): no clock, no threads, no I/O, no hash order.
@@ -74,8 +74,8 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   rules, one content kind read with two policies. The engine (`"engine"`) declares the kinds it reads itself
   (`ENGINE_READS`).
 - **`Ctx`** gives the time, content, the world to read, a player's row to change (`player_mut`: direction, flags,
-  last walk, ...), a move to another cell of the player's map (`move_player`: walkable cells only; it marks the
-  player for saving), the shard's `Rng`, `send`/`broadcast` of packets or text, `emit` of events, `request` of engine
+  last walk, last rest, ...), a move to another cell of the player's map (`move_player`: walkable cells only; it
+  marks the player for saving), the shard's `Rng`, `send`/`broadcast` of packets or text, `emit` of events, `request` of engine
   actions, and `schedule`/`cancel` of system timers (each timer carries the system that scheduled it). **Systems
   ask, the engine does:** no handler gets the world mutably, so putting players in or out of the world or a map,
   opening, evicting or winding down map instances, and the flush stay the engine's. *Plan D17; here: a system that
@@ -169,7 +169,7 @@ systems must not stall the shard.*
   it; D22, saves.md §5). *Reference
   server: character save on disconnect handler (leave groups and activities, then save).*
 - **Move channel** (request). Save, then `ChannelMove { after_save }` (that save, or the newest one unanswered); the
-  host moves the session.
+  host moves the session once that save is written ([`channels.md`](channels.md) §1).
 
 ### Saves (plan D28)
 
@@ -233,8 +233,9 @@ systems must not stall the shard.*
    system code) would still unwind out of `handle`. The host (2.5) should decide whether to contain that too.
 5. **Packets from a player who stands nowhere** (between leave and join) reach handlers; handlers answer `NotNow`.
    Should the engine drop them instead?
-6. **Linked maps and instance maps** (time-spaces, raids) are not modelled: only base instances exist. Saves already
-   refuse non-base maps.
+6. **Instance maps** (time-spaces, raids) are not modelled: only base instances exist. Saves already refuse non-base
+   maps. *Settled for linked maps* (owner, 2026-12-04): a map setting (`linked`), read by the world's audience
+   function; only base instances are linked ([`visibility.md`](visibility.md) §1).
 7. *Settled:* **Slots that need an empty form** (the client may expect a packet even when there is nothing in it):
    none in Phase 2; slots without a system are left out ([`entry.md`](entry.md) §3), to be confirmed on the live rung
    (`entry.md` open question 1).

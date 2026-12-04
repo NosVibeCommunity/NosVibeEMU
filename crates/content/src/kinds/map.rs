@@ -23,6 +23,10 @@ pub struct MapDoc {
     /// Its flags.
     #[serde(default)]
     pub flags: Vec<MapFlag>,
+    /// The map whose players this one's hear and see, and the other way round (the town and its sea twin): both name
+    /// each other. Absent for nearly every map.
+    #[serde(default)]
+    pub linked: Option<u16>,
 }
 
 impl MapDoc {
@@ -35,6 +39,7 @@ impl MapDoc {
             name_id,
             music,
             flags: Vec::new(),
+            linked: None,
         }
     }
 }
@@ -81,6 +86,7 @@ pub struct MapDef {
     name_id: u32,
     music: u32,
     flags: MapFlags,
+    linked: Option<MapId>,
 }
 
 impl MapDef {
@@ -92,6 +98,7 @@ impl MapDef {
             name_id: doc.name_id,
             music: doc.music,
             flags: MapFlags::from_list(&doc.flags),
+            linked: doc.linked.map(MapId::new),
         }
     }
 
@@ -129,6 +136,13 @@ impl MapDef {
     #[must_use]
     pub const fn flags(&self) -> MapFlags {
         self.flags
+    }
+
+    /// The map linked to this one: the players of each see those of the other (`docs/spec/world/visibility.md` §1).
+    /// Validation makes the link mutual, between two base maps.
+    #[must_use]
+    pub const fn linked(&self) -> Option<MapId> {
+        self.linked
     }
 
     /// Whether two maps walk on the same grid value (not only equal bytes).

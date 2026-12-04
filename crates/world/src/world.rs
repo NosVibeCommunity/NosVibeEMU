@@ -6,7 +6,7 @@ use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
 use crate::time::GameTime;
-use content::CellPos;
+use content::{CellPos, Content};
 use core::fmt;
 use ids::{ChannelId, CharacterId, MapId};
 use proto::channel::encode_server_packet;
@@ -276,6 +276,23 @@ impl World {
         self.base.get(&(channel, map)).copied()
     }
 
+    /// The instance whose players hear `instance`'s, and the other way round: when `instance` is the base instance of
+    /// a map that `content` links to another (`MapDef::linked`), that map's base instance on the same channel, if it is
+    /// open. Other instances (a staging instance, later raids and time-spaces) have none. The link is read from the
+    /// content at each call, nothing of it is kept (`MapAttributes` is `ReadAtUse`): one look-up in the maps table.
+    ///
+    /// Source: owner, 2026-12-04 (the game's behaviour; `docs/spec/world/visibility.md` §1).
+    #[must_use]
+    pub fn linked_instance(&self, content: &Content, instance: MapInstanceId) -> Option<MapInstanceId> {
+        let found = self.instances.get(instance.0)?;
+        let (channel, map) = (found.channel(), found.map());
+        let linked = content.map(map)?.linked()?;
+        if self.base.get(&(channel, map)) != Some(&instance) {
+            return None;
+        }
+        self.base.get(&(channel, linked)).copied()
+    }
+
     /// The active map instances (players on them), in a fixed order (by key).
     #[must_use]
     pub fn active_instances(&self) -> &[MapInstanceId] {
@@ -415,25 +432,32 @@ impl World {
     }
 
     /// Sends a packet, given as text, to an audience: the text is written and packed once per codepage present in the
-    /// audience (once in all when it is ASCII), and the bytes appended to each recipient's buffer.
-    pub fn broadcast(&mut self, audience: Audience, text: &str) {
+    /// audience (once in all when it is ASCII), and the bytes appended to each recipient's buffer. `content` says
+    /// which maps are linked ([`World::linked_instance`]).
+    pub fn broadcast(&mut self, content: &Content, audience: Audience, text: &str) {
         self.recipients.clear();
-        match audience {
-            Audience::Player(key) => self.recipients.push(key),
-            Audience::Map(instance) => {
-                if let Some(map_instance) = self.instances.get(instance.0) {
-                    self.recipients.extend_from_slice(map_instance.players());
-                }
+        let (instance, except, linked) = match audience {
+            Audience::Player(key) => {
+                self.recipients.push(key);
+                (None, None, None)
             }
+            Audience::Map(instance) => (Some(instance), None, self.linked_instance(content, instance)),
             Audience::MapExcept(instance, except) => {
-                if let Some(map_instance) = self.instances.get(instance.0) {
-                    let others = map_instance.players().iter().filter(|&&key| key != except);
-                    self.recipients.extend(others);
-                }
+                (Some(instance), Some(except), self.linked_instance(content, instance))
             }
-            Audience::Shard => self
-                .recipients
-                .extend(self.players.iter().map(|(key, _)| PlayerKey(key))),
+            Audience::Instance(instance) => (Some(instance), None, None),
+            Audience::InstanceExcept(instance, except) => (Some(instance), Some(except), None),
+            Audience::Shard => {
+                self.recipients
+                    .extend(self.players.iter().map(|(key, _)| PlayerKey(key)));
+                (None, None, None)
+            }
+        };
+        for heard in [instance, linked].into_iter().flatten() {
+            if let Some(map_instance) = self.instances.get(heard.0) {
+                let players = map_instance.players().iter();
+                self.recipients.extend(players.filter(|&&key| Some(key) != except));
+            }
         }
         if self.recipients.is_empty() {
             return;

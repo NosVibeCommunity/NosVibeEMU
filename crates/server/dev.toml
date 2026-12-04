@@ -64,7 +64,7 @@ content = "../../synthetic-content"
 shards = 2
 # The seed of the shards' generators (default: a new one at each start, logged).
 seed = 1
-# `real`, or `manual`: time moves only when told to (agents and tests).
+# `real`, or `manual`: time moves only when told to (agents and tests; refused unless `mode = "development"`).
 clock = "real"
 # Where `record.stop` writes recordings, read from this file's folder when relative (docs/spec/toolkit/recorder.md).
 recordings = "../../target/recordings"

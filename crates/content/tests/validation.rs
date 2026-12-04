@@ -281,6 +281,97 @@ fn the_start_and_the_safe_place_are_on_base_maps() {
     assert_eq!(reasons(&refused), [Reason::NotBase(MapId::new(2))]);
 }
 
+/// Linked maps (`format.md`, `[[map]]`; owner, 2026-12-04): each names the other, both exist and are base maps.
+#[test]
+fn a_link_between_maps_is_mutual_between_two_base_maps() {
+    let linked = |id: u16, to: Option<u16>, base: bool| MapDoc {
+        linked: to,
+        flags: if base { vec![MapFlag::Base] } else { Vec::new() },
+        ..MapDoc::new(id, 100 + u32::from(id), 1)
+    };
+    let build = |maps: [MapDoc; 3]| {
+        let mut builder = ContentBuilder::new(testing::world_doc(1, (1, 1)));
+        for map in maps {
+            builder = builder.grid(map.id, Grid::from_text(ROOM).unwrap()).map(map);
+        }
+        builder.build()
+    };
+    let content = build([
+        linked(1, Some(2), true),
+        linked(2, Some(1), true),
+        linked(3, None, true),
+    ])
+    .unwrap();
+    let map = |id| content.map(MapId::new(id)).unwrap().linked();
+    assert_eq!(
+        (map(1), map(2), map(3)),
+        (Some(MapId::new(2)), Some(MapId::new(1)), None)
+    );
+
+    for (maps, expected) in [
+        (
+            [linked(1, Some(2), true), linked(2, None, true), linked(3, None, true)],
+            vec![Reason::LinkNotMutual {
+                map: MapId::new(1),
+                linked: MapId::new(2),
+            }],
+        ),
+        (
+            [
+                linked(1, Some(2), true),
+                linked(2, Some(3), true),
+                linked(3, Some(2), true),
+            ],
+            vec![Reason::LinkNotMutual {
+                map: MapId::new(1),
+                linked: MapId::new(2),
+            }],
+        ),
+        (
+            [linked(1, Some(1), true), linked(2, None, true), linked(3, None, true)],
+            vec![Reason::LinkedToItself],
+        ),
+        (
+            [linked(1, Some(9), true), linked(2, None, true), linked(3, None, true)],
+            vec![Reason::UnknownMap(MapId::new(9))],
+        ),
+        (
+            [
+                linked(1, Some(2), true),
+                linked(2, Some(1), false),
+                linked(3, None, true),
+            ],
+            vec![Reason::LinkedNotBase(MapId::new(2))],
+        ),
+    ] {
+        let refused = build(maps).unwrap_err();
+        assert_eq!(reasons(&refused), expected, "{refused}");
+        assert!(
+            refused.problems().iter().all(|p| p.location.field == Some("linked")),
+            "{refused}"
+        );
+    }
+}
+
+/// The digest changes with a link.
+#[test]
+fn a_link_changes_the_digest() {
+    let build = |linked: bool| {
+        let map = |id: u16, to: u16| MapDoc {
+            linked: linked.then_some(to),
+            ..base_map(id, 100 + u32::from(id), 1)
+        };
+        ContentBuilder::new(testing::world_doc(1, (1, 1)))
+            .grid(1, Grid::from_text(ROOM).unwrap())
+            .grid(2, Grid::from_text(ROOM).unwrap())
+            .map(map(1, 2))
+            .map(map(2, 1))
+            .build()
+            .unwrap()
+    };
+    assert_ne!(build(true).digest(), build(false).digest());
+}
+
 /// Source: reference server, battle entity algorithms, speed by class.
 #[test]
 fn each_class_has_its_base_speed() {

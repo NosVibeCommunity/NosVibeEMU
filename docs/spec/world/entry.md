@@ -22,7 +22,7 @@ The engine asks the placement system on every entry ([`runtime.md`](runtime.md) 
 
 - The start point of a new character replaces the position the lobby stored at creation (`persistence::StartingValues`):
   the lobby has no map data, the world does. This settles [`../characters/selection.md`](../characters/selection.md)
-  open question 4.
+  open question 3.
 - A player that stands where it was saved is not marked for saving; any other place is saved by the next save, so a
   new character's start cell is stored by its first periodic save (engine: [`runtime.md`](runtime.md) §6).
 - Every draw comes from the shard's seeded generator: the same seed and the same messages give the same cells.
@@ -44,7 +44,7 @@ order). Presence fills these slots; a slot without a system sends nothing.
 | equipment look | `eq` | character, `0` (player), `2` (game master) or `6` (invisible game master), gender, hair style, hair colour, class, nothing worn, `00`, `00` | reference server: `eq` generation |
 | map name | `c_map` | `0`, the map's name ID, `1` | reference server: `c_map` generation |
 | stat sheet | `sc` | the class's main and secondary attack kinds (adventurer and swordsman `0`/`1`, archer `1`/`0`, mage `2`/`1`, martial artist `0`/`0`) and the statistics of a level-1 character of the class without items, whatever the level (table below) | reference server: "refresh stat char"; battle entity algorithm, base statistic; player entity, damage and hit rate by class; plan D29 |
-| portals | `gp` each | task 2.8 (portals system) | |
+| portals | `gp` each | the portal's cell, destination map, type, number and disabled mark, in the content's order ([`portals.md`](portals.md) §1) | reference server: map join (the map's entities packets start with its portals) |
 | players | `in` each | [`visibility.md`](visibility.md) | reference server: map join |
 
 **`sc` before stat sheets** (plan D29). The reference server computes each statistic at level `l` as

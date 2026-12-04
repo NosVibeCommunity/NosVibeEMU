@@ -91,7 +91,12 @@ async fn a_client_that_floods_its_queue_is_disconnected(repos: Repositories) {
     // Keep-alives do not count.
     client.send("0").await.unwrap();
     assert!(!client.closed_within(Duration::from_millis(50)).await);
-    assert_eq!(server.world.lines(link).len(), 3, "read: room again");
+    // Waited for, not read at once: under load the connection may queue the lines after the 50 ms above.
+    assert_eq!(
+        server.world.wait_for_lines(link, 3, CLOSE_WAIT).await.len(),
+        3,
+        "read: room again"
+    );
     for _ in 0..3 {
         client.send("walk 1 2 3").await.unwrap();
     }

@@ -94,6 +94,8 @@ pub struct PlayerState {
     pub flags: PlayerFlags,
     /// The last walk the server accepted.
     pub last_walk: Option<Walk>,
+    /// When it last sat down or stood up.
+    pub rested_at: Option<GameTime>,
     /// When it last entered a map.
     pub map_changed_at: GameTime,
     /// Its save state.
@@ -237,6 +239,7 @@ impl Shard {
                 direction: player.direction,
                 flags: player.flags,
                 last_walk: player.last_walk,
+                rested_at: player.rested_at,
                 map_changed_at: player.map_changed_at(),
                 save: player.save(),
                 cell: player.location().map(|at| at.cell),
@@ -335,6 +338,7 @@ impl Shard {
             player.direction = saved.direction;
             player.flags = saved.flags;
             player.last_walk = saved.last_walk;
+            player.rested_at = saved.rested_at;
             let key = state.world.insert_player(player)?;
             if key.slab_key() != saved.key {
                 return Err(RestoreError::Inconsistent("a player did not get its recorded slot"));

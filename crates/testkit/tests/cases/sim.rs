@@ -447,3 +447,96 @@ fn a_keepalive_never_reaches_the_shard() {
     let stats = sim.shard(0).unwrap().stats();
     assert_eq!((stats.packets, stats.unknown_packets), (1, 0));
 }
+
+/// The server's systems on two channels, one shard each; characters 1 to 4 in the town of channel 1.
+fn server_on_two_channels() -> Simulator {
+    let config = SimConfig {
+        channels: vec![CH1, CH2],
+        shards: 2,
+        ..SimConfig::default()
+    };
+    let registry = testkit::replay::server_registry().unwrap();
+    let mut sim = Simulator::new(content(), Arc::new(registry), &config);
+    for n in 1..=4 {
+        sim.store_mut()
+            .insert(character(n, TOWN, CellPos::new(10 + u16::try_from(n).unwrap(), 6)));
+    }
+    sim
+}
+
+fn move_channel(sim: &mut Simulator, args: &str) {
+    sim.command(CH1, "channel.move", args, testkit::sim::CommandCaller::Operator)
+        .unwrap()
+        .unwrap();
+}
+
+/// `docs/spec/world/channels.md` §1: the simulator carries a channel move out as the host does. Once the save before
+/// it is written, the client gets `mz` with the simulator's address of the channel and its slot, then `it 3`, and its
+/// connection ends; the character enters the other channel where the save put it.
+#[test]
+fn a_channel_move_sends_the_client_on_once_its_save_is_written() {
+    let mut sim = server_on_two_channels();
+    let moving = sim.enter(login(1, CH1, Region::English)).unwrap();
+    let watcher = sim.enter(login(2, CH1, Region::English)).unwrap();
+    sim.send(moving, &["walk 12 7 0 14"]).unwrap();
+    sim.received(moving).unwrap();
+    sim.received(watcher).unwrap();
+
+    move_channel(&mut sim, "channel=2 player=Hero1");
+    assert_eq!(sim.received(moving).unwrap(), owned(&["mz 127.0.0.1 4002 0", "it 3"]));
+    assert!(sim.is_closed(moving));
+    assert_eq!(sim.moved_to(moving), Some(CH2));
+    // Council B S5: the ticket is taken once, as the lobby takes it; where the session was sent stays known.
+    assert_eq!(sim.claim_move(moving), Some(CH2));
+    assert_eq!(sim.claim_move(moving), None);
+    assert_eq!(sim.moved_to(moving), Some(CH2));
+    assert_eq!(sim.claim_move(watcher), None, "no move, no ticket");
+    assert_eq!(sim.received(watcher).unwrap(), owned(&["out 1 1"]));
+    let saved = sim
+        .events()
+        .iter()
+        .position(|e| matches!(e, HostEvent::Saved { version: 2, .. }));
+    let moved = sim.events().iter().position(|e| matches!(e, HostEvent::Moved { .. }));
+    assert!(saved < moved, "the save first: {:?}", sim.events());
+    assert_eq!(
+        sim.store().position(CharacterId::new(1)),
+        Some((TOWN, CellPos::new(12, 7)))
+    );
+
+    let there = sim
+        .enter_from(login(1, CH2, Region::English), ids::CharacterSlot::new(0))
+        .unwrap();
+    let lines = sim.received(there).unwrap();
+    assert!(lines.contains(&"at 1 1 12 7 2 0 1 -1".to_owned()), "{lines:?}");
+}
+
+/// `channels.md` §1 step 3, §2: a save that is not written cancels the move, and so does a channel no shard owns:
+/// no `mz`, the client stays connected.
+#[test]
+fn a_channel_move_whose_save_is_refused_or_whose_channel_nobody_owns_is_cancelled() {
+    let mut sim = server_on_two_channels();
+    let moving = sim.enter(login(1, CH1, Region::English)).unwrap();
+    sim.send(moving, &["walk 12 7 0 14"]).unwrap();
+    sim.received(moving).unwrap();
+    // A newer row in the store: the world's save (version 2) is refused as stale.
+    sim.store_mut().insert(CharacterRecord {
+        save_version: 9,
+        ..character(1, TOWN, CellPos::new(11, 6))
+    });
+    move_channel(&mut sim, "channel=2 player=Hero1");
+    assert!(sim.events().iter().any(|e| matches!(
+        e,
+        HostEvent::Saved {
+            version: 2,
+            applied: false,
+            ..
+        }
+    )));
+    assert!(sim.received(moving).unwrap().is_empty());
+    assert!(!sim.is_closed(moving));
+    assert_eq!(sim.moved_to(moving), None);
+
+    move_channel(&mut sim, "channel=9 player=Hero1");
+    assert!(sim.received(moving).unwrap().is_empty());
+    assert!(!sim.is_closed(moving));
+}

@@ -131,16 +131,13 @@ New characters appear around the start point of the world settings (`[start]`: m
 1. **Portal source cells on real data.** The plan requires the portal's own cell to be walkable. Whether every portal
    of the game stands on a walkable cell of its grid is unknown until real grids and portals are loaded together; if
    not, the rule becomes "the portal's cell or one within reach is walkable".
-2. **Disabled portals.** The reference server reads `is_disabled` from its portal files but never passes it to the
-   portal it creates, so every file portal is sent with `gp` disabled = 0. Our content keeps the mark; whether the
-   game shows such portals disabled, or the mark should be dropped, is for task 2.8 and the owner.
-3. *Settled:* **the `gp` portal number.** The client never reads it ([`packets.md`](packets.md), `gp`), so it may stay
+2. *Settled:* **the `gp` portal number.** The client never reads it ([`packets.md`](packets.md), `gp`), so it may stay
    0 as in the reference server.
-4. **Grids changed at run time.** The reference server sets bit 0 on cells of a miniland instance's own grid when
+3. **Grids changed at run time.** The reference server sets bit 0 on cells of a miniland instance's own grid when
    objects are placed (miniland object placement). Shared immutable grids cannot do that; a per-instance overlay is
    for the miniland phase.
-5. **Direct indexing flag.** The byte at `0x14` lets the client index the table by ID; the importer does not need it
+4. **Direct indexing flag.** The byte at `0x14` lets the client index the table by ID; the importer does not need it
    and ignores it. No known archive breaks the "first row wins" rule, but the client's direct index would find row
    `id` rather than the first row with `id` if both existed.
-6. *Settled:* **the start offset** ([`../content/format.md`](../content/format.md) open question 5): symmetric,
+5. *Settled:* **the start offset** ([`../content/format.md`](../content/format.md) open question 5): symmetric,
    `[-radius, radius]` (§5).

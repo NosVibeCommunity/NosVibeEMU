@@ -1,5 +1,6 @@
 //! Running scenarios: one script in a Luau VM over a [`Backend`] ([`run_script`]); every scenario twice in the
-//! simulator against its golden transcript ([`run_simulated`]); once live ([`run_live`]).
+//! simulator against its golden transcript ([`run_simulated`]); once live ([`run_live`], the whole suite with
+//! [`run_live_suite`]).
 
 use crate::api::{self, Session};
 use crate::backend::Backend;
@@ -284,6 +285,27 @@ pub fn run_live(suite: &Suite, scenario: &Scenario, server: &Arc<LiveServer>) ->
         Ok(_) => Outcome::Pass,
         Err(error) => failed(error),
     }
+}
+
+/// Runs every scenario of `suite` once on `server`, each outcome to `each`, then lets the server's clock run again if
+/// the run froze it. A signal stops the run before the next scenario: none starts after it, the release still runs.
+///
+/// # Errors
+/// When the clock cannot be let go.
+pub fn run_live_suite(
+    suite: &Suite,
+    server: &Arc<LiveServer>,
+    mut each: impl FnMut(&Scenario, &Outcome),
+) -> Result<(), String> {
+    for scenario in &suite.scenarios {
+        if crate::cancel::requested() {
+            break;
+        }
+        each(scenario, &run_live(suite, scenario, server));
+    }
+    server
+        .release()
+        .map_err(|error| format!("teardown: letting the server's clock run again: {error}"))
 }
 
 /// A scenario that failed with `error`: when a signal stopped the run, [`crate::cancel::INTERRUPTED`] instead (what

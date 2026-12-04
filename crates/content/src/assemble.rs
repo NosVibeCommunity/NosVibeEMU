@@ -103,6 +103,7 @@ fn map_table(
 ) -> Table<MapDef> {
     let mut rows: BTreeMap<MapId, MapDef> = BTreeMap::new();
     let mut seen: BTreeSet<MapId> = BTreeSet::new();
+    let mut links: Vec<(MapId, MapId, Location)> = Vec::new();
     for Located { location, doc } in docs {
         let id = MapId::new(doc.id);
         if !seen.insert(id) {
@@ -112,6 +113,9 @@ fn map_table(
             };
             problems.push(Problem::new(location.field("id"), reason));
             continue;
+        }
+        if let Some(linked) = doc.linked {
+            links.push((id, MapId::new(linked), location.field("linked")));
         }
         let client_map = MapId::new(doc.client_map.unwrap_or(doc.id));
         match grids.get(&client_map) {
@@ -125,7 +129,36 @@ fn map_table(
             }
         }
     }
-    Table::from_sorted(rows.into_values().collect())
+    let table = Table::from_sorted(rows.into_values().collect());
+    check_links(&links, &table, problems);
+    table
+}
+
+/// The links between maps: each names another map that exists, is a base map like itself, and names it back. A map
+/// refused for another problem is not reported again here.
+fn check_links(links: &[(MapId, MapId, Location)], maps: &Table<MapDef>, problems: &mut Vec<Problem>) {
+    for (map, linked, location) in links {
+        let Some(def) = maps.get(*map) else {
+            continue;
+        };
+        let reason = if map == linked {
+            Reason::LinkedToItself
+        } else if let Some(other) = maps.get(*linked) {
+            if other.linked() != Some(*map) {
+                Reason::LinkNotMutual {
+                    map: *map,
+                    linked: *linked,
+                }
+            } else if !def.flags().is_base() {
+                Reason::LinkedNotBase(*map)
+            } else {
+                continue;
+            }
+        } else {
+            Reason::UnknownMap(*linked)
+        };
+        problems.push(Problem::new(location.clone(), reason));
+    }
 }
 
 /// The portals: one per ID (a duplicate of any definition before it, built or refused), standing on a walkable cell

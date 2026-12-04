@@ -191,6 +191,23 @@ pub struct EntityOut {
     pub entity: EntityRef,
 }
 
+/// `cl`, server to client: whether the client draws a player as invisible.
+///
+/// Source: reference server, invisibility packet (`cl <character> <invisible> <gm invisible>`); it sends it with
+/// `invisible` set for every player of a linked map after its `in` (map join), and with a game master's
+/// invisibility. `docs/spec/world/visibility.md` §1.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "cl")]
+pub struct Invisibility {
+    /// The player.
+    #[packet(as = u64)]
+    pub character: CharacterId,
+    /// Drawn as invisible.
+    pub invisible: bool,
+    /// Invisible as a game master.
+    pub gm_invisible: bool,
+}
+
 /// `mapout`, server to client: the player left its map; the client clears the map and hides its interface until the
 /// next `at`.
 ///

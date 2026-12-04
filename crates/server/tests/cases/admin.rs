@@ -405,13 +405,24 @@ fn production_has_no_development_commands_and_mcp_runs_the_others() {
         for command in ["fixture.apply", "packets.inject", "time.freeze", "time.advance"] {
             assert!(world.control.commands().get(command).is_none(), "{command}");
         }
+        // The manual clock is refused in production (owner, 2026-12-04; D32): no front end knows its commands, so a
+        // call is an unknown command, never a clock change.
+        for (command, args) in [
+            ("time.freeze", json!({ "state": "on" })),
+            ("time.advance", json!({ "ms": 1000 })),
+        ] {
+            assert!(
+                matches!(world.call(command, args).await, Err(CallError::Unknown)),
+                "{command}"
+            );
+        }
         // Decision D32: the others run (here a teleport of nobody: not found, not refused).
         assert!(matches!(
             world.call("player.teleport", json!({ "player": "x", "map": 1 })).await,
             Err(CallError::Command(game_api::CommandError::NotFound(_)))
         ));
         let status = world.call("content.status", json!({})).await.unwrap();
-        assert_eq!((&status["version"], &status["maps"]), (&json!(1), &json!(4)));
+        assert_eq!((&status["version"], &status["maps"]), (&json!(1), &json!(5)));
         world.server.stop().await;
     });
 }

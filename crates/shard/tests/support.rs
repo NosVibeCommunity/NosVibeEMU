@@ -25,12 +25,14 @@ pub const SAFE: MapId = MapId::new(3);
 pub const DUNGEON: MapId = MapId::new(5);
 /// Not a base map: nothing is saved there.
 pub const CAVE: MapId = MapId::new(6);
+/// The town's twin, linked to it (its players hear the town's and the other way round), drawn on the town's grid.
+pub const TWIN: MapId = MapId::new(7);
 
 pub const fn cell(x: u16, y: u16) -> CellPos {
     CellPos::new(x, y)
 }
 
-/// Four maps; the safe place is (1, 1) of the safe room; idle 300 s, saves every 300 s.
+/// Six maps, the town linked to its twin; the safe place is (1, 1) of the safe room; idle 300 s, saves every 300 s.
 pub fn content() -> Arc<Content> {
     content_with_safe(SAFE)
 }
@@ -48,11 +50,19 @@ pub fn content_with_safe(safe: MapId) -> Arc<Content> {
         .grid(3, Grid::from_text("...\n...\n...").unwrap())
         .grid(5, Grid::from_text("...\n...").unwrap())
         .grid(6, Grid::from_text("...\n...").unwrap())
-        .map(base(1))
+        .map(MapDoc {
+            linked: Some(TWIN.get()),
+            ..base(1)
+        })
         .map(base(2))
         .map(base(3))
         .map(base(5))
         .map(MapDoc::new(6, 1006, 6))
+        .map(MapDoc {
+            client_map: Some(1),
+            linked: Some(TOWN.get()),
+            ..base(7)
+        })
         .build()
         .unwrap();
     Arc::new(content)

@@ -10,9 +10,10 @@
 //! - `mem`: those, then the live ones against the `server` binary, optimised: start time, idle server, each extra
 //!   channel, idle in-world session (100 bots), and with [`FULL_CONTENT_ENV`] set the full content's start time and
 //!   idle server. Needs PostgreSQL (`persistence::scratch`).
-//! - `bench`: optimised: the time of one packet through the shard, the shard step p99 with 100 bots acting twice a
-//!   second (needs PostgreSQL), and the instruction count of the same packet under callgrind (the `benches/`
-//!   workspace; needs valgrind and `iai-callgrind-runner` 0.16.2).
+//! - `bench`: optimised: the time of one packet through the shard (the bench system's walk-shaped packet, and
+//!   movement's own `walk`), the shard step p99 with 100 bots walking twice a second (needs PostgreSQL), and the
+//!   instruction counts of the same two packets under callgrind (the `benches/` workspace; needs valgrind and
+//!   `iai-callgrind-runner` 0.16.2).
 //!
 //! Each command ends with the gates it did not measure and why ([`not_measured`]), printed and written to
 //! `target/budgets/not-measured-<command>.txt`: a gate left out is said, never passed silently.
@@ -35,6 +36,7 @@ const SIM: Run = Run {
     budgeted: &[
         "inbound_packet_allocations",
         "mv_broadcast_allocations",
+        "walk_allocations",
         "player_entity_bytes",
         "map_instance_bytes",
         "cold_map_bytes",
@@ -86,9 +88,9 @@ const DISPATCH: Run = Run {
         "--run-ignored",
         "only",
         "-E",
-        "test(=cases::budgets::bench_packet_dispatch)",
+        "test(=cases::budgets::bench_packet_dispatch) | test(=cases::budgets::bench_walk_dispatch)",
     ],
-    budgeted: &["packet_dispatch_ns"],
+    budgeted: &["packet_dispatch_ns", "walk_dispatch_ns"],
 };
 
 const STEP: Run = Run {
@@ -107,11 +109,12 @@ const STEP: Run = Run {
     budgeted: &["step_p99_ns"],
 };
 
-/// The instruction count of one walk-shaped packet: `benches/benches/dispatch.rs` under callgrind.
+/// The instruction counts of `benches/benches/dispatch.rs` under callgrind, one per benchmark function, each written
+/// as `<function>_instructions`.
 const INSTRUCTIONS: Run = Run {
     name: "instructions",
     args: &[],
-    budgeted: &["packet_dispatch_instructions"],
+    budgeted: &["packet_dispatch_instructions", "walk_dispatch_instructions"],
 };
 
 /// The `iai-callgrind` version of `benches/Cargo.toml`; its runner binary must be the same.
@@ -174,24 +177,10 @@ pub fn not_measured(command: Command, full_content: bool) -> Vec<String> {
                      content checkout on this machine, so only the synthetic content ran (budgets.md §2)"
                 ));
             }
-            gates.push(
-                "allocations per walk: the movement system is batch B's; the bench system's mv stands in \
-                 (budgets.md open question 3)"
-                    .to_owned(),
-            );
         }
-        Command::Bench => {
-            gates.push(
-                "step_p99_ns with walking bots (checked walks, mv to 99 others): the movement system is batch B's; \
-                 the number is 100 sessions' inbound traffic (budgets.md open question 3)"
-                    .to_owned(),
-            );
-            gates.push(
-                "packet_dispatch_instructions of movement's own walk: the bench system's mv stands in until batch B \
-                 (budgets.md §4)"
-                    .to_owned(),
-            );
-        }
+        // Every gate of `bench` runs on any machine with valgrind, the runner binary and PostgreSQL; without them the
+        // command fails rather than skips.
+        Command::Bench => {}
     }
     gates
 }
@@ -282,8 +271,8 @@ fn run_all(root: &Path, runs: &[Run], unmeasured: &[String], command: &str) -> c
     }
 }
 
-/// Runs `benches/`'s `dispatch` benchmark under callgrind (optimised, its own workspace, its target under
-/// `target/benches`) and writes its instruction count to `dir` as `packet_dispatch_instructions`.
+/// Runs `benches/`'s `dispatch` benchmarks under callgrind (optimised, its own workspace, its target under
+/// `target/benches`) and writes each one's instruction count to `dir` as `<function>_instructions`.
 fn instructions(root: &Path, dir: &Path) -> crate::Result<()> {
     crate::proc::output(std::process::Command::new("valgrind").arg("--version"))
         .map_err(|e| format!("valgrind is needed for the instruction counts: {e}"))?;
@@ -315,20 +304,38 @@ fn instructions(root: &Path, dir: &Path) -> crate::Result<()> {
         .env("IAI_CALLGRIND_COLOR", "never");
     let out = crate::proc::output(&mut command)?;
     print!("{out}");
-    let count = instruction_count(&out).ok_or("the benchmark printed no instruction count")?;
+    let counts = instruction_counts(&out);
+    if counts.is_empty() {
+        return Err("the benchmarks printed no instruction count".to_owned());
+    }
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let file = dir.join("packet_dispatch_instructions");
-    std::fs::write(&file, count.to_string()).map_err(|e| format!("{}: {e}", file.display()))
+    for (function, count) in counts {
+        let file = dir.join(format!("{function}_instructions"));
+        std::fs::write(&file, count.to_string()).map_err(|e| format!("{}: {e}", file.display()))?;
+    }
+    Ok(())
 }
 
-/// The first `Instructions:` number of an `iai-callgrind` report (`  Instructions:   4321|4300   (+0.465%)`).
+/// Each benchmark's function and its `Instructions:` number, from an `iai-callgrind` report: a benchmark's line
+/// (`dispatch::dispatch::walk_dispatch accepted:warm_walks()`, its function last of the path before the space), then
+/// its counts (`  Instructions:   4321|4300   (+0.465%)`).
 #[must_use]
-pub fn instruction_count(report: &str) -> Option<u64> {
-    report.lines().find_map(|line| {
-        let rest = line.trim_start().strip_prefix("Instructions:")?;
-        let number: String = rest.trim_start().chars().take_while(char::is_ascii_digit).collect();
-        number.parse().ok()
-    })
+pub fn instruction_counts(report: &str) -> Vec<(String, u64)> {
+    let mut counts = Vec::new();
+    let mut function = None;
+    for line in report.lines() {
+        if let Some(rest) = line.trim_start().strip_prefix("Instructions:") {
+            let number: String = rest.trim_start().chars().take_while(char::is_ascii_digit).collect();
+            if let (Some(function), Ok(number)) = (function.take(), number.parse()) {
+                counts.push((function, number));
+            }
+        } else if !line.starts_with(' ')
+            && let Some(path) = line.split(' ').next().filter(|path| path.contains("::"))
+        {
+            function = path.rsplit("::").next().map(str::to_owned);
+        }
+    }
+    counts
 }
 
 /// The variable the measuring tests read (`testkit::budgets::MEASUREMENTS_ENV`).

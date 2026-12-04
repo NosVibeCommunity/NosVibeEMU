@@ -17,4 +17,4 @@ pub use appearance::{
     Appearance, EquipmentList, EquippedItem, EquippedItems, PaddedUpgradeRarity, UpgradeRarity, WornItems,
 };
 pub use character::{CharacterInfo, CharacterMode, FamilyRef, Levels, Statistics, Vitals};
-pub use map::{ClientMap, EntityOut, MapArrival, MapLeft, PlayerIn, PlayerTag, PortalOnMap};
+pub use map::{ClientMap, EntityOut, Invisibility, MapArrival, MapLeft, PlayerIn, PlayerTag, PortalOnMap};

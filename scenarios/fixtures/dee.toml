@@ -1,0 +1,11 @@
+# A moderator in the town: a role below the game masters'.
+account = "scn_dee"
+password = "secret"
+role = "moderator"
+
+[[characters]]
+slot = 0
+name = "Dee"
+map = 1
+x = 16
+y = 6

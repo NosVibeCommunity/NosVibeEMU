@@ -12,6 +12,7 @@ use persistence::{AccountStatus, Repositories, Role};
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 use testkit::client::{self, ChannelClient};
 use testkit::harness::{WorldServer, test_config};
@@ -76,6 +77,36 @@ fn an_advance_that_never_settles_is_answered() {
     on_memory(an_advance_that_never_settles_is_answered_case);
 }
 
+#[test]
+fn a_channel_move_is_captured_and_answered_after_its_packets() {
+    on_memory(a_channel_move_is_captured_and_answered_after_its_packets_case);
+}
+
+#[test]
+fn a_game_masters_own_move_is_answered_in_the_chat_before_mz() {
+    on_memory(a_game_masters_own_move_is_answered_in_the_chat_before_mz_case);
+}
+
+#[test]
+fn the_ends_of_a_marked_characters_map_joins_are_marked() {
+    on_memory(the_ends_of_a_marked_characters_map_joins_are_marked_case);
+}
+
+#[test]
+fn two_game_masters_on_two_shards_move_at_once() {
+    on_memory(two_game_masters_on_two_shards_move_at_once_case);
+}
+
+#[test]
+fn a_movers_line_waiting_for_a_front_end_slot_does_not_hold_the_move() {
+    on_memory(a_movers_line_waiting_for_a_front_end_slot_does_not_hold_the_move_case);
+}
+
+#[test]
+fn a_movers_slow_wait_holds_neither_the_move_nor_other_answers() {
+    on_memory(a_movers_slow_wait_holds_neither_the_move_nor_other_answers_case);
+}
+
 /// The world with every system and the world's commands, and the command front end on it (development: every
 /// command), serving the `$` lines.
 struct World {
@@ -116,11 +147,16 @@ impl World {
 
     /// `name`'s character in the world on channel 1 (`<name>Hero`), its map joined, its account with `role`.
     async fn enter(&self, name: &str, role: Role) -> ChannelClient {
+        self.enter_on(name, role, 1).await
+    }
+
+    /// The same on `channel`.
+    async fn enter_on(&self, name: &str, role: Role, channel: u8) -> ChannelClient {
         self.server
             .server
             .account_with(name, "secret", role, AccountStatus::Active)
             .await;
-        let mut client = self.server.in_world(name, "secret", 1).await.unwrap();
+        let mut client = self.server.in_world(name, "secret", channel).await.unwrap();
         client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
         client
     }
@@ -897,7 +933,7 @@ async fn metrics_and_memory_report_every_shard_case(repos: Repositories) {
     assert_eq!(after["unknown_packets"], json!(1));
 
     let memory = world.ok("memory", no_args()).await;
-    assert_eq!(memory["content"]["maps"], json!(4), "{memory}");
+    assert_eq!(memory["content"]["maps"], json!(5), "{memory}");
     assert!(memory["content"]["grid_bytes"].as_u64().unwrap() > 0);
     let shard = &memory["shards"][0];
     assert_eq!(shard["players"], json!(1));
@@ -986,5 +1022,302 @@ async fn an_injected_lines_answer_follows_its_refusal_case(repos: Repositories) 
     let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
     assert_eq!((color, text.as_str()), (RED, TOO_MANY));
     drop((said, inject));
+    world.stop().await;
+}
+
+/// Moves the clock on until `player`'s periodic save is written and nothing changed since: a channel move then has no
+/// save to wait for and goes in the step of its command.
+async fn saved(world: &World, player: &str) {
+    world.ok("time.advance", json!({ "ms": 300_000 })).await;
+    let deadline = tokio::time::Instant::now() + CLOSE_WAIT;
+    loop {
+        let save = world.ok("player.inspect", json!({ "player": player })).await["save"].clone();
+        if save["dirty"] == json!(false) && save["answered"] == save["sent"] {
+            return;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "{save}");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
+/// Council B R6: a channel move's `mz` and `it` go through the host's captured path (a capture and `wait.packet` see
+/// them, `commands.md` §8), and the command's answer is released only after them (`commands.md` §3): the wait for
+/// `it` has its answer by the time `channel.move` answers.
+async fn a_channel_move_is_captured_and_answered_after_its_packets_case(repos: Repositories) {
+    let world = World::start(repos).await;
+    let mut alice = world.enter("alice", Role::Player).await;
+    saved(&world, "aliceHero").await;
+    let mut wait = Box::pin(world.call("wait.packet", json!({ "player": "aliceHero", "header": "it" })));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(200), wait.as_mut())
+            .await
+            .is_err(),
+        "the wait is registered and waits"
+    );
+    world
+        .ok("channel.move", json!({ "channel": 2, "player": "aliceHero" }))
+        .await;
+    let Poll::Ready(waited) = wait.as_mut().poll(&mut Context::from_waker(Waker::noop())) else {
+        panic!("the move's `it` was not captured before the command's answer");
+    };
+    assert_eq!(waited.unwrap()["line"], json!("it 3"));
+    drop(wait);
+    assert!(
+        alice
+            .wait_for("mz", CLOSE_WAIT)
+            .await
+            .unwrap()
+            .starts_with("mz 127.0.0.1 ")
+    );
+    assert_eq!(alice.recv().await.unwrap(), "it 3");
+    assert!(alice.closed_within(CLOSE_WAIT).await);
+    world.stop().await;
+}
+
+/// Council B R6: a game master's own `$channel.move 2`, with no save to wait for: the move waits for the line's chat
+/// answer, so the game master reads it, then `mz` and `it`, then the connection ends (`channels.md` §1 step 6).
+async fn a_game_masters_own_move_is_answered_in_the_chat_before_mz_case(repos: Repositories) {
+    let world = World::start(repos).await;
+    let mut gm = world.enter("gm", Role::GameMaster).await;
+    saved(&world, "gmHero").await;
+    gm.send("$channel.move 2").await.unwrap();
+    let mut lines = Vec::new();
+    loop {
+        match gm.recv_within(CLOSE_WAIT).await {
+            Ok(line) => lines.push(line),
+            Err(client::ClientError::Closed) => break,
+            Err(error) => panic!("{error}: {lines:?}"),
+        }
+    }
+    // After the rest of its map join.
+    let answer = lines
+        .iter()
+        .position(|line| line.starts_with("say "))
+        .expect("a chat answer");
+    let headers: Vec<&str> = lines[answer..].iter().map(|line| game_api::header_of(line)).collect();
+    assert_eq!(headers, ["say", "mz", "it"], "{lines:?}");
+    let (color, text) = answer_of(&lines[answer]);
+    assert_eq!(color, GREEN);
+    assert!(text.ends_with(r#""channel":2}"#), "{text}");
+    world.stop().await;
+}
+
+/// How soon a channel move that waits for nothing slow is done: far below the minute of the waits that must not hold
+/// it (council B S1).
+const PROMPT: Duration = Duration::from_secs(10);
+
+/// What a game master reads until its connection ends (within [`PROMPT`]), from its own move's answer on: the move's
+/// chat answer (green), then `mz` and `it` (`channels.md` §1 step 6).
+async fn own_move_ends(client: &mut ChannelClient, channel: u8) {
+    let deadline = tokio::time::Instant::now() + PROMPT;
+    let mut lines = Vec::new();
+    loop {
+        let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+        match client.recv_within(left).await {
+            Ok(line) => lines.push(line),
+            Err(client::ClientError::Closed) => break,
+            Err(error) => panic!("{error}: {lines:?}"),
+        }
+    }
+    let answer = lines
+        .iter()
+        .rposition(|line| line.starts_with("say "))
+        .expect("a chat answer");
+    let headers: Vec<&str> = lines[answer..].iter().map(|line| game_api::header_of(line)).collect();
+    assert_eq!(headers, ["say", "mz", "it"], "{lines:?}");
+    let (color, text) = answer_of(&lines[answer]);
+    assert_eq!(color, GREEN, "{text}");
+    assert!(text.ends_with(&format!(r#""channel":{channel}}}"#)), "{text}");
+}
+
+/// Waits until each of `players` is captured: its `$wait.packet` runs on the front end, in one of its slots.
+async fn captured(world: &World, players: &[String]) {
+    let deadline = tokio::time::Instant::now() + CLOSE_WAIT;
+    loop {
+        let sessions = world.ok("sessions.list", no_args()).await;
+        let all = players.iter().all(|name| {
+            sessions
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|session| session["name"] == json!(name) && session["captured"] == json!(true))
+        });
+        if all {
+            return;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "{sessions}");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
+/// Council B S1 (a): game masters on two shards move each to the other's channel at once. Each move's line needs the
+/// other shard's `NotFound`; a shard that held its answers while its own move waited made both wait for good. A wait
+/// of each, running first, makes the two moves overlap (a move once waited for all of its player's lines).
+async fn two_game_masters_on_two_shards_move_at_once_case(repos: Repositories) {
+    let world = World::start(repos).await;
+    let mut one = world.enter_on("one", Role::Administrator, 1).await;
+    let mut two = world.enter_on("two", Role::Administrator, 2).await;
+    saved(&world, "oneHero").await;
+    saved(&world, "twoHero").await;
+    one.send("$wait.packet oneHero flood 60000").await.unwrap();
+    two.send("$wait.packet twoHero flood 60000").await.unwrap();
+    captured(&world, &["oneHero".into(), "twoHero".into()]).await;
+    one.send("$channel.move 2").await.unwrap();
+    two.send("$channel.move 1").await.unwrap();
+    own_move_ends(&mut one, 2).await;
+    own_move_ends(&mut two, 1).await;
+    // The shards answer the operator.
+    world.ok("players.list", no_args()).await;
+    world.stop().await;
+}
+
+/// Council B S1 (b): the mover's second line waits for a front-end slot (`control::game::GAME_CALLS`, all taken by
+/// waits) behind another session's wait. The move goes after the answer of its own line, not of that one: a move that
+/// waited for every line of its player waited here for a minute (and, had the running lines needed answers its shard
+/// held meanwhile, for ever).
+async fn a_movers_line_waiting_for_a_front_end_slot_does_not_hold_the_move_case(repos: Repositories) {
+    /// Long enough for the shard to hand a line it read to the front end, so the lines queue in the order sent.
+    const HANDED: Duration = Duration::from_millis(100);
+    let world = World::start(repos).await;
+    let mut waiting = Vec::new();
+    let mut names = Vec::new();
+    for n in 1..=control::game::GAME_CALLS + 1 {
+        let name = format!("w{n}");
+        waiting.push(world.enter(&name, Role::Administrator).await);
+        names.push(format!("{name}Hero"));
+    }
+    let mut mover = world.enter("mover", Role::Administrator).await;
+    saved(&world, "moverHero").await;
+    // Every slot taken.
+    for (client, name) in waiting.iter_mut().zip(&names).take(control::game::GAME_CALLS) {
+        client.send(&format!("$wait.packet {name} flood 60000")).await.unwrap();
+    }
+    captured(&world, &names[..control::game::GAME_CALLS]).await;
+    // In the front end's queue: the move, another wait, the mover's second line.
+    mover.send("$channel.move 2").await.unwrap();
+    tokio::time::sleep(HANDED).await;
+    let late = &names[control::game::GAME_CALLS];
+    waiting[control::game::GAME_CALLS]
+        .send(&format!("$wait.packet {late} flood 60000"))
+        .await
+        .unwrap();
+    tokio::time::sleep(HANDED).await;
+    mover.send("$players").await.unwrap();
+    // One wait ends: the move's line takes its slot, then the other wait; the mover's second line waits on.
+    world.ok("test.flood", json!({ "player": names[0], "bytes": 8 })).await;
+    own_move_ends(&mut mover, 2).await;
+    // The waits end; the mover's second line then runs, and its answer has no connection to go to.
+    for name in &names[1..] {
+        world.ok("test.flood", json!({ "player": name, "bytes": 8 })).await;
+    }
+    for client in &mut waiting {
+        let (color, _) = answer_of(&client.wait_for("say", CLOSE_WAIT).await.unwrap());
+        assert_eq!(color, GREEN);
+    }
+    world.stop().await;
+}
+
+/// Council B S1 (c): the mover's own slow `$wait.packet` neither holds its move nor another command's answer on its
+/// shard.
+async fn a_movers_slow_wait_holds_neither_the_move_nor_other_answers_case(repos: Repositories) {
+    let world = World::start(repos).await;
+    let mut mover = world.enter("mover", Role::Administrator).await;
+    let _bob = world.enter("bob", Role::Player).await;
+    saved(&world, "moverHero").await;
+    mover.send("$wait.packet moverHero flood 60000").await.unwrap();
+    captured(&world, &["moverHero".into()]).await;
+    mover.send("$channel.move 2").await.unwrap();
+    let inspect = tokio::time::timeout(PROMPT, world.ok("player.inspect", json!({ "player": "bobHero" })))
+        .await
+        .expect("another command's answer is not held");
+    assert!(inspect["character"].is_u64(), "{inspect}");
+    own_move_ends(&mut mover, 2).await;
+    world.stop().await;
+}
+
+/// The lines a client reads until `last` (included), within [`CLOSE_WAIT`].
+async fn lines_until(client: &mut ChannelClient, last: impl Fn(&str) -> bool) -> Vec<String> {
+    let mut lines = Vec::new();
+    loop {
+        let line = client
+            .recv_within(CLOSE_WAIT)
+            .await
+            .unwrap_or_else(|e| panic!("{e}: {lines:?}"));
+        let done = last(&line);
+        lines.push(line);
+        if done {
+            return lines;
+        }
+    }
+}
+
+/// Council B S2: `packets.mark_joins` names a character before it enters; from its entry on, the host writes
+/// `runtime::JOIN_END` right after the output of each step that joined it to a map, so two joins queued before the
+/// client reads either stay apart (the simulator's place for it). Nobody else gets the line, a capture never sees it,
+/// and `off` stops it at once.
+async fn the_ends_of_a_marked_characters_map_joins_are_marked_case(repos: Repositories) {
+    let marker = |line: &str| line == runtime::JOIN_END;
+    let world = World::start(repos).await;
+    let marked = world.ok("packets.mark_joins", json!({ "player": "ALICEHERO" })).await;
+    assert_eq!(marked, json!({ "player": "ALICEHERO", "marked": true }));
+    let mut alice = world.enter("alice", Role::Player).await;
+    let entry = lines_until(&mut alice, marker).await;
+    // The rest of the entry's join (`enter` read up to `c_map`), then its end.
+    assert!(entry[entry.len() - 2].starts_with("gp "), "{entry:?}");
+    let mut bob = world.enter("bob", Role::Player).await;
+    alice.wait_for("in", CLOSE_WAIT).await.unwrap();
+    world
+        .ok("packets.capture", json!({ "player": "aliceHero", "action": "start" }))
+        .await;
+
+    for (map, x, y) in [(3, 10, 2), (1, 20, 11)] {
+        world
+            .ok(
+                "player.teleport",
+                json!({ "player": "aliceHero", "map": map, "x": x, "y": y }),
+            )
+            .await;
+    }
+    let first = lines_until(&mut alice, marker).await;
+    let second = lines_until(&mut alice, marker).await;
+    let headers =
+        |lines: &[String]| -> Vec<String> { lines.iter().map(|line| game_api::header_of(line).to_owned()).collect() };
+    for (join, map) in [(&first, 3), (&second, 1)] {
+        let headers = headers(join);
+        assert_eq!(headers[..3], ["c_map", "mapout", "c_info"], "{join:?}");
+        assert_eq!(
+            headers.iter().filter(|header| *header == "c_info").count(),
+            1,
+            "{join:?}"
+        );
+        let at = join.iter().find(|line| line.starts_with("at ")).unwrap();
+        assert_eq!(at.split(' ').nth(2), Some(map.to_string().as_str()), "{join:?}");
+    }
+    // The town's join ends with Bo on it.
+    assert!(second[second.len() - 2].starts_with("in 1 bobHero "), "{second:?}");
+
+    // Bo is not marked: he sees Alice go and come, and no end of a join.
+    let seen = lines_until(&mut bob, |line| line.starts_with("in 1 aliceHero ")).await;
+    assert!(!seen.iter().any(|line| marker(line)), "{seen:?}");
+    // A capture never holds the line.
+    let read = world.ok("packets.capture", json!({ "player": "aliceHero" })).await;
+    assert!(!read.to_string().contains(runtime::JOIN_END), "{read}");
+
+    // No longer marked: the next join is followed by nothing of the kind.
+    world
+        .ok("packets.mark_joins", json!({ "player": "aliceHero", "state": "off" }))
+        .await;
+    world
+        .ok(
+            "player.teleport",
+            json!({ "player": "aliceHero", "map": 3, "x": 10, "y": 2 }),
+        )
+        .await;
+    world
+        .ok("test.flood", json!({ "player": "aliceHero", "bytes": 8 }))
+        .await;
+    let after = lines_until(&mut alice, |line| line.starts_with("flood ")).await;
+    assert!(after.iter().any(|line| line.starts_with("c_info ")), "{after:?}");
+    assert!(!after.iter().any(|line| marker(line)), "{after:?}");
     world.stop().await;
 }

@@ -39,7 +39,7 @@ fn a_selection_without_scenarios_is_an_error_before_any_server_starts() {
 }
 
 /// A scenario folder of this test's own (with `fixtures/`) holding one script, `spin`, that never ends.
-fn spinning_suite(name: &str) -> PathBuf {
+pub fn spinning_suite(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("nosvibe-scenario-cli-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("fixtures")).unwrap();
@@ -109,7 +109,7 @@ fn a_signal_during_a_live_run_still_releases_the_clock() {
     use serde_json::json;
     let (mcp, calls) = endpoint(|name, _| match name {
         // A running clock refuses to advance by nothing; the run freezes it, then lets it go.
-        "time.advance" => Some(("the clock runs".into(), true)),
+        "time.advance" => Some((crate::cases::live_mcp::runs(), true)),
         "time.freeze" => Some((json!({}).to_string(), false)),
         _ => None,
     });

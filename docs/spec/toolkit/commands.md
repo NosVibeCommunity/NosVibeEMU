@@ -15,7 +15,7 @@ reason).
 | Owner | Commands | Runs on | Source |
 |---|---|---|---|
 | a system, or `runtime` for the world's | registered in `game-api`'s registry with `Registrar::command` | the shard threads (`Reach`, §3) | plan 2.10: each command in the crate that owns its state |
-| `runtime` (host commands) | `sessions.list`, `map.inspect`, `packets.capture`, `packets.inject`, `wait.packet`, `time.freeze`, `time.advance` | the network runtime, with tasks on the shard threads | plan 2.10; here: their state (sessions, captures, the clock) is the host's, outside the shards' worlds |
+| `runtime` (host commands) | `sessions.list`, `map.inspect`, `packets.capture`, `packets.inject`, `packets.mark_joins`, `wait.packet`, `time.freeze`, `time.advance` | the network runtime, with tasks on the shard threads | plan 2.10; here: their state (sessions, captures, the clock) is the host's, outside the shards' worlds |
 | `server` | `content.status`, `fixture.apply`, `wait.log` | the network runtime | plan 2.10; here: the content, the accounts and the log are the server's |
 
 The world's commands (`players.list`, `player.inspect`, `player.teleport`, `maps.list`) are shard commands written
@@ -30,8 +30,13 @@ owner's host commands. A name or alias given twice is a start error. *Here.*
 (`recorder.md` §5): their state is the host's (the shard threads' step times, the allocator, the recorders). *Task
 2.12.*
 
-Not built yet, and not stubbed: `chat.shout`, `channel.move` (tasks 2.8, 2.9). Each registers in the crate that owns
-its state, like the others. *Plan 2.10.*
+`channel.move` is `portals`' (task 2.8): the system of moves between maps and channels asks the engine for the move
+(`Request::MoveChannel`); the host carries it out ([`channels.md`](../world/channels.md)). `player.teleport` has one
+owner, the world's commands: portals keep their own move on a map for same-map portals, not a second command. *Here
+(batch B's merge): one command per name.*
+
+Not built yet, and not stubbed: `chat.shout` (task 2.9). It registers in the crate that owns its state, like the
+others. *Plan 2.10.*
 
 ## 2. A command's declaration
 
@@ -66,7 +71,12 @@ checked the role. *Plan 2.10: "to the shard that owns the target, or realm-wide"
 because only the shards know where a player is, and a shard answers `NotFound` in microseconds.*
 
 A shard sends its answer after the flush of the step the command ran in, so the answer (in the chat or over MCP)
-never overtakes the command's effect on that shard's players. The step's chat answers to `$` lines (a "too many
+never overtakes the command's effect on that shard's players, a channel move's `mz` and `it` included (they go out
+with that flush). No answer is held longer: a front-end call waits for every shard's answer, so a shard that held
+one for its own work could wait on another shard doing the same (council B S1). The one exception runs the other way:
+a move asked for by the player's own `$` line waits for that line's chat answer, which follows the shards' answers,
+and goes after it ([`../world/channels.md`](../world/channels.md) §1 step 6); for this, the player's shard runs the
+line's command with the line's number (`PlayerCaller::line`). The step's chat answers to `$` lines (a "too many
 commands" refusal) join the connections' queues with that flush, before any answer of the step is released. *Here
 (council G8, L7): a `tp` of a player on another shard than the caller's; an injected `$` line refused at once.*
 
@@ -82,7 +92,8 @@ is refused in silence; an output queue that refused the answer). *Here; council 
 
 | | development | production |
 |---|---|---|
-| development-only commands (`fixture.apply`, `packets.inject`, `time.freeze`, `time.advance`) | registered | not registered: no front end knows them |
+| development-only commands (`fixture.apply`, `packets.inject`, `packets.mark_joins`, `time.freeze`, `time.advance`) | registered | not registered: no front end knows them (a call is an unknown command) |
+| `world.clock = "manual"` | taken | refused when the configuration is read (*owner, 2026-12-04*: the manual clock is refused in production) |
 | MCP, `server control` | every command | every command but the development-only ones (decision D32) |
 | `$` line | every command the caller's role allows | the same, without the development-only ones |
 
@@ -181,10 +192,12 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `player.inspect` (`inspect`) | `player` | gm | | | one player: the above, points, speed, direction, flags, the last walk, when it changed map, the save state |
 | `player.teleport` (`teleport`, `tp`) | [`map`] [`x` `y`] [`player`] | gm | W | | where it ends up: map, x, y, whether it changed map. Three forms, after the reference server's teleport module: `<map>`: the map change (`entry.md`) to a random open cell of the map; `<map> <x> <y>`: the map change to that cell, **even on its own map** (*reference server: `tp` with a map and a cell changes map*); `<x> <y>`: on its own map, it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*), or only the player when it is an invisible game master (`visibility.md` §4, council G20). `map` and `x` without `y` are the `<x> <y>` form (the `$` line places `$tp 3 1` so). The destination is settled before the map change is asked for (a random cell drawn by the command, council G7), and the answer is written once the change ran in that step (`Ctx::answer_when_settled`, `runtime.md` §4): where the player stands then. A player that is not where it was sent (a fault while it joins the map moved it to the safe place, `runtime.md` §6; the change did not happen) makes the answer an error (*here, council J7*): map, cell **and instance**, the map's base instance on the player's channel, since recovery puts it on a staging instance of the safe map at the safe cell, which is where a teleport to the safe place asks to go (*council L3*). The cell must be walkable (else refused); a map that does not exist is refused (`no such map`); any other mix of arguments is a usage error |
 | `player.invisible` (`invisible`) | [`state`: `on`, `off`] [`player`] | gm | W | | the game master and whether it is invisible now (`visibility.md` §4); without `state`, the other; a player who is not a game master is refused. Registered by `presence` |
+| `channel.move` | `channel` [`player`] | gm | W | | the player, its character and the target channel, once the move is asked for: the engine saves the player, then the host grants the cross-channel ticket, sends `mz` and `it` and ends the connection ([`channels.md`](../world/channels.md) §3). Registered by `portals`. Game masters (*owner, 2026-12-04*) |
 | `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when) |
 | `map.inspect` | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances |
 | `packets.capture` (`capture`) | `player` [`action`: `start`, `read`, `stop`] [`after`] | admin | | | §8 |
 | `packets.inject` (`inject`) | `player` `direction` (`in`, `out`) `line` | admin | W | Dev | `in`: handled as if the client sent it, after its queued lines (a `$` line included); `out`: sent to the client as is. Answered after the flush of the step it ran in, so its effect is in the client's queue and in a capture before the answer (*here, council J12*). An `in` `$` line (read as the session's queue reads it, §6) runs later on the command front end: the answer then waits until that command was answered, after the flush of the step that wrote its answer (or its refusal) in the chat, so its effect and its chat answer are in the client's queue and in a capture before it; `answered` says so, `false` when it never was (the player left, the line was dropped, or more than 65 s went by) (*here, council L4*) |
+| `packets.mark_joins` | `player` [`state`: `on`, `off`] | admin | W | Dev | for the scenario runner: from the character's next entry into the world on (it need not be in the world), the host writes `scenario_join_end` right after the output of each step that joined it to a map, read back from that output (`c_info`), never captured; `off` stops it at once ([`scenarios.md`](scenarios.md) §2, *here, council B S2*) |
 | `wait.packet` | `player` `header` [`timeout_ms`] [`after`] | admin | | | §8 |
 | `time.freeze` | [`state`: `on`, `off`] | admin | W | Dev | §9 |
 | `time.advance` | `ms` | admin | W | Dev | §9 |
@@ -204,7 +217,8 @@ own policy). The host's and the server's commands that read content (`map.inspec
 they read at its commit. *Here (council G18).*
 
 Names are found without regard to case (*`persistence`: names are unique without case*). *Roles: here; reading the
-world is a game master's work, packets, the log and fixtures an administrator's.*
+world is a game master's work, packets, the log and fixtures an administrator's (owner, 2026-12-04: kept as they are,
+adjusted later).*
 
 ## 8. Packet captures
 
@@ -300,8 +314,7 @@ token); `server run` and `server control` print the error to standard error. The
    ones; off unless configured, loopback only, with a token (§4).
 2. The reference server also routes lines starting with `%` to its command handler. What the client sends with `%`,
    and whether players' lines with it must stay chat, is not settled; only `$` is taken.
-3. The roles of each command (§7) are ours; the reference server's command modules carry their own role per command,
-   to be compared when its game master commands are ported.
+3. *Settled (owner, 2026-12-04):* **the roles of each command** (§7) stay as they are; the owner adjusts them later.
 4. The `$` answer's colours are the reference server's; the chat line width (120) and count (20) are ours, to be
    checked with the real client.
 
