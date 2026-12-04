@@ -92,20 +92,29 @@ JSON-RPC 2.0 over the Streamable HTTP transport, JSON answers only (no event str
 - `Authorization: Bearer <token>`, compared in constant time; missing or wrong: 401 with `WWW-Authenticate: Bearer`.
   The token is 32 to 256 printable ASCII characters, from `control.token` or `NOSVIBE_CONTROL_TOKEN`. *Plan 2.10; here:
   a local guess costs nothing, so the token must be long; the head is bounded.*
-- An `Origin` that is not this machine (`localhost`, `127.0.0.1`, `[::1]`, any port): 403. *MCP, transports: servers
-  must validate `Origin` against DNS rebinding.*
+- An `Origin` that is not this machine: 403. The whole value is read as a serialized origin, `http` or `https`, `://`,
+  `localhost`, `127.0.0.1` or `[::1]`, then at most `:` and a port, nothing else (`http://localhost:80@evil.example`
+  and `http://[::1].evil.example` are refused); two `Origin` headers: 403. *MCP, transports: servers must validate
+  `Origin` against DNS rebinding; here (council G12): a prefix check let other hosts through.*
 - `MCP-Protocol-Version`, when sent, must be one this server speaks (`2025-11-25`, `2025-06-18`, `2025-03-26`): else
   400. `initialize` answers the version the client asked for when known, else the newest. *MCP, lifecycle and
   transports.*
 - The body: `Content-Type: application/json` (else 415), a `Content-Length` (else 411; `Transfer-Encoding`: 501) of at
   most 256 KiB (else 413). The head: at most 8 KiB and 32 headers (else 431). `Expect: 100-continue` is answered.
-  Connections are kept alive. *Here: the requests are small; refusing chunked bodies keeps the reader simple.*
+  Connections are kept alive. A refused request's body is not read, so the connection closes after the refusal when
+  the request may have a body (a `Content-Length` above 0, a `Transfer-Encoding`, a bad length) or asked to close
+  (`Connection: close`, HTTP/1.0). *Here: the requests are small; refusing chunked bodies keeps the reader simple;
+  council G11: an unread body must never be read as the next request.*
 - At most `control.max_connections` connections (default 8, 1 to 64); one more is closed at once. A request must
-  arrive within 10 s; an idle connection closes after 60 s. *Here: a few operators and agents on the machine.*
-- Methods: `initialize`, `ping`, `tools/list`, `tools/call`. A notification or a client's response: 202, no body.
-  A batch (an array): -32600 (batches left the protocol in 2025-06-18). Not JSON: -32700. Unknown method: -32601. An
-  unknown tool or arguments that do not fit: -32602. A command's error: a result with `isError: true` and the message
-  as text. *MCP, base protocol and tools.*
+  arrive within 10 s; an idle connection closes after 60 s; a client must take each answer within 10 s, else the
+  connection closes. *Here: a few operators and agents on the machine; council G10: a client that stops reading must
+  not hold a place for ever.*
+- Methods: `initialize`, `ping`, `tools/list`, `tools/call`. A notification (a `method`, no `id`) or a client's
+  response (a `result` or an `error`, no `method`): 202, no body. Any other object (no `method`, no `result` or
+  `error`; a `method` that is not a string): -32600. A batch (an array): -32600 (batches left the protocol in
+  2025-06-18). Not JSON: -32700. Unknown method: -32601. An unknown tool or arguments that do not fit: -32602, the
+  message saying why with the command's usage. A command's error: a result with `isError: true` and the message as
+  text. *MCP, base protocol and tools; council G13, G21.*
 - `tools/list`: per command its tool name, its dotted name as `title`, its summary as `description`, an `inputSchema`
   (JSON Schema, an object with the parameters, `additionalProperties: false`) and `annotations.readOnlyHint`. One
   page; no `listChanged`. *MCP, tools.*
