@@ -1,6 +1,7 @@
 //! [`Player`]: a character in the world, one row of the players table.
 
 use crate::instance::MapInstanceId;
+use crate::items::Inventory;
 use crate::slab::SlabKey;
 use crate::time::GameTime;
 use content::CellPos;
@@ -198,6 +199,8 @@ pub struct NewPlayer {
     pub mp: u32,
     /// Its speed.
     pub speed: u8,
+    /// What it carries and wears, and its tattoos.
+    pub items: Inventory,
     /// The stored save version.
     pub save_version: u64,
 }
@@ -205,7 +208,8 @@ pub struct NewPlayer {
 /// A character in the world: a small row of IDs and numbers (plan §6); definitions are referred to by ID.
 ///
 /// **Who changes what.** The public fields are the systems' state: what game rules change (its name, looks, levels,
-/// points, speed, direction, flags, last walk, last rest), through `game_api::Ctx::player_mut`. The rest is the
+/// points, speed, direction, flags, last walk, last rest), through `game_api::Ctx::player_mut`, and so is its
+/// inventory, through [`Player::items_mut`]. The rest is the
 /// engine's and is only read outside this crate: its identity (character, account, session, role, channel,
 /// codepage), which the world indexes and the host routes by, its save state, which the engine's save and exit
 /// sequences keep, and when it last entered a map; the engine changes them through [`crate::World`]
@@ -239,6 +243,8 @@ pub struct Player {
     pub last_walk: Option<Walk>,
     /// When it last sat down or stood up (`rest`); `None` until it does.
     pub rested_at: Option<GameTime>,
+    /// What it carries and wears, and its tattoos: boxed, so a player row stays small (D62's sheet sits beside it).
+    pub(crate) items: Box<Inventory>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -261,6 +267,7 @@ impl Player {
             hp,
             mp,
             speed,
+            items,
             save_version,
         } = new;
         Self {
@@ -280,6 +287,7 @@ impl Player {
             flags: PlayerFlags::default(),
             last_walk: None,
             rested_at: None,
+            items: Box::new(items),
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -352,9 +360,21 @@ impl Player {
         self.location.map(|location| location.instance)
     }
 
-    /// The bytes it holds on the heap: its name.
+    /// What it carries and wears, and its tattoos.
+    #[must_use]
+    pub fn items(&self) -> &Inventory {
+        &self.items
+    }
+
+    /// What it carries and wears, to change (systems' state, through the moves of [`Inventory`]: each change is
+    /// marked for the next save).
+    pub fn items_mut(&mut self) -> &mut Inventory {
+        &mut self.items
+    }
+
+    /// The bytes it holds on the heap: its name and its inventory.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        self.name.len()
+        self.name.len() + size_of::<Inventory>() + self.items.heap_bytes()
     }
 }
