@@ -1,9 +1,9 @@
 //! [`Snapshot`]: the state of a shard between two messages, as a recording starts from it, and the shard restored from
 //! it (`docs/spec/toolkit/recorder.md`, "The snapshot").
 //!
-//! It holds what decides the shard's next outputs: the time, the generator, every map instance (map, channel, base or
-//! not, warm since when) with its players in arrival order (the order of every broadcast), every player in table
-//! order with all it carries, the layout of both tables (each value's slot and generation, the free slots in
+//! It holds what decides the shard's next outputs: the time, the generator, the item numbers it holds, every map
+//! instance (map, channel, base or not, warm since when) with its players in arrival order (the order of every
+//! broadcast), every player in table order with all it carries (its items, tattoos and pending item events too), the layout of both tables (each value's slot and generation, the free slots in
 //! free-list order: the keys of later arrivals, the order of every table walk, and the `instance <slot>#<generation>`
 //! of `maps.list`), the engine's timers in firing order (periodic saves, wind-downs), and the pins of the version it
 //! runs on with the next pin key. It refuses a shard whose systems have timers pending (a system timer holds a
@@ -18,6 +18,7 @@ use ids::{AccountId, ChannelId, CharacterId, MapId};
 use proto::Codepage;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use world::items::{Inventory, ItemIds};
 use world::{
     Appearance, GameTime, Levels, Lifecycle, MapInstanceId, NewPlayer, Player, PlayerFlags, PlayerKey, Rng, Role,
     SaveState, SessionId, SlabKey, SlabLayoutError, Walk, WorldError,
@@ -46,6 +47,8 @@ pub struct Snapshot {
     pub pins: Vec<PinState>,
     /// The key the next pin gets.
     pub next_pin: PinKey,
+    /// The item numbers the shard holds, and whether it asked for a block.
+    pub item_ids: ItemIds,
 }
 
 /// A pin of a [`Snapshot`]: of the version the shard runs on.
@@ -117,6 +120,8 @@ pub struct PlayerState {
     pub map_changed_at: GameTime,
     /// Its save state.
     pub save: SaveState,
+    /// Its items, tattoos and item events waiting to be stored, and whether they changed since its last save.
+    pub items: Inventory,
     /// Its cell, on the instance that lists it; `None` when it stands on no map.
     pub cell: Option<CellPos>,
 }
@@ -289,6 +294,7 @@ impl Shard {
                 rested_at: player.rested_at,
                 map_changed_at: player.map_changed_at(),
                 save: player.save(),
+                items: player.items().clone(),
                 cell: player.location().map(|at| at.cell),
             })
             .collect();
@@ -319,6 +325,7 @@ impl Shard {
             timers,
             pins,
             next_pin: state.pins.next_key(),
+            item_ids: world.item_ids().clone(),
         })
     }
 
@@ -382,6 +389,7 @@ impl Shard {
                 hp: saved.hp,
                 mp: saved.mp,
                 speed: saved.speed,
+                items: saved.items.clone(),
                 save_version: saved.save.version,
             });
             player.direction = saved.direction;
@@ -449,6 +457,7 @@ impl Shard {
                 }
             }
         }
+        *state.world.item_ids_mut() = snapshot.item_ids.clone();
         let pins = &mut state.pins;
         pins.resume_at(snapshot.next_pin);
         for pin in &snapshot.pins {

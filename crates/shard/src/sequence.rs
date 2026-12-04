@@ -9,6 +9,7 @@ use game_api::{Arrival, DisconnectReason, EngineReads, Event, Request};
 use ids::{AccountId, ChannelId, MapId};
 use packets::world::MapClear;
 use proto::Codepage;
+use world::items::Inventory;
 use world::{
     Appearance, Audience, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Rng, Role, SessionId,
     first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
@@ -48,6 +49,21 @@ impl Shard {
             });
             return;
         }
+        // Stored items always restore (the schema keeps one item per place and number, amounts and slots in range); a
+        // record whose items do not (an edited recording, a bug) is refused, never entered with fewer items, which
+        // its saves would then store.
+        // Events an older session left to store (a takeover handed them over) make the player's first save write.
+        let handed_over = !character.items.events.is_empty();
+        let Ok(mut items) = Inventory::restore(*character.items) else {
+            self.state.outbound.push(Outbound::Refused {
+                session,
+                reason: DisconnectReason::Fault,
+            });
+            return;
+        };
+        if handed_over {
+            items.mark_changed();
+        }
         let new = NewPlayer {
             character: character.id,
             account,
@@ -70,6 +86,7 @@ impl Shard {
             hp: character.hp,
             mp: character.mp,
             speed: self.env.view().base_speed(character.class),
+            items,
             save_version: character.save_version.max(save_floor),
         };
         let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
@@ -405,7 +422,7 @@ impl Shard {
                         },
                     )
             });
-        if !saving.save().dirty && landing.is_none() {
+        if !saving.save().dirty && !saving.items().is_changed() && landing.is_none() {
             return None;
         }
         let place = landing.unwrap_or(Place {
@@ -417,11 +434,16 @@ impl Shard {
         save.sent = save.version;
         save.dirty = false;
         let version = save.version;
+        // Every item in every snapshot, not only when they changed: a snapshot may be replaced by a newer one before it
+        // is written, or handed to a newer session on a takeover, and each must hold the whole state
+        // (`docs/spec/world/saves.md` §4). The store writes only the rows that changed.
+        let items = self.state.world.take_items_snapshot(player, version)?;
         self.state.outbound.push(Outbound::Save {
             character,
             snapshot: SaveSnapshot {
                 map: place.map,
                 cell: place.cell,
+                items,
             },
             version,
         });

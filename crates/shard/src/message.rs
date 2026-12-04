@@ -6,6 +6,7 @@ use game_api::{CommandError, DisconnectReason};
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use proto::Region;
 use std::sync::Arc;
+use world::items::{IdRun, ItemsSnapshot};
 use world::{Role, SessionId};
 
 /// A character as stored, as the shard receives it on entry. The shard's own type: the host converts from the
@@ -38,6 +39,9 @@ pub struct CharacterRecord {
     pub map: MapId,
     /// The cell it was saved on.
     pub cell: CellPos,
+    /// Its items and tattoos as stored, and the item events of an older session it carries on (a takeover). Boxed:
+    /// every inbox message is as large as the largest.
+    pub items: Box<ItemsSnapshot>,
     /// The stored save version (0: never saved by the world, a new character).
     pub save_version: u64,
 }
@@ -148,16 +152,25 @@ pub enum Inbound {
     /// A new content version (`docs/spec/content/reload.md` §4): the shard switches to it at once and queues the
     /// reconcile work of what changed ([`crate::Shard::run_reconciles`]). Cannot fail.
     Commit(Commit),
+    /// A block of item numbers for the shard (D66): the host's answer to [`Outbound::ItemIds`], or the first block it
+    /// sends at the start.
+    ItemIds {
+        /// The numbers, as runs of consecutive ones.
+        runs: Box<[IdRun]>,
+    },
 }
 
-/// The part of a character the world saves in this phase: its position on a base map (`docs/spec/world/runtime.md`,
-/// "Saves"). Later phases add their fields.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// The part of a character the world saves: its position on a base map (`docs/spec/world/runtime.md`, "Saves"), its
+/// items and tattoos, and the item events not known to be stored (`docs/spec/world/saves.md` §4). Later phases add
+/// their fields.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveSnapshot {
     /// The map.
     pub map: MapId,
     /// The cell.
     pub cell: CellPos,
+    /// Every item, the tattoos, and every event not known to be stored, each keyed.
+    pub items: ItemsSnapshot,
 }
 
 /// A fault contained by the shard: a handler (or the engine) panicked (`docs/spec/world/runtime.md`, "Faults").
@@ -233,6 +246,12 @@ pub enum Outbound {
     Fault(FaultReport),
     /// After [`Inbound::Shutdown`]: the shard has nothing left and stops.
     Stopped,
+    /// The shard has fewer than half a block of item numbers left: reserve `count` more and send them
+    /// ([`Inbound::ItemIds`]). Asked once until answered.
+    ItemIds {
+        /// How many.
+        count: u32,
+    },
 }
 
 /// The lines a session sent since the shard last took them: a reusable buffer the host's inbound queue swaps with the

@@ -187,6 +187,7 @@ pub fn probe(r: &mut Registrar<'_>) {
     r.on(EventKind::LeftMap, left);
     r.packet("walk", walk);
     r.packet("go", go);
+    r.packet("make", make);
     r.packet("boom", boom);
     r.packet("later", later);
     r.packet("echo", echo);
@@ -532,6 +533,29 @@ impl<'a> proto::Packet<'a> for Echo<'a> {
     const HEADER: &'static str = "echo";
 }
 
+/// `make <vnum> [amount]`: a new item into the etc pocket, numbered from the shard's block and logged as created
+/// (the stand-in of a game master's item command, task 4.7).
+fn make(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let mut words = line.split(' ').skip(1);
+    let vnum: u32 = words.next().and_then(|w| w.parse().ok()).ok_or(PacketError::NotNow)?;
+    let amount: u16 = words.next().and_then(|w| w.parse().ok()).unwrap_or(1);
+    let id = ctx.new_item_id().ok_or(PacketError::NotNow)?;
+    let now = ctx.now();
+    let items = ctx.player_mut(player).ok_or(PacketError::NotNow)?.items_mut();
+    let item = world::items::ItemInstance::new(id, ids::ItemVnum::new(vnum), amount);
+    items.add(item, ids::Pocket::Etc, 99).map_err(|_| PacketError::NotNow)?;
+    items.log(world::items::ItemEvent {
+        at: now,
+        kind: world::items::ItemEventKind::Created,
+        item: id,
+        vnum: ids::ItemVnum::new(vnum),
+        amount,
+        source: "make".into(),
+        detail: None,
+    });
+    Ok(())
+}
+
 /// A character stored on `map`, `cell`.
 pub fn record(n: u64, map: MapId, at: CellPos) -> CharacterRecord {
     CharacterRecord {
@@ -548,6 +572,7 @@ pub fn record(n: u64, map: MapId, at: CellPos) -> CharacterRecord {
         mp: 300,
         map,
         cell: at,
+        items: Box::default(),
         save_version: 3,
     }
 }

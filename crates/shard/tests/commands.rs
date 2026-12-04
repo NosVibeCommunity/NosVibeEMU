@@ -110,7 +110,8 @@ fn shutdown_disconnects_and_saves_everyone_then_stops() {
                 character: CharacterId::new(2),
                 snapshot: shard::SaveSnapshot {
                     map: TOWN,
-                    cell: cell(4, 3)
+                    cell: cell(4, 3),
+                    items: world::items::ItemsSnapshot::default(),
                 },
                 version: 4
             },

@@ -251,6 +251,7 @@ impl Shard {
             } => self.save_done(character, version, result),
             Inbound::Shutdown => self.shutdown(),
             Inbound::Commit(commit) => self.commit(commit),
+            Inbound::ItemIds { runs } => self.state.world.item_ids_mut().grant(&runs),
         }
         self.settle();
     }
@@ -385,8 +386,15 @@ impl Shard {
         });
     }
 
-    /// What the host does after the step, in order.
+    /// What the host does after the step, in order. A shard that runs low on item numbers asks for a block here, once
+    /// per step at most (D66).
     pub fn drain_outbound(&mut self) -> std::vec::Drain<'_, Outbound> {
+        if !self.state.stopped && self.state.world.item_ids().wants_block() {
+            self.state.world.item_ids_mut().requested();
+            self.state.outbound.push(Outbound::ItemIds {
+                count: world::items::ITEM_ID_BLOCK,
+            });
+        }
         let State { outbound, recorder, .. } = &mut self.state;
         // Every take is a boundary too, an empty one included (see the flush).
         if let Some(recorder) = recorder {
@@ -561,12 +569,18 @@ impl Shard {
             return;
         };
         save.answered = save.answered.max(version);
+        let newest = version == save.sent;
         match result {
             Ok(stored) => {
                 save.confirmed = save.confirmed.max(version);
                 save.version = save.version.max(stored);
+                // The newest snapshot sent is stored (an older one answered Ok may have been replaced by a newer one,
+                // which carries the same events again): every event a snapshot carried is stored.
+                if newest {
+                    self.state.world.items_stored(player);
+                }
             }
-            // Saved again at the next save (the host's worker already retried).
+            // Saved again at the next save (the host's worker already retried), the events with it.
             Err(SaveFailed) => save.dirty = true,
         }
     }

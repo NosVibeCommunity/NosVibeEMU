@@ -11,7 +11,7 @@ fn saves(outbound: &[Outbound]) -> Vec<(u64, u16, (u16, u16), u64)> {
         .filter_map(|message| match message {
             Outbound::Save {
                 character,
-                snapshot: SaveSnapshot { map, cell },
+                snapshot: SaveSnapshot { map, cell, .. },
                 version,
             } => Some((character.get(), map.get(), (cell.x, cell.y), *version)),
             _ => None,
@@ -118,7 +118,8 @@ fn a_channel_move_saves_first_and_names_the_save_to_wait_for() {
                 character: CharacterId::new(1),
                 snapshot: SaveSnapshot {
                     map: TOWN,
-                    cell: cell(1, 1)
+                    cell: cell(1, 1),
+                    items: world::items::ItemsSnapshot::default(),
                 },
                 version: 4
             },

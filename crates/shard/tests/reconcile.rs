@@ -26,7 +26,7 @@ fn saves(outbound: &[Outbound]) -> Vec<(u64, u16, (u16, u16))> {
         .filter_map(|message| match message {
             Outbound::Save {
                 character,
-                snapshot: SaveSnapshot { map, cell },
+                snapshot: SaveSnapshot { map, cell, .. },
                 ..
             } => Some((character.get(), map.get(), (cell.x, cell.y))),
             _ => None,
