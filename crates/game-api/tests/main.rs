@@ -1,4 +1,6 @@
-//! The tests of `game-api`: registration and its checks, slot order, decoding a channel line.
+//! The tests of `game-api`: registration and its checks, slot order, decoding a channel line, views and pins.
+
+mod views;
 
 use content::reload::{ContentPart, ReloadPolicy};
 use game_api::{
@@ -28,13 +30,28 @@ fn command(name: &'static str) -> CommandSpec {
     }
 }
 
+content::declare_reads!(
+    struct WalkerReads {
+        MapGrid: ReadAtUse,
+    }
+);
+
 fn walker(r: &mut Registrar<'_>) {
     r.packet("walk", handler);
     r.map_join(MapJoinSlot::At, nothing);
     r.world_entry(WorldEntrySlot::Gold, nothing);
     r.command(command("player.teleport"));
-    r.reads(ContentPart::MapGrid, ReloadPolicy::ReadAtUse);
+    r.reads::<WalkerReads>();
 }
+
+content::declare_reads!(
+    struct DrawerReads {
+        Portals: Reconcile,
+        MapGrid: Pin,
+    }
+);
+
+fn reconcile_nothing(_: &mut game_api::Ctx<'_>, _: &content::Diff, _: world::MapInstanceId) {}
 
 #[test]
 fn slots_run_in_their_sequences_order_whatever_the_registration_order() {
@@ -124,8 +141,8 @@ fn every_conflict_is_refused_with_its_systems() {
             map: a.map,
             cell: a.cell,
         });
-        r.reads(ContentPart::Portals, ReloadPolicy::Reconcile);
-        r.reads(ContentPart::Portals, ReloadPolicy::Pin);
+        r.reads::<DrawerReads>();
+        r.reads::<WalkerReads>();
     });
     let errors = builder.build().unwrap_err().0;
     assert_eq!(
@@ -167,7 +184,8 @@ fn every_conflict_is_refused_with_its_systems() {
                 first: "broken",
                 second: "broken"
             },
-            RegistryError::ConflictingRead {
+            RegistryError::TwoDeclarations { system: "broken" },
+            RegistryError::MissingReconciler {
                 system: "broken",
                 part: ContentPart::Portals
             },
@@ -175,15 +193,87 @@ fn every_conflict_is_refused_with_its_systems() {
     );
 }
 
+/// D37: the reader that declares `Reconcile` registers the reconciler, and only it; one reconciler per part.
 #[test]
-fn content_declarations_name_their_readers_and_policies() {
+fn a_reconcile_declaration_and_its_reconciler_come_together() {
     let mut builder = RegistryBuilder::new();
-    builder.add("walker", walker);
-    builder.add("again", |r| {
-        r.reads(ContentPart::MapGrid, ReloadPolicy::Pin);
-        r.reads(ContentPart::MapGrid, ReloadPolicy::Pin); // The same declaration twice is one.
+    // Declared `Reconcile` without a reconciler.
+    builder.add("forgetful", |r| r.reads::<DrawerReads>());
+    // A reconciler of a part read at use, and one of a part not declared at all.
+    builder.add("eager", |r| {
+        r.reads::<WalkerReads>();
+        r.reconcile(ContentPart::MapGrid, reconcile_nothing, None);
+        r.reconcile(ContentPart::Portals, reconcile_nothing, None);
+    });
+    // A reconciler without any declaration.
+    builder.add("undeclared", |r| {
+        r.reconcile(ContentPart::Portals, reconcile_nothing, None)
+    });
+    // A part reconciled twice.
+    builder.add("twice", |r| {
+        r.reads::<DrawerReads>();
+        r.reconcile(ContentPart::Portals, reconcile_nothing, None);
+        r.reconcile(ContentPart::Portals, reconcile_nothing, None);
+    });
+    // Fine: declared, reconciled once, with a checker.
+    builder.add("fine", |r| {
+        r.reads::<DrawerReads>();
+        r.reconcile(ContentPart::Portals, reconcile_nothing, Some(|_, _| {}));
+    });
+    let errors = builder.build().unwrap_err().0;
+    assert_eq!(
+        errors,
+        [
+            RegistryError::UnexpectedReconciler {
+                system: "twice",
+                part: ContentPart::Portals
+            },
+            RegistryError::MissingReconciler {
+                system: "forgetful",
+                part: ContentPart::Portals
+            },
+            RegistryError::UnexpectedReconciler {
+                system: "eager",
+                part: ContentPart::MapGrid
+            },
+            RegistryError::UnexpectedReconciler {
+                system: "eager",
+                part: ContentPart::Portals
+            },
+            RegistryError::UnexpectedReconciler {
+                system: "undeclared",
+                part: ContentPart::Portals
+            },
+        ]
+    );
+
+    let mut builder = RegistryBuilder::new();
+    builder.add("fine", |r| {
+        r.reads::<DrawerReads>();
+        r.reconcile(ContentPart::Portals, reconcile_nothing, None);
     });
     let registry = builder.build().unwrap();
+    let reconcilers: Vec<_> = registry.reconcilers().iter().map(|r| (r.system, r.part)).collect();
+    assert_eq!(reconcilers, [("fine", ContentPart::Portals)]);
+}
+
+#[test]
+fn content_declarations_name_their_readers_and_policies() {
+    content::declare_reads!(
+        struct PinnerReads {
+            MapGrid: Pin,
+        }
+    );
+    let mut builder = RegistryBuilder::new();
+    builder.add("walker", walker);
+    builder.add("again", |r| r.reads::<PinnerReads>());
+    let registry = builder.build().unwrap();
+    assert_eq!(
+        registry.reader(game_api::ENGINE),
+        Some(core::any::TypeId::of::<game_api::EngineReads>())
+    );
+    assert_eq!(registry.reader("walker"), Some(core::any::TypeId::of::<WalkerReads>()));
+    assert_eq!(registry.reader("nobody"), None);
     // Each reader has its own policy for the part (`docs/plan/phase-3.md` D37).
     let readers: Vec<_> = registry.readers_of(ContentPart::MapGrid).collect();
     assert_eq!(

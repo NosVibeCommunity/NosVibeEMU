@@ -1,0 +1,200 @@
+//! Views and pins through the context (`docs/spec/content/reload.md` §3–4, decisions D38 and D51): a system reads
+//! through the declaration it registered and no other, and a pin keeps its version for the system that made it.
+
+use content::{CellPos, Content, ContentBuilder, ContentVersion, Grid, MapDoc, MapFlag, ReadLog};
+use game_api::{Ctx, CtxParts, Pins, Queue, TimerEdits};
+use ids::MapId;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Arc;
+use world::{GameTime, Rng, Timers, World};
+
+content::declare_reads!(
+    struct Reads {
+        MapGrid: ReadAtUse,
+        WorldSettings: Pin,
+    }
+);
+content::declare_reads!(
+    struct Other {
+        MapGrid: ReadAtUse,
+    }
+);
+
+const TOWN: MapId = MapId::new(1);
+
+fn content(cells: &str) -> Arc<Content> {
+    Arc::new(
+        ContentBuilder::new(content::testing::world_doc(1, (0, 0)))
+            .grid(1, Grid::from_text(cells).unwrap())
+            .map(MapDoc {
+                flags: vec![MapFlag::Base],
+                ..MapDoc::new(1, 1001, 1)
+            })
+            .build()
+            .unwrap(),
+    )
+}
+
+/// What the engine lends a context, owned by the test.
+struct Lent {
+    world: World,
+    rng: Rng,
+    timers: Timers<game_api::Scheduled>,
+    edits: TimerEdits,
+    pins: Pins,
+    queue: Queue,
+    text: String,
+    settled: Option<game_api::SettledAnswer>,
+}
+
+impl Lent {
+    fn new() -> Self {
+        Self {
+            world: World::new(),
+            rng: Rng::seeded(1),
+            timers: Timers::new(),
+            edits: TimerEdits::new(),
+            pins: Pins::new(),
+            queue: Queue::new(),
+            text: String::new(),
+            settled: None,
+        }
+    }
+
+    /// Runs `f` as the code of `system`, which registered `reader`, on `content`.
+    fn run<R>(
+        &mut self,
+        system: &'static str,
+        reader: Option<core::any::TypeId>,
+        content: &Arc<Content>,
+        log: Option<&ReadLog>,
+        now: u64,
+        f: impl FnOnce(&mut Ctx<'_>) -> R,
+    ) -> R {
+        let mut ctx = Ctx::new(CtxParts {
+            system,
+            now: GameTime::ZERO.plus_millis(now),
+            content,
+            previous: None,
+            reader,
+            read_log: log,
+            world: &mut self.world,
+            rng: &mut self.rng,
+            timers: &mut self.timers,
+            edits: &mut self.edits,
+            pins: &mut self.pins,
+            queue: &mut self.queue,
+            text: &mut self.text,
+            settled: &mut self.settled,
+        });
+        f(&mut ctx)
+    }
+}
+
+fn reader<R: 'static>() -> Option<core::any::TypeId> {
+    Some(core::any::TypeId::of::<R>())
+}
+
+#[test]
+fn a_system_reads_through_the_declaration_it_registered_and_no_other() {
+    let content = content("..\n#.");
+    let mut lent = Lent::new();
+    let walkable = lent.run("walker", reader::<Reads>(), &content, None, 0, |ctx| {
+        ctx.view::<Reads>()
+            .grid(TOWN)
+            .map(|grid| grid.is_walkable(CellPos::new(0, 1)))
+    });
+    assert_eq!(walkable, Some(false));
+
+    // Another declaration in the same crate, not registered: refused at once, as a panic the shard contains.
+    let refused = catch_unwind(AssertUnwindSafe(|| {
+        lent.run("walker", reader::<Reads>(), &content, None, 0, |ctx| {
+            ctx.view::<Other>().grid(TOWN).is_some()
+        })
+    }));
+    let message = refused.unwrap_err();
+    let message = message.downcast_ref::<String>().unwrap();
+    assert!(
+        message.contains("system `walker`") && message.contains("Other"),
+        "{message}"
+    );
+
+    // A system that registered no declaration reads nothing.
+    let refused = catch_unwind(AssertUnwindSafe(|| {
+        lent.run("mute", None, &content, None, 0, |ctx| ctx.view::<Reads>().version())
+    }));
+    assert!(refused.is_err());
+
+    // Outside a reconcile there is no previous version.
+    let previous = lent.run("walker", reader::<Reads>(), &content, None, 0, |ctx| {
+        ctx.previous_view::<Reads>().is_none()
+    });
+    assert!(previous);
+}
+
+#[test]
+fn views_note_their_reads_under_the_running_system_when_a_log_is_attached() {
+    let content = content("..");
+    let reads = [content::reload::ReadDeclaration {
+        part: content::reload::ContentPart::MapGrid,
+        policy: content::reload::ReloadPolicy::ReadAtUse,
+    }];
+    let log = ReadLog::new(reads.iter().map(|declaration| ("walker", declaration)));
+    let mut lent = Lent::new();
+    lent.run("walker", reader::<Reads>(), &content, Some(&log), 0, |ctx| {
+        let _ = ctx.view::<Reads>().client_map(TOWN);
+    });
+    let records: Vec<_> = log.records().map(|r| (r.reader, r.reads, r.newest)).collect();
+    assert_eq!(records, [("walker", 1, Some(ContentVersion::FIRST))]);
+}
+
+#[test]
+fn a_pin_keeps_its_version_for_the_system_that_made_it_until_it_lets_go() {
+    let first = content("..");
+    let second = content("...");
+    let mut lent = Lent::new();
+    let key = lent.run("buffs", reader::<Reads>(), &first, None, 5, |ctx| ctx.pin());
+    lent.pins.commit();
+    // The version moved on: the pin still reads its own.
+    let pinned = lent.run("buffs", reader::<Reads>(), &second, None, 9, |ctx| {
+        ctx.view_pinned::<Reads>(key).map(|view| view.world().portal_reach())
+    });
+    assert_eq!(pinned, Some(first.world().portal_reach()));
+    let held = lent.pins.get(key).unwrap();
+    assert_eq!(
+        (held.system(), held.since(), Arc::strong_count(&first)),
+        ("buffs", GameTime::ZERO.plus_millis(5), 2)
+    );
+
+    // Another system neither reads it nor lets it go.
+    let (seen, freed) = lent.run("thief", reader::<Reads>(), &second, None, 9, |ctx| {
+        (ctx.view_pinned::<Reads>(key).is_some(), ctx.unpin(key))
+    });
+    assert_eq!((seen, freed), (false, false));
+
+    assert!(lent.run("buffs", reader::<Reads>(), &second, None, 9, |ctx| ctx.unpin(key)));
+    lent.pins.commit();
+    assert!(lent.pins.is_empty());
+    assert_eq!(
+        Arc::strong_count(&first),
+        1,
+        "the version is released with its last pin"
+    );
+}
+
+#[test]
+fn a_failed_call_undoes_its_pins() {
+    let content = content("..");
+    let mut lent = Lent::new();
+    let kept = lent.run("buffs", reader::<Reads>(), &content, None, 0, |ctx| ctx.pin());
+    lent.pins.commit();
+
+    // The call pins one and lets the other go, then fails.
+    lent.run("buffs", reader::<Reads>(), &content, None, 0, |ctx| {
+        let _ = ctx.pin();
+        assert!(ctx.unpin(kept));
+    });
+    lent.pins.rollback();
+    let keys: Vec<_> = lent.pins.iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, [kept]);
+}

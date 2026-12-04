@@ -1,5 +1,6 @@
 //! What a system sees: the [`Ctx`] it runs in, the [`Event`]s it receives and the [`Request`]s it makes, and how it
-//! registers its handlers, slots of the entry sequence, commands and content declarations ([`Registrar`]).
+//! registers its handlers, slots of the entry sequence, commands, content declarations and reconcilers
+//! ([`Registrar`]).
 //!
 //! Systems talk to each other only through these events and traits; the `shard` crate runs them
 //! (`docs/spec/world/runtime.md`). Deterministic (`AGENTS.md` §1.6).
@@ -8,17 +9,22 @@
 //!
 //! ```
 //! use game_api::{Ctx, PacketError, PlayerKey, Registrar, WorldEntrySlot};
-//! use content::reload::{ContentPart, ReloadPolicy};
+//!
+//! content::declare_reads!(
+//!     /// What the system reads.
+//!     pub struct Reads { WorldSettings: ReadAtUse }
+//! );
 //!
 //! pub fn register(r: &mut Registrar<'_>) {
-//!     r.reads(ContentPart::WorldSettings, ReloadPolicy::ReadAtUse);
+//!     r.reads::<Reads>();
 //!     r.packet("walk", walk);
 //!     r.world_entry(WorldEntrySlot::Gold, send_gold);
 //! }
 //!
 //! fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
 //!     // decode with `game_api::decode::<Walk>(line)?`, check, then act through `ctx`
-//!     # let _ = (ctx, player, line);
+//!     let rules = ctx.view::<Reads>().world().walk();
+//!     # let _ = (rules, player, line);
 //!     Ok(())
 //! }
 //!
@@ -35,6 +41,8 @@
 mod command;
 mod ctx;
 mod event;
+mod pin;
+mod reconcile;
 mod registry;
 mod request;
 mod slot;
@@ -46,9 +54,11 @@ pub use command::{
 };
 pub use ctx::{Ctx, CtxParts, MoveError, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
+pub use pin::{Pin, PinKey, Pins};
+pub use reconcile::{Checker, EngineReads, Reconciler, ReconcilerEntry};
 pub use registry::{
-    Arrival, ENGINE, ENGINE_READS, EventHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register,
-    Registered, Registrar, Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor, TickHandler,
+    Arrival, ENGINE, EventHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register, Registered,
+    Registrar, Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor, TickHandler,
 };
 pub use request::{DisconnectReason, Request};
 pub use slot::{MapJoinSlot, WorldEntrySlot};
