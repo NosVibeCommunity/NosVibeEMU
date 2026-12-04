@@ -226,13 +226,14 @@ fn create(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     let usage = |_| CommandError::Usage(CREATE_USAGE);
     let vnum = ItemVnum::new(args.required_number::<u32>("vnum").map_err(usage)?);
     let view = ctx.view::<Reads>();
-    let stats = view
+    let (stats, attributes) = view
         .item(vnum)
+        .zip(view.item_attributes(vnum))
         .ok_or(CommandError::Refused("no item has that number"))?;
     let most = if stats.kind.is_wearable() {
         1
     } else {
-        stats.stack.max(1)
+        attributes.stack.max(1)
     };
     let amount = args.number::<u16>("amount").map_err(usage)?.unwrap_or(1);
     if amount == 0 || amount > most {
@@ -249,12 +250,8 @@ fn create(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     if upgrade > max_upgrade(stats).max(stats.upgrade) {
         return Err(CommandError::Refused("the upgrade is above the item's highest"));
     }
-    let pocket = stats.pocket;
-    let stack = if stats.kind.is_wearable() {
-        1
-    } else {
-        stats.stack.max(1)
-    };
+    let pocket = attributes.pocket;
+    let stack = most;
     let bonus = rarity::roll(stats, rarity.get(), ctx.rng());
     let id = ctx
         .new_item_id()

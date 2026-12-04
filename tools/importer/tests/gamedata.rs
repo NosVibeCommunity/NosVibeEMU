@@ -44,7 +44,7 @@ fn item(
     buff: &[i64],
     desc: Option<u32>,
 ) -> String {
-    let mut text = row("VNUM", &[id, 70]);
+    let mut text = row("VNUM", &[id, 55]);
     text.push_str(&format!("\tNAME\tzts{name}e\n"));
     text.push_str(&row("INDEX", index));
     text.push_str(&row("TYPE", kind));
@@ -61,7 +61,7 @@ fn item(
 
 fn item_dat() -> String {
     let mut text = String::new();
-    // A sword: level 1, damage 20–28, hit 20, crit 4 % / 70 %, upgrade 0; one slot: 3.1 (all attacks) 20 × level
+    // A sword: level 1, damage 14–23, hit 17, crit 3 % / 60 %, upgrade 0; one slot: 3.1 (all attacks) 20 × level
     // (stored 81), cast 1; then an empty slot marked -1, then nothing.
     text.push_str(&item(
         1,
@@ -69,7 +69,7 @@ fn item_dat() -> String {
         &[0, 0, 0, 0, 1, 0],
         &[0, 2],
         &[],
-        &[1, 20, 28, 20, 4, 70],
+        &[1, 14, 23, 17, 3, 60],
         &[3, 81, 0, 0, 1, -1],
         Some(2),
     ));
@@ -113,8 +113,9 @@ fn card_dat() -> String {
     text.push_str(&row("STYLE", &[2, 2, 1, 0, 0]));
     text.push_str(&row("EFFECT", &[-1, 7000]));
     text.push_str(&row("TIME", &[600, 0]));
-    // 1ST: 3.2 x2 (stored -3: -1 × level), interval 5; then two empty slots marked -1.
-    text.push_str(&row("1ST", &[3, 1, 0, 5, -3, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0]));
+    // 1ST: 3.2 x2 (stored -3: -1 × level), interval 5; then two empty slots marked -1, the second with a chance of 7
+    // (a value without an effect: the row is kept).
+    text.push_str(&row("1ST", &[3, 1, 0, 5, -3, 0, -1, 0, 0, 0, 0, 0, -1, 0, 7, 0, 0, 0]));
     text.push_str(&row("2ST", &padded(&[], 12)));
     text.push_str(&row("LAST", &[0, 0]));
     text.push_str("\tDESC\tzts2e\n\tEND\n#====\n~\n");
@@ -242,12 +243,13 @@ fn client(scratch: &Scratch) {
     }
 }
 
-/// A content folder: the synthetic content without what names its items and skills (the tattoo designs, the starting
-/// items), then the client imported into it.
+/// A content folder: the synthetic content without what names its items, skills and cards (the tattoo designs, the
+/// carved runes, whose powers name cards, the starting items), then the client imported into it.
 fn imported(scratch: &Scratch) -> content::Content {
     client(scratch);
     scratch.copy(synthetic(), "content");
     std::fs::remove_file(scratch.path("content/upgrades/tattoos.toml")).unwrap();
+    std::fs::remove_file(scratch.path("content/upgrades/runes.toml")).unwrap();
     let world = std::fs::read_to_string(scratch.path("content/world.toml")).unwrap();
     let (start, rest) = world.split_once("[[start.items]]").unwrap();
     let safe = rest.find("[safe]").unwrap();
@@ -320,10 +322,10 @@ fn item_rows_become_named_fields_and_what_no_field_holds_is_kept() {
     let items: Vec<ItemDoc> = docs(&scratch, "content/items/00.toml");
     let sword = &items[0];
     assert_eq!((sword.id, sword.name, sword.description), (1, 1, Some(2)));
-    assert_eq!((sword.price, sword.icon, sword.level), (70, 1, 1));
-    assert_eq!(sword.damage, Some([20, 28]));
-    assert_eq!(sword.hit_rate, Some(20));
-    assert_eq!((sword.crit.unwrap().chance, sword.crit.unwrap().damage), (4, 70));
+    assert_eq!((sword.price, sword.icon, sword.level), (55, 1, 1));
+    assert_eq!(sword.damage, Some([14, 23]));
+    assert_eq!(sword.hit_rate, Some(17));
+    assert_eq!((sword.crit.unwrap().chance, sword.crit.unwrap().damage), (3, 60));
     assert_eq!(sword.classes, [Name(ids::Class::Swordsman)]);
     assert_eq!(sword.slot, Some(Name(ids::EquipSlot::MainWeapon)));
     assert_eq!(sword.effects.len(), 1);
@@ -387,7 +389,13 @@ fn card_skill_and_monster_rows_become_named_fields() {
     let slot = &card.effects[0];
     assert_eq!((slot.bcard.as_str(), slot.first, slot.interval), ("3.2", -1, 5));
     assert_eq!(slot.scale, Some(Name(Scale::Level)));
-    assert!(card.unknown.is_empty(), "{:?}", card.unknown);
+    // The empty slot's chance is no effect's: its row is kept whole.
+    assert_eq!(
+        card.unknown.get("1st").map(Vec::as_slice),
+        Some([3, 1, 0, 5, -3, 0, -1, 0, 0, 0, 0, 0, -1, 0, 7, 0, 0, 0].as_slice()),
+        "{:?}",
+        card.unknown
+    );
 
     let skill: SkillDoc = docs::<SkillDoc>(&scratch, "content/skills/00.toml").remove(0);
     assert_eq!(skill.kind, content::SkillKind::Player);
@@ -457,8 +465,8 @@ fn texts_are_utf8_from_each_languages_code_page() {
     assert_eq!(content.texts().get(content::Lang::Cz, item), Some("šaty 1 %s"));
     let constant = TextKey::new(TextTable::Client, 4);
     assert_eq!(content.texts().get(content::Lang::Cz, constant), Some("šaty"));
-    // A language without archives falls back to uk.
-    assert_eq!(content.texts().get(content::Lang::De, item), Some("Café 1 %s"));
+    // A language without archives keeps the texts the content had (the synthetic German ones).
+    assert_eq!(content.texts().get(content::Lang::De, item), Some("Übungsschwert"));
     let file = std::fs::read_to_string(scratch.path("content/texts/cz/item.txt")).unwrap();
     assert_eq!(file.lines().next(), Some("1\tšaty 1 %s"));
 }
@@ -520,8 +528,23 @@ fn a_stored_value_splits_into_its_value_and_scale_and_writes_back() {
         Slot::Unwritable
     );
     assert_eq!(convert(Stored { sub: 5, ..slot(4, 0) }), Slot::Unwritable);
-    // Empty: type 0, or -1 with nothing else; -1 with a value is kept.
+    // Empty: type 0 or -1 with nothing else; either with a value is kept.
     assert_eq!(convert(Stored::default()), Slot::Empty);
+    assert_eq!(
+        convert(Stored {
+            sub: 2,
+            second: 8,
+            ..Stored::default()
+        }),
+        Slot::Unwritable
+    );
+    assert_eq!(
+        convert(Stored {
+            cast: 1,
+            ..Stored::default()
+        }),
+        Slot::Unwritable
+    );
     assert_eq!(
         convert(Stored {
             kind: -1,
@@ -552,7 +575,7 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
     };
     std::fs::create_dir_all(scratch.path("empty")).unwrap();
     assert_eq!(run(&args("empty")), ExitCode::FAILURE);
-    let bad = item_dat().replace("\tVNUM\t2\t70", "\tVNUM\ttwo\t70");
+    let bad = item_dat().replace("\tVNUM\t2\t55", "\tVNUM\ttwo\t55");
     scratch.write(
         "client/NSgtdData.NOS",
         text_archive(&[
@@ -571,4 +594,159 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
         content::load(&scratch.path("content")).unwrap().items().len(),
         synthetic_items
     );
+}
+
+/// A language's two archives are imported each on its own, and a re-import never deletes texts it does not replace:
+/// with French's constant strings missing, its other texts are written and its `client` table stays; German, without
+/// either archive, keeps all its texts (council P4A).
+#[test]
+fn a_missing_language_archive_keeps_its_texts() {
+    let scratch = Scratch::new("game-data-one-archive");
+    imported(&scratch);
+    scratch.write("content/texts/fr/client.txt", "1\tTexte gardé\n");
+    std::fs::remove_file(scratch.path("client/NScliData_FR.NOS")).unwrap();
+    let german = std::fs::read(scratch.path("content/texts/de/item.txt")).unwrap();
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let content = content::load(&scratch.path("content")).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(scratch.path("content/texts/fr/client.txt")).unwrap(),
+        "1\tTexte gardé\n"
+    );
+    assert!(
+        content
+            .texts()
+            .get(content::Lang::Fr, TextKey::new(TextTable::Item, 1))
+            .is_some()
+    );
+    assert_eq!(
+        std::fs::read(scratch.path("content/texts/de/item.txt")).unwrap(),
+        german
+    );
+}
+
+/// A re-import is assembled and checked beside the content first: one the content refuses (here the tattoo designs
+/// name skills the client lacks) replaces nothing, and leaves no staging folder (council P4A).
+#[test]
+fn a_refused_import_replaces_nothing() {
+    let scratch = Scratch::new("game-data-refused");
+    client(&scratch);
+    scratch.copy(synthetic(), "content");
+    let items = std::fs::read(scratch.path("content/items/00.toml")).unwrap();
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::FAILURE);
+    assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 27);
+    assert!(!scratch.path("content/.import-staging").exists());
+}
+
+/// A `BASIC` row's positions past the sixth (what a slot reads) are kept: a non-zero one keeps the rows in
+/// `unknown.basic`, each as wide as the widest (council P4A).
+#[test]
+fn basic_positions_past_the_slot_are_kept() {
+    let scratch = Scratch::new("game-data-basic");
+    imported(&scratch);
+    let skill = skill_dat().replace("\tBASIC\t0\t1\t0\t40\t0\t1\n", "\tBASIC\t0\t1\t0\t40\t0\t1\t0\t9\n");
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", item_dat().as_bytes()),
+            ("Card.dat", card_dat().as_bytes()),
+            ("Skill.dat", skill.as_bytes()),
+            ("monster.dat", monster_dat().as_bytes()),
+            ("BCard.dat", bcard_dat().as_bytes()),
+        ]),
+    );
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let skill: SkillDoc = docs::<SkillDoc>(&scratch, "content/skills/00.toml").remove(0);
+    assert_eq!(skill.effects.len(), 1);
+    let mut rows = vec![0, 1, 0, 40, 0, 1, 0, 9];
+    for slot in 1..5 {
+        rows.extend([slot, 0, 0, 0, 0, 0, 0, 0]);
+    }
+    assert_eq!(skill.unknown.get("basic"), Some(&rows));
+}
+
+/// What has no field keeps its row (council P4A): `FLAG` 19 and 20 other than 0 or 1, and a special item's morph from
+/// `DATA` (effect 305) that replaces another morph in `INDEX`.
+#[test]
+fn flag_values_and_a_replaced_morph_are_kept() {
+    let scratch = Scratch::new("game-data-flags");
+    imported(&scratch);
+    let mut flags = vec![0; 21];
+    flags[19] = 2;
+    let special = item(5, 6, &[1, 4, 0, 0, 6, 7], &[0, 0], &flags, &[305, 0, 9, 0], &[], None);
+    let items = item_dat().replace("~\n", &format!("{special}~\n"));
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", items.as_bytes()),
+            ("Card.dat", card_dat().as_bytes()),
+            ("Skill.dat", skill_dat().as_bytes()),
+            ("monster.dat", monster_dat().as_bytes()),
+            ("BCard.dat", bcard_dat().as_bytes()),
+        ]),
+    );
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let items: Vec<ItemDoc> = docs(&scratch, "content/items/00.toml");
+    let special = items.iter().find(|item| item.id == 5).unwrap();
+    assert_eq!(special.morph, 9);
+    assert_eq!(special.unknown.get("index"), Some(&vec![1, 4, 0, 0, 6, 7]));
+    assert_eq!(special.unknown.get("flag").map(|row| row[19]), Some(2));
+    assert!(!special.flags.contains(&content::ItemFlag::PriceInReputation));
+}
+
+/// A miniland object's stored side of 0 is one cell (the reference server reads 0 as 1).
+#[test]
+fn a_miniland_side_of_zero_is_one_cell() {
+    let scratch = Scratch::new("game-data-miniland");
+    imported(&scratch);
+    let object = item(
+        6,
+        7,
+        &[3, 0, 0, 0, 8, -1],
+        &[0, 0],
+        &[],
+        &[40, 0, 0, 0, 0, 0, 0, 0, 2],
+        &[],
+        None,
+    );
+    let items = item_dat().replace("~\n", &format!("{object}~\n"));
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", items.as_bytes()),
+            ("Card.dat", card_dat().as_bytes()),
+            ("Skill.dat", skill_dat().as_bytes()),
+            ("monster.dat", monster_dat().as_bytes()),
+            ("BCard.dat", bcard_dat().as_bytes()),
+        ]),
+    );
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let items: Vec<ItemDoc> = docs(&scratch, "content/items/00.toml");
+    let object = items.iter().find(|item| item.id == 6).unwrap().miniland.unwrap();
+    assert_eq!((object.points, object.width, object.height), (40, 1, 2));
 }

@@ -2,7 +2,7 @@
 //! depend on `world`) and the content ([`StatsContent`], implemented by a reader's [`View`] and by [`Content`]).
 
 use content::parts::{BaseSpeed, BaseStats, Cellons, ItemStats as ItemStatsPart, Runes, Shells, Skills, Tattoos};
-use content::{CellonOptionDef, ClassStats, Content, ItemStats, ReadsNow, RuneDef, ShellOptionDef, SkillDef, View};
+use content::{CellonOptionDef, ClassStats, Content, ItemStats, ReadsNow, RuneDef, ShellOptionDef, Slot, View};
 use ids::{CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
 
 /// Whose sheet it is: what the base and the level-scaled values read.
@@ -74,8 +74,8 @@ pub trait StatsContent {
     fn rune(&self, id: RuneId) -> Option<&RuneDef>;
     /// A cellon option.
     fn cellon_option(&self, id: CellonOptionId) -> Option<&CellonOptionDef>;
-    /// A tattoo skill: the skill, when a tattoo design names it.
-    fn tattoo_skill(&self, skill: SkillVnum) -> Option<&SkillDef>;
+    /// A tattoo skill's effect slots decoded as a tattoo (`View::tattoo_effects`), when a tattoo design names it.
+    fn tattoo_effects(&self, skill: SkillVnum) -> Option<&[Slot]>;
     /// A class's base-stat constants.
     fn class_stats(&self, class: Class) -> Option<&ClassStats>;
     /// A class's base speed.
@@ -109,9 +109,8 @@ where
         View::cellon_option(self, id)
     }
 
-    fn tattoo_skill(&self, skill: SkillVnum) -> Option<&SkillDef> {
-        self.tattoo_of_skill(skill)?;
-        self.skill(skill)
+    fn tattoo_effects(&self, skill: SkillVnum) -> Option<&[Slot]> {
+        View::tattoo_effects(self, skill)
     }
 
     fn class_stats(&self, class: Class) -> Option<&ClassStats> {
@@ -155,10 +154,8 @@ impl StatsContent for Content {
         View::<Whole>::new(self).cellon_option(id)
     }
 
-    fn tattoo_skill(&self, skill: SkillVnum) -> Option<&SkillDef> {
-        let view = View::<Whole>::new(self);
-        view.tattoo_of_skill(skill)?;
-        view.skill(skill)
+    fn tattoo_effects(&self, skill: SkillVnum) -> Option<&[Slot]> {
+        View::<Whole>::new(self).tattoo_effects(skill)
     }
 
     fn class_stats(&self, class: Class) -> Option<&ClassStats> {

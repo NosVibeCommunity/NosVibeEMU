@@ -372,10 +372,10 @@ fn eqinfo_answers_the_form_of_each_kind() {
             (ItemPlace::Pocket(Pocket::Specialist, 0), item(9, vnum::CARD, 1)),
         ],
     ));
-    // The sword: 20–28 + 32, hit 20 + 10, crit 4 % +70 %, price 70; two B lines; rune 1 (3.1) at its second tier.
+    // The sword: 14–23 + 32, hit 17 + 10, crit 3 % +60 %, price 55; two B lines; rune 1 (3.1) at its second tier.
     assert_eq!(
         exchange(&mut sim, session, "eqinfo 0 0"),
-        ["e_info 0 1 7 13 0 1 52 60 30 4 70 0 0 70 -1 0 0 2 0 2.1.130 2.9.15 2 0 1 3.1.160.0.2 0"]
+        ["e_info 0 1 7 13 0 1 46 55 27 3 60 0 0 55 -1 0 0 2 0 2.1.130 2.9.15 2 0 1 3.1.52.0.2 0"]
     );
     assert_eq!(
         exchange(&mut sim, session, "eqinfo 1 0"),

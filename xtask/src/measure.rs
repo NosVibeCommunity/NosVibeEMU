@@ -43,6 +43,7 @@ const SIM: Run = Run {
         "cold_map_bytes",
         "idle_out_residue_bytes",
         "content_version_unshared_bytes",
+        "content_version_unshared_bytes_item",
     ],
 };
 

@@ -19,8 +19,9 @@ pub struct IndexDecl {
 /// Every index of a version. The game-data indexes are built with the one table they are computed from (a table is
 /// new exactly when its input changed, so they follow D55 by construction): tattoo designs by skill
 /// (`Tattoos::design_of_skill`), shell options by grade and item kind (`Shells::options_for`), what carving gives
-/// at each level (`Runes::level`); the coverage report is rebuilt when one of its inputs is a new table.
-pub const INDEXES: [IndexDecl; 5] = [
+/// at each level (`Runes::level`); the coverage report and the tattoo effects are rebuilt when one of their inputs is a
+/// new table.
+pub const INDEXES: [IndexDecl; 6] = [
     PortalsByMap::DECL,
     IndexDecl {
         name: "tattoo designs by skill",
@@ -42,7 +43,12 @@ pub const INDEXES: [IndexDecl; 5] = [
             ContentPart::Skills,
             ContentPart::Monsters,
             ContentPart::Runes,
+            ContentPart::Tattoos,
         ],
+    },
+    IndexDecl {
+        name: "tattoo effects",
+        inputs: &[ContentPart::Skills, ContentPart::Tattoos],
     },
 ];
 

@@ -4,23 +4,23 @@
 id = 1
 name = 1
 description = 2
-icon = 1
-price = 70
+icon = 101
+price = 55
 pocket = "equipment"
 kind = "weapon"
 slot = "main_weapon"
 classes = ["adventurer", "swordsman"]
 level = 1
 attack = "melee"
-damage = [20, 28]
-hit_rate = 20
-crit = { chance = 4, damage = 70 }
+damage = [14, 23]
+hit_rate = 17
+crit = { chance = 3, damage = 60 }
 effects = [{ bcard = "25.1", first = 4, second = 1, cast = 1 }]
 
 [[item]]
 id = 8
 name = 3
-icon = 8
+icon = 108
 price = 60
 pocket = "equipment"
 kind = "weapon"
@@ -34,7 +34,7 @@ hit_rate = 15
 [[item]]
 id = 12
 name = 4
-icon = 12
+icon = 112
 price = 80
 pocket = "equipment"
 kind = "armor"

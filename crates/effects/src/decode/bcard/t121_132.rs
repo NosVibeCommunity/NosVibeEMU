@@ -736,7 +736,7 @@ pub(super) static ROWS: [Row; 112] = [
         .on(E::Equip)
         .cond(C::HolderPlayer),
     r(128, 5, X1, 2, Meaning::Special(Sp::DodgeNext), F::Chance, F::Stacks).ok(),
-    r(128, 5, X2, 2, Meaning::Special(Sp::DodgeNext), F::Chance, F::Stacks).ok(),
+    r(128, 5, X2, 2, Meaning::Special(Sp::HitNext), F::Chance, F::Stacks).ok(),
     r(
         129,
         1,
@@ -949,7 +949,7 @@ pub(super) static ROWS: [Row; 112] = [
         3,
         X2,
         2,
-        Meaning::Special(Sp::StoredDamageOnExpiry),
+        Meaning::Special(Sp::StoredDealtOnExpiry),
         F::Amount,
         F::Limit,
     ),

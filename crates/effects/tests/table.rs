@@ -35,6 +35,11 @@ const BEYOND_FORMAT: [(&str, &str); 13] = [
     ("107.12", "s is the card that ends when the armour is used up"),
 ];
 
+/// Types whose every sub-type and sign is a rune power: the rune data stores the card the power applies as the second
+/// value, which no template shows (`docs/spec/content/format.md` §2, `upgrades/runes.toml`; `import.md` §10; catalogue
+/// 105.x–106.x, 116.x–117.x "s = card id").
+const RUNE_POWERS: [u8; 4] = [105, 106, 116, 117];
+
 /// The client's value formats (catalogue §5): 0 shows no value, 3 a monster from the second value (and the first
 /// for type 46), 4 a card from the second, 5 a race from the first, 6 a skill from the second, 7 cards from the
 /// first (and second), 8 a raid from the first. A row types those values so, and names no definition its format
@@ -66,7 +71,8 @@ fn rows_fit_their_value_format() {
             Field::Raid => row.format == 8,
             _ => true,
         };
-        let listed = BEYOND_FORMAT.iter().any(|(listed, _)| *listed == id.to_string());
+        let listed = BEYOND_FORMAT.iter().any(|(listed, _)| *listed == id.to_string())
+            || RUNE_POWERS.contains(&id.bcard().kind()) && second == Field::Card;
         if !(fits && allowed(first) && allowed(second) || listed) {
             wrong.push(format!(
                 "{id} (format {}: {} / {})",

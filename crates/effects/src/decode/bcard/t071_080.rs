@@ -492,6 +492,7 @@ pub(super) static ROWS: [Row; 100] = [
     )
     .by_container()
     .by_cast()
+    .cond(C::TargetNotCaster)
     .ok(),
     r(
         77,

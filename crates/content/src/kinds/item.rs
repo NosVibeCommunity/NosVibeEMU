@@ -443,12 +443,12 @@ const fn one() -> u8 {
     1
 }
 
-/// What the stat sheet and the equip and inventory rules read of an item ([`crate::reload::ContentPart::ItemStats`]).
+/// What the stat sheet and the equip rules read of an item ([`crate::reload::ContentPart::ItemStats`]): its kind,
+/// slot and wear rules, its stat numbers, upgrade, element, cellon, specialist and shell data, and its effect slots
+/// (`docs/spec/content/format.md` §2, `reload.md` §2). Everything else is [`ItemAttributes`].
 #[derive(Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct ItemStats {
-    /// The pocket it goes to.
-    pub pocket: Pocket,
     /// What it is.
     pub kind: ItemKind,
     /// The client's sub-type within its kind.
@@ -467,8 +467,6 @@ pub struct ItemStats {
     pub reputation_level: u8,
     /// Whether `level` is a hero level.
     pub heroic: bool,
-    /// How many one slot holds.
-    pub stack: u16,
     /// A weapon's kind of attack.
     pub attack: Option<AttackKind>,
     /// A weapon's least and most damage.
@@ -491,6 +489,20 @@ pub struct ItemStats {
     pub specialist: Option<Specialist>,
     /// A shell item's grade and levels.
     pub shell: Option<ShellItem>,
+    /// Its BCards, in slot order, decoded for the slot it is worn in (a consumable's on use).
+    pub effects: Box<[Slot]>,
+}
+
+/// What the client draws or shows of an item from its own files, where it goes and how it is used, and the shop and
+/// trade flags ([`crate::reload::ContentPart::ItemAttributes`]): read at use by the inventory and the commands, never
+/// by the stat sheet.
+#[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ItemAttributes {
+    /// The pocket it goes to.
+    pub pocket: Pocket,
+    /// How many one slot holds.
+    pub stack: u16,
     /// What a potion or food restores.
     pub heal: Option<Heal>,
     /// What using it does.
@@ -499,15 +511,6 @@ pub struct ItemStats {
     pub duration: Option<u32>,
     /// How many uses it has.
     pub uses: Option<u32>,
-    /// Its BCards, in slot order, decoded for the slot it is worn in (a consumable's on use).
-    pub effects: Box<[Slot]>,
-}
-
-/// What the client draws or shows of an item from its own files, and the shop and trade flags
-/// ([`crate::reload::ContentPart::ItemAttributes`]).
-#[derive(Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ItemAttributes {
     /// Its name: a key of the item text table.
     pub name: u32,
     /// Its description.
@@ -615,6 +618,17 @@ impl ItemDef {
         if doc.shell.is_some() && kind != ItemKind::Shell {
             refuse("shell", Reason::NotForKind(kind));
         }
+        if let Some(shell) = doc.shell
+            && shell.min_level > shell.max_level
+        {
+            refuse(
+                "shell",
+                Reason::Inverted {
+                    min: i64::from(shell.min_level),
+                    max: i64::from(shell.max_level),
+                },
+            );
+        }
         if doc.stack == Some(0) {
             refuse("stack", Reason::Zero);
         }
@@ -658,7 +672,6 @@ impl ItemDef {
         Some(Self {
             id: ItemVnum::new(doc.id),
             stats: ItemStats {
-                pocket,
                 kind,
                 sub_kind: doc.sub_kind,
                 slot: doc.slot.map(|Name(slot)| slot),
@@ -668,7 +681,6 @@ impl ItemDef {
                 job_level: doc.job_level,
                 reputation_level: doc.reputation_level,
                 heroic: doc.heroic,
-                stack,
                 attack: doc.attack,
                 damage: doc.damage,
                 hit_rate: doc.hit_rate.unwrap_or(0),
@@ -680,13 +692,15 @@ impl ItemDef {
                 cellons: doc.cellons,
                 specialist: doc.specialist,
                 shell: doc.shell,
+                effects: effects.into(),
+            },
+            attributes: ItemAttributes {
+                pocket,
+                stack,
                 heal: doc.heal,
                 usage: doc.usage,
                 duration: doc.duration,
                 uses: doc.uses,
-                effects: effects.into(),
-            },
-            attributes: ItemAttributes {
                 name: doc.name,
                 description: doc.description,
                 icon: doc.icon,
@@ -721,6 +735,15 @@ pub const fn worn_side(slot: EquipSlot) -> WornSide {
         | EquipSlot::Amulet
         | EquipSlot::CostumeHat
         | EquipSlot::MiniPet => WornSide::Passive,
+    }
+}
+
+impl crate::chunk::HeapBytes for ItemDef {
+    fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.stats.classes)
+            + size_of_val(&*self.stats.effects)
+            + size_of_val(&*self.attributes.flags)
+            + crate::chunk::unknown_bytes(&self.attributes.unknown)
     }
 }
 

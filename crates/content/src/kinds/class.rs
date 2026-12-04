@@ -138,3 +138,11 @@ impl Classes {
         })
     }
 }
+
+impl Classes {
+    /// The bytes it holds on the heap: one entry per class.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.classes)
+    }
+}

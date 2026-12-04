@@ -73,6 +73,12 @@ impl Row {
         self
     }
 
+    /// An aura with its own cadence (`When::Aura`).
+    const fn aura(mut self) -> Self {
+        self.when = When::Aura;
+        self
+    }
+
     /// Acts on an event, whatever the container.
     const fn on(mut self, event: TriggerEvent) -> Self {
         self.when = When::Trigger(event);

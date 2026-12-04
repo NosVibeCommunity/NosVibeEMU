@@ -54,21 +54,21 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(content.skills().len(), 5);
     assert_eq!(content.monsters().len(), 2);
     assert_eq!(content.shells().options().len(), 3);
-    assert_eq!(content.runes().runes().len(), 3);
+    assert_eq!(content.runes().runes().len(), 4);
     assert_eq!(content.cellons().options().len(), 3);
     assert_eq!(content.tattoos().designs().len(), 2);
     assert_eq!(content.classes().all().len(), 5);
     assert_eq!(content.texts().templates().all().len(), 4);
     let sword = content.item(ItemVnum::new(1)).unwrap();
     assert_eq!(sword.stats().kind, ItemKind::Weapon);
-    assert_eq!(sword.stats().damage, Some([20, 28]));
-    assert_eq!(sword.attributes().price, 70);
+    assert_eq!(sword.stats().damage, Some([14, 23]));
+    assert_eq!(sword.attributes().price, 55);
     // A stackable item's default stack is the reference server's 9,999; a wearable's is 1.
     assert_eq!(
-        content.item(ItemVnum::new(1001)).unwrap().stats().stack,
+        content.item(ItemVnum::new(1001)).unwrap().attributes().stack,
         content::DEFAULT_STACK
     );
-    assert_eq!(sword.stats().stack, 1);
+    assert_eq!(sword.attributes().stack, 1);
     assert_eq!(
         content.items().iter().map(content::ItemDef::id).next_back(),
         Some(ItemVnum::new(1100))
@@ -95,7 +95,7 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
             .flat_map(|monster| monster.effects.iter().map(|effect| &effect.effect)),
     );
     slots.extend(content.runes().runes().iter().flat_map(|rune| rune.tiers.iter()));
-    assert_eq!(slots.len(), 20);
+    assert_eq!(slots.len(), 23);
     for slot in &slots {
         assert_ne!(slot.decoded.status(), Verification::Unknown, "{slot:?}");
     }
@@ -112,7 +112,28 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
     let coverage = content.coverage();
     let proc = content::effects::ServerId::new(BCardId::new(25, 1).unwrap(), Sign::X1);
     assert_eq!(coverage.uses(proc), 2);
-    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 14);
+    // 15 slots, and the three tattoo skills' slots again as tattoos.
+    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 18);
+    // A tattoo skill's slots as a tattoo are passive while held, not the skill's per-cast effects (effects.md §3.2).
+    let skill = content.skill(SkillVnum::new(700)).unwrap();
+    assert_eq!(
+        skill.effects[0].decoded.effect().when,
+        content::effects::Activation::Cast(content::effects::CastTarget::Caster)
+    );
+    let tattoo = content.tattoo_effects().get(SkillVnum::new(700)).unwrap();
+    assert_eq!(tattoo[0].raw, skill.effects[0].raw);
+    assert_eq!(tattoo[0].decoded.effect().when, content::effects::Activation::Passive);
+    assert_eq!(content.tattoo_effects().iter().count(), 3);
+    assert!(content.tattoo_effects().get(SkillVnum::new(1)).is_none());
+    // A reload of the skill decodes it again; a reload of anything else keeps the index.
+    let changed = edited(&content, "skills/00.toml", "first = 10 }", "first = 11 }").unwrap();
+    let slots = changed.content().tattoo_effects().get(SkillVnum::new(700)).unwrap();
+    assert_eq!(slots[0].raw.first, 11);
+    let other = edited(&content, "items/01.toml", "price = 25", "price = 26").unwrap();
+    assert!(core::ptr::eq(
+        other.content().tattoo_effects(),
+        content.tattoo_effects()
+    ));
 }
 
 /// D58: a one-item change reads one file; every other chunk and table is the version's own, and the digest names the
@@ -157,7 +178,7 @@ fn a_one_item_change_reads_one_file_and_shares_every_other_chunk() {
 fn each_new_part_has_its_diff() {
     let content = synthetic();
     let parts = |prepared: &content::Prepared| prepared.diff().parts().collect::<Vec<_>>();
-    let stats = edited(&content, "items/00.toml", "damage = [20, 28]", "damage = [20, 30]").unwrap();
+    let stats = edited(&content, "items/00.toml", "damage = [14, 23]", "damage = [14, 25]").unwrap();
     assert_eq!(parts(&stats), [ContentPart::ItemStats]);
     assert_eq!(stats.diff().item_stats().changed(), [ItemVnum::new(1)]);
     let card = edited(&content, "cards/00.toml", "duration = 50", "duration = 60").unwrap();
@@ -170,17 +191,23 @@ fn each_new_part_has_its_diff() {
     let shells = edited(&content, "upgrades/shells.toml", "weights = [3, 1]", "weights = [2, 1]").unwrap();
     assert_eq!(parts(&shells), [ContentPart::Shells]);
     assert!(shells.diff().shell_draws() && shells.diff().shells().is_empty());
-    let option = edited(&content, "upgrades/shells.toml", "c = [80, 100]", "c = [80, 101]").unwrap();
+    let option = edited(&content, "upgrades/shells.toml", "c = [11, 17]", "c = [11, 18]").unwrap();
     assert_eq!(option.diff().shells().changed(), [ShellOptionId::new(1)]);
     let rune = edited(
         &content,
         "upgrades/runes.toml",
-        "first = [20, 40, 80]",
-        "first = [20, 40, 81]",
+        "first = [7, 13, 21]",
+        "first = [7, 13, 22]",
     )
     .unwrap();
     assert_eq!(rune.diff().runes().changed(), [RuneId::new(1)]);
-    let levels = edited(&content, "upgrades/runes.toml", "power = true", "power = false").unwrap();
+    let levels = edited(
+        &content,
+        "upgrades/runes.toml",
+        "level = 3\npower = true",
+        "level = 3\npower = false",
+    )
+    .unwrap();
     assert!(levels.diff().rune_levels() && levels.diff().runes().is_empty());
     let limits = edited(
         &content,
@@ -190,7 +217,7 @@ fn each_new_part_has_its_diff() {
     )
     .unwrap();
     assert!(limits.diff().rune_levels() && limits.diff().runes().is_empty());
-    let cellon = edited(&content, "upgrades/cellons.toml", "[[30, 100]", "[[30, 110]").unwrap();
+    let cellon = edited(&content, "upgrades/cellons.toml", "[[12, 40]", "[[12, 41]").unwrap();
     assert_eq!(cellon.diff().cellons().changed(), [CellonOptionId::new(0)]);
     let tattoo = edited(
         &content,
@@ -200,7 +227,7 @@ fn each_new_part_has_its_diff() {
     )
     .unwrap();
     assert_eq!(tattoo.diff().tattoos().changed(), [ItemVnum::new(900)]);
-    let class = edited(&content, "classes.toml", "hp = 8", "hp = 9").unwrap();
+    let class = edited(&content, "classes.toml", "hp = 6", "hp = 5").unwrap();
     assert_eq!(class.diff().base_stats(), [Class::Swordsman]);
     let text = edited(&content, "texts/de/item.txt", "Strohhut", "Sonnenhut").unwrap();
     assert_eq!(parts(&text), [ContentPart::Texts]);
@@ -215,6 +242,54 @@ fn each_new_part_has_its_diff() {
     assert_eq!(
         stats.diff().to_string(),
         "item stats: added none; removed none; changed 1"
+    );
+}
+
+/// The texts are shared by value (D35): a comment in `bcards.toml`, or a text file written again with the same bytes in
+/// a new allocation, keeps the version's texts; a rollback to equal texts takes the older version's.
+#[test]
+fn texts_are_shared_by_value() {
+    let content = synthetic();
+    let templates = file(&content, "bcards.toml");
+    let commented = with(&content, &[("bcards.toml", &format!("# a comment\n{templates}"))]).unwrap();
+    assert!(commented.content().shares_table_with(&content, ContentKind::Text));
+    assert!(commented.diff().parts().next().is_none(), "{}", commented.diff());
+    // A text changed, then a rollback to the first version: its texts are the first's, compared by value.
+    let mut versions = content::Versions::new(synthetic(), content::Origin::Start, 0, 8);
+    let first = std::sync::Arc::clone(versions.current());
+    let text = file(&first, "texts/de/item.txt").replace("Strohhut", "Sonnenhut");
+    let mut changes = ChangeSet::new();
+    changes.write("texts/de/item.txt", text.into_bytes());
+    let prepared = versions.prepare(changes).unwrap();
+    versions
+        .commit(prepared, content::Origin::Apply, 1, ChangeSet::new())
+        .unwrap();
+    assert!(!versions.current().shares_table_with(&first, ContentKind::Text));
+    let rollback = versions.prepare_rollback(content::ContentVersion::FIRST).unwrap();
+    assert!(rollback.content().shares_table_with(&first, ContentKind::Text));
+}
+
+/// `format.md` §2 and `reload.md` §2: where an item goes and how it is used (pocket, stack, use, duration, heal, uses)
+/// are `ItemAttributes`; a change of only those is no `ItemStats` change, so no worn item's sheet is recomputed.
+#[test]
+fn an_items_storage_and_use_are_attributes() {
+    let content = synthetic();
+    let parts = |prepared: &content::Prepared| prepared.diff().parts().collect::<Vec<_>>();
+    for (from, to) in [
+        ("price = 25", "price = 25\nstack = 20"),
+        ("price = 25", "price = 25\nduration = 3600"),
+        ("price = 25", "price = 25\nuses = 3"),
+        ("heal = { hp = 50, mp = 20 }", "heal = { hp = 60, mp = 20 }"),
+    ] {
+        let prepared = edited(&content, "items/01.toml", from, to).unwrap();
+        assert_eq!(parts(&prepared), [ContentPart::ItemAttributes], "{to}");
+        assert_eq!(prepared.diff().item_attributes().changed(), [ItemVnum::new(1001)]);
+        assert!(prepared.diff().item_stats().is_empty(), "{to}");
+    }
+    let stacked = edited(&content, "items/01.toml", "price = 25", "price = 25\nstack = 20").unwrap();
+    assert_eq!(
+        stacked.content().item(ItemVnum::new(1001)).unwrap().attributes().stack,
+        20
     );
 }
 
@@ -233,6 +308,19 @@ fn ids_are_once_and_in_their_thousands_file() {
             kind: ContentKind::Item,
             id: 1001
         }
+    );
+    // A first definition refused by its own check still holds its ID: a second one of that ID is a duplicate too.
+    let text = file(&content, "items/01.toml")
+        .replacen("price = 25", "price = 25\nstack = 0", 1)
+        .replacen("id = 1002", "id = 1001", 1);
+    let both = problems(&with(&content, &[("items/01.toml", &text)]).map(|_| ()).unwrap_err());
+    assert!(
+        both.iter().any(|problem| problem.3
+            == Reason::Duplicate {
+                kind: ContentKind::Item,
+                id: 1001
+            }),
+        "{both:?}"
     );
     let wrong = refused(&content, "items/01.toml", "id = 1002", "id = 2002");
     assert_eq!(
@@ -295,15 +383,6 @@ fn bcards_are_the_clients_and_name_what_exists() {
         matches!(&scale[0].3, Reason::Syntax(message) if message.contains("scale")),
         "{scale:?}"
     );
-    // An effect slot naming a card the content lacks is reported, not refused: the client's own data has such slots.
-    let missing = edited(
-        &content,
-        "items/00.toml",
-        "second = 1, cast = 1",
-        "second = 9, cast = 1",
-    )
-    .unwrap();
-    assert_eq!(*missing.content().gaps().definitions, [(ContentKind::Card, 9, 1)]);
     assert!(content.gaps().is_empty());
     let bad = refused(
         &content,
@@ -317,10 +396,110 @@ fn bcards_are_the_clients_and_name_what_exists() {
     );
 }
 
+/// `format.md` §3, "Gaps" (D67): a slot naming a definition the content lacks is a gap only when the version it is
+/// made from had it already; a change that adds such a slot, or removes a definition a slot names, is refused.
+#[test]
+fn a_change_cannot_open_a_gap_but_the_clients_own_gaps_load() {
+    let content = synthetic();
+    let added = refused(
+        &content,
+        "items/00.toml",
+        "second = 1, cast = 1",
+        "second = 9, cast = 1",
+    );
+    assert_eq!(
+        added[0].3,
+        Reason::Unknown {
+            kind: ContentKind::Card,
+            id: 9
+        }
+    );
+    assert_eq!((added[0].0.as_str(), added[0].2), ("items/00.toml", Some("effects")));
+    // Card 1 is named by the sword's proc: removing it is refused at the slot that names it.
+    let cards = file(&content, "cards/00.toml");
+    let without_one = cards.replacen("id = 1\n", "id = 3\n", 1);
+    let removed = match with(&content, &[("cards/00.toml", &without_one)]) {
+        Ok(_) => panic!("removing a card a slot names is accepted"),
+        Err(refused) => problems(&refused),
+    };
+    assert!(
+        removed.iter().any(|problem| problem.3
+            == Reason::Unknown {
+                kind: ContentKind::Card,
+                id: 1
+            }
+            && problem.0 == "items/00.toml"),
+        "{removed:?}"
+    );
+    // Content read from scratch keeps the client's own gaps as reported gaps, and a change that keeps them is taken.
+    let scratch = crate::support::Scratch::new("own-gap");
+    copy_folder(&synthetic_root(), scratch.root());
+    let items = file(&content, "items/00.toml").replacen("second = 1, cast = 1", "second = 9, cast = 1", 1);
+    scratch.write("items/00.toml", &items);
+    let loaded = content::load(scratch.root()).unwrap();
+    assert_eq!(*loaded.gaps().definitions, [(ContentKind::Card, 9, 1)]);
+    let kept = edited(&loaded, "items/01.toml", "price = 25", "price = 26").unwrap();
+    assert_eq!(*kept.content().gaps().definitions, [(ContentKind::Card, 9, 1)]);
+    // A rollback to a version with a gap brings it back: that version was accepted with it.
+    let mut versions = content::Versions::new(loaded, content::Origin::Start, 0, 8);
+    let cards = file(versions.current(), "cards/00.toml");
+    let mut changes = ChangeSet::new();
+    changes.write(
+        "cards/00.toml",
+        format!("{cards}\n[[card]]\nid = 9\nname = 1\nlevel = 1\ngroup = 9\n").into_bytes(),
+    );
+    let prepared = versions.prepare(changes).unwrap();
+    assert!(prepared.content().gaps().definitions.is_empty());
+    versions
+        .commit(prepared, content::Origin::Apply, 1, ChangeSet::new())
+        .unwrap();
+    let rollback = versions.prepare_rollback(content::ContentVersion::FIRST).unwrap();
+    assert_eq!(*rollback.content().gaps().definitions, [(ContentKind::Card, 9, 1)]);
+    let loaded = versions.get(content::ContentVersion::FIRST).unwrap();
+    // The gap may close, but not grow: a second slot naming card 9 is refused.
+    let closed = edited(&loaded, "items/00.toml", "second = 9, cast = 1", "second = 1, cast = 1").unwrap();
+    assert!(closed.content().gaps().definitions.is_empty());
+    let grown = refused(
+        &loaded,
+        "items/00.toml",
+        "{ bcard = \"25.1\", first = 4, second = 9, cast = 1 }",
+        "{ bcard = \"25.1\", first = 4, second = 9, cast = 1 }, { bcard = \"25.1\", first = 2, second = 9, cast = 1 }",
+    );
+    assert_eq!(
+        grown[0].3,
+        Reason::Unknown {
+            kind: ContentKind::Card,
+            id: 9
+        }
+    );
+}
+
+/// Copies a folder and everything under it.
+fn copy_folder(from: &std::path::Path, to: &std::path::Path) {
+    for entry in std::fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            std::fs::create_dir_all(&target).unwrap();
+            copy_folder(&entry.path(), &target);
+        } else {
+            std::fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
 /// `format.md` §3, items.
 #[test]
 fn items_have_the_slots_and_fields_of_their_kind() {
     let content = synthetic();
+    let shell = refused(
+        &content,
+        "items/01.toml",
+        "min_level = 1, max_level = 99",
+        "min_level = 99, max_level = 1",
+    );
+    assert_eq!(shell[0].3, Reason::Inverted { min: 99, max: 1 });
+    assert_eq!(shell[0].2, Some("shell"));
     let cases: [(&str, &str, &str, Reason); 7] = [
         ("slot = \"armor\"\n", "", "slot", Reason::MissingSlot(ItemKind::Armor)),
         (
@@ -333,10 +512,10 @@ fn items_have_the_slots_and_fields_of_their_kind() {
             },
         ),
         (
-            "damage = [20, 28]",
-            "damage = [29, 28]",
+            "damage = [14, 23]",
+            "damage = [24, 23]",
             "damage",
-            Reason::Inverted { min: 29, max: 28 },
+            Reason::Inverted { min: 24, max: 23 },
         ),
         (
             "stack = 10\n\n[[item]]\nid = 901",
@@ -454,10 +633,13 @@ fn upgrades_and_classes_are_whole() {
     );
     let text = refused(&content, "upgrades/cellons.toml", "text = 5", "text = 50");
     assert_eq!(text[0].3, Reason::MissingText(TextKey::new(TextTable::Client, 50)));
-    let range = refused(&content, "upgrades/shells.toml", "c = [80, 100]", "c = [100, 80]");
-    assert_eq!(range[0].3, Reason::Inverted { min: 100, max: 80 });
+    let range = refused(&content, "upgrades/shells.toml", "c = [11, 17]", "c = [17, 11]");
+    assert_eq!(range[0].3, Reason::Inverted { min: 17, max: 11 });
     let draw = refused(&content, "upgrades/shells.toml", "weights = [3, 1]", "weights = [0, 0]");
     assert_eq!(draw[0].3, Reason::NoDraw);
+    // A category with no option and no weights cannot draw either.
+    let empty = refused(&content, "upgrades/shells.toml", "options = [51]", "options = []");
+    assert_eq!(empty[0].3, Reason::NoDraw);
     let code = refused(&content, "upgrades/shells.toml", "id = 51", "id = 99");
     assert!(
         matches!(&code[0].3, Reason::Decode(message) if message.contains("99")),
@@ -466,8 +648,8 @@ fn upgrades_and_classes_are_whole() {
     let grade = refused(
         &content,
         "upgrades/shells.toml",
-        "ranges = { c = [50, 70] }",
-        "ranges = { b = [50, 70] }",
+        "ranges = { c = [13, 19] }",
+        "ranges = { b = [13, 19] }",
     );
     assert_eq!(grade[0].3, Reason::NoRange { option: 51 });
     let category = refused(
@@ -496,7 +678,7 @@ fn upgrades_and_classes_are_whole() {
     assert!(edited(&content, "upgrades/runes.toml", "weight = 2", "weight = 0").is_ok());
     let runes = file(&content, "upgrades/runes.toml")
         .replace("weight = 2", "weight = 0")
-        .replacen("first = [20, 40, 80]", "first = [20, 40, 80]\nweight = 0", 1);
+        .replacen("first = [7, 13, 21]", "first = [7, 13, 21]\nweight = 0", 1);
     let none = with(&content, &[("upgrades/runes.toml", &runes)])
         .map(|_| ())
         .unwrap_err();
@@ -504,12 +686,26 @@ fn upgrades_and_classes_are_whole() {
     let tiers = refused(
         &content,
         "upgrades/runes.toml",
-        "first = [1, 2, 4]",
-        "first = [1, 2, 4]\nsecond = [1, 2]",
+        "first = [3, 5, 9]",
+        "first = [3, 5, 9]\nsecond = [1, 2]",
     );
     assert_eq!(tiers[0].3, Reason::Tiers { id: 2, tiers: 3 });
-    let empty = refused(&content, "upgrades/runes.toml", "first = [1, 2, 4]", "first = []");
+    let empty = refused(&content, "upgrades/runes.toml", "first = [3, 5, 9]", "first = []");
     assert_eq!(empty[0].3, Reason::Tiers { id: 2, tiers: 0 });
+    // A rune power's second value is the card it applies (`format.md` §2): a missing card is refused.
+    let power = refused(
+        &content,
+        "upgrades/runes.toml",
+        "second = [2, 2, 2]",
+        "second = [2, 9, 2]",
+    );
+    assert_eq!(
+        power[0].3,
+        Reason::Unknown {
+            kind: ContentKind::Card,
+            id: 9
+        }
+    );
     let class = refused(&content, "classes.toml", "class = \"mage\"", "class = \"archer\"");
     assert!(
         class
@@ -532,10 +728,7 @@ fn texts_fall_back_to_uk_and_report_what_differs() {
     assert_eq!(view.text(Lang::Fr, hat), Some("Straw Hat"));
     let attack = BCardId::new(3, 1).unwrap();
     let positive = view.template(attack, Sign::X1, Lang::Uk).unwrap();
-    assert_eq!(
-        (positive.text, positive.format),
-        ("All attacks are increased by %s.", 1)
-    );
+    assert_eq!((positive.text, positive.format), ("Every attack rises by %s.", 1));
     assert_eq!(
         view.template(attack, Sign::X2, Lang::De).unwrap().text,
         "Alle Angriffe werden um %s verringert."
@@ -625,22 +818,19 @@ fn the_views_and_indexes_of_the_game_data() {
         (2, 1)
     );
     let rune = view.rune(RuneId::new(1)).unwrap();
-    assert_eq!(rune.at_tier(2).map(|line| line.raw.first), Some(40));
+    assert_eq!(rune.at_tier(2).map(|line| line.raw.first), Some(13));
     assert_eq!(rune.at_tier(4), None);
-    assert_eq!(
-        view.cellon_option(CellonOptionId::new(1)).unwrap().ranges[2],
-        [270, 350]
-    );
+    assert_eq!(view.cellon_option(CellonOptionId::new(1)).unwrap().ranges[2], [90, 130]);
     // An option from cellon level 2: none at level 1, its first range at 2.
     let mp_cost = view.cellon_option(CellonOptionId::new(4)).unwrap();
     assert_eq!(
         (mp_cost.range(1), mp_cost.range(2), mp_cost.range(4)),
-        (None, Some([1, 7]), None)
+        (None, Some([2, 6]), None)
     );
     let swordsman = view.class_stats(Class::Swordsman).unwrap();
     assert_eq!(
         (swordsman.growth.melee, swordsman.hit_rate.melee, swordsman.hp),
-        (8, 15, 8)
+        (7, 12, 6)
     );
 }
 
@@ -656,7 +846,7 @@ fn starting_items_are_items_a_class_can_start_with() {
         .collect();
     assert_eq!(
         adventurer,
-        [(1, 1, true), (12, 1, true), (8, 1, true), (1002, 10, false)]
+        [(1, 1, true), (12, 1, true), (8, 1, true), (1002, 6, false)]
     );
     assert_eq!(world.start_items(Class::Mage).count(), 0);
 
@@ -687,6 +877,31 @@ fn starting_items_are_items_a_class_can_start_with() {
     );
     let twice = "class = \"adventurer\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
     assert_eq!(reasons(twice), [Reason::NotWorn(ItemVnum::new(1))]);
+    // A worn starting item passes the equip rules for a new character of its class (level 1, job level 1, either
+    // sex): the sword is not an archer's; the ring needs level 10 (a jewel's class is not checked); the specialist
+    // card needs level 20 first.
+    // (The first starting item is worn already.)
+    let worn = |class: &str, item: u32| format!("class = \"{class}\"\nitem = {item}\n");
+    let cannot = |item: u32, class: Class, rule: &'static str| Reason::CannotStartWorn {
+        item: ItemVnum::new(item),
+        class,
+        rule,
+    };
+    assert_eq!(reasons(&worn("archer", 1)), [cannot(1, Class::Archer, "class")]);
+    assert_eq!(reasons(&worn("archer", 30)), [cannot(30, Class::Archer, "level")]);
+    assert_eq!(reasons(&worn("swordsman", 50)), [cannot(50, Class::Swordsman, "level")]);
+    let female = refused(
+        &content,
+        "items/00.toml",
+        "slot = \"armor\"",
+        "slot = \"armor\"\nsex = \"female\"",
+    );
+    assert!(
+        female
+            .iter()
+            .any(|problem| problem.3 == cannot(12, Class::Adventurer, "sex")),
+        "{female:?}"
+    );
     // Another class may wear the same item in the same slot.
     let other = "class = \"swordsman\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
     assert!(edited(&content, "world.toml", first, other).is_ok());

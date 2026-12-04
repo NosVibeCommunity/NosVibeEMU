@@ -339,7 +339,7 @@ pub(super) static ROWS: [Row; 100] = [
     )
     .on(E::Attack),
     r(55, 1, X1, 0, Meaning::Special(Sp::EndsOnDamage), F::None, F::None),
-    r(55, 1, X2, 0, Meaning::Special(Sp::EndsAfterHits), F::Card, F::Amount),
+    r(55, 1, X2, 0, Meaning::Special(Sp::EndsAfterDamage), F::Card, F::Amount),
     r(55, 2, X1, 0, Meaning::Inert(Inert::Empty), F::None, F::None),
     r(55, 2, X2, 0, Meaning::Inert(Inert::Empty), F::None, F::None),
     r(55, 3, X1, 0, Meaning::Inert(Inert::Marker), F::None, F::None),

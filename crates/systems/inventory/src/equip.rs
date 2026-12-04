@@ -5,7 +5,7 @@
 //! client redraws and emit the event the stats system and presence follow.
 
 use crate::{Reads, listing, messages};
-use content::{ItemStats, Sex};
+use content::{ItemAttributes, ItemStats, Sex};
 use game_api::items::{ItemEvent, ItemEventKind, ItemInstance, ItemPlace, MoveError};
 use game_api::{Ctx, Event, PacketError, Player, PlayerKey};
 use ids::{CharacterId, Class, EquipSlot, Gender, ItemKind, Pocket, Rarity};
@@ -79,7 +79,8 @@ const ASK_WHEN_HEROIC: [EquipSlot; 3] = [EquipSlot::MainWeapon, EquipSlot::Armor
 /// The element rates of the fairies that bind when worn (without asking). Source: reference server, equip handler.
 const BINDING_FAIRY_RATES: [u16; 2] = [70, 80];
 
-/// The rules of `wear` for `item` (definition `stats`, `None` when it was removed), in the reference server's order:
+/// The rules of `wear` for `item` (its definition's stats and attributes, `None` when it was removed), in the reference
+/// server's order:
 ///
 /// 1. an inert item (its definition removed) is refused (ours: D67);
 /// 2. an item that is not worn is refused silently; so is a partner's specialist card; a destroyed specialist card
@@ -97,8 +98,13 @@ const BINDING_FAIRY_RATES: [u16; 2] = [70, 80];
 ///
 /// # Errors
 /// The [`Refusal`].
-pub fn check(wearer: &Wearer, item: &ItemInstance, stats: Option<&ItemStats>, bind: bool) -> Result<Allowed, Refusal> {
-    let stats = stats.ok_or(Refusal::CantWear)?;
+pub fn check(
+    wearer: &Wearer,
+    item: &ItemInstance,
+    definition: Option<(&ItemStats, &ItemAttributes)>,
+    bind: bool,
+) -> Result<Allowed, Refusal> {
+    let (stats, attributes) = definition.ok_or(Refusal::CantWear)?;
     let slot = stats.slot.filter(|_| stats.kind.is_wearable()).ok_or(Refusal::Silent)?;
     if stats.kind == ItemKind::Specialist {
         if stats.specialist.is_some_and(|card| card.partner) {
@@ -133,7 +139,7 @@ pub fn check(wearer: &Wearer, item: &ItemInstance, stats: Option<&ItemStats>, bi
             Err(Refusal::AskBind)
         };
     }
-    let timed = stats.duration.is_some();
+    let timed = attributes.duration.is_some();
     let heroic_rare = stats.heroic && item.rarity.get() >= 1;
     let binding_fairy = slot == EquipSlot::Fairy
         && stats
@@ -181,7 +187,8 @@ pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
     p.location().ok_or(PacketError::NotNow)?;
     let item = p.items().get(place).ok_or(PacketError::NotNow)?;
-    let allowed = match check(&Wearer::of(p), item, view.item(item.vnum), packet.bind == Some(true)) {
+    let definition = view.item(item.vnum).zip(view.item_attributes(item.vnum));
+    let allowed = match check(&Wearer::of(p), item, definition, packet.bind == Some(true)) {
         Ok(allowed) => allowed,
         Err(refusal) => {
             refuse(ctx, player, packet.slot, refusal);
@@ -260,7 +267,9 @@ pub fn take_off(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
     p.location().ok_or(PacketError::NotNow)?;
     let item = p.items().worn_in(slot).ok_or(PacketError::NotNow)?;
-    let pocket = view.item(item.vnum).map_or(Pocket::Equipment, |stats| stats.pocket);
+    let pocket = view
+        .item_attributes(item.vnum)
+        .map_or(Pocket::Equipment, |attributes| attributes.pocket);
     let items = ctx.player_mut(player).ok_or(PacketError::NotNow)?.items_mut();
     match items.take_off(slot, pocket) {
         Ok(free) => {

@@ -239,6 +239,12 @@ impl CardDef {
     }
 }
 
+impl crate::chunk::HeapBytes for CardDef {
+    fn heap_bytes(&self) -> usize {
+        size_of_val(&*self.effects) + size_of_val(&*self.side_effects) + crate::chunk::unknown_bytes(&self.unknown)
+    }
+}
+
 impl Definition for CardDef {
     type Id = CardId;
 

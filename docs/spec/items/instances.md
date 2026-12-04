@@ -203,18 +203,14 @@ stale save writes nothing). What items add:
 
 ## 7. Starting items, fixtures, the character list
 
-**Starting items** (D77): a new character's items are stored as rows at creation, each with its `created` event
-(`source` `start`). *Ref: base inventory of a new character; martial artist creation handler.*
-
-| Class | Worn | Carried |
-|---|---|---|
-| adventurer | main weapon item 1, armour item 12, secondary weapon item 8 | etc slot 0: 10 × item 2024; etc slot 1: 1 × item 2081 |
-| martial artist | — | main slot 0: item 5826; main slot 1: item 5832 |
-
-The plan puts them in content (`world.toml` `start.items`, per class); the content crate has no such field yet (task
-4.4 does not own it), so they are `persistence::StartingValues` defaults in code, as the other starting values are
-(`docs/spec/characters/data.md`, open question 1). The synthetic content has none of items 2024, 2081, 5826 and
-5832: there, those items are inert (saved and listed, never used).
+**Starting items** (D77): a new character's items are the content's (`world.toml` `[[start.items]]`, per class:
+`content::World::start_items(class)`), stored as rows at creation, each with its `created` event (`source` `start`).
+The lobby asks the world for them (`lobby::WorldGate::starting_items`; the runtime builds them with the fixtures'
+function, `runtime::fixture::starting_items`, so a starting item is checked as a fixture's is); `persistence::
+StartingValues` holds no items. A content without `start.items` gives none; one the fixture rules refuse gives none
+and logs the reason. *Ref: the base inventory of a new character and the martial artist's creation handler, for the
+values the content repository holds; plan D77 for where they live.* The synthetic content lists invented ones
+(`synthetic-content/world.toml`; tested in `crates/testkit/tests/cases/characters.rs`).
 
 **Fixtures** (`fixture.apply`, `quick_login`, the scenario runner; `docs/spec/toolkit/commands.md` §10): a
 character may list `items` and `tattoos`, checked against the content by one shared function
@@ -284,5 +280,5 @@ format 6: each in its own commit.
    write it.
 5. **Lines with nothing in them** are stored as none and read back as none. No item needs "an empty shell" distinct
    from "no shell" that is known; if the game shows one (a shell slot opened but empty), `Lines` needs a mark.
-6. **The starting items' content** (`world.toml` `start.items`, D77) does not exist in the content crate; the items
-   are in code until it does (§7). The synthetic content lacks the four carried items' definitions.
+6. *Settled (task 4.7):* the starting items are the content's (`world.toml` `start.items`, D77; §7); no item is in
+   code.

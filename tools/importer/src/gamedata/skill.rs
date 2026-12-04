@@ -34,10 +34,13 @@ pub fn skill(mut block: Block<'_>, notes: &mut Notes) -> Result<SkillDoc, DataEr
     let mut combo = block.take("FCOMBO")?;
     let mut cell = block.take("CELL")?;
     let mut lines = block.take("Z_DESC")?;
-    let mut basic = Vec::new();
-    for _ in 0..5 {
-        let row = block.take("BASIC")?;
-        basic.extend((0..6).map(|at| row.peek(at)));
+    // The five BASIC rows as one, each padded to the widest (at least the six positions a slot reads), so a position
+    // past the sixth is kept too: `unknown.basic` when it holds anything but 0, its rows `width` values each.
+    let rows = (0..5).map(|_| block.take("BASIC")).collect::<Result<Vec<_>, _>>()?;
+    let width = rows.iter().map(Take::len).max().unwrap_or(0).max(BASIC_SLOT);
+    let mut basic = Vec::with_capacity(5 * width);
+    for row in &rows {
+        basic.extend((0..width).map(|at| row.peek(at)));
     }
     let mut basic = Take::of("BASIC", basic);
     let kind = pick(
@@ -165,7 +168,7 @@ pub fn skill(mut block: Block<'_>, notes: &mut Notes) -> Result<SkillDoc, DataEr
     }
     combos(&mut doc, &mut combo);
     cells(&mut doc, &mut cell, &mut cost);
-    doc.effects = effects(&mut basic);
+    doc.effects = effects(&mut basic, width);
     let count = lines.get(0);
     for &(_, text) in block.texts() {
         match text_key(text) {
@@ -246,13 +249,17 @@ fn cells(doc: &mut SkillDoc, cell: &mut Take, cost: &mut Take) {
     doc.cells = cells;
 }
 
-/// The five `BASIC` rows: (slot, type, sub-type, first, second, cast), kept when not written exactly.
-fn effects(basic: &mut Take) -> Vec<EffectDoc> {
+/// The values of a `BASIC` row a slot reads: (slot, type, sub-type, first, second, cast).
+const BASIC_SLOT: usize = 6;
+
+/// The five `BASIC` rows, `width` values each: (slot, type, sub-type, first, second, cast) and what follows, kept when
+/// not written exactly or when a position past the sixth holds anything.
+fn effects(basic: &mut Take, width: usize) -> Vec<EffectDoc> {
     let mut effects = Vec::new();
     // A slot after an empty one: the list cannot say where it was.
     let mut gap = false;
     for slot in 0..5 {
-        let at = slot * 6;
+        let at = slot * width;
         let number = basic.get(at);
         let stored = Stored {
             kind: basic.get(at + 1),

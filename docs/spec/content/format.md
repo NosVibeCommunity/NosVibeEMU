@@ -43,8 +43,9 @@ synthetic content holds a few of each. *Plan (phase 4, "Kinds, files and parts")
   maps draw on; the others' bytes are never read (a badly named file is still read, to be refused).
 - Any other file in `maps/`, `portals/`, `grids/`, `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/` or
   `texts/` (another extension, a badly named grid or thousands file, a subfolder, an upgrade file of another name, a
-  language or table the client does not have) is refused, so a typo does not silently drop content. Names starting
-  with `.` are skipped. Other entries of the root (a README, `drawings/`) are not read. Files are read in name order.
+  language or table the client does not have, a folder of `texts/` named for no language even when empty) is refused,
+  so a typo does not silently drop content. Names starting with `.`, at any depth, are skipped, by a folder load and
+  in a change set alike. Other entries of the root (a README, `drawings/`) are not read. Files are read in name order.
   *Ours.*
 - **Files of 1,000 IDs** (D57): a large kind's file is named by the thousands of its IDs in decimal with at least two
   digits (`00.toml`, `13.toml`, `100.toml`); every definition in it has an ID of that thousands. A one-item change
@@ -175,7 +176,7 @@ client's rows (`import.md`), in named fields; a field whose value is the default
 | `icon` | u32 | 0 | the client's icon |
 | `price` | u64 | 0 | in gold (in reputation with the flag `price_in_reputation`) |
 | `pocket` | string | required | `equipment`, `main`, `etc`, `miniland`, `specialist`, `costume` (`ids::Pocket`) |
-| `kind` | string | required | `ids::ItemKind`: `weapon`, `armor`, `fashion`, `jewelry`, `specialist`, `box`, `shell`, `potion`, `food`, `material`, `snack`, `special`, `upgrade`, `production`, `map`, `teacher`, `part`, `sell`, `quest1`, `quest2`, `title`, `house`, `garden`, `minigame`, `terrace`, `miniland_theme`, `event` |
+| `kind` | string | required | `ids::ItemKind`: `weapon`, `armor`, `fashion`, `jewelry`, `specialist`, `box`, `shell`, `main`, `upgrade`, `production`, `map`, `special`, `potion`, `event`, `title`, `quest1`, `sell`, `food`, `snack`, `fish`, `magical`, `material`, `pet_partner_item`, `ammo`, `quest2`, `house`, `terrace`, `minigame`, `garden`, `miniland_theme` |
 | `sub_kind` | u8 | 0 | the client's sub-type within the kind (`INDEX`): what a box, a specialist or a shell is |
 | `slot` | string | none | `ids::EquipSlot`; required for a wearable kind, refused for the others |
 | `classes` | list | none | the classes that may wear it |
@@ -203,9 +204,11 @@ equipment slot, flags and shell type enums); `ItemKind` and `EquipSlot` codes in
 pocket's stack defaults are ours (the client has no stack row; the reference server's 999 is a server setting, and
 9999 is the official client's limit in the inventory window): §7, question 6.
 
-Parts (D58): `ItemStats` is what the sheet reads (kind, slot, classes, sex, levels, weapon and defence values,
-resistances, element, cellons, specialist, shell, effects); `ItemAttributes` the rest (texts, icon, price, pocket,
-stack, flags, use, duration, look, miniland, unknown rows). A change of only the price is an `ItemAttributes` change.
+Parts (D58): `ItemStats` is what the sheet and the equip rules read (kind, sub-kind, slot, classes, sex, levels,
+weapon and defence values, crit, upgrade, resistances, element, cellons, specialist, shell, effects); `ItemAttributes`
+the rest (texts, icon, price, pocket, stack, heal, use, duration, uses, flags, look, miniland, unknown rows), read at
+use by the inventory and the commands. A change of only the price, the stack or the duration is an `ItemAttributes`
+change: no sheet is recomputed.
 
 ### `[[card]]` (`cards/<nn>.toml`)
 
@@ -357,6 +360,13 @@ skills = [700, 701]       # the skills a tattoo of this design can be
 
 *Source:* server-side data (D69). Tattoo designs are keyed by their item: the client has no design number.
 
+A tattoo is a skill held while worn, so its skill's effect slots are decoded a second time as a tattoo
+(`effects::Container::Tattoo` with each slot's cast type: passive while held, a proc by cast type and side,
+`docs/spec/combat/effects.md` §3.2) and kept per version (`Content::tattoo_effects`, `View::tattoo_effects`): the stat
+sheet reads a worn tattoo's effects there, never the skill's per-cast `effects`. They are rebuilt when the skills or
+the designs change and counted in the coverage report. *Source:* catalogue §4.2 (tattoos are a container of their
+own); council P4A.
+
 ### `classes.toml`
 
 One `[[class]]` per class, every class present when the file exists (D63; the values are the reference server's,
@@ -431,27 +441,32 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a monster's slot numbers are in their row (basic 1–10, card 1–4, mode 1–5), each once | `Slot` | the client's `monster.dat` rows |
 | a wearable item has a slot its kind can have; another kind has none | `MissingSlot`, `SlotNotForKind` | plan; `ids::ItemKind::slots` |
 | `attack`, `damage`, `hit_rate`, `crit` only on weapons; `shell` only on shells; `specialist` exactly on specialist cards | `NotForKind`, `Missing` | plan (D76) |
-| a least value is not above its most (weapon damage, every upgrade range) | `Inverted` | plan |
+| a least value is not above its most (weapon damage, a shell item's levels, every upgrade range) | `Inverted` | plan |
 | `stack` is not 0 | `Zero` | plan |
 | a skill of kind `upgrade` names the skill it upgrades, which exists; no other kind does | `Missing`, `Unknown`, `NotForSkill` | plan |
 | a monster's skills, a card's `on_expiry` card, a tattoo design's item and skills exist | `Unknown` | plan |
 | a shell option's code is a client option; a category names options with a range at its grade; a draw names known categories; categories and draws are unique | `Decode`, `Unknown`, `NoRange`, `UnknownName`, `DuplicateName` | plan; D69 |
-| weights are one per option, and a draw (a category, the weapon or the armour runes) can draw: not every weight 0 | `Weights`, `NoDraw` | plan |
+| weights are one per option, and a draw (a category, the weapon or the armour runes) can draw: at least one option, not every weight 0 | `Weights`, `NoDraw` | plan |
 | a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: the reference server's optional lines (D69) |
 | a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
-| a starting item exists, 1 to its stack of it; a worn one has a slot no other starting item of its class is worn in | `Unknown`, `Zero`, `Stack`, `NotWorn` | plan (D77); ours: a character cannot wear two items in one slot |
+| a starting item exists, 1 to its stack of it; a worn one has a slot no other starting item of its class is worn in, and a new character of its class can wear it: its class (not checked for jewellery, gloves and boots), level 1, job level 1, hero level 0, either sex (an item asking for one sex is refused) | `Unknown`, `Zero`, `Stack`, `NotWorn`, `CannotStartWorn` | plan (D77, "Equip rules"); ours: a character cannot wear two items in one slot |
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
 | every shell and cellon option text exists in `uk` (names, descriptions and template texts: §3, "Gaps") | `MissingText` | plan (D59) |
 
 **Gaps.** The client's own data names texts its language files do not have (2,105 keys named 2,148 times: the names and
 descriptions of about 1,600 items, 387 skill names, 41 monster names, 27 card texts, 25 BCard template texts) and an
-effect slot names a card its data does not have (one: card 292, `import.md` §12), so these two are reported, not refused: `Content::gaps()` lists each missing text key and definition with
-its uses, `importer check` prints them, and a reader finds no text (the API falls back to `<table> <number>`) or no
-definition (Phase 5's effect code skips the slot). Everything a field names by itself (a card on expiry, a monster's
-skill, a skill's base, a tattoo design's item and skills, an option's text, a rune line's card) is still refused.
-*Source:* the owner's client (task 4.3's import); plan D59 and "Validation" refused both, which the client's own data
-cannot pass; question 16.
+effect slot names a card its data does not have (one: card 292, `import.md` §12), so these two are reported, not
+refused: `Content::gaps()` lists each missing text key and definition with its uses, `importer check` prints them,
+and a reader finds no text (the API falls back to `<table> <number>`) or no definition (Phase 5's effect code skips
+the slot). A slot's missing definition is a gap only while the version a change is made from had it, named by as
+many slots or more: a change that removes a card, skill or monster a slot still names (card 1483, which card 1482's
+aura applies), or adds a slot naming one that does not exist, is refused (`Unknown`, at the first slot naming it;
+D67, the plan's validation table). A rollback may bring back the gaps of its target, a version that was accepted
+with them. Content read from scratch (a folder at start, content built in code) keeps the client's own gaps as
+reported gaps. Everything a field names by itself (a card on expiry, a monster's skill, a
+skill's base, a tattoo design's item and skills, an option's text, a rune line's card) is always refused.
+*Source:* the owner's client (task 4.3's import); plan D59, D67 and "Validation"; question 16.
 
 Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
 inert effect marked `unknown` in the coverage report: plan §8.1); a key a language lacks (it falls back to `uk`); a
@@ -623,6 +638,7 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 15. *Settled (task 4.4):* **Counting the instances of a removed item.** Item instances are stored, and the dry run
     counts them (`ItemRepository::count_by_vnum`); production refuses a removal with saved instances, or whose count
     could not be read ([`reload.md`](reload.md) §2, [`../items/instances.md`](../items/instances.md) §8).
-16. **Gaps.** A card or monster named only by effect slots can now be removed without a refusal (it shows in the gaps),
-    where the plan refused it; Phase 5's buffs and spawns, which read those slots, decide whether to pin them. The
-    client's own data has one such slot and 2,148 names without text (§3, "Gaps").
+16. **Gaps.** The client's own data has one slot naming a missing card and 2,148 names without text (§3, "Gaps"):
+    they load as reported gaps, and a change may close them but never open or widen one (a removal of a definition a
+    slot names is refused, as the plan says). Whether a reload from the folder that starts from scratch (no base
+    version) should refuse new slot gaps too is open: today it cannot tell the client's gaps from new ones.

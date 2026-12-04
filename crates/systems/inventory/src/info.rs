@@ -359,8 +359,8 @@ fn defences(stats: &ItemStats, item: &Values) -> [i32; 4] {
 ///
 /// Source: reference server, `e_info` of costumes (`-1` only for its "never" marker, which the content does not
 /// have).
-fn hours_left(stats: &ItemStats) -> i64 {
-    stats.duration.map_or(0, |seconds| i64::from(seconds / 3600))
+fn hours_left(attributes: &ItemAttributes) -> i64 {
+    attributes.duration.map_or(0, |seconds| i64::from(seconds / 3600))
 }
 
 /// The forms of fashion items: costume hat, costume suit, or the others.
@@ -393,7 +393,7 @@ fn send_fashion(
                 price: attributes.price,
                 unknown_12: -1,
                 not_bound,
-                hours_left: hours_left(stats),
+                hours_left: hours_left(attributes),
                 skin: 0,
             },
         ),
@@ -413,7 +413,7 @@ fn send_fashion(
                 price: attributes.price,
                 unknown_11: -1,
                 not_bound,
-                hours_left: hours_left(stats),
+                hours_left: hours_left(attributes),
                 skin: 0,
             },
         ),
@@ -450,11 +450,11 @@ fn send_jewel(
     cellons: &[CellonEntry],
 ) {
     let price = attributes.price;
-    let seconds = i64::from(stats.duration.unwrap_or(0));
+    let seconds = i64::from(attributes.duration.unwrap_or(0));
     match slot {
         EquipSlot::Amulet | EquipSlot::MiniPet => {
             // An amulet: its uses, else its time in tenths of a second; a mini-pet its time as the definition has it.
-            let duration = match (slot, stats.uses) {
+            let duration = match (slot, attributes.uses) {
                 (EquipSlot::Amulet, Some(uses)) if uses > 0 => i64::from(uses),
                 (EquipSlot::Amulet, _) => seconds * 10,
                 _ => seconds,

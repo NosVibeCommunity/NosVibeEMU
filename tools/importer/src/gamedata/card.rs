@@ -126,7 +126,13 @@ fn effects(row: &mut Take, count: usize) -> Vec<CardEffectDoc> {
         };
         let (chance, interval) = (row.get(at + 2), row.get(at + 3));
         match slots::convert(stored) {
-            Slot::Empty => gap = true,
+            Slot::Empty => {
+                gap = true;
+                // A chance or an interval on an empty slot has no effect to carry it: its row keeps them.
+                if chance != 0 || interval != 0 {
+                    row.keep();
+                }
+            }
             Slot::Effect { written, exact } => {
                 let (Ok(chance), Ok(interval)) = (i32::try_from(chance), u16::try_from(interval)) else {
                     row.keep();

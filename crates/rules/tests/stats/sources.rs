@@ -21,18 +21,18 @@ fn main_weapon() -> Worn {
 }
 
 /// Reference server (player entity, damage and hit rate by weapon): a weapon's damage, hit rate and critical values
-/// count for its own attack only. Practice Sword: 20–28, hit 20, crit 4 % / 70 %; a level-1 swordsman's base melee
-/// attack is 10 and melee hit rate 25.
+/// count for its own attack only. The synthetic sword: 14–23, hit 17, crit 3 % / 60 %; a level-1 synthetic
+/// swordsman's base melee attack is 10 and melee hit rate 22.
 #[test]
 fn a_weapon_adds_its_numbers_to_its_own_attack() {
     let bare = window(&sheet(Class::Swordsman, 1, &TestGear::default()));
     let armed = sheet(Class::Swordsman, 1, &TestGear::wearing([main_weapon()]));
     let w = window(&armed);
-    assert_eq!((w.main.min, w.main.max, w.main.hit), (30, 38, 45));
-    assert_eq!((w.main.crit_chance, w.main.crit_damage), (4, 70));
+    assert_eq!((w.main.min, w.main.max, w.main.hit), (24, 33, 39));
+    assert_eq!((w.main.crit_chance, w.main.crit_damage), (3, 60));
     assert_eq!(w.secondary, bare.secondary, "the secondary attack does not change");
     let weapon = armed.main().weapon.unwrap();
-    assert_eq!((weapon.min, weapon.max, weapon.hit), (20, 28, 20));
+    assert_eq!((weapon.min, weapon.max, weapon.hit), (14, 23, 17));
     assert_eq!(
         armed.main().attack(),
         10,
@@ -52,7 +52,7 @@ fn a_rarity_bonus_adds_to_the_weapon_and_is_its_own_part() {
     };
     let sheet = sheet(Class::Swordsman, 1, &TestGear::wearing([main_weapon().bonus(bonus)]));
     let w = window(&sheet);
-    assert_eq!((w.main.min, w.main.max, w.main.hit), (35, 43, 48));
+    assert_eq!((w.main.min, w.main.max, w.main.hit), (29, 38, 42));
     let rarity: Vec<_> = sheet
         .contributions()
         .iter()
@@ -91,7 +91,7 @@ fn upgrades_are_shown_and_left_to_the_pipeline() {
     assert_eq!((w.main.upgrade, w.secondary.upgrade, w.armor_upgrade), (7, 13, 9));
     assert_eq!(
         (w.main.min, w.main.max),
-        (30, 38),
+        (24, 33),
         "no damage from the upgrade in the window"
     );
 }
@@ -148,7 +148,7 @@ fn an_items_effects_are_contributions_of_their_slot() {
     let gear = TestGear::wearing([main_weapon(), Worn::new(EquipSlot::Ring, RING)]);
     let sheet = sheet(Class::Swordsman, 1, &gear);
     let w = window(&sheet);
-    assert_eq!((w.main.min, w.secondary.min), (35, 15));
+    assert_eq!((w.main.min, w.secondary.min), (29, 15));
     let ring = sheet.sources_of(Target::Stat(StatId::AttackFlatAll)).next().unwrap();
     assert!(matches!(
         ring.source,
@@ -189,7 +189,7 @@ fn shell_lines_add_by_their_option() {
     ]);
     let sheet = sheet(Class::Swordsman, 1, &gear);
     let w = window(&sheet);
-    assert_eq!((w.main.min, w.main.max), (45, 53));
+    assert_eq!((w.main.min, w.main.max), (39, 48));
     assert_eq!(
         (w.secondary.min, w.secondary.max),
         (20, 24),
@@ -227,18 +227,18 @@ fn shell_crits_stay_on_their_weapon() {
     ]);
     let sheet = sheet_on(&content, Class::Swordsman, 1, &gear);
     let w = window(&sheet);
-    // Main: the sword's 4, its shell's 6, the bow's rune 5.1 +2; secondary: the rune only.
-    assert_eq!((w.main.crit_chance, w.secondary.crit_chance), (12, 2));
-    assert_eq!(sheet.total(StatId::CritChance), 8, "the total lists every source");
+    // Main: the sword's 3, its shell's 6, the bow's rune 5.1 +5; secondary: the rune only.
+    assert_eq!((w.main.crit_chance, w.secondary.crit_chance), (14, 5));
+    assert_eq!(sheet.total(StatId::CritChance), 11, "the total lists every source");
 }
 
-/// Carved runes are BCards at their tier (`upgrades/runes.toml`: rune 1 is 3.1 20 / 40 / 80); a rune the content no
+/// Carved runes are BCards at their tier (`upgrades/runes.toml`: rune 1 is 3.1 7 / 13 / 21); a rune the content no
 /// longer has is inert.
 #[test]
 fn rune_lines_add_at_their_tier() {
     let gear = TestGear::wearing([main_weapon().rune(1, 2).rune(99, 1).rune(1, 9)]);
     let sheet = sheet(Class::Swordsman, 1, &gear);
-    assert_eq!(sheet.total(StatId::AttackFlatAll), 40);
+    assert_eq!(sheet.total(StatId::AttackFlatAll), 13);
     let rune = sheet.sources_of(Target::Stat(StatId::AttackFlatAll)).next().unwrap();
     assert!(matches!(
         rune.source,
@@ -301,4 +301,60 @@ fn a_tattoo_adds_its_skills_effects() {
             effect: 0
         }
     );
+}
+
+/// A tattoo slot with a cast type is a proc on that cast (`Container::Tattoo`, `effects.md` §3.2): the sheet reads the
+/// slots the content decoded for the tattoo (`View::tattoo_effects`), not the skill's per-cast effects.
+#[test]
+fn a_tattoo_slot_with_a_cast_type_is_a_proc() {
+    let skills = include_str!("../../../../synthetic-content/skills/00.toml").replacen(
+        r#"effects = [{ bcard = "3.1", first = 10 }]"#,
+        r#"effects = [{ bcard = "25.1", first = 30, second = 2, cast = 1 }]"#,
+        1,
+    );
+    let content = with(&[("skills/00.toml", &skills)]);
+    let sheet = sheet_on(&content, Class::Swordsman, 1, &TestGear::default().tattoo(0, 700, 3));
+    let [proc] = sheet.procs() else {
+        panic!("one proc: {:?}", sheet.procs())
+    };
+    assert_eq!(proc.effect.when, effects::Activation::Trigger(TriggerEvent::Attack));
+    assert_eq!((proc.chance, proc.effect.args.card()), (30, Some(ids::CardId::new(2))));
+    assert_eq!(sheet.total(StatId::AttackFlatAll), 0);
+}
+
+/// Shells 86 and 87 dodge in PvP only (client texts 2910 and 2911; council P4A): 86 adds to the PvP magic dodge, a
+/// total the pipeline reads in PvP; 87, the guaranteed dodge, carries its PvP condition and stays out of the total.
+#[test]
+fn the_pvp_dodge_shells_count_in_pvp_only() {
+    let content = with(&[(
+        "upgrades/shells.toml",
+        &format!(
+            "{}\n[[option]]\nid = 86\ntext = 1\nranges = {{ c = [1, 9] }}\n\n[[option]]\nid = 87\ntext = 1\nranges = {{ c = [1, 9] }}\n",
+            include_str!("../../../../synthetic-content/upgrades/shells.toml")
+        ),
+    )]);
+    let gear = TestGear::wearing([Worn::new(EquipSlot::Armor, TUNIC).shell(86, 7).shell(87, 4)]);
+    let sheet = sheet_on(&content, Class::Swordsman, 1, &gear);
+    assert_eq!(sheet.total(StatId::DodgePvpMagic), 7);
+    assert_eq!(sheet.total(StatId::DodgeGuaranteedChance), 0);
+    let [dodge] = sheet.conditional() else {
+        panic!("{:?}", sheet.conditional())
+    };
+    assert_eq!(
+        (dodge.target, dodge.value, dodge.effect.condition),
+        (Target::Stat(StatId::DodgeGuaranteedChance), 4, Condition::Pvp)
+    );
+}
+
+/// A rune power names the card it applies (`upgrades/runes.toml`: rune 4 is 116.3, chance 5 / 10 / 15, card 2): a proc
+/// with its tier's chance and the card (council P4A).
+#[test]
+fn a_rune_power_is_a_proc_naming_its_card() {
+    let gear = TestGear::wearing([Worn::new(EquipSlot::Armor, TUNIC).rune(4, 2)]);
+    let sheet = sheet(Class::Swordsman, 1, &gear);
+    let [proc] = sheet.procs() else {
+        panic!("one proc: {:?}", sheet.procs())
+    };
+    assert_eq!(proc.effect.when, effects::Activation::Trigger(TriggerEvent::Defend));
+    assert_eq!((proc.chance, proc.effect.args.card()), (10, Some(ids::CardId::new(2))));
 }

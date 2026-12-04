@@ -175,8 +175,16 @@ pub fn problems_json(problems: &[Problem]) -> Value {
         .collect()
 }
 
-/// The diff's counts per part: added, removed and changed IDs (classes for the base speeds).
+/// The diff's counts per part: added, removed and changed IDs (classes for the base speeds), with what a part holds
+/// beside its IDs: the shell draw tables (`draws`), the carving steps and side limits (`levels`) and the BCard
+/// templates (`templates`, counted as the texts are).
 fn diff_counts(diff: &Diff) -> Value {
+    fn with(mut counts: Value, key: &str, value: Value) -> Value {
+        if let Value::Object(map) = &mut counts {
+            map.insert(key.into(), value);
+        }
+        counts
+    }
     fn counts<I>(changes: &Changes<I>) -> Value {
         json!({
             "added": changes.added().len(),
@@ -197,12 +205,12 @@ fn diff_counts(diff: &Diff) -> Value {
             ContentPart::Cards => counts(diff.cards()),
             ContentPart::Skills => counts(diff.skills()),
             ContentPart::Monsters => counts(diff.monsters()),
-            ContentPart::Shells => counts(diff.shells()),
-            ContentPart::Runes => counts(diff.runes()),
+            ContentPart::Shells => with(counts(diff.shells()), "draws", json!(diff.shell_draws())),
+            ContentPart::Runes => with(counts(diff.runes()), "levels", json!(diff.rune_levels())),
             ContentPart::Cellons => counts(diff.cellons()),
             ContentPart::Tattoos => counts(diff.tattoos()),
             ContentPart::BaseStats => diff.base_stats().iter().map(|class| format!("{class:?}")).collect(),
-            ContentPart::Texts => counts(diff.texts()),
+            ContentPart::Texts => with(counts(diff.texts()), "templates", counts(diff.templates())),
         };
         parts.insert(part.name().replace(' ', "_"), value);
     }
@@ -520,16 +528,41 @@ mod tests {
                     "cards": { "added": 0, "removed": 0, "changed": 0 },
                     "skills": { "added": 0, "removed": 0, "changed": 0 },
                     "monsters": { "added": 0, "removed": 0, "changed": 0 },
-                    "shells": { "added": 0, "removed": 0, "changed": 0 },
-                    "runes": { "added": 0, "removed": 0, "changed": 0 },
+                    "shells": { "added": 0, "removed": 0, "changed": 0, "draws": false },
+                    "runes": { "added": 0, "removed": 0, "changed": 0, "levels": false },
                     "cellons": { "added": 0, "removed": 0, "changed": 0 },
                     "tattoos": { "added": 0, "removed": 0, "changed": 0 },
                     "base_stats": [],
-                    "texts": { "added": 0, "removed": 0, "changed": 0 },
+                    "texts": {
+                        "added": 0, "removed": 0, "changed": 0,
+                        "templates": { "added": 0, "removed": 0, "changed": 0 },
+                    },
                 },
                 "stages_us": { "read": null, "parse": 12, "validate": null, "diff": null, "plan": null, "commit": null },
             })
         );
+    }
+
+    /// A change of only the shell draws, the carving steps or a BCard template shows in the diff's counts (council
+    /// P4A): each part's line says what changed beside its IDs.
+    #[test]
+    fn draws_levels_and_templates_show_in_the_counts() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content");
+        let current = content::load(&root).unwrap();
+        let edited = |path: &str, from: &str, to: &str| {
+            let text = String::from_utf8(current.source().file(path).unwrap().to_vec()).unwrap();
+            assert!(text.contains(from), "{path}: {from}");
+            let mut edit = ChangeSet::new();
+            edit.write(path, text.replacen(from, to, 1).into_bytes());
+            let prepared = content::prepare(&current, edit).unwrap();
+            diff_counts(prepared.diff())
+        };
+        let draws = edited("upgrades/shells.toml", "weights = [3, 1]", "weights = [2, 1]");
+        assert_eq!(draws["shells"]["draws"], true);
+        let levels = edited("upgrades/runes.toml", "lines = 2, powers = 1", "lines = 3, powers = 1");
+        assert_eq!(levels["runes"]["levels"], true);
+        let template = edited("bcards.toml", "format = 4", "format = 5");
+        assert_eq!(template["texts"]["templates"]["changed"], 1);
     }
 
     #[test]

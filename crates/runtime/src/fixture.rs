@@ -50,14 +50,15 @@ pub fn fixture_items(content: &Content, specs: &[ItemSpec]) -> Result<Vec<NewIte
     let view = content.view::<HostReads>();
     let mut items: Vec<NewItem> = Vec::with_capacity(specs.len());
     for spec in specs {
-        let stats = view
-            .item(ItemVnum::new(spec.vnum))
-            .ok_or("an item of a character does not exist in the content")?;
+        let vnum = ItemVnum::new(spec.vnum);
+        let (Some(stats), Some(attributes)) = (view.item(vnum), view.item_attributes(vnum)) else {
+            return Err("an item of a character does not exist in the content");
+        };
         let amount = spec.amount.unwrap_or(1);
         let most = if stats.kind.is_wearable() {
             1
         } else {
-            stats.stack.max(1)
+            attributes.stack.max(1)
         };
         if amount == 0 || amount > most {
             return Err("an item's amount is 0 or above its stack (1 for what is worn)");
@@ -77,8 +78,8 @@ pub fn fixture_items(content: &Content, specs: &[ItemSpec]) -> Result<Vec<NewIte
                 ItemPlace::Worn(slot)
             }
             (None, Some(slot)) if slot >= POCKET_SLOTS => return Err("an item's pocket slot is beyond the pocket"),
-            (None, Some(slot)) => ItemPlace::Pocket(stats.pocket, slot),
-            (None, None) => ItemPlace::Pocket(stats.pocket, first_free(&items, specs, stats.pocket)?),
+            (None, Some(slot)) => ItemPlace::Pocket(attributes.pocket, slot),
+            (None, None) => ItemPlace::Pocket(attributes.pocket, first_free(&items, specs, attributes.pocket)?),
         };
         if items.iter().any(|item| item.place == place) {
             return Err("two items of a character take one place");
@@ -89,7 +90,7 @@ pub fn fixture_items(content: &Content, specs: &[ItemSpec]) -> Result<Vec<NewIte
                 rarity,
                 upgrade,
                 lines: lines(spec)?,
-                ..ItemValues::new(ItemVnum::new(spec.vnum), amount)
+                ..ItemValues::new(vnum, amount)
             },
         });
     }

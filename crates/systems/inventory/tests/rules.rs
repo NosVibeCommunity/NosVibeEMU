@@ -117,7 +117,7 @@ fn the_class_must_fit_except_for_jewellery_gloves_and_boots() {
         (vnum::BOOTS, EquipSlot::Boots),
         (ids::ItemVnum::new(73), EquipSlot::Bracelet),
     ] {
-        assert!(stats(vnum).classes.is_empty());
+        assert!(stats(vnum).0.classes.is_empty());
         assert_eq!(
             check(&ADVENTURER, &item(2, vnum, 1), Some(stats(vnum)), false),
             allowed(slot, false)

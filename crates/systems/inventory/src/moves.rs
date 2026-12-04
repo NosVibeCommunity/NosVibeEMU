@@ -2,7 +2,7 @@
 //! (`docs/spec/items/inventory.md` §2).
 
 use crate::{Reads, listing};
-use content::ItemStats;
+use content::ItemAttributes;
 use game_api::items::{ItemEvent, ItemEventKind, ItemPlace, POCKET_SLOTS};
 use game_api::{Ctx, PacketError, PlayerKey};
 use ids::{ItemKind, Pocket};
@@ -71,7 +71,11 @@ pub fn move_item(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(),
     }
     let onto = p.items().get(to).map(|other| {
         let same = other.stacks_with(item);
-        (same, view.item(item.vnum).map(|stats: &ItemStats| stats.stack))
+        (
+            same,
+            view.item_attributes(item.vnum)
+                .map(|attributes: &ItemAttributes| attributes.stack),
+        )
     });
     let (id, vnum) = (item.id, item.vnum);
     let decided = plan(pocket, packet.amount, item.amount, onto);

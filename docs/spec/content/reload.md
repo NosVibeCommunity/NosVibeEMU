@@ -104,7 +104,8 @@ prepare only when the table of one of its inputs is new (D55) (`content::index::
 | tattoo designs by skill | `Tattoos` | the design a tattoo skill belongs to (`View::tattoo_of_skill`) |
 | shell options by grade and item kind | `Shells` | the options with a range at a grade, on weapons or on armour (`Shells::options_for`) |
 | runes by level | `Runes` | the carving step of a level, plain line or rune power (`Runes::level`), and the side limits (`Runes::limits`) |
-| coverage report | `ItemStats`, `Cards`, `Skills`, `Monsters`, `Runes` | per server id its uses (`Content::coverage`), merged from the chunks' counts |
+| coverage report | `ItemStats`, `Cards`, `Skills`, `Monsters`, `Runes`, `Tattoos` | per server id its uses (`Content::coverage`), merged from the chunks' counts, the runes' and the tattoo skills' slots as tattoos |
+| tattoo effects | `Skills`, `Tattoos` | each tattoo skill's effect slots decoded as a tattoo (`Content::tattoo_effects`, `View::tattoo_effects`): passive while held, procs by cast type, what the stat sheet reads for a worn tattoo |
 
 The portal table itself is in ID order.
 
@@ -155,8 +156,8 @@ which choose the reconcile work:
 | `Portals` | a portal is added, removed, or changes any field (cell, destination, type, disabled) | the maps it stands on, before and after | plan |
 | `WorldSettings` | any world setting but the base speeds | all | plan |
 | `BaseSpeed` | a class's base speed (the diff lists the classes) | all | plan |
-| `ItemStats` | an item is added or removed, or changes what the sheet reads (kind, slot, classes, sex, levels, weapon and defence values, resistances, element, cellons, specialist, shell, effects) | all | plan (phase 4, D58) |
-| `ItemAttributes` | an item both versions define changes anything else (texts, icon, price, pocket, stack, flags, use, duration, look, miniland, unknown rows) | all | plan |
+| `ItemStats` | an item is added or removed, or changes what the sheet and the equip rules read (kind, sub-kind, slot, classes, sex, levels, weapon and defence values, crit, upgrade, resistances, element, cellons, specialist, shell, effects) | all | plan (phase 4, D58) |
+| `ItemAttributes` | an item both versions define changes anything else (texts, icon, price, pocket, stack, heal, use, duration, uses, flags, look, miniland, unknown rows) | all | plan |
 | `Cards` | a buff card is added, removed or changed | all | plan |
 | `Skills` | a skill is added, removed or changed | all | plan |
 | `Monsters` | a monster is added, removed or changed | all | plan |
@@ -270,6 +271,7 @@ sent, is §5.
   | `rune(id)`, `runes()` (levels) | `Runes` |
   | `cellon_option(id)`, `cellons()` | `Cellons` |
   | `tattoo(item)`, `tattoo_of_skill(skill)` | `Tattoos` |
+  | `tattoo_effects(skill)` (the skill's slots decoded as a tattoo) | `Skills` and `Tattoos` |
   | `class_stats(class)` | `BaseStats` |
   | `text(lang, key)` (falls back to `uk`), `template(id, sign, lang)` (`TemplateText`: the text and its value format) | `Texts` |
 
@@ -752,7 +754,7 @@ configuration file's folder; its folder is made when needed), and the last **64*
 | `result` | `applied` (with `version` and `digest`, 16 hex digits) or `refused` (with `reason`, one line, and `problems`: every `{file, line, field, reason}` of the content, empty when the refusal was not the content's) |
 | `commit` | `{commit, ref}` of the folder (above), or `null` |
 | `files` | every file written (`{path, fnv1a}`: the FNV-1a hash of its new bytes, 16 hex digits) or removed (`{path, removed: true}`), in path order |
-| `diff` | per part, `map_grid`, `map_attributes`, `portals`: `{added, removed, changed}` counts; `world_settings`: whether it changed; `base_speed`: the classes changed; `null` when the change did not get as far as the diff |
+| `diff` | per part, `map_grid`, `map_attributes`, `portals`, `item_stats`, `item_attributes`, `cards`, `skills`, `monsters`, `cellons`, `tattoos`: `{added, removed, changed}` counts; `shells` with `draws` (the categories and draw tables changed), `runes` with `levels` (the carving steps or side limits changed), `texts` with `templates` (the BCard templates' counts); `world_settings`: whether it changed; `base_speed`, `base_stats`: the classes changed; `null` when the change did not get as far as the diff |
 | `stages_us` | microseconds per stage: `read`, `parse`, `validate`, `diff`, `plan`, `commit` (sent to every shard settled); `null` for a stage not run |
 
 - A reload that finds no file to change is not a change: no line.
