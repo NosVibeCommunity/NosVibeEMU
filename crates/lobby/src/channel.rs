@@ -632,11 +632,17 @@ impl Screen<'_> {
             return self.info(&text);
         }
         let mut start = self.shared.config.starting.adventurer.clone();
-        start.items = match self.shared.world.starting_items(start.class) {
-            Ok(items) => items,
+        let hold = match self.shared.world.starting_items(start.class) {
+            Ok(starting) => {
+                start.items = starting.items;
+                starting.hold
+            }
             Err(reason) => return self.unplaceable(start.class, reason),
         };
-        self.store(request, name, &start).await
+        // The world's hold on the starting items lasts until the character is stored or refused (PR #12 P3).
+        let stored = self.store(request, name, &start).await;
+        drop(hold);
+        stored
     }
 
     /// `Char_NEW_JOB`: a martial artist, whichever class button the client says was pressed (which class each button
@@ -668,11 +674,17 @@ impl Screen<'_> {
             appearance: (packet.gender, packet.hair_style, packet.hair_color),
         };
         let mut start = self.shared.config.starting.martial_artist.clone();
-        start.items = match self.shared.world.starting_items(start.class) {
-            Ok(items) => items,
+        let hold = match self.shared.world.starting_items(start.class) {
+            Ok(starting) => {
+                start.items = starting.items;
+                starting.hold
+            }
             Err(reason) => return self.unplaceable(start.class, reason),
         };
-        self.store(request, name, &start).await
+        // The world's hold on the starting items lasts until the character is stored or refused (PR #12 P3).
+        let stored = self.store(request, name, &start).await;
+        drop(hold);
+        stored
     }
 
     /// The end of both creations: the forbidden words, then the store (which settles a taken name, also against a

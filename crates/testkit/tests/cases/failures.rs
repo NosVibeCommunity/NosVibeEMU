@@ -587,7 +587,7 @@ impl WorldGate for Unplaceable {
 
     fn leave(&self, _: WorldExit, _: ExitCompletion) {}
 
-    fn starting_items(&self, _: ids::Class) -> Result<Vec<persistence::NewItem>, &'static str> {
+    fn starting_items(&self, _: ids::Class) -> Result<lobby::StartingItems, &'static str> {
         Err("a character's pocket has no free slot for an item")
     }
 }
@@ -606,3 +606,75 @@ async fn starting_items_that_cannot_be_placed_refuse_the_creation_on(repos: Repo
     client.send("Char_NEW Hero 0 0 0 0").await.unwrap();
     assert_eq!(client.recv().await.unwrap(), info(&texts().name_taken));
 }
+
+/// PR #12 P3: the lobby keeps the world's hold on a new character's starting items until the character is stored, so
+/// a content change removing one of their definitions, which waits for the hold, counts the stored character.
+#[test]
+fn the_hold_on_the_starting_items_lasts_until_the_character_is_stored() {
+    on_memory(the_hold_on_the_starting_items_lasts_until_the_character_is_stored_on);
+}
+
+/// A world whose hold, as it is dropped, looks how many characters the account has stored.
+struct Holding {
+    repos: Repositories,
+    account: Arc<std::sync::Mutex<Option<AccountId>>>,
+    stored_at_drop: Arc<std::sync::Mutex<Option<usize>>>,
+}
+
+/// The hold: its drop reads the store (the memory store answers at once).
+struct Probe {
+    repos: Repositories,
+    account: AccountId,
+    stored_at_drop: Arc<std::sync::Mutex<Option<usize>>>,
+}
+
+impl Drop for Probe {
+    fn drop(&mut self) {
+        let mut listed = std::pin::pin!(self.repos.characters.list_characters(self.account));
+        let mut context = std::task::Context::from_waker(Waker::noop());
+        let std::task::Poll::Ready(Ok(characters)) = listed.as_mut().poll(&mut context) else {
+            panic!("the memory store answers at once")
+        };
+        *self.stored_at_drop.lock().unwrap() = Some(characters.len());
+    }
+}
+
+impl WorldGate for Holding {
+    fn enter(&self, _: WorldEntry) -> Result<WorldLink, WorldRefused> {
+        Err(WorldRefused)
+    }
+
+    fn leave(&self, _: WorldExit, _: ExitCompletion) {}
+
+    fn starting_items(&self, _: ids::Class) -> Result<lobby::StartingItems, &'static str> {
+        let account = self.account.lock().unwrap().expect("the account exists");
+        Ok(lobby::StartingItems {
+            items: Vec::new(),
+            hold: Some(Box::new(Probe {
+                repos: self.repos.clone(),
+                account,
+                stored_at_drop: Arc::clone(&self.stored_at_drop),
+            })),
+        })
+    }
+}
+
+async fn the_hold_on_the_starting_items_lasts_until_the_character_is_stored_on(repos: Repositories) {
+    let account = Arc::new(std::sync::Mutex::new(None));
+    let stored_at_drop = Arc::new(std::sync::Mutex::new(None));
+    let world: Arc<dyn WorldGate> = Arc::new(Holding {
+        repos: repos.clone(),
+        account: Arc::clone(&account),
+        stored_at_drop: Arc::clone(&stored_at_drop),
+    });
+    let server = TestServer::start_with_world(test_config(), repos, Some(world))
+        .await
+        .unwrap();
+    *account.lock().unwrap() = Some(server.account("alice", "secret").await);
+    let (mut client, _) = server.enter("alice", "secret").await.unwrap();
+    client.send("Char_NEW Hero 0 0 0 0").await.unwrap();
+    // The new list comes after the store; the hold was dropped by then, after the store.
+    let _ = client.recv().await.unwrap();
+    assert_eq!(*stored_at_drop.lock().unwrap(), Some(1));
+}
+

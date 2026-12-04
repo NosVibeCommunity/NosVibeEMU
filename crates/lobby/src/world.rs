@@ -17,6 +17,27 @@ use std::sync::Arc;
 use std::task::Waker;
 use tokio::time::Instant;
 
+/// A new character's starting items ([`WorldGate::starting_items`]), and the world's hold on them: a content change
+/// that removes one of their definitions waits until it is dropped, so the character is stored before that change
+/// counts the stored instances (`docs/spec/content/reload.md` §2, "Removed items"; PR #12 P3). The lobby drops it
+/// once the character is stored or refused.
+#[derive(Default)]
+pub struct StartingItems {
+    /// The items.
+    pub items: Vec<NewItem>,
+    /// The hold, if the world keeps one.
+    pub hold: Option<Box<dyn Send>>,
+}
+
+impl fmt::Debug for StartingItems {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("StartingItems")
+            .field("items", &self.items)
+            .field("held", &self.hold.is_some())
+            .finish()
+    }
+}
+
 /// The world's number for a link: whatever it uses to find the session again when the exit comes. The lobby only
 /// carries it from [`WorldLink`] to [`WorldExit`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -253,13 +274,15 @@ pub trait WorldGate: Send + Sync {
     fn leave(&self, exit: WorldExit, done: ExitCompletion);
 
     /// The items a new character of `class` starts with, as the content the world runs says (`world.toml`'s
-    /// `start.items`, D77): worn ones in their slots, the others in their pockets. A world without content gives none.
+    /// `start.items`, D77): worn ones in their slots, the others in their pockets, with the world's hold on them that
+    /// the lobby keeps until the character is stored or refused. A world without content gives none.
     ///
     /// # Errors
-    /// Why they cannot be placed (the content's checks refuse such a version, so this is a bug): the creation is
-    /// refused, never made without its items (council P4B, Y10).
-    fn starting_items(&self, class: Class) -> Result<Vec<NewItem>, &'static str> {
+    /// Why they cannot be placed (the content's checks refuse such a version, so this is a bug), or why none is made
+    /// now (a content change that removes one of them is being committed): the creation is refused, never made
+    /// without its items (council P4B, Y10; PR #12 P3).
+    fn starting_items(&self, class: Class) -> Result<StartingItems, &'static str> {
         let _ = class;
-        Ok(Vec::new())
+        Ok(StartingItems::default())
     }
 }

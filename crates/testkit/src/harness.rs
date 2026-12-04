@@ -184,9 +184,10 @@ impl WorldGate for RecordingWorld {
     }
 
     /// The synthetic content's starting items, as the server's world gives the content's (D77).
-    fn starting_items(&self, class: ids::Class) -> Result<Vec<persistence::NewItem>, &'static str> {
+    fn starting_items(&self, class: ids::Class) -> Result<lobby::StartingItems, &'static str> {
         static CONTENT: std::sync::OnceLock<Arc<Content>> = std::sync::OnceLock::new();
-        runtime::fixture::starting_items(CONTENT.get_or_init(synthetic_content), class)
+        let items = runtime::fixture::starting_items(CONTENT.get_or_init(synthetic_content), class)?;
+        Ok(lobby::StartingItems { items, hold: None })
     }
 
     fn leave(&self, exit: WorldExit, done: ExitCompletion) {
