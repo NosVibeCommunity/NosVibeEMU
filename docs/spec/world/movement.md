@@ -183,6 +183,9 @@ reconcile (a new base speed sends `cond`) is the content kind's (`BaseSpeed`, Ph
 class one cell inside and one outside, refusals and what everyone receives, chained walks, the expected cell within a
 second of a rest and at its boundary, saves, invisibility, hostile lines, `rest`, `dir`, the same run twice). The live
 test of the binary (`crates/server/tests/cases/live.rs`) walks and is refused a walk; the headless client walks too.
+The scenarios of `scenarios/world/` show the same end to end in both modes: `walk`, `walk_too_far`, `walk_blocked`,
+`walk_speed`, `walk_saved`, `walk_after_rest`, `rest`, `dir`, `invisible_moves`, `unreadable_moves`, `linked_moves`,
+`linked_invisible`; the boundaries of each speed class stay in the Rust tests.
 
 ## 9. Open questions
 

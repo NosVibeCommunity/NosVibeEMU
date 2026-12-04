@@ -89,6 +89,11 @@ handler is needed.
 - `crates/testkit/tests/cases/handover.rs`: the lobby's side (ticket, `DAC`, the races).
 - `crates/testkit/tests/cases/replay.rs`: a recording with a channel move (and walks, a portal) replays
   ([`../toolkit/recorder.md`](../toolkit/recorder.md)).
+- `crates/testkit/tests/cases/sim.rs`: the simulator carries a move out as the host does (`mz`, `it`, the end of the
+  connection after the save), and cancels it when the save is refused or no shard owns the channel.
+- Scenarios, in both modes (`scenarios/world/`): `channel_move` (the save, `mz` and `it`, the old channel's `out`,
+  the client following with `DAC` and standing where the save put it), `channel_move_in_game` (`$channel.move 2`
+  for a game master, nothing for a player), `channel_move_refused` (the own channel; a channel no shard owns).
 
 ## 6. Open questions
 

@@ -107,6 +107,13 @@ between steps. The map join sends one `gp` per portal (a handful per map).
 - `crates/testkit/tests/cases/replay.rs`: a recording with walks, a rest, a portal, a teleport and a channel move
   replays ([`../toolkit/recorder.md`](../toolkit/recorder.md)).
 - `crates/systems/presence/tests`: the town's map join now ends with its two `gp`s.
+- Scenarios, in both modes (`scenarios/world/`), on the synthetic content (portal 7 of the corridor leads to its own
+  map): `portal` (another map: the leaver's packets, the field's `gp`s, both maps' `in` and `out`, the save),
+  `portal_too_soon` (the chat line, then taken after 2 s), `portal_out_of_reach`, `portal_dialog` (`#preq^1`),
+  `portal_random`, `portal_same_map` (`tp` to the map, the cooldown not started again), `teleport_to_map`,
+  `teleport_on_map`, `teleport_own_map`, `teleport_random`, `teleport_refused`, `teleport_in_game`. The raid, shop
+  and disabled portals and the dead player stay in the Rust tests: the synthetic content has no such portal and a
+  fixture no hit points.
 
 ## 7. Open questions
 
