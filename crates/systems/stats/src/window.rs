@@ -3,8 +3,9 @@
 //! A sheet is rebuilt when one of its sources changes, never per hit or per packet: at every map join (the join
 //! sends the whole window), and on [`game_api::Event::Equipped`], `TakenOff`, `ItemChanged` (of a worn item),
 //! `TattooChanged` and `LevelChanged`. After a rebuild the player is sent only what changed of what its client was
-//! last shown: `sc` when an attack, defence or resistance changed, `stat` when a maximum did, `cond` when the speed
-//! did. Once the client was shown a window, a rebuild cuts the current HP and MP to the new maxima.
+//! last shown: `sc` when an attack, defence or resistance changed, `stat` when a maximum did or the current HP or MP
+//! was cut, `cond` when the speed did. Once the client was shown a window, a rebuild cuts the current HP and MP to the
+//! new maxima.
 
 use crate::Reads;
 use game_api::{Ctx, Event, PlayerKey};
@@ -24,7 +25,8 @@ enum Send {
 
 /// Rebuilds a player's sheet from the version the step runs on and makes its speed the sheet's. Once its client was
 /// shown a window (not at the world entry's join), the current HP and MP are cut to the new maxima. With
-/// [`Send::Changes`], a player standing on a map is sent the packets of the window that changed. A player between two
+/// [`Send::Changes`], a player standing on a map is sent the packets of the window that changed, and `stat` when a cut
+/// lowered the current HP or MP (PR #12 P1: else the client keeps the values above the maxima). A player between two
 /// maps is sent nothing: its next join sends everything.
 ///
 /// Source: plan D62 (rebuild on a source change, the client values through `rules::stats::window`); the speed is the
@@ -35,6 +37,7 @@ fn rebuild(ctx: &mut Ctx<'_>, player: PlayerKey, send: Send) -> Option<Window> {
     let p = ctx.player_mut(player)?;
     let window = p.rebuild_stats(&view);
     p.speed = window.speed;
+    let before = (p.hp, p.mp);
     if p.stats.shown.is_some() {
         let cut = |current: &mut u32, most: i32| {
             if let Ok(most) = u32::try_from(most)
@@ -46,6 +49,7 @@ fn rebuild(ctx: &mut Ctx<'_>, player: PlayerKey, send: Send) -> Option<Window> {
         cut(&mut p.hp, window.hp_max);
         cut(&mut p.mp, window.mp_max);
     }
+    let lowered = (p.hp, p.mp) != before;
     if send == Send::Nothing || p.location().is_none() {
         return Some(window);
     }
@@ -56,7 +60,7 @@ fn rebuild(ctx: &mut Ctx<'_>, player: PlayerKey, send: Send) -> Option<Window> {
         changed(Window::maxima_differ),
         changed(Window::speed_differs),
     );
-    if maxima {
+    if maxima || lowered {
         send_vitals_packet(ctx, player);
     }
     if speed {

@@ -29,7 +29,9 @@ player.rs` (`CharacterStats`, `Player::rebuild_stats`), `crates/control/src/game
   (D70; §5).
 - **The current HP and MP are cut to the maxima** at every rebuild once the client was shown a window: a lowered
   maximum (an HP ring taken off) cuts them at once, and `stat` shows the cut values. Not at the world entry's join,
-  which shows the stored values as they are (open question 1, settled by council P4B Y7).
+  which shows the stored values as they are (open question 1, settled by council P4B Y7). A rebuild that cuts them is
+  followed by `stat` even when no maximum changed (a new adventurer's stored MP 221 above its 60, cut when it first
+  changes its gear), or the client would keep showing the old values (PR #12, P1).
 - The entity budget (`player_entity_bytes`) leaves the sheet out; it is measured on its own (`stat_sheet_bytes`,
   `budgets.md`). *Ours: the sheet is 1.6 kB inline before its lists, more than the whole entity's ceiling.*
 
@@ -37,12 +39,13 @@ player.rs` (`CharacterStats`, `Player::rebuild_stats`), `crates/control/src/game
 
 | Packet | Sent | Values | Source |
 |---|---|---|---|
-| `stat <hp> <hp max> <mp> <mp max> 0 0` | map join (slot `Stats`); after a rebuild that changed a maximum | the current HP and MP as stored; the maxima of the sheet (`vitals`) | ref: `stat` generation ("refresh stat"); plan D62 |
+| `stat <hp> <hp max> <mp> <mp max> 0 0` | map join (slot `Stats`); after a rebuild that changed a maximum or cut the current HP or MP | the current HP and MP as stored; the maxima of the sheet (`vitals`) | ref: `stat` generation ("refresh stat"); plan D62 |
 | `cond 1 <character> 0 0 <speed>` | map join (slot `Condition`); after a rebuild that changed the speed | the sheet's speed | ref: `cond` generation |
 | `sc …` (24 fields) | map join (slot `StatSheet`); after a rebuild that changed an attack, a defence or a resistance | `rules::stats::window`, field for field (`sheet.md` §5) | ref: `sc` generation ("refresh stat char") |
 
 - After a rebuild only the packets whose part of the window changed are sent (`Window::sc_differs`,
-  `maxima_differ`, `speed_differs`), in the order `stat`, `cond`, `sc`; a player between two maps is sent nothing
+  `maxima_differ`, `speed_differs`; `stat` also when the cut lowered the current HP or MP), in the order `stat`,
+  `cond`, `sc`; a player between two maps is sent nothing
   (its join sends all three). *Plan D62.*
 - `presence` no longer sends these three (its D29 constants are gone: `entry.md` §5 question 4 settled).
 - An equipment change sends the inventory's `ivn`/`equip`/`eq` first, then the stats system's packets: the stats

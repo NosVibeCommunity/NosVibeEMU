@@ -48,6 +48,7 @@
 [    0.000] #1 < equip 0 50 0.2002.0.0.0.0 1.12.0.5.0.0 5.8.-2.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < ivn 0 0.1.7.13.0.2
 [    0.000] #1 < eq 1 0 0 0 0 0 -1.12.2002.8.-1.-1.-1.-1.-1.-1.-1 00 50
+[    0.000] #1 < stat 221 621 60 60 0 0
 [    0.000] #1 < sc 0 0 45 49 13 0 0 1 0 35 39 25 0 0 5 17 16 15 16 13 0 0 0 0
 [    0.000] #2 < eq 1 0 0 0 0 0 -1.12.2002.8.-1.-1.-1.-1.-1.-1.-1 00 50
 [    0.000] content.overlay {"overlay":[{"bytes":142,"path":"items/02.toml"}]}
@@ -69,6 +70,7 @@
 [    0.000] content.overlay {"overlay":[{"bytes":844,"path":"classes.toml"},{"bytes":142,"path":"items/02.toml"},{"bytes":624,"path":"skills/00.toml"},{"bytes":624,"path":"upgrades/shells.toml"}]}
 [    0.000] content.apply {"caller":"operator","diff":{"parts":{"base_stats":{"classes":["Adventurer","Swordsman","Archer","Mage","MartialArtist"],"maps":"all"}},"text":"base stats: Adventurer, Swordsman, Archer, Mage, MartialArtist"},"digest":"40250e5bc38d854c","files":[{"bytes":844,"path":"classes.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["base_stats"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":5,"readers":[{"part":"base_stats","readers":[{"policy":"reconcile","system":"stats"}],"reconcilers":["stats"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"base_stats","queued":1,"ran":1,"system":"stats"}],"runs":[{"channel":1,"map":1,"part":"base_stats","system":"stats"}],"shard":0,"stale":0,"state":"settled"}],"version":6,"warnings":[]}
 [    0.000] #1 < sc 0 13 98 107 27 3 60 1 0 72 76 25 0 0 5 17 16 15 16 13 0 0 0 0
+[    0.000] #2 < stat 221 221 60 60 0 0
 [    0.000] #2 < sc 0 0 17 17 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0
 [    0.000] content.check {"unchecked":[],"version":6,"violations":[]}
 [    0.000] content.overlay {"overlay":[]}

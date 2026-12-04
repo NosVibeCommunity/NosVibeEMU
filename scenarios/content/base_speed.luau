@@ -87,6 +87,8 @@ for _, shard in report.impact do
     end
 end
 assert_eq(changes, { bo.id }, "the dry run names Bo")
+-- The rebuild cuts Bo's stored MP to its maximum, first shown here (PR #12, P1).
+assert_eq(bo:expect_next("stat").line, "stat 9801 11713 2722 2722 0 0", "Bo's MP cut to its maximum")
 local cond = bo:expect_next("cond")
 assert_eq({ cond.id, cond.speed }, { bo.id, 20 }, "Bo's new speed")
 ada:expect_none("cond")

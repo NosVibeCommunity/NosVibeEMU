@@ -74,3 +74,24 @@ fn current_hp_and_mp_above_the_maxima_are_cut_at_the_next_rebuild() {
     );
     assert!(values[1] < 100_000);
 }
+
+/// PR #12 P1: a rebuild that cuts the current HP or MP sends `stat` even when no maximum changed, so the client shows
+/// the cut values (a new adventurer enters with MP 221 above its 60; taking off the ring changes only `sc`).
+#[test]
+fn a_cut_of_the_current_values_sends_stat_without_a_change_of_the_maxima() {
+    let mut record = hero(1, 10, vec![(ItemPlace::Worn(EquipSlot::Ring), item(1, 30))]);
+    record.mp = 100_000;
+    let (mut sim, sessions) = entered(vec![record]);
+    sim.send(sessions[0], &["remove 7 0"]).unwrap();
+    let lines = sim.received(sessions[0]).unwrap();
+    let stat = headed(&lines, "stat");
+    assert_eq!(stat.len(), 1, "{lines:#?}");
+    let values: Vec<u32> = stat[0].split(' ').skip(1).take(4).map(|v| v.parse().unwrap()).collect();
+    assert_eq!(values[2], values[3], "MP cut to its maximum: {}", stat[0]);
+    assert_eq!(headed(&lines, "sc").len(), 1, "{lines:#?}");
+    // Nothing more to cut: the next rebuild that changes only `sc` sends no `stat`.
+    sim.send(sessions[0], &["wear 0 0 1"]).unwrap();
+    let lines = sim.received(sessions[0]).unwrap();
+    assert_eq!(headed(&lines, "sc").len(), 1, "{lines:#?}");
+    assert!(headed(&lines, "stat").is_empty(), "{lines:#?}");
+}

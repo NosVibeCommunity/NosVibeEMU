@@ -12,6 +12,8 @@ w:send("wear^6^0^1")
 assert_eq(w:expect_next("ivn").line, "ivn 0 6.0.0.0.0", "the pocket slot is emptied")
 assert_eq(w:expect_next("equip").line, "equip 0 0 13.60.0.0.0.0", "worn as the costume")
 w:expect_next("eq")
+-- The rebuild cuts the stored MP to its maximum, first shown here (PR #12, P1).
+assert_eq(w:expect_next("stat").line, "stat 221 410 155 155 0 0", "the MP cut to its maximum")
 
 w:send("remove 13 0")
 assert_eq(w:expect_next("equip").line, "equip 0 0", "taken off")
