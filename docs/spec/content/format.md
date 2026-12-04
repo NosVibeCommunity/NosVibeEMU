@@ -176,7 +176,7 @@ client's rows (`import.md`), in named fields; a field whose value is the default
 | `icon` | u32 | 0 | the client's icon |
 | `price` | u64 | 0 | in gold (in reputation with the flag `price_in_reputation`) |
 | `pocket` | string | required | `equipment`, `main`, `etc`, `miniland`, `specialist`, `costume` (`ids::Pocket`) |
-| `kind` | string | required | `ids::ItemKind`: `weapon`, `armor`, `fashion`, `jewelry`, `specialist`, `box`, `shell`, `potion`, `food`, `material`, `snack`, `special`, `upgrade`, `production`, `map`, `teacher`, `part`, `sell`, `quest1`, `quest2`, `title`, `house`, `garden`, `minigame`, `terrace`, `miniland_theme`, `event` |
+| `kind` | string | required | `ids::ItemKind`: `weapon`, `armor`, `fashion`, `jewelry`, `specialist`, `box`, `shell`, `main`, `upgrade`, `production`, `map`, `special`, `potion`, `event`, `title`, `quest1`, `sell`, `food`, `snack`, `fish`, `magical`, `material`, `pet_partner_item`, `ammo`, `quest2`, `house`, `terrace`, `minigame`, `garden`, `miniland_theme` |
 | `sub_kind` | u8 | 0 | the client's sub-type within the kind (`INDEX`): what a box, a specialist or a shell is |
 | `slot` | string | none | `ids::EquipSlot`; required for a wearable kind, refused for the others |
 | `classes` | list | none | the classes that may wear it |
