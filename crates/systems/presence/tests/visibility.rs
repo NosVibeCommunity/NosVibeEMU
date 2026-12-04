@@ -178,7 +178,7 @@ fn a_game_master_hides_with_its_command_and_shows_again() {
     let g = sim.enter(login_as(2, Role::GameMaster)).unwrap();
     sim.received(a).unwrap();
     sim.received(g).unwrap();
-    let mut run = |sim: &mut Simulator, args: &str| {
+    let run = |sim: &mut Simulator, args: &str| {
         sim.command(crate::support::CH1, "player.invisible", args, CommandCaller::Operator)
             .unwrap()
     };
