@@ -6,8 +6,8 @@
 //! and reads each file's length and modification time, a few hundred `stat` calls on a blocking thread, no file
 //! read. What the reload does (rescan, prepare, commit) is the content service's; the watcher only decides when.
 
-use std::collections::hash_map::DefaultHasher;
 use std::cell::RefCell;
+use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::future::Future;
 use std::hash::{Hash, Hasher};

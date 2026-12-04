@@ -202,17 +202,23 @@ fn golden_header(name: &str) -> String {
     format!("# {name}: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)\n")
 }
 
-/// Runs a scenario twice in the simulator on `content` and compares the two transcripts (plan §15.5), then the first
-/// with its golden file (or writes it).
+/// Runs a scenario twice in the simulator on `content`, read from `folder`, and compares the two transcripts (plan
+/// §15.5), then the first with its golden file (or writes it).
 #[must_use]
-pub fn run_simulated(suite: &Suite, scenario: &Scenario, content: &Arc<Content>, golden: Golden) -> Outcome {
+pub fn run_simulated(
+    suite: &Suite,
+    scenario: &Scenario,
+    content: &Arc<Content>,
+    folder: &Path,
+    golden: Golden,
+) -> Outcome {
     let source = match std::fs::read_to_string(&scenario.path) {
         Ok(source) => source,
         Err(e) => return Outcome::Fail(format!("{}: {e}", scenario.path.display())),
     };
     let fixtures = suite.fixtures();
     let run = || -> Result<String, String> {
-        let backend = SimBackend::new(Arc::clone(content)).map_err(|e| e.to_string())?;
+        let backend = SimBackend::new(Arc::clone(content), Some(folder.to_owned())).map_err(|e| e.to_string())?;
         run_script(&scenario.name, &source, &fixtures, Box::new(backend)).map(Option::unwrap_or_default)
     };
     let first = match run() {

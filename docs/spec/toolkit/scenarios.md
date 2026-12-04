@@ -172,8 +172,10 @@ in both modes. *Plan (phase 3, "Scenario API").*
   service answers them (`runtime`'s `service::reload`): the same `content::Versions` store (the overlay, the staged
   plan, eight retained versions, rollbacks), the dry run through `Simulator::impact`, the commit through
   `Simulator::commit_content` until every shard settled, and the host's own JSON builders
-  (`runtime::content_answers`), so a script reads one shape in both modes. There is no folder: an apply lays the
-  overlay over the files the world started with, as a server without a folder does. The saved references of a removed
+  (`runtime::content_answers`), so a script reads one shape in both modes. An apply reads the content folder the
+  run started from again (`content::read_folder_under`: the grids the maps with the overlay on top draw on, as the
+  host's rescan reads them) and lays the overlay over it; a world built without a folder (a test) lays it over the
+  files it started with, as a server without a folder does. The saved references of a removed
   map count the script's characters by the simulator's store. `content.status` has no folder, git commit, watcher or
   change log (`null`, `[]`); `at_ms` is the simulator's time. `world.command` reaches them too, by their names, tool
   names or alias (`reload`). *Plan ("in the simulator through the same `content::Versions` store and

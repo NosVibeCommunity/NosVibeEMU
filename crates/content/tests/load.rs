@@ -399,7 +399,13 @@ fn a_folder_read_with_another_reader_asks_it_for_each_file_in_order() {
     let paths: Vec<_> = files.iter().map(|(path, _)| path).collect();
     assert_eq!(
         paths,
-        ["content.toml", "grids/1.bin", "grids/2.bin", "maps/one.toml", "portals/a.toml"]
+        [
+            "content.toml",
+            "grids/1.bin",
+            "grids/2.bin",
+            "maps/one.toml",
+            "portals/a.toml"
+        ]
     );
     let refused = content::read_folder_with(
         scratch.root(),

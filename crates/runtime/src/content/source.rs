@@ -475,7 +475,7 @@ mod tests {
         SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000)
     }
 
-    /// A map on grid 1 (36 bytes), and the same length with another table name.
+    /// A map on grid 1 (37 bytes), and the same length with another table name.
     const MAP: &str = "[[map]]\nid = 1\nname_id = 7\nmusic = 3\n";
     const MOP: &str = "[[mop]]\nid = 1\nname_id = 7\nmusic = 3\n";
 
@@ -500,7 +500,7 @@ mod tests {
         let scratch = folder("rescan");
         let mut scan = FolderScan::new(scratch.path().to_owned());
         let first = scan.scan(false, &ChangeSet::new()).unwrap();
-        assert_eq!((first.read, first.files.len(), first.read_bytes), (3, 3, 11 + 36 + 5));
+        assert_eq!((first.read, first.files.len(), first.read_bytes), (3, 3, 11 + 37 + 5));
 
         let again = scan.scan(false, &ChangeSet::new()).unwrap();
         assert_eq!(again.read, 0, "nothing changed: nothing read");
@@ -579,7 +579,9 @@ mod tests {
     #[test]
     fn a_scan_reads_only_the_grids_the_maps_use() {
         let scratch = folder("used");
-        scratch.write("grids/2.bin", [1, 0, 1, 0, 0]).write("grids/3.bin", [1, 0, 1, 0, 0]);
+        scratch
+            .write("grids/2.bin", [1, 0, 1, 0, 0])
+            .write("grids/3.bin", [1, 0, 1, 0, 0]);
         scratch.touch("grids/2.bin", old());
         scratch.touch("grids/3.bin", old());
         let mut scan = FolderScan::new(scratch.path().to_owned());

@@ -14,6 +14,7 @@ use ids::{CharacterId, MapId};
 use runtime::content_answers as answers;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 use testkit::sim::{SimError, Simulator};
 
@@ -57,12 +58,15 @@ enum Wanted {
     Rollback(ContentVersion),
 }
 
-/// The content a script's simulated world keeps: its versions (the overlay and the staged plan among them) and the
-/// files it started with.
+/// The content a script's simulated world keeps: its versions (the overlay and the staged plan among them), the files
+/// it started with, and the folder they came from, if any.
 #[derive(Debug)]
 pub struct SimContent {
     versions: Versions,
     start_files: ChangeSet,
+    /// The content folder: an apply reads it again as the host's rescan does (the grids the maps with the overlay on
+    /// top draw on); without one, an apply lays the overlay over the files the world started with.
+    folder: Option<PathBuf>,
 }
 
 /// What a content command needs of the world besides the versions.
@@ -76,10 +80,10 @@ pub struct World<'a> {
 }
 
 impl SimContent {
-    /// The content of a world that starts on `first`, keeping [`Versions::DEFAULT_RETAIN`] versions as a server does
-    /// by default.
+    /// The content of a world that starts on `first` (read from `folder`, if given), keeping
+    /// [`Versions::DEFAULT_RETAIN`] versions as a server does by default.
     #[must_use]
-    pub fn new(first: &Arc<Content>) -> Self {
+    pub fn new(first: &Arc<Content>, folder: Option<PathBuf>) -> Self {
         let mut start_files = ChangeSet::new();
         for (path, bytes) in first.source().files() {
             start_files.write(path, Arc::clone(bytes));
@@ -87,6 +91,7 @@ impl SimContent {
         Self {
             versions: Versions::new(Arc::clone(first), Origin::Start, 0, Versions::DEFAULT_RETAIN),
             start_files,
+            folder,
         }
     }
 
@@ -178,7 +183,19 @@ impl SimContent {
         // 1. The candidate.
         let prepared: Prepared = match wanted {
             Wanted::Files => {
-                let changes = self.versions.changes_from(&self.start_files);
+                let files = match &self.folder {
+                    Some(folder) => match content::read_folder_under(folder, self.versions.overlay()) {
+                        Ok(files) => files,
+                        Err(refusal) => {
+                            return refused(
+                                "the content folder is refused".into(),
+                                answers::problems_json(refusal.problems()),
+                            );
+                        }
+                    },
+                    None => self.start_files.clone(),
+                };
+                let changes = self.versions.changes_from(&files);
                 if changes.is_empty() {
                     return unchanged(previous);
                 }

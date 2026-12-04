@@ -19,7 +19,7 @@ pub fn content() -> Arc<content::Content> {
 
 /// Runs `source` in the simulator with the repository's fixtures; its transcript, or its failure.
 pub fn simulate(source: &str) -> Result<String, String> {
-    let backend = SimBackend::new(content()).expect("the game's systems register");
+    let backend = SimBackend::new(content(), None).expect("the game's systems register");
     scenario::runner::run_script("test", source, &root().join("scenarios/fixtures"), Box::new(backend))
         .map(Option::unwrap_or_default)
 }

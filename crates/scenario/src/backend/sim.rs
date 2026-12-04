@@ -13,6 +13,7 @@ use game::builder;
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, VecDeque};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Waker};
 use std::time::Instant;
@@ -134,11 +135,11 @@ impl std::error::Error for BuildError {}
 
 impl SimBackend {
     /// The game's systems with the world's commands, as `server` registers them (`docs/spec/toolkit/commands.md`
-    /// §1), on `content`.
+    /// §1), on `content`, read from `folder` if given (`content.apply` reads it again, as a server's rescan does).
     ///
     /// # Errors
     /// [`BuildError`] when the registrations conflict (a bug).
-    pub fn new(content: Arc<Content>) -> Result<Self, BuildError> {
+    pub fn new(content: Arc<Content>, folder: Option<PathBuf>) -> Result<Self, BuildError> {
         let mut systems = builder();
         systems.add(runtime::WORLD_COMMANDS, runtime::register_world_commands);
         let registry = Arc::new(systems.build().map_err(BuildError::Registry)?);
@@ -150,7 +151,7 @@ impl SimBackend {
         let dispatch = Arc::new(SimDispatch::default());
         let control = Control::new(commands, Arc::clone(&dispatch) as Arc<dyn Dispatch>);
         Ok(Self {
-            content_host: SimContent::new(&content),
+            content_host: SimContent::new(&content, folder),
             notes: Vec::new(),
             content,
             registry,
