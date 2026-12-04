@@ -246,9 +246,10 @@ fn the_players_of_linked_maps_see_each_other_both_ways() {
         "no gp: the twin has no portals, and the town's are not sent across"
     );
     assert_eq!(lines[10..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
+    // Across the link the joiner's `in` shows the effect (field `0`), as the joiner gets theirs (council B R10).
     assert_eq!(
         sim.received(town).unwrap(),
-        [hero_in(5, 12, 6, 1), "cl 5 1 0".to_owned()]
+        [hero_in(5, 12, 6, 0), "cl 5 1 0".to_owned()]
     );
 
     // Moves cross both ways.
@@ -313,7 +314,7 @@ fn an_invisible_game_master_stays_hidden_across_the_link() {
     );
     assert_eq!(
         sim.received(master).unwrap(),
-        [hero_in(5, 12, 6, 1), "cl 5 1 0".to_owned()]
+        [hero_in(5, 12, 6, 0), "cl 5 1 0".to_owned()]
     );
 
     let walk = format!("walk 10 6 {} 14", packets::movement::Walk::check_of(10, 6));
