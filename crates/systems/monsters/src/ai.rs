@@ -14,7 +14,7 @@
 
 use crate::Reads;
 use content::Ai as AiConstants;
-use content::{CellPos, Grid, MonsterDef};
+use content::{CellPos, Grid, MonsterDef, SkillAffects, SkillDef, SkillHit, SkillTarget};
 use game_api::path::{Route, Search, straight_step, walk};
 use game_api::{
     AiState, Audience, Ctx, Entity, EntityKinds, Event, GameTime, MapInstance, MapInstanceId, MonsterKey, NpcKey,
@@ -493,10 +493,11 @@ fn engage(
         return Some(u64::from(ai.reposition_ms));
     };
     let chosen = choose_skill(ctx, def);
-    let (skill, range) = chosen.map_or((None, kind.range), |(skill, reach)| (Some(skill), reach));
+    let basic = Reach::Cells(u16::from(kind.range));
+    let (skill, reach) = chosen.map_or((None, basic), |(skill, reach)| (Some(skill), reach));
     let speed = chase_speed(kind.speed, ai);
     let steps = batch(speed, ai);
-    if distance(monster.cell(), at) > u32::from(range) {
+    if !reach.holds(distance(monster.cell(), at)) {
         set(ctx, key, |m| m.ai = AiState::Chasing { target, until });
         if walks && walk_toward(ctx, key, grid, at, speed, steps, false, Some(at)) == Walked::Deferred {
             return None;
@@ -547,25 +548,66 @@ pub fn attack_times(cast_tenths: u64, cooldown_tenths: u64) -> (u64, u64) {
     (rhythm.max(MIN_ATTACK_MS), cast)
 }
 
+/// How far a monster may stand from its target to use an attack.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    /// Within this reference distance ([`distance`]).
+    Cells(u16),
+    /// From anywhere: the skill is cast in place (a buff on itself, an area around itself of range 0, a buff for its
+    /// allies), so the monster never walks for it.
+    Anywhere,
+}
+
+impl Reach {
+    /// Whether a target `d` away is in reach.
+    #[must_use]
+    pub const fn holds(self, d: u32) -> bool {
+        match self {
+            Self::Cells(cells) => d <= cells as u32,
+            Self::Anywhere => true,
+        }
+    }
+}
+
+/// A skill's reach for a monster, by its target, hit and affected kinds: its area when it has no range or is aimed
+/// at its user (an area around the monster), else its range; from anywhere when it is aimed at its user and hits only
+/// the user (a buff on itself), or hits enemies in an area of range 0 around it, or buffs allies.
+///
+/// Source: reference server, monster fight's effective range (`range == 0 || target == self ? area : range`, then
+/// `target == self && (hit == target only || hit == enemies in area && range == 0)` → the largest range; a skill for
+/// allies' buffs never walks).
+#[must_use]
+pub fn skill_reach(skill: &SkillDef) -> Reach {
+    reach_of(skill.target, skill.hit, skill.affects, skill.range, skill.area)
+}
+
+/// [`skill_reach`] of a skill's kinds, range and area.
+#[must_use]
+pub fn reach_of(target: SkillTarget, hit: SkillHit, affects: SkillAffects, range: u8, area: u16) -> Reach {
+    let user = target == SkillTarget::User;
+    let in_place = user && (hit == SkillHit::TargetOnly || (hit == SkillHit::EnemiesInArea && range == 0));
+    if in_place || affects == SkillAffects::BuffForAllies {
+        return Reach::Anywhere;
+    }
+    if range == 0 || user {
+        Reach::Cells(area)
+    } else {
+        Reach::Cells(u16::from(range))
+    }
+}
+
 /// The skill a monster attacks with, and its reach: one of its own drawn evenly, used when a draw falls under its
 /// chance; `None` (its basic attack) otherwise or when it has none.
 ///
 /// Source: reference server, monster fight (`monsterSkills[RandomNumber(0, count)]`, then `RandomNumber() < Rate`).
-fn choose_skill(ctx: &mut Ctx<'_>, def: &MonsterDef) -> Option<(SkillVnum, u8)> {
+fn choose_skill(ctx: &mut Ctx<'_>, def: &MonsterDef) -> Option<(SkillVnum, Reach)> {
     if def.skills.is_empty() {
         return None;
     }
     let index = usize::try_from(ctx.rng().below(def.skills.len() as u64)).unwrap_or(0);
     let drawn = def.skills.get(index)?;
-    // Its reach, read at use: its range, or its area for a skill on itself (range 0). A skill the version no longer
-    // has is not used.
-    let reach = ctx.view::<Reads>().skill(drawn.skill).map(|skill| {
-        if skill.range == 0 {
-            u8::try_from(skill.area).unwrap_or(u8::MAX)
-        } else {
-            skill.range
-        }
-    });
+    // Its reach, read at use. A skill the version no longer has is not used.
+    let reach = ctx.view::<Reads>().skill(drawn.skill).map(skill_reach);
     let used = ctx.rng().below(100) < u64::from(drawn.chance);
     reach.filter(|_| used).map(|reach| (drawn.skill, reach))
 }

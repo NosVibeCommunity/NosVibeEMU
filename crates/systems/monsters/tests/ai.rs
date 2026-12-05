@@ -10,7 +10,7 @@
 use crate::support::{CH1, FIELD, content, enter, game, with, world};
 use content::CellPos;
 use game_api::{AiState, Entity, MapInstanceId, Monster, MonsterKey};
-use system_monsters::ai::{attack_times, batch, distance, in_zone};
+use system_monsters::ai::{Reach, attack_times, batch, distance, in_zone, reach_of};
 use testkit::sim::{SessionId, Simulator};
 
 fn field(sim: &Simulator) -> MapInstanceId {
@@ -80,6 +80,27 @@ fn distance_zone_and_batch_follow_the_reference_server() {
 
 /// Nobody near: a moving monster wanders, never more than the wander radius from its spawn on either axis, at its own
 /// speed; one placed standing never moves.
+/// `ai.md` §4 (council P5A, Z4): a skill's reach follows the reference server's effective range by its target, hit and
+/// affected kinds, for each shape the client's own monster skills have.
+#[test]
+fn a_skills_reach_follows_its_target_and_hit_kinds() {
+    use content::{SkillAffects, SkillHit, SkillTarget};
+    let shaped = reach_of;
+    // Aimed at a target: its range; with no range, its area.
+    assert_eq!(shaped(SkillTarget::Target, SkillHit::TargetOnly, SkillAffects::Enemies, 6, 0), Reach::Cells(6));
+    assert_eq!(shaped(SkillTarget::Target, SkillHit::EnemiesInArea, SkillAffects::Enemies, 0, 3), Reach::Cells(3));
+    // Around itself (the client's 464, 465, 620, 622, 1201, 1309: range 50, area 4–5): its area, not 50.
+    assert_eq!(shaped(SkillTarget::User, SkillHit::EnemiesInArea, SkillAffects::Enemies, 50, 4), Reach::Cells(4));
+    // A buff on itself (407–409, 430, 436, 481, 556: range 0, area 0): cast in place, never a chase.
+    assert_eq!(shaped(SkillTarget::User, SkillHit::TargetOnly, SkillAffects::BuffForAllies, 0, 0), Reach::Anywhere);
+    assert_eq!(shaped(SkillTarget::User, SkillHit::TargetOnly, SkillAffects::Enemies, 0, 0), Reach::Anywhere);
+    // Enemies in an area of range 0 around itself: in place too.
+    assert_eq!(shaped(SkillTarget::User, SkillHit::EnemiesInArea, SkillAffects::Enemies, 0, 5), Reach::Anywhere);
+    // A buff for allies never walks, whatever its range.
+    assert_eq!(shaped(SkillTarget::Target, SkillHit::TargetOnly, SkillAffects::BuffForAllies, 3, 0), Reach::Anywhere);
+    assert!(Reach::Cells(4).holds(4) && !Reach::Cells(4).holds(5) && Reach::Anywhere.holds(u32::MAX));
+}
+
 /// `ai.md` §4: the attack's rhythm and the wait after it, from the basic attack's cast time and cooldown in tenths;
 /// values no validated content holds saturate instead of overflowing.
 #[test]
