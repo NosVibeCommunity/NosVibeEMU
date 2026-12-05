@@ -1,7 +1,8 @@
 # Content: importing the client's data
 
-How `tools/importer` turns the owner's own client files into content format 2 ([`format.md`](format.md)), and how the
-server-side data the client does not hold (upgrades, class constants) came in once. The importer is run by the owner on
+How `tools/importer` turns the owner's own client files into the content format ([`format.md`](format.md)), and how the
+server-side data the client does not hold (upgrades, class constants; placements, map drops, progression tables) came
+in once. The importer is run by the owner on
 their own files; the content repository (`NosVibeEMU-content`) holds the result. No game data is in this repository:
 the tests build small archives themselves (`tools/importer/tests/`). Plan: task 4.3 of
 [`../../plan/phase-4.md`](../../plan/phase-4.md) (D57–D59, D63, D69, D75).
@@ -164,10 +165,13 @@ What the reference server derives or overrides by item number is not imported (�
 | `ARMOR` | 0 `defence.level`, 1–4 `defence.added` |
 | `SKILL` | five (skill, chance, kind) → `skills` (skill 0 empty; a kind other than 0 has no field and keeps the row) |
 | `BASIC`, `CARD`, `MODE` | 10, 4 and 5 slots → `basic_effects`, `card_effects`, `mode_effects`; `MODE` 25–31: `ai.mode_trigger`, `mode_limiter`, `mode_threshold`, `mode_range`, `mode_morph`, `min_attack_range`, `hits_required` |
-| `ITEM` | 20 drops of (item, chance, amount): kept whole (`unknown.item`): drops are Phase 5's (D75) |
+| `ITEM` | 20 slots of (item, chance, amount) → the monster's list in `drops/monsters/<nn>.toml`, `chance_in = 100000` (owner, 2026-12-06: the client's lists are the monsters' drops; the reference server rolls these chances out of 100,000). A slot of item 0 or -1 holding nothing else is empty; a slot the content cannot take (values in a slot of no item, an item the client lacks, a chance outside 1–100,000, an amount below 1) is not written and keeps the row whole in `unknown.item` (the other slots are written) |
 
 `ai` values of 0 are left out. *Source:* reference server (its monster codec and adapter; the `ai` names are its
 fields' names in `snake_case`; which ones Phase 5 reads, and their units, are its question: format.md question 11).
+All 20 `ITEM` slots are read: the reference server's loader reads 19 (§13), a slip of its loop, not a rule.
+
+`drops/monsters/` is one of the folders a re-import replaces whole (`gamedata::OWNED`).
 
 ## 8. Texts
 
@@ -266,14 +270,17 @@ give one set or the other). Each item is in the client import.
 `importer game-data` on the owner's `NostaleData` (8 languages), then `importer upgrades` on the reference
 configuration, then `classes.toml`; `importer check` accepts the result. Re-imported after the council's fixes
 (2026-12-05): 16 more card rows and 342 monster rows kept (empty-typed slots holding values: X10), miniland sides of 0
-written 1 (X20); nothing else changed.
+written 1 (X20); nothing else changed. Re-imported for format 3 (2026-12-06, task 5.1): the `ITEM` rows became drop lists
+(§7), 938 monsters with 2,919 drops; 93 monsters keep their `ITEM` row in `unknown` (201 slots of item -1 holding a
+chance, 3 chances above 100,000, 4 amounts of 0: `format.md` question 18), so `item` below reads 93; nothing else
+changed.
 
 | Kind | Definitions | Effect slots | Kept in `unknown` (row: definitions) |
 |---|---|---|---|
 | items | 7,820 | 5,333 | `linedesc` 4,777, `index` 2,102, `flag` 1,684, `data` 1,112, `type` 243, `buff` 225 |
 | cards | 2,787 | 5,670 | `1st` 141, `effect` 66, `2st` 53 |
 | skills | 1,965 | 3,917 | `data` 1,412, `z_desc` 464, `basic` 231, `effect` 179, `cell` 155, `level` 5 |
-| monsters | 2,724 | 2,669 | `item` 2,724, `weapon` 2,684, `winfo` 864, `setting` 500, `race` 447, `etc` 429, `skill` 333, `petinfo` 279, `basic` 246, `card` 52, `mode` 44, `zskill` 13, `ainfo` 3 |
+| monsters | 2,724 | 2,669 | `item` 93 (2,724 before format 3), `weapon` 2,684, `winfo` 864, `setting` 500, `race` 447, `etc` 429, `skill` 333, `petinfo` 279, `basic` 246, `card` 52, `mode` 44, `zskill` 13, `ainfo` 3 |
 
 - **BCard templates:** 656 (3 sub-types without a text, 1 outside the table, 277 whose negative text is their text).
 - **Texts:** 248,500 in all; per language about 11,540 item, 4,190 card, 3,250 skill (tr 2,867), 2,798 monster, 1,398
@@ -328,8 +335,69 @@ The client import was compared with the reference server's own converted content
    gives it a field and a re-import moves it out of `unknown`.
 2. **The reference server's overrides** (§13). Each is a server rule in its code, not data; the system that reads the
    item, skill or monster (4.5–4.7, Phase 5) decides whether it is right, against the official game.
-3. **Monster drops.** `unknown.item` holds the client's 20 drop slots; Phase 5's drops decide whether they become a
-   field or the content's own drop tables replace them (D75).
+3. *Settled (owner, 2026-12-06; plan phase 5 question 2):* **Monster drops.** The client's 20 drop slots are the
+   monsters' drop lists (`drops/monsters/`, §7); the map drops are the reference data's (§15). The reference data's
+   per-monster lists are compared with the client's in `importer reference-data`'s report, for information: they are
+   the same (§15).
 4. **Rune level multipliers and carving costs** (§10): not converted; task 4.7 and the rune system decide.
 5. **The texts the client lacks** (§12, "Gaps"): 856 item names among them; whether the official client shows a
    fallback for them is not known.
+
+## 15. `importer reference-data`: placements and map drops
+
+Server data the client does not hold (D80 of [`../../plan/phase-5.md`](../../plan/phase-5.md)), converted **once**
+from the reference server's content folder, then ours and edited by hand (D69's rule); each file says so in its header
+comment. `spawns/` and `drops/maps.toml` are replaced whole (`reference::OWNED`), with the journal of §8; the monsters'
+drop lists (`drops/monsters/`) are the client's (§7) and not touched.
+
+| Reference file | Becomes |
+|---|---|
+| `systems/map_monster_placement/map_<n>_monsters.yaml` | `spawns/<n>.toml` `[[monster]]`: `map_monster_id` → `id`, `vnum`, `map_x`/`map_y` → `x`/`y`, `position` → `dir` (default 2), `can_move` → `moves` (default true); no respawn of its own |
+| `systems/map_npc_placement/map_<n>_npc.yaml` | `[[npc]]`: `map_npc_id` → `id`, `vnum`, `pos_x`/`pos_y`, `direction_facing` → `dir` (default 0), `can_move` → `moves` (default false), `dialog_id`, `effect_vnum`, `effect_delay` (0 is none) |
+| `systems/global_drops/*.yaml` | `drops/maps.toml` `[[drop]]`, numbered from 1 in file order: `item_vnum` → `item`, `chance`, `quantity` → `amount`, `map_ids` → `maps`; `chance_in = 10000` (its kill handler rolls a map drop out of 10,000) |
+| `definitions/monsters/<vnum>.yaml` `drops` | nothing: compared with the client's lists in the report |
+
+- The map is the file name's (a `map_id` that differs refuses the file). Files are read in map order.
+- **Checked against the destination**, every row the content would refuse left out and listed with its file, number,
+  vnum and cell: a map the content lacks, a vnum that is no monster of `monsters/`, a cell outside the grid or blocked,
+  a field missing, a direction outside 0–7, `is_disabled: true`; a map drop's maps the content lacks are taken out of
+  its list (a drop left with none, or whose item the content lacks, is left out).
+- **Numbers.** The reference data numbers placements per map: the same `map_monster_id` is on several maps (903
+  placements). The first in map order keeps its number; each later one gets the next number above the highest of its
+  kind, listed (`renumbered`). The IDs are ours from then on (`format.md` §2).
+- **Fields not converted** are counted per key: shop data (Phase 6), quest dialogs (Phase 9), `can_attack` (Phase 11),
+  `custom_name`.
+- The YAML is read by the importer's reader (`upgrades/yaml.rs`, §10), which also takes flow sequences over several
+  lines (the map drops' map lists, with a comment at each line's end) and the empty mapping `{}` (an empty drop slot).
+  Of a monster definition only its `id` and `drops` block are read.
+- **The comparison** (owner question 2, for information): per monster, the reference data's list against the client's
+  (its `unknown.item` row when the import kept it, else its `drops/monsters/` list), empty slots left out on both sides:
+  monsters with a list in both or one only, equal lists, and per drop the same, only in one, another chance, another
+  amount; each differing monster listed.
+
+**Run on the owner's data (2026-12-06):**
+
+| | Converted | Left out |
+|---|---|---|
+| monster placements (14,649 on 176 maps) | 14,578, 903 of them renumbered | a field missing 34 (33 without a vnum), a blocked cell 37 |
+| NPC placements (1,215 on 119 maps) | 1,175 | a map the content lacks 7, a blocked cell 32, a field missing 1 |
+| maps with placements | 214 | |
+| map drops (135) | 134 | an item the content lacks 1 |
+
+Not converted: NPC `item_shop` 87, `quest_dialog_id` 12, `custom_name` 6, `can_attack` 4, `skill_shop` 3. The
+comparison: 938 monsters have a list in both, none in one only, every list equal (2,926 drops the same, none
+differing): the reference data's per-monster lists are the client's own slots; the difference §13 names (19 of the 20
+slots) is in its loader, not its data. *Source:* the reference server's placement and drop objects (field names,
+defaults) and its kill handler (the chance units). Tests: `tests/reference.rs`.
+
+## 16. `progression.toml`
+
+Written **by hand once** from the reference server's code and configuration, with a header comment and a comment per
+section naming the source (D69's rule; as `classes.toml`, §11): the experience tables (its character algorithm: level
+1–98, job level 1–98, an adventurer's job level 1–19, hero level 1–59, for the highest levels of
+[`format.md`](format.md) question 17), the penalty and its rules (its experience handler), gold and the drop penalty
+(its kill handler), regeneration per class and by level band (its character algorithm; the timings of plan phase 5),
+the revive choices (its revival configuration), ground items (its map items) and the AI timings (plan phase 5, "AI and
+pathfinding", which task 5.3 checks). Rates are 1 (the official game; the reference server runs its own). No importer
+command: values in code are not a data file to convert, and the tables are short. The synthetic content's file holds
+invented values of the same shape.
