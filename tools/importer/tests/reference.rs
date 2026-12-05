@@ -177,3 +177,34 @@ fn a_file_the_reader_refuses_writes_nothing() {
         ["systems/global_drops/global_drops.yaml: line 3: a flow sequence without its `]`"]
     );
 }
+
+/// A source folder that is missing, mistyped or lacks a required input is refused before anything is staged: the
+/// command fails and the content is left as it was (an empty import would replace `spawns/` and empty the map drops).
+#[test]
+fn a_missing_or_incomplete_source_replaces_nothing() {
+    let scratch = Scratch::new("reference-missing");
+    scratch.copy(synthetic(), "content");
+    let before = snapshot(&scratch.path("content"));
+    let run_on = |source: &str| {
+        let args: Vec<OsString> = vec![
+            "reference-data".into(),
+            scratch.path(source).into(),
+            scratch.path("content").into(),
+        ];
+        run(&args)
+    };
+    assert_eq!(run_on("no-such-folder"), ExitCode::FAILURE);
+    assert!(changed(&before, &snapshot(&scratch.path("content"))).is_empty());
+
+    // A folder that exists but lacks the map drops: refused too, naming what is missing.
+    reference(&scratch);
+    std::fs::remove_dir_all(scratch.path("ref/systems/global_drops")).unwrap();
+    assert_eq!(run_on("ref"), ExitCode::FAILURE);
+    assert!(changed(&before, &snapshot(&scratch.path("content"))).is_empty());
+    let content = content::load(synthetic()).unwrap();
+    let errors = reference::convert(&Folder(&scratch), &content).unwrap_err();
+    assert_eq!(
+        errors,
+        ["systems/global_drops: missing or without a .yaml file (is the folder the reference content's root?)"]
+    );
+}

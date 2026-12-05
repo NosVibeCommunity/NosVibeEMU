@@ -27,6 +27,8 @@ pub const MONSTER_DEFINITIONS: &str = "definitions/monsters";
 pub const GLOBAL_DROPS: &str = "systems/global_drops";
 /// The unit of a map drop's chance (its kill handler rolls 0 to 10,000).
 pub const MAP_CHANCE_IN: u32 = 10_000;
+/// The folders a conversion needs, each with at least one `.yaml` file.
+pub const REQUIRED: [&str; 4] = [MONSTER_PLACEMENTS, NPC_PLACEMENTS, MONSTER_DEFINITIONS, GLOBAL_DROPS];
 /// What this command replaces whole in the content: the placements and the map drops.
 pub const OWNED: [&str; 2] = [content::SPAWNS_FOLDER, content::MAP_DROPS_FILE];
 
@@ -123,6 +125,20 @@ impl Notes {
 /// Every file that cannot be read or parsed, one line each: nothing is written then.
 pub fn convert(files: &dyn Files, content: &Content) -> Result<Converted, Vec<String>> {
     let mut errors = Vec::new();
+    // Every input is required: a missing folder (a mistyped source) would otherwise read as no placements and no map
+    // drops, and the import would empty `spawns/` and `drops/maps.toml`.
+    for folder in REQUIRED {
+        match files.list(folder) {
+            Ok(names) if names.iter().any(|name| is_yaml(name)) => {}
+            Ok(_) => errors.push(format!(
+                "{folder}: missing or without a .yaml file (is the folder the reference content's root?)"
+            )),
+            Err(error) => errors.push(error),
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors);
+    }
     let mut notes = Notes::default();
     let spawns = placements(files, content, &mut notes, &mut errors);
     let raw_drops = monster_drops(files, &mut errors);
@@ -216,6 +232,11 @@ fn npc_tables(docs: &[NpcSpawnDoc]) -> Vec<Table> {
     docs.iter().filter_map(|doc| Table::try_from(doc).ok()).collect()
 }
 
+/// Whether a file name is a YAML file's.
+fn is_yaml(name: &str) -> bool {
+    name.ends_with(".yaml") || name.ends_with(".yml")
+}
+
 /// The map of a placement file: `map_<n>_monsters.yaml`, `map_<n>_npc.yaml`.
 fn file_map(name: &str) -> Option<u16> {
     name.strip_prefix("map_")?.split('_').next()?.parse().ok()
@@ -244,7 +265,7 @@ fn placements(
         let mut accepted_npcs: Vec<(MapId, NpcSpawnDoc, String)> = Vec::new();
         let mut names: Vec<&String> = names
             .iter()
-            .filter(|name| name.ends_with(".yaml") || name.ends_with(".yml"))
+            .filter(|name| is_yaml(name))
             .collect();
         names.sort_by_key(|name| (file_map(name), name.as_str()));
         for name in names {

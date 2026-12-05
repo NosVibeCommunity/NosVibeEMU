@@ -357,6 +357,9 @@ drop lists (`drops/monsters/`) are the client's (§7) and not touched.
 | `systems/global_drops/*.yaml` | `drops/maps.toml` `[[drop]]`, numbered from 1 in file order: `item_vnum` → `item`, `chance`, `quantity` → `amount`, `map_ids` → `maps`; `chance_in = 10000` (its kill handler rolls a map drop out of 10,000) |
 | `definitions/monsters/<vnum>.yaml` `drops` | nothing: compared with the client's lists in the report |
 
+- **Every input is required**: the source must be a folder, and each of the four folders above must exist with at least
+  one `.yaml` file; else the command fails (exit 1) naming what is missing, and nothing is written. A mistyped source
+  would otherwise read as no placements and no map drops and empty `spawns/` and `drops/maps.toml` (council P5A).
 - The map is the file name's (a `map_id` that differs refuses the file). Files are read in map order.
 - **Checked against the destination**, every row the content would refuse left out and listed with its file, number,
   vnum and cell: a map the content lacks, a vnum that is no monster of `monsters/`, a cell outside the grid or blocked,
