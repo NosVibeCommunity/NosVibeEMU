@@ -94,7 +94,7 @@ monster has no state: it leaves its table (task 5.2's despawn). `until` is when 
 | A batch never ends on the target's cell: it ends on a random walkable neighbour of the target instead (or stays when there is none) | reference server: movement (a random free neighbour of the target) |
 | **A\*** (`world::path`) on the map's grid: the eight neighbours, costs 10 straight and 14 diagonal, the octile estimate, so a path is a shortest one; a cell outside the grid or not walkable is never entered; a diagonal step needs both cells beside it walkable (no corner cutting); ties go to the cell nearer the goal, then to the lower index (row, then column) | plan (D86); ours for the costs and ties |
 | The reference server lets a diagonal pass a wall's corner (it checks only the cell stepped on) and weighs a step by the cell's flag byte. Ours follows D86. Open question 1 | reference server: its path finder |
-| A search expands at most 4,096 cells (`MAX_NODES`); the shard runs at most 64 searches per tick (`SEARCHES_PER_TICK`); a walker refused thinks again at the next tick, its state kept, and the refusal is counted (`PathStats::deferred`) | plan (D86) |
+| A search expands at most 4,096 cells (`MAX_NODES`); the shard runs at most 64 searches per tick (`SEARCHES_PER_TICK`), and its searches of one tick expand at most 16,384 cells together (`TICK_CELLS`): a search runs only while a whole search's cap still fits in that budget. A walker refused thinks again at the next tick, its state kept, and the refusal is counted (`PathStats::deferred`) | plan (D86); the cell budget: question 2, settled (council P5A) |
 | The scratch belongs to the shard (`World` holds one `PathFinder`): one 6-byte node per cell of the largest grid searched so far, kept; the open list and the read-back buffer keep their capacity. A search allocates nothing once warm. The largest grid of the full content (350 × 401) takes 842 KB | plan (§6, D86) |
 | A walker keeps a `Route`: the path's first 21 steps (3 bits each, 8 bytes) and the cell the path ends on. A chaser searches again only when its route is empty or its target stands more than 2 cells (on either axis) from the route's end; a returning monster when its route is empty; an idle walker for every new goal. A step the grid no longer allows (a reload) empties the route | plan (D86: re-plan after 2 cells); ours for the 21 steps (they fit 8 bytes, more than any batch) |
 | A search that finds nothing gives one straight step toward the goal: the diagonal when allowed, else along the longer axis, else the other; none when none is allowed | plan (D86) |
@@ -127,11 +127,10 @@ Measured 2026-12-06 on the agent machine (release, [`../toolkit/budgets.md`](../
 1. **Corners.** The reference server's monsters pass a wall's corner diagonally; D86 forbids it. Does the client's own
    walking cut corners? If it does, monsters here take a cell more around corners than in the official game. A
    capture of a monster walking around a corner settles it.
-2. **The worst case of a tick.** D86's caps bound a tick's searches at 64 × 4,096 cells: 64 × 0.39 ms ≈ 25 ms on the
-   largest grid, beyond plan §11's 2 ms per busy map tick. Measured loads stay far below (§7: a search at the cap
-   needs a target far away or walled in, while targets are noticed within a few cells), but a map of monsters whose
-   targets are unreachable would reach it. A cap on cells expanded per tick (about 20,000 ≈ 1.8 ms) instead of 64
-   searches would bound it; that changes D86, so it is the brain's and owner's call.
+2. **The worst case of a tick.** *Settled* (council P5A): D86's caps alone allowed 64 × 4,096 cells, about 25 ms on
+   the largest grid, beyond plan §11's 2 ms per busy map tick. A budget of 16,384 cells per shard tick (`TICK_CELLS`,
+   about 1.5 ms at 0.39 ms per 4,096 cells) bounds it, with the per-search cap of 4,096 kept: a search runs only while
+   a whole cap fits, so a tick never expands more; the others wait for the next tick, counted (§5).
 3. **One target.** The reference server keeps every attacker of a monster and follows the nearest at each think;
    ours keeps one target, switching at a hit only to a nearer attacker. A monster hit by two players who swap places
    follows the first longer here. Combat (5.6) may need the list for experience and drop ownership anyway.

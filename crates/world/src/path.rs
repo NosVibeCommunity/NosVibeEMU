@@ -3,7 +3,8 @@
 //!
 //! - [`PathFinder`]: one per shard (the [`crate::World`] holds it). Its per-cell scratch is sized for the largest grid
 //!   it has searched and kept, so a search allocates nothing once warm (plan §6). A search expands at most
-//!   [`MAX_NODES`] cells; the shard runs at most [`SEARCHES_PER_TICK`] per tick ([`PathFinder::search`]).
+//!   [`MAX_NODES`] cells; the shard runs at most [`SEARCHES_PER_TICK`] per tick, expanding at most [`TICK_CELLS`]
+//!   together ([`PathFinder::search`]).
 //! - [`Route`]: the first [`ROUTE_STEPS`] steps of a path, packed in 8 bytes, with the cell the path ends on. A monster
 //!   keeps one, so a chaser searches again only when its target walks away from the route's end.
 //! - [`straight_step`]: one step toward a cell without a search, the fallback when a search finds nothing.
@@ -23,6 +24,12 @@ pub const MAX_NODES: u32 = 4096;
 
 /// The most searches the shard runs in one tick (D86); a caller refused waits for the next tick.
 pub const SEARCHES_PER_TICK: u16 = 64;
+
+/// The most cells the searches of one tick expand together (`docs/spec/monsters/ai.md` §5, question 2 settled): a
+/// search runs only while a whole search's cap ([`MAX_NODES`]) still fits, so a tick never expands more; a search
+/// refused waits for the next tick, counted as the search cap's refusals are. 16,384 cells take about 1.5 ms on the
+/// largest grid, within plan §11's 2 ms per busy map tick, where 64 searches at the cap would take about 25 ms.
+pub const TICK_CELLS: u32 = 16_384;
 
 /// The steps a [`Route`] holds: 21 steps of 3 bits fill its 64 bits.
 pub const ROUTE_STEPS: u8 = 21;
@@ -226,7 +233,7 @@ pub enum Search {
     Found(Route),
     /// No path within [`MAX_NODES`] expanded cells (or none at all, or the goal is not walkable).
     NotFound,
-    /// The tick's [`SEARCHES_PER_TICK`] are spent: ask again at the next tick.
+    /// The tick's [`SEARCHES_PER_TICK`] or [`TICK_CELLS`] are spent: ask again at the next tick.
     Deferred,
 }
 
@@ -237,7 +244,7 @@ pub struct PathStats {
     pub searches: u64,
     /// Of those, the ones that found no path.
     pub not_found: u64,
-    /// Searches refused because the tick's budget was spent.
+    /// Searches refused because the tick's budget (searches or cells) was spent.
     pub deferred: u64,
     /// Cells expanded, over every search.
     pub expanded: u64,
@@ -269,6 +276,8 @@ pub struct PathFinder {
     tick: Option<GameTime>,
     /// Searches run in that tick.
     in_tick: u16,
+    /// Cells those searches expanded.
+    cells_in_tick: u32,
     stats: PathStats,
 }
 
@@ -294,13 +303,15 @@ impl PathFinder {
     }
 
     /// Whether a search may run at `now`: at most [`SEARCHES_PER_TICK`] per distinct time (one shard tick runs all its
-    /// instances at one time). Counts it when it may, and the refusal when not.
+    /// instances at one time), and only while [`TICK_CELLS`] holds a whole search's cap. Counts it when it may, and the
+    /// refusal when not.
     fn admit(&mut self, now: GameTime) -> bool {
         if self.tick != Some(now) {
             self.tick = Some(now);
             self.in_tick = 0;
+            self.cells_in_tick = 0;
         }
-        if self.in_tick >= SEARCHES_PER_TICK {
+        if self.in_tick >= SEARCHES_PER_TICK || self.cells_in_tick.saturating_add(MAX_NODES) > TICK_CELLS {
             self.stats.deferred += 1;
             return false;
         }
@@ -313,7 +324,11 @@ impl PathFinder {
         if !self.admit(now) {
             return Search::Deferred;
         }
-        self.find(grid, from, to, MAX_NODES)
+        let before = self.stats.expanded;
+        let found = self.find(grid, from, to, MAX_NODES);
+        let expanded = u32::try_from(self.stats.expanded - before).unwrap_or(u32::MAX);
+        self.cells_in_tick = self.cells_in_tick.saturating_add(expanded);
+        found
     }
 
     /// A path from `from` to `to` on `grid`, expanding at most `max_nodes` cells (clamped to [`MAX_NODES`]), outside

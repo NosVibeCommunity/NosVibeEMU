@@ -4,6 +4,7 @@
 use content::{CellPos, Grid};
 use world::GameTime;
 use world::path::{
+    TICK_CELLS,
     MAX_NODES, PathFinder, ROUTE_STEPS, Route, SEARCHES_PER_TICK, Search, octile_cost, straight_step, walk,
 };
 
@@ -125,6 +126,37 @@ fn the_node_cap_bounds_a_search() {
     let before = finder.stats().expanded;
     assert_eq!(finder.find(&walled, at(0, 0), at(49, 49), MAX_NODES), Search::NotFound);
     assert_eq!(finder.stats().expanded - before, u64::from(MAX_NODES));
+}
+
+/// `ai.md` §5 (council P5A, Z21): a tick's searches expand at most [`TICK_CELLS`] cells together. A search runs only
+/// while a whole search's cap still fits; the others wait for the next tick and are counted as the search cap's are.
+/// Searches of a walled-in goal each expand the cap: four fit in a tick, the fifth waits.
+#[test]
+fn the_cells_a_tick_searches_are_bounded() {
+    let mut rows: Vec<String> = (0..100).map(|_| ".".repeat(100)).collect();
+    rows[48] = format!("{}###{}", ".".repeat(48), ".".repeat(49));
+    rows[49] = format!("{}#.#{}", ".".repeat(48), ".".repeat(49));
+    rows[50] = format!("{}###{}", ".".repeat(48), ".".repeat(49));
+    let refs: Vec<&str> = rows.iter().map(String::as_str).collect();
+    let walled = grid(&refs);
+    let mut finder = PathFinder::new();
+    let tick = GameTime::from_millis(100);
+    let full = TICK_CELLS / MAX_NODES;
+    assert_eq!(full, 4);
+    for _ in 0..full {
+        assert_eq!(finder.search(&walled, tick, at(0, 0), at(49, 49)), Search::NotFound);
+    }
+    assert_eq!(finder.stats().expanded, u64::from(TICK_CELLS));
+    // Even a search of one step waits now: the budget holds no whole search's cap.
+    assert_eq!(finder.search(&walled, tick, at(0, 0), at(1, 0)), Search::Deferred);
+    assert_eq!(finder.stats().deferred, 1);
+    let next = GameTime::from_millis(200);
+    assert!(matches!(finder.search(&walled, next, at(0, 0), at(1, 0)), Search::Found(_)));
+    // Cheap searches are bounded by the search cap, not the cells: 64 short ones fit in a tick.
+    let later = GameTime::from_millis(300);
+    for _ in 0..SEARCHES_PER_TICK {
+        assert!(matches!(finder.search(&walled, later, at(0, 0), at(3, 0)), Search::Found(_)));
+    }
 }
 
 /// At most [`SEARCHES_PER_TICK`] searches run at one time; the next ones are deferred and counted; a new tick
