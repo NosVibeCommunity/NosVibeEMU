@@ -150,7 +150,9 @@ fn a_chase_goes_around_a_wall() {
     sim.send(hero, &["place 1 13 5"]).unwrap();
     let lines = run(&mut sim, hero, 8_000);
     let content = content();
-    let grid = content::View::<system_monsters::Reads>::new(&content).grid(FIELD).unwrap();
+    let grid = content::View::<system_monsters::Reads>::new(&content)
+        .grid(FIELD)
+        .unwrap();
     let path = moves(&lines, 1);
     assert!(!path.is_empty(), "{lines:?}");
     assert!(path.iter().all(|(cell, _)| grid.is_walkable(*cell)), "{path:?}");
@@ -239,4 +241,3 @@ fn the_ai_is_deterministic() {
     };
     assert_eq!(play(), play());
 }
-
