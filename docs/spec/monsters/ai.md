@@ -1,0 +1,143 @@
+# Monster and NPC AI, paths on the grid
+
+What monsters and NPCs do on their own once a map instance is active: wander, notice players, chase them, attack at
+their basic attack's rhythm, give up and walk home; how they find their way on the grid; what it costs. Damage is not
+dealt here: an attack is an event (`Event::MonsterAttacks`) that combat answers (task 5.6).
+
+Code:
+
+- `crates/systems/monsters/src/ai.rs` (the thinks), called by the map tick (`spawning::tick`) after the respawns.
+- `crates/world/src/path.rs` (A*, routes, the straight step), `World::search_path`, `World::for_each_within`.
+- `crates/game-api` (`Event::Damaged`, `Ctx::search_path`, `Ctx::for_each_within`), `crates/packets/src/monsters/`
+  (`eff`).
+- Tests: `crates/world/tests/path.rs`, `crates/systems/monsters/tests/ai.rs`; scenarios `scenarios/monsters/`; budgets
+  in `crates/testkit/tests/cases/budgets.rs` and `crates/server/tests/cases/budgets.rs`.
+
+Each rule names its source:
+
+- **reference server**: the working server the owner provides; its map's monster and NPC systems, path finder and
+  position helpers, named in prose.
+- **plan**: `docs/plan/phase-5.md`, "AI and pathfinding", D84–D87.
+- **ours**: a choice made in this task, with its reason.
+
+## 1. When a monster thinks
+
+| Rule | Source |
+|---|---|
+| The monsters system thinks on the shard tick (100 ms) of each active instance only: a warm instance does not tick, so its monsters stand until a player is there again | plan (D85, D87) |
+| Each tick walks the instance's monsters, then its NPCs, in key order, and thinks for each whose `next_think` is due; each think sets the next one. Thinks run after the tick's respawns | plan (D85) |
+| A monster or NPC that comes to life (an instance opening, a respawn, a reload's replacement, a game master's spawn) first thinks at a random time within one idle think (`idle_think_ms`), so a map's monsters do not all think in the same tick. An NPC that stands never thinks and draws nothing | reference server, respawn (`now + Random(1000)`) |
+| Without `progression.toml` (no `[ai]` constants) nothing thinks: the monsters stand | ours: no constant is guessed |
+| Every number of a think is read at use: the monster's definition (its `ai` rows, speed, basic attack), its skills, `[ai]`. A reload applies at the next think | plan (`Monsters`, `Progression`, `Skills`: ReadAtUse for the AI) |
+| Every draw comes from the shard's generator; a recording replays the thinks (the recorder keeps each monster's state, rhythm and route: [`../toolkit/recorder.md`](../toolkit/recorder.md)) | plan (D85; `AGENTS.md` §1.6) |
+
+### The constants (`progression.toml` `[ai]`)
+
+| Constant | Real content | Meaning | Source |
+|---|---|---|---|
+| `idle_think_ms` | 1000 | an idle or returning monster, and a walking NPC, thinks again after this | reference server: `NextTick + 1000` after an idle update |
+| `chase_think_ms` | 1000 | after a step batch toward its target | reference server: `NextTick + 1000` after approaching |
+| `reposition_ms` | 200 | after a think that did not act (attack not ready, hit-chance draw failed, target lost) | reference server: `NextTick + 200` |
+| `wander_radius` | 4 | an idle walker's goal is at most this far from its spawn on each axis | reference server: each axis's reach `RandomNumber(0, 5)` |
+| `attention_ms` | 15000 | an engaged monster gives up this long after its attention was last refreshed | reference server: `AttentionTime = now + 15 s` |
+| `chase_speed_percent` | 150 | chasing or returning, it walks at this percent of its speed, rounded down | reference server: `Speed + Speed / 2` |
+| `step_batch_percent` | 40 | a step batch is this percent of the speed in cells, rounded up, at least one (in integers; the reference server's float `0.4f` gives the same for every speed 0–255) | reference server: `⌈speed × 0.4⌉`, at least 1 |
+| `return_blocked_steps` | 5 | a returning monster stands where it is once more batches than this left it where it was | reference server: `ReturnTimeOut > 5` stops the moves home |
+
+The synthetic content's values are invented and differ on purpose.
+
+## 2. States
+
+`world::AiState`: `Idle`, `Chasing { target, until }`, `Attacking { target, until }`, `Returning { blocked }`. A dead
+monster has no state: it leaves its table (task 5.2's despawn). `until` is when its attention runs out.
+
+| Rule | Source |
+|---|---|
+| **Idle.** A hostile monster first looks for a player (§3). Else, when it walks, 60 % of its thinks draw a goal and walk one step batch toward it at its own speed; the others stand. The goal: each axis's reach drawn in `0..=wander_radius`, then a cell in that box around the spawn cell; refused when it is blocked, outside the grid or a cell without monster aggro, or when the row or the column walked from the spawn cell to it crosses a blocked cell (no walk this think) | reference server: idle update (`RandomNumber() < 60`), free position around the first position, walk around |
+| A monster walks when its placement says it moves, its speed is above 0 and its `ai.behaviour` lacks bit 1 (cannot walk). One that does not walk still notices, turns engaged and attacks what comes in reach | reference server: movement pre-checks, behaviour flag `CannotWalk` |
+| **Chasing / Attacking.** Each think re-checks the target (§3), then draws the attack (§4). Out of its reach: `Chasing`, one step batch toward the target at chase speed, next think after `chase_think_ms`. In reach: `Attacking`, its attention is refreshed, and it attacks when its rhythm allows (§4) | reference server: fight, approach |
+| An engaged monster whose target it may no longer keep (§3), or whose attention ran out, turns `Returning` and drops its route; a hostile one looks for another player at once | reference server: target removal, then the idle branch's new target search or the move to the first position |
+| **Returning.** A step batch toward its spawn cell at chase speed every `idle_think_ms`; on the spawn cell it is `Idle`. A batch that leaves it where it was counts as blocked; one that moves resets the count. Past `return_blocked_steps` blocked batches it stands where it is, still `Returning`, until something engages it (a player noticed, a hit). A hostile returning monster notices players | plan ("Returning": give up after 5 blocked steps and stand there); reference server: move to the first position, return time-out |
+| A returning monster gets no HP back: nothing restores HP on the way or at home (HP regeneration of monsters, if any, is task 5.6's) | plan; reference server: the move home changes no HP |
+| An NPC that moves wanders as an idle monster, at its own speed, every `idle_think_ms`; it never notices or engages anyone (guards are Phase 11's) | plan ("NPCs"); reference server: the NPC update's walk around |
+
+## 3. Noticing, targets, attention
+
+| Rule | Source |
+|---|---|
+| A monster is hostile when its `ai.hostility` is 1 ("attack in range"). Its other values (4 pets, 23 and 24 factions, 100 the amulet, above 20000 quest monsters, 7) are passive until their phases. Players are the only targets in Phase 5 | plan ("Hostility values for factions, pets and quests are parsed and treated as passive"); reference server: hostility types |
+| A hostile idle or returning monster notices the nearest player within its notice zone: the square of `ai.notice_range` around it (the spatial index, D84) with its corners cut (radius 0–1: the square; 2–4: `dx + dy < 2r`; 5 and up: `dx + dy ≤ r + r/2`). Nearest by the reference distance (§4), the first found among equals (the spatial index's order) | reference server: hostile target finding, characters in range (the area check), the nearest first |
+| A player may be a target when it stands on the monster's instance, is not an invisible game master and stands on a cell with monster aggro (grid bit 3 clear) | reference server: target checks (same map, not hidden, `IsMonsterAggroDisabled`) |
+| A noticed player becomes the target (`Chasing`, attention `attention_ms` ahead) and is sent `eff 3 <monster id> 5000` (the mark over the monster), to that player only; the monster acts in the same think | reference server: aggro logic (the "targeted" effect, 5000, to the player); the target set, then the fight in the same update |
+| **`Event::Damaged { target, attacker }`** (raised by combat, 5.6) of a monster by a player it may target: the player becomes its target when it has none, or when the player stands nearer than its current target; either way its attention is refreshed and its route dropped when the target changed; it thinks at the next tick. A passive monster is engaged this way | reference server: target refresh on attack (attention 15 s ahead, the next tick sooner, the nearest target followed); plan ("every monster adds whoever hits it") |
+| One target, not a list: the reference server keeps every attacker and follows the nearest; ours keeps the nearest of the attackers seen so far, decided at each hit. Open question 3 | ours: a monster stays within its 128 bytes |
+| Attention runs out `attention_ms` after its last refresh: a hit taken, or a think with the target in reach. A chase that never reaches the target gives up after that | reference server: `AttentionTime` set on a hit and in reach, the approach's expiry check |
+
+## 4. Attacks
+
+| Rule | Source |
+|---|---|
+| Each engaged think draws one of the monster's skills evenly, then uses it when a second draw (0–99) falls under its chance; else the basic attack. A skill the version no longer has is not used | reference server: fight (`skills[Random(0, count)]`, `Random() < Rate`) |
+| Reach: the drawn skill's range, or its area when its range is 0; the basic attack's `attack.range`. In reach when the reference distance is at most the reach | reference server: effective range, `IsInRange` |
+| The reference distance between two cells: the octile distance rounded down, `⌊min(dx, dy) × √2⌋ + max − min` | reference server: position distance |
+| In reach: its next attack waits for its rhythm (`next_attack`); it thinks again at the rhythm's end or after `reposition_ms`, whichever comes first | reference server: `NextAttackReady` |
+| Then a draw (0–99) under `ai.basic_hit_chance × 20` decides whether it attacks now; else it thinks again after `reposition_ms`. A monster without `basic_hit_chance` never attacks | reference server: fight (`BasicHitChance == 0 || Random() >= BasicHitChance × 20`) |
+| A monster sharing its cell with another monster steps toward its target instead, 60 % of the time (a step batch, never onto the target's cell), and thinks again after `chase_think_ms` | reference server: fight (another monster on its cell, `Random() < 60`) |
+| An attack raises `Event::MonsterAttacks { monster, target, skill }` (`None`: the basic attack). Its rhythm: the next attack no sooner than `max(800, (2 + basic_cast_time + 2 × attack.cooldown) × 100)` ms; it thinks again after `max(200, (2 + basic_cast_time) × 100) + basic_cast_time × 100` ms. Times in tenths of a second (`monster.dat`) | reference server: fight (`tickToAdd`, `castTick`, the next tick after the cast) |
+| A skill's own cast time, cooldown and MP cost are combat's to check when it answers the event (task 5.6); the AI does not track skill cooldowns. Open question 4 | ours: combat owns skills |
+
+## 5. Movement and paths
+
+| Rule | Source |
+|---|---|
+| A step batch moves a walker up to `⌈speed × step_batch_percent / 100⌉` cells along its path (at least one), with one `mv <type> <id> <x> <y> <speed>` to the instance for the batch, `speed` being the speed it walked at. Its cell changes through `World` (the spatial index stays right) | reference server: movement (the path's first `speedIndex` cells, one `mv`); plan (D81) |
+| A batch never ends on the target's cell: it ends on a random walkable neighbour of the target instead (or stays when there is none) | reference server: movement (a random free neighbour of the target) |
+| **A\*** (`world::path`) on the map's grid: the eight neighbours, costs 10 straight and 14 diagonal, the octile estimate, so a path is a shortest one; a cell outside the grid or not walkable is never entered; a diagonal step needs both cells beside it walkable (no corner cutting); ties go to the cell nearer the goal, then to the lower index (row, then column) | plan (D86); ours for the costs and ties |
+| The reference server lets a diagonal pass a wall's corner (it checks only the cell stepped on) and weighs a step by the cell's flag byte. Ours follows D86. Open question 1 | reference server: its path finder |
+| A search expands at most 4,096 cells (`MAX_NODES`); the shard runs at most 64 searches per tick (`SEARCHES_PER_TICK`); a walker refused thinks again at the next tick, its state kept, and the refusal is counted (`PathStats::deferred`) | plan (D86) |
+| The scratch belongs to the shard (`World` holds one `PathFinder`): one 6-byte node per cell of the largest grid searched so far, kept; the open list and the read-back buffer keep their capacity. A search allocates nothing once warm. The largest grid of the full content (350 × 401) takes 842 KB | plan (§6, D86) |
+| A walker keeps a `Route`: the path's first 21 steps (3 bits each, 8 bytes) and the cell the path ends on. A chaser searches again only when its route is empty or its target stands more than 2 cells (on either axis) from the route's end; a returning monster when its route is empty; an idle walker for every new goal. A step the grid no longer allows (a reload) empties the route | plan (D86: re-plan after 2 cells); ours for the 21 steps (they fit 8 bytes, more than any batch) |
+| A search that finds nothing gives one straight step toward the goal: the diagonal when allowed, else along the longer axis, else the other; none when none is allowed | plan (D86) |
+
+## 6. Packets
+
+| Packet | Rule | Source |
+|---|---|---|
+| `mv 3 <id> <x> <y> <speed>` / `mv 2 <id> …` | each step batch of a monster or NPC, to the whole instance | reference server: `mv` |
+| `eff 3 <id> 5000` | to the player a monster noticed | reference server: effect packet, "targeted" effect |
+
+Codecs: `packets::movement::Moved`, `packets::monsters::EntityEffect` (golden lines in
+`crates/packets/tests/cases/monsters.rs`).
+
+## 7. Budgets
+
+Measured 2026-12-06 on the agent machine (release, [`../toolkit/budgets.md`](../toolkit/budgets.md)):
+
+| Budget | Measured | Gate |
+|---|---|---|
+| `ai_tick_ns`: the map tick alone, synthetic field, 200 hostile monsters chasing 100 players who walk back and forth, p99 | 17–57 µs over eight runs | 85994 ns |
+| `ai_tick_full_content_ns` (reported): the full content's busiest map (260: 438 monsters, 382 engaged), 100 players on its hostile placements | 63–75 µs | — |
+| `path_search_ns`: one search at the 4,096-cell cap on a 350 × 401 grid | 372–394 µs | 587453 ns |
+| `busy_map_tick_p99_ns`: the live shard step p99, 100 bots patrolling the town among 200 monsters (455,000 packets to the bots in 10 s) | 197–213 µs | 294910 ns |
+| `ai_tick_allocations` | 0 | 0 |
+| `monster_entity_bytes` | 104 (with the state's `until`, `next_attack`, the route) | 128 |
+
+## Open questions
+
+1. **Corners.** The reference server's monsters pass a wall's corner diagonally; D86 forbids it. Does the client's own
+   walking cut corners? If it does, monsters here take a cell more around corners than in the official game. A
+   capture of a monster walking around a corner settles it.
+2. **The worst case of a tick.** D86's caps bound a tick's searches at 64 × 4,096 cells: 64 × 0.39 ms ≈ 25 ms on the
+   largest grid, beyond plan §11's 2 ms per busy map tick. Measured loads stay far below (§7: a search at the cap
+   needs a target far away or walled in, while targets are noticed within a few cells), but a map of monsters whose
+   targets are unreachable would reach it. A cap on cells expanded per tick (about 20,000 ≈ 1.8 ms) instead of 64
+   searches would bound it; that changes D86, so it is the brain's and owner's call.
+3. **One target.** The reference server keeps every attacker of a monster and follows the nearest at each think;
+   ours keeps one target, switching at a hit only to a nearer attacker. A monster hit by two players who swap places
+   follows the first longer here. Combat (5.6) may need the list for experience and drop ownership anyway.
+4. **Monster skill cooldowns.** The AI draws a skill by its chance every engaged think and leaves cooldowns, cast
+   times and MP to combat; when combat refuses an attack for a cooldown, the reference server would have used the
+   basic attack instead in the same think. Task 5.6 decides whether `MonsterAttacks` falls back or the AI tracks
+   skill cooldowns.
+5. **Hostility 7 and the amulet (100).** Two monster kinds of the client hold hostility 7, which the reference
+   server does not name; none holds 100. Both are passive here.
