@@ -26,6 +26,7 @@ movement (task 2.13).
 | `walk_allocations` (per `walk`) | 0 | 0 | 0 | the same, movement's `walk`: accepted (`cond`, `mv` to 9) and refused (`cond`, `tp` to 10) (§3) | every pull request |
 | `equip_allocations` (per `wear` with a swap) | 0 | 0 | 0 | the same, a geared player's `wear 0 0` (§3) | every pull request |
 | `stat_recompute_allocations` (per rebuild of full gear, warm) | 0 | 0 | 0 | counting allocator around `StatSheet::rebuild` (§3) | every pull request |
+| `hit_pipeline_allocations` (per hit, player → monster, full gear, trace off) | 0 (phase 5 D102) | 0 | 0 | counting allocator around `rules::combat::hit` (§3) | every pull request |
 | `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7) | 408 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
 | `stat_sheet_bytes` (the sheet on a player, full gear) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128 | 1692 | `World::instance_bytes` | every pull request |
@@ -43,6 +44,7 @@ movement (task 2.13).
 | `walk_dispatch_instructions` | ~27000 (§4) | 6045 | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
 | `equip_dispatch_ns` | — (§4) | 2814 (2344 again) | 4221 | wall time of one `wear` with a swap through the shard (§4) | nightly (`xtask bench`) |
 | `equip_dispatch_instructions` | — (§4) | 31246 | 46869 | callgrind's instruction count of the same `wear` (§4) | nightly (`xtask bench`) |
+| `hit_pipeline_instructions` (player → monster, full gear, trace off) | — (phase 5 D102) | 3700 | 5550 | callgrind's instruction count of one `rules::combat::hit` (§4) | nightly (`xtask bench`) |
 | `stat_recompute_ns` (full gear, warm) | — | 1189 (1117 again) | 1784 | wall time of one `StatSheet::rebuild` (§4) | nightly (`xtask bench`) |
 | `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
 | `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043); 2983 (of 70740) with the game data | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
@@ -153,6 +155,11 @@ the stats system rebuilds the 100 sheets and sends their windows before the shar
   wear changes the window and sends `sc`). The test checks no line was refused. Measured 0 at once.
 - `stat_recompute_allocations` (task 4.7): `StatSheet::rebuild` of full synthetic gear (`cases::sheet::synthetic_gear`),
   1000 rebuilds after 10 to warm the sheet's buffers.
+- `hit_pipeline_allocations` (phase 5, task 5.4): `testkit::budgets::HitBench`: a level-99 adventurer in the probe's
+  full set (its sheet built once) hits a level-60 monster (hidden defence on, defence, resistances, a buff layer) with
+  the first synthetic skill that has effects, rolls drawn from a seeded `world::Rng` (crits, procs and the range vary);
+  2000 hits after 10, tracing off. The test checks the hits deal varying damage. Measured 0 at once: the pipeline
+  keeps its procs and actions in fixed arrays on the stack (`docs/spec/combat/damage.md` §6).
 - `walk_allocations`: movement's own `walk` (`testkit::budgets::WALK_EAST`, `WALK_BACK`, `WALK_TOO_FAR`): ten
   players walk one cell and back, each accepted walk checked (speed, cell, distance), answered with `cond` and shown
   to the nine others as `mv`; one walk in fifty goes 11 cells, refused with `cond` and `tp` to the map. The test
@@ -166,6 +173,10 @@ each, mean wall time per step: queue, parse, dispatch, move, `mv` to nine, flush
 with movement's own `walk` (`walk_dispatch_ns`): its checks and the walker's `cond` besides. `bench_equip_dispatch`
 (task 4.7): 100 000 `wear` swaps of [`equip_allocations`](#3-allocations-on-the-hot-paths)'s geared players
 (`equip_dispatch_ns`); `bench_stat_recompute`: 200 000 rebuilds of full gear (`stat_recompute_ns`).
+
+`hit_pipeline_instructions` (phase 5, task 5.4; `xtask bench`): `hit_pipeline` in the same file, one hit of
+[`hit_pipeline_allocations`](#3-allocations-on-the-hot-paths)'s bench after 200 warm ones: 3700 instructions, budget
+5550 (× 1.5). With tracing off the trace costs one call to `Trace::enabled` per hit and a branch per stage.
 
 `packet_dispatch_instructions`, `walk_dispatch_instructions` and `equip_dispatch_instructions` (`xtask bench`): the
 same steps counted by callgrind (`benches/benches/dispatch.rs`, `iai-callgrind` 0.16.2, one benchmark function each,
