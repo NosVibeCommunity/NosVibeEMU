@@ -1,7 +1,7 @@
 //! Reading a content folder (`docs/spec/content/format.md` §1).
 //!
 //! ```text
-//! <root>/content.toml      the format: `format = 2`
+//! <root>/content.toml      the format: `format = 3`
 //! <root>/world.toml        the world settings
 //! <root>/maps/*.toml       map documents, any number of [[map]] per file
 //! <root>/portals/*.toml    portal documents, any number of [[portal]] per file
@@ -11,6 +11,10 @@
 //! <root>/classes.toml      the class constants of the base stats
 //! <root>/bcards.toml       the BCard templates' text keys
 //! <root>/texts/<lang>/<table>.txt   the texts of a language
+//! <root>/spawns/<map>.toml the placements of map <map>
+//! <root>/drops/maps.toml   the map drops
+//! <root>/drops/monsters/<nn>.toml   the drop lists of monsters of thousands nn
+//! <root>/progression.toml  the progression tables and constants
 //! ```
 //!
 //! Other entries of the root are not read; names starting with `.` are skipped; a grid no map uses is not read.
@@ -21,9 +25,9 @@ use crate::kinds::map::MapDoc;
 use crate::prepare::prepare_as;
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::source::{
-    CARDS_FOLDER, CLASSES_FILE, ChangeSet, FORMAT_FILE, FileKind, GRIDS_FOLDER, ITEMS_FOLDER, MAPS_FOLDER,
-    MONSTERS_FOLDER, PORTALS_FOLDER, Parsed, SKILLS_FOLDER, Source, SourceFile, TEMPLATES_FILE, TEXTS_FOLDER,
-    UPGRADES_FOLDER, WORLD_FILE,
+    CARDS_FOLDER, CLASSES_FILE, ChangeSet, DROPS_FOLDER, FORMAT_FILE, FileKind, GRIDS_FOLDER, ITEMS_FOLDER,
+    MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, Parsed, SKILLS_FOLDER,
+    SPAWNS_FOLDER, Source, SourceFile, TEMPLATES_FILE, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE,
 };
 use crate::version::{Content, ContentVersion};
 use ids::MapId;
@@ -106,7 +110,7 @@ pub fn read_folder_with(
         let problem = Problem::new(Location::file(root), Reason::Read(error.kind()));
         return Err(Refused::new(vec![problem]));
     }
-    for file in [FORMAT_FILE, WORLD_FILE, CLASSES_FILE, TEMPLATES_FILE] {
+    for file in [FORMAT_FILE, WORLD_FILE, CLASSES_FILE, TEMPLATES_FILE, PROGRESSION_FILE] {
         match read(&root.join(file)) {
             Ok(bytes) => {
                 files.write(file, bytes);
@@ -123,8 +127,19 @@ pub fn read_folder_with(
         SKILLS_FOLDER,
         MONSTERS_FOLDER,
         UPGRADES_FOLDER,
+        SPAWNS_FOLDER,
     ] {
         for (path, entry) in list_files(root, folder, &mut problems) {
+            read_file(root, path, entry, read, &mut files, &mut problems);
+        }
+    }
+    // Drops: `drops/maps.toml` and the folder `drops/monsters/`; any other folder in `drops/` is refused.
+    for (path, entry) in list_files(root, DROPS_FOLDER, &mut problems) {
+        if path == MONSTER_DROPS_FOLDER && entry.as_ref().is_ok_and(fs::FileType::is_dir) {
+            for (path, entry) in list_files(root, MONSTER_DROPS_FOLDER, &mut problems) {
+                read_file(root, path, entry, read, &mut files, &mut problems);
+            }
+        } else {
             read_file(root, path, entry, read, &mut files, &mut problems);
         }
     }

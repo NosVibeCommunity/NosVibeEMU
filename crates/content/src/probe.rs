@@ -9,11 +9,13 @@ use crate::kinds::effect::Slot;
 use crate::kinds::item::ItemDef;
 use crate::kinds::map::MapDef;
 use crate::kinds::portal::Destination;
+use crate::kinds::spawn::MapSpawns;
 use crate::kinds::text::Lang;
 use crate::reload::ContentPart;
 use crate::source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, GRIDS_FOLDER, ITEMS_FOLDER, MAPS_FOLDER, MONSTERS_FOLDER,
-    PORTALS_FOLDER, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, Source, TATTOOS_FILE, WORLD_FILE, grid_path, text_path,
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER,
+    MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER,
+    Source, TATTOOS_FILE, WORLD_FILE, grid_path, spawns_path, text_path,
 };
 use crate::version::Content;
 use core::fmt;
@@ -117,7 +119,8 @@ pub fn focus(content: &Content, class: Class) -> Option<Focus> {
 /// - `Portals`: on the focus map, a portal added, one moved, one disabled or enabled, and one removed (with fewer than
 ///   three portals, the first is moved and flipped, and the second removed);
 /// - `WorldSettings`: the portal cooldown;
-/// - `BaseSpeed`: the focus class's base speed.
+/// - `BaseSpeed`: the focus class's base speed;
+/// - the game data's parts: [`game_data`]; the server data's (`Spawns`, `Drops`, `Progression`): [`server_data`].
 ///
 /// # Errors
 ///
@@ -203,6 +206,9 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
         | ContentPart::Cellons
         | ContentPart::Tattoos
         | ContentPart::BaseStats => game_data(part, &mut edits, content, focus)?,
+        ContentPart::Spawns | ContentPart::Drops | ContentPart::Progression => {
+            server_data(part, &mut edits, content, focus)?;
+        }
     }
     edits.finish()
 }
@@ -220,8 +226,8 @@ pub fn probe_item(content: &Content) -> Option<ItemVnum> {
 }
 
 /// The change set that removes an item definition (while the probe players wear it: its instances become inert,
-/// `docs/plan/phase-4.md`, D67), the tattoo designs it is, and the starting items that give it (`world.toml`'s
-/// `[[start.items]]`, which must name an item that exists).
+/// `docs/plan/phase-4.md`, D67), the tattoo designs it is, the starting items that give it (`world.toml`'s
+/// `[[start.items]]`, which must name an item that exists), and the drops that drop it.
 ///
 /// # Errors
 ///
@@ -248,6 +254,20 @@ pub fn remove_item(content: &Content, item: ItemVnum) -> Result<ChangeSet, Probe
     {
         starts.retain(|entry| !gives(entry));
         edits.edited.insert(WORLD_FILE.to_owned());
+    }
+    for list in content
+        .drops()
+        .iter()
+        .filter(|list| list.drops.iter().any(|drop| drop.item == item))
+    {
+        let entry = edits.entry(MONSTER_DROPS_FOLDER, "monster", list.monster.get())?;
+        if let Some(drops) = entry.get_mut("drops").and_then(toml::Value::as_array_mut) {
+            drops.retain(|drop| !gives(drop));
+        }
+    }
+    if content.map_drops().all().iter().any(|drop| drop.drop.item == item) {
+        edits.edited.insert(MAP_DROPS_FILE.to_owned());
+        edits.entries(MAP_DROPS_FILE, "drop")?.retain(|drop| !gives(drop));
     }
     edits.finish()
 }
@@ -426,9 +446,109 @@ fn game_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus:
         | ContentPart::MapAttributes
         | ContentPart::Portals
         | ContentPart::WorldSettings
-        | ContentPart::BaseSpeed => return Err(none("not a game-data part")),
+        | ContentPart::BaseSpeed
+        | ContentPart::Spawns
+        | ContentPart::Drops
+        | ContentPart::Progression => return Err(none("not a game-data part")),
     }
     Ok(())
+}
+
+/// The map whose placements the `Spawns` mutation changes: the focus map when it has monster placements, else the
+/// first map (in ID order) that has.
+#[must_use]
+pub fn probe_spawn_map(content: &Content, focus: &Focus) -> Option<MapId> {
+    let spawns = content.spawns();
+    let has_monsters = |map: MapId| spawns.on(map).is_some_and(|on| !on.monsters().is_empty());
+    if has_monsters(focus.map) {
+        return Some(focus.map);
+    }
+    spawns.iter().map(MapSpawns::map).find(|&map| has_monsters(map))
+}
+
+/// The mutations of the server data (see [`mutation`]):
+///
+/// - `Spawns`: on [`probe_spawn_map`], the first monster placement moved to the first walkable cell (row after row)
+///   that no placement, portal or world place of the map uses (and outside the focus square on the focus map); the
+///   second removed, when there is one;
+/// - `Drops`: the first monster drop list's first chance, else the first map drop's chance (one more, or one less at
+///   its unit);
+/// - `Progression`: the experience a level-1 character needs.
+fn server_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus: &Focus) -> Result<(), ProbeError> {
+    let none = |what| ProbeError::NotPossible(what);
+    match part {
+        ContentPart::Spawns => {
+            let map = probe_spawn_map(content, focus).ok_or(none("the content places no monster"))?;
+            let spawns = content.spawns().on(map).ok_or(none("the content places no monster"))?;
+            let def = content.map(map).ok_or(ProbeError::NoDocument {
+                kind: "map",
+                id: u32::from(map.get()),
+            })?;
+            let mut taken = pinned_on_map(content, map);
+            taken.extend(spawns.all().iter().map(|spawn| spawn.cell));
+            let grid = def.grid();
+            let to = (0..grid.height())
+                .flat_map(|y| (0..grid.width()).map(move |x| CellPos::new(x, y)))
+                .find(|&cell| {
+                    grid.is_walkable(cell) && !taken.contains(&cell) && !(map == focus.map && focus.contains(cell))
+                })
+                .ok_or(none("the map has no free walkable cell"))?;
+            let path = spawns_path(map);
+            let mut monsters = spawns.monsters().iter();
+            let moved = monsters.next().ok_or(none("the content places no monster"))?;
+            let entry = edits.entry_in(&path, "monster", moved.id.get())?;
+            entry.insert("x".into(), toml::Value::Integer(i64::from(to.x)));
+            entry.insert("y".into(), toml::Value::Integer(i64::from(to.y)));
+            if let Some(removed) = monsters.next() {
+                let id = removed.id.get();
+                edits.entries(&path, "monster")?.retain(|entry| !has_id(entry, id));
+            }
+        }
+        ContentPart::Drops => {
+            let first = content
+                .drops()
+                .iter()
+                .find_map(|list| list.drops.first().map(|drop| (list.monster, drop)));
+            if let Some((monster, drop)) = first {
+                let entry = edits.entry(MONSTER_DROPS_FOLDER, "monster", monster.get())?;
+                let chance = entry
+                    .get_mut("drops")
+                    .and_then(toml::Value::as_array_mut)
+                    .and_then(|drops| drops.first_mut())
+                    .and_then(toml::Value::as_table_mut)
+                    .ok_or(none("the first drop list has no drop"))?;
+                bump_within(chance, "chance", i64::from(drop.chance_in));
+            } else {
+                let drop = content
+                    .map_drops()
+                    .all()
+                    .first()
+                    .ok_or(none("the content has no drop"))?;
+                let entry = edits.entry_in(MAP_DROPS_FILE, "drop", drop.id)?;
+                bump_within(entry, "chance", i64::from(drop.drop.chance_in));
+            }
+        }
+        ContentPart::Progression => {
+            if !content.progression().is_present() {
+                return Err(none("the content has no progression.toml"));
+            }
+            let experience = edits.table(PROGRESSION_FILE, "experience")?;
+            let level = experience
+                .get_mut("level")
+                .and_then(toml::Value::as_array_mut)
+                .ok_or(none("progression.toml has no level table"))?;
+            bump_at(level, 0);
+        }
+        _ => return Err(none("not a server-data part")),
+    }
+    Ok(())
+}
+
+/// Sets an integer field between 1 and `max` to another value in that range.
+fn bump_within(table: &mut toml::Table, key: &str, max: i64) {
+    let value = table.get(key).and_then(toml::Value::as_integer).unwrap_or(1);
+    let other = if value < max { value + 1 } else { value - 1 };
+    table.insert(key.into(), toml::Value::Integer(other.max(1)));
 }
 
 /// The card the `Cards` mutation changes: the first card a [`probe_item`]'s slot names (its proc), else the first.
@@ -544,7 +664,8 @@ pub fn client_map_swap(content: &Content, focus: &Focus) -> Option<(MapId, MapId
     })
 }
 
-/// The change set that removes a map: its document, the portals on it and into it, and the links to it.
+/// The change set that removes a map: its document, the portals on it and into it, the links to it, its placements
+/// file, and the map from the map drops (a drop left with no map goes too).
 ///
 /// # Errors
 ///
@@ -568,6 +689,24 @@ pub fn remove_map(content: &Content, map: MapId) -> Result<ChangeSet, ProbeError
         .filter(|portal| portal.map() == map || portal.destination().map() == map)
     {
         edits.remove_entry(PORTALS_FOLDER, "portal", portal.id().get())?;
+    }
+    if content.spawns().on(map).is_some() {
+        edits.raw.remove(spawns_path(map));
+    }
+    if content.map_drops().on(map).next().is_some() {
+        edits.edited.insert(MAP_DROPS_FILE.to_owned());
+        let number = i64::from(map.get());
+        let drops = edits.entries(MAP_DROPS_FILE, "drop")?;
+        for drop in drops.iter_mut() {
+            if let Some(maps) = drop.get_mut("maps").and_then(toml::Value::as_array_mut) {
+                maps.retain(|listed| listed.as_integer() != Some(number));
+            }
+        }
+        drops.retain(|drop| {
+            drop.get("maps")
+                .and_then(toml::Value::as_array)
+                .is_some_and(|maps| !maps.is_empty())
+        });
     }
     edits.finish()
 }
@@ -629,8 +768,8 @@ fn portals(edits: &mut Edits<'_>, content: &Content, focus: &Focus) -> Result<()
     Ok(())
 }
 
-/// The cells of a map that must stay walkable: those its portals stand on, those portals lead to, and the start and
-/// safe places on it.
+/// The cells of a map that must stay walkable: those its portals stand on, those portals lead to, the start and safe
+/// places on it, and those its monsters and NPCs are placed on.
 fn pinned_on_map(content: &Content, map: MapId) -> BTreeSet<CellPos> {
     let mut cells: BTreeSet<CellPos> = content.portals_on(map).map(|portal| portal.cell()).collect();
     for portal in content.portals() {
@@ -648,6 +787,9 @@ fn pinned_on_map(content: &Content, map: MapId) -> BTreeSet<CellPos> {
         if on == map {
             cells.insert(cell);
         }
+    }
+    if let Some(spawns) = content.spawns().on(map) {
+        cells.extend(spawns.all().iter().map(|spawn| spawn.cell));
     }
     cells
 }

@@ -231,6 +231,10 @@ pub enum Reason {
     MissingClass(Class),
     /// A chance in percent outside 1–100.
     Chance(u32),
+    /// A placement whose ID another placement of its kind already has (in this file or another map's).
+    DuplicateSpawn(ids::SpawnId),
+    /// A map drop that lists no map, or a map twice.
+    MapList(u32),
     /// A number outside the range the server takes for it.
     OutOfRange {
         /// The number written.
@@ -327,6 +331,8 @@ impl fmt::Display for Reason {
             Self::Weights { weights, options } => write!(f, "{weights} weights for {options} options"),
             Self::MissingClass(class) => write!(f, "the constants of class {} are missing", crate::class_name(*class)),
             Self::Chance(chance) => write!(f, "a chance of {chance} %; a chance is 1 to 100"),
+            Self::DuplicateSpawn(id) => write!(f, "spawn {id} is defined twice"),
+            Self::MapList(id) => write!(f, "map drop {id} must list at least one map, each once"),
             Self::OutOfRange { value, least, most } => write!(f, "{value} is outside {least} to {most}"),
         }
     }

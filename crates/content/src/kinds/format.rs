@@ -3,11 +3,12 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The format this server reads: 2 since Phase 4's game data (`items/`, `cards/`, `skills/`, `monsters/`,
-/// `upgrades/`, `texts/`, `classes.toml`, `bcards.toml`; decision D73).
-pub const FORMAT: u32 = 2;
+/// The format this server reads: 3 since Phase 5's server data (`spawns/`, `drops/`, `progression.toml`; decision D80
+/// of `docs/plan/phase-5.md`); 2 brought Phase 4's game data (`items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`,
+/// `texts/`, `classes.toml`, `bcards.toml`; decision D73).
+pub const FORMAT: u32 = 3;
 
-/// `content.toml` as written: `format = 2`.
+/// `content.toml` as written: `format = 3`.
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct FormatDoc {

@@ -1,0 +1,8 @@
+# Synthetic placements of the town (map 1): one NPC (docs/spec/content/format.md §2, `spawns/`).
+
+[[npc]]
+id = 1
+vnum = 2
+x = 20
+y = 2
+dir = 6

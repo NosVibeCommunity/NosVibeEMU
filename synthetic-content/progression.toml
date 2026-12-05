@@ -1,0 +1,84 @@
+# Synthetic progression tables and constants (docs/spec/content/format.md §2, `progression.toml`): invented values of
+# the same shape as the real ones, which live in the content repository only. Small tables: level 10, job level 10
+# (adventurers 5), hero level 3.
+
+[experience]
+max_level = 10
+max_job_level = 10
+max_adventurer_job_level = 5
+max_hero_level = 3
+refill_tenths_up_to_level = 4
+level = [100, 250, 500, 900, 1500, 2400, 3600, 5200, 7500]
+job = [60, 150, 300, 520, 800, 1150, 1600, 2200, 3000]
+adventurer_job = [40, 90, 160, 250]
+hero = [10000, 15000]
+penalty = { free = 3, steps = [80, 50, 20], beyond = 5, job_free_from_monster_level = 8, not_owner_divisor = 2 }
+
+[gold]
+min_per_level = 4
+max_per_level = 9
+chance_percent = 60
+base_maps_only = true
+no_gold_races = [8]
+
+[drops]
+penalty_level_gap = 6
+penalty_below_monster_level = 8
+penalty_percent = 20
+
+[rates]
+
+[regeneration]
+interval_ms = 2000
+sitting_interval_ms = 1000
+after_damage_ms = 3000
+after_skill_ms = 1500
+standing = [{ up_to_level = 3, percent = 60 }, { up_to_level = 6, percent = 40 }, { up_to_level = 255, percent = 25 }]
+
+[[regeneration.class]]
+class = "adventurer"
+hp = 20
+mp = 8
+
+[[regeneration.class]]
+class = "swordsman"
+hp = 50
+mp = 15
+
+[[regeneration.class]]
+class = "archer"
+hp = 40
+mp = 25
+
+[[regeneration.class]]
+class = "mage"
+hp = 25
+mp = 50
+
+[[regeneration.class]]
+class = "martial_artist"
+hp = 45
+mp = 20
+
+[revive]
+dialog_delay_ms = 1500
+forced_delay_ms = 20000
+free_up_to_level = 3
+item = 30
+item_amount = 2
+paid_percent = 40
+
+[ground]
+lifetime_ms = 60000
+owner_ms = 10000
+per_instance = 20
+
+[ai]
+idle_think_ms = 800
+chase_think_ms = 700
+reposition_ms = 300
+wander_radius = 3
+attention_ms = 10000
+chase_speed_percent = 125
+step_batch_percent = 50
+return_blocked_steps = 4

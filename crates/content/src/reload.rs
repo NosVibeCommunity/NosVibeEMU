@@ -32,6 +32,12 @@ pub enum ContentKind {
     ClassStats,
     /// The texts of every language and the BCard templates ([`crate::Texts`]).
     Text,
+    /// Placements of monsters and NPCs on maps ([`crate::Spawns`]).
+    Spawn,
+    /// Drop lists of monsters and maps ([`crate::MonsterDrops`], [`crate::MapDrops`]).
+    Drop,
+    /// The progression tables and constants ([`crate::Progression`]).
+    Progression,
 }
 
 impl ContentKind {
@@ -52,6 +58,9 @@ impl ContentKind {
             Self::Tattoo => "tattoo design",
             Self::ClassStats => "class",
             Self::Text => "text",
+            Self::Spawn => "spawn",
+            Self::Drop => "drop",
+            Self::Progression => "progression",
         }
     }
 }
@@ -108,11 +117,17 @@ pub enum ContentPart {
     BaseStats,
     /// Every language's texts and the BCard templates.
     Texts,
+    /// Placements of monsters and NPCs on maps.
+    Spawns,
+    /// Monster and map drop lists.
+    Drops,
+    /// The progression tables and constants (`progression.toml`).
+    Progression,
 }
 
 impl ContentPart {
     /// Every part.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 19] = [
         Self::MapGrid,
         Self::MapAttributes,
         Self::Portals,
@@ -129,6 +144,9 @@ impl ContentPart {
         Self::Tattoos,
         Self::BaseStats,
         Self::Texts,
+        Self::Spawns,
+        Self::Drops,
+        Self::Progression,
     ];
 
     /// The kind it belongs to.
@@ -148,11 +166,15 @@ impl ContentPart {
             Self::Tattoos => ContentKind::Tattoo,
             Self::BaseStats => ContentKind::ClassStats,
             Self::Texts => ContentKind::Text,
+            Self::Spawns => ContentKind::Spawn,
+            Self::Drops => ContentKind::Drop,
+            Self::Progression => ContentKind::Progression,
         }
     }
 
     /// Its name in reports: `map grid`, `map attributes`, `portals`, `world settings`, `base speed`, `item stats`,
-    /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`, `texts`.
+    /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`, `texts`,
+    /// `spawns`, `drops`, `progression`.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -172,6 +194,9 @@ impl ContentPart {
             Self::Tattoos => "tattoos",
             Self::BaseStats => "base stats",
             Self::Texts => "texts",
+            Self::Spawns => "spawns",
+            Self::Drops => "drops",
+            Self::Progression => "progression",
         }
     }
 }

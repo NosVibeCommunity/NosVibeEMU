@@ -86,6 +86,7 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
     } = sources;
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
+    server_data(&data, &maps, &mut problems);
     let world = match world {
         WorldSlot::Ready(world) => world_settings(world, &maps, &data, &mut problems),
         WorldSlot::Refused => None,
@@ -104,6 +105,19 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
             data,
         }),
         _ => Err(Refused::new(problems)),
+    }
+}
+
+/// The whole-candidate checks of the server data that read the maps: the placements (map, cells, vnums, IDs across
+/// files) and the maps of the map drops.
+fn server_data(data: &Data, maps: &Table<MapDef>, problems: &mut Vec<Problem>) {
+    let monsters = &data.monsters;
+    crate::kinds::spawn::Spawns::check_all(data.spawns.files(), maps, &|vnum| monsters.contains(vnum), problems);
+    for drop in data.map_drops.all() {
+        for &map in drop.maps.iter().filter(|&&map| !maps.contains(map)) {
+            let location = Location::file(crate::source::MAP_DROPS_FILE).field("drop.maps");
+            problems.push(Problem::new(location, Reason::UnknownMap(map)));
+        }
     }
 }
 

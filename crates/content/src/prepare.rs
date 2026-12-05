@@ -242,6 +242,10 @@ fn prepare_from(
             Parsed::Cellons(table) => data.cellons = Some(Arc::clone(table)),
             Parsed::Tattoos(table) => data.tattoos = Some(Arc::clone(table)),
             Parsed::Classes(table) => data.classes = Some(Arc::clone(table)),
+            Parsed::Spawns(spawns) => data.spawns.push(Arc::clone(spawns)),
+            Parsed::MonsterDrops(chunk) => data.drops.push(Arc::clone(chunk)),
+            Parsed::MapDrops(table) => data.map_drops = Some(Arc::clone(table)),
+            Parsed::Progression(table) => data.progression = Some(Arc::clone(table)),
             Parsed::World(_) | Parsed::Format | Parsed::Grid(_) => {}
         }
     }

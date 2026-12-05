@@ -5,6 +5,7 @@ mod grid;
 mod load;
 mod prepare;
 mod probe;
+mod server_data;
 mod support;
 mod synthetic;
 mod validation;
