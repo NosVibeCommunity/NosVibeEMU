@@ -1,5 +1,5 @@
 //! Monsters and NPCs on a map (`docs/spec/monsters/entities.md` §6): `in 3` and `in 2` (an entity appears), `st` (its
-//! state, answering `ncif`). `out`, `mv`, `cond` and `tp` apply to any entity and live in [`crate::world`] and
+//! state, answering `ncif`), `eff` (an entity plays an effect: `docs/spec/monsters/ai.md` §3). `out`, `mv`, `cond` and `tp` apply to any entity and live in [`crate::world`] and
 //! [`crate::movement`]; an [`EntityRef`] names the monster or NPC there ([`EntityRef::monster`], [`EntityRef::npc`]).
 //!
 //! Sources: reference server, the monster and NPC `in` packets and their generators (`in` of a monster, of an NPC),
@@ -268,6 +268,25 @@ impl NpcIn<'static> {
             unknown_28: 0,
         }
     }
+}
+
+/// `eff`, server to client: an entity plays an effect (a graphic of the client's effect table) where it stands. The
+/// monsters' AI sends a monster's `eff 3 <id> 5000` to the player it notices (the exclamation mark over it).
+///
+/// Source: reference server, the effect packet and its generator (`eff <type> <id> <effect>`); the noticed mark is
+/// its "targeted" effect, 5000.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "eff")]
+pub struct EntityEffect {
+    /// Who plays it.
+    pub entity: EntityRef,
+    /// The effect.
+    pub effect: u32,
+}
+
+impl EntityEffect {
+    /// The mark a monster shows over itself to the player it noticed.
+    pub const NOTICED: u32 = 5000;
 }
 
 /// `ncif`, client to server: the player selected an entity (clicked it); the server answers its `st`.

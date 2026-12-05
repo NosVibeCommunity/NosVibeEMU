@@ -2,7 +2,7 @@
 //! references of `out` and `mv`, against the reference server's layouts, and round trips with random values.
 
 use packets::entity::{EntityKind, EntityRef};
-use packets::monsters::{EntityState, MonsterIn, NpcIn, SelectEntity, TargetBuffs};
+use packets::monsters::{EntityEffect, EntityState, MonsterIn, NpcIn, SelectEntity, TargetBuffs};
 use packets::movement::Moved;
 use packets::world::EntityOut;
 
@@ -58,6 +58,15 @@ fn the_server_lines() {
         },
         "mv 2 4 17 1 6",
         Moved
+    );
+    // A monster noticed the player (the reference server's "targeted" effect).
+    wire!(
+        EntityEffect {
+            entity: EntityRef::monster(17),
+            effect: EntityEffect::NOTICED
+        },
+        "eff 3 17 5000",
+        EntityEffect
     );
 }
 
@@ -116,6 +125,13 @@ fn every_monster_packet_survives_a_round_trip() {
                 flag
             ),
             NpcIn<'_>
+        );
+        round_trip!(
+            EntityEffect {
+                entity: EntityRef::monster(u32(&mut rng)),
+                effect: u32(&mut rng)
+            },
+            EntityEffect
         );
         let buffs: Vec<(u16, u8)> = (0..rng.below(TargetBuffs::CAPACITY + 1))
             .map(|_| (u16(&mut rng), u8(&mut rng)))
