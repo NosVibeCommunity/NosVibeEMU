@@ -11,6 +11,7 @@
 //! ([`World::within`]); monsters of one kind share one stat sheet ([`MonsterSheets`]) (`docs/spec/monsters/entities.md`).
 //! Paths on the grid ([`path`]) search with scratch space the world keeps for its shard ([`World::search_path`]).
 
+mod attackers;
 mod cells;
 mod entity;
 mod ground;
@@ -30,6 +31,7 @@ mod time;
 mod timers;
 mod world;
 
+pub use attackers::{ATTACKERS, Attacker, Attackers};
 pub use cells::{
     LANDING_RADIUS, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };

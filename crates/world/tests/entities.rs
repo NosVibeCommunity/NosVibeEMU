@@ -254,3 +254,52 @@ fn an_instance_at_the_counters_end_refuses_further_spawns() {
         Err(world::WorldError::ClientIdsExhausted(restored))
     );
 }
+
+/// `ai.md` §3 (council P5A, Z3): a monster remembers at most eight attackers, each once, refreshed when seen again;
+/// a ninth takes the place of the one seen longest ago. The list goes with the monster, and its place in the pool is
+/// reused.
+#[test]
+fn a_monster_remembers_eight_attackers_and_drops_the_oldest() {
+    let mut world = World::new();
+    let instance = field(&mut world);
+    let a = world.spawn_monster(instance, monster(1, 5, 5), GameTime::ZERO).unwrap();
+    let players: Vec<Entity> = (1..=9)
+        .map(|n| {
+            let key = world.insert_player(player(n, Codepage::Windows1252)).unwrap();
+            Entity::Player(key)
+        })
+        .collect();
+    let at = GameTime::from_millis;
+    assert!(world.attackers(a).is_empty());
+    for (n, &entity) in players.iter().take(8).enumerate() {
+        world.note_attacker(a, entity, at(100 * n as u64)).unwrap();
+    }
+    // The first one hits again: refreshed, not added twice.
+    world.note_attacker(a, players[0], at(5_000)).unwrap();
+    assert_eq!(world.attackers(a).len(), world::ATTACKERS);
+    assert_eq!(world.attackers(a)[0].last, at(5_000));
+    // The ninth takes the place of the one seen longest ago (the second, at 100); the order stays the first seen.
+    world.note_attacker(a, players[8], at(6_000)).unwrap();
+    let listed: Vec<Entity> = world.attackers(a).iter().map(|x| x.entity).collect();
+    let mut expected = players[..8].to_vec();
+    expected.remove(1);
+    expected.push(players[8]);
+    assert_eq!(listed, expected);
+    // Kept by a rule; none left frees the place, which the next monster engaged takes.
+    world.retain_attackers(a, |x| x.last >= at(5_000));
+    assert_eq!(world.attackers(a).len(), 2);
+    world.retain_attackers(a, |_| false);
+    assert!(world.attackers(a).is_empty());
+    let b = world.spawn_monster(instance, monster(2, 6, 6), GameTime::ZERO).unwrap();
+    world.note_attacker(b, players[0], at(7_000)).unwrap();
+    world.note_attacker(a, players[1], at(7_000)).unwrap();
+    world.remove_monster(a);
+    // A monster gone gives its place back: the next one engaged takes it, the pool does not grow.
+    let bytes = world.heap_bytes();
+    let c = world.spawn_monster(instance, monster(3, 7, 7), GameTime::ZERO).unwrap();
+    let bytes_with_c = world.heap_bytes();
+    world.note_attacker(c, players[2], at(7_100)).unwrap();
+    assert_eq!(world.heap_bytes(), bytes_with_c, "the pool reuses its places");
+    assert!(bytes_with_c >= bytes);
+    assert!(world.note_attacker(a, players[0], at(8_000)).is_err(), "a monster gone");
+}

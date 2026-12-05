@@ -8,6 +8,7 @@ use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
 use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
+use crate::attackers::Attacker;
 use crate::path::{PathFinder, PathStats, Search};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::population::{PopulationLayout, Respawn};
@@ -585,6 +586,42 @@ impl World {
             .ok_or(WorldError::NoInstance(instance))?;
         let slot = map.population.insert_monster(monster);
         Ok(MonsterKey { instance, slot })
+    }
+
+    /// A monster's attackers, in the order first seen (`docs/spec/monsters/ai.md` §3): whom the AI may follow, and
+    /// what combat reads for experience and drop ownership (task 5.6). None for a monster that is gone.
+    #[must_use]
+    pub fn attackers(&self, key: MonsterKey) -> &[Attacker] {
+        self.instances
+            .get(key.instance.0)
+            .map_or(&[], |map| map.population.attackers(key.slot))
+    }
+
+    /// Notes an attacker of a monster at `at` ([`crate::Attackers::note`]: refreshed when listed, else added, the one seen
+    /// longest ago dropped when the list is full).
+    ///
+    /// # Errors
+    /// [`WorldError::NoEntity`] when the monster is gone.
+    pub fn note_attacker(&mut self, key: MonsterKey, entity: Entity, at: GameTime) -> Result<(), WorldError> {
+        let noted = self
+            .instances
+            .get_mut(key.instance.0)
+            .is_some_and(|map| map.population.note_attacker(key.slot, entity, at));
+        noted.then_some(()).ok_or(WorldError::NoEntity(Entity::Monster(key)))
+    }
+
+    /// Keeps the attackers of a monster that `keep` accepts.
+    pub fn retain_attackers(&mut self, key: MonsterKey, keep: impl FnMut(&Attacker) -> bool) {
+        if let Some(map) = self.instances.get_mut(key.instance.0) {
+            map.population.retain_attackers(key.slot, keep);
+        }
+    }
+
+    /// Forgets every attacker of a monster.
+    pub fn forget_attackers(&mut self, key: MonsterKey) {
+        if let Some(map) = self.instances.get_mut(key.instance.0) {
+            map.population.forget_attackers(key.slot);
+        }
     }
 
     /// Takes a monster off its instance.
