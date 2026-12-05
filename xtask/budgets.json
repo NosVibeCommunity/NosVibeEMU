@@ -19,7 +19,7 @@
     "start_ms": 77,
     "full_content_start_ms": 2000,
     "full_content_idle_server_rss_bytes": 125829120,
-    "idle_server_rss_bytes": 14413824,
+    "idle_server_rss_bytes": 22136832,
     "extra_channel_rss_bytes": 5242880,
     "idle_session_bytes": 32768,
     "packet_dispatch_ns": 488,

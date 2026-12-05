@@ -32,7 +32,7 @@ movement (task 2.13).
 | `cold_map_bytes` | 0 beyond the grid | 0 | 0 | `World::heap_bytes` of a shard nobody visited | every pull request |
 | `idle_out_residue_bytes` | back to baseline | 0 | 0 | §5 | every pull request |
 | `idle_session_bytes` | 32768 | 28224 | 32768 (ceiling) | allocator delta over 100 bots, live (§6) | nightly (`xtask mem`) |
-| `idle_server_rss_bytes` (1 channel) | 125829120 | 9609216 | 14413824 | `VmRSS`, live | nightly (`xtask mem`) |
+| `idle_server_rss_bytes` (1 channel) | 125829120 | 9609216; 14757888 at task 5.1 (binary growth, Phases 4–5) | 22136832 (re-based at 5.1, brain) | `VmRSS`, live | nightly (`xtask mem`) |
 | `extra_channel_rss_bytes` | 5242880 | 63488; then 0 | 5242880 (ceiling) | `VmRSS` with 3 channels minus 1, halved, medians of 5 readings (§6) | nightly (`xtask mem`) |
 | `start_ms` | 2000 | 51 | 77 | spawn to the login port accepting | nightly (`xtask mem`) |
 | `full_content_idle_server_rss_bytes` (1 channel, the full content) | 125829120 | 21729280 (maps only); 98361344 with the game data (task 4.3) | 125829120 (ceiling) | as `idle_server_rss_bytes`, on the full content (§2) | nightly (`xtask mem`) |
