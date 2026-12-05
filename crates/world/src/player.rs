@@ -16,6 +16,12 @@ use rules::stats::{Holder, StatSheet, StatsContent, Window, window};
 pub struct PlayerKey(pub(crate) SlabKey);
 
 impl PlayerKey {
+    /// The key of `slot`: for a table rebuilt from a recording, never to forge a key into a live table.
+    #[must_use]
+    pub const fn from_slab_key(slot: SlabKey) -> Self {
+        Self(slot)
+    }
+
     /// Its slot in the players table (a recording's snapshot writes it down).
     #[must_use]
     pub const fn slab_key(self) -> SlabKey {

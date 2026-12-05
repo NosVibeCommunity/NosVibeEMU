@@ -1,15 +1,21 @@
 //! [`World`]: the state one shard owns — its players, its map instances and their output — and the operations that
 //! keep them in step. Data and operations only: what happens when is the shard's (`shard`), what it means the systems'.
 
+use crate::entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, Local, MonsterKey, NpcKey};
+use crate::ground::{GroundItem, NewGroundItem};
 use crate::instance::{MapInstance, MapInstanceId};
 use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
+use crate::monsters::{Monster, NewMonster};
+use crate::npcs::{NewNpc, Npc};
 use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
+use crate::population::{PopulationLayout, Respawn};
+use crate::sheets::MonsterSheets;
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
 use crate::time::GameTime;
 use content::{CellPos, Content};
 use core::fmt;
-use ids::{ChannelId, CharacterId, ItemInstanceId, ItemVnum, MapId};
+use ids::{ChannelId, CharacterId, ItemInstanceId, ItemVnum, MapId, SpawnId};
 use proto::channel::encode_server_packet;
 use std::collections::BTreeMap;
 
@@ -29,6 +35,8 @@ pub enum WorldError {
     AlreadyPlaced(PlayerKey),
     /// The player stands on no map.
     NotPlaced(PlayerKey),
+    /// No such monster, NPC or ground item (it is gone, or the key is stale).
+    NoEntity(Entity),
 }
 
 impl fmt::Display for WorldError {
@@ -40,6 +48,7 @@ impl fmt::Display for WorldError {
             Self::NoInstance(instance) => write!(f, "no {instance}"),
             Self::AlreadyPlaced(player) => write!(f, "{player} already stands on a map"),
             Self::NotPlaced(player) => write!(f, "{player} stands on no map"),
+            Self::NoEntity(entity) => write!(f, "no {entity}"),
         }
     }
 }
@@ -124,6 +133,8 @@ pub struct World {
     /// The items no new instance may be made of now: a content change that removes them is being committed (D67, PR
     /// #12 P3), with the generation of the reload that set it (Q1).
     item_block: ItemBlock,
+    /// The monster sheets of the content version, one per kind in use (D88).
+    monster_sheets: MonsterSheets,
 }
 
 impl World {
@@ -434,6 +445,7 @@ impl World {
             cell,
         };
         let woke = map_instance.add(key);
+        map_instance.population.spatial.insert(Local::Player(key.0), cell);
         set_location(&mut entry.player, Some(location));
         if woke && let Err(at) = self.active.binary_search(&instance) {
             self.active.insert(at, instance);
@@ -450,10 +462,10 @@ impl World {
         let entry = self.players.get_mut(key.0).ok_or(WorldError::NoPlayer(key))?;
         let location = entry.player.location.ok_or(WorldError::NotPlaced(key))?;
         set_location(&mut entry.player, None);
-        let went_warm = self
-            .instances
-            .get_mut(location.instance.0)
-            .and_then(|instance| instance.remove(key, now).then_some(instance.warm_epoch()));
+        let went_warm = self.instances.get_mut(location.instance.0).and_then(|instance| {
+            instance.population.spatial.remove(Local::Player(key.0), location.cell);
+            instance.remove(key, now).then_some(instance.warm_epoch())
+        });
         if went_warm.is_some() {
             self.deactivate(location.instance);
         }
@@ -468,6 +480,12 @@ impl World {
         let entry = self.players.get_mut(key.0).ok_or(WorldError::NoPlayer(key))?;
         let location = entry.player.location.ok_or(WorldError::NotPlaced(key))?;
         set_location(&mut entry.player, Some(Location { cell, ..location }));
+        if let Some(instance) = self.instances.get_mut(location.instance.0) {
+            instance
+                .population
+                .spatial
+                .moved(Local::Player(key.0), location.cell, cell);
+        }
         Ok(())
     }
 
@@ -514,6 +532,382 @@ impl World {
         if let Ok(at) = self.active.binary_search(&instance) {
             self.active.remove(at);
         }
+    }
+
+    // Monsters, NPCs and ground items (`docs/spec/monsters/entities.md`). Their cells change only here, so the spatial
+    // index stays right; the rest of a row is the systems' to change through `*_mut`.
+
+    /// Puts a monster on a map instance at `now` with the instance's next client ID. The caller checks the cell
+    /// against the grid.
+    ///
+    /// # Errors
+    /// [`WorldError::NoInstance`].
+    pub fn spawn_monster(
+        &mut self,
+        instance: MapInstanceId,
+        new: NewMonster,
+        now: GameTime,
+    ) -> Result<MonsterKey, WorldError> {
+        let map = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        let slot = map.population.add_monster(new, now);
+        Ok(MonsterKey { instance, slot })
+    }
+
+    /// Puts a monster back as a recording holds it (its client ID, cell and state): for a restore after
+    /// [`World::prepare_population`], never in play.
+    ///
+    /// # Errors
+    /// [`WorldError::NoInstance`].
+    pub fn restore_monster(&mut self, instance: MapInstanceId, monster: Monster) -> Result<MonsterKey, WorldError> {
+        let map = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        let slot = map.population.insert_monster(monster);
+        Ok(MonsterKey { instance, slot })
+    }
+
+    /// Takes a monster off its instance.
+    pub fn remove_monster(&mut self, key: MonsterKey) -> Option<Monster> {
+        self.instances
+            .get_mut(key.instance.0)?
+            .population
+            .remove_monster(key.slot)
+    }
+
+    /// A monster.
+    #[must_use]
+    pub fn monster(&self, key: MonsterKey) -> Option<&Monster> {
+        self.instances.get(key.instance.0)?.population.monsters.get(key.slot)
+    }
+
+    /// A monster, to change (its cell through [`World::move_monster`]).
+    #[must_use]
+    pub fn monster_mut(&mut self, key: MonsterKey) -> Option<&mut Monster> {
+        self.instances
+            .get_mut(key.instance.0)?
+            .population
+            .monsters
+            .get_mut(key.slot)
+    }
+
+    /// Moves a monster to another cell of its instance. The caller checks the cell against the grid.
+    ///
+    /// # Errors
+    /// [`WorldError::NoEntity`].
+    pub fn move_monster(&mut self, key: MonsterKey, cell: CellPos) -> Result<(), WorldError> {
+        let moved = self
+            .instances
+            .get_mut(key.instance.0)
+            .is_some_and(|map| map.population.move_monster(key.slot, cell));
+        moved.then_some(()).ok_or(WorldError::NoEntity(Entity::Monster(key)))
+    }
+
+    /// The monsters of an instance, in table order (none for an instance that is gone).
+    pub fn monsters(&self, instance: MapInstanceId) -> impl Iterator<Item = (MonsterKey, &Monster)> {
+        self.instances.get(instance.0).into_iter().flat_map(move |map| {
+            map.population
+                .monsters
+                .iter()
+                .map(move |(slot, monster)| (MonsterKey { instance, slot }, monster))
+        })
+    }
+
+    /// The first monster of an instance after `after` in table order (the first when `None`): a walk of the table that
+    /// lets the caller act between two steps ([`Slab::next_after`]).
+    #[must_use]
+    pub fn next_monster(&self, instance: MapInstanceId, after: Option<MonsterKey>) -> Option<(MonsterKey, &Monster)> {
+        let map = self.instances.get(instance.0)?;
+        let (slot, monster) = map.population.monsters.next_after(after.map(|key| key.slot))?;
+        Some((MonsterKey { instance, slot }, monster))
+    }
+
+    /// The monsters table's free slots of an instance, in free-list order (a recording's snapshot).
+    #[must_use]
+    pub fn free_monster_slots(&self, instance: MapInstanceId) -> Vec<SlabKey> {
+        self.instances
+            .get(instance.0)
+            .map_or_else(Vec::new, |map| map.population.monsters.free_slots())
+    }
+
+    /// Puts an NPC on a map instance with the instance's next client ID. The caller checks the cell.
+    ///
+    /// # Errors
+    /// [`WorldError::NoInstance`].
+    pub fn spawn_npc(&mut self, instance: MapInstanceId, new: NewNpc) -> Result<NpcKey, WorldError> {
+        let map = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        let slot = map.population.add_npc(new);
+        Ok(NpcKey { instance, slot })
+    }
+
+    /// Puts an NPC back as a recording holds it ([`World::restore_monster`]).
+    ///
+    /// # Errors
+    /// [`WorldError::NoInstance`].
+    pub fn restore_npc(&mut self, instance: MapInstanceId, npc: Npc) -> Result<NpcKey, WorldError> {
+        let map = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        let slot = map.population.insert_npc(npc);
+        Ok(NpcKey { instance, slot })
+    }
+
+    /// Takes an NPC off its instance.
+    pub fn remove_npc(&mut self, key: NpcKey) -> Option<Npc> {
+        self.instances.get_mut(key.instance.0)?.population.remove_npc(key.slot)
+    }
+
+    /// An NPC.
+    #[must_use]
+    pub fn npc(&self, key: NpcKey) -> Option<&Npc> {
+        self.instances.get(key.instance.0)?.population.npcs.get(key.slot)
+    }
+
+    /// An NPC, to change (its cell through [`World::move_npc`]).
+    #[must_use]
+    pub fn npc_mut(&mut self, key: NpcKey) -> Option<&mut Npc> {
+        self.instances
+            .get_mut(key.instance.0)?
+            .population
+            .npcs
+            .get_mut(key.slot)
+    }
+
+    /// Moves an NPC to another cell of its instance. The caller checks the cell.
+    ///
+    /// # Errors
+    /// [`WorldError::NoEntity`].
+    pub fn move_npc(&mut self, key: NpcKey, cell: CellPos) -> Result<(), WorldError> {
+        let moved = self
+            .instances
+            .get_mut(key.instance.0)
+            .is_some_and(|map| map.population.move_npc(key.slot, cell));
+        moved.then_some(()).ok_or(WorldError::NoEntity(Entity::Npc(key)))
+    }
+
+    /// The NPCs of an instance, in table order.
+    pub fn npcs(&self, instance: MapInstanceId) -> impl Iterator<Item = (NpcKey, &Npc)> {
+        self.instances.get(instance.0).into_iter().flat_map(move |map| {
+            map.population
+                .npcs
+                .iter()
+                .map(move |(slot, npc)| (NpcKey { instance, slot }, npc))
+        })
+    }
+
+    /// The first NPC of an instance after `after` in table order ([`World::next_monster`]).
+    #[must_use]
+    pub fn next_npc(&self, instance: MapInstanceId, after: Option<NpcKey>) -> Option<(NpcKey, &Npc)> {
+        let map = self.instances.get(instance.0)?;
+        let (slot, npc) = map.population.npcs.next_after(after.map(|key| key.slot))?;
+        Some((NpcKey { instance, slot }, npc))
+    }
+
+    /// The NPCs table's free slots of an instance, in free-list order.
+    #[must_use]
+    pub fn free_npc_slots(&self, instance: MapInstanceId) -> Vec<SlabKey> {
+        self.instances
+            .get(instance.0)
+            .map_or_else(Vec::new, |map| map.population.npcs.free_slots())
+    }
+
+    /// Puts an item on the ground of a map instance at `now`, with the instance's next client ID (task 5.8 drops).
+    ///
+    /// # Errors
+    /// [`WorldError::NoInstance`].
+    pub fn drop_ground_item(
+        &mut self,
+        instance: MapInstanceId,
+        new: NewGroundItem,
+        now: GameTime,
+    ) -> Result<GroundKey, WorldError> {
+        let map = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        let slot = map.population.add_ground(new, now);
+        Ok(GroundKey { instance, slot })
+    }
+
+    /// Puts a ground item back as a recording holds it ([`World::restore_monster`]).
+    ///
+    /// # Errors
+    /// [`WorldError::NoInstance`].
+    pub fn restore_ground_item(&mut self, instance: MapInstanceId, item: GroundItem) -> Result<GroundKey, WorldError> {
+        let map = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        let slot = map.population.insert_ground(item);
+        Ok(GroundKey { instance, slot })
+    }
+
+    /// Takes an item off the ground.
+    pub fn remove_ground_item(&mut self, key: GroundKey) -> Option<GroundItem> {
+        self.instances
+            .get_mut(key.instance.0)?
+            .population
+            .remove_ground(key.slot)
+    }
+
+    /// An item on the ground.
+    #[must_use]
+    pub fn ground_item(&self, key: GroundKey) -> Option<&GroundItem> {
+        self.instances.get(key.instance.0)?.population.ground.get(key.slot)
+    }
+
+    /// An item on the ground, to change.
+    #[must_use]
+    pub fn ground_item_mut(&mut self, key: GroundKey) -> Option<&mut GroundItem> {
+        self.instances
+            .get_mut(key.instance.0)?
+            .population
+            .ground
+            .get_mut(key.slot)
+    }
+
+    /// The items on the ground of an instance, in table order.
+    pub fn ground_items(&self, instance: MapInstanceId) -> impl Iterator<Item = (GroundKey, &GroundItem)> {
+        self.instances.get(instance.0).into_iter().flat_map(move |map| {
+            map.population
+                .ground
+                .iter()
+                .map(move |(slot, item)| (GroundKey { instance, slot }, item))
+        })
+    }
+
+    /// The first ground item of an instance after `after` in table order ([`World::next_monster`]).
+    #[must_use]
+    pub fn next_ground_item(
+        &self,
+        instance: MapInstanceId,
+        after: Option<GroundKey>,
+    ) -> Option<(GroundKey, &GroundItem)> {
+        let map = self.instances.get(instance.0)?;
+        let (slot, item) = map.population.ground.next_after(after.map(|key| key.slot))?;
+        Some((GroundKey { instance, slot }, item))
+    }
+
+    /// The ground table's free slots of an instance, in free-list order.
+    #[must_use]
+    pub fn free_ground_slots(&self, instance: MapInstanceId) -> Vec<SlabKey> {
+        self.instances
+            .get(instance.0)
+            .map_or_else(Vec::new, |map| map.population.ground.free_slots())
+    }
+
+    /// Lays out an instance's empty entity tables as a recorded instance's were, with its client ID counter
+    /// ([`Slab::prepare_layout`]): call it right after the instance is opened, before anything stands on it.
+    ///
+    /// # Errors
+    /// [`SlabLayoutError`] when the instance is gone or not empty, or a layout contradicts itself.
+    pub fn prepare_population(
+        &mut self,
+        instance: MapInstanceId,
+        layout: &PopulationLayout<'_>,
+    ) -> Result<(), SlabLayoutError> {
+        self.instances
+            .get_mut(instance.0)
+            .ok_or(SlabLayoutError::Slots)?
+            .population
+            .prepare_layout(layout)
+    }
+
+    /// The monster, NPC or ground item of an instance the client knows by `id` as a `kind` ([`EntityKind::Player`]
+    /// never matches: a player is known by its character).
+    #[must_use]
+    pub fn entity_by_client_id(&self, instance: MapInstanceId, kind: EntityKind, id: ClientId) -> Option<Entity> {
+        let map = self.instances.get(instance.0)?;
+        Some(map.population.by_client_id(kind, id)?.on(instance))
+    }
+
+    /// Every entity of a kind of `kinds` on `instance` whose cell lies within `radius` cells of `cell` on both axes
+    /// (the square of side `2 × radius + 1`), appended to `out` bucket by bucket (rows, then columns, each bucket in
+    /// entity order: a fixed order). An invisible game master is listed too: the caller filters. Allocates nothing once
+    /// `out` has room (D84).
+    pub fn within(
+        &self,
+        instance: MapInstanceId,
+        cell: CellPos,
+        radius: u16,
+        kinds: EntityKinds,
+        out: &mut Vec<Entity>,
+    ) {
+        let Some(map) = self.instances.get(instance.0) else {
+            return;
+        };
+        let near = |at: CellPos| at.x.abs_diff(cell.x) <= radius && at.y.abs_diff(cell.y) <= radius;
+        let population = &map.population;
+        population.spatial.candidates(cell, radius, kinds, |local| {
+            let at = match local {
+                Local::Player(slot) => self
+                    .players
+                    .get(slot)
+                    .and_then(|entry| entry.player.location)
+                    .map(|at| at.cell),
+                Local::Monster(slot) => population.monsters.get(slot).map(Monster::cell),
+                Local::Npc(slot) => population.npcs.get(slot).map(Npc::cell),
+                Local::Ground(slot) => population.ground.get(slot).map(GroundItem::cell),
+            };
+            if at.is_some_and(near) {
+                out.push(local.on(instance));
+            }
+        });
+    }
+
+    /// Lists a placement's respawn, due at `due` (the map tick takes it, D82).
+    ///
+    /// # Errors
+    /// [`WorldError::NoInstance`].
+    pub fn schedule_respawn(
+        &mut self,
+        instance: MapInstanceId,
+        due: GameTime,
+        spawn: SpawnId,
+    ) -> Result<(), WorldError> {
+        let map = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        map.population.schedule_respawn(Respawn { due, spawn });
+        Ok(())
+    }
+
+    /// The earliest respawn of an instance due at `now`, taken off its list.
+    pub fn take_due_respawn(&mut self, instance: MapInstanceId, now: GameTime) -> Option<Respawn> {
+        self.instances.get_mut(instance.0)?.population.due_respawn(now)
+    }
+
+    /// Takes every respawn of `spawn` off an instance's list (its placement was removed); how many.
+    pub fn cancel_respawn(&mut self, instance: MapInstanceId, spawn: SpawnId) -> usize {
+        self.instances
+            .get_mut(instance.0)
+            .map_or(0, |map| map.population.cancel_respawn(spawn))
+    }
+
+    /// The monster sheets of the content version (D88).
+    #[must_use]
+    pub const fn monster_sheets(&self) -> &MonsterSheets {
+        &self.monster_sheets
+    }
+
+    /// The monster sheets, to add one built on the version.
+    pub const fn monster_sheets_mut(&mut self) -> &mut MonsterSheets {
+        &mut self.monster_sheets
+    }
+
+    /// What one monster costs: its row in its instance's table (it owns nothing on the heap; its kind's sheet is
+    /// shared).
+    #[must_use]
+    pub const fn monster_bytes() -> usize {
+        size_of::<Monster>()
     }
 
     // Output.
@@ -696,7 +1090,13 @@ impl World {
             + self.encoded.capacity()
             + self.packed.capacity()
             + self.packed_by_codepage.iter().map(Vec::capacity).sum::<usize>();
-        self.players.heap_bytes() + players + self.instances.heap_bytes() + instances + indexes + scratch
+        self.players.heap_bytes()
+            + players
+            + self.instances.heap_bytes()
+            + instances
+            + indexes
+            + scratch
+            + self.monster_sheets.heap_bytes()
     }
 
     /// What one player costs: its row and what it holds on the heap, not counting its output buffer (a session's) nor its
@@ -729,8 +1129,8 @@ fn append(entry: &mut Entry, key: PlayerKey, bytes: &[u8], stage: &mut OutputSta
     }
 }
 
-/// The one function through which every position change goes (D19: the spatial index of Phase 4 hooks in here). A
-/// new position is saved data, so it marks the player dirty; taking a player off its map does not.
+/// The one function through which every position change of a player goes (its callers keep the instance's spatial
+/// index in step). A new position is saved data, so it marks the player dirty; taking a player off its map does not.
 fn set_location(player: &mut Player, location: Option<Location>) {
     if location.is_some() {
         player.save.dirty = true;

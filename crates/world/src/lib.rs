@@ -6,16 +6,25 @@
 //! means. Deterministic (`AGENTS.md` §1.6): time and randomness come from outside ([`GameTime`], [`Rng`]), every
 //! collection has a fixed order, and nothing here reads a clock, a file or the network.
 //!
-//! Later phases add the spatial index (Phase 4, behind the one position-change function of [`World`]), the other
-//! entity tables, pathfinding scratch space and the reconcile framework.
+//! Each map instance holds its monsters, NPCs and ground items ([`Monster`], [`Npc`], [`GroundItem`]), the client ID
+//! counter they are numbered from, the respawns due and a spatial index of everything on it, players included
+//! ([`World::within`]); monsters of one kind share one stat sheet ([`MonsterSheets`]) (`docs/spec/monsters/entities.md`).
+//! Later tasks add pathfinding scratch space.
 
 mod cells;
+mod entity;
+mod ground;
 mod instance;
 pub mod items;
+mod monsters;
+mod npcs;
 mod output;
 mod player;
+mod population;
 mod rng;
+mod sheets;
 mod slab;
+mod spatial;
 mod time;
 mod timers;
 mod world;
@@ -23,14 +32,22 @@ mod world;
 pub use cells::{
     LANDING_RADIUS, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
+pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MonsterKey, NpcKey};
+pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
+pub use monsters::{AiState, Monster, NewMonster};
+pub use npcs::{NewNpc, Npc};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
 pub use player::{
     Appearance, CharacterStats, Levels, Location, NewPlayer, Player, PlayerFlags, PlayerKey, Role, START_DIRECTION,
     SaveState, SessionId, Walk,
 };
+pub use population::{PopulationLayout, Respawn};
 pub use rng::Rng;
+pub use rules::stats::MonsterSheet;
+pub use sheets::MonsterSheets;
 pub use slab::{Slab, SlabKey, SlabLayoutError};
+pub use spatial::BUCKET;
 pub use time::GameTime;
 pub use timers::{TimerKey, Timers};
 pub use world::{Joined, Left, World, WorldError};

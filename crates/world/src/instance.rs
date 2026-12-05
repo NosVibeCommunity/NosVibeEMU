@@ -1,6 +1,7 @@
 //! [`MapInstance`]: a running copy of a map, and its lifecycle.
 
 use crate::player::PlayerKey;
+use crate::population::Population;
 use crate::slab::SlabKey;
 use crate::time::GameTime;
 use core::fmt;
@@ -12,6 +13,12 @@ use smallvec::SmallVec;
 pub struct MapInstanceId(pub(crate) SlabKey);
 
 impl MapInstanceId {
+    /// The key of `slot`: for a table rebuilt from a recording, never to forge a key into a live table.
+    #[must_use]
+    pub const fn from_slab_key(slot: SlabKey) -> Self {
+        Self(slot)
+    }
+
     /// Its slot in the instances table (a recording's snapshot writes it down).
     #[must_use]
     pub const fn slab_key(self) -> SlabKey {
@@ -50,6 +57,8 @@ pub struct MapInstance {
     lifecycle: Lifecycle,
     /// Counts the times it went warm: a wind-down timer scheduled for an earlier one is stale.
     warm_epoch: u32,
+    /// Its monsters, NPCs and ground items, the respawns due and the spatial index (players included).
+    pub(crate) population: Population,
 }
 
 impl MapInstance {
@@ -60,6 +69,7 @@ impl MapInstance {
             players: SmallVec::new(),
             lifecycle: Lifecycle::Warm { since: now },
             warm_epoch: 0,
+            population: Population::default(),
         }
     }
 
@@ -93,14 +103,46 @@ impl MapInstance {
         self.warm_epoch
     }
 
-    /// The bytes it holds on the heap: its player list once it outgrew [`INLINE_PLAYERS`].
+    /// How many monsters stand on it.
+    #[must_use]
+    pub fn monster_count(&self) -> usize {
+        self.population.monsters.len()
+    }
+
+    /// How many NPCs stand on it.
+    #[must_use]
+    pub fn npc_count(&self) -> usize {
+        self.population.npcs.len()
+    }
+
+    /// How many items lie on its ground.
+    #[must_use]
+    pub fn ground_count(&self) -> usize {
+        self.population.ground.len()
+    }
+
+    /// The respawns due, by due time then placement ([`crate::Respawn`]).
+    #[must_use]
+    pub fn respawns(&self) -> &[crate::Respawn] {
+        self.population.respawns()
+    }
+
+    /// The client ID its next monster, NPC or ground item gets.
+    #[must_use]
+    pub const fn next_client_id(&self) -> u32 {
+        self.population.next_client_id()
+    }
+
+    /// The bytes it holds on the heap: its player list once it outgrew [`INLINE_PLAYERS`], its entity tables and
+    /// indexes.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        if self.players.spilled() {
+        let players = if self.players.spilled() {
             self.players.capacity() * size_of::<PlayerKey>()
         } else {
             0
-        }
+        };
+        players + self.population.heap_bytes()
     }
 
     pub(crate) fn add(&mut self, player: PlayerKey) -> bool {
