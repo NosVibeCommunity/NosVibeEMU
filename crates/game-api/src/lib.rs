@@ -67,6 +67,7 @@ pub use timer::{Scheduled, SystemTimer, TimerEdits, TimerHandler, TimerTarget};
 /// The `world` types a system names. Systems depend on `game-api`, not on `world` (`docs/architecture/crate-graph.md`),
 /// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.
 pub use world::{
+    ATTACKERS, Attacker, Attackers,
     AiState, Appearance, Audience, CharacterStats, ClientId, Entity, EntityKind, EntityKinds, GameTime, GroundItem,
     GroundKey, Levels, Location, MapInstance, MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc,
     Npc, NpcKey, Player, PlayerFlags, PlayerKey, Respawn, Rng, Role, TimerKey, Walk, World, landing_cell,

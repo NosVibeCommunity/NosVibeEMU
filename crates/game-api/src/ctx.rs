@@ -16,7 +16,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use world::path::Search;
 use world::{
-    WorldError,
+    Attacker, WorldError,
     Audience, Entity, EntityKinds, GameTime, GroundItem, GroundKey, MapInstanceId, Monster, MonsterKey, MonsterSheet,
     NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerKey, Respawn, Rng, TimerKey, Timers, World,
 };
@@ -361,6 +361,34 @@ impl<'s> Ctx<'s> {
     /// A monster, to change (its cell through [`Ctx::move_monster`]).
     pub fn monster_mut(&mut self, key: MonsterKey) -> Option<&mut Monster> {
         self.world.monster_mut(key)
+    }
+
+    /// A monster's attackers, in the order first seen (`docs/spec/monsters/ai.md` §3): read-only for every system
+    /// (combat reads them for experience and drop ownership); the monsters system keeps them.
+    #[must_use]
+    pub fn attackers(&self, key: MonsterKey) -> &[Attacker] {
+        self.world.attackers(key)
+    }
+
+    /// Notes an attacker of a monster now: refreshed when listed, else added (the one seen longest ago dropped when
+    /// [`world::ATTACKERS`] are listed). The monsters system's: whom its AI follows.
+    ///
+    /// # Errors
+    /// [`EntityError::NoEntity`] when the monster is gone.
+    pub fn note_attacker(&mut self, key: MonsterKey, entity: Entity) -> Result<(), EntityError> {
+        self.world
+            .note_attacker(key, entity, self.now)
+            .map_err(|_| EntityError::NoEntity)
+    }
+
+    /// Keeps the attackers of a monster that `keep` accepts (the monsters system's).
+    pub fn retain_attackers(&mut self, key: MonsterKey, keep: impl FnMut(&Attacker) -> bool) {
+        self.world.retain_attackers(key, keep);
+    }
+
+    /// Forgets every attacker of a monster (the monsters system's: its attention ended).
+    pub fn forget_attackers(&mut self, key: MonsterKey) {
+        self.world.forget_attackers(key);
     }
 
     /// Puts a monster on a map instance, with the instance's next client ID. Nothing is sent: the caller shows it
