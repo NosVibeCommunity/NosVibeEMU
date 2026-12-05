@@ -70,7 +70,7 @@ crates: about 13 s from clean, 5.5 s with sccache).
 
 | Command | What it does |
 |---|---|
-| `cargo xtask check` | fmt, clippy (`-D warnings`), deps-check, deny, hakari, nextest on the whole workspace |
+| `cargo xtask check` | fmt, clippy (`-D warnings`), deps-check, deny, hakari, nextest on the whole workspace, `damage-lab check` on the recorded evidence |
 | `cargo xtask check --affected [--base <ref>]` | the same, with clippy and tests only for the crates changed since the merge base with `<ref>` (default `origin/dev`) and their dependents |
 | `cargo xtask deps-check` | the crate graph and lint policy of `docs/architecture/crate-graph.md` |
 | `cargo xtask verify` | the full ladder; prints the evidence block and writes it to `target/evidence.md` |

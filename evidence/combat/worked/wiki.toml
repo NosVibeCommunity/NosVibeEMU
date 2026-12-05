@@ -1,0 +1,12 @@
+# Worked numbers of the guides and forum reports the owner's damage research quotes (its labels S1-S11).
+
+source = "wiki"
+reference = "S7 (the owner's damage research): one official hit measured in the game and reported on a public issue tracker"
+
+[[observation]]
+name = "measured_hit_963"
+note = "S7: base 336 (321 + 15) on 0 defence, a level-99 attacker on a level-15 neutral monster (morale 84), fire fairy 80 %, 70 fire energy, a fire skill: 336 + 84 + 543 = 963."
+attacker = { kind = "player", level = 99, weapon = [321, 321], element = "fire", element_rate = 80, effects = [{ bcard = "7.11", first = 70 }] }
+target = { kind = "monster", level = 15, race = [0, 0] }
+skill = { kind = "melee", element = "fire" }
+observed = { min = 963, max = 963 }

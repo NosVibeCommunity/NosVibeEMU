@@ -1,0 +1,191 @@
+# The base attack (damage.md 2.5): the +15, S-% and race shells, attack % (103.x), soft damage (8.x).
+# The attacker's attack without a weapon is the class formula's (rules::stats::base); the chicken's defences
+# (melee 18, ranged 17, magic 13) are read from the plain hits of this file and of range/ and element/.
+
+source = "calculator"
+reference = "The community PvE damage calculator (NosApki, French site), scripted with `damage-lab calc` on 2026-12-05; answers cached outside the repositories by request hash."
+
+[[observation]]
+name = "plain_level_1"
+note = "Calibration: an adventurer of level 1 (attack 10: the class formula, level + 9) without a weapon on a chicken of level 1 (vnum 333). 10 + 15 - 18 = 7: the chicken melee defence 18 is read here."
+attacker = { kind = "player", level = 1, own = [10, 10] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 7, max = 7 }
+
+[[observation]]
+name = "plain_level_99"
+note = "Level 99 (attack 108) on the level-1 chicken: morale 98. 108 + 15 - 18 + 98 = 203."
+attacker = { kind = "player", level = 99, own = [108, 108] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 203, max = 203 }
+
+[[observation]]
+name = "weapon_1000_level_1"
+note = "A weapon of 1000: 1000 + 10 + 15 - 18 = 1007."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1007, max = 1007 }
+
+[[observation]]
+name = "weapon_1000_level_99"
+attacker = { kind = "player", level = 99, own = [108, 108], weapon = [1000, 1000] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1203, max = 1203 }
+
+[[observation]]
+name = "weapon_roll_is_inclusive"
+note = "A weapon of 1000 to 1001: both ends reachable."
+attacker = { kind = "player", level = 99, own = [108, 108], weapon = [1000, 1001] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1203, max = 1204 }
+
+[[observation]]
+name = "s_pct_20_without_weapon"
+note = "S-% 20 on attack 10: ceil(12) + 15 - 18 = 9."
+attacker = { kind = "player", level = 1, own = [10, 10], effects = [{ shell = "damage_pct", value = 20 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "equipments[0]" = "any", "weapon_shell_option[0][2]" = "20" }
+observed = { min = 9, max = 9 }
+
+[[observation]]
+name = "plus15_after_s_pct"
+note = "Research 4.4 row 1. B0 = 1010, S-% 20: after S-% gives 1212 + 15 - 18 = 1209; inside S-% would give floor(1025 x 1.2) - 18 = 1212."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], effects = [{ shell = "damage_pct", value = 20 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "weapon_shell_option[0][2]" = "20" }
+observed = { min = 1209, max = 1209 }
+
+[[observation]]
+name = "s_pct_10"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], effects = [{ shell = "damage_pct", value = 10 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "weapon_shell_option[0][2]" = "10" }
+observed = { min = 1108, max = 1108 }
+
+[[observation]]
+name = "s_pct_20_weapon_100"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [100, 100], effects = [{ shell = "damage_pct", value = 20 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "weapon_shell_option[0][2]" = "20" }
+observed = { min = 129, max = 129 }
+
+[[observation]]
+name = "s_pct_rounding_1011"
+note = "Research 4.4 row 2. 1011 x 1.2 = 1213.2: the calculator answers both ends (1210 floor, 1211 ceil), so it does not settle the rounding."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], effects = [{ shell = "damage_pct", value = 20 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "weapon_shell_option[0][2]" = "20" }
+observed = { min = 1210, max = 1211 }
+
+[[observation]]
+name = "s_pct_rounding_1013"
+note = "1013 x 1.1 = 1114.3: both ends again."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1003, 1003], effects = [{ shell = "damage_pct", value = 10 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "weapon_shell_option[0][2]" = "10" }
+observed = { min = 1111, max = 1112 }
+
+[[observation]]
+name = "s_pct_rounding_roll"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1003, 1007], effects = [{ shell = "damage_pct", value = 10 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "weapon_shell_option[0][2]" = "10" }
+observed = { min = 1111, max = 1116 }
+
+[[observation]]
+name = "s_pct_20_level_99"
+note = "1108 x 1.2 = 1329.6, + 15 - 18 + 98: 1424 or 1425."
+attacker = { kind = "player", level = 99, own = [108, 108], weapon = [1000, 1000], effects = [{ shell = "damage_pct", value = 20 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "weapon_shell_option[0][2]" = "20" }
+observed = { min = 1424, max = 1425 }
+
+[[observation]]
+name = "attack_pct_after_plus15"
+note = "Buff 1006 (103.21, melee attacks +35 %). After the +15: floor(1026 x 1.35) - 18 = 1367; before it: 1361."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], effects = [{ bcard = "103.21", first = 35 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "buffs[1006][id]" = "1006", "buffs[1006][level]" = "1" }
+observed = { min = 1367, max = 1367 }
+
+[[observation]]
+name = "s_pct_then_attack_pct"
+note = "S-% 20 and 103.21 35: two multipliers (summed would be 1576)."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], effects = [{ shell = "damage_pct", value = 20 }, { bcard = "103.21", first = 35 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "buffs[1006][id]" = "1006", "buffs[1006][level]" = "1", "weapon_shell_option[0][2]" = "20" }
+observed = { min = 1639, max = 1641 }
+
+[[observation]]
+name = "race_shell_inside_s_pct"
+note = "Research 5 (shell race options). S-% 20 and the animal shell 10 on a chicken (race 0.1, a low-level animal): one bracket, 1011 x 1.3 = 1314.3 -> 1311 or 1312; two multipliers would give 1332 or more."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], effects = [{ shell = "damage_pct", value = 20 }, { shell = "vs_animal", value = 10 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "weapon_shell_option[0][2]" = "20", "weapon_shell_option[0][10]" = "10" }
+observed = { min = 1311, max = 1312 }
+
+[[observation]]
+name = "soft_proc_not_fired"
+note = "Buff 616 (8.11: 10 % chance, +15 %): the plain row."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], effects = [{ bcard = "8.11", first = 10, second = 15 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "buffs[602][id]" = "616", "buffs[602][level]" = "1" }
+observed = { min = 1008, max = 1008 }
+
+[[observation]]
+name = "soft_proc_fired"
+note = "The proc row: floor(1026 x 1.15) - 18 = 1161: soft damage on the base with the +15."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], effects = [{ bcard = "8.11", first = 10, second = 15 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+rolls = { procs = true }
+row = 1
+form = { "buffs[602][id]" = "616", "buffs[602][level]" = "1" }
+observed = { min = 1161, max = 1161 }
+
+[[observation]]
+name = "attack_pct_and_soft_1001"
+note = "Research 4.4 row 3. 103.21 35 and the soft proc 15: summed 1521; attack % then soft 1574; soft then attack % 1573 (seen). The pipeline takes attack % first: a stage order, not a switch (damage.md 8.3)."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], effects = [{ bcard = "103.21", first = 35 }, { bcard = "8.11", first = 10, second = 15 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+rolls = { procs = true }
+row = 1
+form = { "buffs[1006][id]" = "1006", "buffs[1006][level]" = "1", "buffs[602][id]" = "616", "buffs[602][level]" = "1" }
+observed = { min = 1573, max = 1573 }
+
+[[observation]]
+name = "attack_pct_and_soft_1014"
+note = "The same at 1014 (B2 = 1039): attack % then soft 1594, soft then attack % 1593 (seen)."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1014, 1014], effects = [{ bcard = "103.21", first = 35 }, { bcard = "8.11", first = 10, second = 15 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+rolls = { procs = true }
+row = 1
+form = { "buffs[1006][id]" = "1006", "buffs[1006][level]" = "1", "buffs[602][id]" = "616", "buffs[602][level]" = "1" }
+observed = { min = 1593, max = 1593 }
+
+[[observation]]
+name = "attack_pct_1014_plain"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1014, 1014], effects = [{ bcard = "103.21", first = 35 }, { bcard = "8.11", first = 10, second = 15 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "buffs[1006][id]" = "1006", "buffs[1006][level]" = "1", "buffs[602][id]" = "616", "buffs[602][level]" = "1" }
+observed = { min = 1384, max = 1384 }
