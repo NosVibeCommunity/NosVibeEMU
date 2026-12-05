@@ -476,7 +476,9 @@ fn vnums_of(text: &str) -> Option<Vec<ItemVnum>> {
     if text == "-" {
         return Some(Vec::new());
     }
-    text.split(',').map(|word| word.parse().ok().map(ItemVnum::new)).collect()
+    text.split(',')
+        .map(|word| word.parse().ok().map(ItemVnum::new))
+        .collect()
 }
 
 fn runs_of(text: &str) -> Option<Vec<IdRun>> {

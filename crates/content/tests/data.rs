@@ -961,7 +961,9 @@ fn removing_a_starting_items_definition_is_refused() {
     let content = synthetic();
     let text = file(&content, "items/01.toml");
     let start = text.find("[[item]]\nid = 1002").unwrap();
-    let end = text[start + 1..].find("[[item]]").map_or(text.len(), |at| start + 1 + at);
+    let end = text[start + 1..]
+        .find("[[item]]")
+        .map_or(text.len(), |at| start + 1 + at);
     let removed = format!("{}{}", &text[..start], &text[end..]);
     let refused = with(&content, &[("items/01.toml", &removed)]).map(|_| ()).unwrap_err();
     let problems = problems(&refused);

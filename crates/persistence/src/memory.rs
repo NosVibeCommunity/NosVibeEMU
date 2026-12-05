@@ -504,7 +504,12 @@ impl ItemRepository for MemoryStore {
 
     fn item_events(&self, item: ItemInstanceId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
         let state = self.state();
-        let found = state.events.iter().filter(|e| e.event.item == Some(item)).cloned().collect();
+        let found = state
+            .events
+            .iter()
+            .filter(|e| e.event.item == Some(item))
+            .cloned()
+            .collect();
         ready(Ok(found))
     }
 

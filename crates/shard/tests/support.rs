@@ -539,7 +539,9 @@ fn make(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketEr
     let mut words = line.split(' ').skip(1);
     let vnum: u32 = words.next().and_then(|w| w.parse().ok()).ok_or(PacketError::NotNow)?;
     let amount: u16 = words.next().and_then(|w| w.parse().ok()).unwrap_or(1);
-    let id = ctx.new_item_id(ids::ItemVnum::new(vnum)).map_err(|_| PacketError::NotNow)?;
+    let id = ctx
+        .new_item_id(ids::ItemVnum::new(vnum))
+        .map_err(|_| PacketError::NotNow)?;
     let now = ctx.now();
     let items = ctx.player_mut(player).ok_or(PacketError::NotNow)?.items_mut();
     let item = world::items::ItemInstance::new(id, ids::ItemVnum::new(vnum), amount);

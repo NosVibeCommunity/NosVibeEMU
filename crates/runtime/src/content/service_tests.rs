@@ -1013,7 +1013,10 @@ fn a_removal_refused_at_the_commit_lifts_the_block() {
     let answer: Value = serde_json::from_str(&world.tokio.block_on(apply).unwrap().unwrap()).unwrap();
     assert_eq!(answer["result"], "refused", "{answer}");
     assert_eq!(world.runtime().shared.content.current().version(), version);
-    assert_eq!((make(&world, 0, 1001), make(&world, 1, 1001)), (json!(["made"]), json!(["made"])));
+    assert_eq!(
+        (make(&world, 0, 1001), make(&world, 1, 1001)),
+        (json!(["made"]), json!(["made"]))
+    );
 }
 
 /// Writes the synthetic content without material 1002, a starting item of the adventurer, and without its starting
@@ -1069,13 +1072,20 @@ fn a_character_creation_naming_a_removed_starting_item_waits_for_the_commit() {
         adventurer_start(&world).unwrap_err(),
         "a content change removes a starting item now; try again"
     );
-    let martial = world.runtime().gate().starting_items(ids::Class::MartialArtist).unwrap();
+    let martial = world
+        .runtime()
+        .gate()
+        .starting_items(ids::Class::MartialArtist)
+        .unwrap();
     assert_eq!(vnums_of(&martial), [901], "not blocked");
     drop(martial);
     gate.open();
     let answer: Value = serde_json::from_str(&world.tokio.block_on(apply).unwrap().unwrap()).unwrap();
     assert_eq!(answer["result"], "applied", "{answer}");
-    assert!(!vnums_of(&adventurer_start(&world).unwrap()).contains(&1002), "the new version's");
+    assert!(
+        !vnums_of(&adventurer_start(&world).unwrap()).contains(&1002),
+        "the new version's"
+    );
 }
 
 /// PR #12 P3: a creation that read its starting items before the block is waited for, so it is stored before the

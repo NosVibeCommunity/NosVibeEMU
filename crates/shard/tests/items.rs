@@ -294,7 +294,9 @@ fn a_blocked_item_is_not_made_until_the_block_is_lifted_or_a_commit_comes() {
     h.send(1, &["make 2024 1"]);
     assert_eq!(made(&h), [2081, 2024], "lifted");
     h.handle(block(&[2024]));
-    h.commit(&content_with(SAFE, TOWN_GRID, true, |world| world.portals.cooldown_ms = 5000));
+    h.commit(&content_with(SAFE, TOWN_GRID, true, |world| {
+        world.portals.cooldown_ms = 5000
+    }));
     h.send(1, &["make 2024 1"]);
     assert_eq!(made(&h), [2081, 2024, 2024], "a commit lifts it");
     let recording = h.shard.stop_recording().unwrap();
@@ -306,4 +308,3 @@ fn a_blocked_item_is_not_made_until_the_block_is_lifted_or_a_commit_comes() {
     assert_eq!(read, recording);
     replay(&read, crate::support::content(), crate::support::registry()).unwrap();
 }
-

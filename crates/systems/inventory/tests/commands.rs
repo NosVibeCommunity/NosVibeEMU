@@ -123,7 +123,12 @@ fn every_tattoo_change_is_an_event_of_its_slot() {
         "skill=clear",
     ] {
         let answer = sim
-            .command(CH1, "player.tattoo", &format!("{args} player=Hero1"), CommandCaller::Operator)
+            .command(
+                CH1,
+                "player.tattoo",
+                &format!("{args} player=Hero1"),
+                CommandCaller::Operator,
+            )
             .unwrap();
         assert!(answer.is_ok(), "{args}: {answer:?}");
     }
@@ -140,13 +145,21 @@ fn every_tattoo_change_is_an_event_of_its_slot() {
             let event = &pending.event;
             assert_eq!((event.kind, event.item), (ItemEventKind::Tattoo, None), "{event:?}");
             assert_eq!(&*event.source, "command player.tattoo by operator");
-            (event.vnum.get(), event.amount, event.detail.as_deref().unwrap_or_default().to_owned())
+            (
+                event.vnum.get(),
+                event.amount,
+                event.detail.as_deref().unwrap_or_default().to_owned(),
+            )
         })
         .collect();
     let set = |skill: u16, level: u8| format!(r#"{{"skill":{skill},"level":{level}}}"#);
     let change = |slot: u8, before: Option<String>, after: Option<String>| {
         let or_null = |t: Option<String>| t.unwrap_or_else(|| "null".to_owned());
-        format!(r#"{{"slot":{slot},"before":{},"after":{}}}"#, or_null(before), or_null(after))
+        format!(
+            r#"{{"slot":{slot},"before":{},"after":{}}}"#,
+            or_null(before),
+            or_null(after)
+        )
     };
     assert_eq!(
         events,

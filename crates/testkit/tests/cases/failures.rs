@@ -677,4 +677,3 @@ async fn the_hold_on_the_starting_items_lasts_until_the_character_is_stored_on(r
     let _ = client.recv().await.unwrap();
     assert_eq!(*stored_at_drop.lock().unwrap(), Some(1));
 }
-

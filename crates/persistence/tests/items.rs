@@ -476,7 +476,12 @@ async fn a_tattoo_change_is_an_event_of_no_item(repos: Repositories) {
     );
     assert_eq!(read(&repos, &hero).await.stats.extra.tattoos, stats.extra.tattoos);
     // Not an item's history, and no other character's.
-    assert!(events_of(&repos, hero.items[0].id).await.iter().all(|e| e.2 != ItemEventKind::Tattoo));
+    assert!(
+        events_of(&repos, hero.items[0].id)
+            .await
+            .iter()
+            .all(|e| e.2 != ItemEventKind::Tattoo)
+    );
     let other = created(&repos, "Other").await;
     assert_eq!(repos.items.tattoo_events(other.id).await.unwrap(), []);
     // The kind and the item go together.
@@ -488,7 +493,12 @@ async fn a_tattoo_change_is_an_event_of_no_item(repos: Repositories) {
     for wrong in [with_item, without_item] {
         let result = save(5, vec![wrong]).await;
         assert!(
-            matches!(result, Err(SaveCharacterError::Repo(RepoError::Unstorable { column: "item_events.item_id" }))),
+            matches!(
+                result,
+                Err(SaveCharacterError::Repo(RepoError::Unstorable {
+                    column: "item_events.item_id"
+                }))
+            ),
             "{result:?}"
         );
     }
