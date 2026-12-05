@@ -21,9 +21,9 @@ commands:
   game-data <NostaleData-dir> <content-dir>
       Imports the client's items, buff cards, skills, monsters, BCard templates and the texts of every
       language (NSgtdData.NOS, NSlangData_<LANG>.NOS, NScliData_<LANG>.NOS) into <content-dir>: items/,
-      cards/, skills/, monsters/ and bcards.toml are replaced whole, each text file it writes over the
-      content's. Nothing is replaced if any row is refused or the content refuses the result; a write
-      that fails part-way undoes the others. Prints what was imported and what was kept in `unknown`.
+      cards/, skills/, monsters/, the monsters' drop lists (drops/monsters/) and bcards.toml are replaced
+      whole, each text file it writes over the content's. Nothing is replaced if any row is refused or the
+      content refuses the result; a write that fails part-way undoes the others. Prints what was imported and what was kept in `unknown`.
   upgrades <reference-systems-dir> <content-dir>
       Converts the reference server's shell, carved rune, cellon and tattoo configuration (its systems/
       folder) into <content-dir>/upgrades/: shells.toml, runes.toml, cellons.toml, tattoos.toml (decision
@@ -31,12 +31,14 @@ commands:
       content's skills. Nothing is written if any file is refused or the content refuses the result
       (a tattoo design naming a skill or item the content lacks).
   reference-data <reference-content-dir> <content-dir>
-      Converts the reference data's placements of monsters and NPCs, its monsters' drop lists and its map
-      drops (systems/map_monster_placement, systems/map_npc_placement, definitions/monsters,
-      systems/global_drops) into <content-dir>/spawns/ and <content-dir>/drops/, replaced whole (decision
-      D80: run once; the files are ours from then on). A row the content would refuse (a map, monster or
-      item it lacks, a blocked cell, an id twice) is left out and listed. Prints the counts, what was
-      left out, the fields not converted, and the drop lists against the client's own drop slots.
+      Converts the reference data's placements of monsters and NPCs and its map drops
+      (systems/map_monster_placement, systems/map_npc_placement, systems/global_drops) into
+      <content-dir>/spawns/, replaced whole, and <content-dir>/drops/maps.toml (decision D80: run once; the
+      files are ours from then on). The monsters' own drop lists (drops/monsters/) are game-data's: the
+      reference's (definitions/monsters) are only compared with them in the report. Every one of these four
+      folders must exist with a .yaml file, else nothing is written. A row the content would refuse (a map,
+      monster or item it lacks, a blocked cell, an id twice) is left out and listed. Prints the counts, what
+      was left out, the fields not converted, and the drop comparison.
   maps <NStcData.NOS> <content-dir>
       Writes the grid of every map in the client's NStcData.NOS to <content-dir>/grids/<map>.bin.
       Entries that are not grids are skipped and listed.
@@ -243,6 +245,9 @@ impl reference::Files for ReferenceContent<'_> {
 }
 
 fn import_reference(folder: &Path, content: &Path) -> Result<(), String> {
+    if !folder.is_dir() {
+        return Err(format!("{}: not a folder, nothing written", folder.display()));
+    }
     let loaded = content::load(content).map_err(|refused| format!("{}: {refused}", content.display()))?;
     let converted = reference::convert(&ReferenceContent(folder), &loaded).map_err(|errors| {
         let mut message = format!("{} problems, nothing written:", errors.len());
