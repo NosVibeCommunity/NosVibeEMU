@@ -128,17 +128,18 @@ pub struct ClassKinds {
 /// Source: the reference server's player entity (damage, hit rate, critical values by class and weapon) and its `sc`
 /// generator (the codes; the martial artist has none set, so both are 0). Main: melee for adventurer, swordsman and
 /// martial artist, ranged for the archer, magic for the mage (hit rate from concentration, no critical hits).
-/// Secondary: melee damage for the archer, ranged for the others; melee hit rate for adventurer, archer and martial
-/// artist, ranged for swordsman and mage.
+/// Secondary: melee damage and hit rate for the archer, ranged for the others. The reference server's base gives the
+/// adventurer's and martial artist's secondary attack the melee hit rate; the official window shows the ranged one
+/// (a level-1 adventurer: 20, not 10; owner, 2026-12-05), as its own hit-rate effects already route.
 #[must_use]
 pub const fn class_kinds(class: Class) -> ClassKinds {
     use AttackKind::{Magic, Melee, Ranged};
     let (main, main_hit, main_code, secondary, secondary_hit, secondary_code) = match class {
-        Class::Adventurer => (Melee, HitKind::Melee, 0, Ranged, HitKind::Melee, 1),
+        Class::Adventurer => (Melee, HitKind::Melee, 0, Ranged, HitKind::Ranged, 1),
         Class::Swordsman => (Melee, HitKind::Melee, 0, Ranged, HitKind::Ranged, 1),
         Class::Archer => (Ranged, HitKind::Ranged, 1, Melee, HitKind::Melee, 0),
         Class::Mage => (Magic, HitKind::Concentration, 2, Ranged, HitKind::Ranged, 1),
-        Class::MartialArtist => (Melee, HitKind::Melee, 0, Ranged, HitKind::Melee, 0),
+        Class::MartialArtist => (Melee, HitKind::Melee, 0, Ranged, HitKind::Ranged, 0),
     };
     ClassKinds {
         main,

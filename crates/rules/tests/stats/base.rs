@@ -78,7 +78,8 @@ fn the_curves_saturate_at_extreme_modifiers() {
     assert!(base_hp(255, 100) < i32::MAX / 100);
 }
 
-/// Reference server: which damage and hit rate each class's two weapons read.
+/// Which damage and hit rate each class's two weapons read: the reference server, and the secondary hit rate of the
+/// adventurer and martial artist as the official window shows it (owner, 2026-12-05).
 #[test]
 fn each_class_reads_its_own_attack_kinds() {
     use AttackKind::{Magic, Melee, Ranged};
@@ -89,11 +90,11 @@ fn each_class_reads_its_own_attack_kinds() {
     assert_eq!(
         kinds,
         [
-            (Melee, HitKind::Melee, Ranged, HitKind::Melee),
+            (Melee, HitKind::Melee, Ranged, HitKind::Ranged),
             (Melee, HitKind::Melee, Ranged, HitKind::Ranged),
             (Ranged, HitKind::Ranged, Melee, HitKind::Melee),
             (Magic, HitKind::Concentration, Ranged, HitKind::Ranged),
-            (Melee, HitKind::Melee, Ranged, HitKind::Melee),
+            (Melee, HitKind::Melee, Ranged, HitKind::Ranged),
         ]
     );
 }

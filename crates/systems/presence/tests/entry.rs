@@ -90,7 +90,7 @@ fn an_adventurer_needs_the_adventurer_job_experience_below_job_level_20() {
             lines[3],
             format!("lev 1 0 {job_level} 0 300 {job_xp_max} 0 0 0 0 1068540 0")
         );
-        assert_eq!(lines[9], "sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0");
+        assert_eq!(lines[9], "sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0");
     }
 }
 

@@ -60,7 +60,7 @@ fn wearing_into_an_empty_slot_empties_the_pocket_slot_then_redraws_the_equipment
             "equip 0 0 0.1.0.0.0.0",
             "eq 1 0 0 0 0 0 -1.-1.1.-1.-1.-1.-1.-1.-1.-1.-1 00 00",
             // The stats system's answer to `Equipped`: the sword's 14-23, hit 17, crit 3 % / 60 % on the main attack.
-            "sc 0 0 24 33 27 3 60 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0",
+            "sc 0 0 24 33 27 3 60 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0",
         ]
     );
     assert_eq!(items_of(&sim, 1), [(worn(EquipSlot::MainWeapon), vnum::SWORD, 1)]);
@@ -82,7 +82,7 @@ fn wearing_over_a_worn_item_swaps_it_into_the_freed_slot() {
             "ivn 0 7.12.0.0.0.0",
             "eq 1 0 0 0 0 0 -1.12.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 50",
             // The stats system: the same armour's defences, now at +5 (the upgrade is the window's, the lead Phase 5's).
-            "sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 5 17 16 15 16 13 0 0 0 0",
+            "sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 5 17 16 15 16 13 0 0 0 0",
         ]
     );
     assert_eq!(
@@ -166,7 +166,7 @@ fn taking_off_goes_to_the_first_free_slot_and_a_full_pocket_refuses() {
             "ivn 0 3.1.0.0.0.0",
             "eq 1 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00",
             // The stats system's answer to `TakenOff`: the bare main attack again.
-            "sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0",
+            "sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0",
         ]
     );
     assert!(

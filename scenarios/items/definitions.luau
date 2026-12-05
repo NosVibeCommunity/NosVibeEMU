@@ -32,7 +32,7 @@ local changed = added:gsub("damage = %[5, 9%]", "damage = [50, 90]")
 assert_eq(content.edit({ ["items/02.toml"] = changed }).result, "applied", "the weapon changed")
 -- The rebuild cuts the stored MP 221 to the maximum 60, first shown here (PR #12, P1).
 assert_eq(r:expect_next("stat").line, "stat 221 221 60 60 0 0", "the MP cut to its maximum")
-assert_eq(r:expect_next("sc").line, "sc 0 0 60 100 13 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0", "the window follows")
+assert_eq(r:expect_next("sc").line, "sc 0 0 60 100 13 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0", "the window follows")
 r:expect_none("e_info")
 r:send("eqinfo 0 0")
 assert_eq(r:expect_next("e_info").line, "e_info 0 2002 0 0 0 0 50 90 3 0 0 0 0 10 -1 0 0 0 0 0 0 0 0", "the new damage")
@@ -40,7 +40,7 @@ assert_eq(r:expect_next("e_info").line, "e_info 0 2002 0 0 0 0 50 90 3 0 0 0 0 1
 -- Both definitions removed, while worn and in the pocket.
 assert_eq(content.edit({ ["items/02.toml"] = false }).result, "applied", "the items removed")
 -- The inert weapon adds nothing: the window shows the bare base again.
-assert_eq(r:expect_next("sc").line, "sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0", "inert")
+assert_eq(r:expect_next("sc").line, "sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0", "inert")
 r:send("eqinfo 0 0")
 r:expect_none("e_info")
 r:send("wear 0 0")

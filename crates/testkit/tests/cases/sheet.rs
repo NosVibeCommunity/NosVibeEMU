@@ -393,7 +393,7 @@ fn the_level_1_table_of_world_entry_comes_out_of_the_full_content() {
     let expected = [
         (
             Class::Adventurer,
-            "sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0",
+            "sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0",
         ),
         (
             Class::Swordsman,
@@ -409,7 +409,7 @@ fn the_level_1_table_of_world_entry_comes_out_of_the_full_content() {
         ),
         (
             Class::MartialArtist,
-            "sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0",
+            "sc 0 0 10 10 10 0 0 0 0 30 30 20 0 0 0 5 30 15 20 5 0 0 0 0",
         ),
     ];
     let mut sheet = StatSheet::new();

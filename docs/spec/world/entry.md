@@ -59,11 +59,11 @@ damage, hit rate, defence, dodge, resistance*). Golden lines (the full content's
 
 | Class | `sc` |
 |---|---|
-| adventurer | `sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0` |
+| adventurer | `sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0` |
 | swordsman | `sc 0 0 10 10 25 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0` |
 | archer | `sc 1 0 60 60 35 0 0 0 0 10 10 25 0 0 0 5 20 5 20 5 0 0 0 0` |
 | mage | `sc 2 0 10 10 0 0 0 1 0 10 10 20 0 0 0 5 20 25 10 5 0 0 0 0` |
-| martial artist | `sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0` |
+| martial artist | `sc 0 0 10 10 10 0 0 0 0 30 30 20 0 0 0 5 30 15 20 5 0 0 0 0` |
 
 The golden sequence of a level-1 swordsman is pinned in `crates/systems/presence/tests/entry.rs` (its `sc` the
 synthetic content's, whose class constants are invented).

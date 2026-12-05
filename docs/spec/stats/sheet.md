@@ -108,11 +108,11 @@ let line = rules::stats::explain(&sheet.contributions()[i], &view, lang);  // AP
 
 | Class | Main damage, hit rate, code | Secondary damage, hit rate, code |
 |---|---|---|
-| adventurer | melee, melee, 0 | ranged, melee, 1 |
+| adventurer | melee, melee, 0 | ranged, ranged, 1 |
 | swordsman | melee, melee, 0 | ranged, ranged, 1 |
 | archer | ranged, ranged, 1 | melee, melee, 0 |
 | mage | magic, concentration (no base), 2 | ranged, ranged, 1 |
-| martial artist | melee, melee, 0 | ranged, melee, 0 (the generator sets none) |
+| martial artist | melee, melee, 0 | ranged, ranged, 0 (the generator sets none) |
 
 ## 3. Sources and stacking
 
@@ -304,11 +304,11 @@ No change to `effects`, `content`, `ids`, `game-api`, `packets` or migrations.
 
 ## 10. Open questions
 
-1. **Hit-rate bonuses on the secondary attack of adventurers and martial artists.** The reference server adds melee
-   hit-rate effects (4.2) to the secondary attack of archers only and ranged ones (4.3) to every other class's, while
-   its own base gives the adventurer's and martial artist's secondary attack the melee hit rate. The sheet routes
-   both by the attack's hit kind (§2), so 4.2 raises their secondary hit rate and 4.3 does not. The official window
-   decides (owner question 3).
+1. **The secondary hit rate of adventurers and martial artists** (settled, owner, 2026-12-05, official server): the
+   ranged hit rate, as the swordsman's and mage's. The reference server's base gives them the melee one (a level-1
+   adventurer's secondary hit rate 10); the official window shows 20, the ranged base (another reference server's
+   tables agree at every level), and the reference server's own effect routing already adds ranged hit-rate effects
+   (4.3) to it. So 4.3 raises their secondary hit rate and 4.2 does not.
 2. **Concentration (4.4).** The reference server shows it as the mage's main hit rate; the catalogue reads it as
    resistance to cast interruption. The sheet shows it in the window; what it does in combat is Phase 5's.
 3. **Two shell lines of the same option on one item.** The sheet adds them (R2); the reference server keeps the last
