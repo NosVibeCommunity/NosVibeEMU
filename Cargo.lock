@@ -227,6 +227,13 @@ dependencies = [
 name = "damage-lab"
 version = "0.0.0"
 dependencies = [
+ "content",
+ "effects",
+ "ids",
+ "rules",
+ "serde",
+ "serde_json",
+ "toml",
  "workspace-hack",
 ]
 
