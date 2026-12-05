@@ -1,0 +1,28 @@
+1	Practice Sword
+2	A blade for the training yard.
+3	Practice Bow
+4	Linen Tunic
+5	Straw Hat
+6	Copper Ring
+7	Ember Fairy
+8	Squire Card
+9	Fern Tattoo Design
+10	Wave Tattoo Design
+11	Small Draught
+12	River Pebble
+13	Plain Shell
+14	Festival Suit
+15	Festival Hat
+16	Leather Gloves
+17	Leather Boots
+18	Lace Mask
+19	Hero's Blade
+20	Knight Plate
+21	Hunter Bow
+22	Pearl Necklace
+23	Lucky Charm
+24	Pocket Owl
+25	Paper Wings
+26	Glow Skin
+27	Tin Bracelet
+28	Training Crossbow

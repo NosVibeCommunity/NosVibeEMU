@@ -24,7 +24,7 @@ mod world;
 
 pub use checks::{count_problems, item_problems};
 pub use model::ClientModel;
-pub use world::{CHANNELS, PIN_SYSTEM, PinReads, ProbeWorld, registry};
+pub use world::{CHANNELS, PIN_SYSTEM, PinReads, ProbeWorld, gear, registry};
 
 use content::probe::{Focus, ProbeError};
 use content::reload::ContentPart;

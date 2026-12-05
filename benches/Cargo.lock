@@ -125,6 +125,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 name = "content"
 version = "0.0.0"
 dependencies = [
+ "effects",
  "ids",
  "serde",
  "toml",
@@ -251,6 +252,14 @@ name = "dotenvy"
 version = "0.15.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b"
+
+[[package]]
+name = "effects"
+version = "0.0.0"
+dependencies = [
+ "ids",
+ "workspace-hack",
+]
 
 [[package]]
 name = "either"
@@ -399,9 +408,11 @@ name = "game"
 version = "0.0.0"
 dependencies = [
  "game-api",
+ "system-inventory",
  "system-movement",
  "system-portals",
  "system-presence",
+ "system-stats",
  "workspace-hack",
 ]
 
@@ -1008,6 +1019,8 @@ name = "rules"
 version = "0.0.0"
 dependencies = [
  "content",
+ "effects",
+ "ids",
  "workspace-hack",
 ]
 
@@ -1408,6 +1421,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-inventory"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "workspace-hack",
+]
+
+[[package]]
 name = "system-movement"
 version = "0.0.0"
 dependencies = [
@@ -1443,6 +1467,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-stats"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "effects",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
+ "workspace-hack",
+]
+
+[[package]]
 name = "telemetry"
 version = "0.0.0"
 dependencies = [
@@ -1462,6 +1499,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "rules",
  "runtime",
  "serde_json",
  "shard",
@@ -1794,6 +1832,7 @@ dependencies = [
  "content",
  "ids",
  "proto",
+ "rules",
  "smallvec",
  "workspace-hack",
 ]

@@ -8,7 +8,13 @@ use crate::kinds::world::{BaseSpeedDoc, MapsDoc, PlaceDoc, PortalRulesDoc, Saves
 pub fn world_doc(map: u16, cell: (u16, u16)) -> WorldDoc {
     let (x, y) = cell;
     WorldDoc {
-        start: StartDoc { map, x, y, radius: 0 },
+        start: StartDoc {
+            map,
+            x,
+            y,
+            radius: 0,
+            items: Vec::new(),
+        },
         safe: PlaceDoc { map, x, y },
         base_speed: BaseSpeedDoc {
             adventurer: 14,

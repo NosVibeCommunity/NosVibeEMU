@@ -251,6 +251,22 @@ impl<'s> Ctx<'s> {
         self.rng
     }
 
+    /// The number of a new item of `vnum`, from the shard's block of item numbers (D66, `docs/spec/items/instances.md`
+    /// §5). Refused while a content change that removes `vnum` is being committed ([`NoItemId::Removing`],
+    /// `docs/spec/content/reload.md` §2), and when the shard has none left ([`NoItemId::Exhausted`]: before the host's
+    /// first block arrives, or when items are made faster than blocks come): the rule that makes the item refuses
+    /// then. A number taken is never given again, used or not.
+    ///
+    /// # Errors
+    /// [`NoItemId`].
+    ///
+    /// [`NoItemId`]: world::items::NoItemId
+    /// [`NoItemId::Removing`]: world::items::NoItemId::Removing
+    /// [`NoItemId::Exhausted`]: world::items::NoItemId::Exhausted
+    pub fn new_item_id(&mut self, vnum: ids::ItemVnum) -> Result<ids::ItemInstanceId, world::items::NoItemId> {
+        self.world.new_item_id(vnum)
+    }
+
     /// A player.
     #[must_use]
     pub fn player(&self, key: PlayerKey) -> Option<&Player> {

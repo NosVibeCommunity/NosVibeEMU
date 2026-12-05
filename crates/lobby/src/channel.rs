@@ -10,7 +10,7 @@ use crate::lobby::Shared;
 use crate::rules;
 use crate::sessions::{ChannelMove, ClaimError, LoginMethod, Session, SessionGuard, SessionState};
 use crate::world::{WorldEntry, WorldLink};
-use ids::{AccountId, ChannelId, CharacterSlot, ItemVnum};
+use ids::{AccountId, ChannelId, CharacterSlot, EquipSlot, ItemVnum};
 use net::{ChannelConnection, Closed, RecvError, WhenFull};
 use packets::character_screen::{
     CharacterListEnd, CharacterListEntry, CharacterListEquipment, CharacterListMates, CharacterListStart,
@@ -20,8 +20,8 @@ use packets::handshake::LAUNCHER_PASSWORD;
 use packets::login::{LoginRefusal, LoginRefused};
 use packets::ui::Info;
 use persistence::{
-    Account, AccountStatus, Character, ClientPasswordDigest, CreateCharacterError, NewCharacter, Role, StartingValues,
-    Timestamp,
+    Account, AccountStatus, Character, ClientPasswordDigest, CreateCharacterError, ItemPlace, NewCharacter, Role,
+    StartingValues, Timestamp,
 };
 use proto::channel::SessionKey;
 use proto::{Nullable, Packet, Reader, Rest};
@@ -631,8 +631,15 @@ impl Screen<'_> {
         if let Some(text) = self.cooldown_text() {
             return self.info(&text);
         }
-        let start = self.shared.config.starting.adventurer.clone();
-        self.store(request, name, &start).await
+        let mut start = self.shared.config.starting.adventurer.clone();
+        let hold = match self.shared.world.starting_items(start.class) {
+            Ok(starting) => {
+                start.items = starting.items;
+                starting.hold
+            }
+            Err(reason) => return self.unplaceable(start.class, reason),
+        };
+        self.store(request, name, &start, hold).await
     }
 
     /// `Char_NEW_JOB`: a martial artist, whichever class button the client says was pressed (which class each button
@@ -663,17 +670,31 @@ impl Screen<'_> {
             slot: packet.slot,
             appearance: (packet.gender, packet.hair_style, packet.hair_color),
         };
-        let start = self.shared.config.starting.martial_artist.clone();
-        self.store(request, name, &start).await
+        let mut start = self.shared.config.starting.martial_artist.clone();
+        let hold = match self.shared.world.starting_items(start.class) {
+            Ok(starting) => {
+                start.items = starting.items;
+                starting.hold
+            }
+            Err(reason) => return self.unplaceable(start.class, reason),
+        };
+        self.store(request, name, &start, hold).await
     }
 
     /// The end of both creations: the forbidden words, then the store (which settles a taken name, also against a
     /// creation at the same moment), then the new list.
+    ///
+    /// The world's `hold` on the starting items lasts until the store committed or rolled back (PR #12 P3), so a
+    /// content change removing one of their definitions, which waits for it, counts the stored character. The store
+    /// runs in a task of its own that owns the hold and drops it once the write ended: the connection only awaits its
+    /// result, so a client that leaves (or a deadline) mid-write drops neither the write nor the hold while the
+    /// database may still commit (Q2). The hold is let go before the new list is read.
     async fn store(
         &mut self,
         request: Creation<'_>,
         name: persistence::CharacterName,
         start: &StartingValues,
+        hold: Option<Box<dyn Send>>,
     ) -> Result<(), Ended> {
         let account = &self.account;
         if let Some(word) = rules::forbidden_word(request.name, account.role, &self.shared.config.forbidden_names) {
@@ -686,10 +707,22 @@ impl Screen<'_> {
         // The cooldown starts before the insert: if the answer is lost (the client leaves, the deadline passes) the
         // character may still have been stored, and the cooldown must hold then too. Only a certain refusal drops it.
         shared.start_creation_cooldown(account_id, Instant::now());
-        match self
-            .wait("character creation", shared.repos.characters.create_character(new))
-            .await?
-        {
+        let characters = Arc::clone(&shared.repos.characters);
+        let write = tokio::spawn(async move {
+            let stored = characters.create_character(new).await;
+            drop(hold);
+            stored
+        });
+        let stored = match self.wait("character creation", write).await? {
+            Ok(stored) => stored,
+            // The write's task panicked or the runtime stops: whether it committed is unknown, so the cooldown stays,
+            // as for a failed store.
+            Err(error) => {
+                tracing::error!(%error, "character creation failed: its write ended without an answer");
+                return self.info(&self.shared.config.texts.name_taken);
+            }
+        };
+        match stored {
             Ok(character) => {
                 tracing::info!(account = %account_id, character = %character.id, "character created");
                 self.send_list().await
@@ -710,6 +743,18 @@ impl Screen<'_> {
                 self.info(&self.shared.config.texts.name_taken)
             }
         }
+    }
+
+    /// The starting items of a class cannot be placed (the content's checks refuse such a version: a bug): the
+    /// creation is refused, as when storing fails (the reference server shows the taken-name dialog then), and logged
+    /// as an error, never made without its items (council P4B, Y10).
+    fn unplaceable(&mut self, class: ids::Class, reason: &'static str) -> Result<(), Ended> {
+        tracing::error!(
+            ?class,
+            reason,
+            "the starting items cannot be placed: the creation is refused"
+        );
+        self.info(&self.shared.config.texts.name_taken)
     }
 
     /// The cooldown dialog's text, while the account's cooldown runs.
@@ -844,15 +889,30 @@ struct Creation<'a> {
     appearance: (ids::Gender, ids::HairStyle, ids::HairColor),
 }
 
-/// The `clist` line of a character.
+/// The `clist` line of a character: what it wears from its worn items (the list reads only those).
+///
+/// Source: reference server, its character list (the worn hat, armour, weapon skin over the main weapon, secondary
+/// weapon, mask, fairy, costume and costume hat by their items; `-1` for an empty slot; a hidden hat and costume hat
+/// show as `0`).
 fn list_entry(character: &Character) -> CharacterListEntry<'_> {
-    // Items are not stored before Phase 2: every slot is empty, except that a hidden hat shows as `0`, as the
-    // reference server writes it (packets spec, `clist`).
+    let worn = |slot: EquipSlot| {
+        Nullable(
+            character
+                .items
+                .iter()
+                .find(|item| item.place == ItemPlace::Worn(slot))
+                .map(|item| item.values.vnum),
+        )
+    };
     let hidden = Nullable(Some(ItemVnum::new(0)));
     let (hat, costume_hat) = if character.stats.extra.options.hide_hat {
         (hidden, hidden)
     } else {
-        (Nullable(None), Nullable(None))
+        (worn(EquipSlot::Hat), worn(EquipSlot::CostumeHat))
+    };
+    let weapon = match worn(EquipSlot::WeaponSkin) {
+        Nullable(None) => worn(EquipSlot::MainWeapon),
+        skin => skin,
     };
     CharacterListEntry {
         slot: character.slot,
@@ -867,8 +927,13 @@ fn list_entry(character: &Character) -> CharacterListEntry<'_> {
         hero_level: character.stats.hero_level,
         equipment: CharacterListEquipment {
             hat,
+            armor: worn(EquipSlot::Armor),
+            weapon,
+            secondary_weapon: worn(EquipSlot::SecondaryWeapon),
+            mask: worn(EquipSlot::Mask),
+            fairy: worn(EquipSlot::Fairy),
+            costume_suit: worn(EquipSlot::CostumeSuit),
             costume_hat,
-            ..CharacterListEquipment::default()
         },
         job_level: character.stats.job_level,
         act_progress_1: 1,

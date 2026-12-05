@@ -5,12 +5,13 @@ use crate::config::{ClockMode, RuntimeConfig};
 use crate::content::ContentHost;
 use crate::host::{ChangeRun, Envelope, ShardHost, ShardView};
 use crate::hub::{Admission, Gate, Hub, ShardLink, ShardState};
+use crate::item_ids::ItemIdBlocks;
 use crate::saves::{AnswerSink, SaveWorker};
 use content::Content;
 use game_api::{CommandError, Registry};
 use ids::{AccountId, ChannelId};
 use lobby::WorldGate;
-use persistence::{CharacterRepository, Repositories};
+use persistence::{CharacterRepository, ItemRepository, Repositories};
 use shard::{CommandCaller, Inbound, Shard, ShardConfig, assign_channels};
 use std::collections::HashMap;
 use std::fmt;
@@ -48,6 +49,8 @@ pub(crate) struct Shared {
     pub(crate) registry: Arc<Registry>,
     /// The characters: the dry run counts those saved on the maps a version removes.
     pub(crate) characters: Characters,
+    /// The items: the dry run counts those saved of the item definitions a version removes (D67).
+    pub(crate) items: Items,
 }
 
 /// The characters' store, as the content service reads it.
@@ -56,6 +59,15 @@ pub(crate) struct Characters(pub(crate) Arc<dyn CharacterRepository>);
 impl fmt::Debug for Characters {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Characters")
+    }
+}
+
+/// The items' store, as the content service reads it.
+pub(crate) struct Items(pub(crate) Arc<dyn ItemRepository>);
+
+impl fmt::Debug for Items {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Items")
     }
 }
 
@@ -76,6 +88,19 @@ impl ContentReader {
     #[must_use]
     pub fn current(&self) -> Arc<Content> {
         self.0.content()
+    }
+
+    /// A new character's starting items from the content the world runs now, with the hold that keeps a removal of
+    /// their definitions waiting until it is stored (`content::starts`, PR #12 P3).
+    pub(crate) fn starting_items(
+        &self,
+        class: ids::Class,
+    ) -> Result<(Vec<persistence::NewItem>, crate::content::starts::StartHold), &'static str> {
+        let shared = &self.0;
+        shared
+            .content
+            .starts
+            .hold(|| crate::fixture::starting_items(&shared.content(), class))
     }
 }
 
@@ -336,6 +361,7 @@ impl Runtime {
             .map(|sender| ShardLink::new(sender, config.inbox_limit.max(1)))
             .collect();
         let hub = Arc::new(Hub::new(links, shard_of, saves));
+        let item_ids = ItemIdBlocks::new(Arc::clone(&repos.items), tokio.clone(), Arc::clone(&hub));
         let clock = Arc::new(Clock::new(config.clock));
         let shared = Arc::new(Shared {
             hub: Arc::clone(&hub),
@@ -344,6 +370,7 @@ impl Runtime {
             content: ContentHost::new(Arc::clone(&content), config.content.clone()),
             registry: Arc::clone(&registry),
             characters: Characters(Arc::clone(&repos.characters)),
+            items: Items(Arc::clone(&repos.items)),
         });
 
         let mut threads = Vec::with_capacity(assigned.len());
@@ -357,7 +384,8 @@ impl Runtime {
             let shard = Shard::new(shard_config, Arc::clone(&content), Arc::clone(&registry));
             let host = ShardHost::new(index, shard, inbox, Arc::clone(&clock), Arc::clone(&hub))
                 .with_recordings(config.recordings.clone())
-                .with_writer(writer);
+                .with_writer(writer)
+                .with_item_ids(item_ids.clone());
             let spawned = std::thread::Builder::new()
                 .name(format!("shard-{index}"))
                 .spawn(move || host.run());
@@ -372,6 +400,10 @@ impl Runtime {
                     return Err(RuntimeError::Spawn(error));
                 }
             }
+        }
+        // Each shard's first block of item numbers (D66); it asks for the next one itself.
+        for shard in 0..threads.len() {
+            item_ids.reserve(shard, world::items::ITEM_ID_BLOCK);
         }
         tracing::info!(shards = threads.len(), seed = config.seed, clock = ?config.clock, "world started");
         crate::content::start_watcher(&shared, &tokio);
@@ -400,7 +432,7 @@ impl Runtime {
     /// The lobby's way into the world.
     #[must_use]
     pub fn gate(&self) -> Arc<dyn WorldGate> {
-        Arc::new(Gate(Arc::clone(&self.shared.hub)))
+        Arc::new(Gate(Arc::clone(&self.shared.hub), self.content()))
     }
 
     /// The clock's time now.

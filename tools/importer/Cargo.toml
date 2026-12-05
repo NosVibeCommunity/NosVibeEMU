@@ -17,6 +17,12 @@ workspace = true
 
 [dependencies]
 content.workspace = true
+ids.workspace = true
+# The client's language archives are in the Windows code page of each language: `proto`'s tables turn them into
+# UTF-8 (plan phase 4, D74).
+proto.workspace = true
+# The importer writes content documents: the `content` kinds' documents serialised as TOML values (D57).
+toml = { version = "1", default-features = false, features = ["display", "serde", "std"] }
 workspace-hack.workspace = true
 
 # The client's archives store entries as zlib streams. Pure Rust, no dependencies but `adler2`; `with-alloc` for the

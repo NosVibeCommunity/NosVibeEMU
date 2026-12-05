@@ -1,0 +1,28 @@
+[package]
+name = "system-inventory"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Inventory and equipment: pockets, worn slots, wear and take off, moves, destroying, item information."
+# One integration-test binary (AGENTS.md §5).
+autotests = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+content.workspace = true
+game-api.workspace = true
+ids.workspace = true
+packets.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+# The simulator runs the game's registry, this system included (docs/spec/world/runtime.md, "Simulator").
+testkit.workspace = true

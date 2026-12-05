@@ -2,7 +2,7 @@
 
 Where a character entering the world stands, and what the client is sent so that it draws the map and the
 character: the world entry (once per login) and the map join (on every map). Code: `crates/systems/presence`
-(`placement`, `character`); the slots and their order are `game-api`'s ([`runtime.md`](runtime.md) §5); the packets
+(`placement`, `character`, `look`), `crates/systems/inventory` (`listing`: the pockets and `equip`); the slots and their order are `game-api`'s ([`runtime.md`](runtime.md) §5); the packets
 are in [`packets.md`](packets.md). Who sees whom is [`visibility.md`](visibility.md).
 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
@@ -30,46 +30,49 @@ The engine asks the placement system on every entry ([`runtime.md`](runtime.md) 
 ## 2. Map join
 
 Sent to the joiner after it stands on the map, in the slot order of `game-api` (the reference server's map join
-order). Presence fills these slots; a slot without a system sends nothing.
+order). Presence fills these slots, the inventory `equipment`; a slot without a system sends nothing.
 
-| Slot | Packet | Values in Phase 2 | Source |
+| Slot | Packet | Values | Source |
 |---|---|---|---|
 | character info | `c_info` | name, `-`, group `-1`, family `-1`, `-`, character, authority `3` for a game master else `0`, gender, hair style, hair colour, class, reputation icon `0`, compliment `0`, form `0`, invisible (an invisible game master), `0`, `0`, `0`, `0` | reference server: `c_info` generation |
 | character mode | `c_mode` | the player, form `0`, `0`, `0`, arena `0`, size `100`, wings `0` | reference server: `c_mode` generation |
-| equipment | `equip` | `equip 0 0`: no weapon, no armour, no item | reference server: "refresh equipment" |
+| equipment (inventory) | `equip` | the main weapon's and armour's marks, then each worn item ([`../items/packets.md`](../items/packets.md) §2); `equip 0 0` with nothing worn | reference server: "refresh equipment" |
 | level | `lev` | level, `0`, job level, `0`, `300`, `2200` for an adventurer below job level 20 else `14500`, reputation `0`, skill points `0`, `0`, hero level, `1068540`, `0` | reference server: "refresh level"; the maxima are its experience tables at level 1 (character algorithm), plan D29 |
-| stats | `stat` | stored HP and MP as current and maximum, `0`, options `0` | reference server: "refresh stat"; plan D29 |
+| stats | `stat` | stored HP and MP as current (cut to the maxima at later rebuilds: [`../stats/api.md`](../stats/api.md) §1), the stat sheet's maxima, `0`, options `0` (sent by the stats system: [`../stats/api.md`](../stats/api.md) §2) | reference server: "refresh stat"; plan D62 |
 | `at` | `at` | character, the map's client map, x, y, direction `2`, `2` for a game master else `0`, the map's music, `-1` | reference server: `at` generation |
-| condition | `cond` | the player, may attack, may move, its speed | reference server: `cond` generation |
-| equipment look | `eq` | character, `0` (player), `2` (game master) or `6` (invisible game master), gender, hair style, hair colour, class, nothing worn, `00`, `00` | reference server: `eq` generation |
+| condition | `cond` | the player, may attack, may move, its speed (the sheet's; the stats system) | reference server: `cond` generation |
+| equipment look | `eq` | character, `0` (player), `2` (game master) or `6` (invisible game master), gender, hair style, hair colour, class, the eleven drawn items (`-1` when empty), the main weapon's and armour's marks ([`../items/packets.md`](../items/packets.md) §2) | reference server: `eq` generation |
 | map name | `c_map` | `0`, the map's name ID, `1` | reference server: `c_map` generation |
-| stat sheet | `sc` | the class's main and secondary attack kinds (adventurer and swordsman `0`/`1`, archer `1`/`0`, mage `2`/`1`, martial artist `0`/`0`) and the statistics of a level-1 character of the class without items, whatever the level (table below) | reference server: "refresh stat char"; battle entity algorithm, base statistic; player entity, damage and hit rate by class; plan D29 |
+| stat sheet | `sc` | the window of the character's stat sheet (`rules::stats::window`: class, level, items, tattoos; sent by the stats system, task 4.7). Until task 4.7, the level-1 statistics of the class whatever the level (table below) | reference server: "refresh stat char"; plan D62 (D29 before) |
+| fairy | `pairy` | `pairy 1 <character> 0 0 0 0` without a fairy; with one `4`, element, rate, look ([`../items/packets.md`](../items/packets.md) §2); sent on every join, with or without a fairy | reference server: map join (its fairy refresh) |
 | portals | `gp` each | the portal's cell, destination map, type, number and disabled mark, in the content's order ([`portals.md`](portals.md) §1) | reference server: map join (the map's entities packets start with its portals) |
-| players | `in` each | [`visibility.md`](visibility.md) | reference server: map join |
+| players | `in` each | [`visibility.md`](visibility.md); each player's worn items, marks and fairy ([`../items/packets.md`](../items/packets.md) §2) | reference server: map join |
 
-**`sc` before stat sheets** (plan D29). The reference server computes each statistic at level `l` as
+**`sc` before stat sheets** (plan D29; replaced by the sheet in task 4.7, whose formula gives this table at level 1 on
+the full content: `crates/testkit/tests/cases/sheet.rs`). The reference server computes each statistic at level `l` as
 `l + 9 + floor((l - 1) × rate / 10)` (hit rate at range twice that, defences half of it, rounded down) plus a class
 bonus (*battle entity algorithm, base statistic and its class bonus table*); at level 1 the rate term is 0. The main
 weapon's damage and hit rate are the class's own kind (melee; archer ranged; mage magic, with hit rate 0), the
 secondary's the other (*player entity: damage minimum and maximum, hit rate, by class*). With no item, specialist card,
 passive skill or buff, critical chance, critical damage, upgrades and resistances are 0 (*algorithm extensions:
-damage, hit rate, defence, dodge, resistance*). Golden lines (`crates/systems/presence/tests/entry.rs`):
+damage, hit rate, defence, dodge, resistance*). Golden lines (the full content's class constants):
 
 | Class | `sc` |
 |---|---|
-| adventurer | `sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0` |
+| adventurer | `sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0` |
 | swordsman | `sc 0 0 10 10 25 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0` |
 | archer | `sc 1 0 60 60 35 0 0 0 0 10 10 25 0 0 0 5 20 5 20 5 0 0 0 0` |
 | mage | `sc 2 0 10 10 0 0 0 1 0 10 10 20 0 0 0 5 20 25 10 5 0 0 0 0` |
-| martial artist | `sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0` |
+| martial artist | `sc 0 0 10 10 10 0 0 0 0 30 30 20 0 0 0 5 30 15 20 5 0 0 0 0` |
 
-The golden sequence of a level-1 swordsman is pinned in `crates/systems/presence/tests/entry.rs`.
+The golden sequence of a level-1 swordsman is pinned in `crates/systems/presence/tests/entry.rs` (its `sc` the
+synthetic content's, whose class constants are invented).
 
 **Order on the client.** `c_info` must come before `at`: the client's `at` handler looks up the player named in its
 first argument and disconnects when it is not the active player, which the end of `c_info` sets (*client notes:
 `at` handler and the unit manager's own-character flag*). The slot order keeps it.
 
-## 3. World entry: no slot filled
+## 3. World entry
 
 The reference server sends, before the first map join (*character load, its initial map join*): the skill list,
 time-space records (`rsfi`), reputation (`fd`), passive effects, titles (twice), the view range, inventory
@@ -78,13 +81,17 @@ faction, the message under the chat, mate and partner lists (`scp`, `scn`, twice
 rankings, four `skyinit`, `tbf`, specialist points, `rage`, `rank_cool`, `evtb`, empty mate skills, the battle pass
 when enabled, the family packets for a member, and the quick list; after the map join, `scr` and the fish packet.
 
-**Settled here:** in Phase 2 every world entry slot is left out, not sent empty. Reasons: each of these packets has
+**Filled in Phase 4:** inventory extensions (`exts 0 48 48 48 0`) and inventory (one `inv` per pocket, in the
+reference server's order, empty pockets too), by the inventory system ([`../items/inventory.md`](../items/inventory.md)
+§1; *reference server: the startup inventory, inventory extensions packet*).
+
+**Settled in Phase 2:** every other world entry slot is left out, not sent empty. Reasons: each of these packets has
 its own handler in the client (*client notes: handler table*), and none was found reading state another of them sets;
 the only dependency found between entry packets is `c_info` before `at` (§2). Each comes with the system that owns
 its data, which then knows what "empty" is. The live rung checks that the client draws and walks without them (open
 question 1); a packet it turns out to need is added in its empty form by the system that owns it.
 
-The same holds for the map join slots of later systems (family `gidx`, title `tit`, time-space progress, fairy,
+The same holds for the map join slots of later systems (family `gidx`, title `tit`, time-space progress,
 mini-pet, constant effects, zoom, party, Act 6, map objects): left out ([`runtime.md`](runtime.md) open question 7).
 
 ## 4. Leaving a map
@@ -104,10 +111,10 @@ packets are written, then dropped with the session.
 3. **`cond` once.** The reference server sends `cond` twice in a row in the map join and a third time after the party
    information; ours once, with the same values.
 4. **Values before their systems** (plan D29): experience and its maxima (level 1's, whatever the level), reputation
-   and skill points `0`, `stat` options `0` (the stored options are not in the world's character record), `sc` the
-   level-1 statistics of the class (§2) whatever the level (stat sheets, Phase 4, compute them per level, items and
-   skills), the reputation icon
+   and skill points `0`, `stat` options `0` (the stored options are not in the world's character record), the
+   reputation icon
    `0` (the reference server's reputation table is game data of a later phase). Each changes when its system exists.
+   *`sc`, the `stat` maxima and the speed: settled by task 4.7 (the stat sheet, `../stats/api.md`).*
 5. **`stat` in the first seconds.** The reference server writes `stat` one way during the first 5 seconds after the
    game start and another after (*"refresh stat"*); both carry the same fields for a character without
    transformation. Not modelled.

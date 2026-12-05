@@ -16,7 +16,7 @@ pub use world::{WORLD_COMMANDS, register_world_commands};
 
 content::declare_reads!(
     /// What the host and the server read of the content, outside the shards (`map.inspect`, a scenario's or a
-    /// server's characters): every part, from the host's current version at each use (`docs/plan/phase-3.md`, the
+    /// server's characters and their items): the parts they need, from the host's current version at each use (`docs/plan/phase-3.md`, the
     /// policy table). The host keeps nothing derived from it, so it reconciles nothing.
     pub struct HostReads {
         MapGrid: ReadAtUse,
@@ -24,6 +24,9 @@ content::declare_reads!(
         Portals: ReadAtUse,
         WorldSettings: ReadAtUse,
         BaseSpeed: ReadAtUse,
+        ItemStats: ReadAtUse,
+        ItemAttributes: ReadAtUse,
+        Tattoos: ReadAtUse,
     }
 );
 

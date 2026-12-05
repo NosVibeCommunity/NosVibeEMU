@@ -10,10 +10,15 @@
 //! - [`bench_system`]: a test system that handles `bench_mv <x> <y>` like a walk (reads a `walk`-shaped line, moves
 //!   the player, broadcasts `mv` to the rest of the map): the engine's parse, dispatch and broadcast path alone,
 //!   without movement's checks. Movement's own `walk` ([`WALK_EAST`], [`WALK_BACK`]) is measured on the same harness.
+//! - [`StepBench::geared`]: players wearing a full set ([`geared_character`]), for the equip path ([`WEAR_SWAP`]):
+//!   the equip rules, the move, the item events, the sheet's rebuild and the packets (task 4.7, D71).
 
 use content::{CellPos, Content};
+use game_api::items::{ItemInstance, ItemPlace};
 use game_api::{Audience, Ctx, PacketError, Registrar, Registry, RegistryBuilder, RegistryErrors};
-use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use ids::{
+    AccountId, ChannelId, CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle, ItemInstanceId, MapId, Pocket,
+};
 use packets::entity::EntityRef;
 use packets::movement::Moved;
 use proto::Region;
@@ -193,6 +198,29 @@ impl StepBench {
     /// # Errors
     /// [`RegistryErrors`] when the systems' registrations conflict.
     pub fn new(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
+        Self::with(content, players, |n| bench_character(n, map, cell))
+    }
+
+    /// [`StepBench::new`] with every player a [`geared_character`].
+    ///
+    /// # Errors
+    /// [`RegistryErrors`] when the systems' registrations conflict.
+    pub fn geared(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
+        let records: Vec<CharacterRecord> = (1..=players as u64)
+            .map(|n| geared_character(&content, n, map, cell))
+            .collect();
+        let mut records = records.into_iter();
+        Self::with(content, players, move |_| {
+            records.next().expect("one record per player")
+        })
+    }
+
+    /// A shard with `players` players made by `character` (from 1), entered and flushed, one save interval later.
+    fn with(
+        content: Arc<Content>,
+        players: usize,
+        mut character: impl FnMut(u64) -> CharacterRecord,
+    ) -> Result<Self, RegistryErrors> {
         let config = ShardConfig {
             index: 0,
             channels: vec![BENCH_CHANNEL],
@@ -210,7 +238,7 @@ impl StepBench {
                 session: SessionId::new(n),
                 account: AccountId::new(n),
                 role: Role::Player,
-                character: bench_character(n, map, cell),
+                character: character(n),
                 save_floor: 0,
                 channel: BENCH_CHANNEL,
                 region: Region::English,
@@ -267,6 +295,32 @@ impl StepBench {
     }
 }
 
+/// The equip path's line: wear the equipment pocket's slot 0 (a [`geared_character`]'s spare main weapon) over the
+/// worn main weapon, which goes to the freed slot. Sent again, it swaps them back: each one a `wear` with a swap.
+pub const WEAR_SWAP: &str = "wear 0 0";
+
+/// A [`bench_character`] at level 99 wearing a full set (the probe's: both weapons, armour with a shell line and a
+/// rune, a jewel with cellon lines, a fairy, two tattoos; `crate::probe::gear`) and carrying a spare of its main
+/// weapon, without lines, in the equipment pocket's slot 0 ([`WEAR_SWAP`]).
+#[must_use]
+pub fn geared_character(content: &Content, n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
+    let mut items = crate::probe::gear(content, n);
+    let spare = items
+        .items
+        .iter()
+        .find(|(place, _)| *place == ItemPlace::Worn(EquipSlot::MainWeapon))
+        .map(|(_, item)| ItemInstance::new(ItemInstanceId::new(2_000_000 + n), item.vnum, 1));
+    if let Some(spare) = spare {
+        items.items.insert(0, (ItemPlace::Pocket(Pocket::Equipment, 0), spare));
+    }
+    CharacterRecord {
+        class: Class::Adventurer,
+        level: 99,
+        items: Box::new(items),
+        ..bench_character(n, map, cell)
+    }
+}
+
 /// A stored character of the benches: level 1, a swordsman, saved once (so the world places it where it says).
 #[must_use]
 pub fn bench_character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
@@ -284,6 +338,7 @@ pub fn bench_character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         mp: 60,
         map,
         cell,
+        items: Box::default(),
         save_version: 1,
     }
 }

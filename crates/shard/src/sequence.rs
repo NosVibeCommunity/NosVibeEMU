@@ -9,6 +9,7 @@ use game_api::{Arrival, DisconnectReason, EngineReads, Event, Request};
 use ids::{AccountId, ChannelId, MapId};
 use packets::world::MapClear;
 use proto::Codepage;
+use world::items::Inventory;
 use world::{
     Appearance, Audience, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Rng, Role, SessionId,
     first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
@@ -48,6 +49,21 @@ impl Shard {
             });
             return;
         }
+        // Stored items always restore (the schema keeps one item per place and number, amounts and slots in range); a
+        // record whose items do not (an edited recording, a bug) is refused, never entered with fewer items, which
+        // its saves would then store.
+        // Events an older session left to store (a takeover handed them over) make the player's first save write.
+        let handed_over = !character.items.events.is_empty();
+        let Ok(mut items) = Inventory::restore(*character.items) else {
+            self.state.outbound.push(Outbound::Refused {
+                session,
+                reason: DisconnectReason::Fault,
+            });
+            return;
+        };
+        if handed_over {
+            items.mark_changed();
+        }
         let new = NewPlayer {
             character: character.id,
             account,
@@ -70,6 +86,7 @@ impl Shard {
             hp: character.hp,
             mp: character.mp,
             speed: self.env.view().base_speed(character.class),
+            items,
             save_version: character.save_version.max(save_floor),
         };
         let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
@@ -79,6 +96,9 @@ impl Shard {
             });
             return;
         };
+        if let Some(save) = self.state.world.save_state_mut(player) {
+            save.saved_at = Some((character.map, character.cell));
+        }
         let arrival = Arrival {
             map: character.map,
             cell: character.cell,
@@ -374,54 +394,74 @@ impl Shard {
         }
     }
 
-    /// Sends a snapshot of a player to be saved if it stands on a base map and its saved state changed or its cell is
-    /// blocked; the version sent. The dirty flag clears now and is set again if the save fails
-    /// ([`crate::Inbound::SaveDone`]).
+    /// Sends a snapshot of a player to be saved if its saved state changed (its position on a base map, its items,
+    /// tattoos or item events) or its cell is blocked; the version sent. Only a base map's place is saved: off one
+    /// (or on no map) the snapshot keeps the place of the last one, so the items, tattoos and events changed there
+    /// are still saved by the periodic, channel-move and exit saves (council P4B, Y5). The dirty flag clears when the
+    /// place is saved and is set again if the save fails ([`crate::Inbound::SaveDone`]).
     pub(crate) fn save(&mut self, player: PlayerKey) -> Option<u64> {
         let view = self.env.view();
         let saving = self.state.world.player(player)?;
-        let location = saving.location()?;
         let character = saving.character();
-        if !view.map(location.map).is_some_and(|map| map.flags().is_base()) {
-            return None;
-        }
-        // A cell a commit blocked before its grid reconcile moved the player (a save in between, the final save of an
-        // exit) is never saved: the save takes the place the reconcile would land it on, so the next entry does not
-        // draw a random place (PR #9 review). That is a change to save even when the player has not moved since its
-        // last save (its state clean): its stored cell is the blocked one (PR #9 review). In the reconcile's order
-        // (council P3B r2, W4): the nearest walkable cell within the landing radius, else the grid's first open (or
-        // walkable) cell, else the safe place. Nothing is drawn: a save draws nothing from the shard's generator.
-        let landing = view
-            .grid(location.map)
-            .filter(|grid| !grid.is_walkable(location.cell))
-            .map(|grid| {
-                nearest_walkable_cell(grid, location.cell, LANDING_RADIUS)
-                    .or_else(|| first_open_cell(grid))
-                    .map_or_else(
-                        || view.world().safe(),
-                        |cell| Place {
-                            map: location.map,
-                            cell,
-                        },
-                    )
-            });
-        if !saving.save().dirty && landing.is_none() {
-            return None;
-        }
-        let place = landing.unwrap_or(Place {
-            map: location.map,
-            cell: location.cell,
-        });
+        let items_changed = saving.items().is_changed();
+        let on_base = saving
+            .location()
+            .filter(|location| view.map(location.map).is_some_and(|map| map.flags().is_base()));
+        let place = if let Some(location) = on_base {
+            // A cell a commit blocked before its grid reconcile moved the player (a save in between, the final save of
+            // an exit) is never saved: the save takes the place the reconcile would land it on, so the next entry does
+            // not draw a random place (PR #9 review). That is a change to save even when the player has not moved since
+            // its last save (its state clean): its stored cell is the blocked one (PR #9 review). In the reconcile's
+            // order (council P3B r2, W4): the nearest walkable cell within the landing radius, else the grid's first
+            // open (or walkable) cell, else the safe place. Nothing is drawn: a save draws nothing from the shard's
+            // generator.
+            let landing = view
+                .grid(location.map)
+                .filter(|grid| !grid.is_walkable(location.cell))
+                .map(|grid| {
+                    nearest_walkable_cell(grid, location.cell, LANDING_RADIUS)
+                        .or_else(|| first_open_cell(grid))
+                        .map_or_else(
+                            || view.world().safe(),
+                            |cell| Place {
+                                map: location.map,
+                                cell,
+                            },
+                        )
+                });
+            if !saving.save().dirty && !items_changed && landing.is_none() {
+                return None;
+            }
+            landing.unwrap_or(Place {
+                map: location.map,
+                cell: location.cell,
+            })
+        } else {
+            // Off a base map the position is not saved, and its changes stay dirty for the next save on one.
+            let (map, cell) = saving.save().saved_at?;
+            if !items_changed {
+                return None;
+            }
+            Place { map, cell }
+        };
         let save = self.state.world.save_state_mut(player)?;
         save.version += 1;
         save.sent = save.version;
-        save.dirty = false;
+        if on_base.is_some() {
+            save.dirty = false;
+        }
+        save.saved_at = Some((place.map, place.cell));
         let version = save.version;
+        // Every item in every snapshot, not only when they changed: a snapshot may be replaced by a newer one before it
+        // is written, or handed to a newer session on a takeover, and each must hold the whole state
+        // (`docs/spec/world/saves.md` §4). The store writes only the rows that changed.
+        let items = self.state.world.take_items_snapshot(player, version)?;
         self.state.outbound.push(Outbound::Save {
             character,
             snapshot: SaveSnapshot {
                 map: place.map,
                 cell: place.cell,
+                items,
             },
             version,
         });

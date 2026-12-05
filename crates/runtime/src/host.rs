@@ -565,6 +565,8 @@ pub(crate) struct ShardHost {
     drained: bool,
     /// The most batches of such a drain ([`DRAIN_BATCHES`]; fewer in tests).
     pub(crate) drain_batches: usize,
+    /// Where its blocks of item numbers come from (`None` in tests without a database).
+    item_ids: Option<crate::item_ids::ItemIdBlocks>,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -606,9 +608,16 @@ impl ShardHost {
             drained: false,
             drain_batches: DRAIN_BATCHES,
             clock,
+            item_ids: None,
             poisoned: false,
             halted: false,
         }
+    }
+
+    /// Reserves its blocks of item numbers with `blocks`.
+    pub(crate) fn with_item_ids(mut self, blocks: crate::item_ids::ItemIdBlocks) -> Self {
+        self.item_ids = Some(blocks);
+        self
     }
 
     /// Writes a recording still running at the end of the thread to `recordings`.
@@ -1180,6 +1189,18 @@ impl ShardHost {
                 if !self.committing.is_empty() {
                     self.answer_commits();
                 }
+                // Production refused the removal of an item definition held here at the commit's admission (D67), and
+                // the shard made none since its count (`Inbound::ItemBlock`, PR #12 P3): one found now is a bug (or
+                // development, which allows the removal), and stays inert: said loudly.
+                let removed = commit.diff.item_stats().removed();
+                if !removed.is_empty() {
+                    for (item, count) in self.shard.live_items(removed) {
+                        if count > 0 {
+                            tracing::error!(shard = self.index, %item, count,
+                                "live instances of a removed item definition stay inert");
+                        }
+                    }
+                }
                 let started = Instant::now();
                 self.handle(Inbound::Commit(commit), now);
                 if let Some(done) = done
@@ -1215,14 +1236,14 @@ impl ShardHost {
             inbound.close();
             return;
         }
-        let Some(save_floor) = self.take_over(session, &mut stored, now) else {
+        let Some((save_floor, handed_over)) = self.take_over(session, &mut stored, now) else {
             // Its final state exists only on the busy shard that holds it: the client signs in again once that shard
             // handled the older session's exit.
             outbox.close();
             inbound.close();
             return;
         };
-        let record = convert::record(&stored);
+        let record = convert::record(&stored, handed_over);
         let slot = stored.slot;
         let entered = stored.stats;
         let version = stored.save_version;
@@ -1275,9 +1296,15 @@ impl ShardHost {
     /// which drops the older session's waiting snapshot and hands over the newest state it knows. Done on the thread
     /// that takes the entry, so an entry refused before (the stop, a poisoned shard, a full inbox) takes nothing from
     /// the older session. An older session still in the world on another shard that runs keeps the character: its
-    /// final state exists only there, and the entry is refused (`None`). Otherwise returns the save floor: this
-    /// session's versions start above every version the worker took.
-    fn take_over(&mut self, session: SessionId, stored: &mut Character, now: GameTime) -> Option<u64> {
+    /// final state exists only there, and the entry is refused (`None`). Otherwise returns the save floor (this
+    /// session's versions start above every version the worker took) and the item events of an older session's
+    /// state the worker hands over unstored, which this session stores with its own.
+    fn take_over(
+        &mut self,
+        session: SessionId,
+        stored: &mut Character,
+        now: GameTime,
+    ) -> Option<(u64, Vec<world::items::PendingEvent>)> {
         let character = stored.id;
         match self.hub.take(character, session, self.index) {
             Take::Free => {}
@@ -1319,17 +1346,25 @@ impl ShardHost {
         // not as the row was read (`docs/spec/world/saves.md` §4). A save still being written, or the older
         // session's waiting snapshot the claim dropped, hands over its state but not its version: the session keeps
         // the version it read, so it is dirty and writes that state itself (the write in flight may fail).
+        let mut handed_over = Vec::new();
         if let Some(newer) = claimed.newer {
             tracing::info!(%character, %session, read = stored.save_version, newer = newer.version,
                 stored = claimed.newer_stored, "the character was saved after it was read: it enters as saved");
             stored.stats = newer.snapshot.stats;
+            // The world's snapshots carry every item (`docs/spec/world/saves.md` §4): the state handed over is whole.
+            if let Some(items) = newer.snapshot.items {
+                stored.items = items;
+            }
             if claimed.newer_stored {
                 stored.save_version = newer.version;
+            } else {
+                // Not stored (yet, or ever): its events go with the session that carries its state on.
+                handed_over = convert::pending_events(&newer.snapshot.events, &self.clock);
             }
         }
         // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
         // session's saves still in flight took); the floor numbers this session's saves above all of them.
-        Some(claimed.floor)
+        Some((claimed.floor, handed_over))
     }
 
     /// A newer session on this shard took the character of `session`: if it still stands in the world, it leaves at
@@ -1486,7 +1521,7 @@ impl ShardHost {
                     account: held.account,
                     slot: held.slot,
                     version,
-                    snapshot: convert::snapshot(character, &held.entered, snapshot),
+                    snapshot: convert::snapshot(character, &held.entered, snapshot, &self.clock),
                 });
             }
             Outbound::Refused { session, reason } => {
@@ -1528,6 +1563,10 @@ impl ShardHost {
                     "a fault was contained");
             }
             Outbound::Stopped => self.hub.set_state(self.index, ShardState::Stopped),
+            Outbound::ItemIds { count } => match &self.item_ids {
+                Some(blocks) => blocks.reserve(self.index, count),
+                None => tracing::debug!(shard = self.index, "no item numbers to reserve here"),
+            },
         }
     }
 

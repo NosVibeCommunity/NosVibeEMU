@@ -1,19 +1,22 @@
 //! [`MemoryStore`]: the in-memory backend, for the simulator and fast tests.
 //!
 //! It keeps the same rules as the PostgreSQL schema (unique names without case among live characters, one live
-//! character per slot, soft deletion, foreign keys to accounts), checked under one lock, so every call is atomic. The
-//! shared test suite holds both backends to the same results.
+//! character per slot, soft deletion, foreign keys to accounts and characters, one item per number and per place,
+//! one item event per key), checked under one lock, so every call is atomic. Item numbers count from 1. The shared
+//! test suite holds both backends to the same results.
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
+use crate::item::{IdRun, ItemEventKind, NewItemEvent, StoredItem, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
 use crate::repository::{
-    AccountRepository, CharacterRepository, ReplaceAccount, Replaced, RepoFuture, Repositories, check_replacements,
+    AccountRepository, CharacterRepository, ItemRepository, ReplaceAccount, Replaced, RepoFuture, Repositories,
+    check_binding, check_replacements,
 };
 use crate::time::Timestamp;
-use ids::{AccountId, CharacterId, CharacterSlot, MapId};
-use std::collections::BTreeMap;
+use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// The in-memory backend. Nothing survives the process.
@@ -27,9 +30,18 @@ struct State {
     /// Indexed by `AccountId - 1`: IDs are handed out in order from 1, like an identity column.
     accounts: Vec<Account>,
     bans: Vec<StoredBan>,
-    /// Indexed by `CharacterId - 1`; deleted characters stay, as rows do.
+    /// Indexed by `CharacterId - 1`; deleted characters stay, as rows do. Their `items` are always empty here: items
+    /// are in `items`.
     characters: Vec<StoredCharacter>,
     launcher_tokens: Vec<StoredLauncherToken>,
+    /// Every item, by number, with its owner.
+    items: BTreeMap<ItemInstanceId, (CharacterId, StoredItem)>,
+    /// The item sequence's next number.
+    next_item: u64,
+    /// Every item event, in the order stored.
+    events: Vec<StoredItemEvent>,
+    /// The events' keys: (character, save version, order).
+    event_keys: BTreeSet<(CharacterId, u64, u32)>,
 }
 
 #[derive(Debug)]
@@ -86,6 +98,80 @@ impl State {
 
     fn live_in_slot(&self, account: AccountId, slot: CharacterSlot) -> Option<&Character> {
         self.live_characters().find(|c| c.account == account && c.slot == slot)
+    }
+
+    /// Whether a character with this ID was ever stored (deleted ones too, as a foreign key sees them).
+    fn has_character(&self, id: CharacterId) -> bool {
+        usize::try_from(id.get())
+            .ok()
+            .and_then(|n| n.checked_sub(1))
+            .is_some_and(|index| index < self.characters.len())
+    }
+
+    /// A character with its items: every item, or only the worn ones.
+    fn with_items(&self, character: &Character, worn_only: bool) -> Character {
+        let mut items: Vec<StoredItem> = self
+            .items
+            .values()
+            .filter(|(owner, item)| *owner == character.id && (!worn_only || item.place.is_worn()))
+            .map(|(_, item)| item.clone())
+            .collect();
+        items.sort_by_key(|item| item.place);
+        Character {
+            items,
+            ..character.clone()
+        }
+    }
+
+    /// The next number of the item sequence.
+    fn next_item_id(&mut self) -> ItemInstanceId {
+        self.next_item = self.next_item.max(1);
+        let id = ItemInstanceId::new(self.next_item);
+        self.next_item += 1;
+        id
+    }
+
+    /// Stores a new character (checked) under the next ID, its items numbered from the sequence and logged as created
+    /// by `source`.
+    fn store_new(&mut self, character: NewCharacter, save_version: u64, source: &str, now: Timestamp) -> Character {
+        let id = CharacterId::new(next_id(self.characters.len()));
+        let ids: Vec<ItemInstanceId> = character.items.iter().map(|_| self.next_item_id()).collect();
+        // Logged in the order given, as numbered.
+        for (seq, (item, &item_id)) in (0u32..).zip(character.items.iter().zip(&ids)) {
+            self.log(
+                id,
+                NewItemEvent {
+                    key: (0, seq),
+                    at: now,
+                    kind: ItemEventKind::Created,
+                    item: Some(item_id),
+                    vnum: item.values.vnum,
+                    amount: item.values.amount,
+                    source: source.to_owned(),
+                    detail: None,
+                },
+            );
+        }
+        let mut created = character.into_character(id, &ids);
+        created.save_version = save_version;
+        for item in &created.items {
+            self.items.insert(item.id, (id, item.clone()));
+        }
+        self.characters.push(StoredCharacter {
+            character: Character {
+                items: Vec::new(),
+                ..created.clone()
+            },
+            deleted_at: None,
+        });
+        created
+    }
+
+    /// Logs an event unless one with its key is stored.
+    fn log(&mut self, character: CharacterId, event: NewItemEvent) {
+        if self.event_keys.insert((character, event.key.0, event.key.1)) {
+            self.events.push(StoredItemEvent { character, event });
+        }
     }
 }
 
@@ -210,18 +296,21 @@ impl CharacterRepository for MemoryStore {
         let mut list: Vec<Character> = state
             .live_characters()
             .filter(|c| c.account == account)
-            .cloned()
+            .map(|c| state.with_items(c, true))
             .collect();
         list.sort_by_key(|c| c.slot);
         ready(Ok(list))
     }
 
     fn character_in_slot(&self, account: AccountId, slot: CharacterSlot) -> RepoFuture<'_, Option<Character>> {
-        ready(Ok(self.state().live_in_slot(account, slot).cloned()))
+        let state = self.state();
+        ready(Ok(state
+            .live_in_slot(account, slot)
+            .map(|c| state.with_items(c, false))))
     }
 
     fn create_character(&self, character: NewCharacter) -> RepoFuture<'_, Character, CreateCharacterError> {
-        if let Err(e) = character.check_storable() {
+        if let Err(e) = character.check_storable().and_then(|()| check_binding(&character)) {
             return ready(Err(e.into()));
         }
         let mut state = self.state();
@@ -234,12 +323,7 @@ impl CharacterRepository for MemoryStore {
         if state.live_characters().any(|c| c.name.same_as(&character.name)) {
             return ready(Err(CreateCharacterError::NameTaken));
         }
-        let stored = character.into_character(CharacterId::new(next_id(state.characters.len())));
-        state.characters.push(StoredCharacter {
-            character: stored.clone(),
-            deleted_at: None,
-        });
-        ready(Ok(stored))
+        ready(Ok(state.store_new(character, 0, "start", Timestamp::now())))
     }
 
     fn delete_character(
@@ -261,7 +345,7 @@ impl CharacterRepository for MemoryStore {
     }
 
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
-        if let Err(e) = snapshot.stats.check_storable() {
+        if let Err(e) = snapshot.check_storable() {
             return ready(Err(e.into()));
         }
         if i64::try_from(version).is_err() {
@@ -271,14 +355,49 @@ impl CharacterRepository for MemoryStore {
             .into()));
         }
         let mut state = self.state();
-        let Some(stored) = state.live_character_mut(snapshot.id) else {
+        let id = snapshot.id;
+        let Some(stored) = state.live_character_mut(id) else {
             return ready(Err(SaveCharacterError::UnknownCharacter));
         };
         if version <= stored.save_version {
             return ready(Err(SaveCharacterError::Stale));
         }
-        stored.stats = snapshot.stats;
-        stored.save_version = version;
+        // Every check before the first change, under the one lock: the save is atomic, and two saves carrying the same
+        // new number run one after the other, so the second finds the first's row and is refused.
+        if let Some(items) = &snapshot.items {
+            let foreign = items
+                .iter()
+                .any(|item| state.items.get(&item.id).is_some_and(|(owner, _)| *owner != id));
+            if foreign {
+                return ready(Err(RepoError::Unstorable { column: "items.id" }.into()));
+            }
+            let unbound = items
+                .iter()
+                .filter_map(|item| item.values.bound_to)
+                .any(|to| !state.has_character(to));
+            if unbound {
+                return ready(Err(RepoError::Unstorable {
+                    column: "items.bound_to",
+                }
+                .into()));
+            }
+        }
+        let CharacterSnapshot {
+            stats, items, events, ..
+        } = snapshot;
+        if let Some(stored) = state.live_character_mut(id) {
+            stored.stats = stats;
+            stored.save_version = version;
+        }
+        if let Some(items) = items {
+            state.items.retain(|_, (owner, _)| *owner != id);
+            for item in items {
+                state.items.insert(item.id, (id, item));
+            }
+        }
+        for event in events {
+            state.log(id, event);
+        }
         ready(Ok(()))
     }
 
@@ -336,13 +455,7 @@ impl CharacterRepository for MemoryStore {
         let mut stored = Vec::with_capacity(characters.len());
         for mut character in characters {
             character.account = id;
-            let mut created = character.into_character(CharacterId::new(next_id(state.characters.len())));
-            created.save_version = save_version;
-            state.characters.push(StoredCharacter {
-                character: created.clone(),
-                deleted_at: None,
-            });
-            stored.push(created);
+            stored.push(state.store_new(character, save_version, "fixture", now));
         }
         ready(Ok(Replaced {
             account: id,
@@ -361,5 +474,53 @@ impl CharacterRepository for MemoryStore {
             }
         }
         ready(Ok(counts.into_iter().collect()))
+    }
+}
+
+impl ItemRepository for MemoryStore {
+    fn reserve_item_ids(&self, count: u32) -> RepoFuture<'_, Vec<IdRun>> {
+        if count == 0 {
+            return ready(Ok(Vec::new()));
+        }
+        let mut state = self.state();
+        let first = state.next_item_id();
+        state.next_item += u64::from(count - 1);
+        ready(Ok(vec![IdRun { first, count }]))
+    }
+
+    fn count_by_vnum<'a>(&'a self, vnums: &'a [ItemVnum]) -> RepoFuture<'a, Vec<(ItemVnum, u64)>> {
+        let mut counts: BTreeMap<ItemVnum, u64> = BTreeMap::new();
+        if !vnums.is_empty() {
+            let state = self.state();
+            let live: BTreeSet<CharacterId> = state.live_characters().map(|c| c.id).collect();
+            for (owner, item) in state.items.values() {
+                if live.contains(owner) && vnums.contains(&item.values.vnum) {
+                    *counts.entry(item.values.vnum).or_default() += 1;
+                }
+            }
+        }
+        ready(Ok(counts.into_iter().collect()))
+    }
+
+    fn item_events(&self, item: ItemInstanceId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
+        let state = self.state();
+        let found = state
+            .events
+            .iter()
+            .filter(|e| e.event.item == Some(item))
+            .cloned()
+            .collect();
+        ready(Ok(found))
+    }
+
+    fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
+        let state = self.state();
+        let found = state
+            .events
+            .iter()
+            .filter(|e| e.character == character && e.event.kind == ItemEventKind::Tattoo)
+            .cloned()
+            .collect();
+        ready(Ok(found))
     }
 }

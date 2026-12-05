@@ -1,6 +1,6 @@
 # Characters and accounts: stored data
 
-What `persistence` stores for accounts and characters in Phase 1, the rules that belong to the data, and what the
+What `persistence` stores for accounts and characters (Phase 1; items from task 4.4), the rules that belong to the data, and what the
 flows ([`selection.md`](selection.md), [`../connection/login.md`](../connection/login.md)) check on top. Code: `crates/persistence`; schema: `crates/persistence/migrations/`.
 
 **Sources.** *ref* = the reference server (`AGENTS.md` §1.1), named by the part of it in prose; *ours* = a choice of
@@ -93,11 +93,18 @@ Core columns, for what is queried or shown on the character list (plan §9):
 | `position` | `MapId` and x, y, 0 to 65535 | | ref |
 | `save_version` | 0 for a new character | raised by every save; an older save is refused | plan §9 |
 
-**`extra`** (`jsonb`, `extra_version` = 1): dignity (a finite float: NaN and the infinities have no JSON form and are
+**`extra`** (`jsonb`, `extra_version` = 2): dignity (a finite float: NaN and the infinities have no JSON form and are
 refused as `Unstorable` by both backends), specialist points and additional points, miniland
-points, most pets and partners, and the options quick get-up, "UI blocked", pet and partner auto-revive, hide hat.
+points, most pets and partners, the options quick get-up, "UI blocked", pet and partner auto-revive, hide hat, and
+(version 2, task 4.4) the two **tattoos** (each null or a tattoo skill and its level, 0 to 9; *plan phase 4, D67*).
 Every change of these fields raises the version; a row with a newer version than the server knows is refused
-(`Corrupt`), never read without its new fields. *ours.*
+(`Corrupt`), never read without its new fields; an older version reads with the new fields at their defaults (a
+version-1 row has no tattoos). *ours.*
+
+**Items** (task 4.4): a character's item instances are rows of `items`, their history rows of `item_events`
+(migration 0004); the rules are [`../items/instances.md`](../items/instances.md). `character_in_slot` reads every item
+of the character, `list_characters` only the worn ones (the `clist` line shows them, §4 of
+[`selection.md`](selection.md)).
 
 ### Name rules
 
@@ -150,9 +157,16 @@ later (open question 1).
 - The reference server moves a new character to its NosVille respawn point with a random offset within the
   respawn's radius (the base position when that cell is blocked). Not done yet: it needs map data, so a new
   character starts at the base position ([`selection.md`](selection.md), open question 3).
-- Starting skills (200, 201, 209 for an adventurer), quick-list entries and items (weapon 1, armour 12, secondary
-  weapon 8 equipped; 10 × item 2024 and item 2081 in the etc inventory) are not stored in Phase 1: they arrive with
-  the skill and inventory systems and their child tables. *ref: base skill, quick list and inventory content.*
+- **Starting items** (D77) are the content's (`world.toml` `[[start.items]]`, per class; task 4.7), stored as item
+  rows at creation, in the creation's transaction, each with a `created` event (`source` `start`). The lobby asks the
+  world for them (`WorldGate::starting_items`); `StartingValues` holds none. *ref: base inventory content; martial
+  artist creation handler, for the values the content repository holds.* Their numbers come from the `item_ids`
+  sequence. A creation refused for any reason stores no item. Starting items that cannot be placed (the content's
+  checks refuse such a version, so a bug) refuse the creation with the taken-name dialog and an error in the log,
+  never make a character without its items (council P4B, Y10). Details: [`../items/instances.md`](../items/instances.md)
+  §7.
+- Starting skills (200, 201, 209 for an adventurer) and quick-list entries are not stored yet: they arrive with the
+  skill system and its child table. *ref: base skill and quick list content.*
 
 ### Deletion
 
@@ -172,6 +186,7 @@ write-behind saves, `docs/spec/world/saves.md`).
 | Rule | Source |
 |---|---|
 | A snapshot (`CharacterSnapshot`) is the character's ID and every core column that changes in play (levels and their experience, HP, MP, gold, reputation, position) plus `extra`; ID, account, slot, name, class, gender and hair are not written. Later phases add their columns to the snapshot | plan §9; ours (class changes and renames come with their systems) |
+| Task 4.4: the snapshot also holds the character's item rows (`items`: every row, or none to leave the rows alone) and item events (`events`, each with its key). The save replaces the rows (deletes those not in the snapshot, upserts the rest) and appends the events, each key once, **in the same transaction as the core columns, after the version check**: a stale save or a save of a deleted character returns before any item write and rolls back, so it writes no row and no event. Items another character owns, or values that do not fit, refuse the whole save (`Unstorable`) | plan phase 4, D67; [`../items/instances.md`](../items/instances.md) §6 |
 | The save is written only when `version` is above the stored `save_version`, which then becomes `version`, in one atomic step; versions may skip numbers | plan §9 ("a save version stops a late periodic save from overwriting a newer transactional one") |
 | A save whose version is the stored one or lower writes nothing and answers `Stale` (the newer save is already stored, so the caller treats its save as done); a new character's version 0 is never above | plan §9 |
 | Of saves of one character landing at the same time, the one with the highest version stays, in any order (PostgreSQL locks the row, `FOR UPDATE`, and reads its version from the newest row once a concurrent save commits) | plan §9; tests: `repositories::*::of_concurrent_saves_the_highest_version_stays` |
@@ -190,6 +205,7 @@ deletion of the live character of each listed slot, and the new characters, each
 | Rule | Source |
 |---|---|
 | All of it is written or nothing is: one transaction on PostgreSQL, one step under the lock in the memory store | ours: council G1, a fixture that fails half way left an account without its characters or an emptied slot |
+| The new characters' items (a fixture lists them, `commands.md` §10) are stored in the same transaction, each with a `created` event (`source` `fixture`) | plan phase 4 ("Fixtures") |
 | Refused, writing nothing: a new account's login taken (`LoginTaken`); two characters for one slot (`SlotTwice`); a name kept by a live character outside the replaced slots, of any account, or given twice, without case (`NameTaken`); an existing account that is not (`UnknownAccount`); a value that does not fit (`Unstorable`) | ours; the names' rule is `create_character`'s |
 | The replaced slots' names are free for the replacements (the deletion comes first) | ours: a fixture applied twice keeps its names |
 
@@ -207,7 +223,8 @@ it.
 ## Open questions
 
 1. **Where starting values live.** Defaults are in code (`StartingValues`) until the content pipeline exists; they
-   should become a content kind, with the starting skills, quick list and items.
+   should become a content kind, with the starting skills and quick list. The starting items are content since task
+   4.7 (`world.toml` `start.items`, D77).
 2. **"UI blocked" option.** The reference server sets it on every new character and flips it from the option packet
    inverted; what it does in the client is unknown.
 3. **Hair style and colour of an existing character** are stored as any code 0 to 255; which codes the game knows is

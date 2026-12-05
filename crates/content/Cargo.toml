@@ -16,6 +16,8 @@ path = "tests/main.rs"
 workspace = true
 
 [dependencies]
+# Definitions carry their decoded effects (docs/plan/phase-4.md, D58): the decode table is `effects`'.
+effects.workspace = true
 ids.workspace = true
 workspace-hack.workspace = true
 

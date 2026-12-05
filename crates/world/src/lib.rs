@@ -1,6 +1,6 @@
 //! The live world of one shard: map instances and their lifecycle, the players table, timers, [`GameTime`], the
-//! seeded generator, per-session output buffers and audiences, and estimators of what they cost in memory
-//! (`docs/spec/world/runtime.md`).
+//! seeded generator, per-session output buffers and audiences, the players' items ([`items`]) and the shard's item
+//! numbers, and estimators of what they cost in memory (`docs/spec/world/runtime.md`).
 //!
 //! Data and operations, no dispatch: the `shard` crate decides what happens when, systems (through `game-api`) what it
 //! means. Deterministic (`AGENTS.md` §1.6): time and randomness come from outside ([`GameTime`], [`Rng`]), every
@@ -11,6 +11,7 @@
 
 mod cells;
 mod instance;
+pub mod items;
 mod output;
 mod player;
 mod rng;
@@ -25,8 +26,8 @@ pub use cells::{
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
 pub use player::{
-    Appearance, Levels, Location, NewPlayer, Player, PlayerFlags, PlayerKey, Role, START_DIRECTION, SaveState,
-    SessionId, Walk,
+    Appearance, CharacterStats, Levels, Location, NewPlayer, Player, PlayerFlags, PlayerKey, Role, START_DIRECTION,
+    SaveState, SessionId, Walk,
 };
 pub use rng::Rng;
 pub use slab::{Slab, SlabKey, SlabLayoutError};

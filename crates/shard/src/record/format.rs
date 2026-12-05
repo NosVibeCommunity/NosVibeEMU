@@ -2,12 +2,13 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 5
+//! nosvibe-recording 6
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
-//! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1
+//! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0
-//! player key=1#2 session=1 account=1 role=player … cell=12,6
+//! player key=1#2 session=1 account=1 role=player … tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
 //! events
@@ -31,12 +32,21 @@ use super::{
     ContentStamp, Event, InstanceState, PinState, PlayerState, Recording, RecordingHeader, Snapshot, TimerState,
 };
 use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed};
+use content::ShellGrade;
 use content::{CellPos, ChangeSet, ContentVersion};
 use core::fmt::{self, Write as _};
 use core::str::FromStr;
 use game_api::PinKey;
-use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use ids::{
+    AccountId, CellonOptionId, ChannelId, CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle, ItemInstanceId,
+    ItemVnum, MapId, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum,
+};
 use proto::{Codepage, Region};
+use world::items::{
+    CellonLine, IdRun, Inventory, ItemBlock, ItemEvent, ItemEventKind, ItemIds, ItemInstance, ItemPlace, ItemsSnapshot,
+    Lines as ItemLines, PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo,
+    WallTime,
+};
 use world::{Appearance, GameTime, Levels, PlayerFlags, Role, SaveState, SessionId, SlabKey, Walk};
 
 /// The first word of a recording file.
@@ -49,7 +59,12 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// 4: movement's state (a walk's expected end, the last rest).
 /// 5: content commits (`content` with its change set, `reconciles`), the pins and the next pin key, and the digest
 /// of live reload (per table, D50).
-pub const FORMAT_VERSION: u32 = 5;
+/// 6: items (D72): each player's and each entering character's items, tattoos and item events waiting to be stored
+/// (`item` and `event` lines after its line), the shard's item numbers, and the `item_ids` messages.
+/// 7: each player's last saved place (`saved_at`), each shell line's own grade, the tattoo events (`kind=tattoo`,
+/// `item=-`), the items blocked from being made with the reload generation (`item_block` in the snapshot, the
+/// `item_block` and `item_lift` messages).
+pub const FORMAT_VERSION: u32 = 7;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -142,10 +157,13 @@ impl Recording {
         let [a, b, c, d] = snapshot.rng;
         writeln!(
             out,
-            "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={} next_pin={}",
+            "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={} next_pin={} item_ids={} asked={} item_block={}",
             snapshot.now.as_millis(),
             optional(snapshot.next_tick.map(GameTime::as_millis)),
-            snapshot.next_pin.get()
+            snapshot.next_pin.get(),
+            runs_text(snapshot.item_ids.runs()),
+            u8::from(snapshot.item_ids.is_requested()),
+            item_block_text(&snapshot.item_block)
         )?;
         for instance in &snapshot.instances {
             writeln!(
@@ -245,7 +263,7 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     let s = p.save;
     write!(
         out,
-        " rested_at={} map_changed_at={} save={},{},{},{},{} cell=",
+        " rested_at={} map_changed_at={} save={},{},{},{},{} saved_at=",
         optional(p.rested_at.map(GameTime::as_millis)),
         p.map_changed_at.as_millis(),
         s.version,
@@ -254,10 +272,243 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         s.confirmed,
         u8::from(s.dirty)
     )?;
-    match p.cell {
-        Some(cell) => writeln!(out, "{},{}", cell.x, cell.y),
-        None => writeln!(out, "-"),
+    match s.saved_at {
+        Some((map, cell)) => write!(out, "{},{},{}", map.get(), cell.x, cell.y)?,
+        None => out.push('-'),
     }
+    let items = &p.items;
+    write!(
+        out,
+        " tattoos={} items={} events={} changed={} cell=",
+        tattoos_text(items.tattoos()),
+        items.len(),
+        items.events().len(),
+        u8::from(items.is_changed())
+    )?;
+    match p.cell {
+        Some(cell) => writeln!(out, "{},{}", cell.x, cell.y)?,
+        None => writeln!(out, "-")?,
+    }
+    write_items(out, items.items(), items.events())
+}
+
+/// The `item` lines of `items`, then the `event` lines of `events`.
+fn write_items<'a>(
+    out: &mut String,
+    items: impl Iterator<Item = (ItemPlace, &'a ItemInstance)>,
+    events: &[PendingEvent],
+) -> fmt::Result {
+    for (place, item) in items {
+        write_item(out, place, item)?;
+    }
+    for pending in events {
+        write_pending(out, pending)?;
+    }
+    Ok(())
+}
+
+fn write_item(out: &mut String, place: ItemPlace, item: &ItemInstance) -> fmt::Result {
+    let b = item.bonus;
+    write!(
+        out,
+        "item place={} id={} vnum={} amount={} rarity={} upgrade={} bonus={},{},{},{},{},{},{} bound={} expires={}",
+        place_text(place),
+        item.id.get(),
+        item.vnum.get(),
+        item.amount,
+        item.rarity.get(),
+        item.upgrade,
+        b.min_damage,
+        b.max_damage,
+        b.hit_rate,
+        b.melee_defence,
+        b.ranged_defence,
+        b.magic_defence,
+        b.dodge,
+        optional(item.bound.map(CharacterId::get)),
+        item.expires_at.map_or_else(|| "-".to_owned(), |at| at.0.to_string()),
+    )?;
+    let Some(lines) = item.lines.as_deref() else {
+        return writeln!(out, " lines=0");
+    };
+    out.push_str(" lines=1 shell=");
+    match &lines.shell {
+        Some(shell) => {
+            write!(out, "{}", shell.level)?;
+            for line in &shell.lines {
+                write!(out, ",{}:{}:{}", grade_name(line.grade), line.option.get(), line.value)?;
+            }
+        }
+        None => out.push('-'),
+    }
+    out.push_str(" runes=");
+    match &lines.runes {
+        Some(runes) => {
+            write!(out, "{}", runes.level)?;
+            for line in &runes.lines {
+                write!(out, ",{}:{}", line.rune.get(), line.tier)?;
+            }
+        }
+        None => out.push('-'),
+    }
+    out.push_str(" cellons=");
+    if lines.cellons.is_empty() {
+        out.push('-');
+    }
+    for (n, line) in lines.cellons.iter().enumerate() {
+        if n > 0 {
+            out.push(',');
+        }
+        write!(out, "{}:{}", line.option.get(), line.value)?;
+    }
+    writeln!(out, " fairy={}", optional(lines.fairy_rate.map(u64::from)))
+}
+
+fn write_pending(out: &mut String, pending: &PendingEvent) -> fmt::Result {
+    let event = &pending.event;
+    write!(
+        out,
+        "event key={} at={} kind={} item={} vnum={} amount={} source=",
+        pending
+            .key
+            .map_or_else(|| "-".to_owned(), |(version, seq)| format!("{version}:{seq}")),
+        event.at.as_millis(),
+        event.kind.name(),
+        optional(event.item.map(ItemInstanceId::get)),
+        event.vnum.get(),
+        event.amount,
+    )?;
+    escape_into(out, &event.source, true);
+    out.push_str(" detail=");
+    match &event.detail {
+        Some(detail) => escape_into(out, detail, true),
+        None => out.push('-'),
+    }
+    out.push('\n');
+    Ok(())
+}
+
+/// A place as `<pocket>:<slot>` or `worn:<slot>`, by the names of content files.
+fn place_text(place: ItemPlace) -> String {
+    match place {
+        ItemPlace::Pocket(pocket, slot) => format!("{}:{slot}", pocket.name()),
+        ItemPlace::Worn(slot) => format!("worn:{}", slot.name()),
+    }
+}
+
+fn place_of(text: &str) -> Option<ItemPlace> {
+    let (kind, rest) = text.split_once(':')?;
+    if kind == "worn" {
+        return Some(ItemPlace::Worn(EquipSlot::from_name(rest)?));
+    }
+    Some(ItemPlace::Pocket(Pocket::from_name(kind)?, rest.parse().ok()?))
+}
+
+const fn grade_name(grade: ShellGrade) -> &'static str {
+    match grade {
+        ShellGrade::C => "c",
+        ShellGrade::B => "b",
+        ShellGrade::A => "a",
+        ShellGrade::S => "s",
+        ShellGrade::Pvp => "pvp",
+    }
+}
+
+fn grade_of(name: &str) -> Option<ShellGrade> {
+    Some(match name {
+        "c" => ShellGrade::C,
+        "b" => ShellGrade::B,
+        "a" => ShellGrade::A,
+        "s" => ShellGrade::S,
+        "pvp" => ShellGrade::Pvp,
+        _ => return None,
+    })
+}
+
+/// The tattoos as `<skill>:<level>` or `-` each.
+fn tattoos_text(tattoos: &[Option<Tattoo>; TATTOO_SLOTS]) -> String {
+    let mut text = String::new();
+    for (n, tattoo) in tattoos.iter().enumerate() {
+        if n > 0 {
+            text.push(',');
+        }
+        match tattoo {
+            Some(tattoo) => {
+                let _ = write!(text, "{}:{}", tattoo.skill.get(), tattoo.level);
+            }
+            None => text.push('-'),
+        }
+    }
+    text
+}
+
+fn tattoos_of(text: &str) -> Option<[Option<Tattoo>; TATTOO_SLOTS]> {
+    let mut tattoos = [None; TATTOO_SLOTS];
+    let mut words = text.split(',');
+    for slot in &mut tattoos {
+        let word = words.next()?;
+        if word != "-" {
+            let (skill, level) = word.split_once(':')?;
+            *slot = Some(Tattoo {
+                skill: SkillVnum::new(skill.parse().ok()?),
+                level: level.parse().ok()?,
+            });
+        }
+    }
+    words.next().is_none().then_some(tattoos)
+}
+
+/// Runs of item numbers as `<first>+<count>,…`; `-` for none.
+fn runs_text<'a>(runs: impl Iterator<Item = &'a IdRun>) -> String {
+    let text = list(runs.map(|run| format!("{}+{}", run.first, run.count)));
+    if text.is_empty() { "-".to_owned() } else { text }
+}
+
+/// Items as `<vnum>,…`; `-` for none.
+fn vnums_text(vnums: &[ItemVnum]) -> String {
+    if vnums.is_empty() {
+        return "-".to_owned();
+    }
+    list(vnums.iter().map(|vnum| vnum.get()))
+}
+
+/// A block as `<generation>:<vnums>` ([`vnums_text`]).
+fn item_block_text(block: &ItemBlock) -> String {
+    format!("{}:{}", block.generation(), vnums_text(block.vnums()))
+}
+
+/// A block as [`item_block_text`] writes it.
+fn item_block_of(text: &str) -> Option<ItemBlock> {
+    let (generation, vnums) = text.split_once(':')?;
+    Some(ItemBlock::restore(
+        generation.parse().ok()?,
+        vnums_of(vnums)?.into_boxed_slice(),
+    ))
+}
+
+/// Items as [`vnums_text`] writes them.
+fn vnums_of(text: &str) -> Option<Vec<ItemVnum>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|word| word.parse().ok().map(ItemVnum::new))
+        .collect()
+}
+
+fn runs_of(text: &str) -> Option<Vec<IdRun>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|word| {
+            let (first, count) = word.split_once('+')?;
+            Some(IdRun {
+                first: first.parse().ok()?,
+                count: count.parse().ok()?,
+            })
+        })
+        .collect()
 }
 
 fn write_event(out: &mut String, event: &Event) -> fmt::Result {
@@ -374,7 +625,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             writeln!(
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
-                 save_version={}",
+                 save_version={} tattoos={} items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -388,8 +639,22 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 character.cell.x,
                 character.cell.y,
                 character.save_version,
+                tattoos_text(&character.items.tattoos),
+                character.items.items.len(),
+                character.items.events.len(),
+            )?;
+            let items = &character.items;
+            write_items(
+                out,
+                items.items.iter().map(|(place, item)| (*place, item)),
+                &items.events,
             )
         }
+        Inbound::ItemIds { runs } => writeln!(out, "item_ids runs={}", runs_text(runs.iter())),
+        Inbound::ItemBlock { generation, vnums } => {
+            writeln!(out, "item_block generation={generation} vnums={}", vnums_text(vnums))
+        }
+        Inbound::ItemLift { generation } => writeln!(out, "item_lift generation={generation}"),
         Inbound::Packets { session } => {
             writeln!(out, "packets session={} lines={}", session.get(), lines.len())?;
             for line in lines {
@@ -782,6 +1047,8 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
         timers: Vec::new(),
         pins: Vec::new(),
         next_pin: PinKey::new(f.num("next_pin")?),
+        item_ids: ItemIds::restore(f.mapped("item_ids", runs_of)?, f.flag("asked")?),
+        item_block: f.mapped("item_block", item_block_of)?,
     };
     while lines.peek_starts_with("instance") {
         let (n, rest) = lines.expect("instance")?;
@@ -797,7 +1064,7 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
     }
     while lines.peek_starts_with("player") {
         let (n, rest) = lines.expect("player")?;
-        snapshot.players.push(read_player(&Fields::new(n, rest))?);
+        snapshot.players.push(read_player(lines, &Fields::new(n, rest))?);
     }
     let (n, rest) = lines.expect("free")?;
     let f = Fields::new(n, rest);
@@ -831,7 +1098,162 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
     Ok(snapshot)
 }
 
-fn read_player(f: &Fields<'_>) -> Result<PlayerState, FormatError> {
+/// The `item` and `event` lines after a player's or an entry's line (`f`: its fields, which count them).
+fn read_items(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<ItemsSnapshot, FormatError> {
+    let mut stored = ItemsSnapshot {
+        tattoos: f.mapped("tattoos", tattoos_of)?,
+        ..ItemsSnapshot::default()
+    };
+    for _ in 0..f.num::<usize>("items")? {
+        let (n, rest) = lines.expect("item")?;
+        stored.items.push(read_item(&Fields::new(n, rest))?);
+    }
+    for _ in 0..f.num::<usize>("events")? {
+        let (n, rest) = lines.expect("event")?;
+        stored.events.push(read_pending(&Fields::new(n, rest))?);
+    }
+    Ok(stored)
+}
+
+fn read_item(f: &Fields<'_>) -> Result<(ItemPlace, ItemInstance), FormatError> {
+    let bonus: Vec<i32> = f.numbers("bonus")?;
+    let &[
+        min_damage,
+        max_damage,
+        hit_rate,
+        melee_defence,
+        ranged_defence,
+        magic_defence,
+        dodge,
+    ] = bonus.as_slice()
+    else {
+        return Err(f.error(FormatErrorKind::BadValue("bonus")));
+    };
+    let lines = if f.flag("lines")? {
+        Some(Box::new(ItemLines {
+            shell: f.mapped("shell", shell_of)?,
+            runes: f.mapped("runes", runes_of_text)?,
+            cellons: f.mapped("cellons", cellons_of)?,
+            fairy_rate: f
+                .optional("fairy")?
+                .map(u16::try_from)
+                .transpose()
+                .map_err(|_| f.error(FormatErrorKind::BadValue("fairy")))?,
+        }))
+    } else {
+        None
+    };
+    let item = ItemInstance {
+        id: ItemInstanceId::new(f.num("id")?),
+        vnum: ItemVnum::new(f.num("vnum")?),
+        amount: f.num("amount")?,
+        rarity: f.mapped("rarity", |v| Rarity::new(v.parse().ok()?))?,
+        upgrade: f.num("upgrade")?,
+        bonus: RarityBonus {
+            min_damage,
+            max_damage,
+            hit_rate,
+            melee_defence,
+            ranged_defence,
+            magic_defence,
+            dodge,
+        },
+        bound: f.optional("bound")?.map(CharacterId::new),
+        expires_at: f.mapped("expires", |v| match v {
+            "-" => Some(None),
+            v => Some(Some(WallTime(v.parse().ok()?))),
+        })?,
+        lines,
+    };
+    Ok((f.mapped("place", place_of)?, item))
+}
+
+/// A shell as [`write_item`] writes it: `<level>[,<grade>:<option>:<value>]…`, or `-`.
+fn shell_of(text: &str) -> Option<Option<ShellLines>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut words = text.split(',');
+    let level = words.next()?.parse().ok()?;
+    let lines = words
+        .map(|word| {
+            let mut parts = word.split(':');
+            let line = ShellLine {
+                grade: grade_of(parts.next()?)?,
+                option: ShellOptionId::new(parts.next()?.parse().ok()?),
+                value: parts.next()?.parse().ok()?,
+            };
+            parts.next().is_none().then_some(line)
+        })
+        .collect::<Option<Box<[_]>>>()?;
+    Some(Some(ShellLines { level, lines }))
+}
+
+/// Runes as `<level>[,<rune>:<tier>]…`, or `-`.
+fn runes_of_text(text: &str) -> Option<Option<RuneLines>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut words = text.split(',');
+    let level = words.next()?.parse().ok()?;
+    let lines = words
+        .map(|word| {
+            let (rune, tier) = word.split_once(':')?;
+            Some(RuneLine {
+                rune: RuneId::new(rune.parse().ok()?),
+                tier: tier.parse().ok()?,
+            })
+        })
+        .collect::<Option<Box<[_]>>>()?;
+    Some(Some(RuneLines { level, lines }))
+}
+
+/// Cellon lines as `<option>:<value>,…`, or `-` for none.
+fn cellons_of(text: &str) -> Option<Box<[CellonLine]>> {
+    if text == "-" {
+        return Some(Box::default());
+    }
+    text.split(',')
+        .map(|word| {
+            let (option, value) = word.split_once(':')?;
+            Some(CellonLine {
+                option: CellonOptionId::new(option.parse().ok()?),
+                value: value.parse().ok()?,
+            })
+        })
+        .collect()
+}
+
+fn read_pending(f: &Fields<'_>) -> Result<PendingEvent, FormatError> {
+    let key = f.mapped("key", |v| match v {
+        "-" => Some(None),
+        v => {
+            let (version, seq) = v.split_once(':')?;
+            Some(Some((version.parse().ok()?, seq.parse().ok()?)))
+        }
+    })?;
+    let detail = match f.raw("detail")? {
+        "-" => None,
+        _ => Some(f.text("detail")?.into_boxed_str()),
+    };
+    Ok(PendingEvent {
+        event: ItemEvent {
+            at: f.time("at")?,
+            kind: f.mapped("kind", ItemEventKind::from_name)?,
+            item: match f.raw("item")? {
+                "-" => None,
+                _ => Some(ItemInstanceId::new(f.num("item")?)),
+            },
+            vnum: ItemVnum::new(f.num("vnum")?),
+            amount: f.num("amount")?,
+            source: f.text("source")?.into_boxed_str(),
+            detail,
+        },
+        key,
+    })
+}
+
+fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, FormatError> {
     let (character, name, appearance, levels) = f.character("character")?;
     let last_walk = match f.raw("last_walk")? {
         "-" => None,
@@ -863,6 +1285,16 @@ fn read_player(f: &Fields<'_>) -> Result<PlayerState, FormatError> {
             answered,
             confirmed,
             dirty: dirty == 1,
+            saved_at: match f.raw("saved_at")? {
+                "-" => None,
+                _ => {
+                    let place: Vec<u16> = f.numbers("saved_at")?;
+                    match place.as_slice() {
+                        &[map, x, y] => Some((MapId::new(map), CellPos::new(x, y))),
+                        _ => return Err(f.error(FormatErrorKind::BadValue("saved_at"))),
+                    }
+                }
+            },
         },
         _ => return Err(f.error(FormatErrorKind::BadValue("save"))),
     };
@@ -889,6 +1321,15 @@ fn read_player(f: &Fields<'_>) -> Result<PlayerState, FormatError> {
         rested_at: f.optional("rested_at")?.map(GameTime::from_millis),
         map_changed_at: f.time("map_changed_at")?,
         save,
+        items: {
+            let changed = f.flag("changed")?;
+            let mut items =
+                Inventory::restore(read_items(lines, f)?).map_err(|_| f.error(FormatErrorKind::BadValue("items")))?;
+            if changed {
+                items.mark_changed();
+            }
+            items
+        },
         cell: match f.raw("cell")? {
             "-" => None,
             _ => {
@@ -987,6 +1428,7 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                     mp: f.num("mp")?,
                     map: MapId::new(f.num("map")?),
                     cell: CellPos::new(f.num("x")?, f.num("y")?),
+                    items: Box::new(read_items(lines, &f)?),
                     save_version: f.num("save_version")?,
                 },
                 save_floor: f.num("save_floor")?,
@@ -1035,6 +1477,16 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
             })?,
         },
         "shutdown" => Inbound::Shutdown,
+        "item_ids" => Inbound::ItemIds {
+            runs: f.mapped("runs", runs_of)?.into_boxed_slice(),
+        },
+        "item_block" => Inbound::ItemBlock {
+            generation: f.num("generation")?,
+            vnums: f.mapped("vnums", vnums_of)?.into_boxed_slice(),
+        },
+        "item_lift" => Inbound::ItemLift {
+            generation: f.num("generation")?,
+        },
         _ => return Err(bad(FormatErrorKind::UnexpectedLine)),
     };
     Ok(Event::Message {

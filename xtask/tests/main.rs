@@ -959,6 +959,12 @@ mod measure {
             "walk_dispatch_ns",
             "walk_dispatch_instructions",
             "step_p99_ns",
+            "equip_allocations",
+            "equip_dispatch_ns",
+            "equip_dispatch_instructions",
+            "stat_recompute_allocations",
+            "stat_recompute_ns",
+            "stat_sheet_bytes",
         ] {
             assert!(required().contains(&walking), "{walking}");
         }

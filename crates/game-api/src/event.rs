@@ -1,5 +1,6 @@
 //! [`Event`]: what happened, for the systems that subscribed to it.
 
+use ids::{EquipSlot, ItemInstanceId};
 use world::{Location, MapInstanceId, PlayerKey};
 
 /// Something that happened in a shard. The engine raises the lifecycle events at fixed points of its sequences
@@ -38,6 +39,39 @@ pub enum Event {
         /// The instance now linked to it.
         linked: MapInstanceId,
     },
+    /// A player put on an item: `slot` holds it now (a swap took the one there off; no [`Event::TakenOff`] for it).
+    /// Its sheet changes; others see its new look. The inventory system emits it (`docs/spec/items/equipment.md`).
+    Equipped {
+        /// The player.
+        player: PlayerKey,
+        /// The slot.
+        slot: EquipSlot,
+    },
+    /// A player took off the item of `slot`: the slot is empty now. Its sheet changes; others see its new look.
+    TakenOff {
+        /// The player.
+        player: PlayerKey,
+        /// The slot.
+        slot: EquipSlot,
+    },
+    /// The values of one of a player's items changed (rarity, upgrade, lines, binding), wherever it is: a worn one
+    /// changes the sheet. Emitted by what changed it (the item commands).
+    ItemChanged {
+        /// The player.
+        player: PlayerKey,
+        /// The item.
+        instance: ItemInstanceId,
+    },
+    /// A player's tattoos changed.
+    TattooChanged {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// A player's level, job level or hero level changed.
+    LevelChanged {
+        /// The player.
+        player: PlayerKey,
+    },
 }
 
 impl Event {
@@ -50,6 +84,11 @@ impl Event {
             Self::LeftMap { .. } => EventKind::LeftMap,
             Self::LeavingWorld { .. } => EventKind::LeavingWorld,
             Self::Linked { .. } => EventKind::Linked,
+            Self::Equipped { .. } => EventKind::Equipped,
+            Self::TakenOff { .. } => EventKind::TakenOff,
+            Self::ItemChanged { .. } => EventKind::ItemChanged,
+            Self::TattooChanged { .. } => EventKind::TattooChanged,
+            Self::LevelChanged { .. } => EventKind::LevelChanged,
         }
     }
 }
@@ -67,16 +106,31 @@ pub enum EventKind {
     LeavingWorld,
     /// [`Event::Linked`].
     Linked,
+    /// [`Event::Equipped`].
+    Equipped,
+    /// [`Event::TakenOff`].
+    TakenOff,
+    /// [`Event::ItemChanged`].
+    ItemChanged,
+    /// [`Event::TattooChanged`].
+    TattooChanged,
+    /// [`Event::LevelChanged`].
+    LevelChanged,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 10] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
         Self::LeavingWorld,
         Self::Linked,
+        Self::Equipped,
+        Self::TakenOff,
+        Self::ItemChanged,
+        Self::TattooChanged,
+        Self::LevelChanged,
     ];
 
     /// Its position in [`EventKind::ALL`].

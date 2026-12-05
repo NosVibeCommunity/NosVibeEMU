@@ -38,7 +38,7 @@ task 0.1 for the owner to confirm or change.
 | `testkit` | every library crate above (the systems through `game`) | D17 |
 | `scenario` | `testkit`, `control`, `runtime`, `game`, `game-api`, `lobby`, `persistence`, `packets`, `proto`, `content`, `ids` | D17 (the Luau runner on `testkit`'s simulator and headless client; `mlua` stays out of every other crate) |
 | `tools/damage-lab` | `rules`, `effects`, `content`, `ids` | plan (§8.5: a CLI over `rules`) + proposal for the rest |
-| `tools/importer` | `content`, `effects`, `ids` | proposal |
+| `tools/importer` | `content`, `effects`, `ids`, `proto` | proposal; `proto` for the code pages of the client's language archives (plan phase 4, D74) |
 | `xtask` | nothing (the task runner reads the workspace through `cargo metadata`) | proposal |
 
 `server`, `scenario`, `tools/*` and `xtask` are binaries; nothing can depend on them (`scenario` keeps a library for its

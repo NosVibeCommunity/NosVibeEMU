@@ -1,2 +1,2 @@
 # The content format these files follow (docs/spec/content/format.md §1). A server refuses content of another format.
-format = 1
+format = 2

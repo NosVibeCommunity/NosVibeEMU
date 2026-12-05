@@ -3,10 +3,11 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The format this server reads.
-pub const FORMAT: u32 = 1;
+/// The format this server reads: 2 since Phase 4's game data (`items/`, `cards/`, `skills/`, `monsters/`,
+/// `upgrades/`, `texts/`, `classes.toml`, `bcards.toml`; decision D73).
+pub const FORMAT: u32 = 2;
 
-/// `content.toml` as written: `format = 1`.
+/// `content.toml` as written: `format = 2`.
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct FormatDoc {

@@ -129,7 +129,9 @@ pub const TYPES: &[TypeDef] = &[
         name: "Files",
         body: "{ [string]: string | false }",
         summary: "Content files by their path in the content folder (`world.toml`, `maps/<name>.toml`, \
-                  `portals/<name>.toml`, `content.toml`): the file's text, or `false` to remove it. A grid is a \
+                  `portals/<name>.toml`, `content.toml`, and the game data: `items/<nn>.toml` and the like, \
+                  `upgrades/<file>.toml`, `classes.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`): the file's \
+                  text, or `false` to remove it. A grid is a \
                   drawing, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row), for client map `n` \
                   (`content.overlay`, `docs/spec/content/reload.md` §8).",
     },
@@ -229,6 +231,21 @@ pub const FUNCTIONS: &[Function] = &[
         summary: "Makes a game master invisible (`true`), visible (`false`), or the other of the two \
                   (`player.invisible`).",
         call: world_invisible,
+    },
+    Function {
+        name: "world.create_item",
+        params: &[
+            param("name", "string"),
+            param("vnum", "number"),
+            param("amount", "number?"),
+            param("rarity", "number?"),
+            param("upgrade", "number?"),
+        ],
+        returns: Some("Json"),
+        summary: "Creates an item for a player (`item.create`): in the first free slot of its pocket, onto an equal \
+                  stack first, its rarity bonus rolled with the shard's generator; the answer names its number, \
+                  pocket and slot.",
+        call: world_create_item,
     },
     Function {
         name: "world.command",
@@ -382,6 +399,21 @@ pub const METHODS: &[Method] = &[
                   `quick_login`; this one stays closed. Fails when no move came, or when it was followed already (the lobby \
                   takes a move's ticket once).",
         call: client_follow,
+    },
+    Method {
+        name: "stats",
+        params: &[param("stat", "string?")],
+        returns: Some("Json"),
+        summary: "Its character's stats (`stats.get`): the window, every stat with its sources and client texts, the \
+                  conditional bonuses apart; with a stat, bucket or profile number's name, that one only.",
+        call: client_stats,
+    },
+    Method {
+        name: "items",
+        params: &[],
+        returns: Some("Json"),
+        summary: "Its character's items and tattoos (`player.items`): each item's place, values and lines.",
+        call: client_items,
     },
     Method {
         name: "leave",
@@ -954,6 +986,25 @@ fn world_invisible(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
     command(lua, "player.invisible", arguments)
 }
 
+fn world_create_item(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (name, vnum, amount, rarity, upgrade): (String, f64, Option<f64>, Option<f64>, Option<f64>) =
+        args(lua, values)?;
+    let mut arguments = json!({ "player": name, "vnum": whole(vnum, "vnum")? });
+    for (key, value) in [("amount", amount), ("upgrade", upgrade)] {
+        if let Some(value) = value {
+            arguments[key] = json!(whole(value, key)?);
+        }
+    }
+    if let Some(rarity) = rarity {
+        // A rarity may be negative (−2, −1).
+        if rarity.fract() != 0.0 || !(-128.0..128.0).contains(&rarity) {
+            return Err(mlua::Error::runtime("`rarity` must be a whole number"));
+        }
+        arguments["rarity"] = json!(rarity as i64);
+    }
+    command(lua, "item.create", arguments)
+}
+
 fn world_command(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
     let (name, arguments): (String, Option<Value>) = args(lua, values)?;
     let arguments = match arguments {
@@ -1190,6 +1241,20 @@ fn client_follow(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result
     let within_ms = within(options.as_ref(), EXPECT_MS)?;
     let moved = with_session(lua, |session| session.follow(client, within_ms))?;
     moved.into_lua_multi(lua)
+}
+
+fn client_stats(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let stat: Option<String> = args(lua, values)?;
+    let mut arguments = json!({ "player": client.name });
+    if let Some(stat) = stat {
+        arguments["stat"] = json!(stat);
+    }
+    command(lua, "stats.get", arguments)
+}
+
+fn client_items(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (): () = args(lua, values)?;
+    command(lua, "player.items", json!({ "player": client.name }))
 }
 
 fn client_leave(lua: &Lua, client: &Client, _: MultiValue) -> mlua::Result<MultiValue> {

@@ -124,7 +124,7 @@ pub const EDGES: &[(&str, Allowed)] = &[
         "tools/damage-lab",
         Allowed::Only(&["rules", "effects", "content", "ids"]),
     ),
-    ("tools/importer", Allowed::Only(&["content", "effects", "ids"])),
+    ("tools/importer", Allowed::Only(&["content", "effects", "ids", "proto"])),
     ("xtask", Allowed::Only(&[])),
 ];
 

@@ -1,0 +1,5 @@
+1	Schlichter Hieb
+2	Ein schlichter Hieb gegen einen Gegner.
+3	Schlichter Hieb: Schneide
+4	Farnzeichen
+6	Wellenzeichen

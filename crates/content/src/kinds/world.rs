@@ -4,7 +4,8 @@
 //! reference server's value of each as the default to write.
 
 use crate::grid::CellPos;
-use ids::{Class, MapId};
+use crate::kinds::names::Name;
+use ids::{Class, ItemVnum, MapId};
 use serde::{Deserialize, Serialize};
 
 /// The world settings document as written.
@@ -39,6 +40,29 @@ pub struct StartDoc {
     pub y: u16,
     /// How far from the centre, in cells on each axis, a new character may appear.
     pub radius: u8,
+    /// `[[start.items]]`: what new characters get, per class (decision D77); none when absent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<StartItemDoc>,
+}
+
+/// `[[start.items]]`: an item a new character of a class gets.
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct StartItemDoc {
+    /// The class whose new characters get it.
+    pub class: Name<Class>,
+    /// The item.
+    pub item: u32,
+    /// How many; 1 when absent.
+    #[serde(default = "one")]
+    pub amount: u16,
+    /// Worn from the start (in its slot), else in its pocket.
+    #[serde(default)]
+    pub worn: bool,
+}
+
+const fn one() -> u16 {
+    1
 }
 
 /// A map and a cell (`[safe]`).
@@ -122,6 +146,19 @@ pub struct StartPoint {
     pub radius: u8,
 }
 
+/// An item a new character of a class gets (decision D77).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StartItem {
+    /// The class.
+    pub class: Class,
+    /// The item.
+    pub item: ItemVnum,
+    /// How many, at least 1 and at most the item's stack.
+    pub amount: u16,
+    /// Worn from the start: a worn item, one per slot and class.
+    pub worn: bool,
+}
+
 /// A map and a walkable cell of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Place {
@@ -152,6 +189,7 @@ pub struct WalkRules {
 /// part a view gives it ([`WorldSettingsRef`]).
 pub struct WorldSettings {
     start: StartPoint,
+    start_items: Box<[StartItem]>,
     safe: Place,
     base_speed: BaseSpeedDoc,
     walk: WalkRules,
@@ -166,6 +204,7 @@ impl core::fmt::Debug for WorldSettings {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("WorldSettings")
             .field("start", &self.start)
+            .field("start_items", &self.start_items)
             .field("safe", &self.safe)
             .field("walk", &self.walk)
             .field("portal_cooldown_ms", &self.portal_cooldown_ms)
@@ -197,6 +236,11 @@ impl<'c> WorldSettingsRef<'c> {
     #[must_use]
     pub const fn start(self) -> StartPoint {
         self.0.start
+    }
+
+    /// What new characters of a class get, in the file's order.
+    pub fn start_items(self, class: Class) -> impl Iterator<Item = StartItem> + 'c {
+        self.0.start_items(class)
     }
 
     /// Where players go when their map is lost (a removed map, a map instance that failed).
@@ -259,6 +303,7 @@ impl core::fmt::Debug for AllSettings<'_> {
         let world = self.0;
         f.debug_struct("WorldSettings")
             .field("start", &world.start)
+            .field("start_items", &world.start_items)
             .field("safe", &world.safe)
             .field("base_speed", &world.base_speed)
             .field("walk", &world.walk)
@@ -280,6 +325,17 @@ impl WorldSettings {
                 cell: CellPos::new(doc.start.x, doc.start.y),
                 radius: doc.start.radius,
             },
+            start_items: doc
+                .start
+                .items
+                .iter()
+                .map(|item| StartItem {
+                    class: item.class.0,
+                    item: ItemVnum::new(item.item),
+                    amount: item.amount,
+                    worn: item.worn,
+                })
+                .collect(),
             safe: Place {
                 map: MapId::new(doc.safe.map),
                 cell: CellPos::new(doc.safe.x, doc.safe.y),
@@ -316,6 +372,11 @@ impl WorldSettings {
         self.safe
     }
 
+    /// What new characters of a class get, in the file's order.
+    pub fn start_items(&self, class: Class) -> impl Iterator<Item = StartItem> + '_ {
+        self.start_items.iter().copied().filter(move |item| item.class == class)
+    }
+
     /// A class's speed before items and buffs; above zero. Readers outside the crate reach it through a view
     /// ([`crate::View::base_speed`]), which needs the base speeds declared.
     #[must_use]
@@ -333,6 +394,7 @@ impl WorldSettings {
     /// Whether every setting but the base speeds is the same.
     pub(crate) fn same_but_base_speed(&self, other: &Self) -> bool {
         self.start == other.start
+            && self.start_items == other.start_items
             && self.safe == other.safe
             && self.walk == other.walk
             && self.portal_cooldown_ms == other.portal_cooldown_ms

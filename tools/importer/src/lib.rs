@@ -4,5 +4,10 @@
 
 pub mod archive;
 pub mod cli;
+pub mod dat;
+pub mod gamedata;
 pub mod maps;
 pub mod portals;
+pub mod publish;
+pub mod text_archive;
+pub mod upgrades;

@@ -11,6 +11,7 @@ pub mod character_screen;
 pub mod chat;
 pub mod entity;
 pub mod handshake;
+pub mod items;
 pub mod login;
 pub mod movement;
 pub mod ui;

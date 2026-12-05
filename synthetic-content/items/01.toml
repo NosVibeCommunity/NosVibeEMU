@@ -1,0 +1,23 @@
+# Synthetic items of the second thousands: a consumable, a material and a shell.
+
+[[item]]
+id = 1001
+name = 11
+pocket = "main"
+kind = "potion"
+price = 25
+heal = { hp = 50, mp = 20 }
+
+[[item]]
+id = 1002
+name = 12
+pocket = "etc"
+kind = "material"
+price = 5
+
+[[item]]
+id = 1100
+name = 13
+pocket = "equipment"
+kind = "shell"
+shell = { kind = "full", min_level = 1, max_level = 99 }

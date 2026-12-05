@@ -202,7 +202,9 @@ Dependency rules, enforced by `xtask deps-check`:
 - **Content is a versioned, immutable snapshot**: one table per kind plus derived indexes. Unchanged tables are shared
   between versions. Typed IDs, dense tables, interned text, one text blob per language. A binary cache gives a fast
   boot. *Phase 3 ([phase 3](plan/phase-3.md) D48, D49): the cache comes when the full content's load passes 500 ms
-  (30–40 ms in Phase 3); interned text comes with the first kind that holds text.*
+  (30–40 ms in Phase 3); interned text comes with the first kind that holds text. Phase 4 ([phase 4](plan/phase-4.md)
+  D58, D59): texts arrive with items, one blob per file and language; large kinds keep parsed definitions per file, so
+  a one-item reload parses one file.*
 - **Live state holds IDs, never definitions.** Code reads definitions through a view borrowed for one step; the
   compiler rejects keeping one. Definition types are not `Clone`.
 - **Every system declares what content it reads, and its reload policy for each part it reads** (the policy is the
@@ -292,7 +294,16 @@ pub enum EffectKind {
 - **Stacking** is declared per effect kind (`Sum`, `Max`, `UniquePerSource`, `HighestLevelWins`).
 - The sheet is a fixed array indexed by `StatId`, conditional damage modifiers in a small list, procs indexed by
   trigger event, states as a bit set. It is rebuilt only when a source changes, never per hit.
-- `stats.explain(entity, stat)` shows which source contributed what.
+- **Provenance** (owner, 2026-12-04): the sheet keeps every contribution with its source (the item instance and its
+  slot, the part of it: definition, rarity, upgrade, shell line, rune, cellon; a tattoo; later buffs, skills,
+  specialists), its value and the client's own BCard or option text for it in the player's language. Conditional
+  bonuses ("when the target is an animal") are kept and shown apart from always-on ones and never enter a total.
+- **A stable query API** for the owner's stats widget: `stats.get` over MCP (versioned JSON, stable stat names,
+  `stats.schema` describing them) and the game master's `$stats <player> [stat]` (totals and their sources). It
+  replaces `stats.explain`.
+- Phase 4 builds sheets from class, level and equipment ([phase 4](plan/phase-4.md) D62–D64); Phase 5 adds buffs,
+  passive skills and procs at run time; Phase 7 specialists and companions. Effects of systems never built (fishing,
+  cooking, pet trainer) are stats on the sheet too, marked dormant.
 
 ### 8.3 The damage pipeline
 
@@ -308,8 +319,10 @@ pub enum EffectKind {
   constants, caps). The structure is code.
 - **Named rolls** (`hit`, `crit`, `proc`, `range`) behind a trait: seeded in the game, forced or fully enumerated in
   tests, so "this observed value is impossible under the current formula" can be proven.
-- **Trace:** any hit can produce a full breakdown (every stage, every modifier with its source, every roll). Free when
-  off. Live: `combat.explain(attacker, target, skill)` over MCP.
+- **Trace** (Phase 5, owner, 2026-12-04): any hit can produce a full breakdown (every stage, every modifier with its
+  source and client text, taken from the sheet's contributions, every roll). Free when off. Live:
+  `combat.explain(attacker, target, skill)` over MCP; it is tested in game with Phase 4's gear and against the damage
+  lab.
 - No allocation per hit with tracing off; benchmarked by instruction count.
 - The pipeline returns an outcome (kind, damage, actions); the combat system applies it. Rules never touch the world.
 
@@ -359,14 +372,18 @@ Tooling:
 
 Open questions already known, each with a test that tells the options apart:
 
-| Question | Option A | Option B | Test |
-|---|---|---|---|
-| Where does the shell's S% damage apply? | on the base attack, before defence and the +15, rounded up (also raises fairy damage) | on the total after defence | the same weapon with and without S%, against a 0-defence and a high-defence monster |
-| Where does a monster's hidden defence apply? | right after the crit multiplier, before morale, element and later multipliers | at the very end | the same character with and without a big attack % buff, against a low and a high level monster |
-| How do different kinds of "all attack powers +X%" combine? | each kind is its own multiplier | all summed in one group | two bonuses of different kinds (for example a pet buff and the family bonus) |
-| Where do the shell's "damage against plants/animals/..." options apply? | added into S% | a separate multiplier on the total | S% together with a "vs animals" option, against an animal at 0 defence |
-| Where does the tattoo attack % apply? | on the base attack, at the "bon" position | on the total | the same hit with and without the tattoo, at two defence levels |
-| Do the range penalty and boss reduction also cut morale? | yes (physical + morale) | no (physical only) | a ranged skill at 1 and 4 cells against a much lower level target |
+| Question | Option A | Option B | Test | Owner, 2026-12-04 |
+|---|---|---|---|---|
+| Where does the shell's S% damage apply? | on the base attack, before defence and the +15, rounded up (also raises fairy damage) | on the total after defence | the same weapon with and without S%, against a 0-defence and a high-defence monster | A: before defence |
+| Where does a monster's hidden defence apply? | right after the crit multiplier, before morale, element and later multipliers | at the very end | the same character with and without a big attack % buff, against a low and a high level monster | A |
+| How do different kinds of "all attack powers +X%" combine? | each kind is its own multiplier | all summed in one group | two bonuses of different kinds (for example a pet buff and the family bonus) | A: kinds multiply, values of one kind add |
+| Where do the shell's "damage against plants/animals/..." options apply? | added into S% | a separate multiplier on the total | S% together with a "vs animals" option, against an animal at 0 defence | A: race shells before defence |
+| Where does the tattoo attack % apply? | on the base attack, at the "bon" position | on the total | the same hit with and without the tattoo, at two defence levels | A: before defence |
+| Do the range penalty and boss reduction also cut morale? | yes (physical + morale) | no (physical only) | a ranged skill at 1 and 4 cells against a much lower level target | A |
+
+Constants, rounding and the remaining open points are found by scripting the damage calculator in Phase 5. Phase 4's
+sheet already keeps what the pipeline reads: damage modifiers by bucket and kind, conditional bonuses, each weapon's
+own numbers.
 
 ---
 
@@ -406,7 +423,8 @@ Open questions already known, each with a test that tells the options apart:
    the development-only ones, D32 in [phase 2](plan/phase-2.md) and `docs/spec/toolkit/commands.md` §4): inspect
    maps, entities, players, sessions; spawn, give, teleport, apply character fixtures; capture and inject packets;
    `wait.packet` / `wait.event` / `wait.log` so agents assert instead of sleeping; `content.plan / apply / status /
-   rollback / check`; `combat.explain`; logs, metrics, memory per subsystem; freeze and advance time in dev.
+   rollback / check`; `stats.get`; `combat.explain`; logs, metrics, memory per subsystem; freeze and advance time in
+   dev.
 3. **Deterministic simulator:** the real game code on one thread with a virtual clock, seeded randomness, in-memory
    persistence and fake connections. Golden packet transcripts make behaviour changes visible in review.
 4. **Headless client and scenario scripts**, the main way agents test:
@@ -502,15 +520,16 @@ Before a pull request is opened:
    performance, memory and live-reload compliance. No angles, no rotation (owner decision, 2026-12-03).
 3. **Structured output:** findings with severity (blocker / major / minor), file and line, a concrete failure scenario
    and a suggested fix, plus a score from 1 to 10 against a written rubric ("would merge into `dev` as is").
-4. **Gate:** open the pull request when the **average score is at least 8**, or after the second round (owner, 2026-12-04).
-5. **Rounds:** the implementer fixes or answers each finding with evidence. Each new round uses **fresh** reviewers
-   who get the previous findings and answers. At most 2 rounds (owner, 2026-12-04).
-6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each Greptile review
-   covers a lot (owner decision, 2026-12-03: reviews cost money). Split only when a reviewer could no longer follow
-   it, roughly above 15,000 changed lines excluding generated files and fixtures (owner decision, 2026-12-03: a batch is
-   normally a whole system or a large part of one, and the emulator is expected to exceed 500k lines).
-7. **Greptile** then reviews the pull request; its findings go through the same fix-or-answer step. The root agent
-   merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
+4. **One round, no gate** (owner, 2026-12-04: "One council round, then fix, and then PR. Greptile and Devin should
+   find the issues that were left"): the score is recorded, not gated on.
+5. **Fixes:** the implementer fixes or answers each finding with evidence and checks every fix against each caller
+   and concurrent path; then the pull request opens.
+6. **Batches, not small diffs:** one pull request per batch of related work, so each council and each bot review
+   covers a lot (owner decision, 2026-12-03: reviews cost money). A batch is a whole system or a whole phase part,
+   **whatever its size: no line limit** (owner, 2026-12-04: "I don't want to be limited by this LoC"); split only for a
+   real reason (independent parts, a review tool that cannot take the diff).
+7. **Greptile and Devin** then review the pull request; their findings go through the same fix-or-answer step, all
+   fixes pushed once. The root agent merges into `dev` when Greptile's confidence score is 5/5 and CI is green.
 
 ---
 
@@ -525,17 +544,25 @@ Every phase ends with a system the owner reviews as a whole.
 2. **Presence in the world:** channels, maps, movement, visibility; simulator, headless client, scenario
    scripts, MCP. First memory and latency budgets switched on.
 3. **Content platform and live reload** for every kind that exists so far. Every later system plugs into it.
-4. **Combat foundation:** stats and sheets, monsters and AI, pathfinding, skills, the effect engine, buffs, the damage
-   pipeline from evidence (with the damage lab), death and respawn, drops and experience.
-5. **Items:** inventory, equipment, *all* upgrade systems together (upgrade, rarity, specialist upgrades, shells,
-   cellons, runes, tattoos and the rest), shops, crafting.
-6. **Specialists and companions:** specialist cards and points, partners, pets.
-7. **Social and economy:** chat (as the official servers behave: say, shout, whisper), groups, friends, families,
+4. **Game data, character stats and usable equipment** (owner, 2026-12-04; [phase 4](plan/phase-4.md)): items,
+   buff cards, skills, monsters and NPCs (data only), specialist cards (data only), the data of shells, runes,
+   tattoos and cellons, imported from the user's client files and live-reloadable; every BCard decoded into the effect
+   model, including those of systems never built; stat sheets with provenance, a query API, client texts, conditional
+   bonuses apart and `$stats`; inventory, equipment slots, equip and unequip, the client's windows, persistence; GM
+   commands (`$item`, `$shell`, `$runes`, `$tattoo`, `$cellon`) instead of the upgrade systems.
+5. **Combat:** monsters placed on maps with AI and pathfinding, skill use, the effect engine at run time, buffs, the
+   damage pipeline from evidence (with the damage lab and the owner's formula decisions, §8.6), the hit trace, death
+   and respawn, drops and experience; tested in game with Phase 4's gear and against the damage lab. Built without
+   specialist transformation.
+6. **The full item systems:** real upgrading (upgrade, rarity, specialist upgrades with rates and materials), shops,
+   crafting, the full rune, tattoo and cellon systems.
+7. **Specialists and companions:** transformation, specialist points, partners, pets (right after combat).
+8. **Social and economy:** chat (as the official servers behave: say, shout, whisper), groups, friends, families,
    mail, trade, bazaar.
-8. **Quests and dialogs.**
-9. **Instances and activities:** time-spaces, raids, minigames, personal areas, arenas, scheduled events.
-10. **World assembly:** the acts, faction systems, world events.
-11. **Production hardening** (far future): the connection-keeping proxy with snapshot restore; going public.
+9. **Quests and dialogs.**
+10. **Instances and activities:** time-spaces, raids, minigames, personal areas, arenas, scheduled events.
+11. **World assembly:** the acts, faction systems, world events.
+12. **Production hardening** (far future): the connection-keeping proxy with snapshot restore; going public.
 
 ---
 

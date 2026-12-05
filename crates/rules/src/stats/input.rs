@@ -1,0 +1,168 @@
+//! What the sheet reads: the [`Holder`], its [`Gear`] (implemented by `world::items::Inventory`, so `rules` does not
+//! depend on `world`) and the content ([`StatsContent`], implemented by a reader's [`View`] and by [`Content`]).
+
+use content::parts::{BaseSpeed, BaseStats, Cellons, ItemStats as ItemStatsPart, Runes, Shells, Skills, Tattoos};
+use content::{CellonOptionDef, ClassStats, Content, ItemStats, ReadsNow, RuneDef, ShellOptionDef, Slot, View};
+use ids::{CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
+
+/// Whose sheet it is: what the base and the level-scaled values read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Holder {
+    /// The class.
+    pub class: Class,
+    /// The level: the base's, and the one level-scaled values of items, runes and tattoos resolve with (the holder's
+    /// own, catalogue §0).
+    pub level: u8,
+}
+
+/// What an item's rarity added when it was made (`world::items::RarityBonus`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Bonus {
+    /// Least damage added.
+    pub min_damage: i32,
+    /// Most damage added.
+    pub max_damage: i32,
+    /// Hit rate added.
+    pub hit_rate: i32,
+    /// Melee defence added.
+    pub melee_defence: i32,
+    /// Ranged defence added.
+    pub ranged_defence: i32,
+    /// Magic defence added.
+    pub magic_defence: i32,
+    /// Dodge added.
+    pub dodge: i32,
+}
+
+/// A worn item as the sheet reads it; its lines come through [`Gear`]'s line accessors.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct WornItem {
+    /// The instance.
+    pub instance: ItemInstanceId,
+    /// Its definition.
+    pub vnum: ItemVnum,
+    /// Its upgrade.
+    pub upgrade: u8,
+    /// Its rarity bonus.
+    pub bonus: Bonus,
+    /// A fairy's element rate beyond its definition's.
+    pub fairy_rate: Option<u16>,
+}
+
+/// A character's worn items and tattoos, as the sheet reads them. Every accessor is a lookup; none allocates.
+pub trait Gear {
+    /// The item worn in a slot.
+    fn worn(&self, slot: EquipSlot) -> Option<WornItem>;
+    /// Shell line `index` of the item worn in `slot`: its option and value.
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)>;
+    /// Carved rune line `index` of the item worn in `slot`: the rune and its tier.
+    fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)>;
+    /// Cellon line `index` of the item worn in `slot`: its option and value.
+    fn cellon_line(&self, slot: EquipSlot, index: usize) -> Option<(CellonOptionId, i32)>;
+    /// Tattoo `index` (0 or 1): its skill and level.
+    fn tattoo(&self, index: usize) -> Option<(SkillVnum, u8)>;
+}
+
+/// The content the sheet reads (`docs/spec/content/reload.md`, the stats reader's parts: `ItemStats`, `Shells`,
+/// `Runes`, `Cellons`, `Skills`, `Tattoos`, `BaseStats`, `BaseSpeed`).
+pub trait StatsContent {
+    /// An item's stats part.
+    fn item(&self, vnum: ItemVnum) -> Option<&ItemStats>;
+    /// A shell option.
+    fn shell_option(&self, id: ShellOptionId) -> Option<&ShellOptionDef>;
+    /// A carved rune.
+    fn rune(&self, id: RuneId) -> Option<&RuneDef>;
+    /// A cellon option.
+    fn cellon_option(&self, id: CellonOptionId) -> Option<&CellonOptionDef>;
+    /// A tattoo skill's effect slots decoded as a tattoo (`View::tattoo_effects`), when a tattoo design names it.
+    fn tattoo_effects(&self, skill: SkillVnum) -> Option<&[Slot]>;
+    /// A class's base-stat constants.
+    fn class_stats(&self, class: Class) -> Option<&ClassStats>;
+    /// A class's base speed.
+    fn base_speed(&self, class: Class) -> u8;
+}
+
+impl<R> StatsContent for View<'_, R>
+where
+    R: ReadsNow<ItemStatsPart>
+        + ReadsNow<Shells>
+        + ReadsNow<Runes>
+        + ReadsNow<Cellons>
+        + ReadsNow<Skills>
+        + ReadsNow<Tattoos>
+        + ReadsNow<BaseStats>
+        + ReadsNow<BaseSpeed>,
+{
+    fn item(&self, vnum: ItemVnum) -> Option<&ItemStats> {
+        View::item(self, vnum)
+    }
+
+    fn shell_option(&self, id: ShellOptionId) -> Option<&ShellOptionDef> {
+        View::shell_option(self, id)
+    }
+
+    fn rune(&self, id: RuneId) -> Option<&RuneDef> {
+        View::rune(self, id)
+    }
+
+    fn cellon_option(&self, id: CellonOptionId) -> Option<&CellonOptionDef> {
+        View::cellon_option(self, id)
+    }
+
+    fn tattoo_effects(&self, skill: SkillVnum) -> Option<&[Slot]> {
+        View::tattoo_effects(self, skill)
+    }
+
+    fn class_stats(&self, class: Class) -> Option<&ClassStats> {
+        View::class_stats(self, class)
+    }
+
+    fn base_speed(&self, class: Class) -> u8 {
+        View::base_speed(self, class)
+    }
+}
+
+content::declare_reads!(
+    /// Every part the sheet reads, for [`Content`]'s implementation.
+    struct Whole {
+        ItemStats: ReadAtUse,
+        Shells: ReadAtUse,
+        Runes: ReadAtUse,
+        Cellons: ReadAtUse,
+        Skills: ReadAtUse,
+        Tattoos: ReadAtUse,
+        BaseStats: ReadAtUse,
+        BaseSpeed: ReadAtUse,
+    }
+);
+
+/// The whole version, for tests, tools and dry runs: a view that reads every part the sheet reads.
+impl StatsContent for Content {
+    fn item(&self, vnum: ItemVnum) -> Option<&ItemStats> {
+        View::<Whole>::new(self).item(vnum)
+    }
+
+    fn shell_option(&self, id: ShellOptionId) -> Option<&ShellOptionDef> {
+        View::<Whole>::new(self).shell_option(id)
+    }
+
+    fn rune(&self, id: RuneId) -> Option<&RuneDef> {
+        View::<Whole>::new(self).rune(id)
+    }
+
+    fn cellon_option(&self, id: CellonOptionId) -> Option<&CellonOptionDef> {
+        View::<Whole>::new(self).cellon_option(id)
+    }
+
+    fn tattoo_effects(&self, skill: SkillVnum) -> Option<&[Slot]> {
+        View::<Whole>::new(self).tattoo_effects(skill)
+    }
+
+    fn class_stats(&self, class: Class) -> Option<&ClassStats> {
+        View::<Whole>::new(self).class_stats(class)
+    }
+
+    fn base_speed(&self, class: Class) -> u8 {
+        View::<Whole>::new(self).base_speed(class)
+    }
+}

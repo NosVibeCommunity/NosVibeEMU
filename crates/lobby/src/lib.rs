@@ -29,4 +29,6 @@ pub use sessions::{
     SessionGuard, SessionState, Sessions, SignedIn, Ticket,
 };
 pub use texts::Texts;
-pub use world::{ExitCompletion, LinkId, SessionHandle, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
+pub use world::{
+    ExitCompletion, LinkId, SessionHandle, StartingItems, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused,
+};

@@ -1,10 +1,14 @@
 //! Who sees whom on a map (`docs/spec/world/visibility.md`): the audience is the whole map instance and its linked
 //! instance (plan D19), and an invisible game master is in no one's view.
 
+use crate::Reads;
 use crate::character::{DEFAULT_SIZE, REPUTATION_ICON, gm_flag};
+use crate::look::{fairy, marks, worn_items};
+use content::View;
 use game_api::{Audience, Ctx, Event, Location, MapInstanceId, Player, PlayerKey};
+use ids::EquipSlot;
 use packets::entity::EntityRef;
-use packets::world::{ClientMap, EntityOut, Invisibility, MapLeft, PlayerIn, PlayerTag, UpgradeRarity, WornItems};
+use packets::world::{ClientMap, EntityOut, Invisibility, MapLeft, PlayerIn, PlayerTag};
 
 /// `in`'s entry effect field when the joiner is told of a player already there: `0`.
 ///
@@ -38,6 +42,7 @@ pub const fn is_seen(player: &Player) -> bool {
 ///
 /// Source: reference server, map join (the players of the town and its sea twin: `in`, then the forced `cl`).
 pub fn send_players_present(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
+    let view = ctx.view::<Reads>();
     let Some(instance) = ctx.player(joiner).and_then(Player::instance) else {
         return;
     };
@@ -58,7 +63,7 @@ pub fn send_players_present(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
             let effect = if across { ACROSS_THE_LINK } else { PRESENT_TO_JOINER };
             ctx.send_with(joiner, |world, out| {
                 if let Some((player, at)) = visible(world.player(other)) {
-                    out.packet(&player_in(player, at, effect));
+                    out.packet(&player_in(view, player, at, effect));
                 }
             });
             if across && let Some(player) = ctx.player(other).filter(|p| is_seen(p)) {
@@ -79,18 +84,19 @@ pub fn announce_arrival(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::JoinedMap { player } = *event else {
         return;
     };
+    let view = ctx.view::<Reads>();
     let Some(instance) = ctx.player(player).and_then(Player::instance) else {
         return;
     };
     ctx.broadcast_with(Audience::InstanceExcept(instance, player), |world, out| {
         if let Some((joiner, at)) = visible(world.player(player)) {
-            out.packet(&player_in(joiner, at, JOINER_TO_PRESENT));
+            out.packet(&player_in(view, joiner, at, JOINER_TO_PRESENT));
         }
     });
     if let Some(linked) = ctx.linked_instance::<crate::Reads>(instance) {
         ctx.broadcast_with(Audience::Instance(linked), |world, out| {
             if let Some((joiner, at)) = visible(world.player(player)) {
-                out.packet(&player_in(joiner, at, ACROSS_THE_LINK));
+                out.packet(&player_in(view, joiner, at, ACROSS_THE_LINK));
             }
         });
     }
@@ -119,6 +125,7 @@ pub fn draw_across_a_new_link(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Linked { instance, linked } = *event else {
         return;
     };
+    let view = ctx.view::<Reads>();
     for (from, to) in [(instance, linked), (linked, instance)] {
         let present = ctx.world().instance(from).map_or(0, |map| map.players().len());
         // By index, not over a copy of the list: each `in` borrows its player's name from the world while it is sent.
@@ -128,7 +135,7 @@ pub fn draw_across_a_new_link(ctx: &mut Ctx<'_>, event: &Event) {
             };
             ctx.broadcast_with(Audience::Instance(to), |world, out| {
                 if let Some((shown, at)) = visible(world.player(player)) {
-                    out.packet(&player_in(shown, at, ACROSS_THE_LINK));
+                    out.packet(&player_in(view, shown, at, ACROSS_THE_LINK));
                 }
             });
             if let Some(mark) = ctx.player(player).filter(|p| is_seen(p)).map(across_the_link) {
@@ -184,12 +191,14 @@ fn visible(player: Option<&Player>) -> Option<(&Player, Location)> {
     Some((player, player.location()?))
 }
 
-/// A player's `in`: how it looks without items, where it stands and which way it faces.
+/// A player's `in`: how it looks (what it wears, its fairy), where it stands and which way it faces.
 ///
 /// Source: reference server, player `in` generation; the values the world does not hold yet are those of a
-/// character without items, family, group, fairy or form (plan D29).
+/// character without family, group or form (plan D29).
 #[must_use]
-pub fn player_in(player: &Player, at: Location, no_entry_effect: bool) -> PlayerIn<'_> {
+pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no_entry_effect: bool) -> PlayerIn<'p> {
+    let items = player.items();
+    let fairy = fairy(view, items);
     PlayerIn {
         kind: PlayerTag,
         name: &player.name,
@@ -203,19 +212,19 @@ pub fn player_in(player: &Player, at: Location, no_entry_effect: bool) -> Player
         hair_style: player.appearance.hair_style,
         hair_color: player.appearance.hair_color,
         class: player.appearance.class,
-        worn: WornItems::default(),
-        hp_percent: percent(player.hp),
-        mp_percent: percent(player.mp),
+        worn: worn_items(items),
+        hp_percent: percent(player.hp, player.stats.sheet.vitals().hp_max),
+        mp_percent: percent(player.mp, player.stats.sheet.vitals().mp_max),
         sitting: player.flags.sitting,
         group: Default::default(),
-        fairy_flag: 0,
-        fairy_element: 0,
+        fairy_flag: fairy.flag,
+        fairy_element: fairy.element,
         fairy_boosted: false,
-        fairy_morph: 0,
+        fairy_morph: u32::from(fairy.morph),
         no_entry_effect,
         morph: 0,
-        main_weapon: UpgradeRarity::NONE,
-        armor: UpgradeRarity::NONE,
+        main_weapon: marks(items, EquipSlot::MainWeapon),
+        armor: marks(items, EquipSlot::Armor),
         family: Default::default(),
         family_name: "-",
         reputation_icon: REPUTATION_ICON,
@@ -236,8 +245,23 @@ pub fn player_in(player: &Player, at: Location, no_entry_effect: bool) -> Player
     }
 }
 
-/// HP or MP in percent of the maximum: the stored value is both until stat sheets exist (plan D29), so `100`, or `0`
-/// at none.
-const fn percent(value: u32) -> u8 {
-    if value == 0 { 0 } else { 100 }
+/// HP or MP in percent of the sheet's maximum, rounded down: `0` at none, at least `1` while any is left, at most
+/// `100` (a current value above its maximum: the stored one at entry, open question 1 of `docs/spec/stats/api.md`).
+/// A sheet not built yet (maximum `0`) shows `100` while any is left.
+///
+/// Source: reference server, the HP and MP percentages of `in` (`⌊current / maximum × 100⌋`, `0` at none or no
+/// maximum, `1` instead of `0` while any is left); the cap and the unbuilt sheet are ours (council P4B, Y7).
+#[must_use]
+pub fn percent(current: u32, maximum: i32) -> u8 {
+    let Ok(maximum) = u64::try_from(maximum) else {
+        return if current == 0 { 0 } else { 100 };
+    };
+    if current == 0 {
+        return 0;
+    }
+    if maximum == 0 {
+        return 100;
+    }
+    let percent = (u64::from(current) * 100 / maximum).clamp(1, 100);
+    u8::try_from(percent).unwrap_or(100)
 }

@@ -1,0 +1,8 @@
+1	Every attack rises by %s.
+2	Every attack falls by %s.
+3	Close-range attack rises by %s.
+4	Close-range attack falls by %s.
+5	Critical chance is increased by %s%%.
+6	Critical chance is decreased by %s%%.
+7	With a %s%% chance, causes [%s].
+8	With a %s%% chance, removes [%s].

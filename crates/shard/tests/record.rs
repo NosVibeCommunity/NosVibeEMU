@@ -233,14 +233,19 @@ fn a_recording_is_refused_when_its_state_cannot_be_captured() {
 #[test]
 fn a_recording_stops_growing_at_its_limit_and_its_prefix_replays() {
     let mut h = Harness::standard();
-    // Room for the list's first 16 slots and what their events own, not for the 32 it grows to next.
+    // Room for the list's first 16 slots and what their events own, not for the 32 it would double to: it grows to
+    // the slots the rest of the limit holds instead, and stops there.
     let limit = 24 * size_of::<Event>();
     h.shard.start_recording_with_limit(limit).unwrap();
     busy(&mut h);
     assert!(h.shard.recording_bytes().unwrap() <= limit);
     let recording = stop(&mut h);
     assert!(recording.truncated);
-    assert_eq!(recording.events.len(), 16);
+    assert!(
+        (17..24).contains(&recording.events.len()),
+        "{} events",
+        recording.events.len()
+    );
     let text = recording.to_text();
     assert!(text.ends_with("end truncated=1\n"));
     replay(&recording, content(), registry()).unwrap();
@@ -398,4 +403,54 @@ fn output_or_a_message_at_an_empty_recorded_boundary_diverges() {
             .is_some_and(|found| found.starts_with("< Disconnect")),
         "{divergence}"
     );
+}
+
+/// Y8: what an entry carries (its items, their lines and its pending events) and a grant's runs count towards the
+/// recording's limit: a recording of a character entering with a large inventory reaches it.
+#[test]
+fn an_entrys_items_and_a_grants_runs_count_towards_the_limit() {
+    use world::items::{IdRun, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, ItemsSnapshot, PendingEvent};
+    let mut h = Harness::standard();
+    h.shard.start_recording().unwrap();
+    let before = h.shard.recording_bytes().unwrap();
+    let mut character = record(5, TOWN, cell(1, 1));
+    let items: Vec<(ItemPlace, ItemInstance)> = (0..48)
+        .map(|slot| {
+            (
+                ItemPlace::Pocket(ids::Pocket::Main, slot),
+                ItemInstance::new(
+                    ids::ItemInstanceId::new(u64::from(slot) + 1),
+                    ids::ItemVnum::new(2024),
+                    1,
+                ),
+            )
+        })
+        .collect();
+    let events: Vec<PendingEvent> = (0..32)
+        .map(|n| PendingEvent {
+            event: ItemEvent {
+                at: GameTime::ZERO,
+                kind: ItemEventKind::Created,
+                item: Some(ids::ItemInstanceId::new(n + 1)),
+                vnum: ids::ItemVnum::new(2024),
+                amount: 1,
+                source: "x".repeat(100).into(),
+                detail: None,
+            },
+            key: None,
+        })
+        .collect();
+    character.items = Box::new(ItemsSnapshot {
+        items,
+        events,
+        ..ItemsSnapshot::default()
+    });
+    let carried = size_of::<ItemsSnapshot>() + character.items.heap_bytes();
+    h.enter_as(5, Role::Player, character);
+    let entered = h.shard.recording_bytes().unwrap();
+    assert!(entered - before >= carried, "{entered} - {before} < {carried}");
+    let runs = vec![IdRun { first: 1, count: 1 }; 64].into_boxed_slice();
+    let granted = size_of_val(&*runs);
+    h.handle(Inbound::ItemIds { runs });
+    assert!(h.shard.recording_bytes().unwrap() - entered >= granted);
 }

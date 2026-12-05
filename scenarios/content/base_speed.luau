@@ -16,6 +16,30 @@ local function world_file(speeds, cooldown_ms)
         "y = 6",
         "radius = 2",
         "",
+        "[[start.items]]",
+        'class = "adventurer"',
+        "item = 1",
+        "worn = true",
+        "",
+        "[[start.items]]",
+        'class = "adventurer"',
+        "item = 12",
+        "worn = true",
+        "",
+        "[[start.items]]",
+        'class = "adventurer"',
+        "item = 8",
+        "worn = true",
+        "",
+        "[[start.items]]",
+        'class = "adventurer"',
+        "item = 1002",
+        "amount = 6",
+        "",
+        "[[start.items]]",
+        'class = "martial_artist"',
+        "item = 901",
+        "",
         "[safe]",
         "map = 4",
         "x = 3",
@@ -63,6 +87,8 @@ for _, shard in report.impact do
     end
 end
 assert_eq(changes, { bo.id }, "the dry run names Bo")
+-- The rebuild cuts Bo's stored MP to its maximum, first shown here (PR #12, P1).
+assert_eq(bo:expect_next("stat").line, "stat 9801 11713 2722 2722 0 0", "Bo's MP cut to its maximum")
 local cond = bo:expect_next("cond")
 assert_eq({ cond.id, cond.speed }, { bo.id, 20 }, "Bo's new speed")
 ada:expect_none("cond")

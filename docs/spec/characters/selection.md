@@ -26,9 +26,9 @@ clist_end
 
 | Field | Value now | Source |
 |---|---|---|
-| equipment | `-1` for every slot: items are not stored before Phase 2; a character that hides its hat shows `0` for the hat and the costume hat | reference server: list generator (hidden hat as `0`, weapon skin over the weapon) |
+| equipment | the worn items' definitions (task 4.4): hat, armour, weapon (the weapon skin when one is worn, else the main weapon), secondary weapon, mask, fairy, costume suit, costume hat; `-1` for an empty slot; a character that hides its hat shows `0` for the hat and the costume hat. A new adventurer lists `-1.12.1.8.-1.-1.-1.-1` | reference server: list generator (hidden hat as `0`, weapon skin over the weapon); [`../items/instances.md`](../items/instances.md) §7 |
 | mates | 26 × `-1` (no mates before Phase 2) | same |
-| hat design | `0` | same (no dyeable hat worn) |
+| hat design | `0` | same (no dyeable hat worn); the item's design is not stored yet ([`../items/instances.md`](../items/instances.md), open question 1) |
 | can rename | `0` | owner, 2026-12-04: no character renaming for now; `Char_REN` is not handled, so it is never offered |
 
 A storage failure while reading the list closes the connection (ours: nothing better to answer).
@@ -41,6 +41,10 @@ connection at once, dropping the call, and the session ends with it: the account
 getting `failc 4`. What the client sends while it waits is kept and handled afterwards, in order. A creation or deletion
 whose call was dropped may still have been applied by the database; the next list shows it. *Ours: the reference server
 has no such bound* ([`sessions.md`](../connection/sessions.md) §4; tests: `testkit` `failures::a_stalled_screen_query_*`).
+The creation's insert is the exception to the dropping: it runs in a task of its own to its end (committed or rolled
+back), holding the world's hold on the starting items until then, and only its answer is dropped (PR #12, Q2:
+[`../content/reload.md`](../content/reload.md) §2, "Removed items"; tests: `testkit`
+`failures::the_hold_on_the_starting_items_outlasts_a_client_that_leaves_mid_store`).
 
 ## 2. Creating an adventurer: `Char_NEW <name> <slot> <gender> <hair style> <hair colour>`
 

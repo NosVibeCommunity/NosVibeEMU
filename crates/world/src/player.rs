@@ -1,12 +1,14 @@
 //! [`Player`]: a character in the world, one row of the players table.
 
 use crate::instance::MapInstanceId;
+use crate::items::Inventory;
 use crate::slab::SlabKey;
 use crate::time::GameTime;
 use content::CellPos;
 use core::fmt;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use proto::Codepage;
+use rules::stats::{Holder, StatSheet, StatsContent, Window, window};
 
 /// A player of a shard: its row in the players table. Shard-local and never reused: a key kept after the player left
 /// misses.
@@ -130,8 +132,11 @@ pub struct SaveState {
     pub answered: u64,
     /// The version the database confirmed last.
     pub confirmed: u64,
-    /// Whether something saved changed since the last snapshot.
+    /// Whether its position changed since the last snapshot (or that snapshot failed).
     pub dirty: bool,
+    /// The place the newest snapshot sent holds, else the stored one at entry: a save off a base map keeps it, since
+    /// only a base map's place is saved (`docs/spec/world/saves.md`).
+    pub saved_at: Option<(MapId, CellPos)>,
 }
 
 impl SaveState {
@@ -171,6 +176,26 @@ pub struct Levels {
     pub hero: u8,
 }
 
+/// A player's stat sheet and what its client was last shown of it: the stats system's state (plan phase 4, D62).
+/// Derived from the player's class, level, worn items and tattoos and from the content: never saved, rebuilt when a
+/// source changes (`docs/spec/stats/api.md` §1).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CharacterStats {
+    /// The sheet.
+    pub sheet: StatSheet,
+    /// The window values its client was last sent (`sc`, the maxima of `stat`, the speed of `cond`); `None` until a
+    /// map join sent them.
+    pub shown: Option<Window>,
+}
+
+impl CharacterStats {
+    /// The bytes it holds on the heap: the sheet's lists.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.sheet.heap_bytes()
+    }
+}
+
 /// A character entering the world, before it has a key: everything [`Player`] holds but its location.
 #[derive(Debug)]
 pub struct NewPlayer {
@@ -198,6 +223,8 @@ pub struct NewPlayer {
     pub mp: u32,
     /// Its speed.
     pub speed: u8,
+    /// What it carries and wears, and its tattoos.
+    pub items: Inventory,
     /// The stored save version.
     pub save_version: u64,
 }
@@ -205,7 +232,8 @@ pub struct NewPlayer {
 /// A character in the world: a small row of IDs and numbers (plan §6); definitions are referred to by ID.
 ///
 /// **Who changes what.** The public fields are the systems' state: what game rules change (its name, looks, levels,
-/// points, speed, direction, flags, last walk, last rest), through `game_api::Ctx::player_mut`. The rest is the
+/// points, speed, direction, flags, last walk, last rest), through `game_api::Ctx::player_mut`, and so is its
+/// inventory, through [`Player::items_mut`]. The rest is the
 /// engine's and is only read outside this crate: its identity (character, account, session, role, channel,
 /// codepage), which the world indexes and the host routes by, its save state, which the engine's save and exit
 /// sequences keep, and when it last entered a map; the engine changes them through [`crate::World`]
@@ -239,6 +267,10 @@ pub struct Player {
     pub last_walk: Option<Walk>,
     /// When it last sat down or stood up (`rest`); `None` until it does.
     pub rested_at: Option<GameTime>,
+    /// What it carries and wears, and its tattoos: boxed, so a player row stays small (D62's sheet sits beside it).
+    pub(crate) items: Box<Inventory>,
+    /// Its stat sheet and what its client was shown of it: the stats system's (boxed: rare to change, read often).
+    pub stats: Box<CharacterStats>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -261,6 +293,7 @@ impl Player {
             hp,
             mp,
             speed,
+            items,
             save_version,
         } = new;
         Self {
@@ -280,6 +313,8 @@ impl Player {
             flags: PlayerFlags::default(),
             last_walk: None,
             rested_at: None,
+            items: Box::new(items),
+            stats: Box::default(),
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -287,6 +322,7 @@ impl Player {
                 answered: save_version,
                 confirmed: save_version,
                 dirty: false,
+                saved_at: None,
             },
             location: None,
         }
@@ -352,9 +388,40 @@ impl Player {
         self.location.map(|location| location.instance)
     }
 
-    /// The bytes it holds on the heap: its name.
+    /// What it carries and wears, and its tattoos.
+    #[must_use]
+    pub fn items(&self) -> &Inventory {
+        &self.items
+    }
+
+    /// What it carries and wears, to change (systems' state, through the moves of [`Inventory`]: each change is
+    /// marked for the next save).
+    pub fn items_mut(&mut self) -> &mut Inventory {
+        &mut self.items
+    }
+
+    /// Rebuilds its stat sheet from its class, level, worn items and tattoos and `content` (the stats system's view, or
+    /// a whole version), and answers the window the sheet gives. Sends nothing and changes nothing else: what the
+    /// client is told, and the speed, are the stats system's.
+    pub fn rebuild_stats(&mut self, content: &dyn StatsContent) -> Window {
+        let holder = Holder {
+            class: self.appearance.class,
+            level: self.levels.level,
+        };
+        self.stats.sheet.rebuild(holder, &*self.items, content);
+        window(&self.stats.sheet)
+    }
+
+    /// The bytes it holds on the heap: its name, its inventory and its stat sheet.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        self.name.len()
+        self.name.len() + size_of::<Inventory>() + self.items.heap_bytes() + self.sheet_bytes()
+    }
+
+    /// The bytes its stat sheet takes (its box and the sheet's lists): measured on its own (`stat_sheet_bytes`,
+    /// `docs/spec/toolkit/budgets.md`), apart from the entity's.
+    #[must_use]
+    pub fn sheet_bytes(&self) -> usize {
+        size_of::<CharacterStats>() + self.stats.heap_bytes()
     }
 }

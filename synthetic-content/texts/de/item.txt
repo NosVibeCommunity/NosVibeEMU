@@ -1,0 +1,26 @@
+1	Übungsschwert
+2	Eine Klinge für den Übungsplatz.
+3	Übungsbogen
+4	Leinenhemd
+5	Strohhut
+6	Kupferring
+7	Glutfee
+8	Knappenkarte
+11	Kleiner Trank
+12	Flusskiesel
+13	Schlichte Muschel
+14	Festanzug
+15	Festhut
+16	Lederhandschuhe
+17	Lederstiefel
+18	Spitzenmaske
+19	Heldenklinge
+20	Ritterpanzer
+21	Jägerbogen
+22	Perlenkette
+23	Glücksbringer
+24	Taschenkauz
+25	Papierflügel
+26	Leuchthaut
+27	Blecharmband
+28	Übungsarmbrust

@@ -2,6 +2,7 @@
 //! and the version's over the tables'. A table a new version shares keeps its digest, so a reload hashes only what
 //! changed.
 
+use crate::data::{Data, DataDigests};
 use crate::kinds::map::MapDef;
 use crate::kinds::portal::PortalDef;
 use crate::kinds::world::{AllSettings, WorldSettings};
@@ -54,13 +55,14 @@ pub(crate) fn world(world: &WorldSettings) -> u64 {
 }
 
 /// The digest of a version: over its tables' digests, in a fixed order.
-pub(crate) fn version(tables: &TableDigests) -> u64 {
+pub(crate) fn version(tables: &TableDigests, data: &DataDigests) -> u64 {
     let mut digest = Fnv1a::new();
     let _ = write!(
         digest,
         "maps {:016x} portals {:016x} world {:016x}",
         tables.maps, tables.portals, tables.world
     );
+    Data::version_digest(data, &mut digest);
     digest.finish()
 }
 
@@ -73,21 +75,21 @@ pub(crate) struct TableDigests {
 }
 
 /// The 64-bit FNV-1a hash, fed bytes or formatted text (no allocation).
-struct Fnv1a(u64);
+pub(crate) struct Fnv1a(u64);
 
 impl Fnv1a {
-    const fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         Self(0xcbf2_9ce4_8422_2325)
     }
 
-    fn bytes(&mut self, bytes: &[u8]) {
+    pub(crate) fn bytes(&mut self, bytes: &[u8]) {
         for &byte in bytes {
             self.0 ^= u64::from(byte);
             self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
         }
     }
 
-    const fn finish(&self) -> u64 {
+    pub(crate) const fn finish(&self) -> u64 {
         self.0
     }
 }

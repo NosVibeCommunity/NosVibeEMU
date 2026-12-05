@@ -251,7 +251,8 @@ fn a_character_never_saved_stays_dirty_even_where_it_was_created() {
             character: ids::CharacterId::new(1),
             snapshot: shard::SaveSnapshot {
                 map: TOWN,
-                cell: cell(0, 0)
+                cell: cell(0, 0),
+                items: world::items::ItemsSnapshot::default(),
             },
             version: 1
         }),

@@ -189,4 +189,18 @@ fn an_answer_is_cut_into_chat_lines() {
     // The last line says what is left out.
     assert_eq!(chat_lines("abcdefghij", 3, 2), ["abc", "... (7 more characters)"]);
     assert_eq!(chat_lines("abcdef", 3, 2), ["abc", "def"]);
+    // A JSON array of strings is one line each (`stats.show`), each cut the same way; other JSON is its text.
+    assert_eq!(chat_lines(r#"["ab","cdefg"]"#, 3, 5), ["ab", "cde", "fg"]);
+    // Y16: the limit holds after the cut, and its last line is the notice: the array's own when it ends with one, else
+    // how many lines were left out.
+    assert_eq!(chat_lines(r#"["a","b","c"]"#, 3, 2), ["a", "... (2 more lines)"]);
+    assert_eq!(
+        chat_lines(r#"["abcdef","ghijkl","... (all)"]"#, 9, 3),
+        ["abcdef", "ghijkl", "... (all)"]
+    );
+    assert_eq!(
+        chat_lines(r#"["abcdefghijkl","mnopqr","... (all)"]"#, 9, 3),
+        ["abcdefghi", "jkl", "... (all)"]
+    );
+    assert_eq!(chat_lines(r#"[1,"b"]"#, 3, 5), ["[1,", "\"b\"", "]"]);
 }

@@ -24,7 +24,7 @@
 //!   within that time.
 
 use crate::config::SavePolicy;
-use ids::{AccountId, CharacterId, CharacterSlot};
+use ids::{AccountId, CharacterId, CharacterSlot, ItemVnum};
 use persistence::{CharacterRepository, CharacterSnapshot, RepoError, SaveCharacterError};
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, VecDeque};
@@ -413,6 +413,26 @@ impl SaveWorker {
         if start {
             self.runtime.spawn(write(Arc::clone(&self.shared), character));
         }
+    }
+
+    /// How many instances of `vnums` the snapshots not written yet hold (waiting, or being written): with the shards'
+    /// live ones and the store's, every instance there is (the content service's removal check, D67).
+    #[must_use]
+    pub fn items_pending(&self, vnums: &[ItemVnum]) -> u64 {
+        let count = |snapshot: &CharacterSnapshot| {
+            snapshot.items.as_deref().map_or(0, |items| {
+                items.iter().filter(|item| vnums.contains(&item.values.vnum)).count() as u64
+            })
+        };
+        let state = self.shared.state();
+        state
+            .slots
+            .values()
+            .map(|slot| {
+                slot.waiting.as_ref().map_or(0, |job| count(&job.snapshot))
+                    + slot.writing.as_ref().map_or(0, |written| count(&written.snapshot))
+            })
+            .sum()
     }
 
     /// Whether no save is being written or waiting.

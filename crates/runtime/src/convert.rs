@@ -1,11 +1,22 @@
 //! Between the database's types and the shard's: game crates never see `persistence` (plan, "Shards and messages").
 
-use content::CellPos;
-use persistence::{Character, CharacterSnapshot, CharacterStats, Position};
+use crate::clock::Clock;
+use content::{CellPos, ShellGrade};
+use ids::{CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
+use persistence::{
+    Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines, ItemPlace as StoredPlace,
+    ItemValues, NewItemEvent, Position, StoredBonus, StoredItem, StoredOptionLine, StoredRuneLine, StoredRunes,
+    StoredShell, StoredShellGrade, StoredShellLine, StoredTattoo, Timestamp,
+};
 use shard::{CharacterRecord, SaveSnapshot};
+use world::items::{
+    CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PendingEvent, RarityBonus,
+    RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo, WallTime,
+};
 
-/// The shard's record of a stored character, as stored.
-pub(crate) fn record(character: &Character) -> CharacterRecord {
+/// The shard's record of a stored character, as stored, with the item events an older session left to store (a
+/// takeover hands them over).
+pub(crate) fn record(character: &Character, handed_over: Vec<PendingEvent>) -> CharacterRecord {
     let stats = &character.stats;
     CharacterRecord {
         id: character.id,
@@ -24,6 +35,16 @@ pub(crate) fn record(character: &Character) -> CharacterRecord {
             x: stats.position.x,
             y: stats.position.y,
         },
+        items: Box::new(ItemsSnapshot {
+            items: character.items.iter().map(item_of_row).collect(),
+            tattoos: stats.extra.tattoos.map(|tattoo| {
+                tattoo.map(|t| Tattoo {
+                    skill: SkillVnum::new(t.skill),
+                    level: t.level,
+                })
+            }),
+            events: handed_over,
+        }),
         save_version: character.save_version,
     }
 }
@@ -39,11 +60,13 @@ pub(crate) const fn role(role: persistence::Role) -> world::Role {
     }
 }
 
-/// What a save writes: the character as it entered, with what the world changed since (this phase: the position).
+/// What a save writes: the character as it entered, with what the world changed since (its position, items, tattoos
+/// and item events, their times on `clock`).
 pub(crate) fn snapshot(
-    character: ids::CharacterId,
+    character: CharacterId,
     entered: &CharacterStats,
     saved: SaveSnapshot,
+    clock: &Clock,
 ) -> CharacterSnapshot {
     let mut stats = entered.clone();
     stats.position = Position {
@@ -51,5 +74,279 @@ pub(crate) fn snapshot(
         x: saved.cell.x,
         y: saved.cell.y,
     };
-    CharacterSnapshot { id: character, stats }
+    let ItemsSnapshot { items, tattoos, events } = saved.items;
+    stats.extra.tattoos = stored_tattoos(&tattoos);
+    let events = events
+        .into_iter()
+        .filter_map(|pending| {
+            // Every event a snapshot carries has its key (`World::take_items_snapshot`).
+            let key = pending.key?;
+            let event = pending.event;
+            Some(NewItemEvent {
+                key,
+                at: clock.wall_time(event.at),
+                kind: match event.kind {
+                    ItemEventKind::Created => StoredKind::Created,
+                    ItemEventKind::Destroyed => StoredKind::Destroyed,
+                    ItemEventKind::Changed => StoredKind::Changed,
+                    ItemEventKind::Tattoo => StoredKind::Tattoo,
+                },
+                item: event.item,
+                vnum: event.vnum,
+                amount: event.amount,
+                source: event.source.into(),
+                detail: event.detail.map(Into::into),
+            })
+        })
+        .collect();
+    CharacterSnapshot {
+        id: character,
+        stats,
+        items: Some(items.iter().map(|(place, item)| row_of_item(*place, item)).collect()),
+        events,
+    }
+}
+
+/// The item events of a snapshot not known to be stored, back as the world keeps them (a takeover hands an older
+/// session's to the newer one).
+pub(crate) fn pending_events(events: &[NewItemEvent], clock: &Clock) -> Vec<PendingEvent> {
+    events
+        .iter()
+        .map(|event| PendingEvent {
+            event: ItemEvent {
+                at: clock.game_time(event.at),
+                kind: match event.kind {
+                    StoredKind::Created => ItemEventKind::Created,
+                    StoredKind::Destroyed => ItemEventKind::Destroyed,
+                    StoredKind::Changed => ItemEventKind::Changed,
+                    StoredKind::Tattoo => ItemEventKind::Tattoo,
+                },
+                item: event.item,
+                vnum: event.vnum,
+                amount: event.amount,
+                source: event.source.as_str().into(),
+                detail: event.detail.as_deref().map(Into::into),
+            },
+            key: Some(event.key),
+        })
+        .collect()
+}
+
+fn stored_tattoos(tattoos: &[Option<Tattoo>; TATTOO_SLOTS]) -> [Option<StoredTattoo>; 2] {
+    let mut stored = [None; 2];
+    for (slot, tattoo) in stored.iter_mut().zip(tattoos) {
+        *slot = tattoo.map(|t| StoredTattoo {
+            skill: t.skill.get(),
+            level: t.level,
+        });
+    }
+    stored
+}
+
+const fn place_of(place: StoredPlace) -> ItemPlace {
+    match place {
+        StoredPlace::Pocket(pocket, slot) => ItemPlace::Pocket(pocket, slot),
+        StoredPlace::Worn(slot) => ItemPlace::Worn(slot),
+    }
+}
+
+const fn stored_place(place: ItemPlace) -> StoredPlace {
+    match place {
+        ItemPlace::Pocket(pocket, slot) => StoredPlace::Pocket(pocket, slot),
+        ItemPlace::Worn(slot) => StoredPlace::Worn(slot),
+    }
+}
+
+const fn grade_of(grade: StoredShellGrade) -> ShellGrade {
+    match grade {
+        StoredShellGrade::C => ShellGrade::C,
+        StoredShellGrade::B => ShellGrade::B,
+        StoredShellGrade::A => ShellGrade::A,
+        StoredShellGrade::S => ShellGrade::S,
+        StoredShellGrade::Pvp => ShellGrade::Pvp,
+    }
+}
+
+const fn stored_grade(grade: ShellGrade) -> StoredShellGrade {
+    match grade {
+        ShellGrade::C => StoredShellGrade::C,
+        ShellGrade::B => StoredShellGrade::B,
+        ShellGrade::A => StoredShellGrade::A,
+        ShellGrade::S => StoredShellGrade::S,
+        ShellGrade::Pvp => StoredShellGrade::Pvp,
+    }
+}
+
+/// A stored item as the world holds it. Lines with nothing in them are no lines.
+pub(crate) fn item_of_row(row: &StoredItem) -> (ItemPlace, ItemInstance) {
+    let values = &row.values;
+    let stored = &values.lines;
+    let b = stored.bonus;
+    let lines = Lines {
+        shell: stored.shell.as_ref().map(|shell| ShellLines {
+            level: shell.level,
+            lines: shell
+                .lines
+                .iter()
+                .map(|line| ShellLine {
+                    grade: grade_of(line.grade),
+                    option: ShellOptionId::new(line.option),
+                    value: line.value,
+                })
+                .collect(),
+        }),
+        runes: stored.runes.as_ref().map(|runes| RuneLines {
+            level: runes.level,
+            lines: runes
+                .lines
+                .iter()
+                .map(|line| RuneLine {
+                    rune: RuneId::new(line.rune),
+                    tier: line.tier,
+                })
+                .collect(),
+        }),
+        cellons: stored
+            .cellons
+            .iter()
+            .map(|line| CellonLine {
+                option: CellonOptionId::new(line.option),
+                value: line.value,
+            })
+            .collect(),
+        fairy_rate: stored.fairy_rate,
+    };
+    let item = ItemInstance {
+        id: row.id,
+        vnum: values.vnum,
+        amount: values.amount,
+        rarity: values.rarity,
+        upgrade: values.upgrade,
+        bonus: RarityBonus {
+            min_damage: b.min_damage,
+            max_damage: b.max_damage,
+            hit_rate: b.hit_rate,
+            melee_defence: b.melee_defence,
+            ranged_defence: b.ranged_defence,
+            magic_defence: b.magic_defence,
+            dodge: b.dodge,
+        },
+        bound: values.bound_to,
+        lines: (!lines.is_empty()).then(|| Box::new(lines)),
+        expires_at: values.expires_at.map(|at| WallTime(at.unix_micros())),
+    };
+    (place_of(row.place), item)
+}
+
+/// An item of the world as its row.
+pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
+    let b = item.bonus;
+    let mut lines = ItemLines {
+        bonus: StoredBonus {
+            min_damage: b.min_damage,
+            max_damage: b.max_damage,
+            hit_rate: b.hit_rate,
+            melee_defence: b.melee_defence,
+            ranged_defence: b.ranged_defence,
+            magic_defence: b.magic_defence,
+            dodge: b.dodge,
+        },
+        ..ItemLines::default()
+    };
+    if let Some(held) = item.lines.as_deref() {
+        lines.shell = held.shell.as_ref().map(|shell| StoredShell {
+            level: shell.level,
+            lines: shell
+                .lines
+                .iter()
+                .map(|line| StoredShellLine {
+                    grade: stored_grade(line.grade),
+                    option: line.option.get(),
+                    value: line.value,
+                })
+                .collect(),
+        });
+        lines.runes = held.runes.as_ref().map(|runes| StoredRunes {
+            level: runes.level,
+            lines: runes
+                .lines
+                .iter()
+                .map(|line| StoredRuneLine {
+                    rune: line.rune.get(),
+                    tier: line.tier,
+                })
+                .collect(),
+        });
+        lines.cellons = held
+            .cellons
+            .iter()
+            .map(|line| StoredOptionLine {
+                option: line.option.get(),
+                value: line.value,
+            })
+            .collect();
+        lines.fairy_rate = held.fairy_rate;
+    }
+    StoredItem {
+        id: item.id,
+        place: stored_place(place),
+        values: ItemValues {
+            vnum: item.vnum,
+            amount: item.amount,
+            rarity: item.rarity,
+            upgrade: item.upgrade,
+            bound_to: item.bound,
+            expires_at: item.expires_at.map(|at| Timestamp::from_unix_micros(at.0)),
+            lines,
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ids::{EquipSlot, ItemInstanceId, ItemVnum, Pocket, Rarity};
+
+    #[test]
+    fn an_item_with_every_value_round_trips_and_empty_lines_are_none() {
+        let mut item = ItemInstance::new(ItemInstanceId::new(9), ItemVnum::new(4129), 1);
+        item.rarity = Rarity::new(7).unwrap();
+        item.upgrade = 13;
+        item.bonus.max_damage = 30;
+        item.bound = Some(CharacterId::new(3));
+        item.expires_at = Some(WallTime(-5));
+        item.lines = Some(Box::new(Lines {
+            shell: Some(ShellLines {
+                level: 85,
+                lines: vec![ShellLine {
+                    grade: ShellGrade::S,
+                    option: ShellOptionId::new(1),
+                    value: 9,
+                }]
+                .into_boxed_slice(),
+            }),
+            runes: Some(RuneLines {
+                level: 2,
+                lines: vec![RuneLine {
+                    rune: RuneId::new(4),
+                    tier: 1,
+                }]
+                .into_boxed_slice(),
+            }),
+            cellons: vec![CellonLine {
+                option: CellonOptionId::new(0),
+                value: 100,
+            }]
+            .into_boxed_slice(),
+            fairy_rate: Some(2),
+        }));
+        let place = ItemPlace::Worn(EquipSlot::MainWeapon);
+        assert_eq!(item_of_row(&row_of_item(place, &item)), (place, item.clone()));
+
+        let mut empty = item;
+        empty.lines = Some(Box::default());
+        let place = ItemPlace::Pocket(Pocket::Equipment, 2);
+        let (_, back) = item_of_row(&row_of_item(place, &empty));
+        assert_eq!(back.lines, None);
+    }
 }

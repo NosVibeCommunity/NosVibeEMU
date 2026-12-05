@@ -25,6 +25,7 @@ mod cases {
     mod reload;
     mod replay;
     mod selection;
+    mod sheet;
     mod sim;
     mod swarm;
     mod world;

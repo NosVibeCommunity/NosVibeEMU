@@ -169,7 +169,10 @@ JSON (a fixture with its password). *Here (council J5, L2).*
   command handler's failed role check sends nothing, so a player does not learn which commands exist.*
 - The answer comes back as `say 1 <character> <colour> <text>` lines to the caller only: colour 12 (green) for an
   answer, 11 (red) for an error, `<command>: ` before the error. Long answers are cut into lines of 120 characters, at
-  most 20 lines, the last saying how much was left out. *Reference server: the command handler answers in the chat,
+  most 20 lines, the last saying how much was left out. An answer that is a JSON array of strings is shown one string
+  per line (each cut at 120 characters, 20 lines in all, counted after the cut; when lines are left out the last line
+  is the array's own notice when it ends with one, `...`, else `... (<n> more lines)`: council P4B, Y16): a command that answers short lines this way (`stats.show`)
+  serves both front ends, MCP getting the array (*task 4.7, `docs/spec/stats/api.md` §4*). *Reference server: the command handler answers in the chat,
   green for success, red for failure; here: the line width and count.*
 - At most 64 `$` lines wait for the front end and 16 run at once; beyond, "try again". One session has at most 2
   lines with the front end (waiting or running) until their answers come back; its further lines are not run, and are
@@ -215,6 +218,16 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `content.overlay` | [`clear`: `yes`, `no`] [`drop_plan`: `yes`, `no` (drop the staged plan too)] [`files` (JSON: path → text, or `null` to remove; `grids/<n>.txt` is a grid drawing)] | admin | W | Dev | the overlay's paths (each with its bytes, or removed), or every path refused (then nothing changed); applies nothing ([`../content/reload.md`](../content/reload.md) §8). Registered by `runtime` |
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
+| `stats.get` | [`player`] [`stat`] [`lang`] [`raw`: `yes`, `no`] | gm | | | the player's stat sheet: the window, every total with its sources and texts, conditional bonuses apart (`../stats/api.md` §3). Registered by `stats` |
+| `stats.show` (`stats`) | [`player`] [`stat`] [`lang`] | gm | | | the same as short chat lines, a JSON array of strings (`../stats/api.md` §4) |
+| `stats.schema` | | gm | | | every stat, bucket and profile name with its group, unit and description, versioned (`../stats/api.md` §5) |
+| `monster.inspect` | `vnum` | gm | | | a monster's data and its decoded effects (`../stats/api.md` §6) |
+| `item.create` (`item`) | `vnum` [`amount`] [`rarity`] [`upgrade`] [`player`] | gm | W | | the item made, where it went and its rolled rarity bonus ([`../items/commands.md`](../items/commands.md) §2). Registered by `inventory`, as the rest |
+| `item.shell` (`shell`) | `slot` `action` (`random`, `clear`, `set`) [`grade`] [`level`] [`lines`] [`player`] | gm | W | | the item's shell (`../items/commands.md` §3) |
+| `item.runes` (`runes`) | `slot` `level` (a level, `random`, `clear`) [`player`] | gm | W | | the carved runes (§4 there) |
+| `item.cellon` (`cellon`) | `slot` `option` (or `clear`) [`value`] [`player`] | gm | W | | the jewel's cellon lines (§5 there) |
+| `player.tattoo` (`tattoo`) | `skill` (or `clear`) [`level`] [`player`] | gm | W | | the player's two tattoos (§6 there) |
+| `player.items` (`items`) | [`player`] | gm | | | every item with its values and lines, and the tattoos (§7 there) |
 
 **Content.** The world's commands declare what they read like any system (`runtime::WorldCommandReads`:
 `player.teleport` reads `MapGrid`, under its own policy, `ReadAtUse`) and read through `ctx.view`. The host's commands
@@ -275,12 +288,20 @@ clock (0 to 86 400 000 ms). A running clock is refused ("freeze it first"). The 
   `sessions.md` §8) and the role (default `player`). An existing account keeps its password; a role given that differs
   from its role is refused. *Here: there is no repository call to change either.*
 - Each listed slot is emptied (the soft delete of the character screen) and a new character created: `adventurer`
-  (default) or `martial_artist` with their starting values (`persistence::StartingValues`), then the given level and
+  (default), `swordsman`, `archer`, `mage` (the adventurer's starting values with that class: *ours, for the stats
+  scenarios; the game makes them by a class change*) or `martial_artist` with their starting values (`persistence::StartingValues`), then the given level and
   job level (at least 1), on the given walkable cell, or the content's start without one. It is saved once (version 1)
   so the world puts it where the fixture says, not on the start of a new character. *Here.*
+- A character may list `items` and `tattoos` (task 4.4): it then carries and wears exactly those (none when it lists
+  none, not the starting items of a new character). An item is `{"vnum", "amount", "rarity", "upgrade", "worn" (a
+  slot name) or "slot" (a pocket slot), "shell": {"grade", "level", "lines": [[option, value], …]}, "runes":
+  {"level", "lines": [[rune, tier], …]}, "cellons": [[option, value], …], "fairy"}`; a tattoo is `{"skill",
+  "level"}`. They are checked against the content and stored with a `created` event (`source` `fixture`); the rules
+  and refusals are [`../items/instances.md`](../items/instances.md) §7, shared with the scenario runner
+  (`runtime::fixture`). `scenarios/fixtures/geared.toml` is an example.
 - The whole fixture is checked before anything is written: the account name, role and password, slots (distinct,
-  below the slot count), names (valid, distinct without case), classes, genders, levels, maps and cells. Unknown keys
-  are refused. At most 16 KiB.
+  below the slot count), names (valid, distinct without case), classes, genders, levels, maps and cells, items and
+  tattoos. Unknown keys are refused. At most 16 KiB.
 - Refused while the account has a session in the lobby (signed in, on the character screen, in the world, leaving,
   moving) or the world holds one of its sessions on any shard (`Runtime::sessions`, the host's records): in the world,
   or leaving with its final save not answered yet after the lobby let it go, which `players.list` does not show;

@@ -4,6 +4,10 @@ use crate::support::{content, root};
 use ids::CharacterId;
 use scenario::fixture::{FixtureError, Place, load};
 
+/// The fixtures whose items their scenario lays over the content first (`content.edit`): on the synthetic content
+/// alone, their only refusal is the missing item.
+const ON_ADDED_ITEMS: [&str; 1] = ["relic"];
+
 #[test]
 fn every_fixture_of_the_repository_makes_its_characters() {
     let dir = root().join("scenarios/fixtures");
@@ -13,9 +17,18 @@ fn every_fixture_of_the_repository_makes_its_characters() {
         let fixture = load(&dir, name).unwrap_or_else(|e| panic!("{name}: {e}"));
         fixture.check_account(true).unwrap_or_else(|e| panic!("{name}: {e}"));
         for character in &fixture.characters {
-            character
-                .record(CharacterId::new(1), &content())
-                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let made = character.record(CharacterId::new(1), 1, &content());
+            if ON_ADDED_ITEMS.contains(&name) {
+                assert_eq!(
+                    made.err(),
+                    Some(FixtureError::Invalid(
+                        "an item of a character does not exist in the content"
+                    )),
+                    "{name}"
+                );
+            } else {
+                made.unwrap_or_else(|e| panic!("{name}: {e}"));
+            }
         }
     }
 }
@@ -80,7 +93,7 @@ fn the_account_follows_fixture_apply_s_rules() {
 fn a_character_is_made_as_fixture_apply_makes_it() {
     let fixture = load(&root().join("scenarios/fixtures"), "bo").unwrap();
     let bo = &fixture.characters[0];
-    let record = bo.record(CharacterId::new(7), &content()).unwrap();
+    let record = bo.record(CharacterId::new(7), 1, &content()).unwrap();
     // A martial artist starts with its class's values; saved once, so the world keeps its place.
     assert_eq!(record.class, ids::Class::MartialArtist);
     assert_eq!((record.level, record.hp), (81, 9801));
@@ -90,25 +103,25 @@ fn a_character_is_made_as_fixture_apply_makes_it() {
     let mut wrong = bo.clone();
     wrong.slot = 4;
     assert_eq!(
-        wrong.record(CharacterId::new(1), &content()),
+        wrong.record(CharacterId::new(1), 1, &content()),
         Err(FixtureError::Invalid("a character's slot is out of range"))
     );
     let mut wrong = bo.clone();
     wrong.name = "Bo Bo".into();
-    assert!(wrong.record(CharacterId::new(1), &content()).is_err());
+    assert!(wrong.record(CharacterId::new(1), 1, &content()).is_err());
     let mut wrong = bo.clone();
     wrong.level = Some(0);
-    assert!(wrong.record(CharacterId::new(1), &content()).is_err());
+    assert!(wrong.record(CharacterId::new(1), 1, &content()).is_err());
     let mut wrong = bo.clone();
     wrong.map = Some(99);
     assert_eq!(
-        wrong.record(CharacterId::new(1), &content()),
+        wrong.record(CharacterId::new(1), 1, &content()),
         Err(FixtureError::Invalid("a character's map does not exist"))
     );
     // Without a place: the content's start.
     let mut start = bo.clone();
     (start.map, start.x, start.y) = (None, None, None);
-    let record = start.record(CharacterId::new(1), &content()).unwrap();
+    let record = start.record(CharacterId::new(1), 1, &content()).unwrap();
     assert_eq!((record.map.get(), record.cell.x, record.cell.y), (1, 12, 6));
 }
 
@@ -164,4 +177,80 @@ fn a_refused_fixture_leaves_nothing_in_the_simulator() {
     assert_eq!(backend.apply(&bo).unwrap().account, 2, "no number was used");
     let entered = backend.enter(&bo, 0, 1).unwrap();
     assert_eq!(entered.character, 2, "no character number was used");
+}
+
+#[test]
+fn a_character_wears_and_carries_exactly_the_items_it_lists() {
+    let fixture = load(&root().join("scenarios/fixtures"), "geared").unwrap();
+    let geared = &fixture.characters[0];
+    let record = geared.record(CharacterId::new(1), 40, &content()).unwrap();
+    let items: Vec<(String, u64, u32, u16)> = record
+        .items
+        .items
+        .iter()
+        .map(|(place, item)| (place.to_string(), item.id.get(), item.vnum.get(), item.amount))
+        .collect();
+    let expected = [
+        ("worn main_weapon", 40, 1, 1),
+        ("worn secondary_weapon", 41, 8, 1),
+        ("worn armor", 42, 12, 1),
+        ("worn ring", 43, 30, 1),
+        // In their definitions' pockets: the first free slot, or the one asked for.
+        ("etc 0", 44, 1002, 5),
+        ("equipment 3", 45, 12, 1),
+    ]
+    .map(|(place, id, vnum, amount)| (place.to_owned(), id, vnum, amount));
+    assert_eq!(items, expected);
+    let weapon = &record.items.items[0].1;
+    assert_eq!((weapon.rarity.get(), weapon.upgrade), (7, 13));
+    let lines = weapon.lines.as_deref().unwrap();
+    assert_eq!(lines.shell.as_ref().map(|shell| shell.lines.len()), Some(2));
+    assert_eq!(lines.runes.as_ref().map(|runes| runes.level), Some(2));
+    assert_eq!(
+        record.items.tattoos.map(|t| t.map(|t| (t.skill.get(), t.level))),
+        [Some((700, 3)), Some((702, 9))]
+    );
+
+    // Each refusal of `fixture.apply`'s item rules.
+    let refused = |edit: &dyn Fn(&mut scenario::fixture::FixtureCharacter)| {
+        let mut wrong = geared.clone();
+        edit(&mut wrong);
+        match wrong.record(CharacterId::new(1), 1, &content()) {
+            Err(FixtureError::Invalid(why)) => why,
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(
+        refused(&|c| c.items[0].vnum = 4242),
+        "an item of a character does not exist in the content"
+    );
+    assert_eq!(
+        refused(&|c| c.items[0].worn = Some("armor".into())),
+        "an item cannot be worn in that slot"
+    );
+    assert_eq!(
+        refused(&|c| c.items[0].amount = Some(2)),
+        "an item's amount is 0 or above its stack (1 for what is worn)"
+    );
+    assert_eq!(
+        refused(&|c| c.items[0].upgrade = Some(14)),
+        "an item's upgrade is above +13"
+    );
+    assert_eq!(
+        refused(&|c| c.items[5].slot = Some(48)),
+        "an item's pocket slot is beyond the pocket"
+    );
+    assert_eq!(
+        refused(&|c| c.items[1].worn = Some("main_weapon".into())),
+        "an item cannot be worn in that slot"
+    );
+    assert_eq!(refused(&|c| c.tattoos[0].level = 10), "a tattoo's level is above 9");
+    assert_eq!(
+        refused(&|c| c.tattoos[1].skill = 701),
+        "a character has two tattoos of one design"
+    );
+    assert_eq!(
+        refused(&|c| c.tattoos[0].skill = 1),
+        "a tattoo's skill is not a tattoo of the content"
+    );
 }

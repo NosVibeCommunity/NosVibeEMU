@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use ids::{CharacterId, Class, Gender, HairColor, HairStyle, ItemVnum};
+use ids::{CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle, ItemVnum};
 use proto::{DecodeError, DecodeErrorKind, Field, Nullable, Reader, Writer};
 use proto_derive::Packet;
 
@@ -48,6 +48,26 @@ pub struct WornItems {
     /// The mini-pet.
     #[packet(as = u32)]
     pub mini_pet: Nullable<ItemVnum>,
+}
+
+impl WornItems {
+    /// The items of what is worn in each slot (`worn` gives a slot's item, if any), in the client's order.
+    #[must_use]
+    pub fn from_worn(worn: impl Fn(EquipSlot) -> Option<ItemVnum>) -> Self {
+        Self {
+            hat: Nullable(worn(EquipSlot::Hat)),
+            armor: Nullable(worn(EquipSlot::Armor)),
+            main_weapon: Nullable(worn(EquipSlot::MainWeapon)),
+            secondary_weapon: Nullable(worn(EquipSlot::SecondaryWeapon)),
+            mask: Nullable(worn(EquipSlot::Mask)),
+            fairy: Nullable(worn(EquipSlot::Fairy)),
+            costume_suit: Nullable(worn(EquipSlot::CostumeSuit)),
+            costume_hat: Nullable(worn(EquipSlot::CostumeHat)),
+            weapon_skin: Nullable(worn(EquipSlot::WeaponSkin)),
+            wings: Nullable(worn(EquipSlot::Wings)),
+            mini_pet: Nullable(worn(EquipSlot::MiniPet)),
+        }
+    }
 }
 
 /// An item's upgrade and rarity in one field: the upgrade's digits, then the rarity's (`57` for upgrade 5, rarity 7;
@@ -235,4 +255,26 @@ pub struct EquippedItem {
     pub unknown_4: i32,
     /// The upgrade of its carved runes.
     pub rune_upgrade: u8,
+}
+
+/// `pairy`, server to client: the fairy a character shows (to its map when it changes, to itself on a map join).
+///
+/// Source: reference server, fairy packet (`pairy 1 <character> 0 0 0 0` without a fairy; with one, `4`, the
+/// character's element, the fairy's element rate and its look).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "pairy")]
+pub struct FairyLook {
+    /// The entity kind: `1`, a player.
+    pub kind: u8,
+    /// The character.
+    #[packet(as = u64)]
+    pub character: CharacterId,
+    /// `4` with a fairy, `0` without.
+    pub fairy: u8,
+    /// The element it shows (`0` neutral, `1` fire, `2` water, `3` light, `4` shadow).
+    pub element: u8,
+    /// The fairy's element rate.
+    pub rate: u16,
+    /// The fairy's look.
+    pub morph: u16,
 }

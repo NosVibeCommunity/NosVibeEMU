@@ -1,0 +1,36 @@
+# Synthetic class constants of the base-stat formula (docs/spec/content/format.md §2, `classes.toml`; decision D63):
+# invented values of the same shape as the real ones, which live in the content repository only.
+
+[[class]]
+class = "adventurer"
+
+[[class]]
+class = "swordsman"
+growth = { melee = 7, ranged = 3 }
+hit_rate = { melee = 12 }
+hp = 6
+
+[[class]]
+class = "archer"
+growth = { melee = 2, ranged = 7, magic = 1 }
+attack = { ranged = 35 }
+hit_rate = { melee = 11, ranged = 13 }
+dodge = { melee = 9, ranged = 12 }
+hp = 4
+mp = 2
+
+[[class]]
+class = "mage"
+growth = { ranged = 3, magic = 7 }
+defence = { ranged = 17 }
+dodge = { melee = 6 }
+mp = 9
+
+[[class]]
+class = "martial_artist"
+growth = { melee = 6, ranged = 2, magic = 2 }
+attack = { ranged = 14 }
+defence = { ranged = 8 }
+dodge = { melee = 16, ranged = 7 }
+hp = 7
+mp = 1

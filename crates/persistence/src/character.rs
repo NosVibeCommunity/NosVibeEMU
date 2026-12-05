@@ -1,6 +1,7 @@
 //! Characters as stored (`docs/spec/characters/data.md`, "Character").
 
 use crate::error::RepoError;
+use crate::item::{self, NewItem, NewItemEvent, StoredItem};
 use crate::starting::StartingValues;
 use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
 use serde::{Deserialize, Serialize};
@@ -158,7 +159,7 @@ impl CharacterStats {
 
 /// The part of a character that is never queried, stored as `jsonb` with a version (`extra_version`).
 ///
-/// Version 1. Every change of the fields raises [`CharacterExtra::VERSION`]; the reader upgrades older versions (or a
+/// Version 2 (version 1 had no tattoos; it reads as version 2 without any). Every change of the fields raises [`CharacterExtra::VERSION`]; the reader upgrades older versions (or a
 /// migration rewrites the rows), and refuses a newer version as [`RepoError::Corrupt`](crate::RepoError::Corrupt), so
 /// an older server never reads a row and silently drops the fields it does not know.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -178,11 +179,30 @@ pub struct CharacterExtra {
     pub max_partners: u8,
     /// Options of the game's option menu.
     pub options: CharacterOptions,
+    /// The two tattoos (version 2).
+    #[serde(default)]
+    pub tattoos: [Option<StoredTattoo>; 2],
 }
 
 impl CharacterExtra {
     /// The version written with these fields.
-    pub const VERSION: i16 = 1;
+    pub const VERSION: i16 = 2;
+
+    /// Whether a row of `version` reads as these fields: this version, and version 1 (no tattoos).
+    #[must_use]
+    pub const fn reads(version: i16) -> bool {
+        matches!(version, 1 | Self::VERSION)
+    }
+}
+
+/// A tattoo as stored: a tattoo skill and its level.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredTattoo {
+    /// The skill (`ids::SkillVnum`).
+    pub skill: u16,
+    /// Its level.
+    pub level: u8,
 }
 
 /// Options of the game's option menu that the server keeps per character.
@@ -223,6 +243,10 @@ pub struct Character {
     pub hair_color: HairColor,
     /// Progress and state.
     pub stats: CharacterStats,
+    /// Its items, in place order: every item when read alone
+    /// ([`CharacterRepository::character_in_slot`](crate::CharacterRepository::character_in_slot)), the worn ones in
+    /// a list ([`CharacterRepository::list_characters`](crate::CharacterRepository::list_characters)).
+    pub items: Vec<StoredItem>,
     /// Incremented by every save; a save carrying an older version than the stored one is refused, so a late
     /// periodic save cannot overwrite a newer transactional one (plan §9). A new character has version 0.
     pub save_version: u64,
@@ -247,6 +271,8 @@ pub struct NewCharacter {
     pub hair_color: HairColor,
     /// Its starting progress and state.
     pub stats: CharacterStats,
+    /// Its starting items: the database numbers them, and logs each as created (source `start`).
+    pub items: Vec<NewItem>,
 }
 
 impl NewCharacter {
@@ -269,6 +295,7 @@ impl NewCharacter {
             hair_style,
             hair_color,
             stats: start.stats.clone(),
+            items: start.items.clone(),
         }
     }
 
@@ -283,11 +310,23 @@ impl NewCharacter {
                 column: "characters.slot",
             });
         }
-        self.stats.check_storable()
+        self.stats.check_storable()?;
+        item::check_items(self.items.iter().map(|item| (None, item.place, &item.values)))
     }
 
-    /// The stored character this becomes under `id`.
-    pub(crate) fn into_character(self, id: CharacterId) -> Character {
+    /// The stored character this becomes under `id`, with its items numbered by `ids` (in the order given).
+    pub(crate) fn into_character(self, id: CharacterId, ids: &[ids::ItemInstanceId]) -> Character {
+        let mut items: Vec<StoredItem> = self
+            .items
+            .into_iter()
+            .zip(ids)
+            .map(|(item, &id)| StoredItem {
+                id,
+                place: item.place,
+                values: item.values,
+            })
+            .collect();
+        items.sort_by_key(|item| item.place);
         Character {
             id,
             account: self.account,
@@ -298,17 +337,45 @@ impl NewCharacter {
             hair_style: self.hair_style,
             hair_color: self.hair_color,
             stats: self.stats,
+            items,
             save_version: 0,
         }
     }
 }
 
-/// What a save writes: the state of a character that changes in play (plan §9: core columns and the versioned `extra`).
-/// The world builds one from its live player; later phases add their columns here.
+/// What a save writes: the state of a character that changes in play (plan §9: core columns and the versioned `extra`,
+/// its item rows, its item events). The world builds one from its live player.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CharacterSnapshot {
     /// The character.
     pub id: CharacterId,
     /// Its progress and state, position included.
     pub stats: CharacterStats,
+    /// Every item it owns, when the save writes its items: its rows become these (the ones not here are deleted).
+    /// `None` leaves its rows as they are.
+    pub items: Option<Vec<StoredItem>>,
+    /// Item events to log; one stored before under the same key is not stored again.
+    pub events: Vec<NewItemEvent>,
+}
+
+impl CharacterSnapshot {
+    /// A snapshot of `stats` alone: the items and the events are left as they are.
+    #[must_use]
+    pub const fn of_stats(id: CharacterId, stats: CharacterStats) -> Self {
+        Self {
+            id,
+            stats,
+            items: None,
+            events: Vec::new(),
+        }
+    }
+
+    /// Checks that every value fits its column.
+    pub(crate) fn check_storable(&self) -> Result<(), RepoError> {
+        self.stats.check_storable()?;
+        if let Some(items) = &self.items {
+            item::check_items(items.iter().map(|item| (Some(item.id), item.place, &item.values)))?;
+        }
+        item::check_events(&self.events)
+    }
 }

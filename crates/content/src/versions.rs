@@ -180,7 +180,8 @@ impl Rollback {
     /// made).
     pub fn prepare(&self) -> Result<Prepared, RollbackError> {
         let changes = ChangeSet::between(self.current.source(), self.target.source());
-        let mut prepared = prepare(&self.current, changes).map_err(RollbackError::Refused)?;
+        let mut prepared =
+            crate::prepare::prepare_rollback(&self.current, changes, &self.target).map_err(RollbackError::Refused)?;
         prepared.share_tables_of(&self.target);
         Ok(prepared)
     }

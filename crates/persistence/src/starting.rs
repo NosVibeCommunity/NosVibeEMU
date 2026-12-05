@@ -1,23 +1,27 @@
 //! [`StartingValues`]: what a new character starts with.
 //!
-//! These are content data (plan §7): they belong in the content repository and will be loaded from there with the
-//! rest of the game data. Until the content pipeline exists they are this typed struct, with the defaults below in
-//! code (`docs/spec/characters/data.md`, "Starting values", open question 1).
+//! These are content data (plan §7): the starting items are the content's (`world.toml`'s `start.items`, D77), filled
+//! in by the lobby from the content the world runs when a character is created (task 4.7). The stats are still this
+//! typed struct, with the defaults below in code (`docs/spec/characters/data.md`, "Starting values", open question 1).
 
 use crate::character::{CharacterExtra, CharacterOptions, CharacterStats, Position};
+use crate::item::NewItem;
 use ids::{Class, MapId};
 
-/// The class and the stats of a new character.
+/// The class, the stats and the items of a new character.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StartingValues {
     /// The class it starts as.
     pub class: Class,
     /// Its starting progress, state and options.
     pub stats: CharacterStats,
+    /// Its starting items (D77): none here; the lobby takes them from the content at creation.
+    pub items: Vec<NewItem>,
 }
 
 impl StartingValues {
-    /// A new character from the ordinary creation packet: an adventurer at level 1 in NosVille.
+    /// A new character from the ordinary creation packet: an adventurer at level 1 in NosVille. Its items are the
+    /// content's (`world.toml`'s `start.items`; the reference server's base inventory, D77), not set here.
     ///
     /// Source: the reference server's base character, with the values its creation handler sets on top (dignity,
     /// miniland points, options). Its handler also raises the level to 55, the job level to 20 and the reputation to
@@ -45,6 +49,7 @@ impl StartingValues {
                 },
                 extra: Self::extra(),
             },
+            items: Vec::new(),
         }
     }
 
@@ -52,7 +57,8 @@ impl StartingValues {
     ///
     /// Source: the reference server's martial artist creation handler (level, job level, hit and mana points,
     /// reputation 60,000), on the same base character as [`adventurer`](Self::adventurer); the official values (owner,
-    /// 2026-12-04: `docs/spec/characters/data.md`, "Starting values").
+    /// 2026-12-04: `docs/spec/characters/data.md`, "Starting values"). Its items are the content's, as the
+    /// adventurer's.
     #[must_use]
     pub fn martial_artist() -> Self {
         let mut start = Self::adventurer();
@@ -80,6 +86,7 @@ impl StartingValues {
                 partner_auto_revive: true,
                 hide_hat: false,
             },
+            tattoos: [None; 2],
         }
     }
 }

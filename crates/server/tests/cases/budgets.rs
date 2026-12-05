@@ -5,7 +5,8 @@
 //! Every measurement runs on the synthetic content, so its numbers compare across machines and nights. When
 //! `NOSVIBE_FULL_CONTENT` names a checkout of the content repository (the nightly runner's), `memory` also starts the
 //! server on it and gates its start time and idle resident size under keys of their own (`full_content_*`; D26), the
-//! full content's load from files and a one-portal reload of it (`content_*`, D53). `step` then measures the step
+//! full content's load from files, its texts' heap bytes, a one-portal and a one-item reload of it (`content_*`, D53;
+//! `item_reload_one_ms` with 100 bots wearing the item, D71). `step` then measures the step
 //! under repeated reloads with the same swarm. Decision D33: these are regression alarms, not targets.
 
 use super::live::{Killed, free_port, isolated, wait_for_port};
@@ -115,6 +116,25 @@ impl Live {
         serde_json::from_str(&answer.text).unwrap()
     }
 
+    /// Accounts `bot000`... with a character in slot 0 at the content's start, each wearing item `vnum` in `slot`
+    /// (`item_reload_one_ms`: 100 wearers of the item a reload changes, D71).
+    fn wearers(&self, count: usize, vnum: i64, slot: &str) -> Vec<String> {
+        (0..count)
+            .map(|n| {
+                let account = format!("bot{n:03}");
+                self.call(
+                    "fixture.apply",
+                    json!({ "fixture": {
+                        "account": account, "password": "secret",
+                        "characters": [{ "slot": 0, "name": format!("Bot{n:03}"),
+                                         "items": [{ "vnum": vnum, "worn": slot }] }],
+                    }}),
+                );
+                account
+            })
+            .collect()
+    }
+
     /// Accounts `bot000`... with a character in slot 0 on the start of the synthetic town.
     fn bots(&self, count: usize) -> Vec<String> {
         (0..count)
@@ -168,9 +188,10 @@ impl Live {
 /// Readings of an idle server's memory.
 const READINGS: usize = 5;
 
-/// A timed budget: gated in an optimised build (`xtask mem`, `xtask bench`), reported only in a debug one (several
-/// times slower), as the step's p99.
-fn check_timed(name: &str, value: f64) -> Result<(), String> {
+/// A budget of the optimised binary: a time or a resident size, gated in an optimised build (`xtask mem`, `xtask
+/// bench`), reported only in a debug one (several times slower, and its code alone adds megabytes of resident pages:
+/// the synthetic idle server reads about 17.6 MB in debug against 12.7 MB optimised).
+fn check_optimised(name: &str, value: f64) -> Result<(), String> {
     if cfg!(debug_assertions) {
         report(name, value);
         Ok(())
@@ -180,30 +201,51 @@ fn check_timed(name: &str, value: f64) -> Result<(), String> {
 }
 
 /// `text` with its first portal's `disabled` toggled: one portal changed, whether the content spells the field or
-/// not (`disabled = false` included). Read in the parsed document; the line is written in the portal's block (no TOML
-/// writer here), and the result is parsed again to check that it changed that field alone.
+/// not (`disabled = false` included).
 fn first_portal_disabled(text: &str) -> String {
-    let first = |text: &str| -> toml::Table {
-        let document: toml::Table = toml::from_str(text).expect("a portals file");
-        document["portal"]
-            .as_array()
-            .and_then(|portals| portals.first())
-            .and_then(toml::Value::as_table)
-            .cloned()
-            .expect("a portal")
-    };
-    let mut portal = first(text);
-    let disabled = portal.get("disabled").and_then(toml::Value::as_bool).unwrap_or(false);
-    // The first portal's block: from its header to the next table header.
-    let start = text.find("[[portal]]").expect("a portal header");
-    let body = start + "[[portal]]".len();
+    let disabled = first_entry(text, "portal")
+        .get("disabled")
+        .and_then(toml::Value::as_bool)
+        .unwrap_or(false);
+    first_entry_set(text, "portal", "disabled", toml::Value::Boolean(!disabled))
+}
+
+/// `text` with its first item's `job_level` changed (0 becomes 1, any other 0): one item's stats changed.
+fn first_item_job_level(text: &str) -> String {
+    let level = first_entry(text, "item")
+        .get("job_level")
+        .and_then(toml::Value::as_integer)
+        .unwrap_or(0);
+    first_entry_set(text, "item", "job_level", toml::Value::Integer(i64::from(level == 0)))
+}
+
+/// The first entry of a document's `[[array]]`.
+fn first_entry(text: &str, array: &str) -> toml::Table {
+    let document: toml::Table = toml::from_str(text).expect("a content file");
+    document[array]
+        .as_array()
+        .and_then(|entries| entries.first())
+        .and_then(toml::Value::as_table)
+        .cloned()
+        .unwrap_or_else(|| panic!("an entry of {array}"))
+}
+
+/// `text` with `key = value` in its first `[[array]]` entry, whether the entry spells the key or not. Read in the
+/// parsed document; the line is written in the entry's block (no TOML writer here), and the result is parsed again to
+/// check that it changed that field alone.
+fn first_entry_set(text: &str, array: &str, key: &str, value: toml::Value) -> String {
+    let mut entry = first_entry(text, array);
+    let header = format!("[[{array}]]");
+    // The first entry's block: from its header to the next table header.
+    let start = text.find(&header).expect("an entry header");
+    let body = start + header.len();
     let end = text[body..].find("\n[").map_or(text.len(), |next| body + next + 1);
-    let line = format!("disabled = {}", !disabled);
+    let line = format!("{key} = {value}");
     let block = &text[start..end];
     let spelled = block.match_indices('\n').map(|(at, _)| at + 1).find(|&at| {
         block[at..]
             .trim_start()
-            .strip_prefix("disabled")
+            .strip_prefix(key)
             .is_some_and(|rest| rest.trim_start().starts_with('='))
     });
     let edited = match spelled {
@@ -213,8 +255,12 @@ fn first_portal_disabled(text: &str) -> String {
         }
         None => format!("{}\n{line}{}", &text[..body], &text[body..]),
     };
-    portal.insert("disabled".into(), toml::Value::Boolean(!disabled));
-    assert_eq!(first(&edited), portal, "the first portal's disabled alone toggled");
+    entry.insert(key.into(), value);
+    assert_eq!(
+        first_entry(&edited, array),
+        entry,
+        "the first entry's {key} alone changed"
+    );
     edited
 }
 
@@ -236,19 +282,26 @@ fn the_first_portal_is_toggled_whether_or_not_it_spells_disabled() {
     assert_eq!(disabled(&first_portal_disabled(&toggled)), [false, false]);
     let spelled = "[[portal]]\nid = 1\ndisabled = false\ntype = -1\n[[portal]]\nid = 2\ndisabled = false\n";
     assert_eq!(disabled(&first_portal_disabled(spelled)), [true, false]);
+    let items = "[[item]]\nid = 1\nname = 1\n\n[[item]]\nid = 2\njob_level = 3\n";
+    let once = first_item_job_level(items);
+    assert_eq!(first_entry(&once, "item")["job_level"].as_integer(), Some(1));
+    assert_eq!(
+        first_entry(&first_item_job_level(&once), "item")["job_level"].as_integer(),
+        Some(0)
+    );
 }
 
-/// The portals' file of a content folder: the first of `portals/` in name order.
-fn portals_file(folder: &std::path::Path) -> (String, String) {
-    let mut names: Vec<String> = std::fs::read_dir(folder.join("portals"))
+/// The first file of a content folder's `folder/` in name order: its path in the content and its text.
+fn first_file(content: &std::path::Path, folder: &str) -> (String, String) {
+    let mut names: Vec<String> = std::fs::read_dir(content.join(folder))
         .unwrap()
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
         .filter(|name| name.ends_with(".toml"))
         .collect();
     names.sort();
-    let name = names.first().expect("a portals file").clone();
-    let text = std::fs::read_to_string(folder.join("portals").join(&name)).unwrap();
-    (format!("portals/{name}"), text)
+    let name = names.first().unwrap_or_else(|| panic!("a file in {folder}/")).clone();
+    let text = std::fs::read_to_string(content.join(folder).join(&name)).unwrap();
+    (format!("{folder}/{name}"), text)
 }
 
 /// Whether every shard of an applied report settled: a sample whose commit a shard did not settle (or ignored, gone or
@@ -267,18 +320,101 @@ fn assert_settled(report: &Value) {
 /// first portal and `content.apply` commits it to every shard until each settled, then the overlay is cleared and
 /// applied again; each apply timed over MCP. The median of `rounds` pairs.
 fn reload_one_ms(server: &Live, folder: &std::path::Path, rounds: usize) -> f64 {
-    let (path, text) = portals_file(folder);
+    let (path, text) = first_file(folder, "portals");
     let edited = first_portal_disabled(&text);
+    reload_ms(server, &path, &edited, "portals", rounds)
+}
+
+/// The first item of the first items file of a content folder: its number and the slot it is worn in.
+fn first_item_worn(content: &std::path::Path) -> (i64, String) {
+    let (_, text) = first_file(content, "items");
+    let item = first_entry(&text, "item");
+    let vnum = item["id"].as_integer().expect("an item number");
+    let slot = item
+        .get("slot")
+        .and_then(toml::Value::as_str)
+        .expect("the first item is worn (the full content's is a main weapon)");
+    (vnum, slot.to_owned())
+}
+
+/// A one-item reload of the full content, end to end (`item_reload_one_ms`, D71): the first item of the first items
+/// file gets another job level (a stats change, which worn items are reconciled for), written into the server's
+/// content folder (the full content's items files pass the control endpoint's body limit, so not as an overlay), then
+/// `content.apply` until every shard settled; then the file is written back and applied again. Timed over MCP, the
+/// median of `rounds` pairs. The caller has 100 bots wearing the item in the world: the stats system rebuilds each
+/// one's sheet and sends its window (`docs/spec/stats/api.md` §7) before the shard settles.
+fn item_reload_one_ms(server: &Live, folder: &std::path::Path, rounds: usize) -> f64 {
+    let (path, text) = first_file(folder, "items");
+    let edited = first_item_job_level(&text);
     // The first rescan reads every file: not a reload's cost.
     server.call("content.apply", json!({}));
     let mut times = Vec::with_capacity(rounds * 2);
     for _ in 0..rounds {
-        server.call("content.overlay", json!({ "files": { path.as_str(): edited } }));
+        for written in [&edited, &text] {
+            std::fs::write(folder.join(&path), written).unwrap();
+            let (report, took) = server.timed("content.apply", json!({}));
+            assert_eq!(report["result"], "applied", "{report}");
+            assert_settled(&report);
+            assert_eq!(
+                report["diff"]["parts"]["item_stats"]["changed"]
+                    .as_array()
+                    .map(Vec::len),
+                Some(1),
+                "{report}"
+            );
+            times.push(took.as_secs_f64() * 1000.0);
+        }
+    }
+    median(times)
+}
+
+/// A copy of a content folder under the system's temporary folder (its hidden entries, `.git`, left out), removed
+/// when dropped: the one-item reload writes into it.
+struct ContentCopy(PathBuf);
+
+impl ContentCopy {
+    fn new(from: &std::path::Path) -> Self {
+        let to = std::env::temp_dir().join(format!("nosvibe-budgets-content-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&to);
+        copy_tree(from, &to);
+        Self(to)
+    }
+}
+
+impl Drop for ContentCopy {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_name().to_string_lossy().starts_with('.') {
+            continue;
+        }
+        if entry.file_type().unwrap().is_dir() {
+            copy_tree(&entry.path(), &to.join(entry.file_name()));
+        } else {
+            std::fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
+        }
+    }
+}
+
+/// `rounds` pairs of applies: the overlay with `edited` at `path` (one definition of `part` changed), then the overlay
+/// cleared; each apply timed until every shard settled. The median of the times.
+fn reload_ms(server: &Live, path: &str, edited: &str, part: &str, rounds: usize) -> f64 {
+    // The first rescan reads every file: not a reload's cost.
+    server.call("content.apply", json!({}));
+    let mut times = Vec::with_capacity(rounds * 2);
+    for _ in 0..rounds {
+        server.call("content.overlay", json!({ "files": { path: edited } }));
         let (changed, took) = server.timed("content.apply", json!({}));
         assert_eq!(changed["result"], "applied", "{changed}");
         assert_settled(&changed);
         assert_eq!(
-            changed["diff"]["parts"]["portals"]["changed"].as_array().map(Vec::len),
+            changed["diff"]["parts"][part]["changed"].as_array().map(Vec::len),
             Some(1),
             "{changed}"
         );
@@ -293,18 +429,21 @@ fn reload_one_ms(server: &Live, folder: &std::path::Path, rounds: usize) -> f64 
 }
 
 /// The full content read, parsed, validated and digested from its files in this process (`content_load_full_ms`:
-/// `content::prepare` from the empty version, as a start does), the median of three.
-fn load_full_ms(folder: &std::path::Path) -> f64 {
+/// `content::prepare` from the empty version, as a start does), the median of three; and the heap bytes of its texts
+/// (`content_text_bytes`: `Texts::heap_bytes`, every language).
+fn load_full(folder: &std::path::Path) -> (f64, f64) {
+    let mut text_bytes = 0;
     let times = (0..3)
         .map(|_| {
             let started = Instant::now();
             let content = content::load(folder).unwrap_or_else(|e| panic!("the full content: {e}"));
             let took = started.elapsed().as_secs_f64() * 1000.0;
+            text_bytes = content.texts().heap_bytes();
             drop(content);
             took
         })
         .collect();
-    median(times)
+    (median(times), text_bytes as f64)
 }
 
 fn median(mut values: Vec<f64>) -> f64 {
@@ -335,9 +474,9 @@ fn memory() {
 
     let synthetic = synthetic_content();
     let one = Live::start(&runtime, &url, &synthetic, 1, "one");
-    failures.extend(check("start_ms", one.started_in.as_millis() as f64).err());
+    failures.extend(check_optimised("start_ms", one.started_in.as_millis() as f64).err());
     let (idle, idle_heap) = one.settled();
-    failures.extend(check("idle_server_rss_bytes", idle).err());
+    failures.extend(check_optimised("idle_server_rss_bytes", idle).err());
 
     // One bot first: what the first session warms once (tables, the map instance) is not a session's cost.
     let accounts = one.bots(BOTS + 1);
@@ -368,25 +507,44 @@ fn memory() {
     let three = Live::start(&runtime, &url, &synthetic, 3, "three");
     let (three_rss, three_heap) = three.settled();
     let extra = ((three_rss - idle) / 2.0).max(0.0).round();
-    failures.extend(check("extra_channel_rss_bytes", extra).err());
+    failures.extend(check_optimised("extra_channel_rss_bytes", extra).err());
     report("extra_channel_heap_bytes", ((three_heap - idle_heap) / 2.0).round());
     drop(three);
 
     // The full content (every map and grid), when the machine has a checkout: its start (content loaded and checked,
     // its digest computed) and its idle resident size, against budgets of their own.
     if let Some(full) = full_content() {
+        let copy = ContentCopy::new(&full);
+        let full = copy.0.clone();
         let server = Live::start(&runtime, &url, &full, 1, "full");
-        failures.extend(check("full_content_start_ms", server.started_in.as_millis() as f64).err());
+        failures.extend(check_optimised("full_content_start_ms", server.started_in.as_millis() as f64).err());
         let (rss, heap) = server.settled();
-        failures.extend(check("full_content_idle_server_rss_bytes", rss).err());
+        failures.extend(check_optimised("full_content_idle_server_rss_bytes", rss).err());
         report("full_content_idle_heap_bytes", heap);
         report(
             "full_content_grid_bytes",
             number(&server.memory()["content"]["grid_bytes"]),
         );
-        failures.extend(check_timed("content_reload_one_ms", reload_one_ms(&server, &full, 5)).err());
+        failures.extend(check_optimised("content_reload_one_ms", reload_one_ms(&server, &full, 5)).err());
+        // 100 bots wearing the item the reload changes, in the world (D71).
+        let (vnum, slot) = first_item_worn(&full);
+        let wearers = server.wearers(BOTS, vnum, &slot);
+        let (swarm, failed) = runtime.block_on(Swarm::enter(&server.swarm(wearers)));
+        assert!(failed.is_empty(), "{failed:?}");
+        let players = server.call("players.list", json!({}));
+        assert_eq!(players.as_array().map(Vec::len), Some(BOTS), "{players}");
+        let items = server.call("player.items", json!({ "player": "Bot000" }));
+        assert_eq!(
+            items["items"][0]["vnum"].as_i64(),
+            Some(vnum),
+            "the bots wear the item: {items}"
+        );
+        failures.extend(check_optimised("item_reload_one_ms", item_reload_one_ms(&server, &full, 5)).err());
+        runtime.block_on(swarm.leave());
         drop(server);
-        failures.extend(check_timed("content_load_full_ms", load_full_ms(&full)).err());
+        let (load_ms, text_bytes) = load_full(&full);
+        failures.extend(check_optimised("content_load_full_ms", load_ms).err());
+        failures.extend(check("content_text_bytes", text_bytes).err());
     }
     runtime.block_on(scratch.drop_database()).unwrap();
     assert!(failures.is_empty(), "{failures:#?}");
@@ -497,12 +655,12 @@ fn step() {
     runtime.block_on(scratch.drop_database()).unwrap();
     // The budget is an optimised build's (`xtask bench`); a debug build's step is several times slower, so there the
     // number is reported, not gated, and the load conditions above still are.
-    let mut failures: Vec<String> = check_timed("step_p99_ns", number(&steps["p99_ns"]))
+    let mut failures: Vec<String> = check_optimised("step_p99_ns", number(&steps["p99_ns"]))
         .err()
         .into_iter()
         .collect();
-    failures.extend(check_timed("reload_step_p99_ns", reloading.step_p99_ns).err());
-    failures.extend(check_timed("content_commit_step_ns", reloading.commit_step_ns).err());
+    failures.extend(check_optimised("reload_step_p99_ns", reloading.step_p99_ns).err());
+    failures.extend(check_optimised("content_commit_step_ns", reloading.commit_step_ns).err());
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
@@ -533,7 +691,7 @@ fn under_reloads(
     const ACTING: Duration = Duration::from_secs(10);
     let blocked = (20u16, 11u16);
     assert!(!patrol.ring.contains(&blocked), "the blocked cell is off the ring");
-    let (portals_path, portals) = portals_file(synthetic);
+    let (portals_path, portals) = first_file(synthetic, "portals");
     let maps = std::fs::read_to_string(synthetic.join("maps/maps.toml")).unwrap();
     let drawing = std::fs::read_to_string(synthetic.join("drawings/1.txt")).unwrap();
     let mut rows: Vec<Vec<char>> = drawing.lines().map(|row| row.chars().collect()).collect();

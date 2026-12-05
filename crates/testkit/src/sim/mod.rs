@@ -253,6 +253,8 @@ pub struct Simulator {
     replies: BTreeMap<u64, Result<String, CommandError>>,
     next_session: u64,
     next_command: u64,
+    /// The next item number the simulator hands out: from 1, as the in-memory store (D66).
+    next_item: u64,
 }
 
 impl Simulator {
@@ -302,7 +304,40 @@ impl Simulator {
             replies: BTreeMap::new(),
             next_session: 1,
             next_command: 1,
+            next_item: 1,
         }
+        .with_first_item_blocks()
+    }
+
+    /// Each shard's first block of item numbers, as the host sends it at the start.
+    fn with_first_item_blocks(mut self) -> Self {
+        for index in 0..self.shards.len() {
+            self.grant_item_ids(index, world::items::ITEM_ID_BLOCK);
+        }
+        self
+    }
+
+    /// The next item number the simulator would hand out (fixtures number their items from it).
+    #[must_use]
+    pub const fn next_item_id(&self) -> u64 {
+        self.next_item
+    }
+
+    /// The item numbers below `next` are taken (a fixture's items): blocks count on from it.
+    pub fn use_item_ids(&mut self, next: u64) {
+        self.next_item = self.next_item.max(next);
+    }
+
+    /// Hands `count` item numbers to a shard's inbox, counting on from the last block.
+    fn grant_item_ids(&mut self, index: usize, count: u32) {
+        let first = self.next_item;
+        self.next_item += u64::from(count);
+        self.push(
+            index,
+            Inbound::ItemIds {
+                runs: vec![world::items::IdRun { first, count }].into_boxed_slice(),
+            },
+        );
     }
 
     /// A simulator running the game's systems (`game::registry`), as the server does.
@@ -882,6 +917,7 @@ impl Simulator {
             }
             Outbound::Fault(report) => self.events.push(HostEvent::Fault(report)),
             Outbound::Stopped => {}
+            Outbound::ItemIds { count } => self.grant_item_ids(index, count),
         }
     }
 

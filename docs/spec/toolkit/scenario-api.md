@@ -19,6 +19,7 @@ What a scenario script calls, in both modes. How scenarios run, their transcript
 - `world.teleport(name: string, map: number?, x: number?, y: number?): Json`: Moves a player (`player.teleport`'s three forms): `map` alone, to a random walkable cell of the map; `map, x, y`, to that cell by a map change, even on its own map; `nil, x, y`, on its own map at once (`tp`).
 - `world.maps(map: number?): { Json }`: The open map instances, of one map or all (`maps.list`).
 - `world.invisible(name: string, on: boolean?): Json`: Makes a game master invisible (`true`), visible (`false`), or the other of the two (`player.invisible`).
+- `world.create_item(name: string, vnum: number, amount: number?, rarity: number?, upgrade: number?): Json`: Creates an item for a player (`item.create`): in the first free slot of its pocket, onto an equal stack first, its rarity bonus rolled with the shard's generator; the answer names its number, pocket and slot.
 - `world.command(name: string, args: { [string]: any }?): Json`: Any command by name with JSON arguments. In the simulator, the commands that run on the shards only (those of the systems and the world); live, every command the server offers.
 
 ## `content`
@@ -52,6 +53,8 @@ What `quick_login` and `login` return.
 - `client:received(): { Packet }`: Every unread packet that has arrived, in order, without waiting; all are read. Live, what an action causes may not have arrived yet: after a `send` or a command, wait for what it causes with `expect` (or `expect_none`), not with `received`.
 - `client:expect_join(options: Wait?): { Packet }`: The next map join (a map change: a portal, a teleport to a map), whole, from its first packet (`c_info`) to its last: it and everything before it are read. Fails, naming the unread headers, when none comes.
 - `client:follow(options: Wait?): Client`: Follows the channel move the world sent (`mz`, then the end of the connection): reads what is left until the connection closes (live: waiting up to `within_ms`, default 5000), connects to the channel `mz` names with the session's key (`DAC`) and enters the world there with the same character. Returns it as a new client on that channel once it read its whole map join (`client.join`), as `quick_login`; this one stays closed. Fails when no move came, or when it was followed already (the lobby takes a move's ticket once).
+- `client:stats(stat: string?): Json`: Its character's stats (`stats.get`): the window, every stat with its sources and client texts, the conditional bonuses apart; with a stat, bucket or profile number's name, that one only.
+- `client:items(): Json`: Its character's items and tattoos (`player.items`): each item's place, values and lines.
 - `client:leave()`: Ends the connection; returns once the world let the character go, its final save done.
 
 ## Types
@@ -61,7 +64,7 @@ What `quick_login` and `login` return.
 - `Login = { slot: number?, channel: number? }`: Which stored character `login` plays and on which channel.
 - `Wait = { within_ms: number? }`: How long live mode waits for a packet (`expect`, default 5000) or watches for one (`expect_none`, default 1000). The simulator never waits: what the world sends without time passing has arrived when a call returns.
 - `Packet = { header: string, line: string, words: { string }, [string]: any }`: A packet the client received: its header, the whole line, its words after the header, and the named fields of its shape when it has one (below).
-- `Files = { [string]: string | false }`: Content files by their path in the content folder (`world.toml`, `maps/<name>.toml`, `portals/<name>.toml`, `content.toml`): the file's text, or `false` to remove it. A grid is a drawing, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row), for client map `n` (`content.overlay`, `docs/spec/content/reload.md` §8).
+- `Files = { [string]: string | false }`: Content files by their path in the content folder (`world.toml`, `maps/<name>.toml`, `portals/<name>.toml`, `content.toml`, and the game data: `items/<nn>.toml` and the like, `upgrades/<file>.toml`, `classes.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`): the file's text, or `false` to remove it. A grid is a drawing, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row), for client map `n` (`content.overlay`, `docs/spec/content/reload.md` §8).
 - `Json = any`: A command's JSON answer: `null` is `nil`, an array a sequence, an object a table (`docs/spec/toolkit/commands.md` §7 lists each command's).
 
 ## Packet shapes

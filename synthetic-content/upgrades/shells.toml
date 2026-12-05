@@ -1,0 +1,49 @@
+# Synthetic shell options, categories and draw tables (docs/spec/content/format.md §2, `upgrades/shells.toml`).
+
+[[option]]
+id = 1
+text = 1
+ranges = { c = [11, 17], b = [21, 29] }
+
+[[option]]
+id = 9
+text = 2
+ranges = { c = [3, 5], b = [6, 9] }
+
+[[option]]
+id = 51
+text = 3
+ranges = { c = [13, 19] }
+
+[[category]]
+name = "c_weapon"
+grade = "c"
+options = [1, 9]
+weights = [3, 1]
+
+[[category]]
+name = "b_weapon"
+grade = "b"
+options = [1, 9]
+
+[[category]]
+name = "c_armor"
+grade = "c"
+options = [51]
+
+[[draw]]
+shell = "full"
+rarity = 1
+lines = ["c_weapon"]
+
+[[draw]]
+shell = "full"
+rarity = 2
+lines = ["c_weapon", "b_weapon"]
+chances = [100, 50]
+
+[[draw]]
+shell = "full"
+armor = true
+rarity = 1
+lines = ["c_armor"]

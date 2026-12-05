@@ -12,13 +12,16 @@
 //! - Launcher tokens ([`NewLauncherToken`]) sign a client in without a password (`NoS0577`); only their digest is
 //!   stored.
 //! - [`StartingValues`] are the values of a new character: content data, with defaults in code for now.
-//! - [`CharacterRepository::save_character`] writes what changes in play ([`CharacterSnapshot`]) under a save version
-//!   that must rise with every save, so a late save never overwrites a newer one (plan §9).
+//! - [`CharacterRepository::save_character`] writes what changes in play ([`CharacterSnapshot`]: core columns, `extra`,
+//!   item rows and item events) under a save version that must rise with every save, so a late save never overwrites
+//!   a newer one (plan §9).
+//! - [`ItemRepository`] hands out item numbers in blocks (D66) and counts the saved instances of item definitions.
 
 mod account;
 mod character;
 mod credential;
 mod error;
+mod item;
 mod launcher;
 mod memory;
 mod postgres;
@@ -31,16 +34,23 @@ pub mod scratch;
 pub use account::{Account, AccountStatus, Ban, LoginName, LoginNameError, NewAccount, NewBan, Role};
 pub use character::{
     CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterSnapshot,
-    CharacterStats, NewCharacter, Position,
+    CharacterStats, NewCharacter, Position, StoredTattoo,
 };
 pub use credential::{ClientPasswordDigest, CredentialHasher, DigestError, HasherConfig, PasswordHash};
 pub use error::{
     CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, ReplaceCharactersError, RepoError,
     SaveCharacterError,
 };
+pub use item::{
+    IdRun, ItemEventKind, ItemLines, ItemPlace, ItemValues, NewItem, NewItemEvent, POCKET_SLOTS, StoredBonus,
+    StoredItem, StoredItemEvent, StoredOptionLine, StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade,
+    StoredShellLine,
+};
 pub use launcher::{LauncherCodeDigest, NewLauncherToken};
 pub use memory::MemoryStore;
 pub use postgres::{Database, DatabaseConfig};
-pub use repository::{AccountRepository, CharacterRepository, ReplaceAccount, Replaced, RepoFuture, Repositories};
+pub use repository::{
+    AccountRepository, CharacterRepository, ItemRepository, ReplaceAccount, Replaced, RepoFuture, Repositories,
+};
 pub use starting::StartingValues;
 pub use time::Timestamp;

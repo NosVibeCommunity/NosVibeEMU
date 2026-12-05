@@ -31,6 +31,7 @@ use proto::Codepage;
 use proto::channel::pack;
 #[cfg(doc)]
 use world::OUTPUT_LIMIT;
+use world::items::ItemsSnapshot;
 use world::{GameTime, SessionId};
 
 /// The most bytes of memory a recording's events take (their slots and what they own; the file is about half this):
@@ -146,7 +147,12 @@ impl Event {
             Self::Message { message, lines, .. } => {
                 let message = match message {
                     Inbound::Command { name, args, .. } => name.len() + args.len(),
-                    Inbound::Enter { character, .. } => character.name.len(),
+                    // The name, and the items, tattoos and events it enters with (boxed).
+                    Inbound::Enter { character, .. } => {
+                        character.name.len() + size_of::<ItemsSnapshot>() + character.items.heap_bytes()
+                    }
+                    Inbound::ItemIds { runs } => size_of_val(&**runs),
+                    Inbound::ItemBlock { vnums, .. } => size_of_val(&**vnums),
                     _ => 0,
                 };
                 message + lines.capacity() * size_of::<Box<str>>() + lines.iter().map(|line| line.len()).sum::<usize>()
@@ -244,21 +250,35 @@ impl Recorder {
     }
 
     /// Appends an event, unless the recording reached its limit. The list grows by doubling here, so what it would
-    /// grow to is counted before it grows, and the point where a recording is cut depends only on its events.
+    /// grow to is counted before it grows, and the point where a recording is cut depends only on its events. A
+    /// doubling that would pass the limit grows to the slots that still fit instead, so the limit is used whatever
+    /// an event's size.
     pub(crate) fn push(&mut self, event: Event) {
         if self.truncated {
             return;
         }
+        let heap = event.heap_bytes();
+        let fits = |slots: usize| {
+            slots
+                .checked_mul(size_of::<Event>())
+                .and_then(|slots| slots.checked_add(self.event_heap + heap))
+                .is_some_and(|kept| kept <= self.limit)
+        };
         let slots = if self.events.len() < self.events.capacity() {
             self.events.capacity()
         } else {
-            (self.events.capacity() * 2).max(MIN_EVENT_SLOTS)
+            let doubled = (self.events.capacity() * 2).max(MIN_EVENT_SLOTS);
+            if fits(doubled) {
+                doubled
+            } else {
+                // The most slots the rest of the limit holds; at least one more than now, or the recording ends.
+                self.limit
+                    .saturating_sub(self.event_heap + heap)
+                    .checked_div(size_of::<Event>())
+                    .unwrap_or(0)
+            }
         };
-        let heap = event.heap_bytes();
-        let kept = slots
-            .checked_mul(size_of::<Event>())
-            .and_then(|slots| slots.checked_add(self.event_heap + heap));
-        if kept.is_none_or(|kept| kept > self.limit) {
+        if slots <= self.events.len() || !fits(slots) {
             self.truncated = true;
             return;
         }
