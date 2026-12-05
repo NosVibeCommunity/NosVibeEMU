@@ -1,0 +1,20 @@
+[package]
+name = "content-kinds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Definitions carry their decoded effects (docs/plan/phase-4.md, D58): the decode table is `effects`'.
+effects.workspace = true
+ids.workspace = true
+workspace-hack.workspace = true
+
+# Content documents are TOML (decision D20 in docs/plan/phase-2.md), read into typed structs with serde.
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+toml = { version = "1", default-features = false, features = ["display", "parse", "serde", "std"] }

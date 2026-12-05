@@ -126,7 +126,8 @@ nosvibeemu/
     proto/        framing, ciphers, codepages, packet traits; no_std + alloc
     proto-derive/ #[derive(Packet)]
     packets/      every packet, one module per domain
-    content/      kinds, schema, loading, validation, versioned store, live reload
+    content/      loading, validation, versioned store, live reload; re-exports content-kinds
+    content-kinds/ the kinds and their schema, tables, grids, problems, reload parts
     effects/      the effect model and the decoders from raw data (§8)
     rules/        pure formulas, stat sheets, the damage pipeline; no I/O, no clock
     world/        maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework

@@ -5,6 +5,7 @@ resolver = "3"
 # new system needs no edit here (only a line in `game`).
 members = [
     "crates/content",
+    "crates/content-kinds",
     "crates/control",
     "crates/effects",
     "crates/game",
@@ -41,6 +42,7 @@ publish = false
 # `docs/architecture/crate-graph.md`. Binaries (`server`, `tools/*`) cannot be dependencies and are not listed.
 [workspace.dependencies]
 content = { path = "crates/content" }
+content-kinds = { path = "crates/content-kinds" }
 control = { path = "crates/control" }
 effects = { path = "crates/effects" }
 game = { path = "crates/game" }

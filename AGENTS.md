@@ -34,7 +34,8 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
 | `proto` | framing, ciphers, codepages, packet traits; `no_std` + `alloc` |
 | `proto-derive` | `#[derive(Packet)]` |
 | `packets` | every packet, one module per domain |
-| `content` | kinds, schema, loading, validation, versioned store, live reload |
+| `content` | loading, validation, versioned store, live reload; re-exports `content-kinds`, so other crates name every kind through `content` |
+| `content-kinds` | the kinds and their schema, tables, grids, problems, reload parts |
 | `effects` | the `Effect` model and decoders from raw data |
 | `rules` | pure formulas, stat sheets, the damage pipeline |
 | `world` | maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework |
