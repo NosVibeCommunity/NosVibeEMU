@@ -49,6 +49,7 @@ pub struct Ctx<'s> {
     queue: &'s mut Queue,
     text: &'s mut String,
     settled: &'s mut Option<SettledAnswer>,
+    listing: Option<MapInstanceId>,
 }
 
 impl fmt::Debug for Ctx<'_> {
@@ -94,6 +95,8 @@ pub struct CtxParts<'s> {
     /// Where a command's handler leaves the function that finishes its answer ([`Ctx::answer_when_settled`]); the
     /// engine reads it after a command only.
     pub settled: &'s mut Option<SettledAnswer>,
+    /// The instance whose shared entity listing a redraw sends once ([`Ctx::send_listing`]); none otherwise.
+    pub listing: Option<MapInstanceId>,
 }
 
 /// Why [`Ctx::move_player`] did not move a player.
@@ -173,6 +176,7 @@ impl<'s> Ctx<'s> {
             queue,
             text,
             settled,
+            listing,
         } = parts;
         Self {
             system,
@@ -189,6 +193,7 @@ impl<'s> Ctx<'s> {
             queue,
             text,
             settled,
+            listing,
         }
     }
 
@@ -561,6 +566,24 @@ impl<'s> Ctx<'s> {
         self.text.clear();
         proto::encode_into(packet, self.text);
         self.world.send(to, self.text);
+    }
+
+    /// Sends a packet of a shared entity listing (a map join slot of [`crate::MapJoinSlot::is_shared`]) to `joiner`: at a
+    /// player's map join, to that player; while the engine redraws an instance's entities, to the whole instance at
+    /// once, so the packet is written once rather than once per player (`docs/spec/monsters/entities.md` §6).
+    pub fn send_listing<'p, P: Packet<'p>>(&mut self, joiner: PlayerKey, packet: &P) {
+        match self.listing {
+            Some(instance) => self.broadcast(Audience::Instance(instance), packet),
+            None => self.send(joiner, packet),
+        }
+    }
+
+    /// [`Ctx::send_listing`] of a packet given as text.
+    pub fn send_listing_text(&mut self, joiner: PlayerKey, text: &str) {
+        match self.listing {
+            Some(instance) => self.broadcast_text(Audience::Instance(instance), text),
+            None => self.send_text(joiner, text),
+        }
     }
 
     /// Sends a packet to an audience, written and packed once per codepage present in it.

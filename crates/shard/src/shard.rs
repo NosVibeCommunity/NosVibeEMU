@@ -88,6 +88,8 @@ pub(crate) struct State {
     pub(crate) scratch_instances: Vec<MapInstanceId>,
     pub(crate) stats: ShardStats,
     pub(crate) next_tick: Option<GameTime>,
+    /// The instance whose shared entity listing the running call sends once ([`game_api::Ctx::send_listing`]).
+    pub(crate) listing: Option<MapInstanceId>,
     /// How deep fault recovery is: a fault while moving players to safety disconnects them instead.
     pub(crate) recovering: u8,
     pub(crate) stopped: bool,
@@ -154,6 +156,7 @@ impl Shard {
                 stats: ShardStats::default(),
                 // Armed when an instance becomes active ([`Shard::sync_tick`]).
                 next_tick: None,
+                listing: None,
                 recovering: 0,
                 stopped: false,
                 recorder: None,

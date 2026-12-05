@@ -86,6 +86,7 @@ impl Lent {
             queue: &mut self.queue,
             text: &mut self.text,
             settled: &mut self.settled,
+            listing: None,
         });
         f(&mut ctx)
     }

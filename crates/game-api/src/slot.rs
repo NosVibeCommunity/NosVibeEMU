@@ -170,4 +170,13 @@ impl MapJoinSlot {
     pub const fn is_entity(self) -> bool {
         matches!(self, Self::Portals | Self::Monsters | Self::GroundItems | Self::Npcs)
     }
+
+    /// Whether an entity slot draws the same packets for every player of the instance (monsters, ground items, NPCs;
+    /// not portals, which a player's side may hide): a redraw runs it once for the whole instance, and its contributor
+    /// sends through [`crate::Ctx::send_listing`], so each packet is written once, not once per player. These slots
+    /// come last, so every player still gets its own entity slots first.
+    #[must_use]
+    pub const fn is_shared(self) -> bool {
+        matches!(self, Self::Monsters | Self::GroundItems | Self::Npcs)
+    }
 }

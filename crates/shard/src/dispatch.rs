@@ -69,6 +69,7 @@ impl Shard {
             queue,
             text,
             settled,
+            listing,
             ..
         } = state;
         let previous = if previous {
@@ -92,6 +93,8 @@ impl Shard {
                 queue,
                 text,
                 settled,
+                // For this call only: what its fault recovery runs lists to each joiner again.
+                listing: listing.take(),
             });
             f(&mut ctx)
         }));
