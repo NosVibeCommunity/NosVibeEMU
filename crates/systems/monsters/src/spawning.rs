@@ -202,7 +202,8 @@ pub fn respawn_delay_ms(ctx: &Ctx<'_>, instance: MapInstanceId, spawn: SpawnId) 
             u64::try_from(time).unwrap_or(0)
         }
     };
-    Some(tenths * TENTH_MS)
+    // Validation keeps `respawn_time` to a day; the product saturates all the same.
+    Some(tenths.saturating_mul(TENTH_MS))
 }
 
 /// The map tick of an active instance: every respawn due comes back (`in 3` with the effect), in due order, then the

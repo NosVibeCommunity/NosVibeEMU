@@ -261,6 +261,12 @@ pub struct Progression {
     ai: Ai,
 }
 
+/// The longest a think may wait (`[ai]` `idle_think_ms`, `chase_think_ms`, `reposition_ms`): a minute.
+pub const MAX_THINK_MS: u32 = 60_000;
+
+/// The longest a monster's attention may last (`[ai]` `attention_ms`): ten minutes.
+pub const MAX_ATTENTION_MS: u32 = 600_000;
+
 /// The longest experience table.
 pub const MAX_TABLE: usize = 255;
 
@@ -492,14 +498,24 @@ impl Progression {
             ("regeneration.sitting_interval_ms", regeneration.sitting_interval_ms),
             ("ground.lifetime_ms", doc.ground.lifetime_ms),
             ("ground.per_instance", u32::from(doc.ground.per_instance)),
-            ("ai.idle_think_ms", ai.idle_think_ms),
-            ("ai.chase_think_ms", ai.chase_think_ms),
-            ("ai.reposition_ms", ai.reposition_ms),
-            ("ai.chase_speed_percent", u32::from(ai.chase_speed_percent)),
-            ("ai.step_batch_percent", u32::from(ai.step_batch_percent)),
         ] {
             if value == 0 {
                 problems.push(Problem::new(location.field(field), Reason::Zero));
+            }
+        }
+        // The AI's timings and percents: above 0 (`Zero`), and within what its arithmetic supports (`format.md` §5).
+        for (field, value, most) in [
+            ("ai.idle_think_ms", ai.idle_think_ms, MAX_THINK_MS),
+            ("ai.chase_think_ms", ai.chase_think_ms, MAX_THINK_MS),
+            ("ai.reposition_ms", ai.reposition_ms, MAX_THINK_MS),
+            ("ai.attention_ms", ai.attention_ms, MAX_ATTENTION_MS),
+            ("ai.chase_speed_percent", u32::from(ai.chase_speed_percent), 1_000),
+            ("ai.step_batch_percent", u32::from(ai.step_batch_percent), 100),
+        ] {
+            if value == 0 {
+                problems.push(Problem::new(location.field(field), Reason::Zero));
+            } else {
+                range(problems, field, i64::from(value), 1, i64::from(most));
             }
         }
         range(

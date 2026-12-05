@@ -522,8 +522,7 @@ fn engage(
         }
         return Some(u64::from(ai.chase_think_ms));
     }
-    let rhythm = ((2 + kind.cast_tenths + 2 * kind.cooldown_tenths) * TENTH_MS).max(MIN_ATTACK_MS);
-    let cast = ((2 + kind.cast_tenths) * TENTH_MS).max(MIN_CAST_MS) + kind.cast_tenths * TENTH_MS;
+    let (rhythm, cast) = attack_times(kind.cast_tenths, kind.cooldown_tenths);
     set(ctx, key, |m| m.next_attack = now.plus_millis(rhythm));
     ctx.emit(Event::MonsterAttacks {
         monster: key,
@@ -531,6 +530,21 @@ fn engage(
         skill,
     });
     Some(cast)
+}
+
+/// An attack's rhythm and the wait until the next think, in milliseconds, from the basic attack's cast time and
+/// cooldown in tenths: `max(800, (2 + cast + 2 × cooldown) × 100)` and `max(200, (2 + cast) × 100) + cast × 100`.
+/// Content validation keeps both inputs small (`format.md` §5); the arithmetic saturates all the same.
+///
+/// Source: reference server, monster fight (`tickToAdd`, `castTick`).
+#[must_use]
+pub fn attack_times(cast_tenths: u64, cooldown_tenths: u64) -> (u64, u64) {
+    let tenths = |n: u64| n.saturating_mul(TENTH_MS);
+    let rhythm = tenths(2u64.saturating_add(cast_tenths).saturating_add(cooldown_tenths.saturating_mul(2)));
+    let cast = tenths(2u64.saturating_add(cast_tenths))
+        .max(MIN_CAST_MS)
+        .saturating_add(tenths(cast_tenths));
+    (rhythm.max(MIN_ATTACK_MS), cast)
 }
 
 /// The skill a monster attacks with, and its reach: one of its own drawn evenly, used when a draw falls under its

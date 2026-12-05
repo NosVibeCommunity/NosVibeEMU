@@ -465,6 +465,74 @@ fn progression_is_whole_and_in_range() {
     );
 }
 
+/// `format.md` §5: every AI value the server reads is checked to a range it supports, so the AI's timing arithmetic
+/// never meets a value it cannot hold: `[ai]`'s timings are above 0 (`attention_ms` too) and below their limits, and a
+/// monster's `ai` rows the AI reads are within theirs.
+#[test]
+fn ai_values_are_in_the_range_the_server_supports() {
+    let content = synthetic();
+    let path = "progression.toml";
+    let at = |field, reason| (path.to_owned(), None, Some(field), reason);
+    assert_eq!(
+        refused(&content, path, "attention_ms = 10000", "attention_ms = 0"),
+        [at("ai.attention_ms", Reason::Zero)]
+    );
+    assert_eq!(
+        refused(&content, path, "idle_think_ms = 800", "idle_think_ms = 4000000000"),
+        [at(
+            "ai.idle_think_ms",
+            Reason::OutOfRange {
+                value: 4_000_000_000,
+                least: 1,
+                most: 60_000
+            }
+        )]
+    );
+    assert_eq!(
+        refused(&content, path, "step_batch_percent = 50", "step_batch_percent = 101"),
+        [at(
+            "ai.step_batch_percent",
+            Reason::OutOfRange {
+                value: 101,
+                least: 1,
+                most: 100
+            }
+        )]
+    );
+    // A refused monster file takes its monsters out of the candidate: the placements and drops naming them are
+    // refused too. Only the monster file's own problem is compared.
+    let monsters = "monsters/00.toml";
+    let row = |field, value, least, most| {
+        vec![(
+            monsters.to_owned(),
+            Some(3),
+            Some(field),
+            Reason::OutOfRange { value, least, most },
+        )]
+    };
+    let refused = |from: &str, to: &str| {
+        let mut found = refused(&content, monsters, from, to);
+        found.retain(|(file, ..)| file == monsters);
+        found
+    };
+    assert_eq!(
+        refused("basic_cast_time = 2", &format!("basic_cast_time = {}", i64::MAX)),
+        row("ai.basic_cast_time", i64::MAX, 0, 600)
+    );
+    assert_eq!(
+        refused("basic_hit_chance = 5", "basic_hit_chance = 6"),
+        row("ai.basic_hit_chance", 6, 0, 5)
+    );
+    assert_eq!(
+        refused("notice_range = 5", "notice_range = -1"),
+        row("ai.notice_range", -1, 0, 1_000)
+    );
+    assert_eq!(
+        refused("hostility = 1", "respawn_time = -5, hostility = 1"),
+        row("ai.respawn_time", -5, 0, 864_000)
+    );
+}
+
 /// A one-map edit reads one file and shares every other map's placements (D58); the diff keys placements by ID across
 /// files and touches the maps of the changed files.
 #[test]

@@ -10,7 +10,7 @@
 use crate::support::{CH1, FIELD, content, enter, game, with, world};
 use content::CellPos;
 use game_api::{AiState, Entity, MapInstanceId, Monster, MonsterKey};
-use system_monsters::ai::{batch, distance, in_zone};
+use system_monsters::ai::{attack_times, batch, distance, in_zone};
 use testkit::sim::{SessionId, Simulator};
 
 fn field(sim: &Simulator) -> MapInstanceId {
@@ -80,6 +80,18 @@ fn distance_zone_and_batch_follow_the_reference_server() {
 
 /// Nobody near: a moving monster wanders, never more than the wander radius from its spawn on either axis, at its own
 /// speed; one placed standing never moves.
+/// `ai.md` §4: the attack's rhythm and the wait after it, from the basic attack's cast time and cooldown in tenths;
+/// values no validated content holds saturate instead of overflowing.
+#[test]
+fn attack_times_follow_the_reference_server_and_saturate() {
+    // Cast 2, cooldown 10: the rhythm (2 + 2 + 20) × 100 = 2400, the wait max(200, 400) + 200 = 600.
+    assert_eq!(attack_times(2, 10), (2_400, 600));
+    // Nothing: the floors, 800 and 200.
+    assert_eq!(attack_times(0, 0), (800, 200));
+    assert_eq!(attack_times(u64::MAX, u64::MAX), (u64::MAX, u64::MAX));
+    assert_eq!(attack_times(i64::MAX as u64, 0).0, u64::MAX);
+}
+
 #[test]
 fn an_idle_monster_wanders_near_its_spawn_and_a_standing_one_stays() {
     let mut sim = game();

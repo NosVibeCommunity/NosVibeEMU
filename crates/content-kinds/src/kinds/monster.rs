@@ -225,6 +225,20 @@ pub struct MonsterDef {
     pub unknown: Unknown,
 }
 
+/// The `ai` rows the server reads whose value it computes with, the field a refusal names, and the range taken
+/// (`docs/spec/content/format.md` §5). `hostility` and `behaviour` are compared and masked only: any value is taken.
+///
+/// - `basic_cast_time`: tenths of a second, up to a minute (the client's own: 1–90).
+/// - `basic_hit_chance`: the AI attacks when a draw of 0–99 falls under it × 20, so 5 is always (the client's: 1–5).
+/// - `notice_range`: cells, up to 1,000 (the client's own most).
+/// - `respawn_time`: tenths of a second, up to a day (the client's: 10–72,000).
+pub const AI_ROWS: [(&str, &str, i64, i64); 4] = [
+    ("basic_cast_time", "ai.basic_cast_time", 0, 600),
+    ("basic_hit_chance", "ai.basic_hit_chance", 0, 5),
+    ("notice_range", "ai.notice_range", 0, 1_000),
+    ("respawn_time", "ai.respawn_time", 0, 864_000),
+];
+
 impl MonsterDef {
     /// The definition of a document, or its problems (`docs/spec/content/format.md` §3, monsters; the skills it names
     /// are checked with the whole candidate).
@@ -240,6 +254,16 @@ impl MonsterDef {
         if doc.skills.len() > MONSTER_SKILLS {
             let reason = Reason::TooMany { most: MONSTER_SKILLS };
             problems.push(Problem::new(location.field("skills"), reason));
+        }
+        // The `ai` rows the server reads, each in the range it supports, so the AI's arithmetic never overflows
+        // (`format.md` §5). The others are kept as written.
+        for &(name, field, least, most) in &AI_ROWS {
+            if let Some(&value) = doc.ai.get(name)
+                && !(least..=most).contains(&value)
+            {
+                let reason = Reason::OutOfRange { value, least, most };
+                problems.push(Problem::new(location.field(field), reason));
+            }
         }
         let mut effects = Vec::new();
         let rows = [&doc.basic_effects, &doc.card_effects, &doc.mode_effects];
