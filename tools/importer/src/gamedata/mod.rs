@@ -18,9 +18,10 @@ pub mod write;
 use crate::dat::{self, DataError, Notes};
 use crate::text_archive::TextArchive;
 use block::Block;
-use content::{CardDoc, ItemDoc, Lang, MonsterDoc, SkillDoc, TemplatesDoc};
+use content::{CardDoc, DropDoc, ItemDoc, Lang, MonsterDoc, MonsterDropsDoc, SkillDoc, TemplatesDoc};
+use core::cell::RefCell;
 use ids::TextTable;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use toml::Table;
 
@@ -183,6 +184,8 @@ pub struct Report {
     /// Per kind, why: the positions no field takes (`<row>[<position>]`), the rows not written exactly, the rows the
     /// mapping does not read (`<row> (row)`), each with its count of definitions.
     pub notes: [Notes; 4],
+    /// The monsters' drop lists written: how many lists, how many drops.
+    pub drops: (usize, usize),
     /// BCard templates written, and what was left out.
     pub templates: (usize, templates::Skipped),
     /// Per language: texts per table, rows the client skips, trailing carriage returns dropped.
@@ -215,6 +218,13 @@ impl fmt::Display for Report {
                 writeln!(f, "  why (position, definitions): {}", notes.join(", "))?;
             }
         }
+        writeln!(
+            f,
+            "drop lists: {} monsters, {} drops (chance in {})",
+            self.drops.0,
+            self.drops.1,
+            monster::DROP_CHANCE_IN
+        )?;
         let (count, skipped) = self.templates;
         writeln!(
             f,
@@ -248,6 +258,9 @@ impl fmt::Display for Report {
 /// Every problem found (a file that is missing or not an archive, a row that cannot be read): nothing is written then.
 pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
     let mut imported = Imported::default();
+    // The items read, for the monsters' drop slots; the drop lists, written after the monsters.
+    let item_ids: RefCell<BTreeSet<u32>> = RefCell::default();
+    let drop_lists: RefCell<BTreeMap<u32, Vec<DropDoc>>> = RefCell::default();
     let mut problems = Vec::new();
     let data = files
         .read(DATA_ARCHIVE)
@@ -329,6 +342,7 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         &header("Items", item::FILE),
         &|block, notes| {
             let doc: ItemDoc = item::item(block, notes)?;
+            item_ids.borrow_mut().insert(doc.id);
             Ok((
                 doc.id,
                 table(Table::try_from(&doc))?,
@@ -377,7 +391,11 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         MONSTER_KEYS,
         &header("Monsters and NPCs", monster::FILE),
         &|block, notes| {
-            let doc: MonsterDoc = monster::monster(block, notes)?;
+            let known = |item: u32| item_ids.borrow().contains(&item);
+            let (doc, drops): (MonsterDoc, _) = monster::monster(block, notes, &known)?;
+            if !drops.is_empty() {
+                drop_lists.borrow_mut().insert(doc.id, drops);
+            }
             let slots = doc.basic_effects.len() + doc.card_effects.len() + doc.mode_effects.len();
             Ok((
                 doc.id,
@@ -387,6 +405,22 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
             ))
         },
     );
+    let lists = drop_lists.into_inner();
+    imported.report.drops = (lists.len(), lists.values().map(Vec::len).sum());
+    let mut by_thousand: BTreeMap<String, Vec<Table>> = BTreeMap::new();
+    for (id, drops) in lists {
+        if let Ok(table) = Table::try_from(&MonsterDropsDoc { id, drops }) {
+            by_thousand.entry(write::thousands(id)).or_default().push(table);
+        }
+    }
+    for (thousands, tables) in by_thousand {
+        let header = header("The monsters' drop lists (ITEM)", monster::FILE);
+        let mut body = write::tables("monster", &header, &tables, &["id", "drops"]);
+        let at = body.find("\n[[").unwrap_or(body.len());
+        body.insert_str(at, &format!("chance_in = {}\n", monster::DROP_CHANCE_IN));
+        let path = format!("{}/{thousands}.toml", content::MONSTER_DROPS_FOLDER);
+        imported.files.insert(path, body.into_bytes());
+    }
     match record(templates::FILE) {
         Ok(text) => {
             match template_blocks(&text)
@@ -490,10 +524,11 @@ fn empty(record: &str, what: &str) -> String {
 /// The folders and files `importer game-data` owns in a content folder: a re-import replaces them whole. The text
 /// files (`texts/<lang>/<table>.txt`) are replaced one by one, only those it writes: the texts of an archive the
 /// client folder lacks stay as they are.
-pub const OWNED: [&str; 5] = [
+pub const OWNED: [&str; 6] = [
     content::ITEMS_FOLDER,
     content::CARDS_FOLDER,
     content::SKILLS_FOLDER,
     content::MONSTERS_FOLDER,
+    content::MONSTER_DROPS_FOLDER,
     content::TEMPLATES_FILE,
 ];

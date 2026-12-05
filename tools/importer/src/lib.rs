@@ -9,5 +9,6 @@ pub mod gamedata;
 pub mod maps;
 pub mod portals;
 pub mod publish;
+pub mod reference;
 pub mod text_archive;
 pub mod upgrades;

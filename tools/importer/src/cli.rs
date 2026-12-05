@@ -4,6 +4,7 @@ use crate::gamedata;
 use crate::maps::{self, grid_path};
 use crate::portals::{self, SourceFile};
 use crate::publish;
+use crate::reference;
 use crate::upgrades;
 use content::{Grid, PORTALS_FOLDER};
 use std::ffi::OsString;
@@ -29,6 +30,13 @@ commands:
       D69: run once; the files are ours from then on). The tattoo designs' cast numbers come from the
       content's skills. Nothing is written if any file is refused or the content refuses the result
       (a tattoo design naming a skill or item the content lacks).
+  reference-data <reference-content-dir> <content-dir>
+      Converts the reference data's placements of monsters and NPCs, its monsters' drop lists and its map
+      drops (systems/map_monster_placement, systems/map_npc_placement, definitions/monsters,
+      systems/global_drops) into <content-dir>/spawns/ and <content-dir>/drops/, replaced whole (decision
+      D80: run once; the files are ours from then on). A row the content would refuse (a map, monster or
+      item it lacks, a blocked cell, an id twice) is left out and listed. Prints the counts, what was
+      left out, the fields not converted, and the drop lists against the client's own drop slots.
   maps <NStcData.NOS> <content-dir>
       Writes the grid of every map in the client's NStcData.NOS to <content-dir>/grids/<map>.bin.
       Entries that are not grids are skipped and listed.
@@ -86,6 +94,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let result = match (command, args.get(1..).unwrap_or_default()) {
         (Some("game-data"), [client, content]) => import_game_data(client, content),
         (Some("upgrades"), [systems, content]) => import_upgrades(systems, content),
+        (Some("reference-data"), [reference, content]) => import_reference(reference, content),
         (Some("maps"), [archive, content]) => import_maps(archive, content),
         (Some("portals"), [folder, content]) => import_portals(folder, content),
         (Some("grid-from-text"), [drawing, grid]) => grid_from_text(drawing, grid),
@@ -201,6 +210,50 @@ fn import_upgrades(systems: &Path, content: &Path) -> Result<(), String> {
     for note in &converted.notes {
         println!("{note}");
     }
+    println!("{} files written to {}", converted.files.len(), content.display());
+    Ok(())
+}
+
+/// The reference content folder.
+struct ReferenceContent<'a>(&'a Path);
+
+impl reference::Files for ReferenceContent<'_> {
+    fn list(&self, folder: &str) -> Result<Vec<String>, String> {
+        let path = self.0.join(folder);
+        let entries = match fs::read_dir(&path) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(format!("{}: {error}", path.display())),
+        };
+        let mut names = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|error| format!("{}: {error}", path.display()))?;
+            if entry.file_type().is_ok_and(|kind| kind.is_file()) {
+                names.push(entry.file_name().to_string_lossy().into_owned());
+            }
+        }
+        names.sort();
+        Ok(names)
+    }
+
+    fn read(&self, relative: &str) -> Result<String, String> {
+        let path = self.0.join(relative);
+        read_text(&path).map_err(|error| format!("{}: {error}", path.display()))
+    }
+}
+
+fn import_reference(folder: &Path, content: &Path) -> Result<(), String> {
+    let loaded = content::load(content).map_err(|refused| format!("{}: {refused}", content.display()))?;
+    let converted = reference::convert(&ReferenceContent(folder), &loaded).map_err(|errors| {
+        let mut message = format!("{} problems, nothing written:", errors.len());
+        for error in &errors {
+            message.push_str("\n  ");
+            message.push_str(error);
+        }
+        message
+    })?;
+    publish::replace(content, &converted.files, &reference::OWNED)?;
+    print!("{}", converted.report);
     println!("{} files written to {}", converted.files.len(), content.display());
     Ok(())
 }
