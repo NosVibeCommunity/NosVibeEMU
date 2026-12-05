@@ -681,9 +681,9 @@ Phase 5; §14 Phase 5's two batches, linking this plan.
 | D95 | HP and events | HP and MP change only through combat's damage and heal paths; systems ask for them by event; new events `MonsterAttacks`, `Damaged`, `Died`, `Revived`, `SkillsChanged`, `CardApplied`, `BuffsChanged`, `ExperienceGained`, `HealRequested`. *Brain proposal (catalogue §6.4.5; contract: `game-api`).* |
 | D96 | Buffs | `systems/buffs`; running buffs on the entity with their pinned version (D51), R1 groups, a timer per buff and per periodic effect, states into the entity's set, a `buff` sheet source and the monster overlay; procs rolled per source (R3), one level of chaining. *Brain proposal.* |
 | D97 | What is saved | HP, MP, experience and gold columns written; `extra` version 3: learned skills, quick bar, buffs marked `saved` (the reference server's one-hour item buffs) with their remaining time; no migration. *Brain proposal.* |
-| D98 | Death and regeneration | The reference server's revive flow (owner question 1), the save point per map in `world.toml`; regeneration timers with the reference values in `progression.toml`. *Brain proposal pending owner question 1.* |
+| D98 | Death and regeneration | The reference server's revive flow (owner question 1), the save point per map in `world.toml`; regeneration timers with the reference values in `progression.toml`. *Owner question 1, answered 2026-12-06: as recommended; revive choices a policy per map or instance kind.* |
 | D99 | Experience | The reference tables and penalty in `progression.toml`; the first damager gets it (no groups until Phase 8); level-up packets as the reference; `LevelChanged` rebuilds the sheet. *Brain proposal.* |
-| D100 | Drops and ground items | Per-monster and per-map lists (source: owner question 2), gold, the level penalty, rates as content; ground items per instance, owner-only for 30 s, gone after 180 s, at most 200 per instance; `get` in `systems/inventory`; drops are ordinary progress with an item event. *Brain proposal.* |
+| D100 | Drops and ground items | Per-monster lists from the client's monster file and per-map lists from the reference data (owner question 2, 2026-12-06), gold, the level penalty, rates as content; ground items per instance, owner-only for 30 s, gone after 180 s, at most 200 per instance; `get` in `systems/inventory`; drops are ordinary progress with an item event. *Brain proposal.* |
 | D101 | GM commands | The table "GM commands", for game masters. *Owner (2026-12-04: few, for game masters); brain for syntax.* |
 | D102 | Recorder and budgets | Format 8 (entities, ground items, respawns, skills, buffs, cooldowns in the snapshot); the budgets of "Budgets". *Brain proposal.* |
 | D103 | Crates | New `systems/monsters`, `systems/combat`, `systems/buffs`, `systems/rewards` (talking through `game-api` events); `world` gains entities, the spatial index, paths and running effects; `rules` gains `combat`, `procs`, `special`. *Brain proposal (contract: crate graph).* |
@@ -691,12 +691,14 @@ Phase 5; §14 Phase 5's two batches, linking this plan.
 
 ## Questions only the owner can answer
 
-1. **Death:** should a dead player get the reference server's choices (after 2 s a dialog: revive in place, free up to
-   level 20 with full HP and MP, above it for 10 Seeds of Power at half; otherwise, or after 30 s, the save point
-   with 1 HP and MP, half in NosVille; a dignity loss above level 20)? *Recommendation: yes, as the reference, and
-   correct what differs from the official game.*
-2. **Drops:** the client's monster file has its own drop list per monster, and the reference server has another list
-   per monster plus map-wide drops; which should we use? *Recommendation: the reference lists and map drops
-   (they are what a working server gives), with the client's lists compared in the import report.*
-3. **PvP:** may Phase 5 leave player-against-player fighting out of the game entirely (the formula is written and
-   tested in the lab, but no map allows it until arenas in Phase 10)? *Recommendation: yes.*
+All three answered (owner, 2026-12-06):
+
+1. **Death:** the reference server's choices, as recommended (after 2 s a dialog: revive in place, free up to level
+   20 with full HP and MP, above it for 10 Seeds of Power at half; otherwise, or after 30 s, the save point with 1 HP
+   and MP, half in NosVille; a dignity loss above level 20); correct what differs from the official game. *Owner:*
+   many kinds of revival come later (time-spaces, raids, events): so the revive choices are a policy chosen by the
+   map or instance kind, the open-world one built now, others added later without touching the death path.
+2. **Drops: both.** Per-monster drops from the client's monster file (its drop slots); map-wide drops from the
+   reference server's map drop lists. The reference server's per-monster lists are only compared in the import
+   report.
+3. **PvP:** out of the game in Phase 5, as recommended; the formula is written and tested in the lab.
