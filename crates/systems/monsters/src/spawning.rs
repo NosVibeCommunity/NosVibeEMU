@@ -41,8 +41,29 @@ pub fn populate(ctx: &mut Ctx<'_>, event: &Event) {
         return;
     };
     for spawn in spawns.all() {
-        bring(ctx, instance, spawn, Show::No);
+        bring_or_retry(ctx, instance, spawn, Show::No);
     }
+}
+
+/// [`bring`], or, when the placement cannot come to life now (no walkable cell of the map, no sheet for its kind, no
+/// client ID left), its respawn listed again one idle think later and counted (`World::respawn_retries`): a placement
+/// of an open instance always has its living one or a respawn due.
+///
+/// Source: ours (council P5A): the reference server drops a spawn that fails; the checker of `Spawns` holds every
+/// placement to have one or the other.
+pub fn bring_or_retry(ctx: &mut Ctx<'_>, instance: MapInstanceId, spawn: &SpawnDef, show: Show) -> Option<Entity> {
+    let brought = bring(ctx, instance, spawn, show);
+    if brought.is_none() {
+        retry(ctx, instance, spawn.id);
+    }
+    brought
+}
+
+/// Lists a placement's respawn again, one idle think from now (the next tick without `[ai]`).
+pub fn retry(ctx: &mut Ctx<'_>, instance: MapInstanceId, spawn: SpawnId) {
+    let wait = u64::from(ctx.view::<Reads>().progression().ai().idle_think_ms).max(1);
+    let due = ctx.now().plus_millis(wait);
+    let _ = ctx.retry_respawn(instance, due, spawn);
 }
 
 /// Brings a placement to life on `instance`: on its cell, or the nearest walkable one when a reload blocked it
@@ -206,9 +227,10 @@ pub fn respawn_delay_ms(ctx: &Ctx<'_>, instance: MapInstanceId, spawn: SpawnId) 
     Some(tenths.saturating_mul(TENTH_MS))
 }
 
-/// The map tick of an active instance: every respawn due comes back (`in 3` with the effect), in due order, then the
-/// AI thinks ([`crate::ai::tick`]). A placement gone from the instance's map since its monster died, or whose monster
-/// lives already (a reload brought it back), is dropped.
+/// The map tick of an active instance: every respawn due comes back (`in 3` or `in 2` with the effect), in due order,
+/// then the AI thinks ([`crate::ai::tick`]). A placement gone from the instance's map since its monster died, or whose
+/// monster or NPC lives already (a reload brought it back), is dropped; one that cannot come back now is listed again
+/// one idle think later ([`bring_or_retry`]), so a tick takes each due respawn once.
 pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
     while let Some(respawn) = ctx.take_due_respawn(instance) {
         let Some(map) = ctx.world().instance(instance).map(MapInstance::map) else {
@@ -218,14 +240,20 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
         let Some((on, spawn)) = view.spawn(respawn.spawn) else {
             continue;
         };
-        let living = ctx
-            .world()
-            .monsters(instance)
-            .any(|(_, monster)| monster.spawn() == Some(respawn.spawn));
-        if on != map || living {
+        if on != map || lives(ctx, instance, respawn.spawn) {
             continue;
         }
-        bring(ctx, instance, spawn, Show::Appearing);
+        // A retry is due after now: this loop does not take it again.
+        bring_or_retry(ctx, instance, spawn, Show::Appearing);
     }
     crate::ai::tick(ctx, instance);
+}
+
+/// Whether the monster or NPC of `spawn` lives on `instance`.
+pub fn lives(ctx: &Ctx<'_>, instance: MapInstanceId, spawn: SpawnId) -> bool {
+    let world = ctx.world();
+    match spawn.kind() {
+        SpawnKind::Monster => world.monsters(instance).any(|(_, monster)| monster.spawn() == Some(spawn)),
+        SpawnKind::Npc => world.npcs(instance).any(|(_, npc)| npc.spawn() == Some(spawn)),
+    }
 }
