@@ -41,6 +41,10 @@ connection at once, dropping the call, and the session ends with it: the account
 getting `failc 4`. What the client sends while it waits is kept and handled afterwards, in order. A creation or deletion
 whose call was dropped may still have been applied by the database; the next list shows it. *Ours: the reference server
 has no such bound* ([`sessions.md`](../connection/sessions.md) §4; tests: `testkit` `failures::a_stalled_screen_query_*`).
+The creation's insert is the exception to the dropping: it runs in a task of its own to its end (committed or rolled
+back), holding the world's hold on the starting items until then, and only its answer is dropped (PR #12, Q2:
+[`../content/reload.md`](../content/reload.md) §2, "Removed items"; tests: `testkit`
+`failures::the_hold_on_the_starting_items_outlasts_a_client_that_leaves_mid_store`).
 
 ## 2. Creating an adventurer: `Char_NEW <name> <slot> <gender> <hair style> <hair colour>`
 

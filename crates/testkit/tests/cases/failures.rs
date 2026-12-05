@@ -79,6 +79,10 @@ struct Stalling {
     creations: AtomicBool,
     /// Creations are stored, then their answer never comes (the insert committed, the reply was lost).
     stored_creations: AtomicBool,
+    /// Creations wait for a permit of `writes`, then are stored even when their caller is gone (a database that
+    /// commits a transaction its client stopped waiting for).
+    held_creations: AtomicBool,
+    writes: Arc<tokio::sync::Semaphore>,
     deletions: AtomicBool,
     /// How many calls have stalled so far.
     stalled: AtomicUsize,
@@ -106,6 +110,8 @@ impl Stalling {
             slots: AtomicBool::new(false),
             creations: AtomicBool::new(false),
             stored_creations: AtomicBool::new(false),
+            held_creations: AtomicBool::new(false),
+            writes: Arc::new(tokio::sync::Semaphore::new(0)),
             deletions: AtomicBool::new(false),
             stalled: AtomicUsize::new(0),
         })
@@ -191,6 +197,16 @@ impl CharacterRepository for Stalling {
                 let _ = stored.await;
                 std::future::pending().await
             });
+        }
+        if self.held_creations.load(Ordering::Relaxed) {
+            self.stalled.fetch_add(1, Ordering::Relaxed);
+            let characters = Arc::clone(&self.inner.characters);
+            let writes = Arc::clone(&self.writes);
+            let write = tokio::spawn(async move {
+                writes.acquire().await.unwrap().forget();
+                characters.create_character(character).await
+            });
+            return Box::pin(async move { write.await.unwrap() });
         }
         self.inner.characters.create_character(character)
     }
@@ -676,4 +692,77 @@ async fn the_hold_on_the_starting_items_lasts_until_the_character_is_stored_on(r
     // The new list comes after the store; the hold was dropped by then, after the store.
     let _ = client.recv().await.unwrap();
     assert_eq!(*stored_at_drop.lock().unwrap(), Some(1));
+}
+
+/// Devin on pull request #12 (Q2): the hold on the starting items was the connection's, so a client that left while
+/// its character was being stored dropped it (with the wait) while the database could still commit: a content change
+/// removing a starting item, which waits for the hold, could count no stored character, and the new one got an inert
+/// item. The store now owns the hold until it committed: both creations (`Char_NEW`, `Char_NEW_JOB`) keep it past the
+/// client's leaving, and let it go once the character is stored.
+#[test]
+fn the_hold_on_the_starting_items_outlasts_a_client_that_leaves_mid_store() {
+    on_memory(the_hold_on_the_starting_items_outlasts_a_client_that_leaves_mid_store_on);
+}
+
+async fn the_hold_on_the_starting_items_outlasts_a_client_that_leaves_mid_store_on(repos: Repositories) {
+    let stalling = Stalling::over(repos.clone());
+    let account = Arc::new(std::sync::Mutex::new(None));
+    let stored_at_drop = Arc::new(std::sync::Mutex::new(None));
+    let world: Arc<dyn WorldGate> = Arc::new(Holding {
+        repos: repos.clone(),
+        account: Arc::clone(&account),
+        stored_at_drop: Arc::clone(&stored_at_drop),
+    });
+    let mut config = test_config();
+    // Only the client's leaving ends the wait.
+    config.timeouts.idle = Duration::from_secs(600);
+    config.creation_cooldown = Duration::ZERO;
+    let server = TestServer::start_with_world(config, stalling.repositories(), Some(world))
+        .await
+        .unwrap();
+    let id = server.account("alice", "secret").await;
+    *account.lock().unwrap() = Some(id);
+    // A level-80 character, so a martial artist may be made.
+    let mut veteran = persistence::StartingValues::adventurer();
+    veteran.stats.level = 80;
+    repos
+        .characters
+        .create_character(NewCharacter::new(
+            id,
+            CharacterSlot::new(2),
+            persistence::CharacterName::new("Veteran").unwrap(),
+            (ids::Gender::Male, ids::HairStyle::A, ids::HairColor::new(0)),
+            &veteran,
+        ))
+        .await
+        .unwrap();
+    let sessions = Arc::clone(server.lobby.sessions());
+    for (stored, packet) in [(2, "Char_NEW Hero 0 0 0 0"), (3, "Char_NEW_JOB Fighter 1 0 0 0 1")] {
+        *stored_at_drop.lock().unwrap() = None;
+        let (mut client, _) = server.enter("alice", "secret").await.unwrap();
+        stalling.held_creations.store(true, Ordering::Relaxed);
+        let before = stalling.stalled();
+        client.send(packet).await.unwrap();
+        assert!(eventually(|| stalling.stalled() > before).await, "{packet}");
+        // The client leaves while the store waits; its connection ends.
+        client.close().await;
+        assert!(eventually(|| sessions.get(id).is_none()).await, "{packet}");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(
+            *stored_at_drop.lock().unwrap(),
+            None,
+            "{packet}: held while the store may commit"
+        );
+        stalling.held_creations.store(false, Ordering::Relaxed);
+        stalling.writes.add_permits(1);
+        assert!(
+            eventually(|| stored_at_drop.lock().unwrap().is_some()).await,
+            "{packet}"
+        );
+        assert_eq!(
+            *stored_at_drop.lock().unwrap(),
+            Some(stored),
+            "{packet}: let go once stored"
+        );
+    }
 }

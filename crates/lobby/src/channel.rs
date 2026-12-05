@@ -639,10 +639,7 @@ impl Screen<'_> {
             }
             Err(reason) => return self.unplaceable(start.class, reason),
         };
-        // The world's hold on the starting items lasts until the character is stored or refused (PR #12 P3).
-        let stored = self.store(request, name, &start).await;
-        drop(hold);
-        stored
+        self.store(request, name, &start, hold).await
     }
 
     /// `Char_NEW_JOB`: a martial artist, whichever class button the client says was pressed (which class each button
@@ -681,19 +678,23 @@ impl Screen<'_> {
             }
             Err(reason) => return self.unplaceable(start.class, reason),
         };
-        // The world's hold on the starting items lasts until the character is stored or refused (PR #12 P3).
-        let stored = self.store(request, name, &start).await;
-        drop(hold);
-        stored
+        self.store(request, name, &start, hold).await
     }
 
     /// The end of both creations: the forbidden words, then the store (which settles a taken name, also against a
     /// creation at the same moment), then the new list.
+    ///
+    /// The world's `hold` on the starting items lasts until the store committed or rolled back (PR #12 P3), so a
+    /// content change removing one of their definitions, which waits for it, counts the stored character. The store
+    /// runs in a task of its own that owns the hold and drops it once the write ended: the connection only awaits its
+    /// result, so a client that leaves (or a deadline) mid-write drops neither the write nor the hold while the
+    /// database may still commit (Q2). The hold is let go before the new list is read.
     async fn store(
         &mut self,
         request: Creation<'_>,
         name: persistence::CharacterName,
         start: &StartingValues,
+        hold: Option<Box<dyn Send>>,
     ) -> Result<(), Ended> {
         let account = &self.account;
         if let Some(word) = rules::forbidden_word(request.name, account.role, &self.shared.config.forbidden_names) {
@@ -706,10 +707,22 @@ impl Screen<'_> {
         // The cooldown starts before the insert: if the answer is lost (the client leaves, the deadline passes) the
         // character may still have been stored, and the cooldown must hold then too. Only a certain refusal drops it.
         shared.start_creation_cooldown(account_id, Instant::now());
-        match self
-            .wait("character creation", shared.repos.characters.create_character(new))
-            .await?
-        {
+        let characters = Arc::clone(&shared.repos.characters);
+        let write = tokio::spawn(async move {
+            let stored = characters.create_character(new).await;
+            drop(hold);
+            stored
+        });
+        let stored = match self.wait("character creation", write).await? {
+            Ok(stored) => stored,
+            // The write's task panicked or the runtime stops: whether it committed is unknown, so the cooldown stays,
+            // as for a failed store.
+            Err(error) => {
+                tracing::error!(%error, "character creation failed: its write ended without an answer");
+                return self.info(&self.shared.config.texts.name_taken);
+            }
+        };
+        match stored {
             Ok(character) => {
                 tracing::info!(account = %account_id, character = %character.id, "character created");
                 self.send_list().await

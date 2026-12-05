@@ -219,7 +219,10 @@ does not answer within the dry run's wait, or a store that fails refuses the app
    creation holds the world's hold (`WorldGate::starting_items` answers `StartingItems` with it) from the moment it
    reads its starting items from the current version to the moment the character is stored or refused, so it is
    stored before the store is counted, or it reads its items under the block and is refused when one is blocked
-   ("try again"). The content's validation already refuses removing an item a starting item names (`format.md` §3);
+   ("try again"). The store owns the hold, not the connection: it runs in a task of its own to its end (committed or
+   rolled back) and lets the hold go then, before the new list is read; a client that leaves (or a deadline) during
+   the store drops only the wait for its answer (PR #12, Q2: the connection's hold went with the client while the
+   database could still commit, so the removal could count no stored character and the new one got an inert item). The content's validation already refuses removing an item a starting item names (`format.md` §3);
    a change that removes the item with its `start.items` entry passes it, and the block covers that one.
 2. Every shard stops making the removed items in the same step as it counts them (`Inbound::ItemBlock { generation,
    vnums }`, run with the count): every new item takes its number through `Ctx::new_item_id(vnum)`, which refuses a blocked
