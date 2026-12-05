@@ -10,10 +10,14 @@ use crate::timer::{Scheduled, SystemTimer, TimerEdits};
 use content::{CellPos, Content, Declared, MapAttributesRef, PinnedView, ReadLog, ReadsNow, View, parts};
 use core::any::TypeId;
 use core::fmt;
+use ids::{MonsterVnum, SpawnId};
 use proto::Packet;
 use std::collections::VecDeque;
 use std::sync::Arc;
-use world::{Audience, GameTime, MapInstanceId, Player, PlayerKey, Rng, TimerKey, Timers, World};
+use world::{
+    Audience, Entity, EntityKinds, GameTime, GroundItem, GroundKey, MapInstanceId, Monster, MonsterKey, MonsterSheet,
+    NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerKey, Respawn, Rng, TimerKey, Timers, World,
+};
 
 /// What a handler sees while it runs: the time of the step, the content version through the parts its system declared
 /// ([`Ctx::view`]), the shard's world and generator, and the ways to act on what is not its own (packets, events,
@@ -112,6 +116,29 @@ impl fmt::Display for MoveError {
 }
 
 impl std::error::Error for MoveError {}
+
+/// Why a monster, NPC or ground item was not put on a map or moved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EntityError {
+    /// No such map instance (it was dropped, or the key is stale).
+    NoInstance,
+    /// No such monster, NPC or item (it is gone, or the key is stale).
+    NoEntity,
+    /// The cell is not walkable on the instance's map (blocked, or outside the grid).
+    Blocked,
+}
+
+impl fmt::Display for EntityError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NoInstance => "no such map instance",
+            Self::NoEntity => "no such entity",
+            Self::Blocked => "the cell is not walkable",
+        })
+    }
+}
+
+impl std::error::Error for EntityError {}
 
 impl<'s> Ctx<'s> {
     /// The context of one dispatch. For the engine.
@@ -301,6 +328,169 @@ impl<'s> Ctx<'s> {
             return Err(MoveError::Blocked);
         }
         self.world.move_player(key, cell).map_err(|_| MoveError::NotPlaced)
+    }
+
+    // Monsters, NPCs and ground items (`docs/spec/monsters/entities.md`): their rows are the systems' to change, their
+    // cells change only through the moves here, so the spatial index stays right.
+
+    /// A monster.
+    #[must_use]
+    pub fn monster(&self, key: MonsterKey) -> Option<&Monster> {
+        self.world.monster(key)
+    }
+
+    /// A monster, to change (its cell through [`Ctx::move_monster`]).
+    pub fn monster_mut(&mut self, key: MonsterKey) -> Option<&mut Monster> {
+        self.world.monster_mut(key)
+    }
+
+    /// Puts a monster on a map instance, with the instance's next client ID. Nothing is sent: the caller shows it
+    /// (`in 3`).
+    ///
+    /// # Errors
+    /// [`EntityError::NoInstance`]; [`EntityError::Blocked`] when the cell is not walkable on the instance's map.
+    pub fn spawn_monster(&mut self, instance: MapInstanceId, new: NewMonster) -> Result<MonsterKey, EntityError> {
+        self.check_cell(instance, new.cell)?;
+        self.world
+            .spawn_monster(instance, new, self.now)
+            .map_err(|_| EntityError::NoInstance)
+    }
+
+    /// Takes a monster off its instance. Nothing is sent: the caller tells the instance (`out 3`).
+    pub fn remove_monster(&mut self, key: MonsterKey) -> Option<Monster> {
+        self.world.remove_monster(key)
+    }
+
+    /// Moves a monster to another cell of its instance.
+    ///
+    /// # Errors
+    /// [`EntityError::NoEntity`], [`EntityError::Blocked`].
+    pub fn move_monster(&mut self, key: MonsterKey, cell: CellPos) -> Result<(), EntityError> {
+        self.world.monster(key).ok_or(EntityError::NoEntity)?;
+        self.check_cell(key.instance(), cell)?;
+        self.world.move_monster(key, cell).map_err(|_| EntityError::NoEntity)
+    }
+
+    /// An NPC.
+    #[must_use]
+    pub fn npc(&self, key: NpcKey) -> Option<&Npc> {
+        self.world.npc(key)
+    }
+
+    /// An NPC, to change (its cell through [`Ctx::move_npc`]).
+    pub fn npc_mut(&mut self, key: NpcKey) -> Option<&mut Npc> {
+        self.world.npc_mut(key)
+    }
+
+    /// Puts an NPC on a map instance, with the instance's next client ID. Nothing is sent.
+    ///
+    /// # Errors
+    /// As [`Ctx::spawn_monster`].
+    pub fn spawn_npc(&mut self, instance: MapInstanceId, new: NewNpc) -> Result<NpcKey, EntityError> {
+        self.check_cell(instance, new.cell)?;
+        self.world.spawn_npc(instance, new).map_err(|_| EntityError::NoInstance)
+    }
+
+    /// Takes an NPC off its instance. Nothing is sent.
+    pub fn remove_npc(&mut self, key: NpcKey) -> Option<Npc> {
+        self.world.remove_npc(key)
+    }
+
+    /// Moves an NPC to another cell of its instance.
+    ///
+    /// # Errors
+    /// [`EntityError::NoEntity`], [`EntityError::Blocked`].
+    pub fn move_npc(&mut self, key: NpcKey, cell: CellPos) -> Result<(), EntityError> {
+        self.world.npc(key).ok_or(EntityError::NoEntity)?;
+        self.check_cell(key.instance(), cell)?;
+        self.world.move_npc(key, cell).map_err(|_| EntityError::NoEntity)
+    }
+
+    /// Puts an item on the ground of a map instance, with the instance's next client ID. Nothing is sent.
+    ///
+    /// # Errors
+    /// As [`Ctx::spawn_monster`].
+    pub fn drop_ground_item(&mut self, instance: MapInstanceId, new: NewGroundItem) -> Result<GroundKey, EntityError> {
+        self.check_cell(instance, new.cell)?;
+        self.world
+            .drop_ground_item(instance, new, self.now)
+            .map_err(|_| EntityError::NoInstance)
+    }
+
+    /// Takes an item off the ground. Nothing is sent.
+    pub fn remove_ground_item(&mut self, key: GroundKey) -> Option<GroundItem> {
+        self.world.remove_ground_item(key)
+    }
+
+    /// An item on the ground, to change.
+    pub fn ground_item_mut(&mut self, key: GroundKey) -> Option<&mut GroundItem> {
+        self.world.ground_item_mut(key)
+    }
+
+    /// Every entity of a kind of `kinds` on `instance` within `radius` cells of `cell` on both axes, appended to `out`
+    /// in a fixed order (`World::within`, D84).
+    pub fn within(
+        &self,
+        instance: MapInstanceId,
+        cell: CellPos,
+        radius: u16,
+        kinds: EntityKinds,
+        out: &mut Vec<Entity>,
+    ) {
+        self.world.within(instance, cell, radius, kinds, out);
+    }
+
+    /// Lists a placement's respawn on `instance`, due at `due` (the monsters system's map tick takes it, D82).
+    ///
+    /// # Errors
+    /// [`EntityError::NoInstance`].
+    pub fn schedule_respawn(
+        &mut self,
+        instance: MapInstanceId,
+        due: GameTime,
+        spawn: SpawnId,
+    ) -> Result<(), EntityError> {
+        self.world
+            .schedule_respawn(instance, due, spawn)
+            .map_err(|_| EntityError::NoInstance)
+    }
+
+    /// The earliest respawn of `instance` due now, taken off its list.
+    pub fn take_due_respawn(&mut self, instance: MapInstanceId) -> Option<Respawn> {
+        self.world.take_due_respawn(instance, self.now)
+    }
+
+    /// Takes every respawn of `spawn` off `instance`'s list; how many.
+    pub fn cancel_respawn(&mut self, instance: MapInstanceId, spawn: SpawnId) -> usize {
+        self.world.cancel_respawn(instance, spawn)
+    }
+
+    /// The shared sheet of a monster kind on the step's version (D88): built from its definition at its first use on
+    /// the version, through the system's view (`R` declares `Monsters`, checked and noted as any read). `None` when
+    /// the version has no such monster.
+    ///
+    /// # Panics
+    /// As [`Ctx::view`].
+    pub fn monster_sheet<R>(&mut self, vnum: MonsterVnum) -> Option<&MonsterSheet>
+    where
+        R: Declared + ReadsNow<parts::Monsters>,
+    {
+        let def = self.view::<R>().monster(vnum)?;
+        Some(
+            self.world
+                .monster_sheets_mut()
+                .get_or_build(def, self.content.version()),
+        )
+    }
+
+    /// Whether `cell` is walkable on `instance`'s map.
+    fn check_cell(&self, instance: MapInstanceId, cell: CellPos) -> Result<(), EntityError> {
+        let map = self.world.instance(instance).ok_or(EntityError::NoInstance)?.map();
+        if self.engine_view().grid(map).is_some_and(|grid| grid.is_walkable(cell)) {
+            Ok(())
+        } else {
+            Err(EntityError::Blocked)
+        }
     }
 
     /// The instance linked to `instance` (`World::linked_instance`): whose players hear `instance`'s. The link is a

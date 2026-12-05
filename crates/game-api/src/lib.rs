@@ -52,7 +52,7 @@ pub use command::{
     Access, Args, BadArg, Caller, CommandCall, CommandError, CommandHandler, CommandSpec, Param, ParamKind, Reach,
     SettledAnswer, is_command_name,
 };
-pub use ctx::{Ctx, CtxParts, MoveError, Outgoing, Queue, QueueMark};
+pub use ctx::{Ctx, CtxParts, EntityError, MoveError, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
 pub use pin::{Pin, PinKey, Pins};
 pub use reconcile::{Checker, EngineReads, Reconciler, ReconcilerEntry};
@@ -67,8 +67,10 @@ pub use timer::{Scheduled, SystemTimer, TimerEdits, TimerHandler, TimerTarget};
 /// The `world` types a system names. Systems depend on `game-api`, not on `world` (`docs/architecture/crate-graph.md`),
 /// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.
 pub use world::{
-    Appearance, Audience, CharacterStats, GameTime, Levels, Location, MapInstance, MapInstanceId, Player, PlayerFlags,
-    PlayerKey, Rng, Role, TimerKey, Walk, World, random_open_cell, random_walkable_cell,
+    AiState, Appearance, Audience, CharacterStats, ClientId, Entity, EntityKind, EntityKinds, GameTime, GroundItem,
+    GroundKey, Levels, Location, MapInstance, MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc,
+    Npc, NpcKey, Player, PlayerFlags, PlayerKey, Respawn, Rng, Role, TimerKey, Walk, World, landing_cell,
+    random_open_cell, random_walkable_cell,
 };
 
 /// The items of the world (`docs/spec/items/instances.md`): instances, the inventory and its moves, item events, as

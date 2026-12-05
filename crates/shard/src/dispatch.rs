@@ -127,7 +127,8 @@ impl Shard {
             | Event::ItemChanged { player, .. }
             | Event::TattooChanged { player }
             | Event::LevelChanged { player } => self.state.world.player(player).and_then(Player::instance),
-            Event::Linked { instance, .. } => Some(instance),
+            Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
+            Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
         };
         for index in 0..self.env.registry.subscribers(kind).len() {
             let Some(&subscriber) = self.env.registry.subscribers(kind).get(index) else {

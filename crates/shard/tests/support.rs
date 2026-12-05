@@ -156,7 +156,7 @@ std::thread_local! {
 /// Draws a portal (`gp <map>`) and an NPC (`npc <map>`) for each joiner, and a map object (`obj`, not an entity
 /// slot). Its NPC slot panics in the town while [`ENTITIES_BREAK`] is set.
 pub fn drawn(r: &mut Registrar<'_>) {
-    r.map_join(MapJoinSlot::Entities, |ctx, player| {
+    r.map_join(MapJoinSlot::Npcs, |ctx, player| {
         let map = ctx
             .player(player)
             .and_then(|p| p.location())

@@ -74,7 +74,9 @@ impl WorldEntrySlot {
 
 /// A slot of the map join: sent to the joiner on every map change, after it stands on the new map.
 ///
-/// Source: reference server, map join, the join information sent to the joiner (its order).
+/// Source: reference server, map join, the join information sent to the joiner (its order). It sends the players
+/// present before the map's entity packets, and those in the order portals, monsters, drops, NPCs; the portals here
+/// stay before the players (Phase 2's order, which the client draws alike: `docs/spec/world/entry.md` §2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum MapJoinSlot {
     /// The character's identity (`c_info`).
@@ -119,15 +121,19 @@ pub enum MapJoinSlot {
     MapObjects,
     /// The portals of the map (`gp` each).
     Portals,
-    /// The monsters, NPCs and items on the map (`in` each).
-    Entities,
     /// The other players on the map (`in` each).
     Players,
+    /// The monsters of the map (`in 3` each).
+    Monsters,
+    /// The items on the ground of the map (`in 9` each).
+    GroundItems,
+    /// The NPCs of the map (`in 2` each).
+    Npcs,
 }
 
 impl MapJoinSlot {
     /// Every slot, in the order sent.
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 25] = [
         Self::CharacterInfo,
         Self::CharacterMode,
         Self::Equipment,
@@ -149,8 +155,10 @@ impl MapJoinSlot {
         Self::Act6,
         Self::MapObjects,
         Self::Portals,
-        Self::Entities,
         Self::Players,
+        Self::Monsters,
+        Self::GroundItems,
+        Self::Npcs,
     ];
 
     /// Whether the slot draws entities of the map (portals; monsters, NPCs and drops) rather than the joiner itself or
@@ -160,6 +168,6 @@ impl MapJoinSlot {
     /// monsters, drops and NPCs, never a player).
     #[must_use]
     pub const fn is_entity(self) -> bool {
-        matches!(self, Self::Portals | Self::Entities)
+        matches!(self, Self::Portals | Self::Monsters | Self::GroundItems | Self::Npcs)
     }
 }
