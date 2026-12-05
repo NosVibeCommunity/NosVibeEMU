@@ -75,7 +75,9 @@ Notation: `⌊x⌋` floor, `⌈x⌉` ceiling; percentages are integers; every pr
 | 2.18 | Setters (`setter`) | the attacker's `dmg.setter.pct_max_hp` (the largest): the damage replaced by that share of the target's maximum HP (`pct_max_hp`: or added); the attacker's `dmg.setter.cap_dealt` and, on a crit, the target's `dmg.setter.crit_cap_received` (`Op::Cap`, the lowest) | floor | the reference server (replace) vs another reconstruction (add): Q-new-12 | Assumed |
 
 **Monster → player** (research §4.2) runs the same stages: the monster's damage is its `Attack.own` (no weapon: the
-lead scales it whole), no hidden defence, its element and rate from its definition, then 2.17.
+lead scales it whole), no hidden defence, its element and rate from its definition, then 2.17. A monster's basic
+attack carries the monster's own element (the combat system sets `SkillUse.element`), else the mismatch rule (2.12)
+leaves it only its energies.
 
 **The element matrix** (`[element].matrix`, percent; rows the attacker, columns the defender): neutral → anything
 100; against neutral 130; fire ↔ water 200; light ↔ shadow 300; fire → shadow, water → light, light → fire,

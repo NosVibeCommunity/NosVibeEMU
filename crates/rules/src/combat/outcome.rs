@@ -72,7 +72,8 @@ pub struct Values {
     pub defence: i32,
     /// The physical damage (`N`): `max(0, G − V)`, times the crit, less the hidden defence when it is placed there.
     pub physical: i32,
-    /// The hidden defence subtracted (player → monster), or the monster's level bonus added (monster → player).
+    /// The level correction: the hidden defence subtracted, negative (player → monster), or the monster's level
+    /// bonus added, positive (monster → player); 0 otherwise.
     pub level_correction: i32,
     /// The morale difference (`M`).
     pub morale: i32,
