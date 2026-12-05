@@ -221,15 +221,21 @@ does not answer within the dry run's wait, or a store that fails refuses the app
    stored before the store is counted, or it reads its items under the block and is refused when one is blocked
    ("try again"). The content's validation already refuses removing an item a starting item names (`format.md` §3);
    a change that removes the item with its `start.items` entry passes it, and the block covers that one.
-2. Every shard stops making the removed items in the same step as it counts them (`Inbound::ItemBlock { vnums }`,
-   run with the count): every new item takes its number through `Ctx::new_item_id(vnum)`, which refuses a blocked
+2. Every shard stops making the removed items in the same step as it counts them (`Inbound::ItemBlock { generation,
+   vnums }`, run with the count): every new item takes its number through `Ctx::new_item_id(vnum)`, which refuses a blocked
    one (`NoItemId::Removing`: `$item` answers "a content change removes that item now; try again", a split of a stack
    is ignored), so no rule makes one around the block.
 
 The block holds until the commit or its refusal reaches each shard: a shard lifts it as it switches to any new version
 (the removed items are not in it), and the lobby's once the host switched. A refused or abandoned apply (a refusal at
-the commit's count or admission, the caller gone before the commit is sent) lifts both, the shards' with an empty
-`Inbound::ItemBlock` to each (a message the inbox always takes, queued after the block). Development does not block
+the commit's count or admission, the caller gone before the commit is sent) lifts both, the shards' with
+`Inbound::ItemLift { generation }` to each (a message the inbox always takes). Each shard's block and count are queued
+in its inbox at once, while the reload holds the service's lock and before it awaits anything; only the answers are
+awaited, against one deadline. So each block is in its inbox before the lift or the commit that ends it (PR #12, Q1: a
+block queued later, by a task of its own, came after the lift of a reload refused or dropped meanwhile, and the shard
+refused the item until the next commit). Each reload that blocks takes a higher generation (the lobby's block's), and
+a shard ignores a block or a lift older than the latest it saw, so a late message of an earlier reload neither sets a
+block nobody lifts nor lifts a later reload's block; the lobby's block is lifted by its own reload only. Development does not block
 (its removals leave instances inert). The shard still logs at `error` a live instance of a removed item it finds as it
 takes a commit (only development makes one now). *Ours.*
 The rule is `content::removal::item_removal`; the dry run of a change that production would refuse says so in its

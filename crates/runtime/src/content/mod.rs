@@ -48,6 +48,25 @@ pub(crate) struct ContentHost {
     pub(crate) looks: Arc<Looks>,
     /// The block of the starting items a production commit removes, and the creations' holds on theirs.
     pub(crate) starts: Arc<starts::StartBlock>,
+    /// A test's look at each shard's item block just before it is queued (PR #12 Q1).
+    #[cfg(test)]
+    pub(crate) before_block: BlockHook,
+}
+
+/// See [`ContentHost::before_block`]: called with the shard.
+#[cfg(test)]
+#[derive(Default)]
+pub(crate) struct BlockHook(pub(crate) Mutex<Option<Arc<BlockLook>>>);
+
+/// The look itself.
+#[cfg(test)]
+pub(crate) type BlockLook = dyn Fn(usize) + Send + Sync;
+
+#[cfg(test)]
+impl std::fmt::Debug for BlockHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("BlockHook")
+    }
 }
 
 impl ContentHost {
@@ -71,6 +90,8 @@ impl ContentHost {
             watcher: Mutex::new(None),
             looks: Arc::default(),
             starts: Arc::default(),
+            #[cfg(test)]
+            before_block: BlockHook::default(),
         }
     }
 

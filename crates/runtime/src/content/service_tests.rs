@@ -1119,6 +1119,110 @@ fn a_removal_waits_for_the_creations_that_read_their_starting_items() {
     assert_eq!(answer["result"], "applied", "{answer}");
 }
 
+/// Sets the test's look at each shard's item block just before it is queued (`service::ItemBlock::set`).
+fn hook_blocks(world: &World, hook: impl Fn(usize) + Send + Sync + 'static) {
+    *world.runtime().shared.content.before_block.0.lock().unwrap() = Some(Arc::new(hook));
+}
+
+/// PR #12 Q1: a shard's block request delayed before it is queued, past the commit count's deadline, refuses the
+/// reload; the block must not reach the shard after the reload's lift (it would refuse the item for ever): once the
+/// delayed request is done with, the item is made on every shard.
+#[test]
+fn a_block_delayed_past_a_refused_removal_does_not_outlast_it() {
+    let world = World::start_with_items(
+        "block-delayed",
+        |config| {
+            config.content.production = true;
+            config.content.waits.impact = Duration::from_millis(500);
+        },
+        Vec::new(),
+    );
+    world.enter_with(0, 8, MapId::new(1), CellPos::new(1, 1), Vec::new());
+    world.enter_with(1, 9, MapId::new(1), CellPos::new(1, 1), Vec::new());
+    remove_potion(&world);
+    let version = world.runtime().shared.content.current().version();
+    let (delayed, done) = mpsc::channel();
+    let delayed = std::sync::Mutex::new(delayed);
+    hook_blocks(&world, move |shard| {
+        if shard == 1 {
+            std::thread::sleep(Duration::from_millis(1000));
+            let _ = delayed.lock().unwrap().send(());
+        }
+    });
+    let answer = world.ok("content.apply", json!({}));
+    assert_eq!(answer["result"], "refused", "{answer}");
+    assert!(
+        answer["reason"].as_str().unwrap().starts_with("a shard did not count"),
+        "{answer}"
+    );
+    assert_eq!(world.runtime().shared.content.current().version(), version);
+    // The delayed request is done with (a request still to be queued then would be by now).
+    done.recv_timeout(WAIT).unwrap();
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(
+        (make(&world, 0, 1001), make(&world, 1, 1001)),
+        (json!(["made"]), json!(["made"]))
+    );
+}
+
+/// PR #12 Q1: a removal whose caller is dropped while it waits for the shards' counts leaves no block, neither in the
+/// shards (a block request still being queued then must not land after the lift) nor on the lobby's creations.
+#[test]
+fn a_removal_dropped_while_counting_leaves_no_block() {
+    let (gate, starts) = Gate::new();
+    let world = World::start_full(
+        "block-dropped",
+        |config| config.content.production = true,
+        Vec::new(),
+        None,
+        Vec::new(),
+        Some(Arc::clone(&gate)),
+    );
+    world.enter_with(0, 8, MapId::new(1), CellPos::new(1, 1), Vec::new());
+    world.enter_with(1, 9, MapId::new(1), CellPos::new(1, 1), Vec::new());
+    remove_starting_material(&world);
+    let version = world.runtime().shared.content.current().version();
+    let (reached, queuing) = mpsc::channel();
+    let reached = std::sync::Mutex::new(reached);
+    hook_blocks(&world, move |shard| {
+        if shard == 1 {
+            let _ = reached.lock().unwrap().send(());
+            std::thread::sleep(Duration::from_millis(300));
+        }
+    });
+    let shared = Arc::clone(&world.runtime().shared);
+    let reload = world.tokio.spawn(async move {
+        let held = shared.content.service.take().await;
+        let asker = Asker {
+            origin: Origin::Apply,
+            caller: "operator".into(),
+        };
+        let wanted = Wanted::Folder {
+            full: false,
+            quiet: None,
+        };
+        service::reload(&shared, held, wanted, &asker, false).await
+    });
+    // The dry run's count of the saved instances: the shards answered the dry run. From now on shard 0 does not
+    // answer its count until released, so the reload waits for it.
+    starts.recv_timeout(WAIT).unwrap();
+    let stalled = world.stall(0);
+    gate.open();
+    queuing.recv_timeout(WAIT).unwrap();
+    reload.abort();
+    assert!(world.tokio.block_on(reload).unwrap_err().is_cancelled());
+    // Past the hook's delay: a request still to be queued then would be by now.
+    std::thread::sleep(Duration::from_millis(400));
+    drop(stalled);
+    assert_eq!(world.runtime().shared.content.current().version(), version);
+    assert!(!world.runtime().shared.content.service.running());
+    assert_eq!(
+        (make(&world, 0, 1002), make(&world, 1, 1002)),
+        (json!(["made"]), json!(["made"]))
+    );
+    assert!(vnums_of(&adventurer_start(&world).unwrap()).contains(&1002));
+}
+
 /// What the test system's `make` answers on `shard` for `vnum`.
 fn make(world: &World, shard: u8, vnum: u32) -> Value {
     let channel = ChannelId::new(shard + 1);
