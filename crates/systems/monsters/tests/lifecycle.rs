@@ -199,3 +199,24 @@ fn a_recording_carries_the_monsters_and_replays_a_respawn() {
     let replayed = testkit::replay::replay(&read, content()).unwrap_or_else(|e| panic!("{e}"));
     assert!(replayed.packets > 0);
 }
+
+/// `recorder.md` §4 (council P5A, Z3): a monster's attackers are part of the snapshot: a recording started while a
+/// monster remembers a hit carries the list, and a replay restores it (its AI then follows the same player).
+#[test]
+fn a_recording_carries_a_monsters_attackers() {
+    let mut sim = game();
+    // Monster 3 stands still; the hero stands out of its reach and out of every notice zone, and hits it.
+    let (hero, _) = enter(&mut sim, 1, FIELD, (2, 18));
+    sim.send(hero, &["hit 3"]).unwrap();
+    sim.advance(100).unwrap();
+    sim.received(hero).unwrap();
+    sim.shard_mut(0).unwrap().start_recording().unwrap();
+    sim.advance(2_000).unwrap();
+    sim.received(hero).unwrap();
+    let recording = sim.shard_mut(0).unwrap().stop_recording().unwrap();
+    let text = recording.to_text();
+    assert!(text.contains(" attackers=player:"), "{text}");
+    let read = testkit::replay::Recording::from_text(&text).unwrap_or_else(|e| panic!("{e}"));
+    let replayed = testkit::replay::replay(&read, content()).unwrap_or_else(|e| panic!("{e}"));
+    assert!(replayed.packets > 0);
+}

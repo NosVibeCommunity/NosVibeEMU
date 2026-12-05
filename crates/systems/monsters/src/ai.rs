@@ -17,13 +17,14 @@ use content::Ai as AiConstants;
 use content::{CellPos, Grid, MonsterDef, SkillAffects, SkillDef, SkillHit, SkillTarget};
 use game_api::path::{Route, Search, straight_step, walk};
 use game_api::{
-    AiState, Audience, Ctx, Entity, EntityKinds, Event, GameTime, MapInstance, MapInstanceId, MonsterKey, NpcKey,
+    ATTACKERS, AiState, Audience, Ctx, Entity, EntityKinds, Event, GameTime, MapInstance, MapInstanceId, MonsterKey, NpcKey,
     PlayerKey,
 };
 use ids::SkillVnum;
 use packets::entity::EntityRef;
 use packets::monsters::EntityEffect;
 use packets::movement::Moved;
+use rules::stats::FIXED_RACE;
 
 /// The chance, in percent, that an idle think wanders (else it stands).
 ///
@@ -57,6 +58,11 @@ const TENTH_MS: u64 = 100;
 /// numbers above 20000, the amulet 100) are passive until their phases (plan, "AI and pathfinding").
 const HOSTILE_TO_PLAYERS: i64 = 1;
 
+/// The race "other": like the fixed race (`rules::stats::FIXED_RACE`), it notices without a mark.
+///
+/// Source: reference server, monster race type enum (`Other = 7`).
+const OTHER_RACE: u8 = 7;
+
 /// The `ai.behaviour` bit of a monster that cannot walk.
 ///
 /// Source: reference server, monster behaviour flags (`CannotWalk = 1`).
@@ -73,6 +79,8 @@ struct Kind {
     hit_chance: u64,
     cast_tenths: u64,
     cooldown_tenths: u64,
+    /// Whether noticing a player shows no mark (race fixed or other).
+    unmarked: bool,
 }
 
 impl Kind {
@@ -87,6 +95,7 @@ impl Kind {
             hit_chance: u64::try_from(row("basic_hit_chance")).unwrap_or(0),
             cast_tenths: u64::try_from(row("basic_cast_time")).unwrap_or(0),
             cooldown_tenths: u64::from(def.attack.cooldown),
+            unmarked: matches!(def.race.race, OTHER_RACE | FIXED_RACE),
         }
     }
 }
@@ -357,29 +366,48 @@ fn think(ctx: &mut Ctx<'_>, key: MonsterKey, ai: &AiConstants) {
     let now = ctx.now();
     let mut state = monster.ai;
 
-    // An engaged monster drops a target it may no longer keep, or whose attention ran out, and goes home.
-    if let AiState::Chasing { target, until } | AiState::Attacking { target, until } = state
-        && (now > until || target_cell(ctx, instance, target, grid).is_none())
-    {
-        state = AiState::Returning { blocked: 0 };
-        set(ctx, key, |m| m.route = Route::NONE);
+    // An engaged monster follows the nearest attacker it may still keep; with none left, its attention ended and it
+    // goes home.
+    if let Some(current) = state.target() {
+        match follow(ctx, key, monster.cell(), grid, ai) {
+            Some((target, until)) => {
+                state = match state {
+                    AiState::Attacking { .. } if target == current => AiState::Attacking { target, until },
+                    _ => AiState::Chasing { target, until },
+                };
+                if target != current {
+                    set(ctx, key, |m| m.route = Route::NONE);
+                }
+            }
+            None => {
+                state = AiState::Returning { blocked: 0 };
+                ctx.forget_attackers(key);
+                set(ctx, key, |m| m.route = Route::NONE);
+            }
+        }
     }
     // An idle or returning hostile monster looks around.
     if kind.hostile
         && matches!(state, AiState::Idle | AiState::Returning { .. })
         && let Some((player, _)) = notice(ctx, instance, monster.cell(), kind.notice_range, grid)
     {
+        let returning = matches!(state, AiState::Returning { .. });
+        let _ = ctx.note_attacker(key, Entity::Player(player));
         state = AiState::Chasing {
             target: Entity::Player(player),
             until: now.plus_millis(u64::from(ai.attention_ms)),
         };
         set(ctx, key, |m| m.route = Route::NONE);
-        // Source: reference server, aggro logic (the noticed player sees the mark over the monster).
-        let mark = EntityEffect {
-            entity: EntityRef::monster(monster.client_id().get()),
-            effect: EntityEffect::NOTICED,
-        };
-        ctx.send(player, &mark);
+        // The noticed player sees the mark over the monster, unless its race is fixed or other, or it was on its way
+        // home. Source: reference server, aggro logic (the "targeted" effect, 5000, to the player; none for the races
+        // Other and Fixed, nor while returning to its first position).
+        if !kind.unmarked && !returning {
+            let mark = EntityEffect {
+                entity: EntityRef::monster(monster.client_id().get()),
+                effect: EntityEffect::NOTICED,
+            };
+            ctx.send(player, &mark);
+        }
     }
     let walks = monster.moves && kind.walks;
     let next = match state {
@@ -410,6 +438,44 @@ fn think(ctx: &mut Ctx<'_>, key: MonsterKey, ai: &AiConstants) {
         }
     };
     set(ctx, key, |m| m.next_think = now.plus_millis(next));
+}
+
+/// The attacker an engaged monster follows now: the nearest of its attackers it may still keep (on its instance,
+/// visible, on a cell with monster aggro, its attention not run out: last seen at most `attention_ms` ago), the first
+/// listed among equals; the others it may no longer keep are forgotten. With the target, when the monster's
+/// attention runs out (the latest of its attackers'). `None` when none is left.
+///
+/// Source: reference server, a monster's targets (every attacker kept, those gone or dead removed, the nearest of the
+/// rest followed at each update, the attention running out ends the chase when no target is left); `ai.md` §3.
+/// The reference server's distance checks (twice and three times the notice range) apply only to an attention set
+/// more than 15 s ahead, which it never sets: none here.
+fn follow(ctx: &mut Ctx<'_>, key: MonsterKey, from: CellPos, grid: &Grid, ai: &AiConstants) -> Option<(Entity, GameTime)> {
+    let (instance, now) = (key.instance(), ctx.now());
+    let attention = u64::from(ai.attention_ms);
+    let mut keep = [false; ATTACKERS];
+    let mut best: Option<(u32, Entity)> = None;
+    let mut until = now;
+    for (index, attacker) in ctx.attackers(key).iter().enumerate() {
+        let ends = attacker.last.plus_millis(attention);
+        let Some(at) = target_cell(ctx, instance, attacker.entity, grid).filter(|_| now <= ends) else {
+            continue;
+        };
+        if let Some(slot) = keep.get_mut(index) {
+            *slot = true;
+        }
+        until = until.max(ends);
+        let d = distance(from, at);
+        if best.is_none_or(|(nearest, _)| d < nearest) {
+            best = Some((d, attacker.entity));
+        }
+    }
+    let mut index = 0;
+    ctx.retain_attackers(key, |_| {
+        let kept = keep.get(index).copied().unwrap_or(false);
+        index += 1;
+        kept
+    });
+    best.map(|(_, target)| (target, until))
 }
 
 /// Changes a monster's row.
@@ -504,7 +570,9 @@ fn engage(
         }
         return Some(u64::from(ai.chase_think_ms));
     }
-    let until = now.plus_millis(u64::from(ai.attention_ms));
+    // In reach: the target's attention is refreshed (it stays on the list as seen now).
+    let _ = ctx.note_attacker(key, target);
+    let until = until.max(now.plus_millis(u64::from(ai.attention_ms)));
     set(ctx, key, |m| m.ai = AiState::Attacking { target, until });
     if now < monster.next_attack {
         let wait = monster.next_attack.millis_since(now);
@@ -612,12 +680,13 @@ fn choose_skill(ctx: &mut Ctx<'_>, def: &MonsterDef) -> Option<(SkillVnum, Reach
     reach.filter(|_| used).map(|reach| (drawn.skill, reach))
 }
 
-/// On [`Event::Damaged`] of a monster by a player: the player becomes its target when it has none, or when the player
-/// stands nearer than its target; either way its attention is refreshed, and it thinks at the next tick.
+/// On [`Event::Damaged`] of a monster by a player it may target: the player joins its attackers (or is seen again
+/// now), its attention runs `attention_ms` from now, and it thinks at the next tick, where it follows the nearest of
+/// its attackers. A monster that was not engaged turns to the attacker (a passive one too).
 ///
 /// Source: reference server, a monster's target refresh on attack (the attacker joins its targets, its attention is
 /// set 15 s ahead, it thinks sooner, the nearest of its targets is the one it follows); plan ("every monster adds
-/// whoever hits it to its target list"). One target instead of a list: `docs/spec/monsters/ai.md` §3.
+/// whoever hits it to its target list"); `ai.md` §3.
 pub fn damaged(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Damaged {
         target: Entity::Monster(key),
@@ -628,44 +697,33 @@ pub fn damaged(ctx: &mut Ctx<'_>, event: &Event) {
     };
     let instance = key.instance();
     let attention = u64::from(ctx.view::<Reads>().progression().ai().attention_ms);
-    let Some(monster) = ctx.monster(key).copied() else {
-        return;
-    };
     let Some(grid) = grid(ctx, instance) else {
         return;
     };
-    let Some(at) = target_cell(ctx, instance, attacker, grid) else {
+    // A monster gone refuses the note.
+    if target_cell(ctx, instance, attacker, grid).is_none() || ctx.note_attacker(key, attacker).is_err() {
         return;
-    };
+    }
     let now = ctx.now();
     let until = now.plus_millis(attention);
-    let current = monster
-        .ai
-        .target()
-        .and_then(|target| Some((target, target_cell(ctx, instance, target, grid)?)));
-    let state = match current {
-        Some((target, cell))
-            if target != attacker && distance(monster.cell(), cell) <= distance(monster.cell(), at) =>
-        {
-            match monster.ai {
-                AiState::Attacking { .. } => AiState::Attacking { target, until },
-                _ => AiState::Chasing { target, until },
-            }
-        }
-        Some((target, _)) if target == attacker => match monster.ai {
-            AiState::Attacking { .. } => AiState::Attacking { target, until },
-            _ => AiState::Chasing { target, until },
-        },
-        _ => AiState::Chasing {
-            target: attacker,
-            until,
-        },
-    };
     set(ctx, key, |m| {
-        if m.ai.target() != state.target() {
-            m.route = Route::NONE;
-        }
-        m.ai = state;
+        m.ai = match m.ai {
+            AiState::Chasing { target, until: was } => AiState::Chasing {
+                target,
+                until: was.max(until),
+            },
+            AiState::Attacking { target, until: was } => AiState::Attacking {
+                target,
+                until: was.max(until),
+            },
+            AiState::Idle | AiState::Returning { .. } => {
+                m.route = Route::NONE;
+                AiState::Chasing {
+                    target: attacker,
+                    until,
+                }
+            }
+        };
         m.next_think = m.next_think.min(now);
     });
 }

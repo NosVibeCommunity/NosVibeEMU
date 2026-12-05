@@ -7,7 +7,7 @@
 //! chasing, batches of 5 and 6 cells), notice range 5, hostile, melee range 1, cooldown 10 and cast 2 tenths (an
 //! attack every 2.4 s), `basic_hit_chance` 5 (always), skill 1 at 10 %.
 
-use crate::support::{CH1, FIELD, content, enter, game, with, world};
+use crate::support::{CH1, FIELD, commit, content, enter, game, with, world};
 use content::CellPos;
 use game_api::{AiState, Entity, MapInstanceId, Monster, MonsterKey};
 use system_monsters::ai::{Reach, attack_times, batch, distance, in_zone, reach_of};
@@ -247,6 +247,70 @@ fn a_monster_whose_target_left_walks_home() {
         home.iter().any(|&(cell, _)| cell == at(15, 8)),
         "it reached its spawn: {home:?}"
     );
+}
+
+/// `ai.md` §3 (council P5A, Z3): a monster remembers every player who hits it and follows the nearest it may keep;
+/// when that one leaves the map, it turns to the other instead of going home.
+#[test]
+fn a_monster_follows_the_nearest_attacker_and_turns_to_the_other_when_it_leaves() {
+    let mut sim = game();
+    // Monster 3 stands still on (12, 3); the near hero one cell away, the far one four.
+    let (near, _) = enter(&mut sim, 1, FIELD, (13, 4));
+    let (far, _) = enter(&mut sim, 2, FIELD, (12, 7));
+    sim.send(far, &["hit 3"]).unwrap();
+    sim.send(near, &["hit 3"]).unwrap();
+    run(&mut sim, near, 1_000);
+    let (key, m) = monster(&sim, 3);
+    let attackers: Vec<Entity> = world(&sim).attackers(key).iter().map(|a| a.entity).collect();
+    assert_eq!(attackers.len(), 2, "both are remembered: {attackers:?}");
+    let near_key = m.ai.target().expect("engaged");
+    assert!(attackers.contains(&near_key));
+    assert_eq!(attackers.iter().position(|&a| a == near_key), Some(1), "the near one hit second");
+    sim.disconnect(near).unwrap();
+    run(&mut sim, far, 1_000);
+    let (key, m) = monster(&sim, 3);
+    let target = m.ai.target().expect("still engaged: the far one is left");
+    assert_ne!(target, near_key);
+    assert_eq!(world(&sim).attackers(key).len(), 1, "the one gone is forgotten");
+}
+
+/// `ai.md` §3 (council P5A, Z12): a monster that notices a player on its way home shows no mark (`eff`); nor does
+/// one of the races "other" and "fixed".
+#[test]
+fn the_notice_mark_is_not_shown_on_the_way_home_nor_by_the_races_other_and_fixed() {
+    let mut sim = game();
+    // The second hero waits far from every monster, out of their notice zones.
+    let (far, _) = enter(&mut sim, 2, FIELD, (28, 2));
+    let (hero, _) = enter(&mut sim, 1, FIELD, (3, 18));
+    sim.received(hero).unwrap();
+    // Monster 1 put next to the first hero, far from its spawn (15, 8): it notices it, with the mark.
+    sim.send(hero, &["place 1 4 18"]).unwrap();
+    let lines = run(&mut sim, hero, 1_000);
+    assert_eq!(with(&lines, "eff 3 1 "), ["eff 3 1 5000"]);
+    sim.disconnect(hero).unwrap();
+    // On its way home, it is put next to the second hero, whom it notices: no mark.
+    let mut turned = false;
+    for _ in 0..30 {
+        sim.advance(100).unwrap();
+        if matches!(monster(&sim, 1).1.ai, AiState::Returning { .. }) {
+            turned = true;
+            break;
+        }
+    }
+    assert!(turned, "monster 1 goes home");
+    sim.send(far, &["place 1 27 3"]).unwrap();
+    let lines = run(&mut sim, far, 1_500);
+    let (_, m) = monster(&sim, 1);
+    assert!(matches!(m.ai, AiState::Chasing { .. } | AiState::Attacking { .. }), "{:?}", m.ai);
+    assert!(with(&lines, "eff 3 1 ").is_empty(), "{lines:?}");
+
+    // Monster 1 made of the race "other": it notices without the mark.
+    let mut sim = game();
+    commit(&mut sim, &content(), "monsters/00.toml", "race = { race = 2, sub = 1 }", "race = { race = 7, sub = 1 }");
+    let (hero, _) = enter(&mut sim, 1, FIELD, (10, 9));
+    let lines = run(&mut sim, hero, 1_000);
+    assert!(matches!(monster(&sim, 1).1.ai, AiState::Chasing { .. } | AiState::Attacking { .. }));
+    assert!(with(&lines, "eff 3 1 ").is_empty(), "{lines:?}");
 }
 
 /// A walking NPC wanders around its cell like an idle monster, never noticing anyone.
