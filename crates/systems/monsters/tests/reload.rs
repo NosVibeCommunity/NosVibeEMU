@@ -156,3 +156,39 @@ fn a_blocked_spawn_cell_of_a_game_masters_monster_moves_with_it() {
     assert!(grid.is_walkable(monster.cell()), "{:?}", monster.cell());
     assert!(sim.check_content().is_empty(), "{:?}", sim.check_content());
 }
+
+/// `entities.md` §6 (council P5A, Z10): a redraw of the field (a portal of it moved: `mapclear`, then every entity
+/// again) writes each monster's `in 3` and the NPC's `in 2` once for the whole instance, not once per player: a
+/// second player adds only its own portal packets. Each player still gets the same lines.
+#[test]
+fn a_redraw_writes_the_monsters_and_npcs_once_for_the_instance() {
+    let first = content();
+    let redraw = |players: u64| {
+        let mut sim = game();
+        let sessions: Vec<_> = (1..=players)
+            .map(|n| enter(&mut sim, n, FIELD, (10, 10)).0)
+            .collect();
+        for &session in &sessions {
+            sim.received(session).unwrap();
+        }
+        let before = world(&sim).packets_packed();
+        commit(&mut sim, &first, "portals/portals.toml", "x = 1\ny = 10", "x = 1\ny = 11");
+        let packed = world(&sim).packets_packed() - before;
+        let lines: Vec<Vec<String>> = sessions.iter().map(|&s| sim.received(s).unwrap()).collect();
+        (packed, lines)
+    };
+    let (one, alone) = redraw(1);
+    let (two, both) = redraw(2);
+    let entities = |lines: &[String]| {
+        lines
+            .iter()
+            .filter(|line| line.starts_with("in 3 ") || line.starts_with("in 2 "))
+            .count()
+    };
+    assert_eq!(entities(&alone[0]), 4, "three monsters and the NPC: {alone:?}");
+    assert_eq!(both[0], both[1], "every player gets the same redraw");
+    assert_eq!(entities(&both[1]), 4);
+    let portals = alone[0].iter().filter(|line| line.starts_with("gp ")).count() as u64;
+    assert!(portals > 0, "{alone:?}");
+    assert_eq!(two - one, portals, "a second player adds only its portals");
+}

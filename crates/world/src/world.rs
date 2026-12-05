@@ -139,6 +139,9 @@ pub struct World {
     item_block: ItemBlock,
     /// The monster sheets of the content version, one per kind in use (D88).
     monster_sheets: MonsterSheets,
+    /// Packets written and packed so far: one per [`World::send`], one per codepage of a [`World::broadcast`] (what
+    /// tells a packet encoded once for its audience from one encoded per recipient).
+    packed_packets: u64,
     /// The instances whose first spawn refused for want of a client ID, until the shard reports them
     /// ([`World::take_exhausted_instances`]).
     exhausted: Vec<MapInstanceId>,
@@ -967,6 +970,12 @@ impl World {
 
     // Output.
 
+    /// Packets written and packed so far (see the field): a measure of the output's work, for tests.
+    #[must_use]
+    pub const fn packets_packed(&self) -> u64 {
+        self.packed_packets
+    }
+
     /// Sends a packet, given as text, to one player: written in its codepage and packed.
     pub fn send(&mut self, key: PlayerKey, text: &str) {
         let Some(entry) = self.players.get_mut(key.0) else {
@@ -976,6 +985,7 @@ impl World {
         entry.player.codepage.encode_into(text, &mut self.encoded);
         self.packed.clear();
         encode_server_packet(&self.encoded, &mut self.packed);
+        self.packed_packets += 1;
         append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
     }
 
@@ -1014,6 +1024,7 @@ impl World {
             // The same bytes in every codepage.
             self.packed.clear();
             encode_server_packet(text.as_bytes(), &mut self.packed);
+            self.packed_packets += 1;
             for &key in &self.recipients {
                 if let Some(entry) = self.players.get_mut(key.0) {
                     append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
@@ -1039,6 +1050,7 @@ impl World {
             codepage.encode_into(text, &mut self.encoded);
             packed.clear();
             encode_server_packet(&self.encoded, packed);
+            self.packed_packets += 1;
         }
         for &key in &self.recipients {
             let Some(entry) = self.players.get_mut(key.0) else {

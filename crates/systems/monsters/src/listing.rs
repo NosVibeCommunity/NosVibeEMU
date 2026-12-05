@@ -59,7 +59,7 @@ fn percents(ctx: &mut Ctx<'_>, vnum: ids::MonsterVnum, hp: u32, mp: u32) -> (u8,
 }
 
 /// The map join slot of monsters: the joiner gets `in 3` of every monster of its instance, in table order, without
-/// the appearing effect.
+/// the appearing effect; in a redraw, the whole instance gets them, each written once (`Ctx::send_listing`).
 ///
 /// Source: reference server, map join (the map's entity packets: portals, then monsters, drops and NPCs, each `in`
 /// without the effect).
@@ -71,12 +71,12 @@ pub fn send_monsters(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
     while let Some((key, &monster)) = ctx.world().next_monster(instance, after) {
         after = Some(key);
         let packet = monster_in(ctx, &monster, true);
-        ctx.send(joiner, &packet);
+        ctx.send_listing(joiner, &packet);
     }
 }
 
 /// The map join slot of NPCs: the joiner gets `in 2` of every NPC of its instance, in table order, without the
-/// appearing effect.
+/// appearing effect; in a redraw, the whole instance gets them once (as monsters).
 ///
 /// Source: reference server, map join (as monsters).
 pub fn send_npcs(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
@@ -87,6 +87,6 @@ pub fn send_npcs(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
     while let Some((key, &npc)) = ctx.world().next_npc(instance, after) {
         after = Some(key);
         let packet = npc_in(ctx, &npc, true);
-        ctx.send(joiner, &packet);
+        ctx.send_listing(joiner, &packet);
     }
 }
