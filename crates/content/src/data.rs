@@ -230,7 +230,13 @@ impl Data {
             spawns: if self.spawns.same_files(&base.spawns) {
                 Arc::clone(&base.spawns)
             } else {
-                Arc::new(self.spawns.sharing(&base.spawns))
+                // Every file equal to the base's (a file rewritten in other words) is the base's table itself.
+                let shared = self.spawns.sharing(&base.spawns);
+                if shared.same_files(&base.spawns) {
+                    Arc::clone(&base.spawns)
+                } else {
+                    Arc::new(shared)
+                }
             },
             drops: equal_chunks(self.drops, &base.drops),
             map_drops: whole(self.map_drops, &base.map_drops),

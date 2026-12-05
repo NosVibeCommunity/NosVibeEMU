@@ -553,6 +553,16 @@ fn an_absent_and_an_empty_map_drops_file_have_one_digest() {
     assert_eq!(live.content().digest(), fresh.content().digest());
 }
 
+/// A placements file rewritten in other words holds the same placements: every file is the base's again, so the
+/// table is the base's own (`shares`), and keeping the new version costs nothing for it.
+#[test]
+fn a_reworded_placements_file_keeps_the_base_table() {
+    let content = synthetic();
+    let reworded = edited(&content, "spawns/2.toml", "x = 15\ny = 8", "x = 15 # the same\ny = 8").unwrap();
+    assert!(reworded.diff().is_empty());
+    assert!(reworded.content().shares_table_with(&content, ContentKind::Spawn));
+}
+
 /// A one-map edit reads one file and shares every other map's placements (D58); the diff keys placements by ID across
 /// files and touches the maps of the changed files.
 #[test]
