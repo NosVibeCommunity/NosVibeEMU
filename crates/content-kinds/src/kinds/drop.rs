@@ -199,7 +199,7 @@ pub struct MapDropDef {
 }
 
 /// Every map drop ([`crate::reload::ContentPart::Drops`]), in ID order, and per map the drops it has.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct MapDrops {
     drops: Box<[MapDropDef]>,
     /// Every (map, drop position) pair, sorted.
@@ -287,13 +287,31 @@ impl MapDrops {
             by_map.extend(drop.maps.iter().map(|&map| (map, index)));
         }
         by_map.sort_unstable();
-        let mut digest = Fnv1a::new();
-        let _ = write!(digest, "map drops {drops:?}");
+        let digest = map_drops_digest(&drops);
         Some(Self {
             drops: drops.into(),
             by_map: by_map.into(),
-            digest: digest.finish(),
+            digest,
         })
+    }
+}
+
+/// The digest of a map drops table: of its drops only, so an absent file and an empty one (the same table) have the
+/// same, whether a reload shared one with the other or a fresh load built it.
+fn map_drops_digest(drops: &[MapDropDef]) -> u64 {
+    let mut digest = Fnv1a::new();
+    let _ = write!(digest, "map drops {drops:?}");
+    digest.finish()
+}
+
+/// No map drop (no `drops/maps.toml`), with the digest an empty file has.
+impl Default for MapDrops {
+    fn default() -> Self {
+        Self {
+            drops: Box::default(),
+            by_map: Box::default(),
+            digest: map_drops_digest(&[]),
+        }
     }
 }
 

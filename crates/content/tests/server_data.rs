@@ -533,6 +533,26 @@ fn ai_values_are_in_the_range_the_server_supports() {
     );
 }
 
+/// An absent `drops/maps.toml` and an explicitly empty one hold the same (no map drop) and have one digest: a reload
+/// that shares the absent table with the empty file's and a fresh load of the same files (a replay's) agree on the
+/// content's digest, so a recording's content stamp is accepted.
+#[test]
+fn an_absent_and_an_empty_map_drops_file_have_one_digest() {
+    let base = synthetic();
+    let empty = "chance_in = 10000\n";
+    let mut remove = ChangeSet::new();
+    remove.remove("drops/maps.toml");
+    let absent = content::prepare(&base, remove).unwrap();
+    let mut write = ChangeSet::new();
+    write.write("drops/maps.toml", empty.as_bytes().to_vec());
+    // Live: the empty file over the absent one keeps the absent table (they are the same).
+    let live = content::prepare(absent.content(), write.clone()).unwrap();
+    // Fresh: the same files from a version that had map drops, so the empty table is built anew.
+    let fresh = content::prepare(&base, write).unwrap();
+    assert!(live.content().map_drops().all().is_empty() && fresh.content().map_drops().all().is_empty());
+    assert_eq!(live.content().digest(), fresh.content().digest());
+}
+
 /// A one-map edit reads one file and shares every other map's placements (D58); the diff keys placements by ID across
 /// files and touches the maps of the changed files.
 #[test]
