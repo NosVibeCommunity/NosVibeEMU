@@ -16,6 +16,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use world::path::Search;
 use world::{
+    WorldError,
     Audience, Entity, EntityKinds, GameTime, GroundItem, GroundKey, MapInstanceId, Monster, MonsterKey, MonsterSheet,
     NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerKey, Respawn, Rng, TimerKey, Timers, World,
 };
@@ -127,6 +128,17 @@ pub enum EntityError {
     NoEntity,
     /// The cell is not walkable on the instance's map (blocked, or outside the grid).
     Blocked,
+    /// The instance gave its last client ID: it takes no further monster, NPC or ground item
+    /// (`docs/spec/monsters/entities.md` §1; the shard reports it for the host to log).
+    NoClientId,
+}
+
+/// The world's refusal of a spawn as a system sees it.
+const fn entity_error(error: WorldError) -> EntityError {
+    match error {
+        WorldError::ClientIdsExhausted(_) => EntityError::NoClientId,
+        _ => EntityError::NoInstance,
+    }
 }
 
 impl fmt::Display for EntityError {
@@ -135,6 +147,7 @@ impl fmt::Display for EntityError {
             Self::NoInstance => "no such map instance",
             Self::NoEntity => "no such entity",
             Self::Blocked => "the cell is not walkable",
+            Self::NoClientId => "the map instance has no client ID left",
         })
     }
 }
@@ -350,11 +363,12 @@ impl<'s> Ctx<'s> {
     ///
     /// # Errors
     /// [`EntityError::NoInstance`]; [`EntityError::Blocked`] when the cell is not walkable on the instance's map.
+    /// [`EntityError::NoClientId`] when the instance gave its last client ID.
     pub fn spawn_monster(&mut self, instance: MapInstanceId, new: NewMonster) -> Result<MonsterKey, EntityError> {
         self.check_cell(instance, new.cell)?;
         self.world
             .spawn_monster(instance, new, self.now)
-            .map_err(|_| EntityError::NoInstance)
+            .map_err(entity_error)
     }
 
     /// Takes a monster off its instance. Nothing is sent: the caller tells the instance (`out 3`).
@@ -389,7 +403,7 @@ impl<'s> Ctx<'s> {
     /// As [`Ctx::spawn_monster`].
     pub fn spawn_npc(&mut self, instance: MapInstanceId, new: NewNpc) -> Result<NpcKey, EntityError> {
         self.check_cell(instance, new.cell)?;
-        self.world.spawn_npc(instance, new).map_err(|_| EntityError::NoInstance)
+        self.world.spawn_npc(instance, new).map_err(entity_error)
     }
 
     /// Takes an NPC off its instance. Nothing is sent.
@@ -415,7 +429,7 @@ impl<'s> Ctx<'s> {
         self.check_cell(instance, new.cell)?;
         self.world
             .drop_ground_item(instance, new, self.now)
-            .map_err(|_| EntityError::NoInstance)
+            .map_err(entity_error)
     }
 
     /// Takes an item off the ground. Nothing is sent.
