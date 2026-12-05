@@ -14,7 +14,7 @@
 //! of the lower index (row, then column): the same search gives the same path on every run.
 
 use crate::time::GameTime;
-use content::{CellPos, Grid};
+use content::{CellFlags, CellPos, Grid};
 use core::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -345,6 +345,18 @@ impl PathFinder {
             let index = index as usize;
             CellPos::new((index % usize::from(width)) as u16, (index / usize::from(width)) as u16)
         };
+        let cells_bytes = grid.cells();
+        let (w, h) = (i32::from(width), i32::from(height));
+        // Whether a cell is inside the grid and walkable: the hot check, read straight from the cells.
+        let open = |x: i32, y: i32| {
+            x >= 0
+                && y >= 0
+                && x < w
+                && y < h
+                && cells_bytes
+                    .get((y * w + x) as usize)
+                    .is_some_and(|&flags| flags & CellFlags::NOT_WALKABLE == 0)
+        };
         self.open.clear();
         let start = index(from);
         self.nodes[start] = Node {
@@ -373,10 +385,22 @@ impl PathFinder {
             expanded += 1;
             self.nodes[at_index].parent |= CLOSED;
             let cell = cell_of(at);
-            for dir in 0..DIRECTIONS.len() {
-                let Some(next) = step(grid, cell, dir) else {
-                    continue;
+            let (cx, cy) = (i32::from(cell.x), i32::from(cell.y));
+            // The four straight neighbours once; a diagonal needs both of its sides and its own cell ([`step`]).
+            let straight = [open(cx, cy - 1), open(cx + 1, cy), open(cx, cy + 1), open(cx - 1, cy)];
+            for (dir, &(dx, dy)) in DIRECTIONS.iter().enumerate() {
+                let allowed = match dir {
+                    0..=3 => straight[dir],
+                    _ => {
+                        let side_x = if dx > 0 { straight[1] } else { straight[3] };
+                        let side_y = if dy > 0 { straight[2] } else { straight[0] };
+                        side_x && side_y && open(cx + i32::from(dx), cy + i32::from(dy))
+                    }
                 };
+                if !allowed {
+                    continue;
+                }
+                let next = CellPos::new((cx + i32::from(dx)) as u16, (cy + i32::from(dy)) as u16);
                 let next_index = index(next);
                 let cost = if dir >= 4 { DIAGONAL } else { STRAIGHT };
                 let g = u32::from(node.g) + cost;
