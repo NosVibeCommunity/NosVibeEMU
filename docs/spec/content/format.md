@@ -300,7 +300,7 @@ so a one-map edit reads one file). `[[monster]]` and `[[npc]]`:
 | `dir` | u8 | monster 2, NPC 0 | the direction it faces, 0–7 |
 | `moves` | bool | monster true, NPC false | whether it walks around its spawn |
 | `respawn` | u32 | the monster's `ai.respawn_time` | monsters only: its own respawn time, in tenths of a second (as `monster.dat` holds it) |
-| `dialog`, `effect`, `effect_delay` | u32 | none | NPCs only, kept for Phase 9 (dialogs and effects); read by nothing in Phase 5 |
+| `dialog`, `effect`, `effect_delay` | u32 | none | NPCs only: `dialog` is sent in the NPC's `in 2` ([`../monsters/entities.md`](../monsters/entities.md) §6); dialogs and effects themselves are Phase 9's |
 
 Shop data stays out (Phase 6 converts it). *Source:* plan D80; the defaults are the reference data's (its placement
 objects: a monster faces 2 and moves, an NPC faces 0 and stands); converted once by `importer reference-data`

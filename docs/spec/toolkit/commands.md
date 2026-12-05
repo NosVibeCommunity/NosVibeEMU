@@ -222,6 +222,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `stats.show` (`stats`) | [`player`] [`stat`] [`lang`] | gm | | | the same as short chat lines, a JSON array of strings (`../stats/api.md` §4) |
 | `stats.schema` | | gm | | | every stat, bucket and profile name with its group, unit and description, versioned (`../stats/api.md` §5) |
 | `monster.inspect` | `vnum` | gm | | | a monster's data and its decoded effects (`../stats/api.md` §6) |
+| `monster.spawn` (`mob`) | `vnum` [`amount`: 1 to 50] [`moves`: `yes`, `no`] [`player`] | gm | W | | the monsters put on walkable cells drawn within 3 of the player (client ID and cell each), the vnum and the map; they stand for no placement and never respawn ([`../monsters/entities.md`](../monsters/entities.md) §8) |
 | `item.create` (`item`) | `vnum` [`amount`] [`rarity`] [`upgrade`] [`player`] | gm | W | | the item made, where it went and its rolled rarity bonus ([`../items/commands.md`](../items/commands.md) §2). Registered by `inventory`, as the rest |
 | `item.shell` (`shell`) | `slot` `action` (`random`, `clear`, `set`) [`grade`] [`level`] [`lines`] [`player`] | gm | W | | the item's shell (`../items/commands.md` §3) |
 | `item.runes` (`runes`) | `slot` `level` (a level, `random`, `clear`) [`player`] | gm | W | | the carved runes (§4 there) |

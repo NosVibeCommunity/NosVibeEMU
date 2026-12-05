@@ -10,7 +10,9 @@ Sources are named per rule: **reference server** (the working server the owner p
 
 Everyone on the same map instance sees everyone else on it, wherever they stand; nobody on another map, channel or
 shard is seen (*plan D19; reference server: map join and leave events broadcast to every session of the map
-instance*). There is no range rule and no spatial index in this phase.
+instance*). There is no range rule. The spatial index of task 5.2 (`World::within`) serves AI notice, area skills,
+kills and pickups, never visibility (*plan, phase 5, D83, D84*): every monster and NPC of the instance is sent at join
+and every change of one goes to the whole instance ([`../monsters/entities.md`](../monsters/entities.md) §6).
 
 **Linked maps.** Two maps the content links (`linked`, [`../content/format.md`](../content/format.md): the town, map 1,
 and its sea twin, map 228, in the real data) hear each other: the audience of a map's base instance is its own players
@@ -19,11 +21,13 @@ instance kind has none; the link is read from the content version at each broadc
 [`../content/format.md`](../content/format.md) §5). Every map broadcast goes through that one function
 (`World::broadcast`, `Audience::Map` and `MapExcept`), so what a map is told crosses: a leaver's `out`, `mv`, `tp`,
 `rest`, `dir`, a game master showing or hiding; chat will too (task 2.9). What goes to one player stays there: the
-joiner's own map join and its `gp`s (each map has its own portals), and later monsters' and NPCs' lines, which belong
-to their map. What must not cross, or differs across the link, goes to one instance's players (`Audience::Instance`,
-`InstanceExcept`), written once for all of them: the joiner's `in` (§2: its entry effect differs across the link) and
-the `cl` that follows it. The joiner also gets the players of the linked instance (§2), each with a `cl` that draws it
-as invisible, and those players get the joiner's `in` with the same `cl`. Invisible game masters stay hidden across the link as on their own map (§4). *Owner, 2026-12-04: the
+joiner's own map join and its `gp`s (each map has its own portals), and the monsters' and NPCs' lines (`in 3`, `in 2`,
+their `out`, `tp`, later `mv`), which belong to their instance (`Audience::Instance`: not across a link; *here: the
+reference server joins only the two maps' players, nothing else*). What must not cross, or differs across the link,
+goes to one instance's players (`Audience::Instance`, `InstanceExcept`), written once for all of them: the joiner's `in`
+(§2: its entry effect differs across the link) and the `cl` that follows it. The joiner also gets the players of the
+linked instance (§2), each with a `cl` that draws it as invisible, and those players get the joiner's `in` with the
+same `cl`. Invisible game masters stay hidden across the link as on their own map (§4). *Owner, 2026-12-04: the
 game's behaviour, as a map setting. Reference server: map join (the players of maps 1 and 228 get each other's `in`
 and a forced `cl`, unless invisible), walk handler (`mv` to the other map), normal chat; hard-coded for that one pair.
 It sends no `out`, `tp`, `rest` or `dir` across, which leaves a player who left the other map standing in the

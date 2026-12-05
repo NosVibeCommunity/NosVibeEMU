@@ -30,7 +30,10 @@ The engine asks the placement system on every entry ([`runtime.md`](runtime.md) 
 ## 2. Map join
 
 Sent to the joiner after it stands on the map, in the slot order of `game-api` (the reference server's map join
-order). Presence fills these slots, the inventory `equipment`; a slot without a system sends nothing.
+order). Presence fills these slots, the inventory `equipment`, the monsters system its own two (task 5.2); a slot
+without a system sends nothing. The reference server sends the players present before the map's entity packets
+(portals, monsters, drops, NPCs); the portals stay before the players here (Phase 2's order: both are drawn the
+same), the monsters and NPCs come after them.
 
 | Slot | Packet | Values | Source |
 |---|---|---|---|
@@ -47,6 +50,9 @@ order). Presence fills these slots, the inventory `equipment`; a slot without a 
 | fairy | `pairy` | `pairy 1 <character> 0 0 0 0` without a fairy; with one `4`, element, rate, look ([`../items/packets.md`](../items/packets.md) §2); sent on every join, with or without a fairy | reference server: map join (its fairy refresh) |
 | portals | `gp` each | the portal's cell, destination map, type, number and disabled mark, in the content's order ([`portals.md`](portals.md) §1) | reference server: map join (the map's entities packets start with its portals) |
 | players | `in` each | [`visibility.md`](visibility.md); each player's worn items, marks and fairy ([`../items/packets.md`](../items/packets.md) §2) | reference server: map join |
+| monsters (monsters) | `in 3` each | every monster of the instance in table order, without the appearing effect ([`../monsters/entities.md`](../monsters/entities.md) §6) | reference server: map join (the map's entity packets: portals, monsters, drops, NPCs, after the players present) |
+| ground items | `in 9` each | task 5.8 | the same |
+| NPCs (monsters) | `in 2` each | every NPC of the instance in table order, with its placement's dialog | the same |
 
 **`sc` before stat sheets** (plan D29; replaced by the sheet in task 4.7, whose formula gives this table at level 1 on
 the full content: `crates/testkit/tests/cases/sheet.rs`). The reference server computes each statistic at level `l` as
