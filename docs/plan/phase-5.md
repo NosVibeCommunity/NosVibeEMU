@@ -37,7 +37,7 @@ and faction rules (Phase 11). PvP is decided by owner question 3.
   `PassiveEffects` entry slots), `crates/systems/{presence,movement,inventory,stats}`, `crates/rules/src/stats/`
   (the sheet: buckets, apart list, procs, states, specials, profiles, contributions; `sheet.md` §4.4 lists what the
   pipeline reads), `crates/effects` (`Action` 24 variants, `TriggerEvent` 24, `StateFlag`, `MonsterHook` 9,
-  `Activation::Periodic`), `crates/content/src/kinds/{monster,skill,card}.rs` (`MonsterDef` with `ai` rows and
+  `Activation::Periodic`), `crates/content-kinds/src/kinds/{monster,skill,card}.rs` (`MonsterDef` with `ai` rows and
   `respawn_time`, no drops: they are `unknown.item`; `SkillDef` with target, hit, range, area, cast time, cooldown,
   MP cost, combos, cells), `crates/persistence` (characters already have `level_xp`, `job_level_xp`, `hero_xp`, `hp`,
   `mp`, `gold`; `extra` at version 2), `packets::entity::EntityKind` (player 1, NPC 2, monster 3, object 9),
