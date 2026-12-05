@@ -26,10 +26,9 @@ pub enum EntityKind {
 
 /// An entity of a map: its kind, then its ID, as two fields.
 ///
-/// What the ID numbers depends on the kind: a player's is its [`CharacterId`]; the other kinds number their own
-/// entities (monsters and NPCs per map, from Phase 4), and get their typed accessors with the phases that bring them.
-/// Phase 2 only builds player references ([`EntityRef::player`]); decoding accepts every kind, so a client line about
-/// a mate still decodes and the system that reads it decides.
+/// What the ID numbers depends on the kind: a player's is its [`CharacterId`]; monsters, NPCs and objects carry the
+/// client ID their map instance gave them ([`EntityRef::client_id`]). Decoding accepts every kind, so a client line
+/// about a mate still decodes and the system that reads it decides.
 ///
 /// Written as two fields of a line (`1 42`): it belongs at the top level of a packet, never inside a sub-packet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -45,6 +44,49 @@ impl EntityRef {
         Self {
             kind: EntityKind::Player,
             id: character.get(),
+        }
+    }
+
+    /// A monster, by its client ID on its map instance.
+    #[must_use]
+    pub const fn monster(id: u32) -> Self {
+        Self {
+            kind: EntityKind::Monster,
+            id: id as u64,
+        }
+    }
+
+    /// An NPC, by its client ID on its map instance.
+    #[must_use]
+    pub const fn npc(id: u32) -> Self {
+        Self {
+            kind: EntityKind::Npc,
+            id: id as u64,
+        }
+    }
+
+    /// An object on the ground, by its client ID on its map instance.
+    #[must_use]
+    pub const fn object(id: u32) -> Self {
+        Self {
+            kind: EntityKind::Object,
+            id: id as u64,
+        }
+    }
+
+    /// The client ID, when the entity is a monster, an NPC or an object and the ID fits one (a map instance numbers
+    /// them with a `u32`).
+    #[must_use]
+    pub const fn client_id(self) -> Option<u32> {
+        match self.kind {
+            EntityKind::Player => None,
+            EntityKind::Npc | EntityKind::Monster | EntityKind::Object => {
+                if self.id <= u32::MAX as u64 {
+                    Some(self.id as u32)
+                } else {
+                    None
+                }
+            }
         }
     }
 

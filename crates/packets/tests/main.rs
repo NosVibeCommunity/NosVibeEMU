@@ -1,7 +1,7 @@
 //! Tests of the packets: exact text against the reference server's layouts, decoding of what the client sends,
 //! round trips of every packet, hostile input, and the derive's behaviour. Sign-in and the character screen are in
 //! `client`, `server` and `round_trip`; the world's packets in `world`, `movement`, `chat`, `channel` and
-//! `round_trip_world`; the items' in `items`.
+//! `round_trip_world`; monsters and NPCs in `monsters`; the items' in `items`.
 
 #[path = "cases/channel.rs"]
 mod channel;
@@ -15,6 +15,8 @@ mod derive;
 mod hostile;
 #[path = "cases/items.rs"]
 mod items;
+#[path = "cases/monsters.rs"]
+mod monsters;
 #[path = "cases/movement.rs"]
 mod movement;
 #[path = "cases/round_trip.rs"]
