@@ -502,7 +502,8 @@ progression) lands on the content repository's `dev` with it.
   new budgets, that spec.
 - **Depends on:** 5.2.
 - **Branch:** `feature/monsters-ai`.
-- **Effort:** high: AI scheduling in shard ticks under a time budget with many monsters.
+- **Effort:** medium (brain, owner's token budget, 2026-12-06): A* and a state machine are well understood; the
+  per-tick budget is measured by the benches and checked by the council.
 
 ### Batch B: combat (`feature/combat`)
 
@@ -572,7 +573,8 @@ Skills, the pipeline, buffs, death, rewards: the owner's in-game test of the pha
   `scenarios/buffs/`, those specs.
 - **Depends on:** 5.6's first commit (events, `extra` v3 shape).
 - **Branch:** `feature/combat-buffs`.
-- **Effort:** high: per-entity timers, pinned versions and the sheet's run-time sources.
+- **Effort:** medium (brain, owner's token budget, 2026-12-06): it reuses 5.6's timers and events and 4.6's sheet
+  builder; the council checks pins, expiry and persistence.
 
 #### 5.8 Experience, levels, drops and pickup
 
