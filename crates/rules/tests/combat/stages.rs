@@ -187,13 +187,14 @@ fn type_b_cuts_morale_too_or_not() {
     assert_eq!(type_b::after(outside, -10, false), 60);
 }
 
-/// The range penalty: ranged attacks at 2 cells or less (research §4.1 step 10).
+/// The range penalty: ranged attacks at 1 cell or less (the calculator's answers, `evidence/combat/range/
+/// calculator.toml`: 933 at 1 cell, none at 2).
 #[test]
 fn the_range_penalty_applies_to_close_ranged_attacks_only() {
     let penalty = RangePenalty::default();
-    assert!(type_b::range_penalised(true, 2, &penalty, false));
+    assert!(type_b::range_penalised(true, 1, &penalty, false));
     assert!(type_b::range_penalised(true, 0, &penalty, false));
-    assert!(!type_b::range_penalised(true, 3, &penalty, false));
+    assert!(!type_b::range_penalised(true, 2, &penalty, false));
     assert!(!type_b::range_penalised(false, 1, &penalty, false));
     assert!(!type_b::range_penalised(true, 1, &penalty, true), "an effect lifts it");
 }

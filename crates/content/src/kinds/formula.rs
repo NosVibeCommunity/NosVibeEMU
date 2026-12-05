@@ -55,7 +55,8 @@ impl Default for BaseConstants {
 #[serde(default, deny_unknown_fields)]
 pub struct UpgradeConstants {
     /// The bonus in percent of a lead of 0 to 13 (a larger lead takes the last). Source: research §4.1 step 2 (+1 to
-    /// +10 every source; +11 to +13 the official Act 10 patch notes).
+    /// +10 every source; +11 to +13 the official Act 10 patch notes); the calculator agrees from +1 to +13 but for +11,
+    /// where it answers 220 %: the patch notes win (official), an in-game check settles it (`damage.md` §8).
     pub pct: [u16; UPGRADE_LEADS],
 }
 
@@ -158,8 +159,9 @@ impl Default for CritConstants {
     }
 }
 
-/// Ranged attacks at close range deal less. Source: the reference server and the 2011 guide (research §4.1 step
-/// 10: ×0.7 at 2 cells or less; V1 "under 3 cells"; the 2024 guide ×0.75).
+/// Ranged attacks at close range deal less. Source: the calculator's answers (`evidence/combat/range/
+/// calculator.toml`: ×0.7 at 1 cell, none from 2); research §4.1 step 10 (the reference server and the 2011 guide:
+/// at 2 cells or less; V1 "under 3 cells"; the 2024 guide ×0.75).
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
 #[serde(default, deny_unknown_fields)]
 pub struct RangePenalty {
@@ -172,7 +174,7 @@ pub struct RangePenalty {
 impl Default for RangePenalty {
     fn default() -> Self {
         Self {
-            max_distance: 2,
+            max_distance: 1,
             pct: -30,
         }
     }
@@ -303,9 +305,9 @@ pub enum HiddenDefencePlace {
 #[serde(rename_all = "snake_case")]
 pub enum Mismatch {
     /// The fairy damage is 0, the flat energies stay (the reference server, the 2024 guide).
-    #[default]
     EnergiesOnly,
-    /// No element damage at all.
+    /// No element damage at all (the calculator's answers: `evidence/combat/element/calculator.toml`).
+    #[default]
     Nothing,
     /// Everything stays.
     Everything,
@@ -345,7 +347,7 @@ pub enum PvpDisplay {
 }
 
 /// The placements the sources disagree on (research §4.4 and §5), each one switch; the defaults are the owner's
-/// decisions, else the research's most likely option.
+/// decisions or the calculator's answers (`docs/spec/combat/damage.md` §8), else the research's most likely option.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
 #[serde(default, deny_unknown_fields)]
 pub struct Switches {
@@ -353,7 +355,8 @@ pub struct Switches {
     pub plus15: Plus15,
     /// How S-% rounds (V1: up).
     pub s_pct_rounding: RoundingChoice,
-    /// How a decrease rounds (the guides of 2011 and the reference server: down; the 2024 guide: up).
+    /// How a decrease rounds (the calculator's range penalty: up, `evidence/combat/range/calculator.toml`; the 2024
+    /// guide: up; the guides of 2011 and the reference server: down).
     pub decrease_rounding: RoundingChoice,
     /// Attack % (103.x) and soft damage: two multipliers or one.
     pub attack_pct_and_soft: Combine,
@@ -384,14 +387,14 @@ impl Default for Switches {
         Self {
             plus15: Plus15::AfterSPct,
             s_pct_rounding: RoundingChoice::Ceil,
-            decrease_rounding: RoundingChoice::Floor,
+            decrease_rounding: RoundingChoice::Ceil,
             attack_pct_and_soft: Combine::Separate,
             crit_midpoint: CritMidpoint::AfterUpgrade,
             crit_received_chance: CritReceivedChance::Add,
             crit_received_damage: CritReceivedDamage::Add,
             hidden_defence: HiddenDefencePlace::AfterCrit,
             morale_in_type_b: true,
-            element_mismatch: Mismatch::EnergiesOnly,
+            element_mismatch: Mismatch::Nothing,
             element_taken: ElementTaken::Element,
             pct_max_hp: PctMaxHp::Replace,
             pvp_display: PvpDisplay::Halved,

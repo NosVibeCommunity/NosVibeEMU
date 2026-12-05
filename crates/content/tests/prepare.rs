@@ -376,6 +376,7 @@ fn a_version_after_a_small_change_shares_nearly_everything() {
     let unshared = next.unshared_bytes(&base);
     let portal_file = base.source().file("portals/portals.toml").unwrap().len();
     assert!(unshared > portal_file, "{unshared}");
-    assert!(unshared < portal_file + 2048, "{unshared} of {heap}");
+    // The map of files grows by one entry (32 bytes) with each file of the synthetic content (`formula.toml`: 3,015).
+    assert!(unshared < portal_file + 2560, "{unshared} of {heap}");
     assert!(heap > base.grid_bytes());
 }
