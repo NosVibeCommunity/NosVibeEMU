@@ -5,7 +5,7 @@
 //! nosvibe-recording 6
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
-//! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=-
+//! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0
 //! player key=1#2 session=1 account=1 role=player … tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
@@ -43,7 +43,7 @@ use ids::{
 };
 use proto::{Codepage, Region};
 use world::items::{
-    CellonLine, IdRun, Inventory, ItemEvent, ItemEventKind, ItemIds, ItemInstance, ItemPlace, ItemsSnapshot,
+    CellonLine, IdRun, Inventory, ItemBlock, ItemEvent, ItemEventKind, ItemIds, ItemInstance, ItemPlace, ItemsSnapshot,
     Lines as ItemLines, PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo,
     WallTime,
 };
@@ -62,7 +62,8 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// 6: items (D72): each player's and each entering character's items, tattoos and item events waiting to be stored
 /// (`item` and `event` lines after its line), the shard's item numbers, and the `item_ids` messages.
 /// 7: each player's last saved place (`saved_at`), each shell line's own grade, the tattoo events (`kind=tattoo`,
-/// `item=-`), the items blocked from being made (`item_block` in the snapshot and as a message).
+/// `item=-`), the items blocked from being made with the reload generation (`item_block` in the snapshot, the
+/// `item_block` and `item_lift` messages).
 pub const FORMAT_VERSION: u32 = 7;
 
 /// Why a recording file does not read.
@@ -162,7 +163,7 @@ impl Recording {
             snapshot.next_pin.get(),
             runs_text(snapshot.item_ids.runs()),
             u8::from(snapshot.item_ids.is_requested()),
-            vnums_text(&snapshot.item_block)
+            item_block_text(&snapshot.item_block)
         )?;
         for instance in &snapshot.instances {
             writeln!(
@@ -471,6 +472,20 @@ fn vnums_text(vnums: &[ItemVnum]) -> String {
     list(vnums.iter().map(|vnum| vnum.get()))
 }
 
+/// A block as `<generation>:<vnums>` ([`vnums_text`]).
+fn item_block_text(block: &ItemBlock) -> String {
+    format!("{}:{}", block.generation(), vnums_text(block.vnums()))
+}
+
+/// A block as [`item_block_text`] writes it.
+fn item_block_of(text: &str) -> Option<ItemBlock> {
+    let (generation, vnums) = text.split_once(':')?;
+    Some(ItemBlock::restore(
+        generation.parse().ok()?,
+        vnums_of(vnums)?.into_boxed_slice(),
+    ))
+}
+
 /// Items as [`vnums_text`] writes them.
 fn vnums_of(text: &str) -> Option<Vec<ItemVnum>> {
     if text == "-" {
@@ -636,7 +651,10 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             )
         }
         Inbound::ItemIds { runs } => writeln!(out, "item_ids runs={}", runs_text(runs.iter())),
-        Inbound::ItemBlock { vnums } => writeln!(out, "item_block vnums={}", vnums_text(vnums)),
+        Inbound::ItemBlock { generation, vnums } => {
+            writeln!(out, "item_block generation={generation} vnums={}", vnums_text(vnums))
+        }
+        Inbound::ItemLift { generation } => writeln!(out, "item_lift generation={generation}"),
         Inbound::Packets { session } => {
             writeln!(out, "packets session={} lines={}", session.get(), lines.len())?;
             for line in lines {
@@ -1030,7 +1048,7 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
         pins: Vec::new(),
         next_pin: PinKey::new(f.num("next_pin")?),
         item_ids: ItemIds::restore(f.mapped("item_ids", runs_of)?, f.flag("asked")?),
-        item_block: f.mapped("item_block", vnums_of)?.into_boxed_slice(),
+        item_block: f.mapped("item_block", item_block_of)?,
     };
     while lines.peek_starts_with("instance") {
         let (n, rest) = lines.expect("instance")?;
@@ -1463,7 +1481,11 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
             runs: f.mapped("runs", runs_of)?.into_boxed_slice(),
         },
         "item_block" => Inbound::ItemBlock {
+            generation: f.num("generation")?,
             vnums: f.mapped("vnums", vnums_of)?.into_boxed_slice(),
+        },
+        "item_lift" => Inbound::ItemLift {
+            generation: f.num("generation")?,
         },
         _ => return Err(bad(FormatErrorKind::UnexpectedLine)),
     };

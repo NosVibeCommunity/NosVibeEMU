@@ -289,7 +289,7 @@ impl Shard {
         let previous = core::mem::replace(&mut self.env.content, content);
         // The items blocked for this commit's last count are gone from the version now (or the block was for a
         // commit that never came): items are made again from here on what this version defines (PR #12 P3).
-        self.state.world.set_item_block(Box::default());
+        self.state.world.item_block_mut().clear();
         // Until the link reconcile runs, the clients draw the links of the version before: hold them.
         let held = if diff.maps(ContentPart::MapAttributes) == Touched::None {
             Vec::new()

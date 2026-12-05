@@ -1,6 +1,6 @@
 //! [`ItemIds`]: the item numbers a shard may give new items, handed out by the database in blocks (D66).
 
-use ids::ItemInstanceId;
+use ids::{ItemInstanceId, ItemVnum};
 use std::collections::VecDeque;
 
 /// How many item numbers the host reserves for a shard at once.
@@ -108,4 +108,104 @@ pub enum NoItemId {
     /// Its definition is being removed: a content change that removes it is being committed and no instance of it is
     /// made until the commit or its refusal reaches the shard (`docs/spec/content/reload.md` §2, "Removed items").
     Removing,
+}
+
+/// The items no new instance may be made of while a production commit that removes them is being committed
+/// (`docs/spec/content/reload.md` §2, "Removed items"; PR #12 P3, Q1), with the generation of the reload that set it.
+///
+/// Each reload that blocks takes a higher generation than any before it. A block or lift of a generation older than
+/// the latest one seen is ignored, so a message of an earlier reload that arrives late never sets a block nobody lifts,
+/// nor lifts a later reload's block.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ItemBlock {
+    generation: u64,
+    vnums: Box<[ItemVnum]>,
+}
+
+impl ItemBlock {
+    /// A block as a recording's snapshot holds it.
+    #[must_use]
+    pub fn restore(generation: u64, vnums: Box<[ItemVnum]>) -> Self {
+        Self { generation, vnums }
+    }
+
+    /// The latest generation seen (a block's or a lift's); 0 before any.
+    #[must_use]
+    pub const fn generation(&self) -> u64 {
+        self.generation
+    }
+
+    /// The items blocked now; empty when none.
+    #[must_use]
+    pub fn vnums(&self) -> &[ItemVnum] {
+        &self.vnums
+    }
+
+    /// Whether `vnum` is blocked now.
+    #[must_use]
+    pub fn blocks(&self, vnum: ItemVnum) -> bool {
+        self.vnums.contains(&vnum)
+    }
+
+    /// Reload `generation` blocks `vnums`, unless a reload as late or later was seen: whether it took.
+    pub fn block(&mut self, generation: u64, vnums: Box<[ItemVnum]>) -> bool {
+        if generation <= self.generation {
+            return false;
+        }
+        self.generation = generation;
+        self.vnums = vnums;
+        true
+    }
+
+    /// Reload `generation` lifts its block, unless a later reload was seen (whose block stays): whether it took. A
+    /// lift that comes before its own block (none does now) leaves that block ignored when it comes.
+    pub fn lift(&mut self, generation: u64) -> bool {
+        if generation < self.generation {
+            return false;
+        }
+        self.generation = generation;
+        self.vnums = Box::default();
+        true
+    }
+
+    /// A commit lifts any block (the removed items are not in its version); the generation stays, so an older block
+    /// still on its way is ignored.
+    pub fn clear(&mut self) {
+        self.vnums = Box::default();
+    }
+}
+
+#[cfg(test)]
+mod block_tests {
+    use super::ItemBlock;
+    use ids::ItemVnum;
+
+    fn vnums(raw: &[u32]) -> Box<[ItemVnum]> {
+        raw.iter().copied().map(ItemVnum::new).collect()
+    }
+
+    /// PR #12 Q1: a late message of an earlier reload is ignored; a lift clears its own reload's block only.
+    #[test]
+    fn only_the_latest_reload_sets_or_lifts_the_block() {
+        let mut block = ItemBlock::default();
+        assert!(block.block(1, vnums(&[7])));
+        assert!(block.blocks(ItemVnum::new(7)));
+        // Reload 1 lifted, then reload 2 blocked: reload 1's block arriving late is ignored.
+        assert!(block.lift(1));
+        assert!(block.block(2, vnums(&[8])));
+        assert!(!block.block(1, vnums(&[7])));
+        assert!(!block.lift(1), "an older lift leaves reload 2's block");
+        assert_eq!(block.vnums(), &vnums(&[8])[..]);
+        assert!(block.lift(2));
+        assert!(block.vnums().is_empty());
+        // A lift before its block (reload 3 abandoned): the block arriving after it is ignored.
+        assert!(block.lift(3));
+        assert!(!block.block(3, vnums(&[9])));
+        assert!(block.vnums().is_empty());
+        // A commit clears; an older block after it is still ignored.
+        assert!(block.block(4, vnums(&[9])));
+        block.clear();
+        assert!(!block.block(4, vnums(&[9])));
+        assert_eq!((block.generation(), block.vnums().len()), (4, 0));
+    }
 }

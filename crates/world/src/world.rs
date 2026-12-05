@@ -2,7 +2,7 @@
 //! keep them in step. Data and operations only: what happens when is the shard's (`shard`), what it means the systems'.
 
 use crate::instance::{MapInstance, MapInstanceId};
-use crate::items::{ItemIds, ItemsSnapshot, NoItemId};
+use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
 use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
@@ -122,8 +122,8 @@ pub struct World {
     /// The item numbers the shard may give new items.
     item_ids: ItemIds,
     /// The items no new instance may be made of now: a content change that removes them is being committed (D67, PR
-    /// #12 P3). Empty when none.
-    item_block: Box<[ItemVnum]>,
+    /// #12 P3), with the generation of the reload that set it (Q1).
+    item_block: ItemBlock,
 }
 
 impl World {
@@ -231,22 +231,22 @@ impl World {
     /// # Errors
     /// [`NoItemId`].
     pub fn new_item_id(&mut self, vnum: ItemVnum) -> Result<ItemInstanceId, NoItemId> {
-        if self.item_block.contains(&vnum) {
+        if self.item_block.blocks(vnum) {
             return Err(NoItemId::Removing);
         }
         self.item_ids.take().ok_or(NoItemId::Exhausted)
     }
 
-    /// The items no new instance may be made of now (empty when none).
+    /// The items no new instance may be made of now, with the latest reload generation seen.
     #[must_use]
-    pub fn item_block(&self) -> &[ItemVnum] {
+    pub const fn item_block(&self) -> &ItemBlock {
         &self.item_block
     }
 
-    /// Sets the items no new instance may be made of (empty lifts the block): the engine's, on the host's message and
-    /// at a commit, never a system's.
-    pub fn set_item_block(&mut self, vnums: Box<[ItemVnum]>) {
-        self.item_block = vnums;
+    /// The block, for the engine (the host's block and lift messages, a commit, a snapshot's restore), never a
+    /// system's.
+    pub const fn item_block_mut(&mut self) -> &mut ItemBlock {
+        &mut self.item_block
     }
 
     /// The player entered a map at `now` (the engine's map join); `false` when it is gone.

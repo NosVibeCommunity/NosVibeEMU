@@ -10,7 +10,7 @@ mod instance;
 mod inventory;
 
 pub use events::{ItemEvent, ItemEventKind, PendingEvent};
-pub use ids::{ITEM_ID_BLOCK, IdRun, ItemIds, NoItemId};
+pub use ids::{ITEM_ID_BLOCK, IdRun, ItemBlock, ItemIds, NoItemId};
 pub use instance::{
     CellonLine, ItemInstance, Lines, MAX_EQUIPMENT_UPGRADE, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines,
     WallTime,

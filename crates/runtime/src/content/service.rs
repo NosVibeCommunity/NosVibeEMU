@@ -533,8 +533,8 @@ pub(crate) async fn reload(
     // the count and the commit. Dropped before the commit is sent (refused, or this reload abandoned), the block is
     // lifted.
     let block = if shared.content.config.production && !removed_items.is_empty() {
-        let block = ItemBlock::new(shared);
-        if let Some(reason) = removal_at_commit(shared, removed_items, waits).await {
+        let block = ItemBlock::new(shared, removed_items);
+        if let Some(reason) = removal_at_commit(shared, &block, removed_items, waits).await {
             return run.refused(
                 Refusal::because(reason),
                 prepared.changes(),
@@ -972,13 +972,17 @@ fn live_items_of(impacts: &[ShardImpact], removed: &[ItemVnum]) -> Option<Vec<(I
 /// takes and which comes after the block in each.
 struct ItemBlock {
     shared: Arc<Shared>,
+    /// The reload's generation ([`super::starts::StartBlock::block`]): its shards' block and lift carry it.
+    generation: u64,
     committed: bool,
 }
 
 impl ItemBlock {
-    fn new(shared: &Arc<Shared>) -> Self {
+    /// Blocks `removed` on the creations now; [`removal_at_commit`] blocks them in the shards.
+    fn new(shared: &Arc<Shared>, removed: &[ItemVnum]) -> Self {
         Self {
             shared: Arc::clone(shared),
+            generation: shared.content.starts.block(removed),
             committed: false,
         }
     }
@@ -987,7 +991,7 @@ impl ItemBlock {
     /// items name no removed item (the validation refuses one that does).
     fn committed(mut self) {
         self.committed = true;
-        self.shared.content.starts.lift();
+        self.shared.content.starts.lift(self.generation);
     }
 }
 
@@ -996,10 +1000,12 @@ impl Drop for ItemBlock {
         if self.committed {
             return;
         }
-        self.shared.content.starts.lift();
+        self.shared.content.starts.lift(self.generation);
         for shard in 0..self.shared.hub.shards.len() {
             // A shard whose thread ended makes nothing more.
-            let lift = Inbound::ItemBlock { vnums: Box::default() };
+            let lift = Inbound::ItemLift {
+                generation: self.generation,
+            };
             let _ = self.shared.hub.send(shard, Envelope::Message(lift));
         }
     }
@@ -1013,9 +1019,15 @@ impl Drop for ItemBlock {
 /// items before are waited for (they are stored before the store is counted), and each shard stops making the
 /// removed items in the same step as it counts (`Inbound::ItemBlock`). The caller holds the [`ItemBlock`] that lifts
 /// the block. Why the commit is refused, or `None`.
-async fn removal_at_commit(shared: &Arc<Shared>, removed: &[ItemVnum], waits: ContentWaits) -> Option<String> {
+async fn removal_at_commit(
+    shared: &Arc<Shared>,
+    block: &ItemBlock,
+    removed: &[ItemVnum],
+    waits: ContentWaits,
+) -> Option<String> {
     let creations = tokio::time::Instant::now() + waits.saved;
-    if !shared.content.starts.block(removed, creations).await {
+    let generation = block.generation;
+    if !shared.content.starts.creations_ended(generation, creations).await {
         return Some(format!(
             "a character creation did not end within {} ms of the commit's count: nothing changed; try again",
             waits.saved.as_millis()
@@ -1029,6 +1041,7 @@ async fn removal_at_commit(shared: &Arc<Shared>, removed: &[ItemVnum], waits: Co
                 host.hub
                     .ask(shard, move |host| {
                         let block = Inbound::ItemBlock {
+                            generation,
                             vnums: removed.clone().into_boxed_slice(),
                         };
                         host.handle(block, host.task_time());

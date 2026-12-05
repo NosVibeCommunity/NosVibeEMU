@@ -275,35 +275,46 @@ fn made(h: &Harness) -> Vec<u32> {
 
 /// PR #12 P3: while the host blocks an item (`Inbound::ItemBlock`, before a removing commit's last count), no new
 /// instance of it is made, whatever makes it (every new item takes its number from `World::new_item_id`); the block is
-/// lifted by an empty block or by the next commit. A recording carries the block (its snapshot, its messages) and
-/// replays it.
+/// lifted by its reload's lift or by the next commit. Q1: a block or lift of an older reload than the latest seen is
+/// ignored (a late block sets nothing nobody lifts; a late lift does not lift a later reload's block). A recording
+/// carries the block (its snapshot, its messages) and replays it.
 #[test]
 fn a_blocked_item_is_not_made_until_the_block_is_lifted_or_a_commit_comes() {
     let mut h = Harness::standard();
     grant(&mut h, 1, 1024);
     h.enter_as(1, Role::Player, record(1, TOWN, cell(0, 0)));
     h.take_outbound();
-    let block = |vnums: &[u32]| Inbound::ItemBlock {
+    let block = |generation: u64, vnums: &[u32]| Inbound::ItemBlock {
+        generation,
         vnums: vnums.iter().copied().map(ItemVnum::new).collect(),
     };
-    h.handle(block(&[2024]));
+    let lift = |generation: u64| Inbound::ItemLift { generation };
+    h.handle(block(1, &[2024]));
     h.shard.start_recording().unwrap();
     h.send(1, &["make 2024 1", "make 2081 1"]);
     assert_eq!(made(&h), [2081], "2024 is blocked, 2081 is made");
-    h.handle(block(&[]));
+    h.handle(lift(1));
     h.send(1, &["make 2024 1"]);
     assert_eq!(made(&h), [2081, 2024], "lifted");
-    h.handle(block(&[2024]));
+    // Reload 1's block arriving after its lift is ignored.
+    h.handle(block(1, &[2024]));
+    h.send(1, &["make 2024 1"]);
+    assert_eq!(made(&h), [2081, 2024, 2024], "a late block is ignored");
+    // Reload 2 blocks; reload 1's late lift leaves it.
+    h.handle(block(2, &[2024]));
+    h.handle(lift(1));
+    h.send(1, &["make 2024 1"]);
+    assert_eq!(made(&h), [2081, 2024, 2024], "an older lift leaves a later block");
     h.commit(&content_with(SAFE, TOWN_GRID, true, |world| {
         world.portals.cooldown_ms = 5000
     }));
     h.send(1, &["make 2024 1"]);
-    assert_eq!(made(&h), [2081, 2024, 2024], "a commit lifts it");
+    assert_eq!(made(&h), [2081, 2024, 2024, 2024], "a commit lifts it");
     let recording = h.shard.stop_recording().unwrap();
     let text = recording.to_text();
-    assert!(text.contains(" item_block=2024\n"), "{text}");
-    assert!(text.contains("item_block vnums=-\n"), "{text}");
-    assert!(text.contains("item_block vnums=2024\n"), "{text}");
+    assert!(text.contains(" item_block=1:2024\n"), "{text}");
+    assert!(text.contains("item_lift generation=1\n"), "{text}");
+    assert!(text.contains("item_block generation=2 vnums=2024\n"), "{text}");
     let read = Recording::from_text(&text).unwrap();
     assert_eq!(read, recording);
     replay(&read, crate::support::content(), crate::support::registry()).unwrap();

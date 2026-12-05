@@ -14,11 +14,11 @@ use crate::config::ShardConfig;
 use crate::shard::{EngineTimer, Shard};
 use content::{CellPos, Content};
 use game_api::{PinKey, Registry};
-use ids::{AccountId, ChannelId, CharacterId, ItemVnum, MapId};
+use ids::{AccountId, ChannelId, CharacterId, MapId};
 use proto::Codepage;
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use world::items::{Inventory, ItemIds};
+use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
     Appearance, GameTime, Levels, Lifecycle, MapInstanceId, NewPlayer, Player, PlayerFlags, PlayerKey, Rng, Role,
     SaveState, SessionId, SlabKey, SlabLayoutError, Walk, WorldError,
@@ -49,8 +49,9 @@ pub struct Snapshot {
     pub next_pin: PinKey,
     /// The item numbers the shard holds, and whether it asked for a block.
     pub item_ids: ItemIds,
-    /// The items no new instance may be made of now ([`crate::Inbound::ItemBlock`]); empty when none.
-    pub item_block: Box<[ItemVnum]>,
+    /// The items no new instance may be made of now ([`crate::Inbound::ItemBlock`]), with the latest reload generation
+    /// seen.
+    pub item_block: ItemBlock,
 }
 
 /// A pin of a [`Snapshot`]: of the version the shard runs on.
@@ -328,7 +329,7 @@ impl Shard {
             pins,
             next_pin: state.pins.next_key(),
             item_ids: world.item_ids().clone(),
-            item_block: world.item_block().into(),
+            item_block: world.item_block().clone(),
         })
     }
 
@@ -465,7 +466,7 @@ impl Shard {
             }
         }
         *state.world.item_ids_mut() = snapshot.item_ids.clone();
-        state.world.set_item_block(snapshot.item_block.clone());
+        *state.world.item_block_mut() = snapshot.item_block.clone();
         let pins = &mut state.pins;
         pins.resume_at(snapshot.next_pin);
         for pin in &snapshot.pins {

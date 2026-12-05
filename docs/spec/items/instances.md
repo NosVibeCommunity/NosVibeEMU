@@ -276,7 +276,8 @@ tattoos and waiting events; the shard's item number runs; each grant as a messag
 messages (`Inbound::ItemIds`, `Outbound::ItemIds`, `SaveSnapshot::items`, `CharacterRecord::items`) and recorder
 format 6: each in its own commit. PR #12: the tattoo events (P2: migration 0004 edited in place, `ItemEventKind::Tattoo`
 and an optional event item in `game-api` and persistence, `ItemRepository::tattoo_events`), and the item block (P3:
-`Ctx::new_item_id(vnum)` and `NoItemId`, `Inbound::ItemBlock`, the lobby's `WorldGate::starting_items` answering
+`Ctx::new_item_id(vnum)` and `NoItemId`, `Inbound::ItemBlock` and `Inbound::ItemLift` with the reload's generation
+(Q1), the lobby's `WorldGate::starting_items` answering
 `StartingItems` with a hold), each in its own commit.
 
 ## 12. Open questions

@@ -158,13 +158,21 @@ pub enum Inbound {
         /// The numbers, as runs of consecutive ones.
         runs: Box<[IdRun]>,
     },
-    /// No new instance of these items is made until the next commit or the next such message (D67, PR #12 P3): the
-    /// host blocks the items a production commit removes before it counts their instances a last time, and lifts the
-    /// block (`vnums` empty) when that commit is refused or abandoned; the commit lifts it itself
-    /// (`docs/spec/content/reload.md` §2, "Removed items").
+    /// No new instance of these items is made until the next commit or the reload's [`Inbound::ItemLift`] (D67, PR #12
+    /// P3): the host blocks the items a production commit removes before it counts their instances a last time; the
+    /// commit lifts it itself (`docs/spec/content/reload.md` §2, "Removed items"). Ignored when a reload as late or later
+    /// was seen (`world::items::ItemBlock`, PR #12 Q1).
     ItemBlock {
-        /// The items; empty lifts the block.
+        /// The reload's generation: each reload that blocks takes a higher one.
+        generation: u64,
+        /// The items.
         vnums: Box<[ItemVnum]>,
+    },
+    /// The reload of this generation was refused or abandoned before its commit: its block is lifted, unless a later
+    /// reload's block holds now (PR #12 Q1).
+    ItemLift {
+        /// The reload's generation.
+        generation: u64,
     },
 }
 

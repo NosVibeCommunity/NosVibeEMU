@@ -138,7 +138,7 @@ UTF-8 text, one item per line, so a recording can be read, cut down by hand into
 nosvibe-recording 7
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
-snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=-
+snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
 instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
@@ -186,8 +186,9 @@ end truncated=0
   (`map,x,y`, `-` before entry). Roles: `player`, `moderator`,
   `trial-gm`, `gm`, `admin`. Codepages by number; regions by their wire number.
 - Items (version 6): `item_ids` on the `snapshot` line is the runs the shard holds, `<first>+<count>` each, comma
-  separated, `-` for none, and `asked` whether it asked for a block; `item_block` (version 7) the items no new
-  instance may be made of now (`<vnum>,…`, `-` for none: `reload.md` §2, "Removed items"). A `player` line and an `enter` line carry
+  separated, `-` for none, and `asked` whether it asked for a block; `item_block` (version 7) the latest reload
+  generation the shard saw and the items no new instance may be made of now (`<generation>:<vnum>,…`, `-` for no item:
+  `reload.md` §2, "Removed items"). A `player` line and an `enter` line carry
   `tattoos` (`<skill>:<level>` or `-`, two), `items=<n>` and `events=<k>` (a player also `changed`), followed by `n`
   `item` lines and `k` `event` lines. An `item` line: `place` (`<pocket>:<slot>` or `worn:<slot>`, by the content
   files' names), `id`, `vnum`, `amount`, `rarity`, `upgrade`, `bonus` (the seven rarity numbers: minimum and maximum
@@ -199,8 +200,9 @@ end truncated=0
   `source` and `detail` (escaped; `-` for no detail). Items that would not restore (a place or number twice) refuse
   the file. *Plan D72; here for the form.*
 - Messages: `enter` (the session, account, role, save floor, channel, region and the stored character, with its
-  items), `item_ids` (`runs=…`, a grant of item numbers), `item_block` (`vnums=…` or `-`: the items blocked before a
-  removing commit's last count, or the block lifted; version 7), `packets`
+  items), `item_ids` (`runs=…`, a grant of item numbers), `item_block` (`generation=<n> vnums=…`: the items blocked
+  before a removing commit's last count; version 7), `item_lift` (`generation=<n>`: that reload's block lifted, it was
+  refused or abandoned; version 7), `packets`
   (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
   (`result=ok:<version>` or `failed`), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
   after it, in path order: `file path=<p> bytes=<lowercase hex, two digits a byte; - for an empty file>` or `removed
@@ -216,7 +218,7 @@ end truncated=0
   item numbers, each player's and each entry's inventory, the `item_ids` message; a version-5 file is refused (its
   players have no items, and its shard no numbers). Version 7 (council P4B) added `saved_at` (Y5: a save off a
   base map keeps the last saved place), each shell line's own grade (Y4), the tattoo events (`kind=tattoo item=-`,
-  PR #12 P2) and the item block (`item_block` on the snapshot line and as a message, PR #12 P3): version 7 is not
+  PR #12 P2) and the item block (`item_block` on the snapshot line, the `item_block` and `item_lift` messages, PR #12 P3 and Q1): version 7 is not
   merged into `dev` yet, so it took them without a new number; a version-6 file is refused. A change set's line names its count (`files`): a
   line missing, another kind, two lines for one path or a bad hex digit is refused with its line.
 - The `<` lines are the `Outbound`'s debug text: exact within one build, and changed by a rename in the code. *Open

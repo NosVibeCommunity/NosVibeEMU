@@ -23,7 +23,8 @@ pub(crate) struct StartBlock {
 struct State {
     /// The items blocked now (empty: none).
     blocked: Box<[ItemVnum]>,
-    /// Raised by each block: a hold taken before it has a lower one.
+    /// Raised by each block: a hold taken before it has a lower one. It is the reload's generation, also of its shards'
+    /// block (`Inbound::ItemBlock`, PR #12 Q1).
     generation: u64,
     /// The holds not ended, by the generation they were taken in.
     holds: BTreeMap<u64, usize>,
@@ -84,15 +85,18 @@ impl StartBlock {
         ))
     }
 
-    /// Blocks `vnums` and waits, until `deadline`, for the creations that held their items before: whether every one
-    /// of them ended (was stored, or refused).
-    pub(crate) async fn block(&self, vnums: &[ItemVnum], deadline: tokio::time::Instant) -> bool {
-        let generation = {
-            let mut state = self.state();
-            state.blocked = vnums.into();
-            state.generation += 1;
-            state.generation
-        };
+    /// Blocks `vnums` now: the generation of this block, higher than any before it (the reload's, which its shards'
+    /// block and lift carry too).
+    pub(crate) fn block(&self, vnums: &[ItemVnum]) -> u64 {
+        let mut state = self.state();
+        state.blocked = vnums.into();
+        state.generation += 1;
+        state.generation
+    }
+
+    /// Waits, until `deadline`, for the creations that held their items before the block of `generation`: whether
+    /// every one of them ended (was stored, or refused).
+    pub(crate) async fn creations_ended(&self, generation: u64, deadline: tokio::time::Instant) -> bool {
         loop {
             let ended = self.ended.notified();
             tokio::pin!(ended);
@@ -107,9 +111,12 @@ impl StartBlock {
         }
     }
 
-    /// Lifts the block: once the commit switched the world's version (whose starting items name no removed item), or
-    /// when it is refused or abandoned.
-    pub(crate) fn lift(&self) {
-        self.state().blocked = Box::default();
+    /// Lifts the block of `generation`: once the commit switched the world's version (whose starting items name no
+    /// removed item), or when it is refused or abandoned. A later block stays (PR #12 Q1).
+    pub(crate) fn lift(&self, generation: u64) {
+        let mut state = self.state();
+        if state.generation == generation {
+            state.blocked = Box::default();
+        }
     }
 }
