@@ -61,6 +61,91 @@ impl Layer for StatSheet {
     }
 }
 
+/// A layer of plain numbers and lists, without a sheet behind it: tests, the lab's observations, a monster's
+/// overlay before task 5.2's. Its contributions list is empty, so a trace names its modifiers by index only.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Plain {
+    stats: [i32; StatId::COUNT],
+    buckets: [i32; Bucket::COUNT],
+    /// Conditional entries.
+    pub conditional: Vec<Entry>,
+    /// Entries apart from the totals (factors, setters, caps).
+    pub apart: Vec<Entry>,
+    /// Procs.
+    pub procs: Vec<ProcEntry>,
+    /// States.
+    pub states: StateSet,
+}
+
+impl Default for Plain {
+    fn default() -> Self {
+        Self {
+            stats: [0; StatId::COUNT],
+            buckets: [0; Bucket::COUNT],
+            conditional: Vec::new(),
+            apart: Vec::new(),
+            procs: Vec::new(),
+            states: StateSet::default(),
+        }
+    }
+}
+
+impl Plain {
+    /// An empty layer.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Sets a stat's total.
+    #[must_use]
+    pub fn stat(mut self, stat: StatId, value: i32) -> Self {
+        if let Some(total) = self.stats.get_mut(stat.index()) {
+            *total = value;
+        }
+        self
+    }
+
+    /// Sets a bucket's total.
+    #[must_use]
+    pub fn bucket(mut self, bucket: Bucket, value: i32) -> Self {
+        if let Some(total) = self.buckets.get_mut(bucket.index()) {
+            *total = value;
+        }
+        self
+    }
+}
+
+impl Layer for Plain {
+    fn stat(&self, stat: StatId) -> i32 {
+        self.stats.get(stat.index()).copied().unwrap_or(0)
+    }
+
+    fn bucket(&self, bucket: Bucket) -> i32 {
+        self.buckets.get(bucket.index()).copied().unwrap_or(0)
+    }
+
+    fn conditional(&self) -> &[Entry] {
+        &self.conditional
+    }
+
+    fn apart(&self) -> &[Entry] {
+        &self.apart
+    }
+
+    fn procs(&self) -> &[ProcEntry] {
+        &self.procs
+    }
+
+    fn contributions(&self) -> &[Contribution] {
+        &[]
+    }
+
+    fn states(&self) -> StateSet {
+        self.states
+    }
+}
+
 /// What a side of a hit is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FighterKind {
@@ -100,7 +185,8 @@ pub struct Range {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Attack {
     /// The damage without the weapon: a player's attack (the research's `P`, its least and most), or a monster's
-    /// whole damage.
+    /// whole damage. It holds every always-on flat attack of the layers (the sheet's profile does): the pipeline adds
+    /// only conditional, procced and skill flat attack to it.
     pub own: Range,
     /// The weapon's own damage (definition and rarity), if one is used. Without one the upgrade lead and the crit
     /// midpoint act on [`Attack::own`].

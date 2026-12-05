@@ -10,16 +10,25 @@
 //!
 //! Deterministic: no I/O, no clock; randomness only through [`Rolls`].
 
+mod conditions;
+mod constants;
 mod context;
+mod modifiers;
 mod outcome;
+mod pipeline;
+mod procs;
 mod rolls;
+pub mod stages;
 mod trace;
 
+pub use conditions::{holds, is_small};
+pub use constants::{Constants, matrix_index};
 pub use context::{
-    Attack, Defence, Direction, Fighter, FighterKind, HitContext, Layer, Mode, Race, Range, SkillUse, element_index,
-    kind_index,
+    Attack, Defence, Direction, Fighter, FighterKind, HitContext, Layer, Mode, Plain, Race, Range, SkillUse,
+    element_index, kind_index,
 };
 pub use outcome::{Actions, Fired, HitOutcome, Landing, MAX_ACTIONS, Side, SourceRef, Values};
+pub use pipeline::hit;
 pub use rolls::{Chance, Enumerate, Forced, Pick, Rolls, SeededRolls};
 pub use trace::{
     Event, Input, ModifierRecord, Off, Recorded, RecordedStage, RollKind, RollRecord, Rounding, StageRecord, Step,

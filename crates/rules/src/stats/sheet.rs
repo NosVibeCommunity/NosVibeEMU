@@ -341,6 +341,12 @@ impl StateSet {
         StateFlag::ALL.iter().copied().filter(move |&flag| self.contains(flag))
     }
 
+    /// The set with `flag` added.
+    #[must_use]
+    pub const fn with(self, flag: StateFlag) -> Self {
+        Self(self.0 | 1 << flag.index())
+    }
+
     const fn insert(&mut self, flag: StateFlag) {
         self.0 |= 1 << flag.index();
     }

@@ -353,3 +353,27 @@ impl Trace for Recorded {
         self.events.push(Event::Roll(*record));
     }
 }
+
+/// A trace with its answer to [`Trace::enabled`], asked once per hit: what the pipeline passes around.
+pub(super) struct Sink<'t> {
+    /// The trace.
+    pub sink: &'t mut dyn Trace,
+    /// Whether it records.
+    pub on: bool,
+}
+
+impl Sink<'_> {
+    /// Reports a modifier when recording.
+    pub fn modifier(&mut self, record: &ModifierRecord) {
+        if self.on {
+            self.sink.modifier(record);
+        }
+    }
+
+    /// Reports a roll when recording.
+    pub fn roll(&mut self, record: &RollRecord) {
+        if self.on {
+            self.sink.roll(record);
+        }
+    }
+}
