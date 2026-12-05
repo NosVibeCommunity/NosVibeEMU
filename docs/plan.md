@@ -302,7 +302,8 @@ pub enum EffectKind {
   `stats.schema` describing them) and the game master's `$stats <player> [stat]` (totals and their sources). It
   replaces `stats.explain`.
 - Phase 4 builds sheets from class, level and equipment ([phase 4](plan/phase-4.md) D62–D64); Phase 5 adds buffs,
-  passive skills and procs at run time; Phase 7 specialists and companions. Effects of systems never built (fishing,
+  passive skills and procs at run time ([phase 5](plan/phase-5.md) D88, D96: monsters share one sheet per kind, with a
+  buff overlay); Phase 7 specialists and companions. Effects of systems never built (fishing,
   cooking, pet trainer) are stats on the sheet too, marked dormant.
 
 ### 8.3 The damage pipeline
@@ -315,14 +316,15 @@ pub enum EffectKind {
   multiply each other. Group membership lives in the decode table, so moving a bonus to another group is one line,
   checked against evidence.
 - **Each stage declares its rounding** (floor nearly everywhere; some values round up). Boundary tests pin it.
-- **Constants are reloadable content** (`formula.yaml`: upgrade table, hidden defence by level, element matrix, crit
-  constants, caps). The structure is code.
+- **Constants are reloadable content** (`formula.toml`, TOML like every kind: upgrade table, hidden defence by
+  level, element matrix, crit constants, caps). The structure is code.
 - **Named rolls** (`hit`, `crit`, `proc`, `range`) behind a trait: seeded in the game, forced or fully enumerated in
   tests, so "this observed value is impossible under the current formula" can be proven.
 - **Trace** (Phase 5, owner, 2026-12-04): any hit can produce a full breakdown (every stage, every modifier with its
   source and client text, taken from the sheet's contributions, every roll). Free when off. Live:
-  `combat.explain(attacker, target, skill)` over MCP; it is tested in game with Phase 4's gear and against the damage
-  lab.
+  `combat.explain(attacker, target, skill)` over MCP, a game master's `$trace` (one chat line per hit) and
+  `damage-lab explain`; it is tested in game with Phase 4's gear and against the damage lab ([phase 5](plan/phase-5.md)
+  D93).
 - No allocation per hit with tracing off; benchmarked by instruction count.
 - The pipeline returns an outcome (kind, damage, actions); the combat system applies it. Rules never touch the world.
 
@@ -344,6 +346,7 @@ crates/rules/src/     stats/{sheet, builder, stacking, explain, sources/*}
                       combat/{context, outcome, rolls, trace, pipeline, stages/*, constants}
                       procs/  special/
 crates/systems/combat glue: gather the context, call the rules, apply the outcome, send packets, own the timers
+crates/systems/buffs  running buffs, periodic effects, states (Phase 5: monsters, rewards are their own systems)
 tools/damage-lab/     CLI over `rules`
 evidence/combat/      observations
 docs/spec/combat/     damage.md (the formula with links to evidence), effects.md (the effect catalogue)
@@ -357,8 +360,9 @@ The real formula is not published. It is found by measurement:
    the damage order) → a first stage order in `docs/spec/combat/damage.md`, every rule marked `Assumed`.
 2. **Constants, tables and rounding** from a community damage calculator that is known to be accurate. It answers
    form requests with JSON, so one-variable sweeps, pair tests (add or multiply?) and boundary values can recover
-   tables and placements. **Ask its owner before scripting it**; if probing, keep it slow and cached. Its answers are
-   evidence with source `calculator`.
+   tables and placements. Scripting it is allowed (owner, 2026-12-04); keep it slow and cached. Its answers are
+   evidence with source `calculator`. Phase 5's task 5.5 does it from `damage-lab calc` ([phase 5](plan/phase-5.md)
+   D92).
 3. **Truth checks in the game** where sources disagree, plus a few end-to-end checks per stage. Source `game`
    outranks everything.
 
@@ -463,7 +467,7 @@ Enforced in CI; not yet measured.
 | Idle server, all content, 1 channel | ≤ 120 MB RSS |
 | Each extra idle channel | ≤ 5 MB |
 | Active map with 50 monsters | ≤ 250 KB |
-| Busy map tick p99 (100 players, 200 monsters) | ≤ 2 ms |
+| Busy map tick p99 (100 players, 200 monsters) | ≤ 2 ms (Phase 5 measures it: [phase 5](plan/phase-5.md) D102) |
 | Typical client packet, parse and dispatch | ≤ 2 µs |
 | Server start to accepting connections | ≤ 2 s |
 | Reload of one item, end to end | ≤ 50 ms |
@@ -553,7 +557,9 @@ Every phase ends with a system the owner reviews as a whole.
 5. **Combat:** monsters placed on maps with AI and pathfinding, skill use, the effect engine at run time, buffs, the
    damage pipeline from evidence (with the damage lab and the owner's formula decisions, §8.6), the hit trace, death
    and respawn, drops and experience; tested in game with Phase 4's gear and against the damage lab. Built without
-   specialist transformation.
+   specialist transformation. Two batches ([phase 5](plan/phase-5.md) D79): monsters on maps (placements converted
+   from the reference data, entities, AI and pathfinding), then combat (the pipeline and the calculator evidence,
+   skills and the skill list with tattoos, buffs, death and revive, experience, drops and pickup).
 6. **The full item systems:** real upgrading (upgrade, rarity, specialist upgrades with rates and materials), shops,
    crafting, the full rune, tattoo and cellon systems.
 7. **Specialists and companions:** transformation, specialist points, partners, pets (right after combat).
