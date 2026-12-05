@@ -8,7 +8,7 @@ use game_api::{Ctx, CtxParts, DisconnectReason, Event};
 use packets::entity::EntityRef;
 use packets::world::EntityOut;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use world::{Audience, MapInstanceId, Player, PlayerKey};
+use world::{Audience, Entity, MapInstanceId, Player, PlayerKey};
 
 /// Where a call runs: whose code, doing what, and the map instance a panic poisons.
 #[derive(Clone, Copy, Debug)]
@@ -129,6 +129,12 @@ impl Shard {
             | Event::LevelChanged { player } => self.state.world.player(player).and_then(Player::instance),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
+            Event::Damaged { target, .. } => match target {
+                Entity::Player(player) => self.state.world.player(player).and_then(Player::instance),
+                Entity::Monster(key) => Some(key.instance()),
+                Entity::Npc(key) => Some(key.instance()),
+                Entity::Ground(key) => Some(key.instance()),
+            },
         };
         for index in 0..self.env.registry.subscribers(kind).len() {
             let Some(&subscriber) = self.env.registry.subscribers(kind).get(index) else {

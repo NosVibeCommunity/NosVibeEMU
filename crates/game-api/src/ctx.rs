@@ -14,6 +14,7 @@ use ids::{MonsterVnum, SpawnId};
 use proto::Packet;
 use std::collections::VecDeque;
 use std::sync::Arc;
+use world::path::Search;
 use world::{
     Audience, Entity, EntityKinds, GameTime, GroundItem, GroundKey, MapInstanceId, Monster, MonsterKey, MonsterSheet,
     NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerKey, Respawn, Rng, TimerKey, Timers, World,
@@ -438,6 +439,37 @@ impl<'s> Ctx<'s> {
         out: &mut Vec<Entity>,
     ) {
         self.world.within(instance, cell, radius, kinds, out);
+    }
+
+    /// [`Ctx::within`] without a buffer: `found` gets each entity and its cell, in the same order. Allocates nothing.
+    pub fn for_each_within(
+        &self,
+        instance: MapInstanceId,
+        cell: CellPos,
+        radius: u16,
+        kinds: EntityKinds,
+        found: impl FnMut(Entity, CellPos),
+    ) {
+        self.world.for_each_within(instance, cell, radius, kinds, found);
+    }
+
+    /// A path from `from` to `to` on the grid of `instance`'s map, within the shard's searches of this tick (D86:
+    /// [`world::path::SEARCHES_PER_TICK`]; refused ones answer [`Search::Deferred`]). `R` declares `MapGrid`.
+    /// [`Search::NotFound`] when the instance or its grid is gone.
+    ///
+    /// # Panics
+    /// As [`Ctx::view`].
+    pub fn search_path<R>(&mut self, instance: MapInstanceId, from: CellPos, to: CellPos) -> Search
+    where
+        R: Declared + ReadsNow<parts::MapGrid>,
+    {
+        let Some(map) = self.world.instance(instance).map(world::MapInstance::map) else {
+            return Search::NotFound;
+        };
+        let Some(grid) = self.view::<R>().grid(map) else {
+            return Search::NotFound;
+        };
+        self.world.search_path(grid, self.now, from, to)
     }
 
     /// Lists a placement's respawn on `instance`, due at `due` (the monsters system's map tick takes it, D82).

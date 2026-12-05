@@ -73,6 +73,10 @@ pub use world::{
     random_open_cell, random_walkable_cell,
 };
 
+/// Paths on a map's grid (`docs/spec/monsters/ai.md` §5): what [`Ctx::search_path`] answers and the route a walker
+/// keeps.
+pub use world::path;
+
 /// The items of the world (`docs/spec/items/instances.md`): instances, the inventory and its moves, item events, as
 /// the inventory system and the stats system name them.
 pub use world::items;
