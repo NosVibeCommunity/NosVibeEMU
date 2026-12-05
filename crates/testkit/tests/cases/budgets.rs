@@ -501,7 +501,7 @@ fn busy_map_tick_p99_ns(
             home
         }
     };
-    let mut step = |bench: &mut StepBench, round: usize| {
+    let step = |bench: &mut StepBench, round: usize| {
         for n in 0..players {
             let cell = place(n, round);
             bench.send(n as u64 + 1, &[&format!("{BENCH_MV} {} {} 0 11", cell.x, cell.y)]);
@@ -513,7 +513,7 @@ fn busy_map_tick_p99_ns(
     }
     let mut ticks = Vec::new();
     for tick in 0..700usize {
-        if tick % 10 == 0 {
+        if tick.is_multiple_of(10) {
             step(&mut bench, tick / 10);
         }
         let took = bench.tick();
@@ -659,8 +659,8 @@ fn an_ai_tick_allocates_nothing_once_warm() {
         })
         .collect();
     bench.send(1, &[&format!("{BENCH_HORDE} 1 200")]);
-    let mut round = |bench: &mut StepBench, tick: usize| {
-        if tick % 10 == 0 {
+    let round = |bench: &mut StepBench, tick: usize| {
+        if tick.is_multiple_of(10) {
             for (n, line) in lines.iter().enumerate() {
                 bench.send(n as u64 + 1, &[&line[(tick / 10) % 2]]);
             }
