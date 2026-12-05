@@ -1,0 +1,442 @@
+//! Paths on a map's grid: A* over the eight neighbours of a cell, with scratch space the shard owns
+//! (`docs/spec/monsters/ai.md` §5, D86).
+//!
+//! - [`PathFinder`]: one per shard (the [`crate::World`] holds it). Its per-cell scratch is sized for the largest grid
+//!   it has searched and kept, so a search allocates nothing once warm (plan §6). A search expands at most
+//!   [`MAX_NODES`] cells; the shard runs at most [`SEARCHES_PER_TICK`] per tick ([`PathFinder::search`]).
+//! - [`Route`]: the first [`ROUTE_STEPS`] steps of a path, packed in 8 bytes, with the cell the path ends on. A monster
+//!   keeps one, so a chaser searches again only when its target walks away from the route's end.
+//! - [`straight_step`]: one step toward a cell without a search, the fallback when a search finds nothing.
+//!
+//! Rules: a step goes to any of the eight neighbours; a cell outside the grid or not walkable is never entered; a
+//! diagonal step needs both cells beside it walkable (no corner cutting). Costs are 10 straight and 14 diagonal, the
+//! estimate the octile distance, so the path is a shortest one; ties go to the cell nearer the goal, then to the cell
+//! of the lower index (row, then column): the same search gives the same path on every run.
+
+use crate::time::GameTime;
+use content::{CellPos, Grid};
+use core::cmp::Reverse;
+use std::collections::BinaryHeap;
+
+/// The most cells one search expands before it gives up (D86).
+pub const MAX_NODES: u32 = 4096;
+
+/// The most searches the shard runs in one tick (D86); a caller refused waits for the next tick.
+pub const SEARCHES_PER_TICK: u16 = 64;
+
+/// The steps a [`Route`] holds: 21 steps of 3 bits fill its 64 bits.
+pub const ROUTE_STEPS: u8 = 21;
+
+/// The cost of a straight step.
+const STRAIGHT: u32 = 10;
+/// The cost of a diagonal step (√2 × 10, rounded).
+const DIAGONAL: u32 = 14;
+
+/// The eight directions, as (column, row) steps: the four straight ones first, then the diagonals. A step's number
+/// in a [`Route`] is its index here.
+const DIRECTIONS: [(i8, i8); 8] = [(0, -1), (1, 0), (0, 1), (-1, 0), (1, -1), (1, 1), (-1, 1), (-1, -1)];
+
+/// The marker of a closed cell in [`Node::parent`]; the low bits hold the direction it was reached by.
+const CLOSED: u8 = 0x80;
+/// The marker of a cell with no parent (the start).
+const NO_PARENT: u8 = 0x0f;
+
+/// The octile distance between two cells, in the costs' units (10 a straight step, 14 a diagonal).
+#[must_use]
+pub fn octile_cost(a: CellPos, b: CellPos) -> u32 {
+    let (dx, dy) = (u32::from(a.x.abs_diff(b.x)), u32::from(a.y.abs_diff(b.y)));
+    let (low, high) = if dx < dy { (dx, dy) } else { (dy, dx) };
+    DIAGONAL * low + STRAIGHT * (high - low)
+}
+
+/// The cell one step from `cell` in direction `dir` (an index of [`DIRECTIONS`]), when it lies on a grid of that
+/// size.
+fn neighbour(cell: CellPos, dir: usize, width: u16, height: u16) -> Option<CellPos> {
+    let (dx, dy) = DIRECTIONS[dir];
+    let x = cell.x.checked_add_signed(i16::from(dx))?;
+    let y = cell.y.checked_add_signed(i16::from(dy))?;
+    (x < width && y < height).then_some(CellPos::new(x, y))
+}
+
+/// Whether a step from `from` in direction `dir` may be taken: the cell it leads to is walkable, and for a diagonal
+/// both cells beside it are too. The cell it leads to.
+fn step(grid: &Grid, from: CellPos, dir: usize) -> Option<CellPos> {
+    let to = neighbour(from, dir, grid.width(), grid.height())?;
+    if !grid.is_walkable(to) {
+        return None;
+    }
+    if dir >= 4 {
+        // A diagonal: the straight cells on both sides (its column at our row, our column at its row).
+        if !grid.is_walkable(CellPos::new(to.x, from.y)) || !grid.is_walkable(CellPos::new(from.x, to.y)) {
+            return None;
+        }
+    }
+    Some(to)
+}
+
+/// The direction of a step from `from` to `to`, when they are neighbours.
+fn direction_between(from: CellPos, to: CellPos) -> Option<usize> {
+    let dx = i32::from(to.x) - i32::from(from.x);
+    let dy = i32::from(to.y) - i32::from(from.y);
+    DIRECTIONS
+        .iter()
+        .position(|&(x, y)| i32::from(x) == dx && i32::from(y) == dy)
+}
+
+/// One step from `from` toward `to` without a search, the fallback of a failed one (D86): the diagonal step toward it
+/// when allowed, else the straight step along the longer axis, else along the other; `None` when none is allowed or
+/// `from` is `to`.
+#[must_use]
+pub fn straight_step(grid: &Grid, from: CellPos, to: CellPos) -> Option<CellPos> {
+    let sx = i32::from(to.x).cmp(&i32::from(from.x)) as i32;
+    let sy = i32::from(to.y).cmp(&i32::from(from.y)) as i32;
+    if (sx, sy) == (0, 0) {
+        return None;
+    }
+    let toward = |dx: i32, dy: i32| {
+        let near = CellPos::new(
+            from.x.checked_add_signed(dx as i16)?,
+            from.y.checked_add_signed(dy as i16)?,
+        );
+        step(grid, from, direction_between(from, near)?)
+    };
+    let longer_x = from.x.abs_diff(to.x) >= from.y.abs_diff(to.y);
+    let straight = if longer_x {
+        [(sx, 0), (0, sy)]
+    } else {
+        [(0, sy), (sx, 0)]
+    };
+    let diagonal = (sx != 0 && sy != 0).then(|| toward(sx, sy)).flatten();
+    diagonal.or_else(|| {
+        straight
+            .iter()
+            .filter(|&&(dx, dy)| (dx, dy) != (0, 0))
+            .find_map(|&(dx, dy)| toward(dx, dy))
+    })
+}
+
+/// The first steps of a path and the cell the whole path ends on: what a walking monster keeps (8 bytes of steps, 3
+/// bits each, the first in the lowest bits).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Route {
+    steps: u64,
+    len: u8,
+    goal: CellPos,
+}
+
+impl Route {
+    /// No route.
+    pub const NONE: Self = Self {
+        steps: 0,
+        len: 0,
+        goal: CellPos::new(0, 0),
+    };
+
+    /// A route of `directions` (indexes of the eight directions, at most [`ROUTE_STEPS`] read) to `goal`.
+    fn of(directions: impl Iterator<Item = u8>, goal: CellPos) -> Self {
+        let mut route = Self { steps: 0, len: 0, goal };
+        for dir in directions.take(usize::from(ROUTE_STEPS)) {
+            route.steps |= u64::from(dir & 7) << (3 * route.len);
+            route.len += 1;
+        }
+        route
+    }
+
+    /// Its parts as a recording keeps them: the packed steps, how many, the goal ([`Route::from_parts`]).
+    #[must_use]
+    pub const fn parts(&self) -> (u64, u8, CellPos) {
+        (self.steps, self.len, self.goal)
+    }
+
+    /// The route of [`Route::parts`]; `None` when `len` is above [`ROUTE_STEPS`] or bits beyond the steps are set.
+    #[must_use]
+    pub const fn from_parts(steps: u64, len: u8, goal: CellPos) -> Option<Self> {
+        if len > ROUTE_STEPS || (len < ROUTE_STEPS && steps >> (3 * len as u32) != 0) {
+            return None;
+        }
+        Some(Self { steps, len, goal })
+    }
+
+    /// Whether it holds no step.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    /// The steps left.
+    #[must_use]
+    pub const fn len(&self) -> u8 {
+        self.len
+    }
+
+    /// The cell the whole path ends on (beyond the steps held when the path is longer).
+    #[must_use]
+    pub const fn goal(&self) -> CellPos {
+        self.goal
+    }
+
+    /// Takes the next step from `from` on `grid`: the cell it leads to, or `None` when the route is empty or the step
+    /// is no longer allowed (the grid changed); a refused step empties the route.
+    pub fn next(&mut self, grid: &Grid, from: CellPos) -> Option<CellPos> {
+        if self.len == 0 {
+            return None;
+        }
+        let dir = (self.steps & 7) as usize;
+        let Some(to) = step(grid, from, dir) else {
+            *self = Self::NONE;
+            return None;
+        };
+        self.steps >>= 3;
+        self.len -= 1;
+        Some(to)
+    }
+
+    /// The cell after `n` more steps from `from`, without taking them or checking the grid; `None` past the steps
+    /// held.
+    #[must_use]
+    pub fn peek(&self, from: CellPos, n: u8) -> Option<CellPos> {
+        if n > self.len {
+            return None;
+        }
+        let mut cell = from;
+        let mut steps = self.steps;
+        for _ in 0..n {
+            let (dx, dy) = DIRECTIONS[(steps & 7) as usize];
+            cell = CellPos::new(
+                cell.x.checked_add_signed(i16::from(dx))?,
+                cell.y.checked_add_signed(i16::from(dy))?,
+            );
+            steps >>= 3;
+        }
+        Some(cell)
+    }
+}
+
+impl Default for Route {
+    fn default() -> Self {
+        Self::NONE
+    }
+}
+
+/// What [`PathFinder::search`] answered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Search {
+    /// A path: its first steps and its end. An empty route when the start is the goal.
+    Found(Route),
+    /// No path within [`MAX_NODES`] expanded cells (or none at all, or the goal is not walkable).
+    NotFound,
+    /// The tick's [`SEARCHES_PER_TICK`] are spent: ask again at the next tick.
+    Deferred,
+}
+
+/// What the searches did since the shard started: the AI's budget numbers (`docs/spec/monsters/ai.md` §5).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PathStats {
+    /// Searches run.
+    pub searches: u64,
+    /// Of those, the ones that found no path.
+    pub not_found: u64,
+    /// Searches refused because the tick's budget was spent.
+    pub deferred: u64,
+    /// Cells expanded, over every search.
+    pub expanded: u64,
+}
+
+/// The scratch of one cell: `stamp` says which search wrote it (a cell of another search counts as untouched).
+#[derive(Clone, Copy, Debug, Default)]
+struct Node {
+    /// The cost from the start; at most `MAX_NODES × 14`, below `u16::MAX`.
+    g: u16,
+    stamp: u16,
+    /// The direction it was reached by (low bits), [`CLOSED`] once expanded.
+    parent: u8,
+}
+
+/// The A* search of a shard and its scratch (see the module documentation). Deterministic, and allocation-free once
+/// its buffers have grown to the largest grid searched.
+#[derive(Debug, Default)]
+pub struct PathFinder {
+    /// One per cell of the largest grid searched so far.
+    nodes: Vec<Node>,
+    /// The current search's stamp (0 is never one).
+    stamp: u16,
+    /// The open cells: (estimated total, estimate to the goal, cell index), smallest first.
+    open: BinaryHeap<Reverse<(u32, u32, u32)>>,
+    /// The path's directions while it is read back from the goal.
+    back: Vec<u8>,
+    /// The tick the searches of `in_tick` were counted in.
+    tick: Option<GameTime>,
+    /// Searches run in that tick.
+    in_tick: u16,
+    stats: PathStats,
+}
+
+impl PathFinder {
+    /// A path finder with no scratch yet.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// What the searches did so far.
+    #[must_use]
+    pub const fn stats(&self) -> PathStats {
+        self.stats
+    }
+
+    /// The bytes its scratch holds on the heap.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.nodes.capacity() * size_of::<Node>()
+            + self.open.capacity() * size_of::<Reverse<(u32, u32, u32)>>()
+            + self.back.capacity()
+    }
+
+    /// Whether a search may run at `now`: at most [`SEARCHES_PER_TICK`] per distinct time (one shard tick runs all its
+    /// instances at one time). Counts it when it may, and the refusal when not.
+    fn admit(&mut self, now: GameTime) -> bool {
+        if self.tick != Some(now) {
+            self.tick = Some(now);
+            self.in_tick = 0;
+        }
+        if self.in_tick >= SEARCHES_PER_TICK {
+            self.stats.deferred += 1;
+            return false;
+        }
+        self.in_tick += 1;
+        true
+    }
+
+    /// A path from `from` to `to` on `grid`, within the tick's budget at `now` (see [`Search`]).
+    pub fn search(&mut self, grid: &Grid, now: GameTime, from: CellPos, to: CellPos) -> Search {
+        if !self.admit(now) {
+            return Search::Deferred;
+        }
+        self.find(grid, from, to, MAX_NODES)
+    }
+
+    /// A path from `from` to `to` on `grid`, expanding at most `max_nodes` cells (clamped to [`MAX_NODES`]), outside
+    /// the tick's budget: for tests and benches.
+    pub fn find(&mut self, grid: &Grid, from: CellPos, to: CellPos, max_nodes: u32) -> Search {
+        self.stats.searches += 1;
+        let found = self.run(grid, from, to, max_nodes.min(MAX_NODES));
+        if found.is_none() {
+            self.stats.not_found += 1;
+        }
+        found.map_or(Search::NotFound, Search::Found)
+    }
+
+    fn run(&mut self, grid: &Grid, from: CellPos, to: CellPos, max_nodes: u32) -> Option<Route> {
+        let (width, height) = (grid.width(), grid.height());
+        if !grid.is_walkable(to) || from.x >= width || from.y >= height {
+            return None;
+        }
+        if from == to {
+            return Some(Route::of(core::iter::empty(), to));
+        }
+        let cells = usize::from(width) * usize::from(height);
+        if self.nodes.len() < cells {
+            self.nodes.resize(cells, Node::default());
+        }
+        self.next_stamp();
+        let stamp = self.stamp;
+        let index = |cell: CellPos| usize::from(cell.y) * usize::from(width) + usize::from(cell.x);
+        let cell_of = |index: u32| {
+            let index = index as usize;
+            CellPos::new((index % usize::from(width)) as u16, (index / usize::from(width)) as u16)
+        };
+        self.open.clear();
+        let start = index(from);
+        self.nodes[start] = Node {
+            g: 0,
+            stamp,
+            parent: NO_PARENT,
+        };
+        let estimate = octile_cost(from, to);
+        self.open.push(Reverse((estimate, estimate, start as u32)));
+        let mut expanded = 0u32;
+        let goal = index(to);
+        let mut reached = false;
+        while let Some(Reverse((_, _, at))) = self.open.pop() {
+            let at_index = at as usize;
+            let node = self.nodes[at_index];
+            if node.parent & CLOSED != 0 {
+                continue;
+            }
+            if at_index == goal {
+                reached = true;
+                break;
+            }
+            if expanded >= max_nodes {
+                break;
+            }
+            expanded += 1;
+            self.nodes[at_index].parent |= CLOSED;
+            let cell = cell_of(at);
+            for dir in 0..DIRECTIONS.len() {
+                let Some(next) = step(grid, cell, dir) else {
+                    continue;
+                };
+                let next_index = index(next);
+                let cost = if dir >= 4 { DIAGONAL } else { STRAIGHT };
+                let g = u32::from(node.g) + cost;
+                let Ok(g16) = u16::try_from(g) else {
+                    continue;
+                };
+                let seen = self.nodes[next_index];
+                if seen.stamp == stamp && (seen.parent & CLOSED != 0 || seen.g <= g16) {
+                    continue;
+                }
+                self.nodes[next_index] = Node {
+                    g: g16,
+                    stamp,
+                    parent: dir as u8,
+                };
+                let h = octile_cost(next, to);
+                self.open.push(Reverse((g + h, h, next_index as u32)));
+            }
+        }
+        self.stats.expanded += u64::from(expanded);
+        if !reached {
+            return None;
+        }
+        // Back from the goal to the start, then the first steps forward.
+        self.back.clear();
+        let mut at = to;
+        loop {
+            let parent = self.nodes[index(at)].parent & !CLOSED;
+            if parent == NO_PARENT {
+                break;
+            }
+            self.back.push(parent);
+            let (dx, dy) = DIRECTIONS[usize::from(parent)];
+            at = CellPos::new(
+                at.x.wrapping_add_signed(-i16::from(dx)),
+                at.y.wrapping_add_signed(-i16::from(dy)),
+            );
+        }
+        Some(Route::of(self.back.iter().rev().copied(), to))
+    }
+
+    /// A stamp no cell holds yet; the cells are cleared when the stamps wrap around.
+    fn next_stamp(&mut self) {
+        self.stamp = self.stamp.wrapping_add(1);
+        if self.stamp == 0 {
+            self.nodes.fill(Node::default());
+            self.stamp = 1;
+        }
+    }
+}
+
+/// The cell `route` would leave a walker on after at most `steps` steps from `from`, with the steps taken.
+#[must_use]
+pub fn walk(route: &mut Route, grid: &Grid, from: CellPos, steps: u8) -> CellPos {
+    let mut cell = from;
+    for _ in 0..steps {
+        let Some(next) = route.next(grid, cell) else {
+            break;
+        };
+        cell = next;
+    }
+    cell
+}

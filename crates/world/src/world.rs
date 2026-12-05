@@ -8,12 +8,13 @@ use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
 use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
+use crate::path::{PathFinder, PathStats, Search};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::population::{PopulationLayout, Respawn};
 use crate::sheets::MonsterSheets;
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
 use crate::time::GameTime;
-use content::{CellPos, Content};
+use content::{CellPos, Content, Grid};
 use core::fmt;
 use ids::{ChannelId, CharacterId, ItemInstanceId, ItemVnum, MapId, SpawnId};
 use proto::channel::encode_server_packet;
@@ -135,6 +136,8 @@ pub struct World {
     item_block: ItemBlock,
     /// The monster sheets of the content version, one per kind in use (D88).
     monster_sheets: MonsterSheets,
+    /// The shard's path searches and their scratch (D86).
+    paths: PathFinder,
 }
 
 impl World {
@@ -840,6 +843,19 @@ impl World {
         kinds: EntityKinds,
         out: &mut Vec<Entity>,
     ) {
+        self.for_each_within(instance, cell, radius, kinds, |entity, _| out.push(entity));
+    }
+
+    /// [`World::within`] without a buffer: `found` gets each entity with its cell, in the same order. Allocates
+    /// nothing.
+    pub fn for_each_within(
+        &self,
+        instance: MapInstanceId,
+        cell: CellPos,
+        radius: u16,
+        kinds: EntityKinds,
+        mut found: impl FnMut(Entity, CellPos),
+    ) {
         let Some(map) = self.instances.get(instance.0) else {
             return;
         };
@@ -856,10 +872,22 @@ impl World {
                 Local::Npc(slot) => population.npcs.get(slot).map(Npc::cell),
                 Local::Ground(slot) => population.ground.get(slot).map(GroundItem::cell),
             };
-            if at.is_some_and(near) {
-                out.push(local.on(instance));
+            if let Some(at) = at.filter(|&at| near(at)) {
+                found(local.on(instance), at);
             }
         });
+    }
+
+    /// A path from `from` to `to` on `grid` (the grid of the map the caller walks on), within the shard's searches of
+    /// the tick at `now` ([`crate::path::PathFinder::search`], D86).
+    pub fn search_path(&mut self, grid: &Grid, now: GameTime, from: CellPos, to: CellPos) -> Search {
+        self.paths.search(grid, now, from, to)
+    }
+
+    /// What the shard's path searches did so far.
+    #[must_use]
+    pub const fn path_stats(&self) -> PathStats {
+        self.paths.stats()
     }
 
     /// Lists a placement's respawn, due at `due` (the map tick takes it, D82).
@@ -1097,6 +1125,7 @@ impl World {
             + indexes
             + scratch
             + self.monster_sheets.heap_bytes()
+            + self.paths.heap_bytes()
     }
 
     /// What one player costs: its row and what it holds on the heap, not counting its output buffer (a session's) nor its
