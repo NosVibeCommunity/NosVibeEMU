@@ -253,7 +253,9 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
 pub fn lives(ctx: &Ctx<'_>, instance: MapInstanceId, spawn: SpawnId) -> bool {
     let world = ctx.world();
     match spawn.kind() {
-        SpawnKind::Monster => world.monsters(instance).any(|(_, monster)| monster.spawn() == Some(spawn)),
+        SpawnKind::Monster => world
+            .monsters(instance)
+            .any(|(_, monster)| monster.spawn() == Some(spawn)),
         SpawnKind::Npc => world.npcs(instance).any(|(_, npc)| npc.spawn() == Some(spawn)),
     }
 }

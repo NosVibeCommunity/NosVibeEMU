@@ -65,7 +65,10 @@ fn ticks_run_on_active_maps_only_and_skip_what_a_late_shard_missed() {
     );
     // The last active instance goes warm: the deadline is cleared, and no tick runs however late it is.
     h.exit(1);
-    assert_eq!(h.shard.next_deadline().filter(|&at| at < GameTime::from_millis(1_000)), None);
+    assert_eq!(
+        h.shard.next_deadline().filter(|&at| at < GameTime::from_millis(1_000)),
+        None
+    );
     h.advance_to(5_000);
     assert!(h.take(1).is_empty());
     // A player back arms it again, on the period's grid.

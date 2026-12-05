@@ -230,7 +230,10 @@ fn an_instance_at_the_counters_end_refuses_further_spawns() {
     let last = world.spawn_monster(instance, monster(1, 5, 5), GameTime::ZERO).unwrap();
     assert_eq!(world.monster(last).unwrap().client_id(), ClientId::new(u32::MAX));
     let refused = world::WorldError::ClientIdsExhausted(instance);
-    assert_eq!(world.spawn_monster(instance, monster(2, 6, 6), GameTime::ZERO), Err(refused));
+    assert_eq!(
+        world.spawn_monster(instance, monster(2, 6, 6), GameTime::ZERO),
+        Err(refused)
+    );
     assert_eq!(world.spawn_npc(instance, npc(6, 6)), Err(refused));
     let item = NewGroundItem {
         vnum: ItemVnum::new(1),
@@ -247,7 +250,13 @@ fn an_instance_at_the_counters_end_refuses_further_spawns() {
     let mut again = World::new();
     let restored = field(&mut again);
     again
-        .prepare_population(restored, &world::PopulationLayout { next_client_id: 0, ..layout })
+        .prepare_population(
+            restored,
+            &world::PopulationLayout {
+                next_client_id: 0,
+                ..layout
+            },
+        )
         .unwrap();
     assert_eq!(
         again.spawn_monster(restored, monster(1, 5, 5), GameTime::ZERO),

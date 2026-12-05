@@ -72,7 +72,9 @@ impl Attackers {
             }
             return;
         }
-        let oldest = (0..len).min_by_key(|&index| self.list.get(index).map(|a| a.last)).unwrap_or(0);
+        let oldest = (0..len)
+            .min_by_key(|&index| self.list.get(index).map(|a| a.last))
+            .unwrap_or(0);
         // The rest move up, so the list stays in the order first seen.
         if let Some(tail) = self.list.get_mut(oldest..) {
             tail.rotate_left(1);

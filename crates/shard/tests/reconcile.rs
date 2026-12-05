@@ -225,7 +225,9 @@ fn a_fault_in_an_entity_slot_ends_the_refresh_and_moves_the_players_to_safety() 
     );
     assert_eq!(
         h.take(2),
-        lines(&["mapclear", "gp 1", "c_info 2", "at 3 1 1", "obj", "gp 3", "npc 3", "in 1"])
+        lines(&[
+            "mapclear", "gp 1", "c_info 2", "at 3 1 1", "obj", "gp 3", "npc 3", "in 1"
+        ])
     );
     assert_eq!(h.location(2), Some((SAFE, cell(1, 1))));
 

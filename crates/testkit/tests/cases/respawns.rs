@@ -15,8 +15,15 @@ const FIELD: MapId = MapId::new(2);
 
 /// `kill <client id>`: the monster leaves with its respawn listed (`DespawnMonster`, as combat will raise it).
 fn kill(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
-    let id = line.split(' ').nth(1).and_then(|w| w.parse().ok()).ok_or(PacketError::NotNow)?;
-    let instance = ctx.player(player).and_then(Player::instance).ok_or(PacketError::NotNow)?;
+    let id = line
+        .split(' ')
+        .nth(1)
+        .and_then(|w| w.parse().ok())
+        .ok_or(PacketError::NotNow)?;
+    let instance = ctx
+        .player(player)
+        .and_then(Player::instance)
+        .ok_or(PacketError::NotNow)?;
     let Some(Entity::Monster(monster)) =
         ctx.world()
             .entity_by_client_id(instance, EntityKind::Monster, game_api::ClientId::new(id))
@@ -98,7 +105,9 @@ fn a_respawn_that_cannot_come_back_stays_listed_and_is_counted() {
     assert!(respawns[0].due.as_millis() > start + 5_000, "{:?}", respawns[0]);
     assert!(world.respawn_retries() >= 1);
     assert!(
-        world.monsters(field).all(|(_, monster)| monster.spawn() != Some(SpawnId::monster(3)))
+        world
+            .monsters(field)
+            .all(|(_, monster)| monster.spawn() != Some(SpawnId::monster(3)))
     );
     assert!(shard.check_content().is_empty(), "{:?}", shard.check_content());
 }

@@ -87,17 +87,56 @@ fn a_skills_reach_follows_its_target_and_hit_kinds() {
     use content::{SkillAffects, SkillHit, SkillTarget};
     let shaped = reach_of;
     // Aimed at a target: its range; with no range, its area.
-    assert_eq!(shaped(SkillTarget::Target, SkillHit::TargetOnly, SkillAffects::Enemies, 6, 0), Reach::Cells(6));
-    assert_eq!(shaped(SkillTarget::Target, SkillHit::EnemiesInArea, SkillAffects::Enemies, 0, 3), Reach::Cells(3));
+    assert_eq!(
+        shaped(SkillTarget::Target, SkillHit::TargetOnly, SkillAffects::Enemies, 6, 0),
+        Reach::Cells(6)
+    );
+    assert_eq!(
+        shaped(
+            SkillTarget::Target,
+            SkillHit::EnemiesInArea,
+            SkillAffects::Enemies,
+            0,
+            3
+        ),
+        Reach::Cells(3)
+    );
     // Around itself (the client's 464, 465, 620, 622, 1201, 1309: range 50, area 4–5): its area, not 50.
-    assert_eq!(shaped(SkillTarget::User, SkillHit::EnemiesInArea, SkillAffects::Enemies, 50, 4), Reach::Cells(4));
+    assert_eq!(
+        shaped(SkillTarget::User, SkillHit::EnemiesInArea, SkillAffects::Enemies, 50, 4),
+        Reach::Cells(4)
+    );
     // A buff on itself (407–409, 430, 436, 481, 556: range 0, area 0): cast in place, never a chase.
-    assert_eq!(shaped(SkillTarget::User, SkillHit::TargetOnly, SkillAffects::BuffForAllies, 0, 0), Reach::Anywhere);
-    assert_eq!(shaped(SkillTarget::User, SkillHit::TargetOnly, SkillAffects::Enemies, 0, 0), Reach::Anywhere);
+    assert_eq!(
+        shaped(
+            SkillTarget::User,
+            SkillHit::TargetOnly,
+            SkillAffects::BuffForAllies,
+            0,
+            0
+        ),
+        Reach::Anywhere
+    );
+    assert_eq!(
+        shaped(SkillTarget::User, SkillHit::TargetOnly, SkillAffects::Enemies, 0, 0),
+        Reach::Anywhere
+    );
     // Enemies in an area of range 0 around itself: in place too.
-    assert_eq!(shaped(SkillTarget::User, SkillHit::EnemiesInArea, SkillAffects::Enemies, 0, 5), Reach::Anywhere);
+    assert_eq!(
+        shaped(SkillTarget::User, SkillHit::EnemiesInArea, SkillAffects::Enemies, 0, 5),
+        Reach::Anywhere
+    );
     // A buff for allies never walks, whatever its range.
-    assert_eq!(shaped(SkillTarget::Target, SkillHit::TargetOnly, SkillAffects::BuffForAllies, 3, 0), Reach::Anywhere);
+    assert_eq!(
+        shaped(
+            SkillTarget::Target,
+            SkillHit::TargetOnly,
+            SkillAffects::BuffForAllies,
+            3,
+            0
+        ),
+        Reach::Anywhere
+    );
     assert!(Reach::Cells(4).holds(4) && !Reach::Cells(4).holds(5) && Reach::Anywhere.holds(u32::MAX));
 }
 
@@ -265,7 +304,11 @@ fn a_monster_follows_the_nearest_attacker_and_turns_to_the_other_when_it_leaves(
     assert_eq!(attackers.len(), 2, "both are remembered: {attackers:?}");
     let near_key = m.ai.target().expect("engaged");
     assert!(attackers.contains(&near_key));
-    assert_eq!(attackers.iter().position(|&a| a == near_key), Some(1), "the near one hit second");
+    assert_eq!(
+        attackers.iter().position(|&a| a == near_key),
+        Some(1),
+        "the near one hit second"
+    );
     sim.disconnect(near).unwrap();
     run(&mut sim, far, 1_000);
     let (key, m) = monster(&sim, 3);
@@ -301,15 +344,28 @@ fn the_notice_mark_is_not_shown_on_the_way_home_nor_by_the_races_other_and_fixed
     sim.send(far, &["place 1 27 3"]).unwrap();
     let lines = run(&mut sim, far, 1_500);
     let (_, m) = monster(&sim, 1);
-    assert!(matches!(m.ai, AiState::Chasing { .. } | AiState::Attacking { .. }), "{:?}", m.ai);
+    assert!(
+        matches!(m.ai, AiState::Chasing { .. } | AiState::Attacking { .. }),
+        "{:?}",
+        m.ai
+    );
     assert!(with(&lines, "eff 3 1 ").is_empty(), "{lines:?}");
 
     // Monster 1 made of the race "other": it notices without the mark.
     let mut sim = game();
-    commit(&mut sim, &content(), "monsters/00.toml", "race = { race = 2, sub = 1 }", "race = { race = 7, sub = 1 }");
+    commit(
+        &mut sim,
+        &content(),
+        "monsters/00.toml",
+        "race = { race = 2, sub = 1 }",
+        "race = { race = 7, sub = 1 }",
+    );
     let (hero, _) = enter(&mut sim, 1, FIELD, (10, 9));
     let lines = run(&mut sim, hero, 1_000);
-    assert!(matches!(monster(&sim, 1).1.ai, AiState::Chasing { .. } | AiState::Attacking { .. }));
+    assert!(matches!(
+        monster(&sim, 1).1.ai,
+        AiState::Chasing { .. } | AiState::Attacking { .. }
+    ));
     assert!(with(&lines, "eff 3 1 ").is_empty(), "{lines:?}");
 }
 
@@ -331,9 +387,17 @@ fn thinks_are_spread_again_when_a_warm_field_wakes() {
     let thinks: Vec<_> = world(&sim)
         .monsters(instance)
         .map(|(_, m)| m.next_think)
-        .chain(world(&sim).npcs(instance).filter(|(_, n)| n.moves).map(|(_, n)| n.next_think))
+        .chain(
+            world(&sim)
+                .npcs(instance)
+                .filter(|(_, n)| n.moves)
+                .map(|(_, n)| n.next_think),
+        )
         .collect();
-    assert!(thinks.iter().all(|&at| at >= now && at < now.plus_millis(800)), "{thinks:?} at {now:?}");
+    assert!(
+        thinks.iter().all(|&at| at >= now && at < now.plus_millis(800)),
+        "{thinks:?} at {now:?}"
+    );
     let mut distinct = thinks.clone();
     distinct.sort_unstable();
     distinct.dedup();

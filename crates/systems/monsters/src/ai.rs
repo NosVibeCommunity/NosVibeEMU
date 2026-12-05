@@ -17,8 +17,8 @@ use content::Ai as AiConstants;
 use content::{CellPos, Grid, MonsterDef, SkillAffects, SkillDef, SkillHit, SkillTarget};
 use game_api::path::{Route, Search, straight_step, walk};
 use game_api::{
-    ATTACKERS, AiState, Audience, Ctx, Entity, EntityKinds, Event, GameTime, MapInstance, MapInstanceId, MonsterKey, NpcKey,
-    PlayerKey,
+    ATTACKERS, AiState, Audience, Ctx, Entity, EntityKinds, Event, GameTime, MapInstance, MapInstanceId, MonsterKey,
+    NpcKey, PlayerKey,
 };
 use ids::SkillVnum;
 use packets::entity::EntityRef;
@@ -449,7 +449,13 @@ fn think(ctx: &mut Ctx<'_>, key: MonsterKey, ai: &AiConstants) {
 /// rest followed at each update, the attention running out ends the chase when no target is left); `ai.md` §3.
 /// The reference server's distance checks (twice and three times the notice range) apply only to an attention set
 /// more than 15 s ahead, which it never sets: none here.
-fn follow(ctx: &mut Ctx<'_>, key: MonsterKey, from: CellPos, grid: &Grid, ai: &AiConstants) -> Option<(Entity, GameTime)> {
+fn follow(
+    ctx: &mut Ctx<'_>,
+    key: MonsterKey,
+    from: CellPos,
+    grid: &Grid,
+    ai: &AiConstants,
+) -> Option<(Entity, GameTime)> {
     let (instance, now) = (key.instance(), ctx.now());
     let attention = u64::from(ai.attention_ms);
     let mut keep = [false; ATTACKERS];
@@ -609,7 +615,10 @@ fn engage(
 #[must_use]
 pub fn attack_times(cast_tenths: u64, cooldown_tenths: u64) -> (u64, u64) {
     let tenths = |n: u64| n.saturating_mul(TENTH_MS);
-    let rhythm = tenths(2u64.saturating_add(cast_tenths).saturating_add(cooldown_tenths.saturating_mul(2)));
+    let rhythm = tenths(
+        2u64.saturating_add(cast_tenths)
+            .saturating_add(cooldown_tenths.saturating_mul(2)),
+    );
     let cast = tenths(2u64.saturating_add(cast_tenths))
         .max(MIN_CAST_MS)
         .saturating_add(tenths(cast_tenths));

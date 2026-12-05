@@ -94,7 +94,10 @@ fn npc_home(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     let [id, x, y] = numbers[..] else {
         return Err(PacketError::NotNow);
     };
-    let instance = ctx.player(player).and_then(Player::instance).ok_or(PacketError::NotNow)?;
+    let instance = ctx
+        .player(player)
+        .and_then(Player::instance)
+        .ok_or(PacketError::NotNow)?;
     let Some(Entity::Npc(key)) = ctx
         .world()
         .entity_by_client_id(instance, EntityKind::Npc, ClientId::new(id))

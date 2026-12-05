@@ -20,8 +20,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
-    Attackers, Appearance, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc, Player, PlayerFlags,
-    PlayerKey, PopulationLayout, Respawn, Rng, Role, SaveState, SessionId, SlabKey, SlabLayoutError, Walk, WorldError,
+    Appearance, Attackers, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc, Player,
+    PlayerFlags, PlayerKey, PopulationLayout, Respawn, Rng, Role, SaveState, SessionId, SlabKey, SlabLayoutError, Walk,
+    WorldError,
 };
 
 /// A shard between two messages (see the module documentation).

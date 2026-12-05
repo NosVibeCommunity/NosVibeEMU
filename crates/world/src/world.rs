@@ -1,6 +1,7 @@
 //! [`World`]: the state one shard owns — its players, its map instances and their output — and the operations that
 //! keep them in step. Data and operations only: what happens when is the shard's (`shard`), what it means the systems'.
 
+use crate::attackers::Attacker;
 use crate::entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, Local, MonsterKey, NpcKey};
 use crate::ground::{GroundItem, NewGroundItem};
 use crate::instance::{MapInstance, MapInstanceId};
@@ -8,7 +9,6 @@ use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
 use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
-use crate::attackers::Attacker;
 use crate::path::{PathFinder, PathStats, Search};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::population::{PopulationLayout, Respawn};

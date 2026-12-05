@@ -2,9 +2,7 @@
 //! (`testkit`, virtual clock) drive the same core through the same calls (`docs/spec/world/runtime.md`, "The step").
 
 use crate::config::ShardConfig;
-use crate::message::{
-    CommandCaller, CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, SaveFailed,
-};
+use crate::message::{CommandCaller, CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, SaveFailed};
 use crate::record::{ContentStamp, Event, RECORDING_LIMIT, RecordError, Recorder, Recording, RecordingHeader};
 use crate::reload::Reconciling;
 use content::{Content, ReadLog, View};
@@ -313,7 +311,9 @@ impl Shard {
         } else if self.state.next_tick.is_none() {
             let tick = u64::from(self.env.config.tick_ms.max(1));
             let now = self.state.now.as_millis();
-            self.state.next_tick = Some(GameTime::from_millis((now / tick).saturating_add(1).saturating_mul(tick)));
+            self.state.next_tick = Some(GameTime::from_millis(
+                (now / tick).saturating_add(1).saturating_mul(tick),
+            ));
         }
     }
 
@@ -425,9 +425,7 @@ impl Shard {
         }
         // An instance that gave its last client ID refuses every further spawn (`entities.md` §1): the host logs it
         // once per instance. Nothing is dropped and nobody moved: the report only carries the message.
-        let State {
-            world, outbound, ..
-        } = &mut self.state;
+        let State { world, outbound, .. } = &mut self.state;
         for instance in world.take_exhausted_instances() {
             outbound.push(Outbound::Fault(FaultReport {
                 system: ENGINE,

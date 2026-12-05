@@ -4,8 +4,7 @@
 use content::{CellPos, Grid};
 use world::GameTime;
 use world::path::{
-    TICK_CELLS,
-    MAX_NODES, PathFinder, ROUTE_STEPS, Route, SEARCHES_PER_TICK, Search, octile_cost, straight_step, walk,
+    MAX_NODES, PathFinder, ROUTE_STEPS, Route, SEARCHES_PER_TICK, Search, TICK_CELLS, octile_cost, straight_step, walk,
 };
 
 /// A grid drawn as text: `#` blocked, anything else walkable.
@@ -151,11 +150,17 @@ fn the_cells_a_tick_searches_are_bounded() {
     assert_eq!(finder.search(&walled, tick, at(0, 0), at(1, 0)), Search::Deferred);
     assert_eq!(finder.stats().deferred, 1);
     let next = GameTime::from_millis(200);
-    assert!(matches!(finder.search(&walled, next, at(0, 0), at(1, 0)), Search::Found(_)));
+    assert!(matches!(
+        finder.search(&walled, next, at(0, 0), at(1, 0)),
+        Search::Found(_)
+    ));
     // Cheap searches are bounded by the search cap, not the cells: 64 short ones fit in a tick.
     let later = GameTime::from_millis(300);
     for _ in 0..SEARCHES_PER_TICK {
-        assert!(matches!(finder.search(&walled, later, at(0, 0), at(3, 0)), Search::Found(_)));
+        assert!(matches!(
+            finder.search(&walled, later, at(0, 0), at(3, 0)),
+            Search::Found(_)
+        ));
     }
 }
 

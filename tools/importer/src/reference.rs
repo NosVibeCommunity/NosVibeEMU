@@ -263,10 +263,7 @@ fn placements(
         // The kind's placements as accepted, in map order, renumbered below where a number repeats.
         let mut accepted_monsters: Vec<(MapId, MonsterSpawnDoc, String)> = Vec::new();
         let mut accepted_npcs: Vec<(MapId, NpcSpawnDoc, String)> = Vec::new();
-        let mut names: Vec<&String> = names
-            .iter()
-            .filter(|name| is_yaml(name))
-            .collect();
+        let mut names: Vec<&String> = names.iter().filter(|name| is_yaml(name)).collect();
         names.sort_by_key(|name| (file_map(name), name.as_str()));
         for name in names {
             let path = format!("{folder}/{name}");

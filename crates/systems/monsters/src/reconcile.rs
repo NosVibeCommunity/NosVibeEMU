@@ -308,7 +308,12 @@ pub fn reconcile_grid(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId) {
     let mut after = None;
     while let Some((key, monster)) = ctx.world().next_monster(instance, after) {
         after = Some(key);
-        let (cell, home, spawn, id) = (monster.cell(), monster.spawn_cell, monster.spawn(), monster.client_id().get());
+        let (cell, home, spawn, id) = (
+            monster.cell(),
+            monster.spawn_cell,
+            monster.spawn(),
+            monster.client_id().get(),
+        );
         let Some(placed) = land(ctx, grid, cell, home) else {
             take_away(ctx, key);
             if let Some(spawn) = spawn {
