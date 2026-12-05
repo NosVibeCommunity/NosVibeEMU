@@ -7,7 +7,7 @@
 use crate::entity::{ClientId, Entity};
 use crate::path::Route;
 use crate::time::GameTime;
-use content::CellPos;
+use content::{CellPos, ContentVersion};
 use ids::{MonsterVnum, SpawnId};
 
 /// What a monster is doing: the AI's state (`docs/spec/monsters/ai.md` §2; `system-monsters` drives it).
@@ -98,6 +98,9 @@ pub struct Monster {
     pub next_attack: GameTime,
     /// The path it walks: the first steps and where it ends.
     pub route: Route,
+    /// The content version whose maxima of its kind its HP and MP are a share of: the one it came to life or was last
+    /// rescaled under (a definition reload rescales only the monsters of an earlier one: `entities.md` §7).
+    pub maxima_version: ContentVersion,
 }
 
 impl AiState {
@@ -127,6 +130,7 @@ impl Monster {
             next_think: now,
             next_attack: now,
             route: Route::NONE,
+            maxima_version: ContentVersion::FIRST,
         }
     }
 

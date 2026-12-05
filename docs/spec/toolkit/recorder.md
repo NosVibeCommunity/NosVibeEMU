@@ -150,8 +150,9 @@ instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1 next_id=6 free_
   free_ground=-                                                                 (one line in the file)
 monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60
   ai=chasing:9800:player:0#1 next_think=1300 next_attack=0 route=3:c8:12,7
-  attackers=player:0#1@1250                                                     (one line in the file)
+  attackers=player:0#1@1250 maxima=1                                            (one line in the file)
 npc key=0#0 vnum=2 spawn=npc:2 id=4 cell=16,1 spawn_cell=16,1 dir=0 moves=1 hp=7 mp=4 next_think=900 route=-
+  maxima=1                                                                      (one line in the file)
 ground key=0#0 vnum=1012 amount=3 id=5 cell=14,9 owner=1 dropped_at=1100        (task 5.8 fills it)
 respawn due=6200 spawn=monster:3
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
@@ -229,6 +230,7 @@ end truncated=0
   entity being `player:<slot>` or `monster:<instance slot>:<slot>` (`npc:`, `ground:` alike); `next_think` and
   `next_attack` are times in ms; `route` is `<steps>:<packed steps in hex>:<x>,<y>` (the steps' directions, 3 bits
   each, the first lowest, and the path's end) or `-` (task 5.3, [`../monsters/ai.md`](../monsters/ai.md) §5);
+  `maxima` the content version whose maxima its HP and MP are a share of (a monster's and an NPC's, council P5A);
   `attackers` the monster's attacker list in its order, `<entity>@<last hit in ms>` joined by `,`, or `-` (council
   P5A, [`../monsters/ai.md`](../monsters/ai.md) §3; a list naming an entity twice or more than eight is refused); an
   NPC's line has its `next_think` and `route` too; `owner` is a character or `-`. *Plan D102; here for the form.*

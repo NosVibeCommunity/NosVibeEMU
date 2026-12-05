@@ -7,8 +7,8 @@
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=-
-//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=-
-//! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=-
+//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1
+//! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! respawn due=31200 spawn=monster:3
 //! player key=1#2 session=1 account=1 role=player … tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
@@ -723,7 +723,7 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
         writeln!(
             out,
             "monster key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} ai={} \
-             next_think={} next_attack={} route={} attackers={}",
+             next_think={} next_attack={} route={} attackers={} maxima={}",
             m.vnum.get(),
             spawn_text(m.spawn()),
             m.client_id(),
@@ -737,14 +737,15 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             m.next_think.as_millis(),
             m.next_attack.as_millis(),
             route_text(m.route),
-            attackers_text(p.attackers.iter().find(|(slot, _)| slot == key).map(|(_, list)| list))
+            attackers_text(p.attackers.iter().find(|(slot, _)| slot == key).map(|(_, list)| list)),
+            m.maxima_version
         )?;
     }
     for (key, n) in &p.npcs {
         writeln!(
             out,
             "npc key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} next_think={} \
-             route={}",
+             route={} maxima={}",
             n.vnum.get(),
             spawn_text(n.spawn()),
             n.client_id(),
@@ -755,7 +756,8 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             n.hp,
             n.mp,
             n.next_think.as_millis(),
-            route_text(n.route)
+            route_text(n.route),
+            n.maxima_version
         )?;
     }
     for (key, g) in &p.ground {
@@ -940,7 +942,8 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
             next_attack: f.time("next_attack")?,
             route: f.mapped("route", route_of)?,
         };
-        let monster = Monster::restored(new, ClientId::new(f.num("id")?), f.mapped("cell", cell_of)?, ai);
+        let mut monster = Monster::restored(new, ClientId::new(f.num("id")?), f.mapped("cell", cell_of)?, ai);
+        monster.maxima_version = ContentVersion::new(f.num("maxima")?);
         let key = f.key("key")?;
         let attackers = f.mapped("attackers", attackers_of)?;
         if !attackers.is_empty() {
@@ -960,13 +963,14 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
             hp: f.num("hp")?,
             mp: f.num("mp")?,
         };
-        let npc = Npc::restored(
+        let mut npc = Npc::restored(
             new,
             ClientId::new(f.num("id")?),
             f.mapped("cell", cell_of)?,
             f.time("next_think")?,
             f.mapped("route", route_of)?,
         );
+        npc.maxima_version = ContentVersion::new(f.num("maxima")?);
         population.npcs.push((f.key("key")?, npc));
     }
     while lines.peek_starts_with("ground") {

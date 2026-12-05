@@ -399,9 +399,15 @@ impl<'s> Ctx<'s> {
     /// [`EntityError::NoClientId`] when the instance gave its last client ID.
     pub fn spawn_monster(&mut self, instance: MapInstanceId, new: NewMonster) -> Result<MonsterKey, EntityError> {
         self.check_cell(instance, new.cell)?;
-        self.world
+        let key = self
+            .world
             .spawn_monster(instance, new, self.now)
-            .map_err(entity_error)
+            .map_err(entity_error)?;
+        // Its HP and MP are a share of this version's maxima.
+        if let Some(monster) = self.world.monster_mut(key) {
+            monster.maxima_version = self.content.version();
+        }
+        Ok(key)
     }
 
     /// Takes a monster off its instance. Nothing is sent: the caller tells the instance (`out 3`).
@@ -436,7 +442,11 @@ impl<'s> Ctx<'s> {
     /// As [`Ctx::spawn_monster`].
     pub fn spawn_npc(&mut self, instance: MapInstanceId, new: NewNpc) -> Result<NpcKey, EntityError> {
         self.check_cell(instance, new.cell)?;
-        self.world.spawn_npc(instance, new).map_err(entity_error)
+        let key = self.world.spawn_npc(instance, new).map_err(entity_error)?;
+        if let Some(npc) = self.world.npc_mut(key) {
+            npc.maxima_version = self.content.version();
+        }
+        Ok(key)
     }
 
     /// Takes an NPC off its instance. Nothing is sent.

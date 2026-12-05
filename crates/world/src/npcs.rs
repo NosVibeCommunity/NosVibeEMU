@@ -5,7 +5,7 @@
 use crate::entity::ClientId;
 use crate::path::Route;
 use crate::time::GameTime;
-use content::CellPos;
+use content::{CellPos, ContentVersion};
 use ids::{MonsterVnum, SpawnId};
 
 /// An NPC to put on a map instance ([`crate::World::spawn_npc`]).
@@ -49,6 +49,8 @@ pub struct Npc {
     pub next_think: GameTime,
     /// The path it walks.
     pub route: Route,
+    /// The content version whose maxima of its kind its HP and MP are a share of (as a monster's).
+    pub maxima_version: ContentVersion,
 }
 
 impl Npc {
@@ -65,6 +67,7 @@ impl Npc {
             mp: new.mp,
             next_think: GameTime::ZERO,
             route: Route::NONE,
+            maxima_version: ContentVersion::FIRST,
         }
     }
 
