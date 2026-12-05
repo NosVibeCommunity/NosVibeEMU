@@ -7,6 +7,10 @@ local function wait(ms)
     end
 end
 local eve = quick_login("eve", { map = 2, x = 2, y = 18 })
+-- A live server keeps the field between scenarios: monster 1 may still be on its way home from an earlier one, and a
+-- monster that notices a player on its way home shows no mark (ai.md §3). Eve, far away, wakes the field; by the time
+-- Cy comes, it is home.
+wait(3000)
 local cy = quick_login("cy", { map = 2, x = 13, y = 9 })
 wait(3000)
 assert_eq(cy:expect("eff").id, 1, "monster 1 noticed Cy")
