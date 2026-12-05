@@ -28,7 +28,9 @@ movement (task 2.13).
 | `stat_recompute_allocations` (per rebuild of full gear, warm) | 0 | 0 | 0 | counting allocator around `StatSheet::rebuild` (§3) | every pull request |
 | `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7) | 408 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
 | `stat_sheet_bytes` (the sheet on a player, full gear) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
-| `map_instance_bytes` (100 players, no monsters) | 16384 | 1128 | 1692 | `World::instance_bytes` | every pull request |
+| `map_instance_bytes` (100 players, no monsters) | 16384 | 1128; 3648 at task 5.2 (the spatial index holds each player: 16 B, and the entity tables' rows) | 5472 (re-based at 5.2) | `World::instance_bytes` | every pull request |
+| `monster_entity_bytes` | 128 (phase 5, D81) | 72 | 128 (the plan's, D102: room for the fields tasks 5.6 and 5.7 add) | `size_of::<Monster>()` (`World::monster_bytes`: it owns nothing on the heap) | every pull request |
+| `active_map_50_monsters_bytes` (warm, no player, the kind's sheet included) | 256000 (plan §11) | 7656 | 11484 | `World::instance_bytes` of 50 monsters plus the shared sheet's bytes | every pull request |
 | `cold_map_bytes` | 0 beyond the grid | 0 | 0 | `World::heap_bytes` of a shard nobody visited | every pull request |
 | `idle_out_residue_bytes` | back to baseline | 0 | 0 | §5 | every pull request |
 | `idle_session_bytes` | 32768 | 28224 | 32768 (ceiling) | allocator delta over 100 bots, live (§6) | nightly (`xtask mem`) |
@@ -53,6 +55,15 @@ movement (task 2.13).
 | `item_reload_one_ms` (one item's stats, full content, 100 bots wearing it, every shard settled) | 50 (plan §11) | 25.5 (nobody wearing it); 33.3 with 100 wearers (task 4.7) | 38 | `content.apply` over MCP after the file is written, median of 10 (§8) | nightly (`xtask mem`) |
 | `content_commit_step_ns` (a shard's commit step, 100 bots) | — | 4000 (2000 and 4000 again) | 10000 | the reports' `shard_steps`, the longest (§8) | nightly (`xtask bench`) |
 | `reload_step_p99_ns` (100 bots walking, a reload every 2 s) | 2000000 | 196607 (147455, 131071 again) | 294910 | `metrics` after the swarm's second phase (§8) | nightly (`xtask bench`) |
+
+**Monsters on the full content** (task 5.2; `every_map_of_the_full_content_with_its_monsters`, run by `xtask mem` when
+`NOSVIBE_FULL_CONTENT` is set, reported, not gated): every map with placements opened at once with all of them, the
+worst case of the maps a server keeps warm (a server opens a map at its first visitor and drops it after the idle
+time, D82). 2026-12-06: 214 maps, 14,578 monsters and 1,175 NPCs of 936 kinds hold 2,668,272 bytes in the world
+(`full_maps_heap_bytes`): 169 bytes per monster or NPC with its client ID and spatial index entries and its share of
+the 936 sheets (`full_maps_bytes_per_entity`), 12,468 bytes per map on average, 58,976 for the largest
+(`full_maps_largest_map_bytes`). The plan's own `full_maps_rss_bytes` (the live server's resident size after every
+map was opened and idled out) waits for task 5.3's swarm with monsters.
 
 *Here:* the idle session sits at 86 % of its ceiling: the ceiling is its budget (0002 never goes above it). Its bulk
 is the connection's buffers (lobby, `net` queues, the decoder), not the world's entity (176 B); worth a look before

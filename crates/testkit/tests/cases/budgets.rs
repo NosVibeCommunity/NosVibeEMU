@@ -372,3 +372,103 @@ fn bench_equip_dispatch() {
     assert_eq!(bench.shard().stats().refused_packets, 0);
     check("equip_dispatch_ns", per_wear.round()).unwrap();
 }
+
+/// A monster is one row of its instance's table, owning nothing on the heap; a map instance with 50 monsters (warm,
+/// no player) holds them, their client IDs and their spatial index entries, plus the one sheet its kind shares (plan
+/// §11: an active map with 50 monsters within 250 KB; D88, D102).
+#[test]
+fn a_monster_and_a_map_of_fifty_fit_their_budgets() {
+    use game_api::{GameTime, NewMonster, World};
+    use ids::{MonsterVnum, SpawnId};
+    let content = synthetic_content();
+    let vnum = MonsterVnum::new(1);
+    let sheet = rules::stats::MonsterSheet::of(content.monster(vnum).unwrap());
+    let mut world = World::new();
+    let (field, _) = world.open_base_instance(ChannelId::new(1), MapId::new(2), GameTime::ZERO);
+    let quiet = world.heap_bytes();
+    for n in 0..50u16 {
+        let new = NewMonster {
+            vnum,
+            spawn: Some(SpawnId::monster(u32::from(n) + 1)),
+            cell: CellPos::new(1 + n % 25, 1 + n / 25),
+            direction: 2,
+            moves: true,
+            hp: sheet.max_hp,
+            mp: sheet.max_mp,
+        };
+        world.spawn_monster(field, new, GameTime::ZERO).unwrap();
+    }
+    world.monster_sheets_mut().insert(vnum, content.version(), sheet);
+    let fifty = world.instance_bytes(field).unwrap() + world.monster_sheets().heap_bytes();
+    assert!(world.heap_bytes() > quiet);
+    check("monster_entity_bytes", World::monster_bytes() as f64).unwrap();
+    check("active_map_50_monsters_bytes", fifty as f64).unwrap();
+}
+
+/// Every map of the full content open at once with its monsters and NPCs (`NOSVIBE_FULL_CONTENT`; the nightly's
+/// `xtask mem`): what the world holds for them, per monster and per map, reported (`docs/spec/toolkit/budgets.md`).
+/// The worst case of the maps a server keeps warm: a real server opens only the maps visited within the idle time.
+#[test]
+fn every_map_of_the_full_content_with_its_monsters() {
+    use game_api::{GameTime, NewMonster, NewNpc, World};
+    use ids::SpawnKind;
+    let Some(dir) = std::env::var_os("NOSVIBE_FULL_CONTENT").filter(|dir| !dir.is_empty()) else {
+        println!("NOSVIBE_FULL_CONTENT is not set: the full content's maps were not opened");
+        return;
+    };
+    let content = content::load(&std::path::PathBuf::from(dir)).unwrap();
+    let mut world = World::new();
+    let baseline = world.heap_bytes();
+    let (mut maps, mut monsters, mut npcs, mut largest) = (0usize, 0usize, 0usize, 0usize);
+    for placements in content.spawns().iter() {
+        let (instance, _) = world.open_base_instance(ChannelId::new(1), placements.map(), GameTime::ZERO);
+        for spawn in placements.all() {
+            let Some(def) = content.monster(spawn.vnum) else {
+                continue;
+            };
+            let sheet = *world.monster_sheets_mut().get_or_build(def, content.version());
+            match spawn.id.kind() {
+                SpawnKind::Monster => {
+                    let new = NewMonster {
+                        vnum: spawn.vnum,
+                        spawn: Some(spawn.id),
+                        cell: spawn.cell,
+                        direction: spawn.dir,
+                        moves: spawn.moves,
+                        hp: sheet.max_hp,
+                        mp: sheet.max_mp,
+                    };
+                    world.spawn_monster(instance, new, GameTime::ZERO).unwrap();
+                    monsters += 1;
+                }
+                SpawnKind::Npc => {
+                    let new = NewNpc {
+                        vnum: spawn.vnum,
+                        spawn: Some(spawn.id),
+                        cell: spawn.cell,
+                        direction: spawn.dir,
+                        moves: spawn.moves,
+                        hp: sheet.max_hp,
+                        mp: sheet.max_mp,
+                    };
+                    world.spawn_npc(instance, new).unwrap();
+                    npcs += 1;
+                }
+            }
+        }
+        largest = largest.max(world.instance_bytes(instance).unwrap());
+        maps += 1;
+    }
+    let total = world.heap_bytes() - baseline;
+    let entities = (monsters + npcs).max(1);
+    println!(
+        "full content: {maps} maps, {monsters} monsters, {npcs} NPCs, {} monster kinds: {total} bytes in the world, \
+         {} per entity, {} per map on average, {largest} for the largest map",
+        world.monster_sheets().len(),
+        total / entities,
+        total / maps.max(1)
+    );
+    report("full_maps_heap_bytes", total as f64);
+    report("full_maps_bytes_per_entity", (total / entities) as f64);
+    report("full_maps_largest_map_bytes", largest as f64);
+}
