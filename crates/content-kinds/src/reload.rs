@@ -1,7 +1,7 @@
 //! Reload policies (plan §7.1, `docs/spec/content/reload.md` §3): the parts of the content, and what a reader of a
 //! part does when a new version is committed. The policy is the reader's, not the part's (decision D37): a reader that
 //! keeps state derived from a part declares `Reconcile` and registers the reconciler; one that keeps nothing declares
-//! `ReadAtUse`. Readers declare their parts with [`crate::declare_reads!`].
+//! `ReadAtUse`. Readers declare their parts with `content::declare_reads!`.
 
 /// A kind of content: one table of a version.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -210,7 +210,7 @@ pub struct ReadDeclaration {
     pub policy: ReloadPolicy,
 }
 
-/// Whether no part is declared twice: checked at compile time by [`crate::declare_reads!`].
+/// Whether no part is declared twice: checked at compile time by `content::declare_reads!`.
 #[must_use]
 pub const fn distinct_parts(reads: &[ReadDeclaration]) -> bool {
     let mut i = 0;

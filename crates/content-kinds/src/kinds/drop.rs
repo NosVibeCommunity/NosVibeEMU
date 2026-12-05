@@ -54,7 +54,7 @@ pub struct MonsterDropsDoc {
 /// A file of monster drop lists as read: its chance unit and its lists.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct MonsterDropsFile {
+pub struct MonsterDropsFile {
     pub chance_in: u32,
     #[serde(default)]
     pub monster: Vec<toml::Spanned<MonsterDropsDoc>>,
@@ -117,7 +117,7 @@ pub struct MonsterDrops {
 
 impl MonsterDrops {
     /// A list checked alone (the monster and the items are the whole candidate's checks).
-    pub(crate) fn check(
+    pub fn check(
         doc: &MonsterDropsDoc,
         chance_in: u32,
         location: &Location,
@@ -225,7 +225,7 @@ impl MapDrops {
             .filter_map(|&(_, index)| usize::try_from(index).ok().and_then(|index| self.drops.get(index)))
     }
 
-    pub(crate) const fn digest(&self) -> u64 {
+    pub const fn digest(&self) -> u64 {
         self.digest
     }
 
@@ -239,7 +239,7 @@ impl MapDrops {
 
     /// The document checked alone: a unit above 0, each ID once, each drop's chance and amount, maps listed once
     /// each and at least one. The items and maps are the whole candidate's checks.
-    pub(crate) fn check(doc: &MapDropsDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
+    pub fn check(doc: &MapDropsDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
         let before = problems.len();
         if doc.chance_in == 0 {
             problems.push(Problem::new(location.field("chance_in"), Reason::Zero));

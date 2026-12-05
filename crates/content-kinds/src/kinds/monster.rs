@@ -228,7 +228,7 @@ pub struct MonsterDef {
 impl MonsterDef {
     /// The definition of a document, or its problems (`docs/spec/content/format.md` §3, monsters; the skills it names
     /// are checked with the whole candidate).
-    pub(crate) fn check(
+    pub fn check(
         doc: &MonsterDoc,
         location: &Location,
         coverage: &mut Coverage,
@@ -347,7 +347,7 @@ impl Same for MonsterDef {
 /// A file of monster documents.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct MonsterFile {
+pub struct MonsterFile {
     #[serde(default)]
     pub monster: Vec<toml::Spanned<MonsterDoc>>,
 }

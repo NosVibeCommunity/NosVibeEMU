@@ -167,7 +167,7 @@ pub struct CardDef {
 impl CardDef {
     /// The definition of a document, or its problems (the card it names on expiry and the definitions its slots name
     /// are checked with the whole candidate).
-    pub(crate) fn check(
+    pub fn check(
         doc: &CardDoc,
         location: &Location,
         coverage: &mut Coverage,
@@ -262,7 +262,7 @@ impl Same for CardDef {
 /// A file of card documents.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct CardFile {
+pub struct CardFile {
     #[serde(default)]
     pub card: Vec<toml::Spanned<CardDoc>>,
 }

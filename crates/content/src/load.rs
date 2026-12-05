@@ -20,9 +20,9 @@
 //! Other entries of the root are not read; names starting with `.` are skipped; a grid no map uses is not read.
 //! Loading a folder is [`crate::prepare`] from nothing with every file of the folder it reads.
 
-use crate::assemble::Located;
 use crate::kinds::map::MapDoc;
 use crate::prepare::prepare_as;
+use crate::problem::Located;
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::source::{
     CARDS_FOLDER, CLASSES_FILE, ChangeSet, DROPS_FOLDER, FORMAT_FILE, FileKind, GRIDS_FOLDER, ITEMS_FOLDER,

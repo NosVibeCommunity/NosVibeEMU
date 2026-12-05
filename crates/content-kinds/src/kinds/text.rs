@@ -73,7 +73,7 @@ impl Lang {
 
 /// The texts of one file: its bytes and a sorted index of its keys.
 #[derive(Debug)]
-pub(crate) struct TextChunk {
+pub struct TextChunk {
     bytes: Arc<[u8]>,
     /// (number, offset, length) of each text in `bytes`, sorted by number.
     index: Box<[(u32, u32, u32)]>,
@@ -83,7 +83,7 @@ pub(crate) struct TextChunk {
 impl TextChunk {
     /// The chunk of a text file, or its problems: a line that is not `<number>\t<text>` (the number in decimal), a
     /// number twice, bytes that are not UTF-8.
-    pub(crate) fn read(path: &str, bytes: Arc<[u8]>) -> Result<Self, Vec<Problem>> {
+    pub fn read(path: &str, bytes: Arc<[u8]>) -> Result<Self, Vec<Problem>> {
         let Ok(text) = core::str::from_utf8(&bytes) else {
             return Err(vec![Problem::new(
                 Location::file(path),
@@ -136,7 +136,7 @@ impl TextChunk {
     }
 
     /// The text of a key.
-    pub(crate) fn get(&self, number: u32) -> Option<&str> {
+    pub fn get(&self, number: u32) -> Option<&str> {
         let position = self.index.binary_search_by_key(&number, |&(key, _, _)| key).ok()?;
         let &(_, offset, length) = self.index.get(position)?;
         let start = usize::try_from(offset).ok()?;
@@ -145,32 +145,33 @@ impl TextChunk {
     }
 
     /// Every key, in order.
-    pub(crate) fn keys(&self) -> impl Iterator<Item = u32> + '_ {
+    pub fn keys(&self) -> impl Iterator<Item = u32> + '_ {
         self.index.iter().map(|&(key, _, _)| key)
     }
 
     /// How many texts.
-    pub(crate) fn len(&self) -> usize {
+    #[expect(clippy::len_without_is_empty, reason = "public only for the crate `content`")]
+    pub fn len(&self) -> usize {
         self.index.len()
     }
 
     /// The digest of its bytes.
-    pub(crate) const fn digest(&self) -> u64 {
+    pub const fn digest(&self) -> u64 {
         self.digest
     }
 
     /// The heap bytes of its index (its bytes are the source's).
-    pub(crate) fn heap_bytes(&self) -> usize {
+    pub fn heap_bytes(&self) -> usize {
         size_of_val(&*self.index)
     }
 
     /// The bytes of its file's text.
-    pub(crate) fn text_bytes(&self) -> usize {
+    pub fn text_bytes(&self) -> usize {
         self.bytes.len()
     }
 
     /// Whether both hold the same text: the same allocation, or equal bytes (the index follows from the bytes).
-    pub(crate) fn same(&self, other: &Self) -> bool {
+    pub fn same(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.bytes, &other.bytes) || self.bytes == other.bytes
     }
 }
@@ -254,7 +255,7 @@ impl Templates {
     }
 
     /// The document checked alone (its keys are checked against the texts with the whole candidate).
-    pub(crate) fn check(doc: &TemplatesDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
+    pub fn check(doc: &TemplatesDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
         let before = problems.len();
         let mut templates: Vec<Template> = Vec::with_capacity(doc.bcard.len());
         for entry in &doc.bcard {
@@ -299,7 +300,7 @@ pub struct TextReport {
 }
 
 /// A text file of a version: its language and table, and its chunk.
-pub(crate) type TextFile = ((Lang, TextTable), Arc<TextChunk>);
+pub type TextFile = ((Lang, TextTable), Arc<TextChunk>);
 
 /// Every language's texts and the BCard templates ([`crate::reload::ContentPart::Texts`]).
 #[derive(Debug, Default)]
@@ -313,7 +314,7 @@ pub struct Texts {
 
 impl Texts {
     /// The texts of these files and templates, with their report.
-    pub(crate) fn new(mut files: Vec<TextFile>, templates: Arc<Templates>) -> Self {
+    pub fn new(mut files: Vec<TextFile>, templates: Arc<Templates>) -> Self {
         files.sort_by_key(|(at, _)| *at);
         let mut digest = Fnv1a::new();
         for ((lang, table), chunk) in &files {
@@ -338,7 +339,7 @@ impl Texts {
     }
 
     /// The file of a language and table.
-    pub(crate) fn file(&self, lang: Lang, table: TextTable) -> Option<&Arc<TextChunk>> {
+    pub fn file(&self, lang: Lang, table: TextTable) -> Option<&Arc<TextChunk>> {
         let index = self.files.binary_search_by_key(&(lang, table), |(at, _)| *at).ok()?;
         self.files.get(index).map(|(_, chunk)| chunk)
     }
@@ -382,7 +383,7 @@ impl Texts {
         self.len() == 0
     }
 
-    pub(crate) const fn digest(&self) -> u64 {
+    pub const fn digest(&self) -> u64 {
         self.digest
     }
 
@@ -399,18 +400,18 @@ impl Texts {
                 .sum::<usize>()
     }
 
-    pub(crate) fn files(&self) -> &[TextFile] {
+    pub fn files(&self) -> &[TextFile] {
         &self.files
     }
 
-    pub(crate) const fn templates_arc(&self) -> &Arc<Templates> {
+    pub const fn templates_arc(&self) -> &Arc<Templates> {
         &self.templates
     }
 
     /// Whether these files (in any order) and templates hold what it holds, compared by value: equal templates (a
     /// comment in `bcards.toml` changes nothing) and, per (language, table), a file of the same bytes. The same
     /// allocations are equal at once.
-    pub(crate) fn same_sources(&self, files: &[TextFile], templates: &Arc<Templates>) -> bool {
+    pub fn same_sources(&self, files: &[TextFile], templates: &Arc<Templates>) -> bool {
         let same_templates = Arc::ptr_eq(&self.templates, templates) || *self.templates == **templates;
         same_templates
             && files.len() == self.files.len()
@@ -420,7 +421,7 @@ impl Texts {
     }
 
     /// Whether both hold the same files and templates, by value ([`Self::same_sources`]).
-    pub(crate) fn same_chunks(&self, other: &Self) -> bool {
+    pub fn same_chunks(&self, other: &Self) -> bool {
         self.same_sources(&other.files, &other.templates)
     }
 

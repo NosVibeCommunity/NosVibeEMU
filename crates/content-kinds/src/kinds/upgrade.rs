@@ -249,7 +249,7 @@ impl Shells {
     }
 
     /// The document checked alone (the texts are checked with the whole candidate).
-    pub(crate) fn check(doc: &ShellsDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
+    pub fn check(doc: &ShellsDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
         let before = problems.len();
         let mut options: Vec<ShellOptionDef> = Vec::with_capacity(doc.option.len());
         let mut ids = BTreeSet::new();
@@ -561,7 +561,7 @@ impl Runes {
     }
 
     /// The document checked alone.
-    pub(crate) fn check(doc: &RunesDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
+    pub fn check(doc: &RunesDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
         let before = problems.len();
         let field = location.field("rune");
         let mut runes: Vec<RuneDef> = Vec::with_capacity(doc.rune.len());
@@ -732,7 +732,7 @@ impl Cellons {
     }
 
     /// The document checked alone.
-    pub(crate) fn check(doc: &CellonsDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
+    pub fn check(doc: &CellonsDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
         let before = problems.len();
         let mut options: Vec<CellonOptionDef> = Vec::with_capacity(doc.option.len());
         for option in &doc.option {
@@ -837,7 +837,7 @@ impl Tattoos {
     }
 
     /// The document checked alone (its items and skills are checked with the whole candidate).
-    pub(crate) fn check(doc: &TattoosDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
+    pub fn check(doc: &TattoosDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
         let before = problems.len();
         let mut designs: Vec<TattooDef> = Vec::with_capacity(doc.tattoo.len());
         for tattoo in &doc.tattoo {
@@ -932,7 +932,7 @@ pub struct TattooEffects {
 
 impl TattooEffects {
     /// The slots of every skill of `tattoos` that `skill` finds, decoded as a tattoo and counted in `coverage`.
-    pub(crate) fn build<'s>(
+    pub fn build<'s>(
         tattoos: &Tattoos,
         skill: impl Fn(SkillVnum) -> Option<&'s [Slot]>,
         coverage: &mut Coverage,

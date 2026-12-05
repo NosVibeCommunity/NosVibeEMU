@@ -491,15 +491,3 @@ fn chunk_pieces<D: Definition + crate::chunk::HeapBytes>(
 fn address<T: ?Sized>(arc: &Arc<T>) -> usize {
     Arc::as_ptr(arc).cast::<u8>().addr()
 }
-
-macro_rules! same_by_eq {
-    ($($type:ty),*) => {$(
-        impl Same for $type {
-            fn same(&self, other: &Self) -> bool {
-                self == other
-            }
-        }
-    )*};
-}
-
-same_by_eq!(Shells, Runes, Cellons, Tattoos, Classes, Progression);

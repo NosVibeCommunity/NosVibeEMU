@@ -6,7 +6,7 @@ use serde::ser::Serializer;
 use serde::{Deserialize, Serialize};
 
 /// A code written by its name.
-pub(crate) trait Named: Copy + Sized + 'static {
+pub trait Named: Copy + Sized + 'static {
     /// What a document calls it, in messages.
     const WHAT: &'static str;
     /// Every value.

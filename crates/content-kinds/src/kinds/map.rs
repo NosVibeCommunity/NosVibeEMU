@@ -66,7 +66,7 @@ impl MapFlags {
         self.base
     }
 
-    pub(crate) fn from_list(flags: &[MapFlag]) -> Self {
+    pub fn from_list(flags: &[MapFlag]) -> Self {
         let mut set = Self::default();
         for flag in flags {
             match flag {
@@ -108,7 +108,7 @@ impl core::fmt::Debug for MapDef {
 }
 
 impl MapDef {
-    pub(crate) fn new(doc: &MapDoc, grid: Arc<Grid>) -> Self {
+    pub fn new(doc: &MapDoc, grid: Arc<Grid>) -> Self {
         Self {
             id: MapId::new(doc.id),
             client_map: MapId::new(doc.client_map.unwrap_or(doc.id)),
@@ -126,16 +126,16 @@ impl MapDef {
         self.id
     }
 
-    /// The client's map it is drawn as: the number `at` sends ([`crate::View::client_map`] outside the crate).
+    /// The client's map it is drawn as: the number `at` sends (`content::View::client_map` outside the crate).
     #[must_use]
-    pub(crate) const fn client_map(&self) -> MapId {
+    pub const fn client_map(&self) -> MapId {
         self.client_map
     }
 
     /// Its grid, shared with every map of the same client map. Readers outside the crate reach it through a view
-    /// ([`crate::View::grid`]), which needs the grid part declared.
+    /// (`content::View::grid`), which needs the grid part declared.
     #[must_use]
-    pub(crate) fn grid(&self) -> &Grid {
+    pub fn grid(&self) -> &Grid {
         &self.grid
     }
 
@@ -165,12 +165,12 @@ impl MapDef {
     }
 
     /// Whether the grid part is the same: the same client map, with the same cells.
-    pub(crate) fn same_grid(&self, other: &Self) -> bool {
+    pub fn same_grid(&self, other: &Self) -> bool {
         self.client_map == other.client_map && self.grid == other.grid
     }
 
     /// Whether the attributes are the same: name, music, flags and linked map.
-    pub(crate) fn same_attributes(&self, other: &Self) -> bool {
+    pub fn same_attributes(&self, other: &Self) -> bool {
         self.name_id == other.name_id
             && self.music == other.music
             && self.flags == other.flags
@@ -185,13 +185,13 @@ impl crate::table::Same for MapDef {
 }
 
 /// A map's attributes ([`crate::reload::ContentPart::MapAttributes`]: name, music, flags, linked map), as a view gives
-/// them ([`crate::View::map`]): two compare equal when the attributes of the same map are, whatever its grid, and its
+/// them (`content::View::map`): two compare equal when the attributes of the same map are, whatever its grid, and its
 /// debug text shows nothing else. Borrowed from the version for one step.
 #[derive(Clone, Copy)]
 pub struct MapAttributesRef<'c>(&'c MapDef);
 
 impl<'c> MapAttributesRef<'c> {
-    pub(crate) const fn new(map: &'c MapDef) -> Self {
+    pub const fn new(map: &'c MapDef) -> Self {
         Self(map)
     }
 

@@ -193,7 +193,7 @@ fn is_default<T: Default + PartialEq + Copy>(value: &T) -> bool {
 pub type Unknown = Box<[(Box<str>, Box<[i64]>)]>;
 
 /// The unknown values of a document, in row order.
-pub(crate) fn unknown(rows: &BTreeMap<String, Vec<i64>>) -> Unknown {
+pub fn unknown(rows: &BTreeMap<String, Vec<i64>>) -> Unknown {
     rows.iter()
         .map(|(row, values)| (row.as_str().into(), values.as_slice().into()))
         .collect()
@@ -566,17 +566,17 @@ impl ItemDef {
     }
 
     /// Whether the stats part is the same.
-    pub(crate) fn same_stats(&self, other: &Self) -> bool {
+    pub fn same_stats(&self, other: &Self) -> bool {
         self.stats == other.stats
     }
 
     /// Whether the attributes part is the same.
-    pub(crate) fn same_attributes(&self, other: &Self) -> bool {
+    pub fn same_attributes(&self, other: &Self) -> bool {
         self.attributes == other.attributes
     }
 
     /// The definition of a document, or its problems (`docs/spec/content/format.md` §3, items).
-    pub(crate) fn check(
+    pub fn check(
         doc: &ItemDoc,
         location: &Location,
         coverage: &mut Coverage,
@@ -769,7 +769,7 @@ impl Same for ItemDef {
 /// A file of item documents.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct ItemFile {
+pub struct ItemFile {
     #[serde(default)]
     pub item: Vec<toml::Spanned<ItemDoc>>,
 }

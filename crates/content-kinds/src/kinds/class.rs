@@ -110,7 +110,7 @@ impl Classes {
     }
 
     /// The document checked: every class once, none missing.
-    pub(crate) fn check(doc: &ClassesDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
+    pub fn check(doc: &ClassesDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
         let before = problems.len();
         let mut classes: Vec<ClassStats> = Vec::with_capacity(doc.class.len());
         for entry in &doc.class {

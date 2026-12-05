@@ -4,7 +4,6 @@
 //! Paths are relative to the content root, `/` between folders (`maps/town.toml`), the same on every machine; maps of
 //! paths iterate in byte order, so everything built from them is deterministic.
 
-use crate::assemble::Located;
 use crate::chunk::{Chunk, IDS_PER_FILE, NumberedId};
 use crate::grid::{Grid, GridError};
 use crate::kinds::card::{CardDef, CardFile};
@@ -21,6 +20,7 @@ use crate::kinds::spawn::{MapSpawns, SpawnFile};
 use crate::kinds::text::{Lang, Templates, TemplatesDoc, TextChunk};
 use crate::kinds::upgrade::{Cellons, CellonsDoc, Runes, RunesDoc, Shells, ShellsDoc, Tattoos, TattoosDoc};
 use crate::kinds::world::WorldDoc;
+use crate::problem::Located;
 use crate::problem::{Location, Problem, Reason};
 use crate::reload::ContentKind;
 use crate::table::Definition;

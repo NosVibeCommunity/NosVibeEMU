@@ -38,7 +38,7 @@ numbered!(ids::ItemVnum, ids::MonsterVnum, ids::CardId, ids::SkillVnum);
 /// The definitions of one file of a large kind, checked alone, sorted by ID, every ID once and in the file's
 /// thousands; with the line each was written on (for the problems of the whole-candidate checks) and its digest.
 #[derive(Debug)]
-pub(crate) struct Chunk<D> {
+pub struct Chunk<D> {
     /// The file.
     pub path: Arc<str>,
     /// Its thousands: every ID it holds is in `thousand × 1000 ..= thousand × 1000 + 999`.
@@ -99,7 +99,7 @@ impl<D: Definition> Chunk<D> {
 
 /// What a definition holds on the heap beyond its own size: its boxed lists and texts (the memory budgets,
 /// `docs/spec/toolkit/budgets.md`). Each large kind counts its own nested boxes.
-pub(crate) trait HeapBytes {
+pub trait HeapBytes {
     /// The bytes of its nested allocations.
     fn heap_bytes(&self) -> usize;
 }
@@ -120,7 +120,7 @@ where
 }
 
 /// The heap bytes of the client's unknown rows: the list, each row's name and values.
-pub(crate) fn unknown_bytes(unknown: &crate::kinds::item::Unknown) -> usize {
+pub fn unknown_bytes(unknown: &crate::kinds::item::Unknown) -> usize {
     size_of_val(&**unknown)
         + unknown
             .iter()
@@ -142,7 +142,7 @@ where
     D::Id: NumberedId,
 {
     /// A table of chunks of distinct thousands, in any order.
-    pub(crate) fn new(mut chunks: Vec<Arc<Chunk<D>>>) -> Self {
+    pub fn new(mut chunks: Vec<Arc<Chunk<D>>>) -> Self {
         chunks.sort_by_key(|chunk| chunk.thousand);
         debug_assert!(chunks.windows(2).all(|pair| pair[0].thousand < pair[1].thousand));
         let len = chunks.iter().map(|chunk| chunk.rows.len()).sum();
@@ -198,7 +198,7 @@ where
     }
 
     /// The chunk of a thousands.
-    pub(crate) fn chunk(&self, thousand: u32) -> Option<&Arc<Chunk<D>>> {
+    pub fn chunk(&self, thousand: u32) -> Option<&Arc<Chunk<D>>> {
         self.chunks
             .binary_search_by_key(&thousand, |chunk| chunk.thousand)
             .ok()
@@ -206,22 +206,22 @@ where
     }
 
     /// Its chunks, in ID order.
-    pub(crate) fn chunks(&self) -> &[Arc<Chunk<D>>] {
+    pub fn chunks(&self) -> &[Arc<Chunk<D>>] {
         &self.chunks
     }
 
     /// A digest over its chunks' digests (D50, per chunk).
-    pub(crate) const fn digest(&self) -> u64 {
+    pub const fn digest(&self) -> u64 {
         self.digest
     }
 
     /// Whether both hold the very same chunks (the same allocations).
-    pub(crate) fn same_chunks(&self, other: &Self) -> bool {
+    pub fn same_chunks(&self, other: &Self) -> bool {
         self.chunks.len() == other.chunks.len() && self.chunks.iter().zip(&other.chunks).all(|(a, b)| Arc::ptr_eq(a, b))
     }
 
     /// This table with every chunk equal to one of `other`'s replaced by `other`'s (a rollback gets its chunks back).
-    pub(crate) fn sharing(&self, other: &Self) -> Self
+    pub fn sharing(&self, other: &Self) -> Self
     where
         D: Same,
     {
@@ -251,7 +251,7 @@ impl<D: Same> Same for Chunk<D> {
 
 /// Calls `each` with every ID of either table and its definitions, in ID order, skipping the chunks both share (the
 /// diff of D58: equality computed per changed chunk).
-pub(crate) fn join<'a, D: Definition>(
+pub fn join<'a, D: Definition>(
     old: &'a ChunkedTable<D>,
     new: &'a ChunkedTable<D>,
     mut each: impl FnMut(D::Id, Option<&'a D>, Option<&'a D>),

@@ -2,3 +2,55 @@
 //! definition (what code reads), the tables that hold them, grids, problems and the reload parts. The crate
 //! `content` loads, checks, versions and serves them, and re-exports everything here: code outside the two crates
 //! names these items through `content`.
+
+pub mod chunk;
+pub mod digest;
+pub mod grid;
+pub mod kinds;
+pub mod problem;
+pub mod reload;
+pub mod table;
+
+pub use chunk::{ChunkedTable, IDS_PER_FILE, NumberedId};
+pub use digest::fnv1a;
+pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
+pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};
+pub use kinds::class::{ByKind, ClassDoc, ClassStats, Classes, ClassesDoc};
+pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
+pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
+pub use kinds::format::{FORMAT, FormatDoc};
+pub use kinds::item::{
+    AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Heal, ITEM_EFFECTS, ItemAttributes,
+    ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem, ShellKind, Specialist,
+    Unknown, Usage,
+};
+pub use kinds::map::{MapAttributesRef, MapDef, MapDoc, MapFlag, MapFlags};
+pub use kinds::monster::{
+    AddedDefence, MONSTER_SKILLS, MONSTER_SLOTS, MonsterAttack, MonsterDef, MonsterDefence, MonsterDoc, MonsterEffect,
+    MonsterSkill, MonsterSkillDoc, Race,
+};
+pub use kinds::names::{Name, class_name};
+pub use kinds::portal::{Destination, PortalDef, PortalDoc};
+pub use kinds::progression::{
+    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GoldDoc, Ground, LevelBand, Penalty, Progression,
+    ProgressionDoc, Rates, RegenerationDoc, Revive,
+};
+pub use kinds::skill::{
+    Cell, ClassLevels, Combo, SKILL_EFFECTS, SkillAffects, SkillAttack, SkillDef, SkillDoc, SkillHit, SkillKind,
+    SkillTarget,
+};
+pub use kinds::spawn::{
+    MAX_DIR, MONSTER_DIR, MapSpawns, MonsterSpawnDoc, NpcExtras, NpcSpawnDoc, SpawnDef, SpawnFileDoc, Spawns,
+};
+pub use kinds::text::{Lang, Template, TemplateDoc, Templates, TemplatesDoc, TextReport, Texts, placeholders};
+pub use kinds::upgrade::{
+    CellonOptionDef, CellonOptionDoc, Cellons, CellonsDoc, FIRST_ARMOR_SHELL_OPTION, GradeRanges, RuneDef, RuneDoc,
+    RuneLevelDoc, RuneLimits, Runes, RunesDoc, ShellCategory, ShellCategoryDoc, ShellDraw, ShellDrawDoc, ShellGrade,
+    ShellOptionDef, ShellOptionDoc, Shells, ShellsDoc, TattooDef, TattooDoc, TattooEffects, Tattoos, TattoosDoc,
+};
+pub use kinds::world::{
+    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint,
+    WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
+};
+pub use problem::{Location, Problem, Reason, Refused};
+pub use table::{Definition, Table};

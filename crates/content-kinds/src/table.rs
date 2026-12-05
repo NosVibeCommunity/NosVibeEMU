@@ -12,7 +12,7 @@ pub trait Definition {
 /// Whether two definitions are the same in every field, every part of the content they belong to. Crate-private: a
 /// definition spans several parts (a map's grid and its attributes), and a reader outside the crate compares only the
 /// part a view gives it (`docs/spec/content/reload.md` §3).
-pub(crate) trait Same {
+pub trait Same {
     /// Whether every field is equal.
     fn same(&self, other: &Self) -> bool;
 }
@@ -29,7 +29,7 @@ pub struct Table<D> {
 
 impl<D: Definition> Table<D> {
     /// A table of definitions already sorted by ID without repeats (the assembly checks this before).
-    pub(crate) fn from_sorted(rows: Vec<D>) -> Self {
+    pub fn from_sorted(rows: Vec<D>) -> Self {
         debug_assert!(rows.windows(2).all(|pair| pair[0].id() < pair[1].id()));
         Self {
             rows: rows.into_boxed_slice(),
@@ -37,17 +37,17 @@ impl<D: Definition> Table<D> {
     }
 
     /// No definition.
-    pub(crate) fn empty() -> Self {
+    pub fn empty() -> Self {
         Self { rows: Box::new([]) }
     }
 
     /// The definition at a position in ID order.
-    pub(crate) fn row(&self, index: usize) -> Option<&D> {
+    pub fn row(&self, index: usize) -> Option<&D> {
         self.rows.get(index)
     }
 
     /// The position in ID order of the definition with this ID.
-    pub(crate) fn position(&self, id: D::Id) -> Option<usize> {
+    pub fn position(&self, id: D::Id) -> Option<usize> {
         self.rows.binary_search_by(|row| row.id().cmp(&id)).ok()
     }
 
@@ -96,3 +96,22 @@ impl<'a, D: Definition> IntoIterator for &'a Table<D> {
         self.iter()
     }
 }
+
+macro_rules! same_by_eq {
+    ($($type:ty),*) => {$(
+        impl Same for $type {
+            fn same(&self, other: &Self) -> bool {
+                self == other
+            }
+        }
+    )*};
+}
+
+same_by_eq!(
+    crate::Shells,
+    crate::Runes,
+    crate::Cellons,
+    crate::Tattoos,
+    crate::Classes,
+    crate::Progression
+);

@@ -74,7 +74,7 @@ pub struct PortalDef {
 
 impl PortalDef {
     /// A portal from a checked document (both destination coordinates or neither).
-    pub(crate) fn new(doc: &PortalDoc) -> Self {
+    pub fn new(doc: &PortalDoc) -> Self {
         let to_map = MapId::new(doc.to_map);
         Self {
             id: PortalId::new(doc.id),

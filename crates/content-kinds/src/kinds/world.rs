@@ -222,13 +222,13 @@ impl crate::table::Same for WorldSettings {
 }
 
 /// The world settings but the base speeds ([`crate::reload::ContentPart::WorldSettings`]), as a view gives them
-/// ([`crate::View::world`]): two compare equal when those settings are, whatever the base speeds, and its debug text
+/// (`content::View::world`): two compare equal when those settings are, whatever the base speeds, and its debug text
 /// shows nothing else. Borrowed from the version for one step.
 #[derive(Clone, Copy)]
 pub struct WorldSettingsRef<'c>(&'c WorldSettings);
 
 impl<'c> WorldSettingsRef<'c> {
-    pub(crate) const fn new(world: &'c WorldSettings) -> Self {
+    pub const fn new(world: &'c WorldSettings) -> Self {
         Self(world)
     }
 
@@ -296,7 +296,7 @@ impl core::fmt::Debug for WorldSettingsRef<'_> {
 }
 
 /// Every world setting, the base speeds included, as text: what the world settings' digest hashes.
-pub(crate) struct AllSettings<'a>(pub(crate) &'a WorldSettings);
+pub struct AllSettings<'a>(pub &'a WorldSettings);
 
 impl core::fmt::Debug for AllSettings<'_> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -317,7 +317,7 @@ impl core::fmt::Debug for AllSettings<'_> {
 
 impl WorldSettings {
     /// The settings of a checked document.
-    pub(crate) fn new(doc: &WorldDoc) -> Self {
+    pub fn new(doc: &WorldDoc) -> Self {
         let speed = &doc.base_speed;
         Self {
             start: StartPoint {
@@ -378,9 +378,9 @@ impl WorldSettings {
     }
 
     /// A class's speed before items and buffs; above zero. Readers outside the crate reach it through a view
-    /// ([`crate::View::base_speed`]), which needs the base speeds declared.
+    /// (`content::View::base_speed`), which needs the base speeds declared.
     #[must_use]
-    pub(crate) fn base_speed(&self, class: Class) -> u8 {
+    pub fn base_speed(&self, class: Class) -> u8 {
         let speed = &self.base_speed;
         match class {
             Class::Adventurer => speed.adventurer,
@@ -392,7 +392,7 @@ impl WorldSettings {
     }
 
     /// Whether every setting but the base speeds is the same.
-    pub(crate) fn same_but_base_speed(&self, other: &Self) -> bool {
+    pub fn same_but_base_speed(&self, other: &Self) -> bool {
         self.start == other.start
             && self.start_items == other.start_items
             && self.safe == other.safe

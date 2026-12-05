@@ -152,7 +152,7 @@ pub fn parse_bcard(text: &str) -> Option<BCardId> {
 }
 
 /// The raw BCard of a written slot.
-pub(crate) fn raw(bcard: &str, first: i32, second: i32, scale: ScaleName, second_scale: ScaleName) -> Option<RawBCard> {
+pub fn raw(bcard: &str, first: i32, second: i32, scale: ScaleName, second_scale: ScaleName) -> Option<RawBCard> {
     Some(RawBCard {
         id: parse_bcard(bcard)?,
         first,
@@ -181,7 +181,7 @@ impl Slot {
 }
 
 /// Decodes a written slot in its container and counts it, or lists why it cannot be (`field` names it).
-pub(crate) fn slot(
+pub fn slot(
     written: (&str, i32, i32, ScaleName, ScaleName),
     cast: u8,
     container: Container,
@@ -208,6 +208,6 @@ pub(crate) fn slot(
 }
 
 /// A decoder's refusal, as a problem's text.
-pub(crate) fn decode_text(error: DecodeError) -> String {
+pub fn decode_text(error: DecodeError) -> String {
     error.to_string()
 }

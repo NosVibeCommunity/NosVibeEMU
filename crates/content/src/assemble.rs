@@ -7,20 +7,13 @@ use crate::grid::{CellPos, Grid};
 use crate::kinds::map::{MapDef, MapDoc};
 use crate::kinds::portal::{PortalDef, PortalDoc};
 use crate::kinds::world::{WorldDoc, WorldSettings};
-use crate::problem::{Location, Problem, Reason, Refused};
+use crate::problem::{Located, Location, Problem, Reason, Refused};
 use crate::reload::ContentKind;
 use crate::source::WORLD_FILE;
 use crate::table::Table;
 use ids::{Class, EquipSlot, ItemVnum, MapId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-
-/// A document and where it was written.
-#[derive(Debug)]
-pub(crate) struct Located<T> {
-    pub location: Location,
-    pub doc: T,
-}
 
 /// The grid of a client map, read or not.
 #[derive(Debug)]

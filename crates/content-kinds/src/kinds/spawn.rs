@@ -3,11 +3,11 @@
 //! edit reads one file (D58). Each file is checked alone when it is read; the map, the cells, the vnums and the IDs
 //! across files are checked with the whole candidate ([`Spawns::check_all`]).
 
-use crate::assemble::Located;
 use crate::chunk::HeapBytes;
 use crate::digest::Fnv1a;
 use crate::grid::CellPos;
 use crate::kinds::map::MapDef;
+use crate::problem::Located;
 use crate::problem::{Location, Problem, Reason};
 use crate::reload::ContentKind;
 use crate::table::{Same, Table};
@@ -129,7 +129,7 @@ pub struct SpawnFileDoc {
 /// A file of placements as read, each entry with its place.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct SpawnFile {
+pub struct SpawnFile {
     #[serde(default)]
     pub monster: Vec<toml::Spanned<MonsterSpawnDoc>>,
     #[serde(default)]
@@ -171,7 +171,7 @@ pub struct SpawnDef {
 #[derive(Debug)]
 pub struct MapSpawns {
     /// The file.
-    pub(crate) path: Arc<str>,
+    pub path: Arc<str>,
     map: MapId,
     /// Monsters then NPCs, each kind in ID order.
     rows: Box<[SpawnDef]>,
@@ -229,7 +229,7 @@ impl MapSpawns {
 
     /// Reads a file's entries, each checked alone: its fields in range, its ID once in the file. The map, the
     /// cell, the vnum and the IDs across files are the whole candidate's checks.
-    pub(crate) fn read(
+    pub fn read(
         path: &str,
         map: MapId,
         monsters: Vec<Located<MonsterSpawnDoc>>,
@@ -333,7 +333,7 @@ pub struct Spawns {
 
 impl Spawns {
     /// The table of files of distinct maps, in any order (the whole-candidate checks ran before: IDs are unique).
-    pub(crate) fn new(mut maps: Vec<Arc<MapSpawns>>) -> Self {
+    pub fn new(mut maps: Vec<Arc<MapSpawns>>) -> Self {
         maps.sort_by_key(|spawns| spawns.map);
         let mut by_id: Vec<(SpawnId, MapId)> = maps
             .iter()
@@ -386,21 +386,21 @@ impl Spawns {
         self.by_id.is_empty()
     }
 
-    pub(crate) fn files(&self) -> &[Arc<MapSpawns>] {
+    pub fn files(&self) -> &[Arc<MapSpawns>] {
         &self.maps
     }
 
-    pub(crate) const fn digest(&self) -> u64 {
+    pub const fn digest(&self) -> u64 {
         self.digest
     }
 
     /// Whether both hold the very same files (the same allocations).
-    pub(crate) fn same_files(&self, other: &Self) -> bool {
+    pub fn same_files(&self, other: &Self) -> bool {
         self.maps.len() == other.maps.len() && self.maps.iter().zip(&other.maps).all(|(a, b)| Arc::ptr_eq(a, b))
     }
 
     /// This table with every file equal to `other`'s of the same map replaced by `other`'s.
-    pub(crate) fn sharing(&self, other: &Self) -> Self {
+    pub fn sharing(&self, other: &Self) -> Self {
         let maps = self
             .maps
             .iter()
@@ -415,7 +415,7 @@ impl Spawns {
     }
 
     /// A map's file.
-    pub(crate) fn on_arc(&self, map: MapId) -> Option<&Arc<MapSpawns>> {
+    pub fn on_arc(&self, map: MapId) -> Option<&Arc<MapSpawns>> {
         self.maps
             .binary_search_by_key(&map, |spawns| spawns.map)
             .ok()
@@ -423,12 +423,12 @@ impl Spawns {
     }
 
     /// The bytes of its index.
-    pub(crate) fn index_bytes(&self) -> usize {
+    pub fn index_bytes(&self) -> usize {
         size_of_val(&*self.maps) + size_of_val(&*self.by_id)
     }
 
     /// Whether `files` are its very files (the same allocations), in any order.
-    pub(crate) fn files_are(&self, files: &[Arc<MapSpawns>]) -> bool {
+    pub fn files_are(&self, files: &[Arc<MapSpawns>]) -> bool {
         files.len() == self.maps.len()
             && files
                 .iter()
@@ -442,7 +442,7 @@ impl Spawns {
     /// `base` is the version the candidate is made from (its placements and maps) when its monsters are the
     /// candidate's very chunks: a file it holds unchanged, on a map drawn on the same grid, passed these checks there
     /// and is not checked again (a one-portal reload of the full content checks no placement).
-    pub(crate) fn check_all(
+    pub fn check_all(
         &self,
         base: Option<(&Self, &Table<MapDef>)>,
         maps: &Table<MapDef>,

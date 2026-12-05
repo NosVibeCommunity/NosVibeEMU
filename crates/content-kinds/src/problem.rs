@@ -50,6 +50,13 @@ impl Location {
     }
 }
 
+/// A document and where it was written.
+#[derive(Debug)]
+pub struct Located<T> {
+    pub location: Location,
+    pub doc: T,
+}
+
 impl fmt::Display for Location {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.file.display())?;
@@ -371,7 +378,7 @@ pub struct Refused {
 
 impl Refused {
     /// Refused for these problems; there is at least one.
-    pub(crate) fn new(problems: Vec<Problem>) -> Self {
+    pub fn new(problems: Vec<Problem>) -> Self {
         debug_assert!(!problems.is_empty());
         Self { problems }
     }

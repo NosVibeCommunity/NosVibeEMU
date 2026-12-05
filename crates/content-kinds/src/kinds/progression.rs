@@ -395,7 +395,7 @@ impl Progression {
     /// The document checked: each table 1 to [`MAX_TABLE`] values above 0 and long enough for its highest level, the
     /// percents within 0–100, the penalty steps falling, gold's least not above its most, every interval and rate
     /// above 0, the standing bands rising, each class's regeneration once and none missing.
-    pub(crate) fn check(doc: &ProgressionDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
+    pub fn check(doc: &ProgressionDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
         let before = problems.len();
         let range = |problems: &mut Vec<Problem>, field: &'static str, value: i64, least: i64, most: i64| {
             if !(least..=most).contains(&value) {

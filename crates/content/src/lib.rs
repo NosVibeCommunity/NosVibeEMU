@@ -22,28 +22,27 @@
 
 mod assemble;
 mod builder;
-mod chunk;
 mod data;
 mod diff;
 mod digest;
-mod grid;
 pub mod index;
-mod kinds;
 mod load;
 pub mod parts;
 mod prepare;
 pub mod probe;
-mod problem;
 mod references;
-pub mod reload;
 pub mod removal;
 mod source;
 pub mod status;
-mod table;
 pub mod testing;
 mod version;
 mod versions;
 mod view;
+
+// The kinds and their building blocks live in `content-kinds`; these keep their `crate::` paths here and their
+// `content::` paths outside.
+pub use content_kinds::reload;
+use content_kinds::{chunk, grid, kinds, problem, table};
 
 /// The effect model and decode table definitions carry (`effects`), for readers of the content that do not depend on
 /// it themselves (the host's reports).
@@ -51,9 +50,9 @@ pub use effects;
 
 pub use builder::{BUILDER_MAPS, BUILDER_PORTALS, ContentBuilder};
 pub use chunk::{ChunkedTable, IDS_PER_FILE, NumberedId};
+pub use content_kinds::fnv1a;
 pub use data::Gaps;
 pub use diff::{Changes, Diff, Touched};
-pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
 pub use index::PortalsOn;
 pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};

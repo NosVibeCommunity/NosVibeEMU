@@ -337,7 +337,7 @@ pub struct SkillDef {
 impl SkillDef {
     /// The definition of a document, or its problems (the skill it upgrades and what its slots name are checked with
     /// the whole candidate).
-    pub(crate) fn check(
+    pub fn check(
         doc: &SkillDoc,
         location: &Location,
         coverage: &mut Coverage,
@@ -446,7 +446,7 @@ impl Same for SkillDef {
 /// A file of skill documents.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct SkillFile {
+pub struct SkillFile {
     #[serde(default)]
     pub skill: Vec<toml::Spanned<SkillDoc>>,
 }
