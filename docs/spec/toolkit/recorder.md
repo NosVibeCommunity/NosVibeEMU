@@ -64,7 +64,12 @@ What decides the shard's next outputs, captured between two steps:
   one at its next generation), the order of every walk over a table (`players.list`, the shutdown's saves, a broadcast
   to the shard, fault eviction, the ticks) and the `instance <slot>#<generation>` that `maps.list` answers;
 - every map instance in table order: map, channel, base or not, warm since when, and its players **in arrival
-  order** (the order of every broadcast);
+  order** (the order of every broadcast); and (format 8, task 5.2) what stands on it besides: its **monsters, NPCs
+  and ground items** with every field (definition, placement, client ID, cell, spawn cell, direction, movement, HP,
+  MP; a monster's AI state and next think; an item's amount, owner and drop time) in table order with their slots,
+  each table's free slots in free-list order, the **client ID counter** (the next ID: never given twice) and the
+  **respawns due** in due order. *Plan D102.* The shared monster sheets are derived (D88) and rebuilt on replay, as
+  the players' stat sheets;
 - every player in table order with every field of the world's `Player`: session, account, role, channel, codepage,
   character, name, appearance, levels, points, speed, direction, flags, last accepted walk (and when the client is
   expected on its target), when it last sat down or stood up, when it last changed map, save state, cell; and (task
@@ -87,8 +92,9 @@ next steps, so `record.start` succeeds a moment later: "try again"); **pins of a
 shard runs on (the file holds one version; open question 4). *Plan D40 (the reconcile queue), here (the pins).*
 
 `Shard::restore` rebuilds a shard from a snapshot without sending anything: both tables laid out as recorded
-(`World::prepare_layout`), instances opened and players inserted into their recorded slots, players attached in arrival
-order, save states set after the attach, timers scheduled in order, pins put back under their keys (each names a system of the registry; another is refused)
+(`World::prepare_layout`), instances opened (no `InstanceOpened`: nothing is spawned) with their entity tables laid
+out as recorded (`World::prepare_population`) and their monsters, NPCs and ground items put back in their slots with
+their respawns, players inserted into their recorded slots, players attached in arrival order, save states set after the attach, timers scheduled in order, pins put back under their keys (each names a system of the registry; another is refused)
 and the next pin key set. The keys are the live ones: `maps.list` names
 instances by them, so a restore that renumbered them would diverge. *Here.*
 
@@ -130,16 +136,22 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 7)
+## 4. File format (version 8)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 7
+nosvibe-recording 8
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
-instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1
+instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1 next_id=6 free_monsters=2#1 free_npcs=-
+  free_ground=-                                                                 (one line in the file)
+monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle
+  next_think=0                                                                  (one line in the file)
+npc key=0#0 vnum=2 spawn=npc:2 id=4 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=7 mp=4
+ground key=0#0 vnum=1012 amount=3 id=5 cell=14,9 owner=1 dropped_at=1100        (task 5.8 fills it)
+respawn due=6200 spawn=monster:3
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
   last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 tattoos=-,700:9 items=2 events=1
@@ -207,6 +219,12 @@ end truncated=0
   (`result=ok:<version>` or `failed`), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
   after it, in path order: `file path=<p> bytes=<lowercase hex, two digits a byte; - for an empty file>` or `removed
   path=<p>`); a run of reconcile work is `reconciles`.
+- Entities (version 8): the `instance` line carries `next_id` (the client ID the next entity gets) and the free slots
+  of its three tables (`free_monsters`, `free_npcs`, `free_ground`); after it, its `monster`, `npc` and `ground` lines
+  in table order and its `respawn` lines in due order. `spawn` is `monster:<n>`, `npc:<n>` or `-` (a game master's
+  monster); `cell` and `spawn_cell` are `x,y`; `ai` is `idle`, `chasing:<entity>`, `attacking:<entity>` or
+  `returning:<blocked steps>`, an entity being `player:<slot>` or `monster:<instance slot>:<slot>` (`npc:`,
+  `ground:` alike); `owner` is a character or `-`. *Plan D102; here for the form.*
 - A reader refuses another format version, an unknown line, a missing field, a bad escape, a file without its `end`
   line, and any line after it (the file ends there), naming the line (`FormatError`). *Here: an edited file must
   fail loudly, not replay something else.* Version 3 added the empty flushes and the `take` lines; a version-2 file
@@ -219,7 +237,10 @@ end truncated=0
   players have no items, and its shard no numbers). Version 7 (council P4B) added `saved_at` (Y5: a save off a
   base map keeps the last saved place), each shell line's own grade (Y4), the tattoo events (`kind=tattoo item=-`,
   PR #12 P2) and the item block (`item_block` on the snapshot line, the `item_block` and `item_lift` messages, PR #12 P3 and Q1): version 7 is not
-  merged into `dev` yet, so it took them without a new number; a version-6 file is refused. A change set's line names its count (`files`): a
+  merged into `dev` yet, so it took them without a new number; a version-6 file is refused. Version 8 (task 5.2)
+  added each instance's monsters, NPCs, ground items, client ID counter and respawns; a version-7 file is refused
+  (its instances would restore without their monsters, and the next spawn would take an ID the client already
+  draws). A change set's line names its count (`files`): a
   line missing, another kind, two lines for one path or a bad hex digit is refused with its line.
 - The `<` lines are the `Outbound`'s debug text: exact within one build, and changed by a rename in the code. *Open
   question 1.*

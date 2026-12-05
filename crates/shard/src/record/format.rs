@@ -2,11 +2,14 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 6
+//! nosvibe-recording 8
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
-//! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0
+//! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=-
+//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0
+//! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60
+//! respawn due=31200 spawn=monster:3
 //! player key=1#2 session=1 account=1 role=player … tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! free players=0#3 instances=-
@@ -29,7 +32,8 @@
 //! others alike.
 
 use super::{
-    ContentStamp, Event, InstanceState, PinState, PlayerState, Recording, RecordingHeader, Snapshot, TimerState,
+    ContentStamp, Event, InstanceState, PinState, PlayerState, PopulationState, Recording, RecordingHeader, Snapshot,
+    TimerState,
 };
 use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed};
 use content::ShellGrade;
@@ -39,7 +43,7 @@ use core::str::FromStr;
 use game_api::PinKey;
 use ids::{
     AccountId, CellonOptionId, ChannelId, CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle, ItemInstanceId,
-    ItemVnum, MapId, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum,
+    ItemVnum, MapId, MonsterVnum, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum, SpawnId, SpawnKind,
 };
 use proto::{Codepage, Region};
 use world::items::{
@@ -47,7 +51,11 @@ use world::items::{
     Lines as ItemLines, PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo,
     WallTime,
 };
-use world::{Appearance, GameTime, Levels, PlayerFlags, Role, SaveState, SessionId, SlabKey, Walk};
+use world::{
+    AiState, Appearance, ClientId, Entity, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Monster, MonsterKey,
+    NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, Respawn, Role, SaveState, SessionId,
+    SlabKey, Walk,
+};
 
 /// The first word of a recording file.
 pub const MAGIC: &str = "nosvibe-recording";
@@ -64,7 +72,9 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// 7: each player's last saved place (`saved_at`), each shell line's own grade, the tattoo events (`kind=tattoo`,
 /// `item=-`), the items blocked from being made with the reload generation (`item_block` in the snapshot, the
 /// `item_block` and `item_lift` messages).
-pub const FORMAT_VERSION: u32 = 7;
+/// 8: each map instance's monsters, NPCs and ground items (`monster`, `npc`, `ground` lines after its line), their
+/// tables' free slots, its client ID counter (`next_id`) and its respawns due (`respawn` lines).
+pub const FORMAT_VERSION: u32 = 8;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -166,16 +176,23 @@ impl Recording {
             item_block_text(&snapshot.item_block)
         )?;
         for instance in &snapshot.instances {
+            let p = &instance.population;
             writeln!(
                 out,
-                "instance key={} map={} channel={} base={} warm_since={} players={}",
+                "instance key={} map={} channel={} base={} warm_since={} players={} next_id={} free_monsters={} \
+                 free_npcs={} free_ground={}",
                 instance.key,
                 instance.map.get(),
                 instance.channel.get(),
                 u8::from(instance.base),
                 optional(instance.warm_since.map(GameTime::as_millis)),
-                list(instance.players.iter())
+                list(instance.players.iter()),
+                p.next_client_id,
+                slots(&p.free_monsters),
+                slots(&p.free_npcs),
+                slots(&p.free_ground)
             )?;
+            write_population(out, p)?;
         }
         for player in &snapshot.players {
             write_player(out, player)?;
@@ -698,6 +715,214 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
     }
 }
 
+// Map instances' entities (format 8).
+
+/// The lines of an instance's monsters, NPCs, ground items and respawns, after its `instance` line.
+fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
+    for (key, m) in &p.monsters {
+        writeln!(
+            out,
+            "monster key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} ai={} \
+             next_think={}",
+            m.vnum.get(),
+            spawn_text(m.spawn()),
+            m.client_id(),
+            cell_text(m.cell()),
+            cell_text(m.spawn_cell),
+            m.direction,
+            u8::from(m.moves),
+            m.hp,
+            m.mp,
+            ai_text(m.ai),
+            m.next_think.as_millis()
+        )?;
+    }
+    for (key, n) in &p.npcs {
+        writeln!(
+            out,
+            "npc key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={}",
+            n.vnum.get(),
+            spawn_text(n.spawn()),
+            n.client_id(),
+            cell_text(n.cell()),
+            cell_text(n.spawn_cell),
+            n.direction,
+            u8::from(n.moves),
+            n.hp,
+            n.mp
+        )?;
+    }
+    for (key, g) in &p.ground {
+        writeln!(
+            out,
+            "ground key={key} vnum={} amount={} id={} cell={} owner={} dropped_at={}",
+            g.vnum.get(),
+            g.amount,
+            g.client_id(),
+            cell_text(g.cell()),
+            optional(g.owner.map(CharacterId::get)),
+            g.dropped_at.as_millis()
+        )?;
+    }
+    for respawn in &p.respawns {
+        writeln!(
+            out,
+            "respawn due={} spawn={}",
+            respawn.due.as_millis(),
+            spawn_text(Some(respawn.spawn))
+        )?;
+    }
+    Ok(())
+}
+
+fn cell_text(cell: CellPos) -> String {
+    format!("{},{}", cell.x, cell.y)
+}
+
+fn cell_of(text: &str) -> Option<CellPos> {
+    let (x, y) = text.split_once(',')?;
+    Some(CellPos::new(x.parse().ok()?, y.parse().ok()?))
+}
+
+/// A placement as `monster:<n>` or `npc:<n>`; `-` for none.
+fn spawn_text(spawn: Option<SpawnId>) -> String {
+    spawn.map_or_else(
+        || "-".to_owned(),
+        |spawn| format!("{}:{}", spawn.kind().name(), spawn.get()),
+    )
+}
+
+fn spawn_of(text: &str) -> Option<Option<SpawnId>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let (kind, number) = text.split_once(':')?;
+    let kind = match kind {
+        "monster" => SpawnKind::Monster,
+        "npc" => SpawnKind::Npc,
+        _ => return None,
+    };
+    Some(Some(SpawnId::new(kind, number.parse().ok()?)))
+}
+
+/// An entity as `player:<slot>`, `monster:<instance slot>:<slot>`, `npc:…`, `ground:…`.
+fn entity_text(entity: Entity) -> String {
+    match entity {
+        Entity::Player(key) => format!("player:{}", key.slab_key()),
+        Entity::Monster(key) => format!("monster:{}:{}", key.instance().slab_key(), key.slab_key()),
+        Entity::Npc(key) => format!("npc:{}:{}", key.instance().slab_key(), key.slab_key()),
+        Entity::Ground(key) => format!("ground:{}:{}", key.instance().slab_key(), key.slab_key()),
+    }
+}
+
+fn entity_of(text: &str) -> Option<Entity> {
+    let (kind, rest) = text.split_once(':')?;
+    if kind == "player" {
+        return Some(Entity::Player(PlayerKey::from_slab_key(slab_key(rest)?)));
+    }
+    let (instance, slot) = rest.split_once(':')?;
+    let (instance, slot) = (MapInstanceId::from_slab_key(slab_key(instance)?), slab_key(slot)?);
+    Some(match kind {
+        "monster" => Entity::Monster(MonsterKey::from_parts(instance, slot)),
+        "npc" => Entity::Npc(NpcKey::from_parts(instance, slot)),
+        "ground" => Entity::Ground(GroundKey::from_parts(instance, slot)),
+        _ => return None,
+    })
+}
+
+/// An AI state as `idle`, `chasing:<entity>`, `attacking:<entity>` or `returning:<blocked steps>`.
+fn ai_text(ai: AiState) -> String {
+    match ai {
+        AiState::Idle => "idle".to_owned(),
+        AiState::Chasing { target } => format!("chasing:{}", entity_text(target)),
+        AiState::Attacking { target } => format!("attacking:{}", entity_text(target)),
+        AiState::Returning { blocked } => format!("returning:{blocked}"),
+    }
+}
+
+fn ai_of(text: &str) -> Option<AiState> {
+    if text == "idle" {
+        return Some(AiState::Idle);
+    }
+    let (state, rest) = text.split_once(':')?;
+    Some(match state {
+        "chasing" => AiState::Chasing {
+            target: entity_of(rest)?,
+        },
+        "attacking" => AiState::Attacking {
+            target: entity_of(rest)?,
+        },
+        "returning" => AiState::Returning {
+            blocked: rest.parse().ok()?,
+        },
+        _ => return None,
+    })
+}
+
+/// The lines after an `instance` line: its monsters, NPCs, ground items and respawns.
+fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> Result<(), FormatError> {
+    while lines.peek_starts_with("monster") {
+        let (n, rest) = lines.expect("monster")?;
+        let f = Fields::new(n, rest);
+        let new = NewMonster {
+            vnum: MonsterVnum::new(f.num("vnum")?),
+            spawn: f.mapped("spawn", spawn_of)?,
+            cell: f.mapped("spawn_cell", cell_of)?,
+            direction: f.num("dir")?,
+            moves: f.flag("moves")?,
+            hp: f.num("hp")?,
+            mp: f.num("mp")?,
+        };
+        let monster = Monster::restored(
+            new,
+            ClientId::new(f.num("id")?),
+            f.mapped("cell", cell_of)?,
+            f.mapped("ai", ai_of)?,
+            f.time("next_think")?,
+        );
+        population.monsters.push((f.key("key")?, monster));
+    }
+    while lines.peek_starts_with("npc") {
+        let (n, rest) = lines.expect("npc")?;
+        let f = Fields::new(n, rest);
+        let new = NewNpc {
+            vnum: MonsterVnum::new(f.num("vnum")?),
+            spawn: f.mapped("spawn", spawn_of)?,
+            cell: f.mapped("spawn_cell", cell_of)?,
+            direction: f.num("dir")?,
+            moves: f.flag("moves")?,
+            hp: f.num("hp")?,
+            mp: f.num("mp")?,
+        };
+        let npc = Npc::restored(new, ClientId::new(f.num("id")?), f.mapped("cell", cell_of)?);
+        population.npcs.push((f.key("key")?, npc));
+    }
+    while lines.peek_starts_with("ground") {
+        let (n, rest) = lines.expect("ground")?;
+        let f = Fields::new(n, rest);
+        let new = NewGroundItem {
+            vnum: ItemVnum::new(f.num("vnum")?),
+            amount: f.num("amount")?,
+            cell: f.mapped("cell", cell_of)?,
+            owner: f.optional("owner")?.map(CharacterId::new),
+        };
+        let item = GroundItem::restored(new, ClientId::new(f.num("id")?), f.time("dropped_at")?);
+        population.ground.push((f.key("key")?, item));
+    }
+    while lines.peek_starts_with("respawn") {
+        let (n, rest) = lines.expect("respawn")?;
+        let f = Fields::new(n, rest);
+        let spawn = f
+            .mapped("spawn", spawn_of)?
+            .ok_or_else(|| f.error(FormatErrorKind::BadValue("spawn")))?;
+        population.respawns.push(Respawn {
+            due: f.time("due")?,
+            spawn,
+        });
+    }
+    Ok(())
+}
+
 fn list<T: fmt::Display>(items: impl Iterator<Item = T>) -> String {
     let mut text = String::new();
     for (n, item) in items.enumerate() {
@@ -1053,6 +1278,14 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
     while lines.peek_starts_with("instance") {
         let (n, rest) = lines.expect("instance")?;
         let f = Fields::new(n, rest);
+        let mut population = PopulationState {
+            next_client_id: f.num("next_id")?,
+            free_monsters: f.keys("free_monsters")?,
+            free_npcs: f.keys("free_npcs")?,
+            free_ground: f.keys("free_ground")?,
+            ..PopulationState::default()
+        };
+        read_population(lines, &mut population)?;
         snapshot.instances.push(InstanceState {
             key: f.key("key")?,
             map: MapId::new(f.num("map")?),
@@ -1060,6 +1293,7 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
             base: f.flag("base")?,
             warm_since: f.optional("warm_since")?.map(GameTime::from_millis),
             players: f.numbers("players")?,
+            population,
         });
     }
     while lines.peek_starts_with("player") {
