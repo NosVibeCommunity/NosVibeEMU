@@ -1,7 +1,7 @@
 //! Simulators on the synthetic content: the town (map 1) with one NPC (placement 1 on (20, 2)); the field (map 2)
 //! with three monsters of kind 1 (placements 1 on (15, 8), 2 on (20, 15), 3 on (12, 3), which stands still and comes
 //! back 5 s after it dies) and an NPC with dialog 7 (placement 2 on (16, 1)). A test system adds `kill <id> <respawn>`
-//! (the despawn combat will raise), `hurt <id> <hp>` and `place <id> <x> <y>`.
+//! (the despawn combat will raise), `hurt <id> <hp>`, `place <id> <x> <y>`, `npchome <id> <x> <y>` and `hit <id>`.
 
 use content::{CellPos, ChangeSet, Content};
 use game_api::{ClientId, Ctx, Entity, EntityKind, Event, PacketError, Player, PlayerKey, Registrar, Role};
@@ -32,6 +32,7 @@ pub fn game_on(content: Arc<Content>) -> Simulator {
         r.packet("hurt", hurt);
         r.packet("place", place);
         r.packet("hit", hit);
+        r.packet("npchome", npc_home);
         r.on(game_api::EventKind::MonsterAttacks, attacked);
     };
     let registry = testkit::probe::registry(&[("test", test)]).expect("the game and the test system register");
@@ -84,6 +85,25 @@ fn place(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketE
     let monster = monster_of(ctx, player, id).ok_or(PacketError::NotNow)?;
     let cell = CellPos::new(u16::try_from(x).unwrap_or(0), u16::try_from(y).unwrap_or(0));
     ctx.move_monster(monster, cell).map_err(|_| PacketError::NotNow)
+}
+
+/// `npchome <client id> <x> <y>`: sets an NPC's spawn cell (as a placement on a cell blocked when it came to life
+/// would), without moving it.
+fn npc_home(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let numbers: Vec<u32> = line.split(' ').skip(1).filter_map(|w| w.parse().ok()).collect();
+    let [id, x, y] = numbers[..] else {
+        return Err(PacketError::NotNow);
+    };
+    let instance = ctx.player(player).and_then(Player::instance).ok_or(PacketError::NotNow)?;
+    let Some(Entity::Npc(key)) = ctx
+        .world()
+        .entity_by_client_id(instance, EntityKind::Npc, ClientId::new(id))
+    else {
+        return Err(PacketError::NotNow);
+    };
+    let cell = CellPos::new(u16::try_from(x).unwrap_or(0), u16::try_from(y).unwrap_or(0));
+    ctx.npc_mut(key).ok_or(PacketError::NotNow)?.spawn_cell = cell;
+    Ok(())
 }
 
 /// `hit <client id>`: the player hit a monster (`Damaged`, as combat will raise it).
@@ -175,4 +195,35 @@ pub fn commit(sim: &mut Simulator, current: &Content, path: &str, from: &str, to
     let content = Arc::new(content);
     sim.commit_content(Arc::clone(&content), Arc::new(diff)).unwrap();
     content
+}
+
+/// Commits the whole files `files` (path, bytes) over `current`.
+pub fn commit_files(sim: &mut Simulator, current: &Content, files: Vec<(String, Vec<u8>)>) -> Arc<Content> {
+    let mut changes = ChangeSet::new();
+    for (path, bytes) in files {
+        changes.write(path, bytes);
+    }
+    let prepared = content::prepare(current, changes).expect("the change set is valid");
+    let (content, diff, _) = prepared.into_parts();
+    let content = Arc::new(content);
+    sim.commit_content(Arc::clone(&content), Arc::new(diff)).unwrap();
+    content
+}
+
+/// `current`'s file `path` with `from` replaced by `to` (which it must hold).
+pub fn edit(current: &Content, path: &str, from: &str, to: &str) -> (String, Vec<u8>) {
+    let text = String::from_utf8(current.source().file(path).unwrap().to_vec()).unwrap();
+    assert!(text.contains(from), "{path} holds {from:?}");
+    (path.to_owned(), text.replacen(from, to, 1).into_bytes())
+}
+
+/// `current`'s grid of `map` with the cells `blocked` made not walkable.
+pub fn blocked_grid(current: &Content, map: MapId, blocked: &[(u16, u16)]) -> (String, Vec<u8>) {
+    let path = content::grid_path(map);
+    let mut bytes = current.source().file(&path).unwrap().to_vec();
+    let width = usize::from(u16::from_le_bytes([bytes[0], bytes[1]]));
+    for &(x, y) in blocked {
+        bytes[content::Grid::HEADER_LEN + usize::from(y) * width + usize::from(x)] |= content::CellFlags::NOT_WALKABLE;
+    }
+    (path, bytes)
 }

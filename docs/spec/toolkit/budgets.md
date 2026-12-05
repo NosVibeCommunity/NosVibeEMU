@@ -29,7 +29,7 @@ movement (task 2.13).
 | `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7) | 408 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
 | `stat_sheet_bytes` (the sheet on a player, full gear) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128; 3648 at task 5.2 (the spatial index holds each player: 16 B, and the entity tables' rows) | 5472 (re-based at 5.2) | `World::instance_bytes` | every pull request |
-| `monster_entity_bytes` | 128 (phase 5, D81) | 72; 104 with the AI's attention, attack rhythm and route (task 5.3) | 128 (the plan's, D102: room for the fields tasks 5.6 and 5.7 add) | `size_of::<Monster>()` (`World::monster_bytes`: it owns nothing on the heap) | every pull request |
+| `monster_entity_bytes` | 128 (phase 5, D81) | 72; 104 with the AI's attention, attack rhythm and route (task 5.3); 112 with the version of its maxima (council P5A; its attackers live in the instance's pool) | 128 (the plan's, D102: room for the fields tasks 5.6 and 5.7 add) | `size_of::<Monster>()` (`World::monster_bytes`: it owns nothing on the heap) | every pull request |
 | `active_map_50_monsters_bytes` (warm, no player, the kind's sheet included) | 256000 (plan §11) | 7656 | 11484 | `World::instance_bytes` of 50 monsters plus the shared sheet's bytes | every pull request |
 | `cold_map_bytes` | 0 beyond the grid | 0 | 0 | `World::heap_bytes` of a shard nobody visited | every pull request |
 | `idle_out_residue_bytes` | back to baseline | 0 | 0 | §5 | every pull request |

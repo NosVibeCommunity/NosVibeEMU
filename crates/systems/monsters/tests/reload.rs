@@ -1,10 +1,11 @@
 //! Reloads of living monsters (`docs/spec/monsters/entities.md` §7): placements moved, removed and added, a monster
 //! definition changed, a grid blocking a monster's cell.
 
-use crate::support::{CH1, FIELD, commit, content, enter, game, with, world};
+use crate::support::{CH1, FIELD, blocked_grid, commit, commit_files, content, edit, enter, game, with, world};
 use content::CellFlags;
+use content::CellPos;
 use content::{ChangeSet, Grid};
-use ids::SpawnId;
+use ids::{MapId, SpawnId};
 use std::sync::Arc;
 use testkit::sim::CommandCaller;
 
@@ -165,14 +166,18 @@ fn a_redraw_writes_the_monsters_and_npcs_once_for_the_instance() {
     let first = content();
     let redraw = |players: u64| {
         let mut sim = game();
-        let sessions: Vec<_> = (1..=players)
-            .map(|n| enter(&mut sim, n, FIELD, (10, 10)).0)
-            .collect();
+        let sessions: Vec<_> = (1..=players).map(|n| enter(&mut sim, n, FIELD, (10, 10)).0).collect();
         for &session in &sessions {
             sim.received(session).unwrap();
         }
         let before = world(&sim).packets_packed();
-        commit(&mut sim, &first, "portals/portals.toml", "x = 1\ny = 10", "x = 1\ny = 11");
+        commit(
+            &mut sim,
+            &first,
+            "portals/portals.toml",
+            "x = 1\ny = 10",
+            "x = 1\ny = 11",
+        );
         let packed = world(&sim).packets_packed() - before;
         let lines: Vec<Vec<String>> = sessions.iter().map(|&s| sim.received(s).unwrap()).collect();
         (packed, lines)
@@ -191,4 +196,147 @@ fn a_redraw_writes_the_monsters_and_npcs_once_for_the_instance() {
     let portals = alone[0].iter().filter(|line| line.starts_with("gp ")).count() as u64;
     assert!(portals > 0, "{alone:?}");
     assert_eq!(two - one, portals, "a second player adds only its portals");
+}
+
+/// `entities.md` §7 (council P5A, Z1): one commit moves placement 1 and cuts its kind's HP: the replacement comes to
+/// life at the new maximum (`in 3` at 100 %) and stays there; the monsters of the same kind not replaced keep their
+/// share of the new maximum.
+#[test]
+fn a_placement_moved_and_its_kind_changed_in_one_commit_keeps_the_replacement_full() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, 1, FIELD, (10, 10));
+    let first = content();
+    let next = commit_files(
+        &mut sim,
+        &first,
+        vec![
+            edit(&first, "spawns/2.toml", "x = 15\ny = 8", "x = 16\ny = 8"),
+            edit(&first, "monsters/00.toml", "hp = 40", "hp = 4"),
+        ],
+    );
+    let new_max = rules::stats::MonsterSheet::of(next.monster(ids::MonsterVnum::new(1)).unwrap()).max_hp;
+    let old_max = rules::stats::MonsterSheet::of(first.monster(ids::MonsterVnum::new(1)).unwrap()).max_hp;
+    assert!(new_max < old_max);
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(
+        with(&lines, "in 3 "),
+        ["in 3 1 5 16 8 2 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0 0 0 0"]
+    );
+    let instance = world(&sim).base_instance(CH1, FIELD).unwrap();
+    let hp: Vec<_> = world(&sim)
+        .monsters(instance)
+        .map(|(_, m)| (m.spawn().map(SpawnId::get), m.hp))
+        .collect();
+    assert!(
+        hp.iter().all(|&(_, hp)| hp == new_max),
+        "every one full at {new_max}: {hp:?}"
+    );
+    assert!(sim.check_content().is_empty(), "{:?}", sim.check_content());
+}
+
+/// `entities.md` §7 (council P5A, Z5): a grid change that moves a chasing monster drops its route, whose steps were
+/// laid from its old cell.
+#[test]
+fn a_grid_change_that_moves_a_monster_drops_its_route() {
+    let mut sim = game();
+    // A hit from far away: the chase is longer than a batch, so the chaser keeps the rest of its route.
+    let (hero, _) = enter(&mut sim, 1, FIELD, (2, 2));
+    sim.send(hero, &["place 1 13 5", "hit 1"]).unwrap();
+    let instance = world(&sim).base_instance(CH1, FIELD).unwrap();
+    let mut routed = None;
+    for _ in 0..40 {
+        sim.advance(100).unwrap();
+        let (key, monster) = world(&sim).monsters(instance).next().unwrap();
+        if !monster.route.is_empty() {
+            routed = Some((key, monster.cell()));
+            break;
+        }
+    }
+    let (key, cell) = routed.expect("the chaser keeps a route");
+    sim.received(hero).unwrap();
+    let first = content();
+    commit_files(&mut sim, &first, vec![blocked_grid(&first, FIELD, &[(cell.x, cell.y)])]);
+    let monster = world(&sim).monster(key).unwrap();
+    assert_ne!(monster.cell(), cell);
+    assert!(monster.route.is_empty(), "{:?}", monster.route);
+    assert_eq!(with(&sim.received(hero).unwrap(), "tp 3 1 ").len(), 1);
+    assert!(sim.check_content().is_empty(), "{:?}", sim.check_content());
+}
+
+/// `entities.md` §7 (council P5A, Z13): a moving NPC whose spawn cell a grid change blocks gets a new one on a
+/// walkable cell, as a monster does, and drops its route.
+#[test]
+fn a_blocked_spawn_cell_of_an_npc_moves_too() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, 1, FIELD, (10, 10));
+    // As a placement whose cell was blocked when it came to life: its spawn cell is not the placement's.
+    sim.send(hero, &["npchome 4 18 2"]).unwrap();
+    let first = content();
+    let next = commit_files(&mut sim, &first, vec![blocked_grid(&first, FIELD, &[(18, 2)])]);
+    let instance = world(&sim).base_instance(CH1, FIELD).unwrap();
+    let (_, npc) = world(&sim).npcs(instance).next().unwrap();
+    let grid = content::View::<system_monsters::Reads>::new(&next).grid(FIELD).unwrap();
+    assert_ne!(npc.spawn_cell, CellPos::new(18, 2));
+    assert!(grid.is_walkable(npc.spawn_cell), "{:?}", npc.spawn_cell);
+    assert!(npc.route.is_empty());
+    assert!(sim.check_content().is_empty(), "{:?}", sim.check_content());
+}
+
+/// `entities.md` §7 (council P5A, Z16): an NPC whose placement's dialog changed is replaced (`out`, then `in 2` with
+/// the new dialog and a new ID): the clients on the map hold the dialog from its `in 2`.
+#[test]
+fn an_npc_whose_dialog_changed_is_replaced() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, 1, FIELD, (10, 10));
+    commit(&mut sim, &content(), "spawns/2.toml", "dialog = 7", "dialog = 9");
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "out 2 "), ["out 2 4"]);
+    let shown = with(&lines, "in 2 ");
+    assert_eq!(shown.len(), 1, "{lines:?}");
+    let fields: Vec<&str> = shown[0].split(' ').collect();
+    assert_eq!(
+        (fields[3], fields[9]),
+        ("5", "9"),
+        "a new ID, the new dialog: {}",
+        shown[0]
+    );
+    assert!(sim.check_content().is_empty(), "{:?}", sim.check_content());
+}
+
+/// `entities.md` §7 (council P5A, Z6): a game master's monster on a map left with no walkable cell is taken away
+/// (`out`) and never comes back; the checkers find nothing.
+#[test]
+fn a_monster_on_a_map_with_no_walkable_cell_left_is_taken_away() {
+    let mut sim = game();
+    let first = content();
+    // Map 6, a base map drawn on a grid of its own, with no portal and no placement.
+    let extra = "[[map]]\nid = 6\nname_id = 1006\nmusic = 6\nflags = [\"base\"]\n";
+    // A small room of its own: open inside a wall.
+    let spare = Grid::from_text("#####\n#...#\n#...#\n#####").unwrap().to_bytes();
+    let with_map = commit_files(
+        &mut sim,
+        &first,
+        vec![
+            ("maps/extra.toml".to_owned(), extra.as_bytes().to_vec()),
+            (content::grid_path(MapId::new(6)), spare),
+        ],
+    );
+    let (hero, _) = enter(&mut sim, 1, MapId::new(6), (1, 1));
+    sim.command(CH1, "monster.spawn", "vnum=1 player=Hero1", CommandCaller::Operator)
+        .unwrap()
+        .unwrap();
+    let instance = world(&sim).base_instance(CH1, MapId::new(6)).unwrap();
+    assert_eq!(world(&sim).monsters(instance).count(), 1);
+    sim.received(hero).unwrap();
+    let path = content::grid_path(MapId::new(6));
+    let mut bytes = with_map.source().file(&path).unwrap().to_vec();
+    for cell in &mut bytes[Grid::HEADER_LEN..] {
+        *cell |= CellFlags::NOT_WALKABLE;
+    }
+    commit_files(&mut sim, &with_map, vec![(path, bytes)]);
+    if let Some(open) = world(&sim).instance(instance) {
+        assert_eq!(world(&sim).monsters(instance).count(), 0);
+        assert!(open.respawns().is_empty(), "a game master's monster never comes back");
+    }
+    assert!(sim.check_content().is_empty(), "{:?}", sim.check_content());
 }

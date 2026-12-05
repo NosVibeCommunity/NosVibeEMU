@@ -122,7 +122,7 @@ Measured 2026-12-06 on the agent machine (release, [`../toolkit/budgets.md`](../
 | `path_search_ns`: one search at the 4,096-cell cap on a 350 × 401 grid | 372–394 µs | 587453 ns |
 | `busy_map_tick_p99_ns`: the live shard step p99, 100 bots patrolling the town among 200 monsters (455,000 packets to the bots in 10 s) | 197–213 µs | 294910 ns |
 | `ai_tick_allocations` | 0 | 0 |
-| `monster_entity_bytes` | 104 (with the state's `until`, `next_attack`, the route; the attackers live in the instance's pool) | 128 |
+| `monster_entity_bytes` | 112 (with the state's `until`, `next_attack`, the route, the version of its maxima; the attackers live in the instance's pool) | 128 |
 
 ## Open questions
 
