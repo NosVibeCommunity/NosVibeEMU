@@ -103,7 +103,7 @@ pub struct ContentConfig {
     /// How long the content service waits for the shards and the database ([`ContentWaits::DEFAULT`]; shorter in
     /// tests). Not in the configuration file.
     pub waits: ContentWaits,
-    /// A production server: a change that removes item definitions with saved instances is refused
+    /// A production server: a change that removes item definitions with instances (saved or live) is refused
     /// (`docs/spec/content/reload.md` §2, D67); the server's mode, not a key of `[content]`.
     pub production: bool,
 }

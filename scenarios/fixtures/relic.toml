@@ -1,0 +1,23 @@
+# An adventurer in the town wearing items of the definitions scenarios/items/definitions adds (items 2001 and 2002),
+# with a second 2001 in the equipment pocket. Applied only after that scenario added them.
+account = "scn_relic"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Relic"
+map = 1
+x = 12
+y = 6
+
+[[characters.items]]
+vnum = 2002
+worn = "main_weapon"
+
+[[characters.items]]
+vnum = 2001
+worn = "bracelet"
+
+[[characters.items]]
+vnum = 2001
+slot = 0

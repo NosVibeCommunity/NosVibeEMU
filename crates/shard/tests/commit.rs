@@ -350,16 +350,6 @@ fn the_checkers_see_what_the_reconcile_has_not_repaired_yet() {
                 ContentPart::MapGrid,
                 "character 2 stands on map 2, which the version does not define".to_owned()
             ),
-            (
-                "engine",
-                ContentPart::BaseSpeed,
-                "character 1 has speed 15, its class's base speed is 20".to_owned()
-            ),
-            (
-                "engine",
-                ContentPart::BaseSpeed,
-                "character 2 has speed 15, its class's base speed is 20".to_owned()
-            ),
         ]
     );
 

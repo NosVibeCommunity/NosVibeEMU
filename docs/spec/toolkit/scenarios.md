@@ -31,7 +31,7 @@ and `shapes.rs`); a test of `scenario` fails when they are not current, so they 
 
 Globals `setup`, `quick_login`, `login`, `find`, `assert_eq`; namespaces `world` (the world's commands), `content`
 (live reload, §2.1) and `time`; a `Client` with `name`, `id`, `account`, `channel`, `join`, `send`, `expect`,
-`expect_next`, `read_until`, `expect_none`, `expect_join`, `received`, `follow`, `leave`.
+`expect_next`, `read_until`, `expect_none`, `expect_join`, `received`, `follow`, `leave`, `stats` and `items`.
 Every function is written once over a backend per mode; the modes differ only where noted. *Plan §10.2.4.*
 
 - **Entering.** `quick_login(fixture, { map, x, y, slot, channel })` applies the fixture (the place given replaces the
@@ -115,7 +115,11 @@ Every function is written once over a backend per mode; the modes differ only wh
   (any command by name with a table of arguments) answer the command's JSON as Luau values. In the simulator the
   shards' commands exist (the systems' and the world's, registered as the server does) and the content commands
   (§2.1); the other host commands (`fixture.apply`, `time.*`, `wait.*`, `sessions.list`, ...) run live only, and
-  their effect is the API's (`quick_login`, `time.*`, `expect`). *Commands §1, §3.*
+  their effect is the API's (`quick_login`, `time.*`, `expect`). *Commands §1, §3.* Task 4.7 adds
+  `world.create_item(player, vnum, amount?, rarity?, upgrade?)` (`item.create`: the item made and where it went),
+  `client:stats(stat?)` (`stats.get` for the client's character: the stats API's answer, `docs/spec/stats/api.md` §3)
+  and `client:items()` (`player.items`); the stats scenarios (`scenarios/stats/`) compare the window the client was
+  sent (`stat`, `cond`, `sc`) with `client:stats().window`.
 - **`$` lines.** `client:send("$…")` is a command line in both modes, never a packet: the simulator takes it out of
   the session's lines as the host does (`runtime::command_line`: by the line's header, from its first word on) and runs it through the same front end
   (`control::Control::game_line`: the words placed on the parameters, the caller's role checked, the player's own
@@ -211,8 +215,10 @@ Batch B's scenarios (`scenarios/world/`, task 2.13) send their packets with `cli
 ## 3. Fixtures
 
 A fixture is `fixture.apply`'s argument written in TOML (plan D20: fixtures in TOML, not YAML): `account`, `password`,
-`role`, and `[[characters]]` with `slot`, `name`, `class`, `gender`, `level`, `job_level`, `map`, `x`, `y`
-(commands §10). Unknown keys are refused; a fixture's name is a plain word (lowercase letters, digits, `_`), so it
+`role`, and `[[characters]]` with `slot`, `name`, `class`, `gender`, `level`, `job_level`, `map`, `x`, `y`, `items`,
+`tattoos` (commands §10). `naked_<class>.toml` hold a character of each class at levels 1, 50 and 99 (slots 0, 1,
+2); `smith.toml` a level-10 game master who changes its own gear by command; `geared.toml` a character with every
+kind of source. Unknown keys are refused; a fixture's name is a plain word (lowercase letters, digits, `_`), so it
 cannot name a file outside the folder.
 
 - **Live**, the fixture goes to `fixture.apply` as JSON, unchanged but for the place `quick_login` gives, and the

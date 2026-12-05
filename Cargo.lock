@@ -419,9 +419,11 @@ name = "game"
 version = "0.0.0"
 dependencies = [
  "game-api",
+ "system-inventory",
  "system-movement",
  "system-portals",
  "system-presence",
+ "system-stats",
  "workspace-hack",
 ]
 
@@ -1048,6 +1050,8 @@ name = "rules"
 version = "0.0.0"
 dependencies = [
  "content",
+ "effects",
+ "ids",
  "workspace-hack",
 ]
 
@@ -1521,6 +1525,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-inventory"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
 name = "system-movement"
 version = "0.0.0"
 dependencies = [
@@ -1559,6 +1575,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-stats"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "effects",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
 name = "telemetry"
 version = "0.0.0"
 dependencies = [
@@ -1579,6 +1609,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "rules",
  "runtime",
  "serde_json",
  "shard",
@@ -1931,6 +1962,7 @@ dependencies = [
  "content",
  "ids",
  "proto",
+ "rules",
  "smallvec",
  "workspace-hack",
 ]

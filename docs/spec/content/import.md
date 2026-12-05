@@ -201,7 +201,8 @@ definitions and texts are back. The backup folder is deleted only once the whole
 undone). When undoing fails too, the command says so and keeps `.import-backup`, whose files sit at their paths in
 the content folder; the next import refuses to run while it exists, so it is never overwritten. A data record that
 has no `VNUM` block at all (`Item.dat`, `Card.dat`, `Skill.dat`, `monster.dat`, `BCard.dat`) is refused: it would
-replace its kind's folder with nothing. *Ours.*
+replace its kind's folder with nothing. A symbolic link anywhere in the content folder is refused before anything is
+staged: the staging would write through it into the folder it points at. *Ours.*
 
 ## 9. `BCard.dat` → `bcards.toml`
 

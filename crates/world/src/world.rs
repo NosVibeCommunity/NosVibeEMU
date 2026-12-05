@@ -2,13 +2,14 @@
 //! keep them in step. Data and operations only: what happens when is the shard's (`shard`), what it means the systems'.
 
 use crate::instance::{MapInstance, MapInstanceId};
+use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
 use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
 use crate::time::GameTime;
 use content::{CellPos, Content};
 use core::fmt;
-use ids::{ChannelId, CharacterId, MapId};
+use ids::{ChannelId, CharacterId, ItemInstanceId, ItemVnum, MapId};
 use proto::channel::encode_server_packet;
 use std::collections::BTreeMap;
 
@@ -118,6 +119,11 @@ pub struct World {
     /// Scratch: a non-ASCII broadcast packed once per codepage ([`CODEPAGES`] order), so the recipients can be served
     /// in the audience's order.
     packed_by_codepage: [Vec<u8>; CODEPAGES.len()],
+    /// The item numbers the shard may give new items.
+    item_ids: ItemIds,
+    /// The items no new instance may be made of now: a content change that removes them is being committed (D67, PR
+    /// #12 P3), with the generation of the reload that set it (Q1).
+    item_block: ItemBlock,
 }
 
 impl World {
@@ -187,6 +193,60 @@ impl World {
     #[must_use]
     pub fn save_state_mut(&mut self, key: PlayerKey) -> Option<&mut SaveState> {
         self.players.get_mut(key.0).map(|entry| &mut entry.player.save)
+    }
+
+    // Item numbers.
+
+    /// The item numbers the shard holds.
+    #[must_use]
+    pub const fn item_ids(&self) -> &ItemIds {
+        &self.item_ids
+    }
+
+    /// The item numbers, to grant a block or ask for one: the engine's, never a system's.
+    pub const fn item_ids_mut(&mut self) -> &mut ItemIds {
+        &mut self.item_ids
+    }
+
+    /// For the engine's save: a player's inventory as the snapshot of save `version` writes it, its change mark
+    /// cleared and the events it carries first keyed for that version (`docs/spec/world/saves.md` §4).
+    pub fn take_items_snapshot(&mut self, key: PlayerKey, version: u64) -> Option<ItemsSnapshot> {
+        let items = &mut self.players.get_mut(key.0)?.player.items;
+        items.take_snapshot(version);
+        Some(items.snapshot())
+    }
+
+    /// For the engine's save: the newest snapshot of a player sent is stored, so are the events it carried.
+    pub fn items_stored(&mut self, key: PlayerKey) {
+        if let Some(entry) = self.players.get_mut(key.0) {
+            entry.player.items.events_stored();
+        }
+    }
+
+    /// The number of a new item of `vnum`: none while its definition is being removed ([`NoItemId::Removing`]), nor
+    /// when the shard has none left ([`NoItemId::Exhausted`]: none until the host's first block arrives, nor when
+    /// items are made faster than blocks come). The rule creating the item refuses then. Every new item takes its
+    /// number here, so no rule makes one around the block.
+    ///
+    /// # Errors
+    /// [`NoItemId`].
+    pub fn new_item_id(&mut self, vnum: ItemVnum) -> Result<ItemInstanceId, NoItemId> {
+        if self.item_block.blocks(vnum) {
+            return Err(NoItemId::Removing);
+        }
+        self.item_ids.take().ok_or(NoItemId::Exhausted)
+    }
+
+    /// The items no new instance may be made of now, with the latest reload generation seen.
+    #[must_use]
+    pub const fn item_block(&self) -> &ItemBlock {
+        &self.item_block
+    }
+
+    /// The block, for the engine (the host's block and lift messages, a commit, a snapshot's restore), never a
+    /// system's.
+    pub const fn item_block_mut(&mut self) -> &mut ItemBlock {
+        &mut self.item_block
     }
 
     /// The player entered a map at `now` (the engine's map join); `false` when it is gone.
@@ -639,11 +699,12 @@ impl World {
         self.players.heap_bytes() + players + self.instances.heap_bytes() + instances + indexes + scratch
     }
 
-    /// What one player costs: its row and what it holds on the heap, not counting its output buffer (a session's).
+    /// What one player costs: its row and what it holds on the heap, not counting its output buffer (a session's) nor its
+    /// stat sheet (measured on its own: `Player::sheet_bytes`).
     #[must_use]
     pub fn player_bytes(&self, key: PlayerKey) -> Option<usize> {
         self.player(key)
-            .map(|player| size_of::<Entry>() - size_of::<Output>() + player.heap_bytes())
+            .map(|player| size_of::<Entry>() - size_of::<Output>() + player.heap_bytes() - player.sheet_bytes())
     }
 
     /// What one map instance costs: its row and what it holds on the heap (its map's grid is shared content).

@@ -65,8 +65,8 @@ fn a_newer_extra_version_is_refused_not_misread() {
                 &StartingValues::adventurer(),
             );
             repos.characters.create_character(new).await.unwrap();
-            // A newer server wrote version 2 with a field this one does not know.
-            sqlx::query("UPDATE characters SET extra_version = 2, extra = extra || '{\"new_field\": 1}'")
+            // A newer server wrote version 3 with a field this one does not know.
+            sqlx::query("UPDATE characters SET extra_version = 3, extra = extra || '{\"new_field\": 1}'")
                 .execute(&mut connection)
                 .await
                 .unwrap();
@@ -78,6 +78,63 @@ fn a_newer_extra_version_is_refused_not_misread() {
                         column: "characters.extra"
                     })
                 ),
+                "{read:?}"
+            );
+        }
+    });
+}
+
+/// `extra` version 1 (Phase 1 to 3) reads as version 2 without tattoos; `lines` of a newer version is refused.
+#[test]
+fn older_extra_reads_and_newer_lines_are_refused() {
+    with_scratch(|scratch| {
+        let repos = scratch.database().repositories();
+        let name = scratch.name().to_owned();
+        async move {
+            let mut connection = raw(&name).await;
+            let credential = crate::support::hasher()
+                .hash(&ClientPasswordDigest::from_password("x"))
+                .await
+                .unwrap();
+            let account = repos
+                .accounts
+                .create_account(NewAccount {
+                    login: LoginName::new("owner").unwrap(),
+                    credential,
+                    role: Role::Player,
+                    status: AccountStatus::Active,
+                })
+                .await
+                .unwrap();
+            let new = NewCharacter::new(
+                account.id,
+                CharacterSlot::new(0),
+                CharacterName::new("Old").unwrap(),
+                (Gender::Male, HairStyle::A, HairColor::new(0)),
+                // A worn weapon: its row's lines are what the test makes newer.
+                &StartingValues {
+                    items: vec![persistence::NewItem {
+                        place: persistence::ItemPlace::Worn(ids::EquipSlot::MainWeapon),
+                        values: persistence::ItemValues::new(ids::ItemVnum::new(1), 1),
+                    }],
+                    ..StartingValues::adventurer()
+                },
+            );
+            let created = repos.characters.create_character(new).await.unwrap();
+            sqlx::query("UPDATE characters SET extra_version = 1, extra = extra - 'tattoos'")
+                .execute(&mut connection)
+                .await
+                .unwrap();
+            let read = repos.characters.list_characters(account.id).await.unwrap();
+            assert_eq!(read[0].stats, created.stats);
+
+            sqlx::query("UPDATE items SET lines = '{\"future\": 1}', lines_version = 2 WHERE place = 100")
+                .execute(&mut connection)
+                .await
+                .unwrap();
+            let read = repos.characters.list_characters(account.id).await;
+            assert!(
+                matches!(read, Err(RepoError::Corrupt { column: "items.lines" })),
                 "{read:?}"
             );
         }
@@ -398,10 +455,7 @@ fn a_save_racing_a_soft_delete_reports_the_character_gone() {
                 .await
                 .unwrap();
 
-            let snapshot = CharacterSnapshot {
-                id: character.id,
-                stats: character.stats.clone(),
-            };
+            let snapshot = CharacterSnapshot::of_stats(character.id, character.stats.clone());
             let save = tokio::spawn({
                 let repos = repos.clone();
                 async move { repos.characters.save_character(snapshot, 1).await }

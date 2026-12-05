@@ -230,6 +230,84 @@ struct FixtureCharacter {
     x: Option<u16>,
     #[serde(default)]
     y: Option<u16>,
+    /// Its items: exactly these (none when absent).
+    #[serde(default)]
+    items: Vec<FixtureItem>,
+    /// Its tattoos, at most two.
+    #[serde(default)]
+    tattoos: Vec<FixtureTattoo>,
+}
+
+/// An item of a fixture's character (`runtime::fixture::ItemSpec`).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FixtureItem {
+    vnum: u32,
+    #[serde(default)]
+    amount: Option<u16>,
+    #[serde(default)]
+    rarity: Option<i8>,
+    #[serde(default)]
+    upgrade: Option<u8>,
+    /// The worn slot's name.
+    #[serde(default)]
+    worn: Option<String>,
+    /// The pocket slot.
+    #[serde(default)]
+    slot: Option<u8>,
+    #[serde(default)]
+    shell: Option<FixtureShell>,
+    #[serde(default)]
+    runes: Option<FixtureRunes>,
+    /// (option, value) each.
+    #[serde(default)]
+    cellons: Vec<(u8, i32)>,
+    #[serde(default)]
+    fairy: Option<u16>,
+}
+
+/// A shell: its grade, its level and its lines, (option, value) each.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FixtureShell {
+    grade: String,
+    level: u16,
+    #[serde(default)]
+    lines: Vec<(u8, i32)>,
+}
+
+/// Carved runes: the level and the lines, (rune, tier) each.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FixtureRunes {
+    level: u8,
+    #[serde(default)]
+    lines: Vec<(u16, u8)>,
+}
+
+/// A tattoo: a tattoo skill and its level.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FixtureTattoo {
+    skill: u16,
+    level: u8,
+}
+
+impl FixtureItem {
+    fn spec(&self) -> runtime::fixture::ItemSpec {
+        runtime::fixture::ItemSpec {
+            vnum: self.vnum,
+            amount: self.amount,
+            rarity: self.rarity,
+            upgrade: self.upgrade,
+            worn: self.worn.clone(),
+            slot: self.slot,
+            shell: self.shell.as_ref().map(|s| (s.grade.clone(), s.level, s.lines.clone())),
+            runes: self.runes.as_ref().map(|r| (r.level, r.lines.clone())),
+            cellons: self.cellons.clone(),
+            fairy: self.fairy,
+        }
+    }
 }
 
 /// The database failed under a fixture: logged, and told.
@@ -268,7 +346,16 @@ fn new_character(
     let mut start = match character.class.as_deref() {
         None | Some("adventurer") => StartingValues::adventurer(),
         Some("martial_artist") => StartingValues::martial_artist(),
-        Some(_) => return Err(bad("a character's class must be adventurer or martial_artist")),
+        // The classes a character changes to: the adventurer's starting values with the class (task 4.7).
+        Some(class @ ("swordsman" | "archer" | "mage")) => StartingValues {
+            class: match class {
+                "swordsman" => ids::Class::Swordsman,
+                "archer" => ids::Class::Archer,
+                _ => ids::Class::Mage,
+            },
+            ..StartingValues::adventurer()
+        },
+        Some(_) => return Err(bad("a character's class is not one of the game's five")),
     };
     let gender = Gender::from_code(character.gender.unwrap_or(0)).ok_or(bad("a character's gender must be 0 or 1"))?;
     if let Some(level) = character.level {
@@ -307,6 +394,10 @@ fn new_character(
         _ => return Err(bad("a character's place needs map, x and y together")),
     };
     start.stats.position = position;
+    let specs: Vec<runtime::fixture::ItemSpec> = character.items.iter().map(FixtureItem::spec).collect();
+    start.items = runtime::fixture::fixture_items(content, &specs).map_err(bad)?;
+    let tattoos: Vec<(u16, u8)> = character.tattoos.iter().map(|t| (t.skill, t.level)).collect();
+    start.stats.extra.tattoos = runtime::fixture::fixture_tattoos(content, &tattoos).map_err(bad)?;
     Ok(NewCharacter::new(
         account,
         slot,

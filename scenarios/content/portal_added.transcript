@@ -1,61 +1,93 @@
 # content/portal_added: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
+[    0.000] #1 < exts 0 48 48 48 0
+[    0.000] #1 < inv 0
+[    0.000] #1 < inv 1
+[    0.000] #1 < inv 2
+[    0.000] #1 < inv 3
+[    0.000] #1 < inv 6
+[    0.000] #1 < inv 7
 [    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
 [    0.000] #1 < equip 0 0
 [    0.000] #1 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
-[    0.000] #1 < stat 221 221 221 221 0 0
+[    0.000] #1 < stat 221 221 221 60 0 0
 [    0.000] #1 < at 1 1 12 6 2 0 1 -1
 [    0.000] #1 < cond 1 1 0 0 14
 [    0.000] #1 < eq 1 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
 [    0.000] #1 < c_map 0 1001 1
 [    0.000] #1 < sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #1 < pairy 1 1 0 0 0 0
 [    0.000] #1 < gp 22 6 2 -1 1 0
 [    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #2 < exts 0 48 48 48 0
+[    0.000] #2 < inv 0
+[    0.000] #2 < inv 1
+[    0.000] #2 < inv 2
+[    0.000] #2 < inv 3
+[    0.000] #2 < inv 6
+[    0.000] #2 < inv 7
 [    0.000] #2 < c_info Bo - -1 -1 - 2 0 1 0 0 4 0 0 0 0 0 0 0 0
 [    0.000] #2 < c_mode 1 2 0 0 0 0 100 0
 [    0.000] #2 < equip 0 0
 [    0.000] #2 < lev 81 0 55 0 300 14500 0 0 0 0 1068540 0
-[    0.000] #2 < stat 9801 9801 3306 3306 0 0
+[    0.000] #2 < stat 9801 11713 3306 2722 0 0
 [    0.000] #2 < at 2 1 14 6 2 0 1 -1
 [    0.000] #2 < cond 1 2 0 0 14
 [    0.000] #2 < eq 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
 [    0.000] #2 < c_map 0 1001 1
-[    0.000] #2 < sc 0 0 10 10 10 0 0 0 0 30 30 10 0 0 0 5 30 15 20 5 0 0 0 0
+[    0.000] #2 < sc 0 0 138 138 106 0 0 0 0 120 120 106 0 0 0 69 122 61 113 53 0 0 0 0
+[    0.000] #2 < pairy 1 2 0 0 0 0
 [    0.000] #2 < gp 22 6 2 -1 1 0
 [    0.000] #2 < gp 1 6 3 -1 2 0
 [    0.000] #2 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
-[    0.000] #1 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #1 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 83 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < exts 0 48 48 48 0
+[    0.000] #3 < inv 0
+[    0.000] #3 < inv 1
+[    0.000] #3 < inv 2
+[    0.000] #3 < inv 3
+[    0.000] #3 < inv 6
+[    0.000] #3 < inv 7
 [    0.000] #3 < c_info Cy - -1 -1 - 3 0 0 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #3 < c_mode 1 3 0 0 0 0 100 0
 [    0.000] #3 < equip 0 0
 [    0.000] #3 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
-[    0.000] #3 < stat 221 221 221 221 0 0
+[    0.000] #3 < stat 221 221 221 60 0 0
 [    0.000] #3 < at 3 2 5 5 2 0 2 -1
 [    0.000] #3 < cond 1 3 0 0 14
 [    0.000] #3 < eq 3 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
 [    0.000] #3 < c_map 0 1002 1
 [    0.000] #3 < sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #3 < pairy 1 3 0 0 0 0
 [    0.000] #3 < gp 1 10 1 -1 3 0
 [    0.000] #3 < gp 30 18 4 -1 4 0
 [    0.000] content.overlay {"overlay":[{"bytes":615,"path":"portals/portals.toml"}]}
-[    0.000] content.apply {"caller":"operator","diff":{"parts":{"portals":{"added":[8],"changed":[],"maps":[1],"removed":[]}},"text":"portals: added 8; removed none; changed none; on maps 1"},"digest":"095173dbffd2db6b","files":[{"bytes":615,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"portals","queued":0,"ran":0,"system":"portals"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"portals":{"added":[8],"changed":[],"maps":[1],"removed":[]}},"text":"portals: added 8; removed none; changed none; on maps 1"},"digest":"631b8024e58ca2cc","files":[{"bytes":615,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"portals","queued":0,"ran":0,"system":"portals"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
 [    0.000] #1 < gp 20 12 2 -1 8 0
 [    0.000] #2 < gp 20 12 2 -1 8 0
+[    0.000] #4 < exts 0 48 48 48 0
+[    0.000] #4 < inv 0
+[    0.000] #4 < inv 1
+[    0.000] #4 < inv 2
+[    0.000] #4 < inv 3
+[    0.000] #4 < inv 6
+[    0.000] #4 < inv 7
 [    0.000] #4 < c_info Dee - -1 -1 - 4 0 0 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #4 < c_mode 1 4 0 0 0 0 100 0
 [    0.000] #4 < equip 0 0
 [    0.000] #4 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
-[    0.000] #4 < stat 221 221 221 221 0 0
+[    0.000] #4 < stat 221 221 221 60 0 0
 [    0.000] #4 < at 4 1 16 6 2 0 1 -1
 [    0.000] #4 < cond 1 4 0 0 14
 [    0.000] #4 < eq 4 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
 [    0.000] #4 < c_map 0 1001 1
 [    0.000] #4 < sc 0 0 10 10 10 0 0 1 0 10 10 10 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #4 < pairy 1 4 0 0 0 0
 [    0.000] #4 < gp 22 6 2 -1 1 0
 [    0.000] #4 < gp 1 6 3 -1 2 0
 [    0.000] #4 < gp 20 12 2 -1 8 0
 [    0.000] #4 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
-[    0.000] #4 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #4 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 83 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
 [    0.000] #1 < in 1 Dee - 4 16 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #2 < in 1 Dee - 4 16 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] content.check {"unchecked":[],"version":2,"violations":[]}

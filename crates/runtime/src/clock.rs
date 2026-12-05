@@ -17,6 +17,9 @@ use world::GameTime;
 #[derive(Debug)]
 pub struct Clock {
     start: Instant,
+    /// The wall-clock time at the start, in microseconds since the Unix epoch: what game times are written as in the
+    /// database ([`Clock::wall_time`]).
+    wall_start: i64,
     state: Mutex<State>,
 }
 
@@ -56,6 +59,7 @@ impl Clock {
     pub fn new(mode: ClockMode) -> Self {
         Self {
             start: Instant::now(),
+            wall_start: persistence::Timestamp::now().unix_micros(),
             state: Mutex::new(State {
                 frozen: mode == ClockMode::Manual,
                 at: 0,
@@ -95,6 +99,22 @@ impl Clock {
         } else {
             self.running(state.offset)
         })
+    }
+
+    /// A game time as the database stores it (an item event's time): the wall-clock time of the start plus the game
+    /// time. On a manual clock, the start plus the time moved by hand.
+    #[must_use]
+    pub fn wall_time(&self, at: GameTime) -> persistence::Timestamp {
+        let micros = i64::try_from(at.as_millis()).map_or(i64::MAX, |ms| ms.saturating_mul(1000));
+        persistence::Timestamp::from_unix_micros(self.wall_start.saturating_add(micros))
+    }
+
+    /// The game time of a stored wall-clock time ([`Clock::wall_time`] back, to the millisecond below; before the
+    /// start, the start).
+    #[must_use]
+    pub fn game_time(&self, at: persistence::Timestamp) -> GameTime {
+        let micros = at.unix_micros().saturating_sub(self.wall_start).max(0);
+        GameTime::from_millis(u64::try_from(micros / 1000).unwrap_or(0))
     }
 
     /// How it shows time now, for a shard to keep.

@@ -156,6 +156,7 @@ fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         mp: 60,
         map,
         cell,
+        items: Default::default(),
         save_version: 1,
     }
 }
@@ -520,6 +521,7 @@ fn a_channel_move_whose_save_is_refused_or_whose_channel_nobody_owns_is_cancelle
     sim.received(moving).unwrap();
     // A newer row in the store: the world's save (version 2) is refused as stale.
     sim.store_mut().insert(CharacterRecord {
+        items: Default::default(),
         save_version: 9,
         ..character(1, TOWN, CellPos::new(11, 6))
     });

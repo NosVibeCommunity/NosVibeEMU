@@ -45,6 +45,7 @@ fn record(n: u64, class: Class, map: MapId, cell: (u16, u16)) -> CharacterRecord
         mp: 60,
         map,
         cell: CellPos::new(cell.0, cell.1),
+        items: Default::default(),
         save_version: 1,
     }
 }
@@ -353,10 +354,11 @@ fn a_new_base_speed_reaches_every_player_of_the_class_with_cond() {
     assert!(sim.received(mage).unwrap().is_empty());
     assert_eq!(player(&sim, swordsman).speed, 20);
     assert_eq!(player(&sim, mage).speed, 13);
+    // The stats system's reconciler (D70), once per open instance: the town and the field.
     assert_eq!(
         reconciled(&sim),
-        [("engine", ContentPart::BaseSpeed, 1, 1)],
-        "once for the whole shard"
+        [("stats", ContentPart::BaseSpeed, 2, 2)],
+        "once per open instance"
     );
     assert!(sim.check_content().is_empty());
 }

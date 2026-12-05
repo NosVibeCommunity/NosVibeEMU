@@ -6,7 +6,7 @@
 //! sequence of `docs/spec/world/packets.md` §1.
 //!
 //! - [`character`]: the player's own character (`c_info`, `c_mode`, `lev`, `stat`, `sc`).
-//! - [`appearance`]: what a character wears (`eq`, `equip`) and the pieces shared with `in`.
+//! - [`appearance`]: what a character wears (`eq`, `equip`, `pairy`) and the pieces shared with `in`.
 //! - [`map`]: the map and who is on it (`at`, `c_map`, `gp`, `in`, `out`, `mapout`,
 //!   `mapclear`).
 
@@ -15,7 +15,7 @@ pub mod character;
 pub mod map;
 
 pub use appearance::{
-    Appearance, EquipmentList, EquippedItem, EquippedItems, PaddedUpgradeRarity, UpgradeRarity, WornItems,
+    Appearance, EquipmentList, EquippedItem, EquippedItems, FairyLook, PaddedUpgradeRarity, UpgradeRarity, WornItems,
 };
 pub use character::{CharacterInfo, CharacterMode, FamilyRef, Levels, Statistics, Vitals};
 pub use map::{ClientMap, EntityOut, Invisibility, MapArrival, MapClear, MapLeft, PlayerIn, PlayerTag, PortalOnMap};

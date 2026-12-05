@@ -21,6 +21,8 @@ ids.workspace = true
 # The codepages of the sessions and the server's packing: a broadcast is written once per codepage present in its
 # audience and packed once (docs/spec/world/runtime.md, "Output").
 proto.workspace = true
+# The stat sheet reads worn items and tattoos through `rules::stats::Gear`, which the inventory implements.
+rules.workspace = true
 workspace-hack.workspace = true
 
 # The players of a map instance: a few inline, spilled to the heap only on a crowded map (plan §6, "small lists in

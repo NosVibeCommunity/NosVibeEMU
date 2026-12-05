@@ -1,0 +1,551 @@
+//! The item information window: `eqinfo` answered with the `e_info` form of the item, or `slinfo` for a specialist
+//! card (`docs/spec/items/packets.md` §3).
+//!
+//! Every number is the instance's on top of its definition's (rarity bonus, upgrade, lines); what the world does not
+//! keep yet is written as the reference server writes it for an item without it (each such field is in the spec's
+//! open questions). An inert item (its definition removed) answers nothing.
+
+use crate::Reads;
+use content::{FIRST_ARMOR_SHELL_OPTION, ItemAttributes, ItemStats, ShellGrade, View};
+use game_api::items::{ItemInstance, ItemPlace, Lines, RarityBonus};
+use game_api::{Ctx, PacketError, PlayerKey};
+use ids::{CharacterId, Class, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity};
+use packets::items::{
+    AmuletInfo, ArmorInfo, CellonEntry, CellonList, CostumeHatInfo, CostumeSuitInfo, FairyInfo, FashionInfo,
+    ItemInfoRequest, JewelryInfo, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo,
+    WeaponInfo,
+};
+use std::borrow::Cow;
+
+/// The most shell lines an `e_info` writes (more than any shell has).
+pub const MAX_SHELL_LINES: usize = 16;
+/// The most rune lines an `e_info` writes.
+pub const MAX_RUNE_LINES: usize = 16;
+/// The most cellon lines an `e_info` writes.
+pub const MAX_CELLON_LINES: usize = 8;
+
+/// Where `eqinfo`'s `kind` says the item is, for the kinds of this phase; `None` for the others (an NPC's shop, the
+/// trade window, a player's shop, a partner, the warehouses: their phases).
+///
+/// Source: reference server, `eqinfo` handler (`0` a worn slot, `1` the equipment pocket, `10` the specialist pocket,
+/// `11` the costume pocket).
+#[must_use]
+pub fn place_of(kind: u8, slot: u16) -> Option<ItemPlace> {
+    let pocket = |pocket| u8::try_from(slot).ok().map(|slot| ItemPlace::Pocket(pocket, slot));
+    match kind {
+        0 => u8::try_from(slot)
+            .ok()
+            .and_then(EquipSlot::from_code)
+            .map(ItemPlace::Worn),
+        1 => pocket(Pocket::Equipment),
+        10 => pocket(Pocket::Specialist),
+        11 => pocket(Pocket::Costume),
+        _ => None,
+    }
+}
+
+/// `eqinfo <kind> <slot>`: the player's own item at that place, answered with its form ([`send_info`]).
+///
+/// # Errors
+/// [`PacketError::Malformed`] when the line is not an `eqinfo`; [`PacketError::NotNow`] for a kind of a later phase,
+/// an empty place, an inert item, an item without a form.
+pub fn item_info(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let packet: ItemInfoRequest = game_api::decode(line)?;
+    let place = place_of(packet.kind, packet.slot).ok_or(PacketError::NotNow)?;
+    if send_info(ctx, player, place) {
+        Ok(())
+    } else {
+        Err(PacketError::NotNow)
+    }
+}
+
+/// The values of an item a window shows, copied out of the inventory so the window is written while the context is
+/// borrowed for sending (its lines are written into buffers beforehand).
+#[derive(Clone, Copy, Debug)]
+struct Values {
+    vnum: ItemVnum,
+    rarity: Rarity,
+    upgrade: u8,
+    bonus: RarityBonus,
+    bound: Option<CharacterId>,
+    rune_level: u8,
+    fairy_rate: u16,
+}
+
+impl Values {
+    fn of(item: &ItemInstance) -> Self {
+        Self {
+            vnum: item.vnum,
+            rarity: item.rarity,
+            upgrade: item.upgrade,
+            bonus: item.bonus,
+            bound: item.bound,
+            rune_level: crate::listing::rune_level(item),
+            fairy_rate: item.lines.as_deref().and_then(|lines| lines.fairy_rate).unwrap_or(0),
+        }
+    }
+}
+
+/// Sends the information window of the item at `place` of `player`'s inventory; whether there was one to send.
+/// Nothing is allocated: the lines go into arrays on the stack.
+pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool {
+    let view = ctx.view::<Reads>();
+    let mut shells = [EMPTY_SHELL; MAX_SHELL_LINES];
+    let mut runes = [EMPTY_RUNE; MAX_RUNE_LINES];
+    let mut cellons = [EMPTY_CELLON; MAX_CELLON_LINES];
+    let Some(item) = ctx.player(player).and_then(|p| p.items().get(place)) else {
+        return false;
+    };
+    let (Some(stats), Some(attributes)) = (view.item(item.vnum), view.item_attributes(item.vnum)) else {
+        return false;
+    };
+    let lines = item.lines.as_deref();
+    let shell_count = shell_lines(lines, &mut shells);
+    let rune_count = rune_lines(view, lines, &mut runes);
+    let cellon_count = cellon_lines(lines, stats, &mut cellons);
+    let item = Values::of(item);
+    let Some(slot) = stats.slot else {
+        return false;
+    };
+    let bound = item.bound.map_or(0, CharacterId::get);
+    let price = attributes.price;
+    match stats.kind {
+        ItemKind::Weapon => {
+            let [least, most] = stats.damage.unwrap_or_default();
+            let packet = WeaponInfo {
+                kind: weapon_form(slot, &stats.classes),
+                item: item.vnum,
+                rarity: item.rarity.get(),
+                upgrade: item.upgrade,
+                fixed: false,
+                level: stats.level,
+                damage_min: i32::from(least) + item.bonus.min_damage,
+                damage_max: i32::from(most) + item.bonus.max_damage,
+                hit_rate: i32::from(stats.hit_rate) + item.bonus.hit_rate,
+                crit_chance: i32::from(stats.crit.chance),
+                crit_damage: i32::from(stats.crit.damage),
+                ammo: 0,
+                max_ammo: 0,
+                price,
+                original: Default::default(),
+                shell_rarity: 0,
+                bound,
+                shell_count: count(shell_count),
+                shells: ShellList {
+                    value: 0,
+                    lines: Cow::Borrowed(shells.get(..shell_count).unwrap_or_default()),
+                },
+                rune_level: item.rune_level,
+                runes_ruined: false,
+                rune_count: count(rune_count),
+                runes: RuneList {
+                    lines: Cow::Borrowed(runes.get(..rune_count).unwrap_or_default()),
+                    closing: 0,
+                },
+            };
+            ctx.send(player, &packet);
+        }
+        ItemKind::Armor => {
+            let defence = defences(stats, &item);
+            let packet = ArmorInfo {
+                kind: 2,
+                item: item.vnum,
+                rarity: item.rarity.get(),
+                upgrade: item.upgrade,
+                fixed: false,
+                level: stats.level,
+                melee_defence: defence[0],
+                ranged_defence: defence[1],
+                magic_defence: defence[2],
+                dodge: defence[3],
+                price,
+                original: Default::default(),
+                shell_rarity: 0,
+                bound,
+                shell_count: count(shell_count),
+                shells: ShellList {
+                    value: 0,
+                    lines: Cow::Borrowed(shells.get(..shell_count).unwrap_or_default()),
+                },
+                rune_level: item.rune_level,
+                runes_ruined: false,
+                rune_count: count(rune_count),
+                runes: RuneList {
+                    lines: Cow::Borrowed(runes.get(..rune_count).unwrap_or_default()),
+                    closing: 0,
+                },
+            };
+            ctx.send(player, &packet);
+        }
+        ItemKind::Fashion => send_fashion(ctx, player, slot, stats, attributes, &item),
+        ItemKind::Jewelry => {
+            let written = cellons.get(..cellon_count).unwrap_or_default();
+            send_jewel(ctx, player, slot, (stats, attributes), &item, written);
+        }
+        ItemKind::Specialist => {
+            let card = stats.specialist.unwrap_or_default();
+            let packet = SpecialistCardInfo {
+                kind: 0,
+                item: item.vnum,
+                morph: card.morph,
+                level: 1,
+                job_level: stats.job_level,
+                reputation_level: stats.reputation_level,
+                unknown_6: 0,
+                speed: card.speed,
+                unknown_8: Default::default(),
+                points: card.points,
+                fire: i32::from(stats.resistances.fire),
+                water: i32::from(stats.resistances.water),
+                light: i32::from(stats.resistances.light),
+                shadow: i32::from(stats.resistances.dark),
+                xp: 0,
+                xp_needed: 0,
+                skills: SkillList::default(),
+                transport: 0,
+                free_points: 0,
+                spent: Default::default(),
+                upgrade: item.upgrade,
+                unknown_28: -1,
+                unknown_29: 0,
+                destroyed: item.rarity == Rarity::MIN,
+                shell_points: Default::default(),
+                stone_upgrade: 0,
+                stones: Default::default(),
+                gem_element: 0,
+                wings: 0,
+                wings_look: 0,
+                wings_resettable: false,
+            };
+            ctx.send(player, &packet);
+        }
+        _ => return false,
+    }
+    true
+}
+
+/// Counts as the client's one-byte count.
+fn count(n: usize) -> u8 {
+    u8::try_from(n).unwrap_or(u8::MAX)
+}
+
+/// The weapon's `e_info` form by the classes it is for: `1` for a weapon of archers alone in the main slot or of
+/// adventurers or swordsmen alone in the secondary slot (ranged), `5` for one of mages alone in the main slot (magic),
+/// `0` otherwise.
+///
+/// Source: reference server, `e_info` generator (the item's class mask compared whole: 4, archer; 8, mage; 1 and 2,
+/// adventurer and swordsman).
+#[must_use]
+pub fn weapon_form(slot: EquipSlot, classes: &[Class]) -> u8 {
+    let only = |class| classes == [class];
+    match slot {
+        EquipSlot::MainWeapon if only(Class::Archer) => 1,
+        EquipSlot::MainWeapon if only(Class::Mage) => 5,
+        EquipSlot::SecondaryWeapon if only(Class::Adventurer) || only(Class::Swordsman) => 1,
+        _ => 0,
+    }
+}
+
+/// The rank a shell line of `grade` is shown with: C 1, B 2, A 3, S 4, PvP 9.
+///
+/// Source: reference server, shell effect categories (normal weapon and armour options C to S are 1 to 4, armour
+/// ones written less 12; its PvP categories are 9 to 12 by letter, which the content's one PvP grade does not tell
+/// apart: 9, open question in `docs/spec/items/packets.md`).
+#[must_use]
+pub const fn shell_rank(grade: ShellGrade) -> u8 {
+    match grade {
+        ShellGrade::C => 1,
+        ShellGrade::B => 2,
+        ShellGrade::A => 3,
+        ShellGrade::S => 4,
+        ShellGrade::Pvp => 9,
+    }
+}
+
+/// Writes an item's shell lines into `out`; how many. Each line has its own rank (its grade's); an armour option is
+/// written less 50, as the client numbers it.
+///
+/// Source: reference server, shell lines of `e_info` (`<category>.<type>.<value>`, each line its own category, armour
+/// types less 50).
+pub fn shell_lines(lines: Option<&Lines>, out: &mut [ShellEntry]) -> usize {
+    let Some(shell) = lines.and_then(|lines| lines.shell.as_ref()) else {
+        return 0;
+    };
+    let mut count = 0;
+    for (line, slot) in shell.lines.iter().zip(out.iter_mut()) {
+        let code = line.option.get();
+        let option = if code >= FIRST_ARMOR_SHELL_OPTION {
+            code - 50
+        } else {
+            code
+        };
+        *slot = ShellEntry {
+            rank: shell_rank(line.grade),
+            option,
+            value: line.value,
+        };
+        count += 1;
+    }
+    count
+}
+
+/// Writes an item's carved rune lines into `out`; how many. Each line is its rune's BCard with the values of the
+/// line's level (`tier`), as the client stores BCards (× 4); a line whose rune or level the content no longer has is
+/// left out (inert, D67).
+///
+/// Source: reference server, rune lines of `e_info` (`<type>.<sub-type>.<value × 4>.<second × 4>.<level>`, the
+/// sub-type from 0 where the content's BCard numbers it from 1; a power's value is its level and its second the card,
+/// which the content writes the same way).
+pub fn rune_lines(view: View<'_, Reads>, lines: Option<&Lines>, out: &mut [RuneEntry]) -> usize {
+    let Some(runes) = lines.and_then(|lines| lines.runes.as_ref()) else {
+        return 0;
+    };
+    let mut count = 0;
+    for line in runes.lines.iter() {
+        let Some(rune) = view.rune(line.rune) else {
+            continue;
+        };
+        let Some(slot) = rune.at_tier(line.tier) else {
+            continue;
+        };
+        let Some(entry) = out.get_mut(count) else {
+            break;
+        };
+        *entry = RuneEntry {
+            kind: rune.bcard.kind(),
+            // The content numbers sub-types from 1, the client from 0 (`3.0` is type 3's first).
+            sub: rune.bcard.sub().saturating_sub(1),
+            first: slot.raw.first.saturating_mul(4),
+            second: slot.raw.second.saturating_mul(4),
+            level: line.tier,
+        };
+        count += 1;
+    }
+    count
+}
+
+/// Writes a jewel's cellon lines into `out`; how many. A line's cellon level is not kept by the instance: the jewel's
+/// highest cellon level is written (open question in `docs/spec/items/packets.md`).
+///
+/// Source: reference server, cellon lines of `e_info` (`<type> <level> <value>`).
+pub fn cellon_lines(lines: Option<&Lines>, stats: &ItemStats, out: &mut [CellonEntry]) -> usize {
+    let Some(lines) = lines else {
+        return 0;
+    };
+    let level = stats.cellons.map_or(0, |slots| slots.level);
+    let mut count = 0;
+    for (line, entry) in lines.cellons.iter().zip(out.iter_mut()) {
+        *entry = CellonEntry {
+            option: line.option.get(),
+            level,
+            value: line.value,
+        };
+        count += 1;
+    }
+    count
+}
+
+/// Melee, ranged and magic defence and dodge: the definition's and the rarity's.
+fn defences(stats: &ItemStats, item: &Values) -> [i32; 4] {
+    let d = stats.defence;
+    let b = item.bonus;
+    [
+        i32::from(d.melee) + b.melee_defence,
+        i32::from(d.ranged) + b.ranged_defence,
+        i32::from(d.magic) + b.magic_defence,
+        i32::from(d.dodge) + b.dodge,
+    ]
+}
+
+/// Hours left of a costume: its definition's duration in hours (the time left of a bound one needs the wall clock,
+/// which the world does not read: open question), `0` for one that does not expire.
+///
+/// Source: reference server, `e_info` of costumes (`-1` only for its "never" marker, which the content does not
+/// have).
+fn hours_left(attributes: &ItemAttributes) -> i64 {
+    attributes.duration.map_or(0, |seconds| i64::from(seconds / 3600))
+}
+
+/// The forms of fashion items: costume hat, costume suit, or the others.
+fn send_fashion(
+    ctx: &mut Ctx<'_>,
+    player: PlayerKey,
+    slot: EquipSlot,
+    stats: &ItemStats,
+    attributes: &ItemAttributes,
+    item: &Values,
+) {
+    let [melee, ranged, magic, dodge] = defences(stats, item);
+    let r = stats.resistances;
+    let not_bound = item.bound.is_none();
+    match slot {
+        EquipSlot::CostumeHat => ctx.send(
+            player,
+            &CostumeHatInfo {
+                kind: 3,
+                item: item.vnum,
+                level: stats.level,
+                melee_defence: melee,
+                ranged_defence: ranged,
+                magic_defence: magic,
+                dodge,
+                fire: i32::from(r.fire),
+                water: i32::from(r.water),
+                light: i32::from(r.light),
+                shadow: i32::from(r.dark),
+                price: attributes.price,
+                unknown_12: -1,
+                not_bound,
+                hours_left: hours_left(attributes),
+                skin: 0,
+            },
+        ),
+        EquipSlot::CostumeSuit => ctx.send(
+            player,
+            &CostumeSuitInfo {
+                kind: 2,
+                item: item.vnum,
+                rarity: item.rarity.get(),
+                upgrade: item.upgrade,
+                fixed: false,
+                level: stats.level,
+                melee_defence: melee,
+                ranged_defence: ranged,
+                magic_defence: magic,
+                dodge,
+                price: attributes.price,
+                unknown_11: -1,
+                not_bound,
+                hours_left: hours_left(attributes),
+                skin: 0,
+            },
+        ),
+        _ => ctx.send(
+            player,
+            &FashionInfo {
+                kind: 3,
+                item: item.vnum,
+                level: stats.level,
+                melee_defence: melee,
+                ranged_defence: ranged,
+                magic_defence: magic,
+                dodge,
+                fire: i32::from(r.fire),
+                water: i32::from(r.water),
+                light: i32::from(r.light),
+                shadow: i32::from(r.dark),
+                price: attributes.price,
+                upgrade: item.upgrade,
+                unknown_13: 0,
+                unknown_14: -1,
+            },
+        ),
+    }
+}
+
+/// The forms of jewellery: amulets and mini-pets (their time or uses), fairies, and the jewels with cellons.
+fn send_jewel(
+    ctx: &mut Ctx<'_>,
+    player: PlayerKey,
+    slot: EquipSlot,
+    (stats, attributes): (&ItemStats, &ItemAttributes),
+    item: &Values,
+    cellons: &[CellonEntry],
+) {
+    let price = attributes.price;
+    let seconds = i64::from(attributes.duration.unwrap_or(0));
+    match slot {
+        EquipSlot::Amulet | EquipSlot::MiniPet => {
+            // An amulet: its uses, else its time in tenths of a second; a mini-pet its time as the definition has it.
+            let duration = match (slot, attributes.uses) {
+                (EquipSlot::Amulet, Some(uses)) if uses > 0 => i64::from(uses),
+                (EquipSlot::Amulet, _) => seconds * 10,
+                _ => seconds,
+            };
+            ctx.send(
+                player,
+                &AmuletInfo {
+                    kind: 4,
+                    item: item.vnum,
+                    level: stats.level,
+                    duration,
+                    left_kind: 0,
+                    unknown_5: 0,
+                    price,
+                },
+            );
+        }
+        EquipSlot::Fairy => {
+            let element = stats.element.unwrap_or_default();
+            let rate = i32::from(element.rate) + i32::from(item.fairy_rate);
+            let tradable_kind = matches!(element.max_rate, 70 | 80 | 90);
+            let bound = item.bound.is_some();
+            let at_most = rate - i32::from(item.upgrade) >= i32::from(element.max_rate);
+            ctx.send(
+                player,
+                &FairyInfo {
+                    kind: 4,
+                    item: item.vnum,
+                    element: element.element as u8,
+                    rate,
+                    unknown_4: 0,
+                    xp: 0,
+                    price,
+                    trade: match (tradable_kind, bound) {
+                        (false, _) => 0,
+                        (true, false) => 1,
+                        (true, true) => 2,
+                    },
+                    state: if at_most {
+                        1
+                    } else if bound {
+                        2
+                    } else {
+                        0
+                    },
+                    monsters_left: 0,
+                    bound: item.bound.map_or(0, CharacterId::get),
+                    runes_downgraded: false,
+                    fixed: false,
+                    unknown_13: 0,
+                },
+            );
+        }
+        _ => {
+            let slots = stats.cellons.unwrap_or_default();
+            ctx.send(
+                player,
+                &JewelryInfo {
+                    kind: 4,
+                    item: item.vnum,
+                    level: stats.level,
+                    max_cellon_level: slots.level,
+                    max_cellons: slots.slots,
+                    cellon_count: count(cellons.len()),
+                    price,
+                    cellons: (!cellons.is_empty()).then_some(CellonList(Cow::Borrowed(cellons))),
+                },
+            );
+        }
+    }
+}
+
+const EMPTY_SHELL: ShellEntry = ShellEntry {
+    rank: 0,
+    option: 0,
+    value: 0,
+};
+
+const EMPTY_RUNE: RuneEntry = RuneEntry {
+    kind: 0,
+    sub: 0,
+    first: 0,
+    second: 0,
+    level: 0,
+};
+
+const EMPTY_CELLON: CellonEntry = CellonEntry {
+    option: 0,
+    level: 0,
+    value: 0,
+};

@@ -594,7 +594,11 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
     assert_eq!(run(&args("client")), ExitCode::FAILURE);
     // The synthetic content is untouched.
     assert!(content::load(&scratch.path("content")).is_ok());
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
+    let synthetic_items = content::load(synthetic()).unwrap().items().len();
+    assert_eq!(
+        content::load(&scratch.path("content")).unwrap().items().len(),
+        synthetic_items
+    );
 }
 
 /// A language's two archives are imported each on its own, and a re-import never deletes texts it does not replace:
@@ -645,7 +649,7 @@ fn a_refused_import_replaces_nothing() {
     ];
     assert_eq!(run(&args), ExitCode::FAILURE);
     assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 27);
     assert!(!scratch.path("content/.import-staging").exists());
 }
 
@@ -726,7 +730,11 @@ fn a_write_refused_part_way_puts_everything_back() {
         changed(&before, &snapshot(&scratch.path("content"))),
         Vec::<String>::new()
     );
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 12);
+    let synthetic_items = content::load(synthetic()).unwrap().items().len();
+    assert_eq!(
+        content::load(&scratch.path("content")).unwrap().items().len(),
+        synthetic_items
+    );
     // A backup an earlier import could not put back is never overwritten: the next import stops until it is dealt with.
     scratch.write("content/.import-backup/items/00.toml", "kept");
     let before = snapshot(&scratch.path("content"));

@@ -1,0 +1,1027 @@
+//! [`StatSheet`] and what it holds (`docs/spec/stats/sheet.md` §1, §3).
+
+use content::{AttackKind, Element};
+use effects::{
+    Activation, Bucket, Condition, Effect, EffectKind, Inert, Op, RawBCard, SpecialId, Stacking, StatId, StateFlag,
+};
+use ids::{Class, EquipSlot, ItemInstanceId, ItemVnum, SkillVnum, TextKey};
+
+use super::base::{ClassKinds, HitKind, class_kinds};
+use super::caps::{bucket_bounds, stat_bounds};
+use super::input::Holder;
+
+/// What gave a contribution: what the owner's stats widget shows next to it.
+///
+/// Phase 5 adds buffs and passive skills, Phase 7 specialists and companions: each a new variant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Source {
+    /// The class and level base.
+    Base {
+        /// The class.
+        class: Class,
+        /// The level.
+        level: u8,
+    },
+    /// A worn item.
+    Item {
+        /// The slot it is worn in.
+        slot: EquipSlot,
+        /// The instance.
+        instance: ItemInstanceId,
+        /// Its definition.
+        vnum: ItemVnum,
+        /// Which part of it.
+        part: ItemPart,
+    },
+    /// A tattoo.
+    Tattoo {
+        /// Which of the two (0 or 1).
+        index: u8,
+        /// Its skill.
+        skill: SkillVnum,
+        /// Its level.
+        level: u8,
+        /// Which of the skill's effect slots (from 0).
+        effect: u8,
+    },
+}
+
+impl Source {
+    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`.
+    #[must_use]
+    pub const fn kind_name(self) -> &'static str {
+        match self {
+            Self::Base { .. } => "base",
+            Self::Item { .. } => "item",
+            Self::Tattoo { .. } => "tattoo",
+        }
+    }
+
+    /// The slot of an item source.
+    #[must_use]
+    pub const fn slot(self) -> Option<EquipSlot> {
+        match self {
+            Self::Item { slot, .. } => Some(slot),
+            Self::Base { .. } | Self::Tattoo { .. } => None,
+        }
+    }
+}
+
+/// Which part of a worn item gave a contribution.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ItemPart {
+    /// The definition's own numbers: damage, hit rate, critical values, defences, dodge, resistances, a fairy's
+    /// element rate.
+    Definition,
+    /// One of the definition's effect slots (from 0).
+    Effect {
+        /// The slot.
+        index: u8,
+    },
+    /// The rarity bonus rolled at creation.
+    Rarity,
+    /// The upgrade level.
+    Upgrade,
+    /// A shell line (from 0).
+    Shell {
+        /// The line.
+        line: u8,
+    },
+    /// A carved rune line (from 0).
+    Rune {
+        /// The line.
+        line: u8,
+    },
+    /// A cellon line (from 0).
+    Cellon {
+        /// The line.
+        line: u8,
+    },
+    /// A fairy's element rate beyond its definition's.
+    FairyRate,
+}
+
+impl ItemPart {
+    /// The stable name (the stats API).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Definition => "definition",
+            Self::Effect { .. } => "effect",
+            Self::Rarity => "rarity",
+            Self::Upgrade => "upgrade",
+            Self::Shell { .. } => "shell",
+            Self::Rune { .. } => "rune",
+            Self::Cellon { .. } => "cellon",
+            Self::FairyRate => "fairy_rate",
+        }
+    }
+
+    /// The effect slot or line number, if the part has one.
+    #[must_use]
+    pub const fn line(self) -> Option<u8> {
+        match self {
+            Self::Effect { index: line } | Self::Shell { line } | Self::Rune { line } | Self::Cellon { line } => {
+                Some(line)
+            }
+            Self::Definition | Self::Rarity | Self::Upgrade | Self::FairyRate => None,
+        }
+    }
+}
+
+macro_rules! profile_fields {
+    ($( $(#[$doc:meta])* $variant:ident = $name:literal, )*) => {
+        /// A number of the sheet's profiles that is not a stat: a weapon's own numbers, an upgrade, the HP, MP and
+        /// speed bases. Contributions to these are what the window adds the stats to.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub enum ProfileField {
+            $( $(#[$doc])* $variant, )*
+        }
+
+        impl ProfileField {
+            /// Every field, in declaration order.
+            pub const ALL: &'static [Self] = &[$(Self::$variant,)*];
+            /// The number of fields.
+            pub const COUNT: usize = Self::ALL.len();
+
+            /// The stable name (the stats API).
+            #[must_use]
+            pub const fn name(self) -> &'static str {
+                match self {
+                    $( Self::$variant => $name, )*
+                }
+            }
+
+            /// The position in [`Self::ALL`].
+            #[must_use]
+            pub const fn index(self) -> usize {
+                self as usize
+            }
+        }
+    };
+}
+
+profile_fields! {
+    /// The main weapon's least damage.
+    MainMin = "main.weapon.min",
+    /// The main weapon's most damage.
+    MainMax = "main.weapon.max",
+    /// The main weapon's hit rate.
+    MainHit = "main.weapon.hit",
+    /// The main weapon's critical chance.
+    MainCritChance = "main.weapon.crit_chance",
+    /// The main weapon's critical damage.
+    MainCritDamage = "main.weapon.crit_damage",
+    /// The main weapon's upgrade.
+    MainUpgrade = "main.upgrade",
+    /// The secondary weapon's least damage.
+    SecondaryMin = "secondary.weapon.min",
+    /// The secondary weapon's most damage.
+    SecondaryMax = "secondary.weapon.max",
+    /// The secondary weapon's hit rate.
+    SecondaryHit = "secondary.weapon.hit",
+    /// The secondary weapon's critical chance.
+    SecondaryCritChance = "secondary.weapon.crit_chance",
+    /// The secondary weapon's critical damage.
+    SecondaryCritDamage = "secondary.weapon.crit_damage",
+    /// The secondary weapon's upgrade.
+    SecondaryUpgrade = "secondary.upgrade",
+    /// The armour's upgrade.
+    ArmorUpgrade = "armor.upgrade",
+    /// The HP base of the class and level.
+    HpBase = "hp.base",
+    /// The MP base of the class and level.
+    MpBase = "mp.base",
+    /// The class's base speed.
+    SpeedBase = "speed.base",
+}
+
+/// What a contribution adds to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Target {
+    /// A stat.
+    Stat(StatId),
+    /// A damage bucket.
+    Bucket(Bucket),
+    /// A profile number.
+    Profile(ProfileField),
+    /// A proc (listed in [`StatSheet::procs`]).
+    Proc,
+    /// A state.
+    State(StateFlag),
+    /// A mechanic with its own code (listed in [`StatSheet::specials`]).
+    Special(SpecialId),
+    /// An effect no source explains (listed in [`StatSheet::unknown`]).
+    Unknown,
+}
+
+impl Target {
+    /// The stable name: the stat's, bucket's or profile field's; `proc`, the state's, the special's, `unknown`.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Stat(stat) => stat.name(),
+            Self::Bucket(bucket) => bucket.name(),
+            Self::Profile(field) => field.name(),
+            Self::Proc => "proc",
+            Self::State(flag) => flag.name(),
+            Self::Special(special) => special.name(),
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
+/// Where a contribution's text comes from ([`super::explain`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TextRef {
+    /// A BCard: its sub-type's template for the sign of its stored value, filled with its values at `level`.
+    BCard {
+        /// The slot as stored.
+        raw: RawBCard,
+        /// The level its values resolve with.
+        level: u8,
+    },
+    /// A shell or cellon line: its option's text in the client's constant strings, filled with the value.
+    Line {
+        /// The option's text.
+        key: TextKey,
+        /// The line's value.
+        value: i32,
+    },
+    /// No client text: base values, an item's own numbers, its rarity and upgrade. Our own text.
+    Ours,
+}
+
+/// One contribution: a source's value for a target.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Contribution {
+    /// What gave it.
+    pub source: Source,
+    /// What it adds to.
+    pub target: Target,
+    /// The value, resolved with the holder's level (a proc's: its amount, or its chance when it has no amount).
+    pub value: i32,
+    /// When it counts; anything but [`Condition::None`] keeps it out of the totals.
+    pub condition: Condition,
+    /// Its text.
+    pub text: TextRef,
+}
+
+/// A stat or bucket effect kept apart from the totals: conditional ([`StatSheet::conditional`]), or always on but
+/// not added ([`StatSheet::apart`]: per-source chances and thresholds, R3/R4; factors, setters and caps).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Entry {
+    /// The stat or bucket.
+    pub target: Target,
+    /// Its value, resolved with the holder's level.
+    pub value: i32,
+    /// The effect, for its operation, stacking, condition and the numbers the condition reads.
+    pub effect: Effect,
+    /// Its contribution ([`StatSheet::contributions`]).
+    pub contribution: u16,
+}
+
+impl Entry {
+    /// How the value applies.
+    #[must_use]
+    pub const fn op(&self) -> Op {
+        match self.effect.what {
+            EffectKind::Stat { op, .. } | EffectKind::Damage { op, .. } => op,
+            _ => Op::Add,
+        }
+    }
+}
+
+/// An effect that acts on an event, or a chance to do something: Phase 5 runs it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ProcEntry {
+    /// The effect (its activation, kind, condition and numbers).
+    pub effect: Effect,
+    /// Its chance in percent, resolved (100 when it has none).
+    pub chance: i32,
+    /// Its amount, resolved (0 when it has none).
+    pub amount: i32,
+    /// Its contribution.
+    pub contribution: u16,
+}
+
+/// A mechanic with its own code.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct SpecialEntry {
+    /// The mechanic.
+    pub special: SpecialId,
+    /// The effect.
+    pub effect: Effect,
+    /// Its contribution.
+    pub contribution: u16,
+}
+
+const _: () = assert!(StateFlag::COUNT <= 128, "the state set is 128 bits");
+
+/// A set of [`StateFlag`]s.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct StateSet(u128);
+
+impl StateSet {
+    /// Whether it holds a flag.
+    #[must_use]
+    pub const fn contains(self, flag: StateFlag) -> bool {
+        self.0 & (1 << flag.index()) != 0
+    }
+
+    /// Whether it is empty.
+    #[must_use]
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    /// Its flags, in declaration order.
+    pub fn iter(self) -> impl Iterator<Item = StateFlag> {
+        StateFlag::ALL.iter().copied().filter(move |&flag| self.contains(flag))
+    }
+
+    const fn insert(&mut self, flag: StateFlag) {
+        self.0 |= 1 << flag.index();
+    }
+}
+
+/// A weapon's own numbers: its definition's plus its rarity bonus.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct WeaponNumbers {
+    /// The instance.
+    pub instance: ItemInstanceId,
+    /// Its definition.
+    pub vnum: ItemVnum,
+    /// Least damage.
+    pub min: i32,
+    /// Most damage.
+    pub max: i32,
+    /// Hit rate.
+    pub hit: i32,
+    /// Critical chance.
+    pub crit_chance: i32,
+    /// Critical damage.
+    pub crit_damage: i32,
+}
+
+/// One of the character's two attacks, as the window shows it and the damage pipeline reads it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct AttackProfile {
+    /// The damage kind.
+    pub kind: AttackKind,
+    /// The hit rate it uses.
+    pub hit_kind: HitKind,
+    /// Its code in `sc`.
+    pub code: u8,
+    /// Least damage: the character's attack and the weapon's.
+    pub min: i32,
+    /// Most damage.
+    pub max: i32,
+    /// Hit rate.
+    pub hit: i32,
+    /// Critical chance.
+    pub crit_chance: i32,
+    /// Critical damage.
+    pub crit_damage: i32,
+    /// The weapon's upgrade (0 without a weapon).
+    pub upgrade: u8,
+    /// The weapon's own numbers, if one is worn.
+    pub weapon: Option<WeaponNumbers>,
+}
+
+impl AttackProfile {
+    /// The character's attack without the weapon (the damage research's `P`).
+    #[must_use]
+    pub fn attack(&self) -> i32 {
+        self.min - self.weapon.map_or(0, |weapon| weapon.min)
+    }
+}
+
+/// The armour's own numbers: its definition's plus its rarity bonus.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ArmourNumbers {
+    /// The instance.
+    pub instance: ItemInstanceId,
+    /// Its definition.
+    pub vnum: ItemVnum,
+    /// Melee defence.
+    pub melee: i32,
+    /// Ranged defence.
+    pub ranged: i32,
+    /// Magic defence.
+    pub magic: i32,
+    /// Dodge.
+    pub dodge: i32,
+}
+
+/// The defences as the window shows them and the damage pipeline reads them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct DefenceProfile {
+    /// Melee defence.
+    pub melee: i32,
+    /// Ranged defence.
+    pub ranged: i32,
+    /// Magic defence.
+    pub magic: i32,
+    /// Melee dodge.
+    pub melee_dodge: i32,
+    /// Ranged dodge.
+    pub ranged_dodge: i32,
+    /// The armour's upgrade.
+    pub upgrade: u8,
+    /// The armour's own numbers, if one is worn (the upgrade lead raises only these).
+    pub armour: Option<ArmourNumbers>,
+    /// Fire, water, light and shadow resistance.
+    pub resistances: [i32; 4],
+}
+
+/// HP, MP and speed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Vitals {
+    /// Maximum HP.
+    pub hp_max: i32,
+    /// Maximum MP.
+    pub mp_max: i32,
+    /// Movement speed (0–59).
+    pub speed: u8,
+}
+
+/// The worn fairy's element and rate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct FairyProfile {
+    /// The element.
+    pub element: Element,
+    /// The rate in percent: `element.fairy`'s total.
+    pub rate: i32,
+}
+
+/// Shell values that count for their own weapon only, per weapon (main, secondary): flat weapon attack, critical
+/// chance, critical damage.
+type Local = [[i32; 3]; 2];
+
+/// A character's stat sheet. [`StatSheet::rebuild`] fills it; the accessors read it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StatSheet {
+    pub(super) holder: Holder,
+    totals: [i32; StatId::COUNT],
+    buckets: [i32; Bucket::COUNT],
+    profile: [i32; ProfileField::COUNT],
+    /// Which `Max` stats have a value yet.
+    maxed: [bool; StatId::COUNT],
+    local: Local,
+    contributions: Vec<Contribution>,
+    conditional: Vec<Entry>,
+    apart: Vec<Entry>,
+    procs: Vec<ProcEntry>,
+    specials: Vec<SpecialEntry>,
+    unknown: Vec<u16>,
+    states: StateSet,
+    pub(super) weapons: [Option<(ItemInstanceId, ItemVnum)>; 2],
+    pub(super) armour: Option<(ItemInstanceId, ItemVnum, [i32; 4])>,
+    pub(super) fairy: Option<Element>,
+    main: AttackProfile,
+    secondary: AttackProfile,
+    defence: DefenceProfile,
+    vitals: Vitals,
+}
+
+impl Default for StatSheet {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// An attack profile before any source.
+const fn empty_attack(kind: AttackKind, hit_kind: HitKind, code: u8) -> AttackProfile {
+    AttackProfile {
+        kind,
+        hit_kind,
+        code,
+        min: 0,
+        max: 0,
+        hit: 0,
+        crit_chance: 0,
+        crit_damage: 0,
+        upgrade: 0,
+        weapon: None,
+    }
+}
+
+impl StatSheet {
+    /// An empty sheet (an adventurer of level 1 with nothing). Its buffers grow on the first rebuild only.
+    #[must_use]
+    pub fn new() -> Self {
+        let kinds = class_kinds(Class::Adventurer);
+        Self {
+            holder: Holder {
+                class: Class::Adventurer,
+                level: 1,
+            },
+            totals: [0; StatId::COUNT],
+            buckets: [0; Bucket::COUNT],
+            profile: [0; ProfileField::COUNT],
+            maxed: [false; StatId::COUNT],
+            local: [[0; 3]; 2],
+            contributions: Vec::new(),
+            conditional: Vec::new(),
+            apart: Vec::new(),
+            procs: Vec::new(),
+            specials: Vec::new(),
+            unknown: Vec::new(),
+            states: StateSet::default(),
+            weapons: [None; 2],
+            armour: None,
+            fairy: None,
+            main: empty_attack(kinds.main, kinds.main_hit, kinds.main_code),
+            secondary: empty_attack(kinds.secondary, kinds.secondary_hit, kinds.secondary_code),
+            defence: DefenceProfile::default(),
+            vitals: Vitals::default(),
+        }
+    }
+
+    /// Whose sheet it is.
+    #[must_use]
+    pub const fn holder(&self) -> Holder {
+        self.holder
+    }
+
+    /// A stat's always-on total, within its stated bounds ([`stat_bounds`], rule R5).
+    #[must_use]
+    pub fn total(&self, stat: StatId) -> i32 {
+        let raw = self.raw_total(stat);
+        stat_bounds(stat).map_or(raw, |(low, high)| raw.clamp(low, high))
+    }
+
+    /// A stat's always-on total as summed, before its bounds.
+    #[must_use]
+    pub fn raw_total(&self, stat: StatId) -> i32 {
+        self.totals.get(stat.index()).copied().unwrap_or(0)
+    }
+
+    /// A damage bucket's always-on sum (values of one bucket add, buckets of a stage's kinds multiply: R8), within
+    /// its stated bounds ([`bucket_bounds`]).
+    #[must_use]
+    pub fn bucket(&self, bucket: Bucket) -> i32 {
+        let raw = self.raw_bucket(bucket);
+        bucket_bounds(bucket).map_or(raw, |(low, high)| raw.clamp(low, high))
+    }
+
+    /// A damage bucket's always-on sum before its bounds (`stats.get raw=yes` shows it as `uncapped`).
+    #[must_use]
+    pub fn raw_bucket(&self, bucket: Bucket) -> i32 {
+        self.buckets.get(bucket.index()).copied().unwrap_or(0)
+    }
+
+    /// A profile number's sum.
+    #[must_use]
+    pub fn profile(&self, field: ProfileField) -> i32 {
+        self.profile.get(field.index()).copied().unwrap_or(0)
+    }
+
+    /// Every contribution, in build order: base, worn slots by slot code, tattoos.
+    #[must_use]
+    pub fn contributions(&self) -> &[Contribution] {
+        &self.contributions
+    }
+
+    /// The contributions to one target, in build order.
+    pub fn sources_of(&self, target: Target) -> impl Iterator<Item = &Contribution> {
+        self.contributions
+            .iter()
+            .filter(move |contribution| contribution.target == target)
+    }
+
+    /// The stat and bucket effects with a condition: never in a total, the damage pipeline filters them by the hit.
+    #[must_use]
+    pub fn conditional(&self) -> &[Entry] {
+        &self.conditional
+    }
+
+    /// The always-on stat and bucket effects that do not add: per-source chances and thresholds (R3, R4), factors,
+    /// setters and caps.
+    #[must_use]
+    pub fn apart(&self) -> &[Entry] {
+        &self.apart
+    }
+
+    /// The effects that act on an event or roll a chance.
+    #[must_use]
+    pub fn procs(&self) -> &[ProcEntry] {
+        &self.procs
+    }
+
+    /// The mechanics with their own code.
+    #[must_use]
+    pub fn specials(&self) -> &[SpecialEntry] {
+        &self.specials
+    }
+
+    /// The contributions whose effect no source explains, as indexes into [`Self::contributions`].
+    #[must_use]
+    pub fn unknown(&self) -> &[u16] {
+        &self.unknown
+    }
+
+    /// The always-on states.
+    #[must_use]
+    pub const fn states(&self) -> StateSet {
+        self.states
+    }
+
+    /// The main attack.
+    #[must_use]
+    pub const fn main(&self) -> &AttackProfile {
+        &self.main
+    }
+
+    /// The secondary attack.
+    #[must_use]
+    pub const fn secondary(&self) -> &AttackProfile {
+        &self.secondary
+    }
+
+    /// The defences.
+    #[must_use]
+    pub const fn defence(&self) -> &DefenceProfile {
+        &self.defence
+    }
+
+    /// HP, MP and speed.
+    #[must_use]
+    pub const fn vitals(&self) -> &Vitals {
+        &self.vitals
+    }
+
+    /// The worn fairy's element and rate.
+    #[must_use]
+    pub fn fairy(&self) -> Option<FairyProfile> {
+        self.fairy.map(|element| FairyProfile {
+            element,
+            rate: self.total(StatId::ElementFairy),
+        })
+    }
+
+    /// The bytes it holds on the heap (its lists' capacities).
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.contributions.capacity() * size_of::<Contribution>()
+            + (self.conditional.capacity() + self.apart.capacity()) * size_of::<Entry>()
+            + self.procs.capacity() * size_of::<ProcEntry>()
+            + self.specials.capacity() * size_of::<SpecialEntry>()
+            + self.unknown.capacity() * size_of::<u16>()
+    }
+
+    /// Empties the sheet for `holder`, keeping its buffers.
+    pub(super) fn clear(&mut self, holder: Holder) {
+        let kinds = class_kinds(holder.class);
+        self.holder = holder;
+        self.totals = [0; StatId::COUNT];
+        self.buckets = [0; Bucket::COUNT];
+        self.profile = [0; ProfileField::COUNT];
+        self.maxed = [false; StatId::COUNT];
+        self.local = [[0; 3]; 2];
+        self.contributions.clear();
+        self.conditional.clear();
+        self.apart.clear();
+        self.procs.clear();
+        self.specials.clear();
+        self.unknown.clear();
+        self.states = StateSet::default();
+        self.weapons = [None; 2];
+        self.armour = None;
+        self.fairy = None;
+        self.main = empty_attack(kinds.main, kinds.main_hit, kinds.main_code);
+        self.secondary = empty_attack(kinds.secondary, kinds.secondary_hit, kinds.secondary_code);
+        self.defence = DefenceProfile::default();
+        self.vitals = Vitals::default();
+    }
+
+    fn record(&mut self, contribution: Contribution) -> u16 {
+        let index = u16::try_from(self.contributions.len()).unwrap_or(u16::MAX);
+        self.contributions.push(contribution);
+        index
+    }
+
+    /// A number that is not an effect: a base value, an item's own number, its rarity bonus or upgrade. Zero adds
+    /// nothing and is not recorded.
+    pub(super) fn number(&mut self, source: Source, target: Target, value: i32) {
+        if value == 0 {
+            return;
+        }
+        self.record(Contribution {
+            source,
+            target,
+            value,
+            condition: Condition::None,
+            text: TextRef::Ours,
+        });
+        match target {
+            Target::Stat(stat) => self.add_stat(stat, value),
+            Target::Profile(field) => {
+                if let Some(sum) = self.profile.get_mut(field.index()) {
+                    *sum = sum.saturating_add(value);
+                }
+            }
+            Target::Bucket(bucket) => self.add_bucket(bucket, value),
+            Target::Proc | Target::State(_) | Target::Special(_) | Target::Unknown => {}
+        }
+    }
+
+    /// A decoded effect from `source`, resolved with the holder's level, sorted into the totals, the lists apart, the
+    /// procs, the states, the specials or the unknown (`docs/spec/stats/sheet.md` §3).
+    pub(super) fn effect(&mut self, source: Source, effect: &Effect, text: TextRef) {
+        let level = u16::from(self.holder.level);
+        let passive = matches!(effect.when, Activation::Passive);
+        let amount = effect.args.amount().map_or(0, |value| value.resolve(level));
+        let (target, value) = match effect.what {
+            EffectKind::Stat { stat, value, .. } => (Target::Stat(stat), value.resolve(level)),
+            EffectKind::Damage { bucket, value, .. } => (Target::Bucket(bucket), value.resolve(level)),
+            EffectKind::Proc { chance, .. } => (
+                Target::Proc,
+                if effect.args.amount().is_some() {
+                    amount
+                } else {
+                    chance.resolve(level)
+                },
+            ),
+            EffectKind::State(flag) => (Target::State(flag), 0),
+            EffectKind::Special(special) => (Target::Special(special), amount),
+            EffectKind::Inert(Inert::Unknown) => (Target::Unknown, amount),
+            // Markers, client-only and empty sub-types do nothing on the server.
+            EffectKind::Inert(_) => return,
+        };
+        let contribution = self.record(Contribution {
+            source,
+            target,
+            value,
+            condition: effect.condition,
+            text,
+        });
+        let entry = Entry {
+            target,
+            value,
+            effect: *effect,
+            contribution,
+        };
+        match effect.what {
+            EffectKind::Stat { .. } | EffectKind::Damage { .. } if !passive => self.proc(effect, value, contribution),
+            EffectKind::Stat { stat, op, .. } => {
+                let highest = effect.stacking == Stacking::Max;
+                self.fold(entry, op, |sheet| sheet.stat(stat, value, highest, source));
+            }
+            EffectKind::Damage { bucket, op, .. } => self.fold(entry, op, |sheet| sheet.damage(bucket, value, source)),
+            EffectKind::Proc { .. } => self.proc(effect, amount, contribution),
+            EffectKind::State(flag) => {
+                if !passive {
+                    self.proc(effect, 0, contribution);
+                } else if effect.condition == Condition::None {
+                    self.states.insert(flag);
+                } else {
+                    self.conditional.push(entry);
+                }
+            }
+            EffectKind::Special(special) => self.specials.push(SpecialEntry {
+                special,
+                effect: *effect,
+                contribution,
+            }),
+            EffectKind::Inert(_) => self.unknown.push(contribution),
+        }
+    }
+
+    /// An always-on stat or bucket value: into the totals when it adds (R2) or is a highest-wins value, else apart.
+    fn fold(&mut self, entry: Entry, op: Op, add: impl FnOnce(&mut Self)) {
+        let stacking = entry.effect.stacking;
+        if entry.effect.condition != Condition::None {
+            self.conditional.push(entry);
+        } else if op == Op::Add && matches!(stacking, Stacking::Sum | Stacking::Max) {
+            add(self);
+        } else {
+            self.apart.push(entry);
+        }
+    }
+
+    /// A stat's value: added (R2), or the highest of the sources when its row says so.
+    fn stat(&mut self, stat: StatId, value: i32, highest: bool, source: Source) {
+        let index = stat.index();
+        if highest {
+            let seen = self.maxed.get(index).copied().unwrap_or(false);
+            if let Some(total) = self.totals.get_mut(index) {
+                *total = if seen { (*total).max(value) } else { value };
+            }
+            if let Some(seen) = self.maxed.get_mut(index) {
+                *seen = true;
+            }
+        } else {
+            self.add_stat(stat, value);
+        }
+        let which = match stat {
+            StatId::AttackFlatWeapon => 0,
+            StatId::CritChance => 1,
+            _ => return,
+        };
+        self.add_local(source, which, value);
+    }
+
+    fn damage(&mut self, bucket: Bucket, value: i32, source: Source) {
+        self.add_bucket(bucket, value);
+        if bucket == Bucket::PhysicalCritDamage {
+            self.add_local(source, 2, value);
+        }
+    }
+
+    /// Shell lines on a weapon count for that weapon only (reference server: the window reads each weapon's own shell
+    /// values).
+    fn add_local(&mut self, source: Source, which: usize, value: i32) {
+        let weapon = match source {
+            Source::Item {
+                slot: EquipSlot::MainWeapon,
+                part: ItemPart::Shell { .. },
+                ..
+            } => 0,
+            Source::Item {
+                slot: EquipSlot::SecondaryWeapon,
+                part: ItemPart::Shell { .. },
+                ..
+            } => 1,
+            _ => return,
+        };
+        if let Some(sum) = self.local.get_mut(weapon).and_then(|local| local.get_mut(which)) {
+            *sum = sum.saturating_add(value);
+        }
+    }
+
+    fn add_stat(&mut self, stat: StatId, value: i32) {
+        if let Some(total) = self.totals.get_mut(stat.index()) {
+            *total = total.saturating_add(value);
+        }
+    }
+
+    fn add_bucket(&mut self, bucket: Bucket, value: i32) {
+        if let Some(sum) = self.buckets.get_mut(bucket.index()) {
+            *sum = sum.saturating_add(value);
+        }
+    }
+
+    fn proc(&mut self, effect: &Effect, amount: i32, contribution: u16) {
+        let level = u16::from(self.holder.level);
+        let chance = match effect.what {
+            EffectKind::Proc { chance, .. } => chance.resolve(level),
+            _ => 100,
+        };
+        self.procs.push(ProcEntry {
+            effect: *effect,
+            chance,
+            amount,
+            contribution,
+        });
+    }
+
+    /// Computes the profiles from the totals and profile numbers (`docs/spec/stats/sheet.md` §4).
+    pub(super) fn finish(&mut self) {
+        let kinds = class_kinds(self.holder.class);
+        self.main = self.attack(&kinds, 0);
+        self.secondary = self.attack(&kinds, 1);
+        let total = |stat| self.total(stat);
+        let resistance = |stat| total(StatId::ResistanceAll).saturating_add(total(stat));
+        let defence = DefenceProfile {
+            melee: total(StatId::DefenceFlatAll).saturating_add(total(StatId::DefenceFlatMelee)),
+            ranged: total(StatId::DefenceFlatAll).saturating_add(total(StatId::DefenceFlatRanged)),
+            magic: total(StatId::DefenceFlatAll).saturating_add(total(StatId::DefenceFlatMagic)),
+            melee_dodge: total(StatId::DodgeFlatAll).saturating_add(total(StatId::DodgeFlatMelee)),
+            ranged_dodge: total(StatId::DodgeFlatAll).saturating_add(total(StatId::DodgeFlatRanged)),
+            upgrade: upgrade(self.profile(ProfileField::ArmorUpgrade)),
+            armour: self
+                .armour
+                .map(|(instance, vnum, [melee, ranged, magic, dodge])| ArmourNumbers {
+                    instance,
+                    vnum,
+                    melee,
+                    ranged,
+                    magic,
+                    dodge,
+                }),
+            resistances: [
+                resistance(StatId::ResistanceFire),
+                resistance(StatId::ResistanceWater),
+                resistance(StatId::ResistanceLight),
+                resistance(StatId::ResistanceShadow),
+            ],
+        };
+        // Reference server: the base times (1 + the percent), floored, then the flat values; never below 0.
+        let scaled = |base: i32, pct: StatId, flat: StatId| {
+            let base = i64::from(base) * (100 + i64::from(total(pct))) / 100;
+            i32::try_from(base.saturating_add(i64::from(total(flat))).max(0)).unwrap_or(i32::MAX)
+        };
+        // Reference server: (base + flat) times (1 + the percent), cut toward zero, within 0 to 59.
+        let speed = i64::from(
+            self.profile(ProfileField::SpeedBase)
+                .saturating_add(total(StatId::MoveSpeedFlat)),
+        ) * (100 + i64::from(total(StatId::MoveSpeedPct)))
+            / 100;
+        let vitals = Vitals {
+            hp_max: scaled(self.profile(ProfileField::HpBase), StatId::HpMaxPct, StatId::HpMaxFlat),
+            mp_max: scaled(self.profile(ProfileField::MpBase), StatId::MpMaxPct, StatId::MpMaxFlat),
+            speed: u8::try_from(speed.clamp(0, i64::from(MAX_SPEED))).unwrap_or(MAX_SPEED),
+        };
+        self.defence = defence;
+        self.vitals = vitals;
+    }
+
+    /// Attack `which` (0 main, 1 secondary): the weapon's numbers, the class's flat attack and hit rate of the kind,
+    /// critical values (none on the mage's main attack), shell values of that weapon only.
+    fn attack(&self, kinds: &ClassKinds, which: usize) -> AttackProfile {
+        use ProfileField as P;
+        let (kind, hit_kind, code, fields) = if which == 0 {
+            let fields = [
+                P::MainMin,
+                P::MainMax,
+                P::MainHit,
+                P::MainCritChance,
+                P::MainCritDamage,
+                P::MainUpgrade,
+            ];
+            (kinds.main, kinds.main_hit, kinds.main_code, fields)
+        } else {
+            let fields = [
+                P::SecondaryMin,
+                P::SecondaryMax,
+                P::SecondaryHit,
+                P::SecondaryCritChance,
+                P::SecondaryCritDamage,
+                P::SecondaryUpgrade,
+            ];
+            (kinds.secondary, kinds.secondary_hit, kinds.secondary_code, fields)
+        };
+        let [min, max, hit, crit_chance, crit_damage, upgrade_field] = fields.map(|field| self.profile(field));
+        let total = |stat| self.total(stat);
+        let own = self.local.get(which).copied().unwrap_or_default();
+        let both = |at: usize| {
+            self.local
+                .iter()
+                .map(|local| local.get(at).copied().unwrap_or(0))
+                .fold(0i32, i32::saturating_add)
+        };
+        let shared = |sum: i32, at: usize| {
+            sum.saturating_sub(both(at))
+                .saturating_add(own.get(at).copied().unwrap_or(0))
+        };
+        let by_kind = match kind {
+            AttackKind::Melee => total(StatId::AttackFlatMelee),
+            AttackKind::Ranged => total(StatId::AttackFlatRanged),
+            AttackKind::Magic => total(StatId::AttackFlatMagic),
+        };
+        let attack = total(StatId::AttackFlatAll)
+            .saturating_add(by_kind)
+            .saturating_add(shared(total(StatId::AttackFlatWeapon), 0));
+        let hit_bonus = total(StatId::HitFlatAll).saturating_add(match hit_kind {
+            HitKind::Melee => total(StatId::HitFlatMelee),
+            HitKind::Ranged => total(StatId::HitFlatRanged),
+            HitKind::Concentration => total(StatId::ConcentrationFlat),
+        });
+        let crits = hit_kind != HitKind::Concentration;
+        let crit_chance_total = if crits {
+            crit_chance.saturating_add(shared(total(StatId::CritChance), 1))
+        } else {
+            0
+        };
+        let crit_damage_total = if crits {
+            crit_damage.saturating_add(shared(self.bucket(Bucket::PhysicalCritDamage), 2))
+        } else {
+            0
+        };
+        AttackProfile {
+            kind,
+            hit_kind,
+            code,
+            min: min.saturating_add(attack),
+            max: max.saturating_add(attack),
+            hit: hit.saturating_add(hit_bonus),
+            crit_chance: crit_chance_total,
+            crit_damage: crit_damage_total,
+            upgrade: upgrade(upgrade_field),
+            weapon: self
+                .weapons
+                .get(which)
+                .copied()
+                .flatten()
+                .map(|(instance, vnum)| WeaponNumbers {
+                    instance,
+                    vnum,
+                    min,
+                    max,
+                    hit,
+                    crit_chance,
+                    crit_damage,
+                }),
+        }
+    }
+}
+
+/// The highest speed the client takes. Source: reference server, speed (capped at 59).
+pub const MAX_SPEED: u8 = 59;
+
+fn upgrade(sum: i32) -> u8 {
+    u8::try_from(sum.clamp(0, i32::from(u8::MAX))).unwrap_or(u8::MAX)
+}

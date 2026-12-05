@@ -7,13 +7,13 @@ macro_rules! named {
     (
         $(#[$meta:meta])*
         pub enum $name:ident {
-            $( $(#[$vmeta:meta])* $variant:ident = $text:literal, )*
+            $( $(#[doc = $doc:literal])* $variant:ident = $text:literal, )*
         }
     ) => {
         $(#[$meta])*
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
         pub enum $name {
-            $( $(#[$vmeta])* $variant, )*
+            $( $(#[doc = $doc])* $variant, )*
         }
 
         impl $name {
@@ -27,6 +27,14 @@ macro_rules! named {
             pub const fn name(self) -> &'static str {
                 match self {
                     $( Self::$variant => $text, )*
+                }
+            }
+
+            /// What it is: its documentation, one sentence or a few (the stats schema, `docs/spec/stats/api.md`).
+            #[must_use]
+            pub const fn description(self) -> &'static str {
+                match self {
+                    $( Self::$variant => concat!($($doc),*), )*
                 }
             }
 

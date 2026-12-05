@@ -48,7 +48,7 @@ fn refused(
 #[test]
 fn the_synthetic_content_holds_every_kind() {
     let content = synthetic();
-    assert_eq!(content.items().len(), 12);
+    assert_eq!(content.items().len(), 27);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
     assert_eq!(content.cards().len(), 2);
     assert_eq!(content.skills().len(), 5);
@@ -713,6 +713,41 @@ fn upgrades_and_classes_are_whole() {
             .any(|problem| problem.3 == Reason::MissingClass(Class::Mage)),
         "{class:?}"
     );
+    // Y9: class constants are bounded, so the base-stat formula cannot overflow at any level.
+    let attack = refused(
+        &content,
+        "classes.toml",
+        "attack = { ranged = 35 }",
+        "attack = { melee = 2147483647 }",
+    );
+    assert_eq!(
+        attack
+            .iter()
+            .map(|problem| (problem.2, problem.3.clone()))
+            .collect::<Vec<_>>(),
+        [(
+            Some("class.attack.melee"),
+            Reason::OutOfRange {
+                value: 2_147_483_647,
+                least: -10_000,
+                most: 10_000
+            }
+        )]
+    );
+    let growth = refused(
+        &content,
+        "classes.toml",
+        "growth = { melee = 7, ranged = 3 }",
+        "growth = { melee = 101 }",
+    );
+    assert!(
+        growth
+            .iter()
+            .any(|problem| matches!(problem.3, Reason::OutOfRange { value: 101, .. })),
+        "{growth:?}"
+    );
+    let curve = refused(&content, "classes.toml", "hp = 6", "hp = -1");
+    assert!(curve.iter().any(|problem| problem.2 == Some("class.hp")), "{curve:?}");
 }
 
 /// `format.md` §3, texts: a definition's text missing in `uk` is refused; another language falls back to `uk` and is
@@ -902,7 +937,49 @@ fn starting_items_are_items_a_class_can_start_with() {
             .any(|problem| problem.3 == cannot(12, Class::Adventurer, "sex")),
         "{female:?}"
     );
+    // Y10: a class's carried starting items must fit their pockets (48 slots each, one item a slot): 48 potions more
+    // than the one listed are 49 in the etc pocket.
+    let crowded: String = (0..48)
+        .map(|_| "\n[[start.items]]\nclass = \"adventurer\"\nitem = 1002\n")
+        .collect();
+    // (The file's `worn = true` after the replaced lines goes to a swordsman's sword, which is allowed.)
+    let tail = "\n[[start.items]]\nclass = \"swordsman\"\nitem = 1\n";
+    assert_eq!(
+        reasons(&format!("{first}worn = true\n{crowded}{tail}")),
+        [Reason::TooMany { most: 48 }]
+    );
     // Another class may wear the same item in the same slot.
     let other = "class = \"swordsman\"\nitem = 1\nworn = true\n\n[[start.items]]\nclass = \"adventurer\"\nitem = 1\n";
     assert!(edited(&content, "world.toml", first, other).is_ok());
+}
+
+/// PR #12 P3 (`reload.md` §2, "Removed items"): a change that removes the definition of a starting item, the items
+/// file alone, is refused where the starting item names it: a new character never starts with an item of a removed
+/// definition, so creation needs no part in the removal's block.
+#[test]
+fn removing_a_starting_items_definition_is_refused() {
+    let content = synthetic();
+    let text = file(&content, "items/01.toml");
+    let start = text.find("[[item]]\nid = 1002").unwrap();
+    let end = text[start + 1..]
+        .find("[[item]]")
+        .map_or(text.len(), |at| start + 1 + at);
+    let removed = format!("{}{}", &text[..start], &text[end..]);
+    let refused = with(&content, &[("items/01.toml", &removed)]).map(|_| ()).unwrap_err();
+    let problems = problems(&refused);
+    assert_eq!(
+        problems
+            .iter()
+            .map(|problem| (problem.0.as_str(), problem.2, &problem.3))
+            .collect::<Vec<_>>(),
+        [(
+            "world.toml",
+            Some("start.items"),
+            &Reason::Unknown {
+                kind: ContentKind::Item,
+                id: 1002
+            }
+        )],
+        "{problems:?}"
+    );
 }

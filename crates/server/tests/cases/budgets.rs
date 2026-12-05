@@ -6,7 +6,7 @@
 //! `NOSVIBE_FULL_CONTENT` names a checkout of the content repository (the nightly runner's), `memory` also starts the
 //! server on it and gates its start time and idle resident size under keys of their own (`full_content_*`; D26), the
 //! full content's load from files, its texts' heap bytes, a one-portal and a one-item reload of it (`content_*`, D53;
-//! `item_reload_one_ms`, D71). `step` then measures the step
+//! `item_reload_one_ms` with 100 bots wearing the item, D71). `step` then measures the step
 //! under repeated reloads with the same swarm. Decision D33: these are regression alarms, not targets.
 
 use super::live::{Killed, free_port, isolated, wait_for_port};
@@ -114,6 +114,25 @@ impl Live {
         let answer = self.mcp.call(command, args).unwrap();
         assert!(!answer.is_error, "{command}: {}", answer.text);
         serde_json::from_str(&answer.text).unwrap()
+    }
+
+    /// Accounts `bot000`... with a character in slot 0 at the content's start, each wearing item `vnum` in `slot`
+    /// (`item_reload_one_ms`: 100 wearers of the item a reload changes, D71).
+    fn wearers(&self, count: usize, vnum: i64, slot: &str) -> Vec<String> {
+        (0..count)
+            .map(|n| {
+                let account = format!("bot{n:03}");
+                self.call(
+                    "fixture.apply",
+                    json!({ "fixture": {
+                        "account": account, "password": "secret",
+                        "characters": [{ "slot": 0, "name": format!("Bot{n:03}"),
+                                         "items": [{ "vnum": vnum, "worn": slot }] }],
+                    }}),
+                );
+                account
+            })
+            .collect()
     }
 
     /// Accounts `bot000`... with a character in slot 0 on the start of the synthetic town.
@@ -306,11 +325,24 @@ fn reload_one_ms(server: &Live, folder: &std::path::Path, rounds: usize) -> f64 
     reload_ms(server, &path, &edited, "portals", rounds)
 }
 
+/// The first item of the first items file of a content folder: its number and the slot it is worn in.
+fn first_item_worn(content: &std::path::Path) -> (i64, String) {
+    let (_, text) = first_file(content, "items");
+    let item = first_entry(&text, "item");
+    let vnum = item["id"].as_integer().expect("an item number");
+    let slot = item
+        .get("slot")
+        .and_then(toml::Value::as_str)
+        .expect("the first item is worn (the full content's is a main weapon)");
+    (vnum, slot.to_owned())
+}
+
 /// A one-item reload of the full content, end to end (`item_reload_one_ms`, D71): the first item of the first items
 /// file gets another job level (a stats change, which worn items are reconciled for), written into the server's
 /// content folder (the full content's items files pass the control endpoint's body limit, so not as an overlay), then
 /// `content.apply` until every shard settled; then the file is written back and applied again. Timed over MCP, the
-/// median of `rounds` pairs. Nobody wears the item yet: wearers come with the inventory (tasks 4.5 and 4.6).
+/// median of `rounds` pairs. The caller has 100 bots wearing the item in the world: the stats system rebuilds each
+/// one's sheet and sends its window (`docs/spec/stats/api.md` §7) before the shard settles.
 fn item_reload_one_ms(server: &Live, folder: &std::path::Path, rounds: usize) -> f64 {
     let (path, text) = first_file(folder, "items");
     let edited = first_item_job_level(&text);
@@ -494,7 +526,21 @@ fn memory() {
             number(&server.memory()["content"]["grid_bytes"]),
         );
         failures.extend(check_optimised("content_reload_one_ms", reload_one_ms(&server, &full, 5)).err());
+        // 100 bots wearing the item the reload changes, in the world (D71).
+        let (vnum, slot) = first_item_worn(&full);
+        let wearers = server.wearers(BOTS, vnum, &slot);
+        let (swarm, failed) = runtime.block_on(Swarm::enter(&server.swarm(wearers)));
+        assert!(failed.is_empty(), "{failed:?}");
+        let players = server.call("players.list", json!({}));
+        assert_eq!(players.as_array().map(Vec::len), Some(BOTS), "{players}");
+        let items = server.call("player.items", json!({ "player": "Bot000" }));
+        assert_eq!(
+            items["items"][0]["vnum"].as_i64(),
+            Some(vnum),
+            "the bots wear the item: {items}"
+        );
         failures.extend(check_optimised("item_reload_one_ms", item_reload_one_ms(&server, &full, 5)).err());
+        runtime.block_on(swarm.leave());
         drop(server);
         let (load_ms, text_bytes) = load_full(&full);
         failures.extend(check_optimised("content_load_full_ms", load_ms).err());

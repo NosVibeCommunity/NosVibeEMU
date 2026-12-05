@@ -332,6 +332,7 @@ fn a_fixture_waits_for_a_leaving_sessions_final_save() {
         let repos = Repositories {
             accounts: Arc::clone(&repos.accounts),
             characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
+            items: Arc::clone(&repos.items),
         };
         let world = world_with(repos, Mode::Development, |config| {
             config.timeouts.leave = Duration::from_secs(1);

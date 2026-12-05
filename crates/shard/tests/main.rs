@@ -6,6 +6,7 @@ mod commit;
 mod determinism;
 mod entry;
 mod faults;
+mod items;
 mod maps;
 mod reconcile;
 mod record;

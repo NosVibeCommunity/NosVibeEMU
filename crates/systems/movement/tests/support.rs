@@ -53,6 +53,7 @@ fn character(n: u64) -> CharacterRecord {
         mp: 60,
         map: CORRIDOR,
         cell,
+        items: Default::default(),
         save_version: 1,
     }
 }

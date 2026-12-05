@@ -194,12 +194,53 @@ which choose the reconcile work:
 
 ### Removed items (D67)
 
-A removed item definition leaves its saved instances where they are, inert (they add nothing and cannot be worn or
-used). The dry run lists the removed items (`removed_items`: `{item, saved}`, the count of saved instances, `null`
-when it cannot be counted) with a warning for each; in production (`[server] mode = "production"`) an apply that
-removes an item with saved instances, or whose instances cannot be counted, is refused unless the change names a data
-migration, and there is none in Phase 4 (the first is Phase 6). Item instances are stored from task 4.4: until then
-they cannot be counted, so production refuses every item removal (`format.md` §7, question 15) and development warns.
+A removed item definition leaves its instances where they are, inert (they add nothing and cannot be worn or used).
+The dry run lists the removed items (`removed_items`: `{item, saved, live}`: the count of saved instances, and of live
+ones the shards' players hold, each `null` when it cannot be counted) with a warning for each; in production
+(`[server] mode = "production"`) an apply that removes an item with instances, saved or live, or whose instances cannot
+be counted, is refused unless the change names a data migration, and there is none in Phase 4 (the first is Phase 6).
+The saved count is `ItemRepository::count_by_vnum` (live characters only), within the saved references' wait (3 s); a
+store that does not answer in time or fails gives `saved: null` with a warning, which production refuses
+(`docs/spec/items/instances.md` §8, task 4.4). The live count is each shard's dry-run answer (`Impact::removed_items`,
+`Shard::live_items`: instances, a stack counting one); a shard that runs and did not answer gives `live: null`.
+
+**The refusal holds at the commit** (council P4B, Y2). Items are made while the dry run runs (a command, a split) and
+saves land meanwhile, so production counts again at the commit boundary, under the service's lock, just before the
+commit is admitted: the live instances in every shard (asked again), then those in the saves the worker holds and has
+not written (waiting or being written, `SaveWorker::items_pending`), then the saved ones. An instance only moves
+forward along that path (a shard's player, its save in the worker, the store; the worker lets go of a snapshot only
+after the store committed it), so looked at in that order none is missed between two looks. Any found, a shard that
+does not answer within the dry run's wait, or a store that fails refuses the apply: nothing changes. *Ours.*
+
+**Nothing makes a removed item between the last count and the commit** (PR #12, P3). Before that count:
+
+1. The lobby's character creations are blocked on the removed items, and the creations that read their starting items
+   before are waited for (up to the saved references' wait, 3 s; one that does not end in time refuses the apply). A
+   creation holds the world's hold (`WorldGate::starting_items` answers `StartingItems` with it) from the moment it
+   reads its starting items from the current version to the moment the character is stored or refused, so it is
+   stored before the store is counted, or it reads its items under the block and is refused when one is blocked
+   ("try again"). The store owns the hold, not the connection: it runs in a task of its own to its end (committed or
+   rolled back) and lets the hold go then, before the new list is read; a client that leaves (or a deadline) during
+   the store drops only the wait for its answer (PR #12, Q2: the connection's hold went with the client while the
+   database could still commit, so the removal could count no stored character and the new one got an inert item). The content's validation already refuses removing an item a starting item names (`format.md` §3);
+   a change that removes the item with its `start.items` entry passes it, and the block covers that one.
+2. Every shard stops making the removed items in the same step as it counts them (`Inbound::ItemBlock { generation,
+   vnums }`, run with the count): every new item takes its number through `Ctx::new_item_id(vnum)`, which refuses a blocked
+   one (`NoItemId::Removing`: `$item` answers "a content change removes that item now; try again", a split of a stack
+   is ignored), so no rule makes one around the block.
+
+The block holds until the commit or its refusal reaches each shard: a shard lifts it as it switches to any new version
+(the removed items are not in it), and the lobby's once the host switched. A refused or abandoned apply (a refusal at
+the commit's count or admission, the caller gone before the commit is sent) lifts both, the shards' with
+`Inbound::ItemLift { generation }` to each (a message the inbox always takes). Each shard's block and count are queued
+in its inbox at once, while the reload holds the service's lock and before it awaits anything; only the answers are
+awaited, against one deadline. So each block is in its inbox before the lift or the commit that ends it (PR #12, Q1: a
+block queued later, by a task of its own, came after the lift of a reload refused or dropped meanwhile, and the shard
+refused the item until the next commit). Each reload that blocks takes a higher generation (the lobby's block's), and
+a shard ignores a block or a lift older than the latest it saw, so a late message of an earlier reload neither sets a
+block nobody lifts nor lifts a later reload's block; the lobby's block is lifted by its own reload only. Development does not block
+(its removals leave instances inert). The shard still logs at `error` a live instance of a removed item it finds as it
+takes a commit (only development makes one now). *Ours.*
 The rule is `content::removal::item_removal`; the dry run of a change that production would refuse says so in its
 warnings. Cards, skills and monsters are not removed while referenced: the validation refuses a version that names one
 it does not hold (`format.md` §3). *Plan (§7.3, D42, D67).*
@@ -219,18 +260,20 @@ Policies after the port (plan, policy table; `crates/game/tests/main.rs` checks 
 
 | Reader | `MapGrid` | `MapAttributes` | `Portals` | `WorldSettings` | `BaseSpeed` |
 |---|---|---|---|---|---|
-| engine (`shard`) | Reconcile | Reconcile | — | ReadAtUse | Reconcile |
+| engine (`shard`) | Reconcile | Reconcile | — | ReadAtUse | ReadAtUse |
+| `stats` | — | — | — | — | Reconcile |
 | `presence` | ReadAtUse | ReadAtUse | — | ReadAtUse | — |
 | `movement` | ReadAtUse | — | — | ReadAtUse | — |
 | `portals` | — (task 3.4) | — | Reconcile | ReadAtUse | — |
 | world commands (`player.teleport`) | ReadAtUse | — | — | — | — |
 | host and server commands | read the host's current version at each use | | | | |
 
-The game-data parts have no reader yet: the inventory, the sheet and the stats system (tasks 4.5, 4.6) declare them,
-with `ItemStats` and `BaseStats` reconciled (D70).
+The game-data parts are read by the inventory (at use) and the stats system, which reconciles `ItemStats`,
+`Shells`, `Runes`, `Cellons`, `Skills`, `Tattoos`, `BaseStats` and `BaseSpeed` (D70; task 4.7,
+`docs/spec/stats/api.md` §7).
 
-The engine reconciles the grid (it keeps the players' cells), the links (the clients draw players across them,
-*council P3A*) and the base speeds (it keeps their speeds); `portals`
+The engine reconciles the grid (it keeps the players' cells) and the links (the clients draw players across them,
+*council P3A*); the base speeds are the stat sheet's since task 4.7 (D70: a player's speed is its sheet's); `portals`
 reconciles its part because the clients keep the `gp` lists it sent. *Task 3.4:* `portals` declared `MapGrid` for its
 destinations, but never read it: the engine checks a destination cell and picks a random one (`move_player`,
 `Request::ChangeMap`). The probe found it ("reader not exercised", §7) and the declaration went. Who reconciles what, and what the clients are
@@ -304,8 +347,8 @@ sent, is §5.
   a link through its own view: `Ctx::linked_instance::<R>(instance)` needs `R` to declare `MapAttributes` and notes
   the read (*council P3A*).
 - **The engine** declares `game_api::EngineReads` (`MapGrid: Reconcile, MapAttributes: Reconcile, WorldSettings:
-  ReadAtUse, BaseSpeed: Reconcile`) and reads through it everywhere in `shard` (entry, placement, map changes, saves,
-  timers, faults). `world` functions that take the version (`linked_instance`, `broadcast`) are called only by the
+  ReadAtUse, BaseSpeed: ReadAtUse`: the class's speed when a character enters, until its first map join rebuilds the
+  sheet) and reads through it everywhere in `shard` (entry, placement, map changes, saves, timers, faults). `world` functions that take the version (`linked_instance`, `broadcast`) are called only by the
   engine and count as its reads.
 - **Hosts and tests** read through a declaration of their own: `runtime::HostReads` (every part, `ReadAtUse`) for the
   host's and the server's commands (`map.inspect`, fixtures, the server's characters), which read the host's current
@@ -330,8 +373,7 @@ sent, is §5.
   D39): it **switches at once** (`Env::content`: every view built from then on, the engine's included, reads the new
   version) and **queues the reconcile work** (§5). It cannot fail; a stopped shard ignores it.
 - **The reconcile queue** (D40): one item per (reconciler, open instance of a map the part's change touches,
-  `Diff::maps`), the engine's reconcilers first, then the systems' in registry order; instances in key order. The
-  engine's base-speed reconciler is one item for the whole shard (§5). Open instances are active and warm ones alike.
+  `Diff::maps`), the engine's reconcilers first, then the systems' in registry order; instances in key order. Open instances are active and warm ones alike.
 - **Each step**, after the inbox and before the timers, the shard runs at most `RECONCILE_BUDGET` (256) runs of its
   items (`Shard::run_reconciles`): each in its instance's fault scope (`during: "reconcile"`: a panic drops the
   instance and moves its players to the safe place, as any handler's; the queue goes on), each followed by what it
@@ -351,8 +393,9 @@ sent, is §5.
   join's, an entity refresh's).
 - **The dry run's part** (`Shard::impact(candidate, diff)`, read-only): the open instances of touched maps (their
   keys) with their players and the parts touching each (`Portals` among them means a new `gp` list), the players on maps the version
-  removes, on maps drawn as another client map, on cells it blocks, the players whose speed changes, and the pins of
-  older versions. It takes the candidate version as well as the diff (*ours: whether a cell becomes blocked is read on
+  removes, on maps drawn as another client map, on cells it blocks, the players of a class whose base speed changes
+  (`speed_changes`: their sheets are rebuilt; an item may still change the final speed), and the pins of older
+  versions. It takes the candidate version as well as the diff (*ours: whether a cell becomes blocked is read on
   the new grid; the plan's `impact(&Diff)` could not say*).
 - **The checkers** (`Shard::check_content`, `content.check`): every reconciler's checker on the shard, the engine's
   first; each violation names its system, part and what is wrong.
@@ -418,7 +461,8 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 | `MapAttributes`, name, music, flags | none (read at use) | name and music: seen at the player's next map join; flags: at the next save | none | owner question 1 (2026-12-04) |
 | `Portals` | `portals` | a portal that stood on the map is gone (removed, or moved to another map or cell): `RefreshEntities` (`mapclear` to the instance, then each player's entity slots: the portals' `gp`s); otherwise each portal added there or changed gets its `gp`; nothing for an instance without players | `mapclear` and `gp`s, or `gp`s, to the instance alone | reference server (its portal spawn and lock send `gp`, its portal removal its map clear) |
 | `WorldSettings` | none (`ReadAtUse`) | the start and safe places at their next use; reach and cooldown at the next `preq`; walk tolerances at the next `walk`; idle time and save interval: timers already scheduled keep their deadline, the next ones use the new value | none | plan |
-| `BaseSpeed` | engine | once for the whole shard: every player of a class whose base speed changed gets it (no other speed source before Phase 4's sheets, which take this reconciler over) | `cond` to the player, if its speed changed and it stands on a map; the others see the speed in its next `mv` | plan, `movement.md` §7 |
+| `BaseSpeed`, `BaseStats` | `stats` | every player of a changed class: its sheet rebuilt, its speed the sheet's | what changed of its window: `stat`, `cond`, `sc` (`stats/api.md` §2); the others see the speed in its next `mv` | plan (D70: the sheet takes the engine's speed reconciler over) |
+| `ItemStats`, `Shells`, `Runes`, `Cellons`, `Skills`, `Tattoos` | `stats` | every player whose worn items, their lines or tattoos the change reaches: its sheet rebuilt (`stats/api.md` §7) | what changed of its window | plan, reload table |
 
 - **The rejoin keeps the portal cooldown** (brain, 2026-12-04): a reload is not the player's action, so neither the
   rejoin nor its fallback to the safe place starts the cooldown again; a teleport and a portal do.
@@ -430,14 +474,15 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
   gone across the link the clients still draw, and a player who joins is drawn across it only: the link item then
   repairs every pair at once, in one run, so no client draws a player across a link it is not told about, nor keeps
   one across a link it no longer has.
-- **The base speed is reconciled for the whole shard at once**, not per instance (*ours, amends D40*): a player that
-  took a portal from an instance whose item had not run yet to one whose item had run would keep its old speed. The
-  grid and the portals have no such hole: a join reads the new version (cells, `gp`s), and an item that runs on an
-  instance a player joined since only repeats what the join sent.
-- Players between two maps are skipped by the per-instance reconcilers; their next join reads the new version. The
-  speed reconciler sets their speed and sends no `cond` (their join does).
-- **Checkers.** Engine grid: every placed player stands on a map the version defines, on a walkable cell. Engine
-  speed: every player's speed is its class's base speed. Engine links and portals: none (the clients' state; the
+- **No reconciler has a hole in transit**: a join reads the new version (cells, `gp`s), and the stats system rebuilds
+  the sheet at every map join (`stats/api.md` §1), so a player that takes a portal from an instance whose item had
+  not run yet to one whose item had run is current; an item that runs on an instance a player joined since only
+  repeats what the join sent. (Until task 4.7 the engine reconciled the base speed once for the whole shard for this
+  reason; the join's rebuild replaced it.)
+- Players between two maps are skipped by the per-instance reconcilers; their next join reads the new version.
+- **Checkers.** Engine grid: every placed player stands on a map the version defines, on a walkable cell. `stats`
+  (with `ItemStats`): every placed player's sheet, speed and shown window are those a sheet rebuilt from the version
+  gives. Engine links and portals: none (the clients' state; the
   probe's client model checks the players and portals each client draws).
 - **Tests.** `crates/testkit/tests/cases/reload.rs`, the game's systems on the synthetic content, one test per row:
   cells blocked under a standing player, a walker's target, an invisible game master and the linked twin's player
@@ -445,7 +490,7 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
   players on it (the safe room, the cooldown unchanged, the save, the town's portal into it gone: `mapclear` and its
   `gp`, the instance winding down); the twin drawn as client map 6 (the same cell, or the nearest on the new grid;
   `at` with map 6; the town hears them leave and come back); portals added, disabled, moved and removed on the field;
-  the swordsmen's base speed (`cond`, the mage untouched, one item); a map's music and the portal cooldown (nothing
+  the swordsmen's base speed (`cond`, the mage untouched, by the stats system once per open instance); a map's music and the portal cooldown (nothing
   sent; the new music at the next join, the new cooldown at the next `preq`); every probe mutation and its undoing
   run twice with equal transcripts. `crates/shard/tests/commit.rs`: the queue's order, the budget over two steps
   and the shard kept awake, a commit before the last one's work is done, a reconciler that panics, the dry run, the
@@ -500,7 +545,7 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 | `readers` | per changed part: `readers` (`{system, policy}`) and `reconcilers` (systems, in the order they run) |
 | `impact` | per shard: `state` (`answered`, `busy`, `gone`, `unanswered`) and, answered, `instances` (`{map, channel, players, parts}`), the characters `on_removed_maps`, `on_redrawn_maps`, `on_blocked_cells`, the `speed_changes`, and the `pins` of older versions |
 | `saved` | `{map, characters}` per removed map with characters saved on it; `null` when the store could not be read (a warning) |
-| `removed_items` | (when the change removes item definitions) `{item, saved}` per removed item, `saved` `null` until instances are stored (§2, "Removed items") |
+| `removed_items` | (when the change removes item definitions) `{item, saved, live}` per removed item: its saved instances and the live ones the shards hold, each `null` when they could not be counted (§2, "Removed items") |
 | `plan` | (`content.plan`) the staged plan's ID, or `null` |
 | `shards` | (applied) per shard: `state` — `settled` with `items` (`{system, part, queued, ran}` per reconciler, in the order they ran), `runs` (each item that ran, in the order it finished: `{system, part}` with its instance's `map` and `channel`, none for an item of the whole shard or an instance dropped since; `ReconcileReport::ran`, the key resolved by the shard that ran it, as another server numbers its instances otherwise), `stale`, `faults` and `at_ms` (the shard's time when it took the commit); `stopped`; `gone`; `unsettled` |
 | `warnings` | saved references, shards that did not answer the dry run, shards `gone` or `unsettled` |
@@ -599,13 +644,17 @@ rollback to the version before (the files back: a new version with the first one
   (the one the `Portals` mutation moves), one on the link partner (on the square when it shares the grid), one on
   another base map (the first, in ID order, that is not the focus map, its link, nor the map of the start or the safe
   place: the map-removal case removes it). On channel 2: one on the square and one, a mage, on the other map; the
-  others are of the focus class (swordsman). A player **between maps** at a commit does not exist in this runtime:
+  others are of the focus class (swordsman). Every probe player is **geared** (task 4.7): the probe item (a weapon
+  shell line and a carved rune line), a secondary weapon, an armour with a shell line and a rune, a jewel with up to
+  two cellon lines, a fairy and two tattoos, so the readers of item parts (presence's `eq`, `in`, `pairy`; the
+  inventory's `e_info`; every part the stat sheet derives from) have something to read (tasks 4.5, 4.7). A player **between maps** at a commit does not exist in this runtime:
   every map change runs whole within one message, so between two messages every player stands on a map; the
   reconcilers skip one without a location all the same (§5). *Ours.*
 - **The client model** (`ClientModel`), per probe client, from what it was sent: its cell (`at`, its own `tp`, the
   target of each walk it sends: a refused walk is answered with `tp`), its speed (its own `cond`), the client map it
   draws (`at`), the `gp` lines drawn on its map by portal ID, cleared by `mapclear` and by a map join (`at`), and
-  the players drawn (`in 1` until `out 1`, cleared by a map join; `mapclear` keeps them: open question 2).
+  the players drawn (`in 1` until `out 1`, cleared by a map join; `mapclear` keeps them: settled, §9 question 2), its
+  character window (its last `sc`, the maxima of its last `stat`) and its worn items (its last `equip`).
 - **A stage** (the change, then the rollback): a read log is attached to every shard (a slot per declaration of the
   registry) and the first client pins the version; the change set is prepared (`content::prepare`) and committed to
   every shard (`Simulator::commit_content`, until every shard settled); then:
@@ -613,15 +662,20 @@ rollback to the version before (the files back: a new version with the first one
      every reconciler of every changed part (the engine's, then the systems' from the registry) ran every item it
      queued, once on each open instance of a touched map the dry run found before the commit (`Shard::impact`, by
      instance key: an item run twice on one instance and never on another counts the same, council P3A) and on no
-     other, or once for the whole shard (the engine's base speed);
+     other, or once for the whole shard (the engine's links);
   2. **the world**: no fault, no client disconnected (but by a channel move), every server-side checker passes
      (`content.check`), and every client model agrees with the server and the version: its cell is the server's and
-     walkable, it draws its map's client map, its speed is its class's base speed (on the server too), the portals it
+     walkable, it draws its map's client map, its speed is its sheet's (on the server too), its `sc` is the window of its sheet field
+     for field, its `stat` maxima are its sheet's, the items its `equip` shows are those the server says it wears,
+     the portals it
      drew are its map's (each as the `gp` the version gives), the players it draws are those the server shows it:
      every other player of its instance and of the instance linked to it, but invisible game masters (*council
      P3A*);
   3. **the pin**: read after the commit, it reads the version it was taken on, then is let go;
-  4. **the standard activity**: every client walks to a walkable cell next to it, turns, sits down and stands up; is
+  4. **the standard activity**: every client walks to a walkable cell next to it, turns, sits down and stands up,
+     asks the information window of its worn probe item (`eqinfo 0 <slot>`); the item commands set its lines again
+     (`item.shell`, `item.cellon`, `player.tattoo`, task 4.7) and `stats.get`, `stats.show` and `monster.inspect` run
+     for it; is
      teleported (`player.teleport`) onto an open portal of the focus map and takes it (`preq`) once the cooldown is
      over; moves to the other channel (`channel.move`, entering there); then a character never saved enters (at the
      start), and time advances past the save interval and the idle time;
@@ -687,7 +741,7 @@ the folder until they are cleared. It applies nothing: `content.apply` applies t
 | Rule | Source |
 |---|---|
 | `files` is a JSON object: a path of the content folder → the file's text, or `null` to remove the file (a removal hides the folder's file; one the folder does not have changes nothing) | plan |
-| Paths: `content.toml`, `world.toml`, `maps/<name>.toml`, `portals/<name>.toml` (`name` not empty, not starting with `.`, no `/`); a grid is sent as a **drawing**, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row: [`format.md`](format.md), "Grid drawings"), which becomes `grids/<n>.bin`; `n` a client map number without leading zeros. Anything else is refused | plan; ours for the paths: the overlay holds content files only (a `README` would be ignored by prepare, silently) |
+| Paths: `content.toml`, `world.toml`, `maps/<name>.toml`, `portals/<name>.toml` (`name` not empty, not starting with `.`, no `/`), and the game data: `items/`, `cards/`, `skills/`, `monsters/<name>.toml`, `upgrades/{shells,runes,cellons,tattoos}.toml`, `classes.toml`, `bcards.toml`, `texts/<lang>/<name>.txt` (a name against its folder's rule, `items/a.toml`, is then refused by the prepare); a grid is sent as a **drawing**, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row: [`format.md`](format.md), "Grid drawings"), which becomes `grids/<n>.bin`; `n` a client map number without leading zeros. Anything else is refused | plan; ours for the paths: the overlay holds content files only (a `README` would be ignored by prepare, silently) |
 | A file laid over replaces the overlay's earlier change of its path | plan (`ChangeSet::layer`) |
 | `clear=yes` empties the overlay first (then the folder's files count again) | plan |
 | `drop_plan=yes` drops the staged plan too: the scenario runner's reset and the end of a script, so a plan a script staged is not the next one's to apply | ours (council P3B, U6) |
@@ -768,10 +822,12 @@ configuration file's folder; its folder is made when needed), and the last **64*
 ## 9. Open questions
 
 1. *Settled* (owner, 2026-12-04): **a changed name or music on a live map** is seen at the player's next map change.
-2. **What the client does with a reload's packets** (the live rung, with the owner): whether `mapclear` also clears
-   the players drawn on the map ([`../world/packets.md`](../world/packets.md) open question 17); whether a `gp` for a
-   portal already drawn redraws it in place (a changed type or disabled mark); whether the map change to one's own
-   map (`RejoinMap`) draws the new client map without a flicker the player would notice.
+2. *Settled* (owner's Phase 3 play test with the real client, 2026-12-04): **what the client does with a reload's
+   packets.** A `gp` for a portal already drawn updates it in place (a disabled portal is hidden by the client);
+   `mapclear` plus `gp` do not clear the players drawn on the map ([`../world/packets.md`](../world/packets.md)
+   question 17); a forced rejoin to a map drawn as another client map (`RejoinMap`) redraws cleanly, players and
+   portals shown. The client keeps its own grid: a cell newly blocked is walked into client-side, and the server puts
+   the player back.
 3. **What "changed" means for a text in many languages.** A text key is reported changed when any language's text
    differs; the stats API (task 4.6) renders texts per language, so a German-only fix redraws nothing for English
    players. Whether a reader needs the language in the diff is the stats system's question.

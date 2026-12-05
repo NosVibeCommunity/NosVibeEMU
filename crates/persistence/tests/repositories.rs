@@ -542,7 +542,10 @@ async fn deletion_is_soft_and_frees_slot_and_name(repos: Repositories) {
             .unwrap(),
         None
     );
-    assert_eq!(repos.characters.list_characters(owner.id).await.unwrap(), vec![second]);
+    assert_eq!(
+        repos.characters.list_characters(owner.id).await.unwrap(),
+        worn_only(&[second])
+    );
 }
 
 async fn concurrent_creations_with_one_name_let_exactly_one_win(repos: Repositories) {
@@ -665,10 +668,11 @@ fn moved(character: &Character, x: u16) -> CharacterSnapshot {
     stats.extra.dignity = -3.5;
     stats.extra.sp_points = 10_000;
     stats.extra.options.hide_hat = !stats.extra.options.hide_hat;
-    CharacterSnapshot {
-        id: character.id,
-        stats,
-    }
+    CharacterSnapshot::of_stats(character.id, stats)
+}
+
+async fn stored_character(repos: &Repositories, character: &Character) -> Character {
+    stored(repos, character).await
 }
 
 async fn stored(repos: &Repositories, character: &Character) -> Character {
@@ -875,9 +879,24 @@ async fn a_replacement_creates_the_account_and_fills_its_slots(repos: Repositori
         names(&repos, account.id).await,
         [(0, "Alpha".into()), (3, "Beta".into())]
     );
+    // The list carries the worn items; each slot read alone, every item.
     let stored = repos.characters.list_characters(account.id).await.unwrap();
-    assert_eq!(stored, replaced.characters);
+    assert_eq!(stored, worn_only(&replaced.characters));
     assert!(stored.iter().all(|c| c.save_version == 1 && c.account == account.id));
+    for character in &replaced.characters {
+        assert_eq!(&stored_character(&repos, character).await, character);
+    }
+}
+
+/// `characters` with their worn items only, as a list shows them.
+fn worn_only(characters: &[Character]) -> Vec<Character> {
+    characters
+        .iter()
+        .map(|c| Character {
+            items: c.items.iter().filter(|item| item.place.is_worn()).cloned().collect(),
+            ..c.clone()
+        })
+        .collect()
 }
 
 /// The listed slots' characters are deleted (soft) and their names are free for the replacements; other slots stay.
@@ -913,13 +932,7 @@ async fn a_replacement_deletes_the_listed_slots_and_frees_their_names(repos: Rep
     assert!(matches!(
         repos
             .characters
-            .save_character(
-                CharacterSnapshot {
-                    id: old.id,
-                    stats: old.stats.clone()
-                },
-                5
-            )
+            .save_character(CharacterSnapshot::of_stats(old.id, old.stats.clone()), 5)
             .await,
         Err(SaveCharacterError::UnknownCharacter)
     ));
@@ -1028,7 +1041,7 @@ async fn saved_on(repos: &Repositories, account: AccountId, index: u8, name: &st
     stats.position.map = MapId::new(map);
     repos
         .characters
-        .save_character(CharacterSnapshot { id: created.id, stats }, 1)
+        .save_character(CharacterSnapshot::of_stats(created.id, stats), 1)
         .await
         .unwrap();
     created

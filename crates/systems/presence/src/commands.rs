@@ -1,7 +1,7 @@
 //! Presence's command: a game master turns invisible or visible again (`player.invisible`, `$invisible`;
 //! `docs/spec/world/visibility.md` §4).
 
-use crate::character::send_look;
+use crate::look::send_look;
 use crate::visibility::{PRESENT_TO_JOINER, player_in};
 use game_api::{
     Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
@@ -68,6 +68,7 @@ fn invisible(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Command
     player.flags.invisible = now;
     let (character, instance) = (player.character(), player.instance());
     if now != was {
+        let view = ctx.view::<crate::Reads>();
         send_look(ctx, key);
         if let Some(instance) = instance {
             if now {
@@ -79,7 +80,7 @@ fn invisible(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Command
                 ctx.broadcast_with(Audience::Map(instance), |world, out| {
                     let shown = world.player(key);
                     if let Some((shown, at)) = shown.and_then(|p| Some((p, p.location()?))) {
-                        out.packet(&player_in(shown, at, PRESENT_TO_JOINER));
+                        out.packet(&player_in(view, shown, at, PRESENT_TO_JOINER));
                     }
                 });
                 crate::visibility::mark_across_the_link(ctx, instance, key);

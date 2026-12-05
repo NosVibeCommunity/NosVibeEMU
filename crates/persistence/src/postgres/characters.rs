@@ -1,13 +1,14 @@
 //! [`CharacterRepository`] on PostgreSQL.
 
 use super::Database;
+use super::items;
 use super::rows::{self, Violation, database, db_id, ts_param};
 use crate::character::{
     CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterSnapshot, CharacterStats, NewCharacter,
     Position,
 };
 use crate::error::{CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
-use crate::repository::{CharacterRepository, ReplaceAccount, Replaced, RepoFuture, check_replacements};
+use crate::repository::{CharacterRepository, ReplaceAccount, Replaced, RepoFuture, check_binding, check_replacements};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
 use sqlx::Row;
@@ -62,8 +63,9 @@ macro_rules! character_columns {
 fn character_from_row(row: &PgRow) -> Result<Character, RepoError> {
     let extra_version: i16 = row.try_get("extra_version").map_err(database("reading a row"))?;
     let extra = rows::parsed(row, "extra", "characters.extra", |text: &str| {
-        // Version 1 is the only one so far; a newer version is refused rather than read without its new fields.
-        (extra_version == CharacterExtra::VERSION)
+        // Version 1 reads as version 2 without tattoos; a newer version is refused rather than read without its new
+        // fields.
+        CharacterExtra::reads(extra_version)
             .then(|| serde_json::from_str::<CharacterExtra>(text).ok())
             .flatten()
     })?;
@@ -103,8 +105,24 @@ fn character_from_row(row: &PgRow) -> Result<Character, RepoError> {
             },
             extra,
         },
+        items: Vec::new(),
         save_version: rows::value::<i64, u64>(row, "save_version", "characters.save_version")?,
     })
+}
+
+/// Fills each character's items (every item, or only the worn ones), read in one query.
+async fn with_items(
+    connection: &mut sqlx::PgConnection,
+    characters: &mut [Character],
+    worn_only: bool,
+) -> Result<(), RepoError> {
+    let ids: Vec<i64> = characters.iter().filter_map(|c| db_id(c.id.get())).collect();
+    for (owner, item) in items::items_of(connection, &ids, worn_only).await? {
+        if let Some(character) = characters.iter_mut().find(|c| c.id == owner) {
+            character.items.push(item);
+        }
+    }
+    Ok(())
 }
 
 /// A `u64` value for a `bigint CHECK (>= 0)` column; [`CharacterStats::check_storable`] has checked that it fits.
@@ -123,12 +141,21 @@ impl CharacterRepository for Database {
             let Some(account) = db_id(account.get()) else {
                 return Ok(Vec::new());
             };
+            // One snapshot for the characters and their items: a save landing in between cannot show an item twice.
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
+            sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                .execute(&mut *tx)
+                .await
+                .map_err(database("starting a transaction"))?;
             let found = sqlx::query(SQL)
                 .bind(account)
-                .fetch_all(self.pool())
+                .fetch_all(&mut *tx)
                 .await
                 .map_err(database("listing characters"))?;
-            found.iter().map(character_from_row).collect()
+            let mut characters = found.iter().map(character_from_row).collect::<Result<Vec<_>, _>>()?;
+            with_items(&mut tx, &mut characters, true).await?;
+            tx.commit().await.map_err(database("listing characters"))?;
+            Ok(characters)
         })
     }
 
@@ -142,13 +169,24 @@ impl CharacterRepository for Database {
             let Some(account) = db_id(account.get()) else {
                 return Ok(None);
             };
+            // One snapshot for the character and its items (see `list_characters`).
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
+            sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                .execute(&mut *tx)
+                .await
+                .map_err(database("starting a transaction"))?;
             let row = sqlx::query(SQL)
                 .bind(account)
                 .bind(i16::from(slot.get()))
-                .fetch_optional(self.pool())
+                .fetch_optional(&mut *tx)
                 .await
                 .map_err(database("reading a character slot"))?;
-            row.as_ref().map(character_from_row).transpose()
+            let Some(mut character) = row.as_ref().map(character_from_row).transpose()? else {
+                return Ok(None);
+            };
+            with_items(&mut tx, core::slice::from_mut(&mut character), false).await?;
+            tx.commit().await.map_err(database("reading a character slot"))?;
+            Ok(Some(character))
         })
     }
 
@@ -167,25 +205,39 @@ impl CharacterRepository for Database {
                 "RETURNING id"
             );
             character.check_storable()?;
+            check_binding(&character)?;
             let Some(account) = db_id(character.account.get()) else {
                 return Err(RepoError::UnknownAccount.into());
             };
+            // The character, its items and their events in one transaction: a refused creation stores no item.
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
             let inserted = bind_new_character(sqlx::query(SQL), account, &character)?
-                .fetch_optional(self.pool())
+                .fetch_optional(&mut *tx)
                 .await;
-            match inserted {
-                Ok(Some(row)) => {
-                    let id = CharacterId::new(rows::value::<i64, u64>(&row, "id", "characters.id")?);
-                    Ok(character.into_character(id))
+            let id = match inserted {
+                Ok(Some(row)) => rows::value::<i64, i64>(&row, "id", "characters.id")?,
+                Ok(None) => return Err(CreateCharacterError::SlotTaken),
+                Err(e) => {
+                    return Err(match rows::violation(&e) {
+                        Some(Violation::Unique("characters_slot_unique")) => CreateCharacterError::SlotTaken,
+                        Some(Violation::Unique("characters_name_unique")) => CreateCharacterError::NameTaken,
+                        Some(Violation::ForeignKey) => RepoError::UnknownAccount.into(),
+                        _ => database("creating a character")(e).into(),
+                    });
                 }
-                Ok(None) => Err(CreateCharacterError::SlotTaken),
-                Err(e) => Err(match rows::violation(&e) {
-                    Some(Violation::Unique("characters_slot_unique")) => CreateCharacterError::SlotTaken,
-                    Some(Violation::Unique("characters_name_unique")) => CreateCharacterError::NameTaken,
-                    Some(Violation::ForeignKey) => RepoError::UnknownAccount.into(),
-                    _ => database("creating a character")(e).into(),
-                }),
-            }
+            };
+            let ids = items::insert_new(&mut tx, id, &character.items).await?;
+            items::log(
+                &mut tx,
+                id,
+                &items::created(&character.items, &ids, "start", Timestamp::now()),
+            )
+            .await?;
+            tx.commit().await.map_err(database("committing a character"))?;
+            let id = CharacterId::new(u64::try_from(id).map_err(|_| RepoError::Corrupt {
+                column: "characters.id",
+            })?);
+            Ok(character.into_character(id, &ids))
         })
     }
 
@@ -234,7 +286,7 @@ impl CharacterRepository for Database {
                 "SELECT EXISTS (SELECT 1 FROM saved) AS saved, ",
                 "COALESCE((SELECT live FROM target), FALSE) AS live"
             );
-            snapshot.stats.check_storable()?;
+            snapshot.check_storable()?;
             let version = i64::try_from(version).map_err(|_| RepoError::Unstorable {
                 column: "characters.save_version",
             })?;
@@ -245,6 +297,9 @@ impl CharacterRepository for Database {
             let extra = serde_json::to_string(&stats.extra).map_err(|_| RepoError::Unstorable {
                 column: "characters.extra",
             })?;
+            // The core columns, the item rows and the events in one transaction, all under the version check: a stale
+            // save (or one of a deleted character) rolls back before it wrote anything else.
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
             let row = sqlx::query(SQL)
                 .bind(id)
                 .bind(i16::from(stats.level))
@@ -263,16 +318,26 @@ impl CharacterRepository for Database {
                 .bind(extra)
                 .bind(CharacterExtra::VERSION)
                 .bind(version)
-                .fetch_one(self.pool())
+                .fetch_one(&mut *tx)
                 .await
                 .map_err(database("saving a character"))?;
             let saved: bool = row.try_get("saved").map_err(database("reading a row"))?;
             let live: bool = row.try_get("live").map_err(database("reading a row"))?;
             match (saved, live) {
-                (true, _) => Ok(()),
-                (false, true) => Err(SaveCharacterError::Stale),
-                (false, false) => Err(SaveCharacterError::UnknownCharacter),
+                (true, _) => {}
+                (false, true) => return Err(SaveCharacterError::Stale),
+                (false, false) => return Err(SaveCharacterError::UnknownCharacter),
             }
+            if let Some(items) = &snapshot.items {
+                items::replace(&mut tx, id, items).await?;
+            }
+            items::log(&mut tx, id, &snapshot.events).await?;
+            tx.commit().await.map_err(|e| match rows::violation(&e) {
+                // The deferred one-item-per-place check: the snapshot's places were checked to differ.
+                Some(Violation::Unique(_)) => RepoError::Unstorable { column: "items.place" },
+                _ => database("committing a save")(e),
+            })?;
+            Ok(())
         })
     }
 
@@ -341,6 +406,7 @@ impl CharacterRepository for Database {
                 .map_err(database("deleting characters"))?;
             let account_id = AccountId::new(u64::try_from(id).unwrap_or_default());
             let mut stored = Vec::with_capacity(characters.len());
+            let at = now;
             for mut character in characters {
                 character.account = account_id;
                 let row = bind_new_character(sqlx::query(INSERT), id, &character)?
@@ -353,8 +419,18 @@ impl CharacterRepository for Database {
                         Some(Violation::ForeignKey) => RepoError::UnknownAccount.into(),
                         _ => database("creating a character")(e).into(),
                     })?;
-                let mut created =
-                    character.into_character(CharacterId::new(rows::value::<i64, u64>(&row, "id", "characters.id")?));
+                let character_id = rows::value::<i64, i64>(&row, "id", "characters.id")?;
+                let ids = items::insert_new(&mut tx, character_id, &character.items).await?;
+                items::log(
+                    &mut tx,
+                    character_id,
+                    &items::created(&character.items, &ids, "fixture", at),
+                )
+                .await?;
+                let character_id = CharacterId::new(u64::try_from(character_id).map_err(|_| RepoError::Corrupt {
+                    column: "characters.id",
+                })?);
+                let mut created = character.into_character(character_id, &ids);
                 created.save_version = save_version;
                 stored.push(created);
             }

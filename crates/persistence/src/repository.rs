@@ -8,9 +8,10 @@
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
+use crate::item::{IdRun, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
 use crate::time::Timestamp;
-use ids::{AccountId, CharacterId, CharacterSlot, MapId};
+use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -59,14 +60,16 @@ pub trait AccountRepository: Send + Sync {
 
 /// Characters of accounts.
 pub trait CharacterRepository: Send + Sync {
-    /// The live (not deleted) characters of an account, by slot.
+    /// The live (not deleted) characters of an account, by slot, each with its worn items (the character list shows
+    /// them).
     fn list_characters(&self, account: AccountId) -> RepoFuture<'_, Vec<Character>>;
 
-    /// The live character in a slot of an account, if any.
+    /// The live character in a slot of an account, if any, with every item it owns.
     fn character_in_slot(&self, account: AccountId, slot: CharacterSlot) -> RepoFuture<'_, Option<Character>>;
 
-    /// Stores a new character with save version 0, atomically: of two concurrent calls for the same slot or the same
-    /// name, exactly one succeeds.
+    /// Stores a new character with save version 0 and its items, each numbered from the item sequence and logged as
+    /// created (source `start`, key version 0), atomically: of two concurrent calls for the same slot or the same
+    /// name, exactly one succeeds, and a refused creation stores no item.
     ///
     /// Fails with [`CreateCharacterError::SlotTaken`] when the account has a live character in the slot (checked
     /// first), [`CreateCharacterError::NameTaken`] when a live character of any account has the name without case,
@@ -84,20 +87,23 @@ pub trait CharacterRepository: Send + Sync {
         now: Timestamp,
     ) -> RepoFuture<'_, Option<CharacterId>>;
 
-    /// Writes `snapshot` (the core columns and `extra`) over the live character with its ID, and stores `version` as
-    /// its save version, atomically, only when `version` is above the stored one: of two saves, the higher version
-    /// wins whatever order they land in (plan §9). Versions may skip numbers.
+    /// Writes `snapshot` over the live character with its ID (the core columns and `extra`; its item rows replaced by
+    /// the snapshot's when it carries them; its item events logged, each once by its key), and stores `version` as
+    /// its save version, all in one atomic step, only when `version` is above the stored one: of two saves, the
+    /// higher version wins whatever order they land in (plan §9), and a stale save writes none of it. Versions may
+    /// skip numbers.
     ///
-    /// Fails with [`SaveCharacterError::Stale`] when the stored version is `version` or higher (nothing is written),
+    /// Fails, writing nothing, with [`SaveCharacterError::Stale`] when the stored version is `version` or higher,
     /// [`SaveCharacterError::UnknownCharacter`] when no live character has the ID, and [`RepoError::Unstorable`] when
-    /// a value or the version does not fit its column.
+    /// a value or the version does not fit its column, an item's number or place is given twice, an item belongs to
+    /// another character, or an item is bound to a character that does not exist.
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError>;
 
     /// Puts `characters` in their slots of one account in one atomic step (a fixture, `fixture.apply`), creating the
     /// account first when it is [`ReplaceAccount::New`]: the live character of each listed slot is deleted at `now`
     /// (soft, as [`Self::delete_character`]: its name is free for the replacements), then each character is stored
-    /// with save version `save_version`. Each character's `account` is set to the account's ID. All of it is stored,
-    /// or nothing is.
+    /// with save version `save_version` and its items (numbered from the item sequence, logged as created with source
+    /// `fixture`). Each character's `account` is set to the account's ID. All of it is stored, or nothing is.
     ///
     /// Fails, writing nothing, with [`ReplaceCharactersError::LoginTaken`] when the new account's login name is taken,
     /// [`ReplaceCharactersError::SlotTwice`] when two characters are for one slot,
@@ -116,6 +122,25 @@ pub trait CharacterRepository: Send + Sync {
     /// dry run reports for the maps it removes (`docs/plan/phase-3.md`, "Removed definitions"). Ascending by map, only
     /// the maps with at least one character; a map listed twice is counted once; an empty list reads nothing.
     fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>>;
+}
+
+/// Items beyond a character's own rows: their numbers and the questions an operator asks about them.
+pub trait ItemRepository: Send + Sync {
+    /// Takes `count` numbers from the item sequence for a shard to give new items (D66), as runs of consecutive
+    /// numbers in ascending order: usually one run, more when another reservation took numbers at the same time.
+    /// Never the same number twice, in any order of calls; a count of 0 takes none.
+    fn reserve_item_ids(&self, count: u32) -> RepoFuture<'_, Vec<IdRun>>;
+
+    /// How many items of live characters are stored for each of `vnums`: the saved instances a content change that
+    /// removes those definitions leaves inert (D67). Ascending by item, only items with at least one; an item listed
+    /// twice is counted once; an empty list reads nothing.
+    fn count_by_vnum<'a>(&'a self, vnums: &'a [ItemVnum]) -> RepoFuture<'a, Vec<(ItemVnum, u64)>>;
+
+    /// The item events of an item, oldest first (by the order they were stored).
+    fn item_events(&self, item: ItemInstanceId) -> RepoFuture<'_, Vec<StoredItemEvent>>;
+
+    /// The tattoo changes of a character (item events of no item), oldest first (by the order they were stored).
+    fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].
@@ -147,6 +172,7 @@ pub(crate) fn check_replacements(characters: &[NewCharacter], save_version: u64)
     }
     for (index, character) in characters.iter().enumerate() {
         character.check_storable()?;
+        check_binding(character)?;
         let before = characters.get(..index).unwrap_or_default();
         if before.iter().any(|other| other.slot == character.slot) {
             return Err(ReplaceCharactersError::SlotTwice);
@@ -158,24 +184,38 @@ pub(crate) fn check_replacements(characters: &[NewCharacter], save_version: u64)
     Ok(())
 }
 
-/// Both repositories of one backend, shared.
+/// A new character's items may not be bound to a character yet (no other character's number is known to a fixture or
+/// a creation; a binding comes with play).
+pub(crate) fn check_binding(character: &NewCharacter) -> Result<(), RepoError> {
+    if character.items.iter().any(|item| item.values.bound_to.is_some()) {
+        return Err(RepoError::Unstorable {
+            column: "items.bound_to",
+        });
+    }
+    Ok(())
+}
+
+/// The repositories of one backend, shared.
 #[derive(Clone)]
 pub struct Repositories {
     /// Accounts and bans.
     pub accounts: Arc<dyn AccountRepository>,
     /// Characters.
     pub characters: Arc<dyn CharacterRepository>,
+    /// Item numbers and item questions.
+    pub items: Arc<dyn ItemRepository>,
 }
 
 impl Repositories {
     /// The repositories of a backend that implements both. Callers use
     /// [`Database::repositories`](crate::Database::repositories) or
     /// [`MemoryStore::repositories`](crate::MemoryStore::repositories), so nothing outside the crate is generic.
-    pub(crate) fn of<B: AccountRepository + CharacterRepository + 'static>(backend: B) -> Self {
+    pub(crate) fn of<B: AccountRepository + CharacterRepository + ItemRepository + 'static>(backend: B) -> Self {
         let backend = Arc::new(backend);
         Self {
             accounts: backend.clone(),
-            characters: backend,
+            characters: backend.clone(),
+            items: backend,
         }
     }
 }

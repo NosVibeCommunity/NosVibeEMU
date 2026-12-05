@@ -1,0 +1,41 @@
+# An adventurer in the town with stacks, gear, a specialist card and a costume to move about (scenarios/items/moves).
+account = "scn_packer"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Packer"
+map = 1
+x = 12
+y = 6
+
+[[characters.items]]
+vnum = 1001
+amount = 10
+slot = 0
+
+[[characters.items]]
+vnum = 1001
+amount = 4
+slot = 1
+
+[[characters.items]]
+vnum = 1002
+amount = 99
+slot = 0
+
+[[characters.items]]
+vnum = 1
+slot = 0
+
+[[characters.items]]
+vnum = 12
+slot = 1
+
+[[characters.items]]
+vnum = 50
+slot = 0
+
+[[characters.items]]
+vnum = 60
+slot = 2

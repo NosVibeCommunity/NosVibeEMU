@@ -227,6 +227,22 @@ impl Hub {
         when: Answer,
         task: impl FnOnce(&mut ShardHost) -> T + Send + 'static,
     ) -> Result<T, RuntimeError> {
+        let answer = self.enqueue(shard, when, task)?;
+        answer.await.map_err(|_| RuntimeError::ShardGone)
+    }
+
+    /// Queues `task` on the thread of `shard` as [`Hub::ask_when`] does, now (not when a future is first polled): the
+    /// receiver gets its answer. For a task that must be in the inbox before what the caller sends next (a reload's
+    /// item block before its lift, PR #12 Q1).
+    ///
+    /// # Errors
+    /// [`RuntimeError::Busy`] or [`RuntimeError::ShardGone`].
+    pub(crate) fn enqueue<T: Send + 'static>(
+        &self,
+        shard: usize,
+        when: Answer,
+        task: impl FnOnce(&mut ShardHost) -> T + Send + 'static,
+    ) -> Result<oneshot::Receiver<T>, RuntimeError> {
         let (reply, answer) = oneshot::channel();
         let task = Box::new(move |host: &mut ShardHost| {
             let value = task(host);
@@ -244,7 +260,7 @@ impl Hub {
                 Admission::Full => RuntimeError::Busy,
                 Admission::Gone => RuntimeError::ShardGone,
             })?;
-        answer.await.map_err(|_| RuntimeError::ShardGone)
+        Ok(answer)
     }
 
     pub(crate) fn shard_of(&self, channel: ChannelId) -> Option<usize> {
@@ -406,11 +422,19 @@ pub(crate) enum Take {
     Held { session: SessionId, shard: usize },
 }
 
-/// The lobby's way into the world.
+/// The lobby's way into the world, and to the content it runs (a new character's starting items).
 #[derive(Debug, Clone)]
-pub(crate) struct Gate(pub(crate) Arc<Hub>);
+pub(crate) struct Gate(pub(crate) Arc<Hub>, pub(crate) crate::runtime::ContentReader);
 
 impl WorldGate for Gate {
+    fn starting_items(&self, class: ids::Class) -> Result<lobby::StartingItems, &'static str> {
+        let (items, hold) = self.1.starting_items(class)?;
+        Ok(lobby::StartingItems {
+            items,
+            hold: Some(Box::new(hold)),
+        })
+    }
+
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         let hub = &self.0;
         let character = entry.character.id;

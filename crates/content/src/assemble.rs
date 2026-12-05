@@ -254,10 +254,12 @@ fn world_settings(
     (problems.len() == before).then(|| WorldSettings::new(doc))
 }
 
-/// The starting items (D77): each an item of the content, 1 to its stack of it, a worn one with a slot and the only
-/// one of its class worn in that slot.
+/// The starting items (D77): each an item of the content, 1 to its stack of it (1 for a wearable), a worn one with a
+/// slot and the only one of its class worn in that slot, and the others of a class fitting their pockets (each takes
+/// a slot of its own): so every class's starting items can be placed (council P4B, Y10).
 fn start_items(doc: &WorldDoc, location: &Location, data: &Data, problems: &mut Vec<Problem>) {
     let mut worn: BTreeSet<(Class, EquipSlot)> = BTreeSet::new();
+    let mut carried: std::collections::BTreeMap<(Class, ids::Pocket), usize> = std::collections::BTreeMap::new();
     for start in &doc.start.items {
         let field = location.field("start.items");
         let vnum = ItemVnum::new(start.item);
@@ -270,11 +272,24 @@ fn start_items(doc: &WorldDoc, location: &Location, data: &Data, problems: &mut 
             continue;
         };
         let stats = item.stats();
-        let stack = item.attributes().stack;
+        // One of a wearable at a time, as an item is made (`item.create`, the starting items' placement).
+        let stack = if stats.kind.is_wearable() {
+            1
+        } else {
+            item.attributes().stack
+        };
         if start.amount == 0 {
             problems.push(Problem::new(field.clone(), Reason::Zero));
         } else if start.amount > stack {
             problems.push(Problem::new(field.clone(), Reason::Stack { most: stack }));
+        }
+        if !start.worn {
+            let count = carried.entry((start.class.0, item.attributes().pocket)).or_default();
+            *count += 1;
+            if *count == usize::from(crate::POCKET_SLOTS) + 1 {
+                let most = usize::from(crate::POCKET_SLOTS);
+                problems.push(Problem::new(field.clone(), Reason::TooMany { most }));
+            }
         }
         if start.worn {
             let free = stats.slot.is_some_and(|slot| worn.insert((start.class.0, slot)));

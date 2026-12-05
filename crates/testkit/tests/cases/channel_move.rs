@@ -242,6 +242,7 @@ async fn a_move_behind_a_replaced_save(
     let repos = Repositories {
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&gated) as Arc<dyn CharacterRepository>,
+        items: Arc::clone(&repos.items),
     };
     let server = start(repos).await;
     let (mut client, _, account) = alice_in_world(&server).await;
@@ -380,6 +381,7 @@ async fn a_save_that_is_not_written_cancels_the_move(repos: Repositories) {
     let repos = Repositories {
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&refused) as Arc<dyn CharacterRepository>,
+        items: Arc::clone(&repos.items),
     };
     let server = start(repos).await;
     let (mut client, _, _) = alice_in_world(&server).await;

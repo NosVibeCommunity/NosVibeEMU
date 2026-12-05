@@ -8,6 +8,7 @@
 
 mod credential;
 mod drops;
+mod items;
 mod launcher;
 mod names;
 mod postgres;

@@ -23,7 +23,7 @@ fn the_probe_passes_on_the_synthetic_content() {
             assert!(stage.reads.iter().all(|&(_, _, reads)| reads > 0), "{case:?}");
         }
     }
-    // The reconcilers the table names ran (`reload.md` §5): the grid's, the portals', the base speed's.
+    // The reconcilers the table names ran (`reload.md` §5): the grid's, the portals', the stats system's.
     let ran = |part: ContentPart| {
         report
             .cases
@@ -42,11 +42,23 @@ fn the_probe_passes_on_the_synthetic_content() {
             .iter()
             .any(|&(s, p, n)| s == "portals" && p == ContentPart::Portals && n > 0)
     );
-    assert!(
-        ran(ContentPart::BaseSpeed)
-            .iter()
-            .any(|&(s, _, n)| s == "engine" && n > 0)
-    );
+    // The stats system's, for every part a sheet derives from (the base speed's included, D70).
+    for part in [
+        ContentPart::ItemStats,
+        ContentPart::Shells,
+        ContentPart::Runes,
+        ContentPart::Cellons,
+        ContentPart::Skills,
+        ContentPart::Tattoos,
+        ContentPart::BaseStats,
+        ContentPart::BaseSpeed,
+    ] {
+        assert!(
+            ran(part).iter().any(|&(s, p, n)| s == "stats" && p == part && n > 0),
+            "{part:?}: {:?}",
+            ran(part)
+        );
+    }
     assert!(
         ran(ContentPart::WorldSettings).is_empty(),
         "no reader reconciles the settings"
@@ -143,14 +155,14 @@ fn the_reconcile_counts_are_checked_against_each_reconcilers_scope() {
     );
     assert!(count_problems(&count(ContentPart::MapGrid, 2, 2), ReconcileScope::Instances, 2).is_empty());
     assert!(count_problems(&count(ContentPart::BaseSpeed, 1, 1), ReconcileScope::Shard, 3).is_empty());
-    // The engine's links and base speed are the shard's own; its grid is per instance.
+    // The engine's links are the shard's own; its grid is per instance (the base speed is the stats system's, per
+    // instance, since task 4.7).
     let scopes: Vec<_> = shard::engine_reconcilers().collect();
     assert_eq!(
         scopes,
         [
             (ContentPart::MapGrid, ReconcileScope::Instances),
             (ContentPart::MapAttributes, ReconcileScope::Shard),
-            (ContentPart::BaseSpeed, ReconcileScope::Shard)
         ]
     );
 }

@@ -5,7 +5,11 @@
 //! Everything here reads files: callers run it off the game threads and off the network runtime's workers (a
 //! blocking thread).
 
-use content::{ChangeSet, GRIDS_FOLDER, Grid, MAPS_FOLDER, PORTALS_FOLDER, Refused, Source, Versions};
+use content::{
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, GRIDS_FOLDER, Grid, ITEMS_FOLDER, MAPS_FOLDER,
+    MONSTERS_FOLDER, PORTALS_FOLDER, RUNES_FILE, Refused, SHELLS_FILE, SKILLS_FOLDER, Source, TATTOOS_FILE,
+    TEMPLATES_FILE, TEXT_EXTENSION, TEXTS_FOLDER, Versions,
+};
 #[cfg(test)]
 use game_api::CommandError;
 use ids::MapId;
@@ -154,7 +158,9 @@ const DRAWING_EXTENSION: &str = "txt";
 
 /// The change set of the files `content.overlay` is sent: a JSON object of path → the file's text, or `null` to
 /// remove it. Paths are those of the content folder (`content.toml`, `world.toml`, `maps/<name>.toml`,
-/// `portals/<name>.toml`); a grid is sent as a drawing, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row:
+/// `portals/<name>.toml`, the game data: `items/`, `cards/`, `skills/` and `monsters/<nn>.toml`, the files of
+/// `upgrades/`, `classes.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`); a grid is sent as a drawing,
+/// `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row:
 /// `docs/spec/content/format.md`, "Grid drawings"), which becomes the grid file `grids/<n>.bin`.
 ///
 /// # Errors
@@ -206,26 +212,60 @@ fn overlay_file(path: &str, value: &Value) -> Result<(String, Option<Vec<u8>>), 
     }
     if !is_document_path(path) {
         return Err(
-            "not a content file: content.toml, world.toml, maps/<name>.toml, portals/<name>.toml or grids/<n>.txt"
+            "not a content file: content.toml, world.toml, maps/<name>.toml, portals/<name>.toml, grids/<n>.txt, \
+             items|cards|skills|monsters/<nn>.toml, upgrades/<file>.toml, classes.toml, bcards.toml or \
+             texts/<lang>/<table>.txt"
                 .to_owned(),
         );
     }
     Ok((path.to_owned(), text.map(|text| text.as_bytes().to_vec())))
 }
 
-/// Whether a path is a TOML document of the content folder.
+/// Whether a path is a document of the content folder: a TOML file, or a text file of `texts/`. A game-data file
+/// named against its folder's rule (`items/a.toml`, `texts/xx/item.txt`) passes here and is refused by the prepare.
 fn is_document_path(path: &str) -> bool {
-    if path == content::FORMAT_FILE || path == content::WORLD_FILE {
+    if [
+        content::FORMAT_FILE,
+        content::WORLD_FILE,
+        CLASSES_FILE,
+        TEMPLATES_FILE,
+        SHELLS_FILE,
+        RUNES_FILE,
+        CELLONS_FILE,
+        TATTOOS_FILE,
+    ]
+    .contains(&path)
+    {
         return true;
     }
     let Some((folder, name)) = path.split_once('/') else {
         return false;
     };
-    (folder == MAPS_FOLDER || folder == PORTALS_FOLDER)
-        && name.len() > ".toml".len()
-        && name.ends_with(".toml")
-        && !name.starts_with('.')
-        && !name.contains(['/', '\\'])
+    if folder == TEXTS_FOLDER {
+        return name
+            .split_once('/')
+            .is_some_and(|(lang, file)| plain_name(lang, "") && plain_name(file, TEXT_EXTENSION));
+    }
+    [
+        MAPS_FOLDER,
+        PORTALS_FOLDER,
+        ITEMS_FOLDER,
+        CARDS_FOLDER,
+        SKILLS_FOLDER,
+        MONSTERS_FOLDER,
+    ]
+    .contains(&folder)
+        && plain_name(name, "toml")
+}
+
+/// A file name of one level, not hidden, with the extension `extension` and a stem (none when `extension` is empty).
+fn plain_name(name: &str, extension: &str) -> bool {
+    let stem = if extension.is_empty() {
+        Some(name)
+    } else {
+        name.strip_suffix(extension).and_then(|stem| stem.strip_suffix('.'))
+    };
+    stem.is_some_and(|stem| !stem.is_empty()) && !name.starts_with('.') && !name.contains(['/', '\\'])
 }
 
 /// A client map number written without leading zeros, as grid files are named.
@@ -701,6 +741,34 @@ mod tests {
             ]
         );
         assert!(overlay_changes(&json!(["maps/a.toml"])).is_err());
+    }
+
+    /// The game data is laid over too: the chunks of items, cards, skills and monsters, the upgrade tables, the
+    /// classes, the templates and the texts; other files of those folders are refused.
+    #[test]
+    fn the_overlay_takes_the_game_data() {
+        let taken = overlay_changes(&json!({
+            "items/02.toml": "",
+            "cards/00.toml": "",
+            "skills/00.toml": null,
+            "monsters/01.toml": "",
+            "upgrades/runes.toml": "",
+            "classes.toml": "",
+            "bcards.toml": "",
+            "texts/uk/item.txt": "",
+        }))
+        .unwrap();
+        assert_eq!(taken.len(), 8);
+        let refused = overlay_changes(&json!({
+            "items/02.txt": "",
+            "items/sub/02.toml": "",
+            "upgrades/other.toml": "",
+            "texts/item.txt": "",
+            "texts/uk/.item.txt": "",
+            "texts/uk/item.toml": "",
+        }))
+        .unwrap_err();
+        assert_eq!(refused.len(), 6, "{refused:?}");
     }
 
     #[test]

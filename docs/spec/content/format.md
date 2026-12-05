@@ -100,8 +100,9 @@ synthetic content uses.
 | `saves.interval_seconds` | u32 | 300 | periodic save of a player in the world | plan (phase 2, persistence) |
 
 `[[start.items]]` is the one optional key (a content without it starts characters empty). Each item must exist
-(`Unknown`), its amount be 1 to the item's stack (`Zero`, `Stack`), and a worn one have a slot that no other starting
-item of its class is worn in (`NotWorn`). Which pocket slot each item takes, and how they become item rows, is task
+(`Unknown`), its amount be 1 to the item's stack, 1 for a wearable (`Zero`, `Stack`), a worn one have a slot that no
+other starting item of its class is worn in (`NotWorn`), and the carried ones of a class fit their pockets, one slot
+each, 48 a pocket (`TooMany`; council P4B, Y10): every class's starting items can then be placed. Which pocket slot each item takes, and how they become item rows, is task
 4.4's (D77). *Source:* reference server, its starting inventory files (the slots it names are its own: ours follow
 the inventory's rules).
 
@@ -380,7 +381,10 @@ as `world.toml`'s):
 | `hit_rate`, `dodge` | same | added to melee and ranged hit rate and dodge (`magic` is not read) |
 | `hp`, `mp` | i32 | the class's modifier of the HP and MP curves |
 
-Every key but `class` defaults to 0. The formula is `rules::stats::base` (task 4.6), base speed stays in `world.toml`.
+Every key but `class` defaults to 0, and each is bounded (`OutOfRange`; council P4B, Y9): `growth` 0 to 100, the
+values added −10,000 to 10,000, `hp` and `mp` 0 to 100 (the reference server's are 0 to 8, 0 to 50 and 0 to 8), so
+the formula stays far inside its numbers at any level; the formula also computes wide and saturates. The formula is
+`rules::stats::base` (task 4.6), base speed stays in `world.toml`.
 *Source:* reference server, battle entity algorithms (owner, 2026-12-04: its data is right).
 
 ### Texts and `bcards.toml`
@@ -450,7 +454,8 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: the reference server's optional lines (D69) |
 | a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
-| a starting item exists, 1 to its stack of it; a worn one has a slot no other starting item of its class is worn in, and a new character of its class can wear it: its class (not checked for jewellery, gloves and boots), level 1, job level 1, hero level 0, either sex (an item asking for one sex is refused) | `Unknown`, `Zero`, `Stack`, `NotWorn`, `CannotStartWorn` | plan (D77, "Equip rules"); ours: a character cannot wear two items in one slot |
+| every class constant within its bounds (§2, `classes.toml`) | `OutOfRange` | ours (council P4B, Y9) |
+| a starting item exists, 1 to its stack of it (1 for a wearable); the carried ones of a class fit their pockets (48 slots, one each); a worn one has a slot no other starting item of its class is worn in, and a new character of its class can wear it: its class (not checked for jewellery, gloves and boots), level 1, job level 1, hero level 0, either sex (an item asking for one sex is refused) | `Unknown`, `Zero`, `Stack`, `NotWorn`, `CannotStartWorn`, `TooMany` | plan (D77, "Equip rules"); ours: a character cannot wear two items in one slot, nor carry more than its pockets hold |
 | a text line is `<number>\t<text>`; a key once per file; UTF-8 | `TextLine`, `Duplicate`, `Read` | plan (D59) |
 | every shell and cellon option text exists in `uk` (names, descriptions and template texts: §3, "Gaps") | `MissingText` | plan (D59) |
 
@@ -636,9 +641,9 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
     85 six value formats but five texts (`LIST1`–`LIST5`), and no slot of the import names 85.6 (`import.md` §12).
 14. **Unknown positions.** Every `unknown.<row>` the importer writes is a question until a source settles it; the
     content keeps any row name and never reads it. [`import.md`](import.md) §14 lists each position with its count.
-15. **Counting the instances of a removed item.** Saved instances can be counted only once item instances are
-    persisted (task 4.4). Until then the dry run cannot count them, so production refuses every item removal
-    ([`reload.md`](reload.md) §2).
+15. *Settled (task 4.4):* **Counting the instances of a removed item.** Item instances are stored, and the dry run
+    counts them (`ItemRepository::count_by_vnum`, and the shards' live ones); production refuses a removal with
+    instances, or whose count could not be read, and counts again at the commit (council P4B, Y2) ([`reload.md`](reload.md) §2, [`../items/instances.md`](../items/instances.md) §8).
 16. **Gaps.** The client's own data has one slot naming a missing card and 2,148 names without text (§3, "Gaps"):
     they load as reported gaps, and a change may close them but never open or widen one (a removal of a definition a
     slot names is refused, as the plan says). Whether a reload from the folder that starts from scratch (no base

@@ -18,14 +18,16 @@ use super::report;
 use super::source::{FolderScan, GitCommit, git_commit};
 use super::unix_ms;
 use super::watch::Look;
+use crate::config::ContentWaits;
 use crate::host::{CommitRun, Envelope};
+use crate::hub::Answer;
 use crate::runtime::{RuntimeError, Shared};
 use content::{
     ChangeSet, Content, ContentVersion, Diff, Origin, PlanId, Prepared, Problem, RollbackError, StageError, Versions,
 };
-use ids::MapId;
+use ids::{ItemVnum, MapId};
 use serde_json::{Map, Value, json};
-use shard::{Commit, Impact};
+use shard::{Commit, Impact, Inbound};
 use std::future::Future;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -444,16 +446,43 @@ pub(crate) async fn reload(
     answer.insert("impact".into(), impacts_json(&impacts));
     let mut warnings = Vec::new();
     answer.insert("saved".into(), saved_json(&saved, &mut warnings));
-    // Removed item definitions (D67): their saved instances stay inert. Items are not stored before task 4.4, so their
-    // instances cannot be counted yet; production refuses what it cannot show to be safe.
+    // Removed item definitions (D67): their instances stay inert; production refuses a removal with instances saved or
+    // live in a shard, or whose instances could not be counted (a shard that did not answer, a store that failed).
     let removed_items = prepared.diff().item_stats().removed();
-    let removal = content::removal::item_removal(removed_items, None, shared.content.config.production);
+    let saved_items = saved_items(shared, removed_items, waits.saved).await;
+    if let Err(error) = &saved_items {
+        warnings.push(format!(
+            "the saved instances of the removed items could not be counted: {error}"
+        ));
+    }
+    let live_items = live_items_of(&impacts, removed_items);
+    let counted = saved_items
+        .as_deref()
+        .ok()
+        .zip(live_items.as_deref())
+        .map(|(saved, live)| [saved, live].concat());
+    let removal = content::removal::item_removal(removed_items, counted.as_deref(), shared.content.config.production);
     if !removed_items.is_empty() {
+        let count = |counts: Option<&[(ItemVnum, u64)]>, item: &ItemVnum| {
+            counts.map(|counts| {
+                counts
+                    .iter()
+                    .filter(|(vnum, _)| vnum == item)
+                    .map(|&(_, count)| count)
+                    .sum::<u64>()
+            })
+        };
         answer.insert(
             "removed_items".into(),
             removed_items
                 .iter()
-                .map(|item| json!({ "item": item.get(), "saved": null }))
+                .map(|item| {
+                    json!({
+                        "item": item.get(),
+                        "saved": count(saved_items.as_deref().ok(), item),
+                        "live": count(live_items.as_deref(), item),
+                    })
+                })
                 .collect(),
         );
     }
@@ -499,6 +528,25 @@ pub(crate) async fn reload(
             stages,
         );
     }
+    // The count again at the commit boundary: an instance made in a shard, or a save written, while the dry run ran
+    // is counted, so the refusal holds at the commit and not only at the dry run (council P4B, Y2). Every shard stops
+    // making the removed items first, until the commit or its refusal reaches it (PR #12 P3): none is made between
+    // the count and the commit. Dropped before the commit is sent (refused, or this reload abandoned), the block is
+    // lifted. The block and the count are queued in every shard now, before anything is awaited (Q1).
+    let block = if shared.content.config.production && !removed_items.is_empty() {
+        let (block, counts) = ItemBlock::set(shared, removed_items, waits);
+        if let Some(reason) = removal_at_commit(shared, &block, counts, removed_items, waits).await {
+            return run.refused(
+                Refusal::because(reason),
+                prepared.changes(),
+                Some(prepared.diff()),
+                stages,
+            );
+        }
+        Some(block)
+    } else {
+        None
+    };
 
     // 3. The commit. A staged plan is taken only once the commit is admitted: a refusal leaves it staged.
     let candidate = match staged {
@@ -532,6 +580,9 @@ pub(crate) async fn reload(
             return run.refused(Refusal::because(reason), &changes, diff, stages);
         }
     };
+    if let Some(block) = block {
+        block.committed();
+    }
     if let Some(scan) = &mut reloading.scan {
         // The next rescan compares the folder with the new version's bytes by pointer.
         scan.share(sent.content.source());
@@ -884,6 +935,186 @@ async fn saved_references(shared: &Shared, diff: &Diff, wait: Duration) -> Resul
         Ok(counted) => counted.map_err(|error| error.to_string()),
         Err(_) => Err(format!("the database did not answer within {} ms", wait.as_millis())),
     }
+}
+
+/// The saved instances of the item definitions the candidate removes (`ItemRepository::count_by_vnum`), or why they
+/// could not be counted, waiting at most `wait` (as [`saved_references`]).
+async fn saved_items(shared: &Shared, removed: &[ItemVnum], wait: Duration) -> Result<Vec<(ItemVnum, u64)>, String> {
+    if removed.is_empty() {
+        return Ok(Vec::new());
+    }
+    match tokio::time::timeout(wait, shared.items.0.count_by_vnum(removed)).await {
+        Ok(counted) => counted.map_err(|error| error.to_string()),
+        Err(_) => Err(format!("the database did not answer within {} ms", wait.as_millis())),
+    }
+}
+
+/// The live instances of `removed` the shards hold, from their dry-run answers; `None` when a shard that runs did not
+/// answer (busy, or not in time): what it holds is not known. A shard whose thread ended holds no player.
+fn live_items_of(impacts: &[ShardImpact], removed: &[ItemVnum]) -> Option<Vec<(ItemVnum, u64)>> {
+    if removed.is_empty() {
+        return Some(Vec::new());
+    }
+    let mut live = Vec::new();
+    for impact in impacts {
+        match impact {
+            ShardImpact::Answered(impact) => live.extend_from_slice(&impact.removed_items),
+            ShardImpact::Gone => {}
+            ShardImpact::Busy | ShardImpact::Unanswered => return None,
+        }
+    }
+    Some(live)
+}
+
+/// A shard's count of the live instances of the removed items, made with its block, and when it was made.
+type Counted = (Vec<(ItemVnum, u64)>, Instant);
+
+/// The block of the items a production commit removes, set in every shard and on the lobby's character creations
+/// (PR #12 P3): none of them is made from the count on. The commit lifts it in each shard as it switches, and on the
+/// creations once the host switched ([`ItemBlock::committed`]); dropped before that (the commit refused, the reload
+/// abandoned), it lifts both: the shards with [`Inbound::ItemLift`] to each, which the inbox always takes.
+///
+/// Every shard's block is queued in [`ItemBlock::set`] itself, while the reload holds the service's lock and before it
+/// awaits anything, so each is in its inbox before the lift or the commit that ends it (PR #12 Q1: a block queued
+/// later by a task of its own came after the lift of a reload refused or dropped meanwhile, and stayed). Each block
+/// carries the reload's generation, and a shard ignores a block or lift older than the latest it saw.
+struct ItemBlock {
+    shared: Arc<Shared>,
+    /// The reload's generation ([`super::starts::StartBlock::block`]).
+    generation: u64,
+    committed: bool,
+}
+
+impl ItemBlock {
+    /// Blocks `removed` on the creations and, now, in every shard, with each shard's count of their live instances
+    /// in the same step: the block, and per shard the receiver of its count (or why it was not queued) and the
+    /// deadline for the counts.
+    fn set(shared: &Arc<Shared>, removed: &[ItemVnum], waits: ContentWaits) -> (Self, ShardCounts) {
+        let generation = shared.content.starts.block(removed);
+        let block = Self {
+            shared: Arc::clone(shared),
+            generation,
+            committed: false,
+        };
+        let deadline = tokio::time::Instant::now() + waits.impact;
+        let counts = (0..shared.hub.shards.len())
+            .map(|shard| {
+                before_block(shared, shard);
+                let vnums: Box<[ItemVnum]> = removed.into();
+                shared.hub.enqueue(shard, Answer::AtOnce, move |host| {
+                    let counted = host.shard.live_items(&vnums);
+                    host.handle(Inbound::ItemBlock { generation, vnums }, host.task_time());
+                    (counted, Instant::now())
+                })
+            })
+            .collect();
+        (block, ShardCounts { counts, deadline })
+    }
+
+    /// The commit was sent: each shard lifts the block as it takes it; the host runs the new version, whose starting
+    /// items name no removed item (the validation refuses one that does).
+    fn committed(mut self) {
+        self.committed = true;
+        self.shared.content.starts.lift(self.generation);
+    }
+}
+
+impl Drop for ItemBlock {
+    fn drop(&mut self) {
+        if self.committed {
+            return;
+        }
+        self.shared.content.starts.lift(self.generation);
+        for shard in 0..self.shared.hub.shards.len() {
+            // A shard whose thread ended makes nothing more.
+            let lift = Inbound::ItemLift {
+                generation: self.generation,
+            };
+            let _ = self.shared.hub.send(shard, Envelope::Message(lift));
+        }
+    }
+}
+
+/// The shards' counts [`ItemBlock::set`] queued, and their deadline.
+struct ShardCounts {
+    counts: Vec<Result<tokio::sync::oneshot::Receiver<Counted>, RuntimeError>>,
+    deadline: tokio::time::Instant,
+}
+
+/// A test's look at each shard's block just before it is queued (`service_tests`, PR #12 Q1).
+#[cfg(test)]
+fn before_block(shared: &Shared, shard: usize) {
+    let hook = shared
+        .content
+        .before_block
+        .0
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    if let Some(hook) = hook {
+        hook(shard);
+    }
+}
+
+#[cfg(not(test))]
+const fn before_block(_: &Shared, _: usize) {}
+
+/// Production's removal check of item definitions again at the commit boundary, under the service's lock (D67,
+/// council P4B Y2): the instances live in every shard (asked again now), then those in the saves the worker has not
+/// written yet, then the saved ones. An instance only moves forward along that path (a shard's player, its save in
+/// the worker, the store), so looked at in that order none is missed between two looks. Nothing makes one after its
+/// look either (PR #12 P3): each shard stops making the removed items in the same step as it counts
+/// ([`ItemBlock::set`] queued both), and the lobby's character creations are blocked and the ones that read their
+/// starting items before are waited for (they are stored before the store is counted). The caller holds the
+/// [`ItemBlock`] that lifts the block. Why the commit is refused, or `None`.
+async fn removal_at_commit(
+    shared: &Arc<Shared>,
+    block: &ItemBlock,
+    counts: ShardCounts,
+    removed: &[ItemVnum],
+    waits: ContentWaits,
+) -> Option<String> {
+    let creations = tokio::time::Instant::now() + waits.saved;
+    if !shared.content.starts.creations_ended(block.generation, creations).await {
+        return Some(format!(
+            "a character creation did not end within {} ms of the commit's count: nothing changed; try again",
+            waits.saved.as_millis()
+        ));
+    }
+    let asks: Vec<_> = counts
+        .counts
+        .into_iter()
+        .map(|queued| async move { queued?.await.map_err(|_| RuntimeError::ShardGone) })
+        .collect();
+    let mut live = 0u64;
+    for gathered in gather(asks, counts.deadline).await {
+        match gathered {
+            Gathered::Answered(Ok(counts)) => live += counts.iter().map(|&(_, count)| count).sum::<u64>(),
+            Gathered::Answered(Err(RuntimeError::ShardGone)) | Gathered::Failed => {}
+            Gathered::Answered(Err(_)) | Gathered::Late => {
+                return Some(
+                    "a shard did not count its instances of the removed items at the commit: nothing changed; try again"
+                        .to_owned(),
+                );
+            }
+        }
+    }
+    let pending = shared.hub.saves.items_pending(removed);
+    let saved = match saved_items(shared, removed, waits.saved).await {
+        Ok(saved) => saved.iter().map(|&(_, count)| count).sum::<u64>(),
+        Err(error) => {
+            return Some(format!(
+                "production refuses removing item definitions whose instances cannot be counted: {error}"
+            ));
+        }
+    };
+    let total = live.saturating_add(pending).saturating_add(saved);
+    (total > 0).then(|| {
+        format!(
+            "production refuses removing item definitions with instances: {total} found at the commit ({live} live, \
+             {pending} in saves being written, {saved} saved), made since the dry run"
+        )
+    })
 }
 
 /// A digest as 16 hex digits.

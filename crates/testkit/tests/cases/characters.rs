@@ -1,9 +1,10 @@
 //! Creating and deleting characters (`docs/spec/characters/selection.md`).
 
 use crate::support::{assert_no_answer, both_backends, info, new_adventurer, server, server_with, texts};
-use ids::{CharacterSlot, Gender, HairColor, HairStyle};
-use persistence::{AccountStatus, CharacterName, NewCharacter, Repositories, Role, StartingValues};
+use ids::{CharacterSlot, Class, EquipSlot, Gender, HairColor, HairStyle, Pocket};
+use persistence::{AccountStatus, CharacterName, ItemPlace, NewCharacter, Repositories, Role, StartingValues};
 use std::time::Duration;
+use testkit::harness::synthetic_content;
 
 both_backends!(
     a_new_character_appears_in_the_list,
@@ -17,6 +18,7 @@ both_backends!(
     a_martial_artist_needs_a_level_80_character,
     deleting_needs_the_password_and_a_character,
     a_hidden_hat_shows_as_0,
+    a_new_character_starts_with_the_contents_items,
 );
 
 async fn a_new_character_appears_in_the_list(repos: Repositories) {
@@ -202,6 +204,7 @@ async fn a_hidden_hat_shows_as_0(repos: Repositories) {
     let id = server.account("alice", "secret").await;
     let mut start = StartingValues::adventurer();
     start.stats.extra.options.hide_hat = true;
+    start.items = runtime::fixture::starting_items(&synthetic_content(), Class::Adventurer).unwrap();
     repos
         .characters
         .create_character(NewCharacter::new(
@@ -215,5 +218,61 @@ async fn a_hidden_hat_shows_as_0(repos: Repositories) {
         .unwrap();
     let (_client, list) = server.enter("alice", "secret").await.unwrap();
     assert_eq!(list.len(), 1);
-    assert!(list[0].contains(" 0.-1.-1.-1.-1.-1.-1.0 "), "{}", list[0]);
+    // The hat and costume hat show as 0; the rest of its starting set as worn (armour 12, weapon 1, secondary 8).
+    assert!(list[0].contains(" 0.12.1.8.-1.-1.-1.0 "), "{}", list[0]);
+}
+
+/// D77, task 4.7: a new character's items are the content's `start.items` of its class (the synthetic `world.toml`:
+/// an adventurer wears weapon 1, armour 12 and secondary weapon 8 and carries 6 of item 1002; a martial artist
+/// carries the tattoo design 901), not defaults in code.
+async fn a_new_character_starts_with_the_contents_items(repos: Repositories) {
+    let server = server(repos.clone()).await;
+    let id = server.account("alice", "secret").await;
+    let (mut client, _) = server.enter("alice", "secret").await.unwrap();
+    client.send("Char_NEW Hero 0 0 0 0").await.unwrap();
+    client.character_list().await.unwrap();
+    let hero = repos
+        .characters
+        .character_in_slot(id, CharacterSlot::new(0))
+        .await
+        .unwrap()
+        .expect("created");
+    let items: Vec<(ItemPlace, u32, u16)> = hero
+        .items
+        .iter()
+        .map(|item| (item.place, item.values.vnum.get(), item.values.amount))
+        .collect();
+    assert_eq!(
+        items,
+        [
+            (ItemPlace::Pocket(Pocket::Etc, 0), 1002, 6),
+            (ItemPlace::Worn(EquipSlot::MainWeapon), 1, 1),
+            (ItemPlace::Worn(EquipSlot::Armor), 12, 1),
+            (ItemPlace::Worn(EquipSlot::SecondaryWeapon), 8, 1),
+        ]
+    );
+
+    let mut start = StartingValues::adventurer();
+    start.stats.level = 80;
+    repos
+        .characters
+        .create_character(NewCharacter::new(
+            id,
+            CharacterSlot::new(2),
+            CharacterName::new("Veteran").unwrap(),
+            (Gender::Male, HairStyle::A, HairColor::new(0)),
+            &start,
+        ))
+        .await
+        .unwrap();
+    client.send("Char_NEW_JOB Fighter 1 0 0 0 1").await.unwrap();
+    client.character_list().await.unwrap();
+    let fighter = repos
+        .characters
+        .character_in_slot(id, CharacterSlot::new(1))
+        .await
+        .unwrap()
+        .expect("created");
+    let items: Vec<(ItemPlace, u32)> = fighter.items.iter().map(|i| (i.place, i.values.vnum.get())).collect();
+    assert_eq!(items, [(ItemPlace::Pocket(Pocket::Main, 0), 901)]);
 }

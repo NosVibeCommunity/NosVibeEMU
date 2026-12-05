@@ -119,9 +119,14 @@ impl Shard {
         let kind = event.kind();
         let instance = match event {
             Event::LeftMap { from, .. } => Some(from.instance),
-            Event::EnteredWorld { player } | Event::JoinedMap { player } | Event::LeavingWorld { player } => {
-                self.state.world.player(player).and_then(Player::instance)
-            }
+            Event::EnteredWorld { player }
+            | Event::JoinedMap { player }
+            | Event::LeavingWorld { player }
+            | Event::Equipped { player, .. }
+            | Event::TakenOff { player, .. }
+            | Event::ItemChanged { player, .. }
+            | Event::TattooChanged { player }
+            | Event::LevelChanged { player } => self.state.world.player(player).and_then(Player::instance),
             Event::Linked { instance, .. } => Some(instance),
         };
         for index in 0..self.env.registry.subscribers(kind).len() {

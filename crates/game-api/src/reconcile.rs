@@ -33,13 +33,15 @@ content::declare_reads!(
     /// What the engine (`shard`) reads itself (`docs/plan/phase-3.md`, the policy table): grids and client maps
     /// (walkable checks, `at`; it keeps the players' cells: `Reconcile`), map attributes (whether a map is a base map;
     /// its link, which decides who the clients draw across it: `Reconcile`), the world settings (the start and safe
-    /// places, the idle time, the save interval: `ReadAtUse`) and the base speeds (a player's speed: `Reconcile`).
+    /// places, the idle time, the save interval: `ReadAtUse`) and the base speeds (the speed a character enters the
+    /// world with, until its first map join gives it its sheet's: `ReadAtUse`; the stats system reconciles speeds,
+    /// D70).
     /// The engine's reconcilers are the shard's own; `world` functions that take the content (`linked_instance`,
     /// `broadcast`) are called by the engine only and count as its reads.
     pub struct EngineReads {
         MapGrid: Reconcile,
         MapAttributes: Reconcile,
         WorldSettings: ReadAtUse,
-        BaseSpeed: Reconcile,
+        BaseSpeed: ReadAtUse,
     }
 );

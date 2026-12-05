@@ -276,3 +276,25 @@ fn a_design_naming_a_skill_the_content_lacks_writes_nothing() {
     assert_eq!(content.tattoos().design(ItemVnum::new(900)).unwrap().skills.len(), 1);
     assert!(!scratch.path("content/.import-staging").exists());
 }
+
+/// Review of PR #11: with `upgrades/` a link to another folder, a refused upgrade import must not write through it;
+/// the importer refuses links before it stages anything.
+#[cfg(unix)]
+#[test]
+fn a_linked_upgrades_folder_is_refused_and_left_as_it_was() {
+    let scratch = Scratch::new("upgrades-linked-folder");
+    reference(&scratch);
+    scratch.copy(synthetic(), "content");
+    let real = scratch.path("real-upgrades");
+    std::fs::rename(scratch.path("content/upgrades"), &real).unwrap();
+    std::os::unix::fs::symlink(&real, scratch.path("content/upgrades")).unwrap();
+    let before = snapshot(&real);
+    let args: Vec<OsString> = vec![
+        "upgrades".into(),
+        scratch.path("systems").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::FAILURE);
+    assert_eq!(changed(&before, &snapshot(&real)), Vec::<String>::new());
+    assert!(!scratch.path("content/.import-staging").exists());
+}

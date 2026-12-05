@@ -59,8 +59,8 @@ pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, S
 pub use kinds::format::{FORMAT, FormatDoc};
 pub use kinds::item::{
     AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Heal, ITEM_EFFECTS, ItemAttributes,
-    ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, Resistances, Sex, ShellItem, ShellKind, Specialist, Unknown,
-    Usage,
+    ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem, ShellKind, Specialist,
+    Unknown, Usage,
 };
 pub use kinds::map::{MapAttributesRef, MapDef, MapDoc, MapFlag, MapFlags};
 pub use kinds::monster::{

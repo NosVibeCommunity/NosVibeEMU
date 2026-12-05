@@ -119,9 +119,9 @@ pub async fn assert_no_answer(client: &mut ChannelClient) {
 
 /// A `clist` line of a new adventurer, nothing worn and no mates.
 pub fn new_adventurer(slot: u8, name: &str, gender: u8, style: u8, color: u8) -> String {
+    // Its starting set worn (D77): armour 12, weapon 1, secondary weapon 8; no hat, mask, fairy or costume.
     format!(
-        "clist {slot} {name} 0 {gender} {style} {color} 0 0 1 0 {} 1 1 1 {} 0 0",
-        ["-1"; 8].join("."),
+        "clist {slot} {name} 0 {gender} {style} {color} 0 0 1 0 -1.12.1.8.-1.-1.-1.-1 1 1 1 {} 0 0",
         ["-1"; 26].join(".")
     )
 }
