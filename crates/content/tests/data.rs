@@ -983,3 +983,46 @@ fn removing_a_starting_items_definition_is_refused() {
         "{problems:?}"
     );
 }
+
+/// `format.md` §2, `formula.toml`: without the file the pipeline's defaults; a file sets what it names and keeps the
+/// defaults for the rest; its own part in the diff; tables bounded and ordered.
+#[test]
+fn the_formula_has_defaults_and_its_file_changes_them() {
+    let content = synthetic();
+    assert_eq!(*content.formula(), content::Formula::default());
+    assert_eq!(content.formula().base.bonus, 15);
+    assert_eq!(content.formula().upgrade_pct(7), 65);
+    let written = "[base]\nbonus = 16\n\n[switches]\nplus15 = \"inside_s_pct\"\n";
+    let changed = with(&content, &[("formula.toml", written)]).unwrap();
+    assert_eq!(changed.diff().parts().collect::<Vec<_>>(), [ContentPart::Formula]);
+    assert!(changed.diff().formula());
+    let formula = changed.content().formula();
+    assert_eq!(formula.base.bonus, 16);
+    assert_eq!(formula.switches.plus15, content::Plus15::InsideSPct);
+    assert_eq!(
+        formula.hidden_defence,
+        content::Formula::default().hidden_defence,
+        "the rest stays"
+    );
+    assert!(changed.content().shares_table_with(&content, ContentKind::Item));
+    // The defaults written out read back the same: no change.
+    let defaults = content::Formula::default().to_text();
+    let same = with(&content, &[("formula.toml", &defaults)]).unwrap();
+    assert!(!same.diff().formula());
+    assert!(same.content().shares_table_with(&content, ContentKind::Formula));
+
+    let refused = |text: &str| match with(&content, &[("formula.toml", text)]) {
+        Ok(_) => panic!("{text:?} is accepted"),
+        Err(refused) => problems(&refused),
+    };
+    // A higher upgrade lead never gives less.
+    let falling = refused("[upgrade]\npct = [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 225, 245, 240]\n");
+    assert_eq!(falling[0].2, Some("upgrade.pct"));
+    // Bands rise strictly.
+    let bands = refused("[[hidden_defence]]\nfrom = 56\nfactor = 2\n\n[[hidden_defence]]\nfrom = 45\nfactor = 1\n");
+    assert_eq!(bands[0].2, Some("hidden_defence.from"));
+    let low = refused("[low_damage]\nmin = 5\nmax = 1\n");
+    assert_eq!(low[0].3, Reason::Inverted { min: 5, max: 1 });
+    let unknown = refused("[switches]\nplus15 = \"somewhere\"\n");
+    assert!(matches!(unknown[0].3, Reason::Syntax(_)), "{unknown:?}");
+}

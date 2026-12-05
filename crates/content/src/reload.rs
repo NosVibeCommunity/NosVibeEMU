@@ -30,6 +30,8 @@ pub enum ContentKind {
     Tattoo,
     /// The class constants of the base stats ([`crate::Classes`]).
     ClassStats,
+    /// The damage pipeline's constants and switches ([`crate::Formula`]): one document.
+    Formula,
     /// The texts of every language and the BCard templates ([`crate::Texts`]).
     Text,
 }
@@ -51,6 +53,7 @@ impl ContentKind {
             Self::CellonOption => "cellon option",
             Self::Tattoo => "tattoo design",
             Self::ClassStats => "class",
+            Self::Formula => "formula",
             Self::Text => "text",
         }
     }
@@ -106,13 +109,15 @@ pub enum ContentPart {
     Tattoos,
     /// The class constants of the base stats (`classes.toml`).
     BaseStats,
+    /// The damage pipeline's constants and switches (`formula.toml`).
+    Formula,
     /// Every language's texts and the BCard templates.
     Texts,
 }
 
 impl ContentPart {
     /// Every part.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::MapGrid,
         Self::MapAttributes,
         Self::Portals,
@@ -128,6 +133,7 @@ impl ContentPart {
         Self::Cellons,
         Self::Tattoos,
         Self::BaseStats,
+        Self::Formula,
         Self::Texts,
     ];
 
@@ -147,12 +153,13 @@ impl ContentPart {
             Self::Cellons => ContentKind::CellonOption,
             Self::Tattoos => ContentKind::Tattoo,
             Self::BaseStats => ContentKind::ClassStats,
+            Self::Formula => ContentKind::Formula,
             Self::Texts => ContentKind::Text,
         }
     }
 
     /// Its name in reports: `map grid`, `map attributes`, `portals`, `world settings`, `base speed`, `item stats`,
-    /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`, `texts`.
+    /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`, `formula`, `texts`.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -171,6 +178,7 @@ impl ContentPart {
             Self::Cellons => "cellons",
             Self::Tattoos => "tattoos",
             Self::BaseStats => "base stats",
+            Self::Formula => "formula",
             Self::Texts => "texts",
         }
     }

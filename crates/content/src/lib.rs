@@ -57,6 +57,12 @@ pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Dispos
 pub use kinds::class::{ByKind, ClassDoc, ClassStats, Classes, ClassesDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
 pub use kinds::format::{FORMAT, FormatDoc};
+pub use kinds::formula::{
+    BaseConstants, Combine, CritConstants, CritMidpoint, CritReceivedChance, CritReceivedDamage, DEFAULT_LEVEL_BANDS,
+    ELEMENTS, ElementConstants, ElementTaken, Formula, FormulaDoc, HiddenDefencePlace, HitConstants, LevelBand,
+    LowDamage, Mismatch, PctMaxHp, Plus15, PvpConstants, PvpDisplay, RangePenalty, RoundingChoice, Switches,
+    UPGRADE_LEADS, UpgradeConstants,
+};
 pub use kinds::item::{
     AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Heal, ITEM_EFFECTS, ItemAttributes,
     ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem, ShellKind, Specialist,
@@ -88,9 +94,10 @@ pub use parts::{Declared, ReadsNow, ReadsPinned};
 pub use prepare::{Prepared, Timings, prepare, prepare_recorded};
 pub use problem::{Location, Problem, Reason, Refused};
 pub use source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, FORMAT_FILE, GRID_EXTENSION, GRIDS_FOLDER, ITEMS_FOLDER,
-    MAPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, Source, TATTOOS_FILE,
-    TEMPLATES_FILE, TEXT_EXTENSION, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE, chunk_path, grid_path, text_path,
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, FORMAT_FILE, FORMULA_FILE, GRID_EXTENSION, GRIDS_FOLDER,
+    ITEMS_FOLDER, MAPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, Source,
+    TATTOOS_FILE, TEMPLATES_FILE, TEXT_EXTENSION, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE, chunk_path, grid_path,
+    text_path,
 };
 pub use table::{Definition, Table};
 pub use version::{Content, ContentVersion};

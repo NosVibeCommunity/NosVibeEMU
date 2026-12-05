@@ -10,6 +10,7 @@ use crate::grid::{Grid, GridError};
 use crate::kinds::card::{CardDef, CardFile};
 use crate::kinds::class::{Classes, ClassesDoc};
 use crate::kinds::format::{FORMAT, FormatDoc};
+use crate::kinds::formula::{Formula, FormulaDoc};
 use crate::kinds::item::{ItemDef, ItemFile};
 use crate::kinds::map::MapDoc;
 use crate::kinds::monster::{MonsterDef, MonsterFile};
@@ -71,6 +72,8 @@ pub const CELLONS_FILE: &str = "upgrades/cellons.toml";
 pub const TATTOOS_FILE: &str = "upgrades/tattoos.toml";
 /// The class constants.
 pub const CLASSES_FILE: &str = "classes.toml";
+/// The damage pipeline's constants and switches.
+pub const FORMULA_FILE: &str = "formula.toml";
 
 /// The path of the file of a large kind's folder that holds `id`: `items/13.toml` for item 13,042.
 #[must_use]
@@ -109,6 +112,8 @@ pub(crate) enum FileKind {
     Tattoos,
     /// `classes.toml`.
     Classes,
+    /// `formula.toml`.
+    Formula,
     /// `bcards.toml`.
     Templates,
     /// `texts/<lang>/<table>.txt`.
@@ -137,6 +142,7 @@ impl FileKind {
             FORMAT_FILE => return Self::Format,
             WORLD_FILE => return Self::World,
             CLASSES_FILE => return Self::Classes,
+            FORMULA_FILE => return Self::Formula,
             TEMPLATES_FILE => return Self::Templates,
             SHELLS_FILE => return Self::Shells,
             RUNES_FILE => return Self::Runes,
@@ -184,7 +190,7 @@ pub(crate) fn rank(path: &str) -> u8 {
         SKILLS_FOLDER => 7,
         MONSTERS_FOLDER => 8,
         UPGRADES_FOLDER => 9,
-        CLASSES_FILE => 10,
+        CLASSES_FILE | FORMULA_FILE => 10,
         TEMPLATES_FILE => 11,
         TEXTS_FOLDER => 12,
         _ => 15,
@@ -285,6 +291,8 @@ pub(crate) enum Parsed {
     Tattoos(Arc<Tattoos>),
     /// `classes.toml`, checked alone.
     Classes(Arc<Classes>),
+    /// `formula.toml`, checked alone.
+    Formula(Arc<Formula>),
     /// `bcards.toml`, checked alone.
     Templates(Arc<Templates>),
     /// A text file: its index over its bytes.
@@ -379,6 +387,7 @@ impl SourceFile {
             FileKind::Cellons => Parsed::Cellons(single::<CellonsDoc, _>(path, &bytes, Cellons::check)?),
             FileKind::Tattoos => Parsed::Tattoos(single::<TattoosDoc, _>(path, &bytes, Tattoos::check)?),
             FileKind::Classes => Parsed::Classes(single::<ClassesDoc, _>(path, &bytes, Classes::check)?),
+            FileKind::Formula => Parsed::Formula(single::<FormulaDoc, _>(path, &bytes, Formula::check)?),
             FileKind::Unexpected | FileKind::Other => {
                 return Err(vec![Problem::new(Location::file(path), Reason::UnexpectedFile)]);
             }
@@ -426,7 +435,8 @@ impl SourceFile {
             | Parsed::Runes(_)
             | Parsed::Cellons(_)
             | Parsed::Tattoos(_)
-            | Parsed::Classes(_) => 0,
+            | Parsed::Classes(_)
+            | Parsed::Formula(_) => 0,
         }
     }
 

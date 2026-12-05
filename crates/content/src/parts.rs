@@ -64,6 +64,8 @@ parts!(
     Tattoos,
     /// [`ContentPart::BaseStats`].
     BaseStats,
+    /// [`ContentPart::Formula`].
+    Formula,
     /// [`ContentPart::Texts`].
     Texts,
 );

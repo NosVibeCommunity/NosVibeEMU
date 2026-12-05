@@ -6,6 +6,7 @@ use crate::chunk::{Chunk, ChunkedTable, NumberedId};
 use crate::digest::Fnv1a;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
+use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
 use crate::kinds::monster::MonsterDef;
 use crate::kinds::skill::SkillDef;
@@ -28,6 +29,7 @@ pub(crate) struct Data {
     pub cellons: Arc<Cellons>,
     pub tattoos: Arc<Tattoos>,
     pub classes: Arc<Classes>,
+    pub formula: Arc<Formula>,
     pub texts: Arc<Texts>,
     /// The coverage report: how often the content's slots use each server id (a derived index of the items, cards,
     /// skills, monsters and runes, rebuilt when one of them is new).
@@ -80,6 +82,7 @@ pub(crate) struct DataDigests {
     pub cellons: u64,
     pub tattoos: u64,
     pub classes: u64,
+    pub formula: u64,
     pub texts: u64,
 }
 
@@ -96,6 +99,7 @@ pub(crate) struct DataSources {
     pub cellons: Option<Arc<Cellons>>,
     pub tattoos: Option<Arc<Tattoos>>,
     pub classes: Option<Arc<Classes>>,
+    pub formula: Option<Arc<Formula>>,
     pub texts: Vec<TextFile>,
     pub templates: Option<Arc<Templates>>,
 }
@@ -120,6 +124,7 @@ impl Data {
             cellons: sources.cellons.unwrap_or_default(),
             tattoos: sources.tattoos.unwrap_or_default(),
             classes: sources.classes.unwrap_or_default(),
+            formula: sources.formula.unwrap_or_default(),
             texts,
             coverage: Arc::default(),
             tattoo_effects: Arc::default(),
@@ -174,6 +179,7 @@ impl Data {
             cellons: debug_digest(&*self.cellons),
             tattoos: debug_digest(&*self.tattoos),
             classes: debug_digest(&*self.classes),
+            formula: debug_digest(&*self.formula),
             texts: self.texts.digest(),
         }
     }
@@ -191,6 +197,7 @@ impl Data {
             cellons: whole(self.cellons, &base.cellons),
             tattoos: whole(self.tattoos, &base.tattoos),
             classes: whole(self.classes, &base.classes),
+            formula: whole(self.formula, &base.formula),
             texts: if self.texts.same_chunks(&base.texts) {
                 Arc::clone(&base.texts)
             } else {
@@ -231,6 +238,7 @@ impl Data {
             cellons: shared_digest(&data.cellons, &base.cellons, base_digests.cellons),
             tattoos: shared_digest(&data.tattoos, &base.tattoos, base_digests.tattoos),
             classes: shared_digest(&data.classes, &base.classes, base_digests.classes),
+            formula: shared_digest(&data.formula, &base.formula, base_digests.formula),
             texts: if Arc::ptr_eq(&data.texts, &base.texts) {
                 base_digests.texts
             } else {
@@ -275,7 +283,7 @@ impl Data {
                 }
             )*};
         }
-        take!(shells, runes, cellons, tattoos, classes);
+        take!(shells, runes, cellons, tattoos, classes, formula);
         if self.texts.same_chunks(&other.texts) {
             self.texts = Arc::clone(&other.texts);
             digests.texts = theirs.texts;
@@ -317,6 +325,7 @@ impl Data {
         add(address(&self.cellons), size_of::<Cellons>() + self.cellons.heap_bytes());
         add(address(&self.tattoos), size_of::<Tattoos>() + self.tattoos.heap_bytes());
         add(address(&self.classes), size_of::<Classes>() + self.classes.heap_bytes());
+        add(address(&self.formula), size_of::<Formula>() + self.formula.heap_bytes());
     }
 
     /// The digest over the tables' digests, in a fixed order.
@@ -331,12 +340,14 @@ impl Data {
             cellons,
             tattoos,
             classes,
+            formula,
             texts,
         } = digests;
         let _ = write!(
             into,
             " items {items:016x} cards {cards:016x} skills {skills:016x} monsters {monsters:016x} shells {shells:016x} \
-             runes {runes:016x} cellons {cellons:016x} tattoos {tattoos:016x} classes {classes:016x} texts {texts:016x}"
+             runes {runes:016x} cellons {cellons:016x} tattoos {tattoos:016x} classes {classes:016x} formula {formula:016x} \
+             texts {texts:016x}"
         );
     }
 }
@@ -414,4 +425,4 @@ macro_rules! same_by_eq {
     )*};
 }
 
-same_by_eq!(Shells, Runes, Cellons, Tattoos, Classes);
+same_by_eq!(Shells, Runes, Cellons, Tattoos, Classes, Formula);

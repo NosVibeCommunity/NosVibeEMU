@@ -144,6 +144,7 @@ pub enum Touched<'d> {
 /// | `Cellons` | a cellon option is added, removed or changes |
 /// | `Tattoos` | a tattoo design is added, removed or changes |
 /// | `BaseStats` | a class's constants (the diff lists the classes) |
+/// | `Formula` | any constant or switch of the damage pipeline |
 /// | `Texts` | a text of any language is added, removed or changes (by key); a BCard template changes (by sub-type) |
 #[derive(Debug, PartialEq, Eq)]
 pub struct Diff {
@@ -168,6 +169,7 @@ pub struct Diff {
     cellons: Changes<CellonOptionId>,
     tattoos: Changes<ItemVnum>,
     base_stats: Box<[Class]>,
+    formula: bool,
     texts: Changes<TextKey>,
     templates: Changes<BCardId>,
 }
@@ -185,6 +187,7 @@ impl Diff {
     /// The diff of two sets of tables; no old tables means everything was added.
     pub(crate) fn of(old: Option<Tables<'_>>, new: Tables<'_>) -> Self {
         let (new_maps, new_portals, new_world, new_data) = new;
+        let first = old.is_none();
         let (no_maps, no_portals, no_data) = (Table::empty(), Table::empty(), Data::empty());
         let old_data = old.map_or(&no_data, |(_, _, _, data)| data);
         let (maps, portals, world) = match old {
@@ -256,6 +259,7 @@ impl Diff {
             .into_iter()
             .filter(|&class| old_data.classes.get(class).copied() != new_data.classes.get(class).copied())
             .collect();
+        let formula = first || old_data.formula != new_data.formula;
         Self {
             map_grid,
             map_attributes,
@@ -276,6 +280,7 @@ impl Diff {
             cellons,
             tattoos,
             base_stats,
+            formula,
             texts,
             templates,
         }
@@ -306,6 +311,7 @@ impl Diff {
             ContentPart::Cellons => !self.cellons.is_empty(),
             ContentPart::Tattoos => !self.tattoos.is_empty(),
             ContentPart::BaseStats => !self.base_stats.is_empty(),
+            ContentPart::Formula => self.formula,
             ContentPart::Texts => !self.texts.is_empty() || !self.templates.is_empty(),
         }
     }
@@ -337,6 +343,7 @@ impl Diff {
             | ContentPart::Cellons
             | ContentPart::Tattoos
             | ContentPart::BaseStats
+            | ContentPart::Formula
             | ContentPart::Texts => Touched::All,
         }
     }
@@ -453,6 +460,12 @@ impl Diff {
     #[must_use]
     pub fn base_stats(&self) -> &[Class] {
         &self.base_stats
+    }
+
+    /// Whether a constant or switch of the damage pipeline changed.
+    #[must_use]
+    pub const fn formula(&self) -> bool {
+        self.formula
     }
 }
 
@@ -796,6 +809,10 @@ impl fmt::Display for Diff {
                 }
                 write!(f, "{class:?}")?;
             }
+        }
+        if self.formula {
+            line(f)?;
+            f.write_str("formula: changed")?;
         }
         write_changes(f, &mut line, "texts", &self.texts)?;
         write_changes(f, &mut line, "bcard templates", &self.templates)?;

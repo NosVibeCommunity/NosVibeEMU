@@ -4,6 +4,7 @@ pub mod card;
 pub mod class;
 pub mod effect;
 pub mod format;
+pub mod formula;
 pub mod item;
 pub mod map;
 pub mod monster;

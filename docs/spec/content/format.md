@@ -29,6 +29,7 @@ this repository, with its reason).
 <root>/upgrades/cellons.toml     cellon options
 <root>/upgrades/tattoos.toml     tattoo designs
 <root>/classes.toml              the class constants of the base stats
+<root>/formula.toml              the damage pipeline's constants and switches (optional)
 <root>/bcards.toml               the BCard templates: the text keys and value format of each sub-type
 <root>/texts/<lang>/<table>.txt  the texts of a language: `<number>\t<text>` lines, UTF-8
 ```
@@ -67,7 +68,7 @@ key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 | Format | Since | What it added |
 |---|---|---|
 | 1 | phase 3 | `content.toml`, `world.toml`, `maps/`, `portals/`, `grids/` |
-| 2 | phase 4 (D73) | `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`, `texts/`, `classes.toml`, `bcards.toml` |
+| 2 | phase 4 (D73) | `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`, `texts/`, `classes.toml`, `bcards.toml` (phase 5 adds the optional `formula.toml`: a missing file takes the defaults, so format 2 content stays valid) |
 
 A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
 (`content/<topic>`) in the same batch, which converts its files and the number.
@@ -386,6 +387,29 @@ values added −10,000 to 10,000, `hp` and `mp` 0 to 100 (the reference server's
 the formula stays far inside its numbers at any level; the formula also computes wide and saturates. The formula is
 `rules::stats::base` (task 4.6), base speed stays in `world.toml`.
 *Source:* reference server, battle entity algorithms (owner, 2026-12-04: its data is right).
+
+### `formula.toml`
+
+The damage pipeline's numbers and the placements the sources still disagree on (plan §8.3; phase 5 D91, D92). One
+document, every table and key optional: a missing one, or a content without the file, takes the default, which is the
+owner's decision where one exists, else the damage research's most likely option. Each default, its source and its
+mark are in [`combat/damage.md`](../combat/damage.md) §4; task 5.5's evidence changes values here.
+
+| Table | Keys | Default |
+|---|---|---|
+| `[base]` | `bonus` (−1,000 to 1,000) | 15 |
+| `[upgrade]` | `pct`: 14 percentages, leads 0 to 13, never falling, at most 1,000 | 0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 225, 245, 300 |
+| `[[hidden_defence]]`, `[[monster_bonus]]` | `from` (a level, strictly rising), `factor` (0 to 100): the value is level × factor of the highest band at or below the level | from 45 ×1, from 56 ×2, from 65 ×5 |
+| `[element]` | `matrix`: 5 × 5 percentages (rows the attacker's element, columns the defender's: neutral, fire, water, light, shadow), at most 1,000 | `damage.md` §2.12 |
+| `[hit]` | `slope_per_mille` (1 to 1,000), `offset_per_mille`, `morale_weight` (0 to 100), `min_pct` | 15, 2,000, 4, 40 |
+| `[crit]` | `max_chance` (percent) | 100 |
+| `[range_penalty]` | `max_distance` (cells), `pct` (−100 to 100) | 2, −30 |
+| `[low_damage]` | `threshold`, `min`, `max` (`min` ≤ `max`, else `Inverted`) | 5, 1, 5 |
+| `[pvp]` | `damage_pct`, `taken_cap` (percent) | 50, 75 |
+| `[switches]` | the switches of `damage.md` §4, each a name | `damage.md` §4 |
+
+A value outside its range is `OutOfRange` with the key; an unknown key or switch value is a syntax problem.
+*Source:* ours (the structure); the values: `damage.md` §4.
 
 ### Texts and `bcards.toml`
 
