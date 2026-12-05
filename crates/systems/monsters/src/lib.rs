@@ -7,12 +7,15 @@
 //!   comes back at its first tick once a player is on it again (D82).
 //! - [`listing`]: the map join slots of monsters (`in 3`) and NPCs (`in 2`), sent after the players present.
 //! - [`reconcile`]: reloads of living monsters. A placement removed takes its monster away (`out`), one added comes to
-//!   life, one whose monster, cell or direction changed is replaced (`out`, `in`); a monster definition changed keeps
-//!   its monsters with their share of HP and MP on the new maxima. Each with its checker.
+//!   life, one whose monster, cell, direction or (an NPC's) dialog changed is replaced (`out`, `in`); a monster
+//!   definition changed keeps the monsters of earlier maxima with their share of HP and MP on the new ones; a grid
+//!   change moves what stands or returns on a blocked cell (dropping its route) and takes away what has no cell left.
+//!   A placement that cannot come to life keeps a respawn due. Each with its checker.
 //! - [`commands`]: `monster.spawn` (`$mob`): monsters around a game master that never respawn.
 //!
 //! - [`ai`]: on the map tick, after the respawns, every monster and NPC whose think is due thinks: wander, notice,
-//!   chase, attack (`MonsterAttacks`), give up and return; a hit taken (`Damaged`) engages a monster
+//!   chase the nearest attacker, attack (`MonsterAttacks`), give up and return; a hit taken (`Damaged`) adds the
+//!   attacker; the first player of an instance spreads the thinks that fell due while it was warm
 //!   (`docs/spec/monsters/ai.md`).
 //!
 //! **No allocation per tick once warm**: the due check reads the first respawn of the instance's list, a think reads

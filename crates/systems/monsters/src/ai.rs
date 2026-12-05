@@ -6,9 +6,10 @@
 //!
 //! - **Idle**: a hostile monster looks for a player within its notice range; else, when it moves, it wanders (60 % of
 //!   its thinks) toward a free cell within `wander_radius` of its spawn.
-//! - **Chasing** / **Attacking**: out of reach it walks a step batch toward its target; in reach it attacks at its
-//!   basic attack's rhythm (`Event::MonsterAttacks`, answered by combat). Its attention runs out `attention_ms` after
-//!   it was last refreshed (a hit taken, the target in reach): it then returns.
+//! - **Chasing** / **Attacking**: it follows the nearest of its attackers (every player it noticed or that hit it, at
+//!   most eight: `ai.md` §3); out of reach it walks a step batch toward it; in reach it attacks at its basic attack's
+//!   rhythm (`Event::MonsterAttacks`, answered by combat). An attacker's attention runs out `attention_ms` after it was
+//!   last seen (noticed, a hit taken, in reach); with none left the monster returns.
 //! - **Returning**: it walks to its spawn cell; a batch that does not move it counts as blocked, and past
 //!   `return_blocked_steps` it stands where it is.
 
