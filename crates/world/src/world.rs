@@ -38,6 +38,8 @@ pub enum WorldError {
     NotPlaced(PlayerKey),
     /// No such monster, NPC or ground item (it is gone, or the key is stale).
     NoEntity(Entity),
+    /// The instance gave its last client ID: it takes no further monster, NPC or ground item.
+    ClientIdsExhausted(MapInstanceId),
 }
 
 impl fmt::Display for WorldError {
@@ -50,6 +52,7 @@ impl fmt::Display for WorldError {
             Self::AlreadyPlaced(player) => write!(f, "{player} already stands on a map"),
             Self::NotPlaced(player) => write!(f, "{player} stands on no map"),
             Self::NoEntity(entity) => write!(f, "no {entity}"),
+            Self::ClientIdsExhausted(instance) => write!(f, "{instance} has no client ID left"),
         }
     }
 }
@@ -136,6 +139,9 @@ pub struct World {
     item_block: ItemBlock,
     /// The monster sheets of the content version, one per kind in use (D88).
     monster_sheets: MonsterSheets,
+    /// The instances whose first spawn refused for want of a client ID, until the shard reports them
+    /// ([`World::take_exhausted_instances`]).
+    exhausted: Vec<MapInstanceId>,
     /// The shard's path searches and their scratch (D86).
     paths: PathFinder,
 }
@@ -544,7 +550,7 @@ impl World {
     /// against the grid.
     ///
     /// # Errors
-    /// [`WorldError::NoInstance`].
+    /// [`WorldError::NoInstance`]; [`WorldError::ClientIdsExhausted`] when the instance has no client ID left.
     pub fn spawn_monster(
         &mut self,
         instance: MapInstanceId,
@@ -555,7 +561,12 @@ impl World {
             .instances
             .get_mut(instance.0)
             .ok_or(WorldError::NoInstance(instance))?;
-        let slot = map.population.add_monster(new, now);
+        let Some(slot) = map.population.add_monster(new, now) else {
+            if map.population.first_refusal() {
+                self.exhausted.push(instance);
+            }
+            return Err(WorldError::ClientIdsExhausted(instance));
+        };
         Ok(MonsterKey { instance, slot })
     }
 
@@ -639,13 +650,18 @@ impl World {
     /// Puts an NPC on a map instance with the instance's next client ID. The caller checks the cell.
     ///
     /// # Errors
-    /// [`WorldError::NoInstance`].
+    /// [`WorldError::NoInstance`]; [`WorldError::ClientIdsExhausted`].
     pub fn spawn_npc(&mut self, instance: MapInstanceId, new: NewNpc) -> Result<NpcKey, WorldError> {
         let map = self
             .instances
             .get_mut(instance.0)
             .ok_or(WorldError::NoInstance(instance))?;
-        let slot = map.population.add_npc(new);
+        let Some(slot) = map.population.add_npc(new) else {
+            if map.population.first_refusal() {
+                self.exhausted.push(instance);
+            }
+            return Err(WorldError::ClientIdsExhausted(instance));
+        };
         Ok(NpcKey { instance, slot })
     }
 
@@ -724,7 +740,7 @@ impl World {
     /// Puts an item on the ground of a map instance at `now`, with the instance's next client ID (task 5.8 drops).
     ///
     /// # Errors
-    /// [`WorldError::NoInstance`].
+    /// [`WorldError::NoInstance`]; [`WorldError::ClientIdsExhausted`].
     pub fn drop_ground_item(
         &mut self,
         instance: MapInstanceId,
@@ -735,7 +751,12 @@ impl World {
             .instances
             .get_mut(instance.0)
             .ok_or(WorldError::NoInstance(instance))?;
-        let slot = map.population.add_ground(new, now);
+        let Some(slot) = map.population.add_ground(new, now) else {
+            if map.population.first_refusal() {
+                self.exhausted.push(instance);
+            }
+            return Err(WorldError::ClientIdsExhausted(instance));
+        };
         Ok(GroundKey { instance, slot })
     }
 
@@ -929,6 +950,12 @@ impl World {
     /// The monster sheets, to add one built on the version.
     pub const fn monster_sheets_mut(&mut self) -> &mut MonsterSheets {
         &mut self.monster_sheets
+    }
+
+    /// The instances that refused a spawn for want of a client ID since the last call, each once in its life: the
+    /// shard reports them for the host to log.
+    pub fn take_exhausted_instances(&mut self) -> std::vec::Drain<'_, MapInstanceId> {
+        self.exhausted.drain(..)
     }
 
     /// What one monster costs: its row in its instance's table (it owns nothing on the heap; its kind's sheet is

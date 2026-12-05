@@ -210,3 +210,47 @@ fn a_dropped_instance_takes_its_monsters_and_a_new_one_counts_from_one() {
         "a key of the dropped instance misses the new one"
     );
 }
+
+/// `entities.md` §1: the counter never gives a number twice. An instance restored at the counter's last number gives
+/// it once, then refuses every further spawn (of any kind) with an error, reported once for the host to log.
+#[test]
+fn an_instance_at_the_counters_end_refuses_further_spawns() {
+    let mut world = World::new();
+    let instance = field(&mut world);
+    let layout = world::PopulationLayout {
+        monsters: &[],
+        free_monsters: &[],
+        npcs: &[],
+        free_npcs: &[],
+        ground: &[],
+        free_ground: &[],
+        next_client_id: u32::MAX,
+    };
+    world.prepare_population(instance, &layout).unwrap();
+    let last = world.spawn_monster(instance, monster(1, 5, 5), GameTime::ZERO).unwrap();
+    assert_eq!(world.monster(last).unwrap().client_id(), ClientId::new(u32::MAX));
+    let refused = world::WorldError::ClientIdsExhausted(instance);
+    assert_eq!(world.spawn_monster(instance, monster(2, 6, 6), GameTime::ZERO), Err(refused));
+    assert_eq!(world.spawn_npc(instance, npc(6, 6)), Err(refused));
+    let item = NewGroundItem {
+        vnum: ItemVnum::new(1),
+        amount: 1,
+        cell: CellPos::new(7, 7),
+        owner: None,
+    };
+    assert_eq!(world.drop_ground_item(instance, item, GameTime::ZERO), Err(refused));
+    // A recording of the instance keeps the exhausted counter (0: no number left), and a restore of it refuses too.
+    assert_eq!(world.instance(instance).unwrap().next_client_id(), 0);
+    // The host hears of it once, however many spawns were refused.
+    assert_eq!(world.take_exhausted_instances().collect::<Vec<_>>(), [instance]);
+    assert_eq!(world.take_exhausted_instances().count(), 0);
+    let mut again = World::new();
+    let restored = field(&mut again);
+    again
+        .prepare_population(restored, &world::PopulationLayout { next_client_id: 0, ..layout })
+        .unwrap();
+    assert_eq!(
+        again.spawn_monster(restored, monster(1, 5, 5), GameTime::ZERO),
+        Err(world::WorldError::ClientIdsExhausted(restored))
+    );
+}

@@ -27,8 +27,10 @@ pub(crate) struct Population {
     pub(crate) monsters: Slab<Monster>,
     pub(crate) npcs: Slab<Npc>,
     pub(crate) ground: Slab<GroundItem>,
-    /// The client ID the next entity gets.
+    /// The client ID the next entity gets; 0 once the last (`u32::MAX`) was given: the instance has none left.
     next_client_id: u32,
+    /// Whether a spawn was refused for want of a client ID already (reported once: [`Population::first_refusal`]).
+    refused: bool,
     /// Every monster, NPC and ground item by client ID. IDs only grow, so a new one goes at the end.
     by_client_id: Vec<(ClientId, Local)>,
     /// The respawns due, by due time then placement.
@@ -43,6 +45,7 @@ impl Default for Population {
             npcs: Slab::new(),
             ground: Slab::new(),
             next_client_id: 1,
+            refused: false,
             by_client_id: Vec::new(),
             respawns: Vec::new(),
             spatial: SpatialIndex::default(),
@@ -51,12 +54,21 @@ impl Default for Population {
 }
 
 impl Population {
-    /// A new client ID. The counter is a `u32`: an instance would need billions of spawns to wrap it; it saturates
-    /// rather than give an ID twice in that case.
-    fn take_client_id(&mut self) -> ClientId {
+    /// A new client ID; `None` once the counter gave its last (`u32::MAX`): an instance would need billions of spawns
+    /// to get there, and then refuses every further one rather than give a number twice (`entities.md` §1).
+    fn take_client_id(&mut self) -> Option<ClientId> {
+        if self.next_client_id == 0 {
+            return None;
+        }
         let id = ClientId::new(self.next_client_id);
-        self.next_client_id = self.next_client_id.saturating_add(1);
-        id
+        // `u32::MAX + 1` wraps to 0: no number left.
+        self.next_client_id = self.next_client_id.wrapping_add(1);
+        Some(id)
+    }
+
+    /// After a refused spawn: whether it is the instance's first, so the host hears of it once.
+    pub(crate) fn first_refusal(&mut self) -> bool {
+        !core::mem::replace(&mut self.refused, true)
     }
 
     pub(crate) const fn next_client_id(&self) -> u32 {
@@ -86,9 +98,9 @@ impl Population {
         (local.kind() == kind).then_some(local)
     }
 
-    pub(crate) fn add_monster(&mut self, new: NewMonster, now: GameTime) -> SlabKey {
-        let id = self.take_client_id();
-        self.insert_monster(Monster::new(new, id, now))
+    pub(crate) fn add_monster(&mut self, new: NewMonster, now: GameTime) -> Option<SlabKey> {
+        let id = self.take_client_id()?;
+        Some(self.insert_monster(Monster::new(new, id, now)))
     }
 
     pub(crate) fn insert_monster(&mut self, monster: Monster) -> SlabKey {
@@ -116,9 +128,9 @@ impl Population {
         true
     }
 
-    pub(crate) fn add_npc(&mut self, new: NewNpc) -> SlabKey {
-        let id = self.take_client_id();
-        self.insert_npc(Npc::new(new, id))
+    pub(crate) fn add_npc(&mut self, new: NewNpc) -> Option<SlabKey> {
+        let id = self.take_client_id()?;
+        Some(self.insert_npc(Npc::new(new, id)))
     }
 
     pub(crate) fn insert_npc(&mut self, npc: Npc) -> SlabKey {
@@ -146,9 +158,9 @@ impl Population {
         true
     }
 
-    pub(crate) fn add_ground(&mut self, new: NewGroundItem, now: GameTime) -> SlabKey {
-        let id = self.take_client_id();
-        self.insert_ground(GroundItem::new(new, id, now))
+    pub(crate) fn add_ground(&mut self, new: NewGroundItem, now: GameTime) -> Option<SlabKey> {
+        let id = self.take_client_id()?;
+        Some(self.insert_ground(GroundItem::new(new, id, now)))
     }
 
     pub(crate) fn insert_ground(&mut self, item: GroundItem) -> SlabKey {

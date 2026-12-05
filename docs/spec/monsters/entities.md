@@ -28,6 +28,7 @@ Each rule names its source:
 | Rule | Source |
 |---|---|
 | Monsters, NPCs and ground items get their client ID from one counter per map instance. The counter starts at 1, goes up by one for each entity of any of the three kinds, and never gives a number twice while the instance lives. A monster that respawns is a new monster with a new ID | plan (D81: "IDs start at 1") |
+| The counter is a `u32`. Once it gave its last number (`u32::MAX`; a recording keeps the exhausted counter as `next_id=0`), the instance refuses every further monster, NPC and ground item (`EntityError::NoClientId`) rather than give a number twice; the shard reports the instance once (`Outbound::Fault`, system `engine`, during `spawn`), and the host logs it. A refused respawn waits on the list (§5) | ours: the rule above, at a limit no real instance reaches (council P5A) |
 | The reference server also uses one counter per map instance, but starts it at 25001; it also uses that counter for its map effects. The plan wins. Open question 1 asks whether the client needs a range | reference server: map instance entity ID generator |
 | Players keep their character IDs. The client tells the kinds apart by the visual type of each packet (`1` player, `2` NPC, `3` monster, `9` ground item), so a monster and a player may share a number | plan (D81); reference server: every entity packet carries the type |
 | A dropped instance takes its counter with it. A new instance of the same map starts again at 1 | ours: the IDs mean nothing outside their instance |

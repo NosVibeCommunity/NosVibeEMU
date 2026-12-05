@@ -2,11 +2,13 @@
 //! (`testkit`, virtual clock) drive the same core through the same calls (`docs/spec/world/runtime.md`, "The step").
 
 use crate::config::ShardConfig;
-use crate::message::{CommandCaller, CommandId, Inbound, Outbound, PacketBatch, PacketQueues, SaveFailed};
+use crate::message::{
+    CommandCaller, CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, SaveFailed,
+};
 use crate::record::{ContentStamp, Event, RECORDING_LIMIT, RecordError, Recorder, Recording, RecordingHeader};
 use crate::reload::Reconciling;
 use content::{Content, ReadLog, View};
-use game_api::{EngineReads, Pins, Queue, Registry, Scheduled, TimerEdits};
+use game_api::{ENGINE, EngineReads, Pins, Queue, Registry, Scheduled, TimerEdits};
 use ids::CharacterId;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -400,6 +402,22 @@ impl Shard {
             self.state.outbound.push(Outbound::ItemIds {
                 count: world::items::ITEM_ID_BLOCK,
             });
+        }
+        // An instance that gave its last client ID refuses every further spawn (`entities.md` §1): the host logs it
+        // once per instance. Nothing is dropped and nobody moved: the report only carries the message.
+        let State {
+            world, outbound, ..
+        } = &mut self.state;
+        for instance in world.take_exhausted_instances() {
+            outbound.push(Outbound::Fault(FaultReport {
+                system: ENGINE,
+                during: "spawn",
+                message: format!(
+                    "{instance} gave its last client ID: it refuses every further monster, NPC and ground item"
+                ),
+                instance: None,
+                players: 0,
+            }));
         }
         let State { outbound, recorder, .. } = &mut self.state;
         // Every take is a boundary too, an empty one included (see the flush).
