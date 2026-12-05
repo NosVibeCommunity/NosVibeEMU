@@ -210,6 +210,8 @@ impl Shard {
         let safe = self.env.view().world().safe();
         let staging = self.state.world.open_instance(channel, safe.map, self.state.now);
         self.state.recovering += 1;
+        // Its monsters and NPCs, as any instance opened; a fault there drops it, and the evacuees are disconnected.
+        let _ = self.raise(Event::InstanceOpened { instance: staging });
         for player in evicted {
             if self.state.world.instance(staging).is_some() {
                 let _ = self.join_instance(player, staging, safe.cell, crate::sequence::Cooldown::Restart);

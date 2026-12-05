@@ -172,7 +172,15 @@ impl Shard {
         let Some(channel) = self.state.world.player(player).map(world::Player::channel) else {
             return Ok(());
         };
-        let (instance, _) = self.state.world.open_base_instance(channel, map, now);
+        let (instance, opened) = self.state.world.open_base_instance(channel, map, now);
+        // A new instance is peopled before anyone joins it, so the first join draws its monsters and NPCs. A fault there
+        // drops it (nobody stood on it): the player joins a bare instance of the map opened again, the map without its
+        // monsters rather than no map; it winds down as any other once empty.
+        let instance = if opened && self.raise(Event::InstanceOpened { instance }).is_err() {
+            self.state.world.open_base_instance(channel, map, now).0
+        } else {
+            instance
+        };
         self.join_instance(player, instance, cell, cooldown)
     }
 
