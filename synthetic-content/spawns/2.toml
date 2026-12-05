@@ -1,5 +1,5 @@
 # Synthetic placements of the field (map 2): three of monster 1 and an NPC (docs/spec/content/format.md §2, `spawns/`).
-# Invented cells; the third monster stands still and has a respawn time of its own.
+# Invented cells; the third monster stands still and has a respawn time of its own; the NPC walks around its cell.
 
 [[monster]]
 id = 1
@@ -28,3 +28,4 @@ vnum = 2
 x = 16
 y = 1
 dialog = 7
+moves = true

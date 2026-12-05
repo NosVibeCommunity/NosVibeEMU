@@ -7,8 +7,8 @@
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=-
-//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0
-//! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60
+//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=-
+//! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=-
 //! respawn due=31200 spawn=monster:3
 //! player key=1#2 session=1 account=1 role=player … tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
@@ -52,9 +52,9 @@ use world::items::{
     WallTime,
 };
 use world::{
-    AiState, Appearance, ClientId, Entity, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Monster, MonsterKey,
-    NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, Respawn, Role, SaveState, SessionId,
-    SlabKey, Walk,
+    Ai, AiState, Appearance, ClientId, Entity, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Monster,
+    MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, Respawn, Role, SaveState,
+    SessionId, SlabKey, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -723,7 +723,7 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
         writeln!(
             out,
             "monster key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} ai={} \
-             next_think={}",
+             next_think={} next_attack={} route={}",
             m.vnum.get(),
             spawn_text(m.spawn()),
             m.client_id(),
@@ -734,13 +734,16 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             m.hp,
             m.mp,
             ai_text(m.ai),
-            m.next_think.as_millis()
+            m.next_think.as_millis(),
+            m.next_attack.as_millis(),
+            route_text(m.route)
         )?;
     }
     for (key, n) in &p.npcs {
         writeln!(
             out,
-            "npc key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={}",
+            "npc key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} next_think={} \
+             route={}",
             n.vnum.get(),
             spawn_text(n.spawn()),
             n.client_id(),
@@ -749,7 +752,9 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             n.direction,
             u8::from(n.moves),
             n.hp,
-            n.mp
+            n.mp,
+            n.next_think.as_millis(),
+            route_text(n.route)
         )?;
     }
     for (key, g) in &p.ground {
@@ -830,12 +835,12 @@ fn entity_of(text: &str) -> Option<Entity> {
     })
 }
 
-/// An AI state as `idle`, `chasing:<entity>`, `attacking:<entity>` or `returning:<blocked steps>`.
+/// An AI state as `idle`, `chasing:<until>:<entity>`, `attacking:<until>:<entity>` or `returning:<blocked>`.
 fn ai_text(ai: AiState) -> String {
     match ai {
         AiState::Idle => "idle".to_owned(),
-        AiState::Chasing { target } => format!("chasing:{}", entity_text(target)),
-        AiState::Attacking { target } => format!("attacking:{}", entity_text(target)),
+        AiState::Chasing { target, until } => format!("chasing:{}:{}", until.as_millis(), entity_text(target)),
+        AiState::Attacking { target, until } => format!("attacking:{}:{}", until.as_millis(), entity_text(target)),
         AiState::Returning { blocked } => format!("returning:{blocked}"),
     }
 }
@@ -845,18 +850,43 @@ fn ai_of(text: &str) -> Option<AiState> {
         return Some(AiState::Idle);
     }
     let (state, rest) = text.split_once(':')?;
+    let engaged = |rest: &str| -> Option<(Entity, GameTime)> {
+        let (until, target) = rest.split_once(':')?;
+        Some((entity_of(target)?, GameTime::from_millis(until.parse().ok()?)))
+    };
     Some(match state {
-        "chasing" => AiState::Chasing {
-            target: entity_of(rest)?,
-        },
-        "attacking" => AiState::Attacking {
-            target: entity_of(rest)?,
-        },
+        "chasing" => {
+            let (target, until) = engaged(rest)?;
+            AiState::Chasing { target, until }
+        }
+        "attacking" => {
+            let (target, until) = engaged(rest)?;
+            AiState::Attacking { target, until }
+        }
         "returning" => AiState::Returning {
             blocked: rest.parse().ok()?,
         },
         _ => return None,
     })
+}
+
+/// A route as `<steps>:<packed steps in hex>:<goal>`; `-` for none.
+fn route_text(route: Route) -> String {
+    if route == Route::NONE {
+        return "-".to_owned();
+    }
+    let (steps, len, goal) = route.parts();
+    format!("{len}:{steps:x}:{}", cell_text(goal))
+}
+
+fn route_of(text: &str) -> Option<Route> {
+    if text == "-" {
+        return Some(Route::NONE);
+    }
+    let mut parts = text.splitn(3, ':');
+    let len = parts.next()?.parse().ok()?;
+    let steps = u64::from_str_radix(parts.next()?, 16).ok()?;
+    Route::from_parts(steps, len, cell_of(parts.next()?)?)
 }
 
 /// The lines after an `instance` line: its monsters, NPCs, ground items and respawns.
@@ -873,13 +903,13 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
             hp: f.num("hp")?,
             mp: f.num("mp")?,
         };
-        let monster = Monster::restored(
-            new,
-            ClientId::new(f.num("id")?),
-            f.mapped("cell", cell_of)?,
-            f.mapped("ai", ai_of)?,
-            f.time("next_think")?,
-        );
+        let ai = Ai {
+            state: f.mapped("ai", ai_of)?,
+            next_think: f.time("next_think")?,
+            next_attack: f.time("next_attack")?,
+            route: f.mapped("route", route_of)?,
+        };
+        let monster = Monster::restored(new, ClientId::new(f.num("id")?), f.mapped("cell", cell_of)?, ai);
         population.monsters.push((f.key("key")?, monster));
     }
     while lines.peek_starts_with("npc") {
@@ -894,7 +924,13 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
             hp: f.num("hp")?,
             mp: f.num("mp")?,
         };
-        let npc = Npc::restored(new, ClientId::new(f.num("id")?), f.mapped("cell", cell_of)?);
+        let npc = Npc::restored(
+            new,
+            ClientId::new(f.num("id")?),
+            f.mapped("cell", cell_of)?,
+            f.time("next_think")?,
+            f.mapped("route", route_of)?,
+        );
         population.npcs.push((f.key("key")?, npc));
     }
     while lines.peek_starts_with("ground") {

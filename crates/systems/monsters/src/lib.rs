@@ -11,9 +11,15 @@
 //!   its monsters with their share of HP and MP on the new maxima. Each with its checker.
 //! - [`commands`]: `monster.spawn` (`$mob`): monsters around a game master that never respawn.
 //!
-//! The tick handler ([`spawning::tick`]) is where task 5.3's AI joins. **No allocation per tick once warm**: the due
-//! check reads the first respawn of the instance's list, and a respawn writes one packet through the engine's buffers.
+//! - [`ai`]: on the map tick, after the respawns, every monster and NPC whose think is due thinks: wander, notice,
+//!   chase, attack (`MonsterAttacks`), give up and return; a hit taken (`Damaged`) engages a monster
+//!   (`docs/spec/monsters/ai.md`).
+//!
+//! **No allocation per tick once warm**: the due check reads the first respawn of the instance's list, a think reads
+//! the spatial index through a callback and searches paths in the shard's scratch, and packets go through the engine's
+//! buffers.
 
+pub mod ai;
 pub mod commands;
 pub mod listing;
 pub mod reconcile;
@@ -30,9 +36,11 @@ content::declare_reads!(
     /// keeps, so it reconciles all three: a monster stands for its placement, with its kind's maxima, on a walkable
     /// cell.
     pub struct Reads {
-        Spawns: Reconcile,   // the living monsters and NPCs of each placement, their respawns
-        Monsters: Reconcile, // their HP and MP maxima (the shared sheets), their respawn time
-        MapGrid: Reconcile,  // the cells they stand on
+        Spawns: Reconcile,      // the living monsters and NPCs of each placement, their respawns
+        Monsters: Reconcile,    // their HP and MP maxima (the shared sheets), their respawn time
+        MapGrid: Reconcile,     // the cells they stand on
+        Progression: ReadAtUse, // the AI's timings and distances (`[ai]`)
+        Skills: ReadAtUse,      // a monster skill's range
     }
 );
 
@@ -58,6 +66,7 @@ pub fn register(r: &mut Registrar<'_>) {
 
     r.on(EventKind::InstanceOpened, spawning::populate);
     r.on(EventKind::DespawnMonster, spawning::despawn);
+    r.on(EventKind::Damaged, ai::damaged);
     r.tick(spawning::tick);
 
     r.map_join(MapJoinSlot::Monsters, listing::send_monsters);

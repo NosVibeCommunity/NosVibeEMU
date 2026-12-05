@@ -85,6 +85,7 @@ A received packet whose header has a shape also has its words by name, in order,
 | `mapclear` | `MapclearPacket` | none | The client clears what it drew of its map's entities; the map's portals follow (a reload that removed or moved one of them). |
 | `tp` | `TpPacket` | `kind` `id` `x` `y` `unknown_4` | An entity stands on a cell at once. |
 | `mv` | `MvPacket` | `kind` `id` `x` `y` `speed` | An entity walks to a cell. |
+| `eff` | `EffPacket` | `kind` `id` `effect` | An entity plays an effect (5000 over a monster: it noticed the player). |
 | `cond` | `CondPacket` | `kind` `id` `cannot_attack`? `cannot_move`? `speed` | What an entity may do, and its speed. |
 | `rest` | `RestPacket` | `kind` `id` `sitting`? | An entity sits down (`sitting`) or stands up. |
 | `dir` | `DirPacket` | `kind` `id` `direction` | An entity faces a direction (0 to 7). |

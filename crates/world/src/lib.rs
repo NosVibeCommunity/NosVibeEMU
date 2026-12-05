@@ -9,7 +9,7 @@
 //! Each map instance holds its monsters, NPCs and ground items ([`Monster`], [`Npc`], [`GroundItem`]), the client ID
 //! counter they are numbered from, the respawns due and a spatial index of everything on it, players included
 //! ([`World::within`]); monsters of one kind share one stat sheet ([`MonsterSheets`]) (`docs/spec/monsters/entities.md`).
-//! Later tasks add pathfinding scratch space.
+//! Paths on the grid ([`path`]) search with scratch space the world keeps for its shard ([`World::search_path`]).
 
 mod cells;
 mod entity;
@@ -19,6 +19,7 @@ pub mod items;
 mod monsters;
 mod npcs;
 mod output;
+pub mod path;
 mod player;
 mod population;
 mod rng;
@@ -35,7 +36,7 @@ pub use cells::{
 pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MonsterKey, NpcKey};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
-pub use monsters::{AiState, Monster, NewMonster};
+pub use monsters::{Ai, AiState, Monster, NewMonster};
 pub use npcs::{NewNpc, Npc};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
 pub use player::{

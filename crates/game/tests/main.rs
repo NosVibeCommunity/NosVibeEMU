@@ -53,6 +53,8 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_monsters::NAME, "Spawns", "Reconcile"),
         (system_monsters::NAME, "Monsters", "Reconcile"),
         (system_monsters::NAME, "MapGrid", "Reconcile"),
+        (system_monsters::NAME, "Progression", "ReadAtUse"),
+        (system_monsters::NAME, "Skills", "ReadAtUse"),
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))

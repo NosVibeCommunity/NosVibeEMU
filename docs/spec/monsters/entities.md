@@ -15,7 +15,7 @@ Code:
 - `crates/systems/monsters`.
 
 The placements as content are in [`../content/format.md`](../content/format.md) (`spawns/`). Where a placement brings
-its monster at run time is in [`placement.md`](placement.md). The AI is task 5.3 (`ai.md`).
+its monster at run time is in [`placement.md`](placement.md). The AI is in [`ai.md`](ai.md).
 
 Each rule names its source:
 
@@ -40,8 +40,8 @@ Each rule names its source:
 |---|---|
 | Each map instance owns three slabs with generational keys: monsters (`MonsterKey`), NPCs (`NpcKey`) and ground items (`GroundKey`). Each key holds its instance and its slot. A key whose entity is gone misses, even after its slot is reused | plan (D81) |
 | The tables go with the instance. Winding a warm instance down drops its monsters, NPCs, ground items and respawns | plan (D82) |
-| A monster row holds its definition's vnum (never the definition), the placement it stands for (`None` for a game master's), its client ID, its cell, its spawn cell, its direction, whether it moves, HP, MP, its AI state and its next think time. That is 72 bytes, within the 128-byte budget `monster_entity_bytes` ([`../toolkit/budgets.md`](../toolkit/budgets.md)) | plan (D81, D88: shared sheets, no definition copies) |
-| An NPC row is the same without the AI. A ground item row holds the item's vnum, the amount, the cell, its owner and when it was dropped; task 5.8 fills it | plan (D81) |
+| A monster row holds its definition's vnum (never the definition), the placement it stands for (`None` for a game master's), its client ID, its cell, its spawn cell, its direction, whether it moves, HP, MP, its AI state (with its target and when its attention runs out), its next think time, when its next attack may start and its route (the first steps of its path: [`ai.md`](ai.md) §5). That is 104 bytes, within the 128-byte budget `monster_entity_bytes` ([`../toolkit/budgets.md`](../toolkit/budgets.md)) | plan (D81, D88: shared sheets, no definition copies) |
+| An NPC row is the same without the AI state and the attack: its next think and its route only. A ground item row holds the item's vnum, the amount, the cell, its owner and when it was dropped; task 5.8 fills it | plan (D81) |
 | A position changes only through `World` (`move_monster`, `move_npc`, `move_player`), so the spatial index (§3) stays right. The other fields belong to the systems, through `Ctx::monster_mut` and the like | plan (D81: "position only through `World`") |
 | `Ctx::spawn_monster` and `Ctx::spawn_npc` refuse a cell that is not walkable on the instance's map, with `EntityError::Blocked` | ours: nothing stands in a wall |
 | A walk of a table (`World::next_monster(instance, after)` and the like) takes one row at a time by key, so the caller can change the world between steps. A row removed ahead of the walk is not met | ours: the map join slots and the reconcilers send packets between rows |
@@ -97,8 +97,8 @@ entity HP and MP percentages, as for players.
 | A due respawn whose placement has left the map, or whose monster is already alive (a reload brought it back), is dropped | ours: a placement has one living monster |
 | A game master's monster (no placement) never comes back | plan (D101) |
 | With `respawn = false`, the placement stays empty. The placements' checker (§7) reports it, because nothing brings it back until the instance is dropped | ours (open question 6) |
-| The tick handler (`spawning::tick`) is where the AI of task 5.3 joins. A tick allocates nothing: the due check reads the head of the list | plan |
-| `Event::MonsterAttacks { monster, target, skill }` is declared for the AI (task 5.3), and combat answers it (task 5.6). Nothing raises it in this task | plan ("Attack choice") |
+| The tick handler (`spawning::tick`) brings back the respawns due, then runs the AI ([`ai.md`](ai.md)). A tick allocates nothing: the due check reads the head of the list | plan |
+| `Event::MonsterAttacks { monster, target, skill }` is raised by the AI ([`ai.md`](ai.md) §4), and combat answers it (task 5.6) | plan ("Attack choice") |
 
 ## 6. Packets
 
@@ -109,7 +109,7 @@ entity HP and MP percentages, as for players.
 | map join | S→C | The joiner gets `in 3` for every monster of its instance and then `in 2` for every NPC, each in table order and without the effect, after the players present. The slots are `MapJoinSlot::Monsters`, `GroundItems` (task 5.8) and `Npcs`, in that order, after `Players`. In the reference server's order, portals come first, then monsters, drops and NPCs; the portals stay before the players here, as in Phase 2 ([`../world/entry.md`](../world/entry.md)) | reference server: map join entity packets |
 | `out 3 <id>` | S→C | A monster leaves (despawn, a placement removed or replaced). It goes to the whole instance. `out 2 <id>` is the same for an NPC | reference server: despawn |
 | `tp <type> <id> <x> <y> 0` | S→C | A monster or NPC moved by a grid reload (§7). It goes to the whole instance | as for players ([`../world/packets.md`](../world/packets.md)) |
-| `mv <type> <id> <x> <y> <speed>` | S→C | The codec takes an NPC or a monster reference (`EntityRef::npc`, `EntityRef::monster`). The AI sends it (task 5.3) | reference server: `mv` |
+| `mv <type> <id> <x> <y> <speed>` | S→C | The codec takes an NPC or a monster reference (`EntityRef::npc`, `EntityRef::monster`). The AI sends it ([`ai.md`](ai.md) §6) | reference server: `mv` |
 | `cond <type> <id> <no attack> <no move> <speed>` | S→C | The existing codec; the AI and buffs send it for monsters (tasks 5.3, 5.7) | reference server: `cond` |
 | `ncif <type> <id>` | C→S | The player selected an entity. The codec reads the reference (`SelectEntity`); an ID beyond `u32` names no entity. The handler is task 5.6's (open question 2) | reference server: the `ncif` packet and its handler |
 | `st <type> <id> <level> <hero level> <hp%> <mp%> <hp> <mp> <max hp> <max mp> <icon> [<card>.<level> …]` | S→C | The answer to `ncif`. `hero level` is `0` except for a player; `icon` is `0`. The running buffs (card and caster level, at most 16 here) follow, and are left out when there are none. The client reads buffs from field 11 | reference server: the `st` packet and its generator |

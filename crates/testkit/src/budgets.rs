@@ -10,6 +10,8 @@
 //! - [`bench_system`]: a test system that handles `bench_mv <x> <y>` like a walk (reads a `walk`-shaped line, moves
 //!   the player, broadcasts `mv` to the rest of the map): the engine's parse, dispatch and broadcast path alone,
 //!   without movement's checks. Movement's own `walk` ([`WALK_EAST`], [`WALK_BACK`]) is measured on the same harness.
+//! - `bench_horde <vnum> <count>` ([`BENCH_HORDE`]): `count` monsters of `vnum` on random walkable cells of the
+//!   sender's map, with full HP: the AI's load (`ai_tick_ns`, task 5.3); [`StepBench::tick`] times one map tick.
 //! - [`StepBench::geared`]: players wearing a full set ([`geared_character`]), for the equip path ([`WEAR_SWAP`]):
 //!   the equip rules, the move, the item events, the sheet's rebuild and the packets (task 4.7, D71).
 
@@ -124,13 +126,64 @@ pub const WALK_TOO_FAR: &str = "walk 1 6 1 14";
 /// The header of [`bench_system`]'s walk-shaped packet.
 pub const BENCH_MV: &str = "bench_mv";
 
+/// The header of [`bench_system`]'s horde: `bench_horde <vnum> <count>`.
+pub const BENCH_HORDE: &str = "bench_horde";
+
+content::declare_reads!(
+    /// What [`bench_system`] reads: a monster kind's maxima and a map's walkable cells, for its horde.
+    pub struct BenchReads {
+        Monsters: ReadAtUse,
+        MapGrid: ReadAtUse,
+    }
+);
+
 /// The name [`bench_system`] registers under.
 pub const BENCH_SYSTEM: &str = "bench";
 
 /// A test system: `bench_mv <x> <y> <check> <speed>` moves the player and tells the rest of its map `mv`, the way
 /// the movement system answers a `walk` (see the module documentation).
 pub fn bench_system(r: &mut Registrar<'_>) {
+    r.reads::<BenchReads>();
     r.packet(BENCH_MV, bench_mv);
+    r.packet(BENCH_HORDE, bench_horde);
+}
+
+/// `bench_horde <vnum> <count>`: `count` monsters of `vnum` on random walkable cells of the sender's map, with full HP,
+/// standing for no placement and shown to nobody (the bench reads no packets).
+fn bench_horde(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let mut words = line.split(' ').skip(1).map(str::parse::<u32>);
+    let (Some(Ok(vnum)), Some(Ok(count))) = (words.next(), words.next()) else {
+        return Err(PacketError::NotNow);
+    };
+    let vnum = ids::MonsterVnum::new(vnum);
+    let instance = ctx
+        .player(player)
+        .and_then(world::Player::instance)
+        .ok_or(PacketError::NotNow)?;
+    let map = ctx
+        .world()
+        .instance(instance)
+        .map(world::MapInstance::map)
+        .ok_or(PacketError::NotNow)?;
+    let grid = ctx.view::<BenchReads>().grid(map).ok_or(PacketError::NotNow)?;
+    let (hp, mp) = ctx
+        .monster_sheet::<BenchReads>(vnum)
+        .map(|sheet| (sheet.max_hp, sheet.max_mp))
+        .ok_or(PacketError::NotNow)?;
+    for _ in 0..count {
+        let cell = world::random_walkable_cell(grid, ctx.rng()).ok_or(PacketError::NotNow)?;
+        let new = world::NewMonster {
+            vnum,
+            spawn: None,
+            cell,
+            direction: 2,
+            moves: true,
+            hp,
+            mp,
+        };
+        ctx.spawn_monster(instance, new).map_err(|_| PacketError::NotNow)?;
+    }
+    Ok(())
 }
 
 fn bench_mv(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
@@ -284,6 +337,20 @@ impl StepBench {
         self.shard
             .handle(Inbound::Packets { session }, self.now, &mut self.queue);
         self.finish_step();
+    }
+
+    /// One map tick 100 ms later: what is due runs first (reconciles, timers), then the ticks of the active maps, timed
+    /// alone, then the flush. The time of the ticks.
+    pub fn tick(&mut self) -> std::time::Duration {
+        self.now = self.now.plus_millis(100);
+        self.shard.run_reconciles(self.now);
+        self.shard.run_due_timers(self.now);
+        let started = std::time::Instant::now();
+        self.shard.tick_active_maps(self.now);
+        let took = started.elapsed();
+        self.shard.flush_output(&mut |_| {});
+        self.shard.drain_outbound().for_each(drop);
+        took
     }
 
     fn finish_step(&mut self) {

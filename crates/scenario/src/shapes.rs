@@ -360,6 +360,14 @@ pub const SHAPES: &[PacketShape] = &[
         check: |line| decode_line::<packets::movement::Moved>(line).map(drop),
     },
     PacketShape {
+        header: "eff",
+        layout: None,
+        type_name: "EffPacket",
+        summary: "An entity plays an effect (5000 over a monster: it noticed the player).",
+        fields: &[int("kind"), int("id"), int("effect")],
+        check: |line| decode_line::<packets::monsters::EntityEffect>(line).map(drop),
+    },
+    PacketShape {
         header: "cond",
         layout: None,
         type_name: "CondPacket",

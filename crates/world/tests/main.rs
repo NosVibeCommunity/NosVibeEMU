@@ -5,6 +5,7 @@ mod entities;
 mod items;
 mod memory;
 mod output;
+mod path;
 mod rng;
 mod support;
 mod tables;

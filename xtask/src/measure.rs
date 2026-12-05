@@ -11,8 +11,10 @@
 //!   channel, idle in-world session (100 bots), and with [`FULL_CONTENT_ENV`] set the full content's start time, idle
 //!   server, load from files, texts' heap bytes, one-portal and one-item reloads. Needs PostgreSQL (`persistence::scratch`).
 //! - `bench`: optimised: the time of one packet through the shard (the bench system's walk-shaped packet,
-//!   movement's own `walk`, and a `wear` with a swap) and of one stat sheet rebuild, the shard step p99 with 100 bots walking twice a second, then the same while the content
-//!   is reloaded every 2 s with each shard's commit step (needs PostgreSQL), and the
+//!   movement's own `walk`, and a `wear` with a swap), of one stat sheet rebuild, of the AI's map tick with 200
+//!   monsters chasing 100 players and of one path search at its cap, the shard step p99 with 100 bots walking twice a
+//!   second, then the same while the content is reloaded every 2 s with each shard's commit step, then among 200
+//!   monsters (needs PostgreSQL), and the
 //!   instruction counts of the same three packets under callgrind (the `benches/` workspace; needs valgrind and
 //!   `iai-callgrind-runner` 0.16.2).
 //!
@@ -40,6 +42,7 @@ const SIM: Run = Run {
         "walk_allocations",
         "equip_allocations",
         "stat_recompute_allocations",
+        "ai_tick_allocations",
         "player_entity_bytes",
         "stat_sheet_bytes",
         "map_instance_bytes",
@@ -101,13 +104,16 @@ const DISPATCH: Run = Run {
         "only",
         "-E",
         "test(=cases::budgets::bench_packet_dispatch) | test(=cases::budgets::bench_walk_dispatch) \
-         | test(=cases::budgets::bench_equip_dispatch) | test(=cases::budgets::bench_stat_recompute)",
+         | test(=cases::budgets::bench_equip_dispatch) | test(=cases::budgets::bench_stat_recompute) \
+         | test(=cases::budgets::bench_ai_tick) | test(=cases::budgets::bench_path_search)",
     ],
     budgeted: &[
         "packet_dispatch_ns",
         "walk_dispatch_ns",
         "equip_dispatch_ns",
         "stat_recompute_ns",
+        "ai_tick_ns",
+        "path_search_ns",
     ],
 };
 
@@ -124,7 +130,12 @@ const STEP: Run = Run {
         "-E",
         "test(=cases::budgets::step)",
     ],
-    budgeted: &["step_p99_ns", "reload_step_p99_ns", "content_commit_step_ns"],
+    budgeted: &[
+        "step_p99_ns",
+        "reload_step_p99_ns",
+        "content_commit_step_ns",
+        "busy_map_tick_p99_ns",
+    ],
 };
 
 /// The instruction counts of `benches/benches/dispatch.rs` under callgrind, one per benchmark function, each written

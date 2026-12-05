@@ -39,6 +39,10 @@
     "item_reload_one_ms": 38,
     "content_text_bytes": 27366245,
     "content_commit_step_ns": 10000,
-    "reload_step_p99_ns": 294910
+    "reload_step_p99_ns": 294910,
+    "ai_tick_ns": 85994,
+    "path_search_ns": 587453,
+    "busy_map_tick_p99_ns": 294910,
+    "ai_tick_allocations": 0
   }
 }

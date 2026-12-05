@@ -3,6 +3,8 @@
 //! placement keeps those, read from the content by its spawn.
 
 use crate::entity::ClientId;
+use crate::path::Route;
+use crate::time::GameTime;
 use content::CellPos;
 use ids::{MonsterVnum, SpawnId};
 
@@ -43,6 +45,10 @@ pub struct Npc {
     pub hp: u32,
     /// Mana points.
     pub mp: u32,
+    /// When it next thinks about a walk (only one that moves walks).
+    pub next_think: GameTime,
+    /// The path it walks.
+    pub route: Route,
 }
 
 impl Npc {
@@ -57,15 +63,19 @@ impl Npc {
             moves: new.moves,
             hp: new.hp,
             mp: new.mp,
+            next_think: GameTime::ZERO,
+            route: Route::NONE,
         }
     }
 
     /// An NPC as a recording holds it: `new` with its spawn cell as `new.cell`, then where it stands now
     /// ([`crate::World::restore_npc`]).
     #[must_use]
-    pub const fn restored(new: NewNpc, client_id: ClientId, cell: CellPos) -> Self {
+    pub const fn restored(new: NewNpc, client_id: ClientId, cell: CellPos, next_think: GameTime, route: Route) -> Self {
         let mut npc = Self::new(new, client_id);
         npc.cell = cell;
+        npc.next_think = next_think;
+        npc.route = route;
         npc
     }
 

@@ -90,6 +90,15 @@ pub enum Event {
         /// The skill, `None` for the basic attack.
         skill: Option<SkillVnum>,
     },
+    /// An entity took damage from another (a hit, a reflection, a periodic effect with a caster). Raised by combat
+    /// (task 5.6); the monsters system reads it for a monster's attention: whoever hits a monster becomes or stays
+    /// its target for the attention window (`docs/spec/monsters/ai.md` §3).
+    Damaged {
+        /// Who took it.
+        target: Entity,
+        /// Who dealt it.
+        attacker: Entity,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -118,6 +127,7 @@ impl Event {
             Self::LevelChanged { .. } => EventKind::LevelChanged,
             Self::InstanceOpened { .. } => EventKind::InstanceOpened,
             Self::MonsterAttacks { .. } => EventKind::MonsterAttacks,
+            Self::Damaged { .. } => EventKind::Damaged,
             Self::DespawnMonster { .. } => EventKind::DespawnMonster,
         }
     }
@@ -150,13 +160,15 @@ pub enum EventKind {
     InstanceOpened,
     /// [`Event::MonsterAttacks`].
     MonsterAttacks,
+    /// [`Event::Damaged`].
+    Damaged,
     /// [`Event::DespawnMonster`].
     DespawnMonster,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -169,6 +181,7 @@ impl EventKind {
         Self::LevelChanged,
         Self::InstanceOpened,
         Self::MonsterAttacks,
+        Self::Damaged,
         Self::DespawnMonster,
     ];
 

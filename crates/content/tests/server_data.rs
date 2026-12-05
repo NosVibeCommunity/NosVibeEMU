@@ -78,7 +78,7 @@ fn the_views_give_placements_drops_and_progression() {
     let npc = &field.npcs()[0];
     assert_eq!(
         (npc.id, npc.dir, npc.moves, npc.npc.dialog),
-        (SpawnId::npc(2), 0, false, Some(7))
+        (SpawnId::npc(2), 0, true, Some(7))
     );
     // Monster and NPC numbers are separate: NPC 1 is the town's.
     let (map, town_npc) = view.spawn(SpawnId::npc(1)).unwrap();

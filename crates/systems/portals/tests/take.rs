@@ -62,7 +62,8 @@ fn a_portal_takes_the_player_to_its_destination_and_both_maps_see_it() {
     assert_eq!(lines_with(&lines, "gp"), FIELD_GP);
     assert!(lines[15].starts_with("in 1 Hero3 - 3 10 10 "), "{}", lines[15]);
     assert_eq!(sim.received(town_watcher).unwrap(), ["out 1 1"]);
-    let arrival = sim.received(field_watcher).unwrap();
+    // The field's monsters walk meanwhile (`mv 3`, `eff`): only players' packets are read here.
+    let arrival = lines_with(&sim.received(field_watcher).unwrap(), "in");
     assert_eq!(arrival.len(), 1);
     assert!(arrival[0].starts_with("in 1 Hero1 - 1 3 10 "), "{arrival:?}");
 

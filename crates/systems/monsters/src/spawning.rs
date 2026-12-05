@@ -87,6 +87,7 @@ pub fn bring(ctx: &mut Ctx<'_>, instance: MapInstanceId, spawn: &SpawnDef, show:
             Entity::Npc(ctx.spawn_npc(instance, new).ok()?)
         }
     };
+    crate::ai::first_think(ctx, entity);
     show_entity(ctx, entity, show, fixed);
     Some(entity)
 }
@@ -113,6 +114,7 @@ pub fn bring_unplaced(
         mp,
     };
     let entity = Entity::Monster(ctx.spawn_monster(instance, new).ok()?);
+    crate::ai::first_think(ctx, entity);
     show_entity(ctx, entity, Show::Appearing, fixed);
     Some(entity)
 }
@@ -203,9 +205,9 @@ pub fn respawn_delay_ms(ctx: &Ctx<'_>, instance: MapInstanceId, spawn: SpawnId) 
     Some(tenths * TENTH_MS)
 }
 
-/// The map tick of an active instance: every respawn due comes back (`in 3` with the effect), in due order. A
-/// placement gone from the instance's map since its monster died, or whose monster lives already (a reload brought it
-/// back), is dropped. Task 5.3's AI joins here.
+/// The map tick of an active instance: every respawn due comes back (`in 3` with the effect), in due order, then the
+/// AI thinks ([`crate::ai::tick`]). A placement gone from the instance's map since its monster died, or whose monster
+/// lives already (a reload brought it back), is dropped.
 pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
     while let Some(respawn) = ctx.take_due_respawn(instance) {
         let Some(map) = ctx.world().instance(instance).map(MapInstance::map) else {
@@ -224,4 +226,5 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
         }
         bring(ctx, instance, spawn, Show::Appearing);
     }
+    crate::ai::tick(ctx, instance);
 }

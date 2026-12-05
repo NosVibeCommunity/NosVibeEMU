@@ -147,9 +147,9 @@ shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
 instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1 next_id=6 free_monsters=2#1 free_npcs=-
   free_ground=-                                                                 (one line in the file)
-monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle
-  next_think=0                                                                  (one line in the file)
-npc key=0#0 vnum=2 spawn=npc:2 id=4 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=7 mp=4
+monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60
+  ai=chasing:9800:player:0#1 next_think=1300 next_attack=0 route=3:c8:12,7      (one line in the file)
+npc key=0#0 vnum=2 spawn=npc:2 id=4 cell=16,1 spawn_cell=16,1 dir=0 moves=1 hp=7 mp=4 next_think=900 route=-
 ground key=0#0 vnum=1012 amount=3 id=5 cell=14,9 owner=1 dropped_at=1100        (task 5.8 fills it)
 respawn due=6200 spawn=monster:3
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
@@ -222,9 +222,12 @@ end truncated=0
 - Entities (version 8): the `instance` line carries `next_id` (the client ID the next entity gets) and the free slots
   of its three tables (`free_monsters`, `free_npcs`, `free_ground`); after it, its `monster`, `npc` and `ground` lines
   in table order and its `respawn` lines in due order. `spawn` is `monster:<n>`, `npc:<n>` or `-` (a game master's
-  monster); `cell` and `spawn_cell` are `x,y`; `ai` is `idle`, `chasing:<entity>`, `attacking:<entity>` or
-  `returning:<blocked steps>`, an entity being `player:<slot>` or `monster:<instance slot>:<slot>` (`npc:`,
-  `ground:` alike); `owner` is a character or `-`. *Plan D102; here for the form.*
+  monster); `cell` and `spawn_cell` are `x,y`; `ai` is `idle`, `chasing:<until>:<entity>`,
+  `attacking:<until>:<entity>` or `returning:<blocked batches>` (`until`: when its attention runs out, in ms), an
+  entity being `player:<slot>` or `monster:<instance slot>:<slot>` (`npc:`, `ground:` alike); `next_think` and
+  `next_attack` are times in ms; `route` is `<steps>:<packed steps in hex>:<x>,<y>` (the steps' directions, 3 bits
+  each, the first lowest, and the path's end) or `-` (task 5.3, [`../monsters/ai.md`](../monsters/ai.md) §5); an
+  NPC's line has its `next_think` and `route` too; `owner` is a character or `-`. *Plan D102; here for the form.*
 - A reader refuses another format version, an unknown line, a missing field, a bad escape, a file without its `end`
   line, and any line after it (the file ends there), naming the line (`FormatError`). *Here: an edited file must
   fail loudly, not replay something else.* Version 3 added the empty flushes and the `take` lines; a version-2 file

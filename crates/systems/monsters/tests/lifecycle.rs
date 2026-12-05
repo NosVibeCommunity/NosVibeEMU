@@ -38,22 +38,26 @@ fn a_despawned_monster_comes_back_after_its_respawn_time() {
     let mut sim = game();
     let (hero, _) = enter(&mut sim, 1, FIELD, (10, 10));
     sim.send(hero, &["hurt 3 7", "kill 3 1"]).unwrap();
-    assert_eq!(sim.received(hero).unwrap(), ["out 3 3"]);
+    // The AI's packets (`mv`, `eff`) come and go around these: only entities appearing and leaving are read here.
+    assert_eq!(with(&sim.received(hero).unwrap(), "out 3"), ["out 3 3"]);
     assert_eq!(field_instance(&sim).slab_key().index(), 0);
     assert_eq!(world(&sim).instance(field_instance(&sim)).unwrap().respawns().len(), 1);
     // Placement 3 has its own respawn time: 50 tenths of a second.
     sim.advance(4_900).unwrap();
-    assert!(sim.received(hero).unwrap().is_empty(), "not before its time");
+    assert!(
+        with(&sim.received(hero).unwrap(), "in 3").is_empty(),
+        "not before its time"
+    );
     sim.advance(200).unwrap();
     assert_eq!(
-        sim.received(hero).unwrap(),
+        with(&sim.received(hero).unwrap(), "in 3"),
         ["in 3 1 5 12 3 2 100 100 0 0 0 -1 0 0 0 - 0 -1 0 0 0 0 0 0 0 0"]
     );
     assert!(sim.check_content().is_empty());
 
     // Placement 1 takes its monster's own time (none written: 0), so it is back at the next tick.
     sim.send(hero, &["kill 1 1"]).unwrap();
-    assert_eq!(sim.received(hero).unwrap(), ["out 3 1"]);
+    assert_eq!(with(&sim.received(hero).unwrap(), "out 3"), ["out 3 1"]);
     sim.advance(100).unwrap();
     assert_eq!(
         with(&sim.received(hero).unwrap(), "in 3 1 6 15 8 "),
@@ -62,7 +66,7 @@ fn a_despawned_monster_comes_back_after_its_respawn_time() {
 
     // Without a respawn the placement stays empty: the checker says so.
     sim.send(hero, &["kill 2 0"]).unwrap();
-    assert_eq!(sim.received(hero).unwrap(), ["out 3 2"]);
+    assert_eq!(with(&sim.received(hero).unwrap(), "out 3"), ["out 3 2"]);
     sim.advance(60_000).unwrap();
     assert!(with(&sim.received(hero).unwrap(), "in 3").is_empty());
     let violations = sim.check_content();
@@ -164,12 +168,14 @@ fn a_game_masters_monsters_appear_around_the_player_and_never_respawn() {
     assert!(too_many.is_err(), "{too_many:?}");
 }
 
-/// A recording carries each instance's monsters, NPCs, client ID counter and respawns (format 8): written as text, it
-/// reads back and replays (the shard restored from it brings the placement back at the same tick, with the same ID).
+/// A recording carries each instance's monsters (with their AI's state, rhythm and route), NPCs, client ID counter and
+/// respawns (format 8): written as text, it reads back and replays (the shard restored from it brings the placement
+/// back at the same tick, with the same ID, and its monsters wander the same).
 #[test]
 fn a_recording_carries_the_monsters_and_replays_a_respawn() {
     let mut sim = game();
-    let (hero, _) = enter(&mut sim, 1, FIELD, (10, 10));
+    // Far from every monster's notice: the test system's answer to an attack is not in the game the replay runs.
+    let (hero, _) = enter(&mut sim, 1, FIELD, (2, 18));
     sim.send(hero, &["hurt 2 9", "kill 3 1"]).unwrap();
     sim.received(hero).unwrap();
     sim.shard_mut(0).unwrap().start_recording().unwrap();
@@ -182,7 +188,7 @@ fn a_recording_carries_the_monsters_and_replays_a_respawn() {
     let recording = sim.shard_mut(0).unwrap().stop_recording().unwrap();
     let text = recording.to_text();
     assert!(
-        text.contains("\nmonster key=1#0 vnum=1 spawn=monster:2 id=2 cell=20,15 "),
+        text.contains("\nmonster key=1#0 vnum=1 spawn=monster:2 id=2 cell="),
         "{text}"
     );
     assert!(text.contains(" hp=9 "), "{text}");

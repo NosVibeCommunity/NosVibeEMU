@@ -730,8 +730,13 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 10. *Settled for the reference data* (§2, `upgrades/runes.toml`). **Carving levels.** The reference server draws one line
     per carving step (a power every third step), raising a line it draws again one tier; the official values (tiers,
     limits, the power steps) are unknown and win when the owner finds them.
-11. *Names settled* ([`import.md`](import.md) §7). **Monster AI rows.** `ai` is a map of named integers, named after
-    the reference server's monster reader; which ones Phase 5 reads, and their units, are its question.
+11. *Settled for the rows read* ([`import.md`](import.md) §7, [`../monsters/ai.md`](../monsters/ai.md)). **Monster AI
+    rows.** `ai` is a map of named integers, named after the reference server's monster reader. Phase 5 reads
+    `hostility` (1 notices players; every other value passive until its phase), `notice_range` (cells, the notice
+    zone's radius), `behaviour` (bit 1: cannot walk), `basic_hit_chance` (× 20 % per attack think),
+    `basic_cast_time` (tenths of a second), `respawn_time` (tenths of a second, task 5.2), with the basic attack's
+    `attack.range` (cells) and `attack.cooldown` (tenths). A row not written is 0. The other rows (`group_attack`,
+    `mode_*`, `collect_*`, `cell_size`, ...) stay unread: their phases settle them.
 12. *Written* ([`import.md`](import.md) §11). **Class constants.** `classes.toml` holds the reference server's per-class constants; the HP and MP curves
     themselves and the critical constants stay in the formula (`rules::stats::base`, task 4.6). A difference the owner
     finds in the official character window wins (D63).
