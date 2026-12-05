@@ -127,8 +127,6 @@ impl Shard {
     pub fn new(config: ShardConfig, content: Arc<Content>, registry: Arc<Registry>) -> Self {
         let rng = Rng::for_shard(config.seed, config.index);
         let world = World::new();
-        let next_tick =
-            (!registry.ticks().is_empty()).then(|| GameTime::ZERO.plus_millis(u64::from(config.tick_ms.max(1))));
         Self {
             env: Env {
                 config,
@@ -154,7 +152,8 @@ impl Shard {
                 outbound: Vec::new(),
                 scratch_instances: Vec::new(),
                 stats: ShardStats::default(),
-                next_tick,
+                // Armed when an instance becomes active ([`Shard::sync_tick`]).
+                next_tick: None,
                 recovering: 0,
                 stopped: false,
                 recorder: None,
@@ -262,6 +261,7 @@ impl Shard {
             }
         }
         self.settle();
+        self.sync_tick();
     }
 
     /// Fires every timer due at `now`, engine and systems in deadline order (the engine's first on a tie). A stopped
@@ -295,6 +295,22 @@ impl Shard {
                 self.system_timer(timer);
             }
             self.settle();
+            self.sync_tick();
+        }
+    }
+
+    /// Keeps the map tick's deadline to the active instances (plan §6: a shard with none has nothing to tick, and
+    /// nothing wakes it for a tick): armed at the next multiple of `tick_ms` when an instance is active and none is
+    /// due, cleared when none is. Called at the end of every step that may activate or wind down an instance (a join,
+    /// a leave, a channel move, a forced rejoin, a reload's redraw, a fault), so a recording's replay arms it at the
+    /// same times.
+    pub(crate) fn sync_tick(&mut self) {
+        if self.state.world.active_instances().is_empty() || self.env.registry.ticks().is_empty() {
+            self.state.next_tick = None;
+        } else if self.state.next_tick.is_none() {
+            let tick = u64::from(self.env.config.tick_ms.max(1));
+            let now = self.state.now.as_millis();
+            self.state.next_tick = Some(GameTime::from_millis((now / tick).saturating_add(1).saturating_mul(tick)));
         }
     }
 
@@ -343,6 +359,7 @@ impl Shard {
         }
         active.clear();
         self.state.scratch_instances = active;
+        self.sync_tick();
     }
 
     /// When the shard next has something to do without a message: now while reconcile work waits, else the earliest

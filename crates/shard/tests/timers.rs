@@ -40,8 +40,11 @@ fn ticks_run_on_active_maps_only_and_skip_what_a_late_shard_missed() {
         });
     });
     let mut h = Harness::new(content(), Arc::new(builder.build().unwrap()), 7);
-    assert_eq!(h.shard.next_deadline(), Some(GameTime::from_millis(100)));
+    // No instance is active: nothing to tick, nothing wakes the shard (plan §6).
+    assert_eq!(h.shard.next_deadline(), None);
     h.enter(1, TOWN, cell(0, 0));
+    // The first active instance arms the tick at the next multiple of the tick's period.
+    assert_eq!(h.shard.next_deadline(), Some(GameTime::from_millis(100)));
     h.take(1);
     h.advance_to(100);
     h.advance_to(200);
@@ -60,6 +63,17 @@ fn ticks_run_on_active_maps_only_and_skip_what_a_late_shard_missed() {
         lines(&["tick 750"]),
         "only the field, where the player is now"
     );
+    // The last active instance goes warm: the deadline is cleared, and no tick runs however late it is.
+    h.exit(1);
+    assert_eq!(h.shard.next_deadline().filter(|&at| at < GameTime::from_millis(1_000)), None);
+    h.advance_to(5_000);
+    assert!(h.take(1).is_empty());
+    // A player back arms it again, on the period's grid.
+    h.enter(2, TOWN, cell(0, 0));
+    h.take(2);
+    assert_eq!(h.shard.next_deadline(), Some(GameTime::from_millis(5_100)));
+    h.advance_to(5_100);
+    assert_eq!(h.take(2), lines(&["tick 5100"]));
 }
 
 #[test]
