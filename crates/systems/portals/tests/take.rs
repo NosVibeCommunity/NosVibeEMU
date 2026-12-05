@@ -53,8 +53,9 @@ fn a_portal_takes_the_player_to_its_destination_and_both_maps_see_it() {
         order,
         [
             "c_map", "mapout", "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy",
-            "gp", "gp", "in"
-        ]
+            "gp", "gp", "in", "in", "in", "in", "in"
+        ],
+        "the watcher's `in`, then the field's three monsters and its NPC (the monsters system)"
     );
     assert_eq!(lines[0], "c_map 0 1001 0", "leaving the town");
     assert_eq!(lines_with(&lines, "at"), ["at 1 2 3 10 2 0 2 -1"]);

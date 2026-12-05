@@ -14,7 +14,7 @@ fn hero_in(n: u64, x: u16, y: u16, effect: u8) -> String {
 }
 
 /// The lines after the world entry's pockets, the map join's eleven and the town's two portals (`gp`, the portals
-/// system).
+/// system), without the monsters' and NPCs' `in` (the monsters system: `in 3`, `in 2`).
 fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<String> {
     let lines = sim.received(session).unwrap();
     assert_eq!(
@@ -24,7 +24,11 @@ fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<Stri
             "eq", "c_map", "sc", "pairy", "gp", "gp"
         ]
     );
-    lines[20..].to_vec()
+    lines[20..]
+        .iter()
+        .filter(|line| !line.starts_with("in 2 ") && !line.starts_with("in 3 "))
+        .cloned()
+        .collect()
 }
 
 #[test]

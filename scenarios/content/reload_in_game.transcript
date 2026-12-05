@@ -19,6 +19,7 @@
 [    0.000] #1 < pairy 1 1 0 0 0 0
 [    0.000] #1 < gp 22 6 2 -1 1 0
 [    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #1 < in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #2 < exts 0 48 48 48 0
 [    0.000] #2 < inv 0
 [    0.000] #2 < inv 1
@@ -40,6 +41,7 @@
 [    0.000] #2 < gp 22 6 2 -1 1 0
 [    0.000] #2 < gp 1 6 3 -1 2 0
 [    0.000] #2 < in 1 Root - 1 14 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #1 < in 1 Keeper - 2 10 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] content.overlay {"overlay":[{"bytes":327,"path":"maps/maps.toml"}]}
 [    0.000] content.plan {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"f0280d6e0266bcb7","files":[{"bytes":327,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","plan":1,"previous":1,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"}],"reconcilers":["engine"]}],"result":"planned","saved":[],"version":2,"warnings":[]}

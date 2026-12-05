@@ -17,11 +17,12 @@ assert_eq(
 )
 assert_eq(arrived.no_entry_effect, true, "the effect field of the joiner's in")
 
--- Cy enters the field (map 2): nobody in the town hears of it, and it sees nobody.
+-- Cy enters the field (map 2): nobody in the town hears of it, and it sees no player (only the field's monsters and
+-- NPC: `in 3`, `in 2`).
 local cy = quick_login("cy")
 assert_eq(find(cy.join, "at").map, 2, "Cy is in the field")
 for _, packet in cy.join do
-    assert_eq(packet.header == "in", false, "Cy sees nobody")
+    assert_eq(packet.header == "in" and packet.kind == 1, false, "Cy sees nobody")
 end
 ada:expect_none("in")
 bo:expect_none("in")

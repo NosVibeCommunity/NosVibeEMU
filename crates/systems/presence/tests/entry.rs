@@ -8,8 +8,8 @@ use ids::Class;
 
 /// What a level-1 swordsman `Hero1` without items on (11, 6) of the town receives on entering, line by line: the
 /// world entry's pockets (the inventory system), the map join of presence with the equipment window (the inventory
-/// system), then the town's portals (the portals system).
-const HERO1_IN_TOWN: [&str; 20] = [
+/// system), then the town's portals (the portals system) and its NPC (the monsters system).
+const HERO1_IN_TOWN: [&str; 21] = [
     "exts 0 48 48 48 0",
     "inv 0",
     "inv 1",
@@ -31,6 +31,8 @@ const HERO1_IN_TOWN: [&str; 20] = [
     "pairy 1 1 0 0 0 0",
     "gp 22 6 2 -1 1 0",
     "gp 1 6 3 -1 2 0",
+    // The synthetic town's NPC (placement 1, `spawns/1.toml`): client ID 1, full HP and MP, no dialog.
+    "in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0",
 ];
 
 /// The world entry's lines before the map join: `exts` and the six pockets.

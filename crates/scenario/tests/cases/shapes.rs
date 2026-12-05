@@ -88,7 +88,8 @@ fn a_line_that_does_not_fit_is_refused() {
         say.read("say 1 4 12 hello there").unwrap()[3],
         ("message", FieldValue::Text("hello there"))
     );
-    // `in` has a player layout only: another kind has no shape yet.
-    assert!(shape_of("in 3 333 5 7 2").is_none());
+    // `in` has a layout per kind: a monster's that does not fit its layout is refused.
+    assert!(shape_of("in 9 333 5 7 2").is_none(), "no ground item layout yet");
+    assert!(shape_of("in 3 333 5 7 2").unwrap().read("in 3 333 5 7 2").is_err());
     assert!(shape_of("lev 1 0").is_none());
 }
