@@ -14,12 +14,15 @@
 //! - [`explain`]: a contribution in the client's own words (its BCard template, or its shell or cellon option text),
 //!   for the stats API and `$stats` only.
 //!
+//! - [`MonsterSheet`]: a monster kind's numbers, shared by every monster of the kind (phase 5, D88).
+//!
 //! Deterministic: no I/O, no clock, no randomness.
 
 mod base;
 mod caps;
 mod explain;
 mod input;
+mod monster;
 mod sheet;
 mod sources;
 mod upgrade;
@@ -29,6 +32,10 @@ pub use base::{BaseStats, ClassKinds, HitKind, base, base_hp, base_mp, class_kin
 pub use caps::{bucket_bounds, stat_bounds};
 pub use explain::{Explained, StatsTexts, explain};
 pub use input::{Bonus, Gear, Holder, StatsContent, WornItem};
+pub use monster::{
+    FIXED_RACE, MonsterSheet, base_attack, base_defence, base_dodge, base_hit_rate, base_hp as monster_base_hp,
+    base_mp as monster_base_mp,
+};
 pub use sheet::{
     ArmourNumbers, AttackProfile, Contribution, DefenceProfile, Entry, FairyProfile, ItemPart, ProcEntry, ProfileField,
     Source, SpecialEntry, StatSheet, StateSet, Target, TextRef, Vitals, WeaponNumbers,
