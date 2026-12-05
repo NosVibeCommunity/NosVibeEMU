@@ -451,6 +451,12 @@ impl ProbeWorld {
             self.commands_on(index)?;
         }
 
+        // A monster engages the first client: one of the first hostile kind with skills is put next to it and time
+        // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`).
+        if let Some(&index) = open.first() {
+            self.encounter(index)?;
+        }
+
         // Onto an open portal of the focus map, then through it once the cooldown is over.
         let portal = view
             .portals_on(self.focus.map)
@@ -596,6 +602,28 @@ impl ProbeWorld {
                 .map_err(|e| ProbeFailure::setup(format!("{command} {args}: {e}")))?;
         }
         self.pump().map(drop)
+    }
+
+    /// A monster of the content's first hostile kind with skills (`ai.hostility` 1) put next to client `index` by
+    /// `monster.spawn`, then three seconds for the AI to notice it and attack (`docs/spec/monsters/ai.md`). Nothing when
+    /// the content has no such kind.
+    fn encounter(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let hostile = content.monsters().iter().find(|monster| {
+            !monster.skills.is_empty()
+                && monster
+                    .ai
+                    .iter()
+                    .any(|(row, value)| &**row == "hostility" && *value == 1)
+        });
+        let (Some(monster), Some(client)) = (hostile, self.clients.get(index)) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let args = format!("vnum={} player={name}", monster.id.get());
+        self.command(channel, "monster.spawn", &args)
+            .map_err(|e| ProbeFailure::setup(format!("monster.spawn {args}: {e}")))?;
+        self.advance(3_000)
     }
 
     /// Moves the clock, then reads what the clients got.

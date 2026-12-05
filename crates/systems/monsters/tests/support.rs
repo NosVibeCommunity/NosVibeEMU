@@ -31,6 +31,8 @@ pub fn game_on(content: Arc<Content>) -> Simulator {
         r.packet("kill", kill);
         r.packet("hurt", hurt);
         r.packet("place", place);
+        r.packet("hit", hit);
+        r.on(game_api::EventKind::MonsterAttacks, attacked);
     };
     let registry = testkit::probe::registry(&[("test", test)]).expect("the game and the test system register");
     Simulator::new(content, Arc::new(registry), &SimConfig::default())
@@ -82,6 +84,34 @@ fn place(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketE
     let monster = monster_of(ctx, player, id).ok_or(PacketError::NotNow)?;
     let cell = CellPos::new(u16::try_from(x).unwrap_or(0), u16::try_from(y).unwrap_or(0));
     ctx.move_monster(monster, cell).map_err(|_| PacketError::NotNow)
+}
+
+/// `hit <client id>`: the player hit a monster (`Damaged`, as combat will raise it).
+fn hit(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let id = line
+        .split(' ')
+        .nth(1)
+        .and_then(|w| w.parse().ok())
+        .ok_or(PacketError::NotNow)?;
+    let monster = monster_of(ctx, player, id).ok_or(PacketError::NotNow)?;
+    ctx.emit(Event::Damaged {
+        target: Entity::Monster(monster),
+        attacker: Entity::Player(player),
+    });
+    Ok(())
+}
+
+/// On `MonsterAttacks`: the target player is told `attacked <monster client id> <skill or 0>` (combat answers it in
+/// task 5.6).
+fn attacked(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::MonsterAttacks { monster, target, skill } = *event else {
+        return;
+    };
+    let (Some(monster), Entity::Player(player)) = (ctx.monster(monster).copied(), target) else {
+        return;
+    };
+    let skill = skill.map_or(0, |skill| skill.get());
+    ctx.send_text(player, &format!("attacked {} {skill}", monster.client_id().get()));
 }
 
 /// A level-1 swordsman `Hero<n>` saved (version 1) on `cell` of `map`.

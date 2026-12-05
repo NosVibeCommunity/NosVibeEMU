@@ -1,0 +1,680 @@
+//! The monsters' and NPCs' AI on the map tick (`docs/spec/monsters/ai.md`, D85–D87).
+//!
+//! Each tick of an active instance walks its monsters, then its NPCs, in key order, and thinks for each whose
+//! `next_think` is due; each think sets the next one. A think reads the monster's definition and the `[ai]` constants
+//! of `progression.toml` at use, draws from the shard's generator, and allocates nothing.
+//!
+//! - **Idle**: a hostile monster looks for a player within its notice range; else, when it moves, it wanders (60 % of
+//!   its thinks) toward a free cell within `wander_radius` of its spawn.
+//! - **Chasing** / **Attacking**: out of reach it walks a step batch toward its target; in reach it attacks at its
+//!   basic attack's rhythm (`Event::MonsterAttacks`, answered by combat). Its attention runs out `attention_ms` after
+//!   it was last refreshed (a hit taken, the target in reach): it then returns.
+//! - **Returning**: it walks to its spawn cell; a batch that does not move it counts as blocked, and past
+//!   `return_blocked_steps` it stands where it is.
+
+use crate::Reads;
+use content::Ai as AiConstants;
+use content::{CellPos, Grid, MonsterDef};
+use game_api::path::{Route, Search, straight_step, walk};
+use game_api::{
+    AiState, Audience, Ctx, Entity, EntityKinds, Event, GameTime, MapInstance, MapInstanceId, MonsterKey, NpcKey,
+    PlayerKey,
+};
+use ids::SkillVnum;
+use packets::entity::EntityRef;
+use packets::monsters::EntityEffect;
+use packets::movement::Moved;
+
+/// The chance, in percent, that an idle think wanders (else it stands).
+///
+/// Source: reference server, monster and NPC update (`RandomNumber() < 60` before a walk around).
+const WANDER_PERCENT: u64 = 60;
+
+/// The chance, in percent, that a monster sharing its cell with another steps toward its target instead of attacking.
+///
+/// Source: reference server, monster fight (another monster on its cell: `RandomNumber() < 60`).
+const DESTACK_PERCENT: u64 = 60;
+
+/// How many cells a chaser's target may move away from its route's end before it searches again (D86).
+const REPLAN_SLACK: u16 = 2;
+
+/// The shortest time between two attacks, in milliseconds.
+///
+/// Source: reference server, monster fight (`tickToAdd < 800 ? 800`).
+const MIN_ATTACK_MS: u64 = 800;
+
+/// The shortest cast of an attack, in milliseconds.
+///
+/// Source: reference server, monster fight (`castTick < 200 ? 200`).
+const MIN_CAST_MS: u64 = 200;
+
+/// How many milliseconds a tenth of a second is (`monster.dat`'s times).
+const TENTH_MS: u64 = 100;
+
+/// The hostility of a monster that notices players in range (`ai.hostility`).
+///
+/// Source: reference server, hostility type "attack in range" (1). Its other values (pets 4, factions 23 and 24, quest
+/// numbers above 20000, the amulet 100) are passive until their phases (plan, "AI and pathfinding").
+const HOSTILE_TO_PLAYERS: i64 = 1;
+
+/// The `ai.behaviour` bit of a monster that cannot walk.
+///
+/// Source: reference server, monster behaviour flags (`CannotWalk = 1`).
+const CANNOT_WALK: i64 = 1;
+
+/// What a monster's definition says about its AI, read at each think.
+#[derive(Clone, Copy, Debug)]
+struct Kind {
+    hostile: bool,
+    notice_range: u16,
+    walks: bool,
+    speed: u8,
+    range: u8,
+    hit_chance: u64,
+    cast_tenths: u64,
+    cooldown_tenths: u64,
+}
+
+impl Kind {
+    fn of(def: &MonsterDef) -> Self {
+        let row = |name: &str| ai_row(def, name);
+        Self {
+            hostile: row("hostility") == HOSTILE_TO_PLAYERS,
+            notice_range: u16::try_from(row("notice_range")).unwrap_or(0),
+            walks: row("behaviour") & CANNOT_WALK == 0 && def.speed > 0,
+            speed: def.speed,
+            range: def.attack.range,
+            hit_chance: u64::try_from(row("basic_hit_chance")).unwrap_or(0),
+            cast_tenths: u64::try_from(row("basic_cast_time")).unwrap_or(0),
+            cooldown_tenths: u64::from(def.attack.cooldown),
+        }
+    }
+}
+
+/// A row of a definition's `ai` map; 0 when it is not written (the content leaves zeros out).
+fn ai_row(def: &MonsterDef, name: &str) -> i64 {
+    def.ai
+        .iter()
+        .find(|(row, _)| &**row == name)
+        .map_or(0, |&(_, value)| value)
+}
+
+/// The speed of a monster chasing or returning: `chase_speed_percent` of its own, rounded down.
+///
+/// Source: reference server, monster movement (`Speed + Speed / 2` with a target or on the way home).
+fn chase_speed(speed: u8, ai: &AiConstants) -> u8 {
+    u8::try_from(u32::from(speed) * u32::from(ai.chase_speed_percent) / 100).unwrap_or(u8::MAX)
+}
+
+/// The cells of one step batch at `speed`: `step_batch_percent` of it, rounded up, at least one.
+///
+/// Source: reference server, monster movement (`⌈speed × 0.4⌉`, at least 1).
+#[must_use]
+pub fn batch(speed: u8, ai: &AiConstants) -> u8 {
+    let cells = (u32::from(speed) * u32::from(ai.step_batch_percent)).div_ceil(100);
+    u8::try_from(cells.max(1)).unwrap_or(u8::MAX)
+}
+
+/// The distance between two cells as the reference server measures ranges: the octile distance, rounded down.
+///
+/// Source: reference server, position distance (`min × √2 + max − min`, truncated).
+#[must_use]
+pub fn distance(a: CellPos, b: CellPos) -> u32 {
+    let (dx, dy) = (u64::from(a.x.abs_diff(b.x)), u64::from(a.y.abs_diff(b.y)));
+    let (low, high) = if dx < dy { (dx, dy) } else { (dy, dx) };
+    // √2 to nine places, in integers: exact enough for any distance on a grid of `u16` sides.
+    u32::try_from(low * 1_414_213_562 / 1_000_000_000 + high - low).unwrap_or(u32::MAX)
+}
+
+/// Whether `at` lies in the notice zone of radius `range` around `from`: the square of that radius with its corners
+/// cut.
+///
+/// Source: reference server, the area check its character range queries use (`dx, dy ≤ r`; below 2 the square, below 5
+/// also `dx + dy < 2r`, else `dx + dy ≤ r + r/2`).
+#[must_use]
+pub fn in_zone(from: CellPos, at: CellPos, range: u16) -> bool {
+    let (dx, dy) = (u32::from(from.x.abs_diff(at.x)), u32::from(from.y.abs_diff(at.y)));
+    let range = u32::from(range);
+    let square = dx <= range && dy <= range;
+    match range {
+        0 | 1 => square,
+        2..=4 => square && dx + dy < 2 * range,
+        _ => square && dx + dy <= range + range / 2,
+    }
+}
+
+/// The map tick's AI for `instance`: every monster, then every NPC, whose think is due, in key order.
+pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
+    let ai = *ctx.view::<Reads>().progression().ai();
+    if ai.idle_think_ms == 0 {
+        // No `progression.toml`: no constants, so the monsters stand.
+        return;
+    }
+    let now = ctx.now();
+    let mut after = None;
+    while let Some((key, monster)) = ctx.world().next_monster(instance, after) {
+        after = Some(key);
+        if monster.next_think <= now {
+            think(ctx, key, &ai);
+        }
+    }
+    let mut after = None;
+    while let Some((key, npc)) = ctx.world().next_npc(instance, after) {
+        after = Some(key);
+        if npc.moves && npc.next_think <= now {
+            think_npc(ctx, key, &ai);
+        }
+    }
+}
+
+/// The grid of `instance`'s map in the step's version.
+fn grid<'c>(ctx: &Ctx<'c>, instance: MapInstanceId) -> Option<&'c Grid> {
+    let map = ctx.world().instance(instance).map(MapInstance::map)?;
+    ctx.view::<Reads>().grid(map)
+}
+
+/// The cell of a target a monster may keep: a visible player on the same instance, on a cell where monsters aggro.
+/// Other entities are no targets yet (pets, other monsters: later phases).
+///
+/// Source: reference server, a monster's target checks (on its map, not hidden, not on a cell without monster aggro).
+fn target_cell(ctx: &Ctx<'_>, instance: MapInstanceId, target: Entity, grid: &Grid) -> Option<CellPos> {
+    let Entity::Player(key) = target else {
+        return None;
+    };
+    let player = ctx.player(key)?;
+    let at = player.location()?;
+    let allowed = at.instance == instance
+        && !player.flags.invisible
+        && grid.cell(at.cell).is_some_and(|flags| flags.allows_monster_aggro());
+    allowed.then_some(at.cell)
+}
+
+/// The player a hostile monster at `from` notices: the nearest within its notice zone (by [`distance`]; the first
+/// found among equals), with its cell.
+///
+/// Source: reference server, hostile target finding (characters in range, alive, visible, not on a cell without monster
+/// aggro, the nearest first).
+fn notice(
+    ctx: &Ctx<'_>,
+    instance: MapInstanceId,
+    from: CellPos,
+    range: u16,
+    grid: &Grid,
+) -> Option<(PlayerKey, CellPos)> {
+    let mut best: Option<(u32, PlayerKey, CellPos)> = None;
+    ctx.for_each_within(instance, from, range, EntityKinds::PLAYERS, |entity, at| {
+        let Entity::Player(key) = entity else {
+            return;
+        };
+        if !in_zone(from, at, range) || target_cell(ctx, instance, entity, grid).is_none() {
+            return;
+        }
+        let d = distance(from, at);
+        if best.is_none_or(|(nearest, _, _)| d < nearest) {
+            best = Some((d, key, at));
+        }
+    });
+    best.map(|(_, key, at)| (key, at))
+}
+
+/// How a walk went.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Walked {
+    /// It stands on another cell.
+    Moved,
+    /// It could not move.
+    Stayed,
+    /// The tick's searches are spent: think again at the next tick.
+    Deferred,
+}
+
+/// One step batch of a monster toward `goal` at `speed` (a chase keeps its route while `goal` stays within
+/// [`REPLAN_SLACK`] of its end; `fresh` searches again in any case). A batch that would end on `avoid` (its target's
+/// cell) ends on a random walkable neighbour of it instead. Sends `mv` to the instance.
+///
+/// Source: plan (D86: route kept, re-plan after 2 cells, a straight step when no path); reference server, monster
+/// movement (a batch of steps along the path, `mv` with the speed, a random free neighbour of the target instead of
+/// its own cell).
+#[allow(clippy::too_many_arguments)]
+fn walk_toward(
+    ctx: &mut Ctx<'_>,
+    key: MonsterKey,
+    grid: &Grid,
+    goal: CellPos,
+    speed: u8,
+    steps: u8,
+    fresh: bool,
+    avoid: Option<CellPos>,
+) -> Walked {
+    let Some(monster) = ctx.monster(key).copied() else {
+        return Walked::Stayed;
+    };
+    let from = monster.cell();
+    let mut route = monster.route;
+    let stale = route.is_empty() || route.goal().x.abs_diff(goal.x).max(route.goal().y.abs_diff(goal.y)) > REPLAN_SLACK;
+    let mut to = from;
+    if fresh || stale {
+        match ctx.search_path::<Reads>(key.instance(), from, goal) {
+            Search::Found(found) => route = found,
+            Search::NotFound => {
+                route = Route::NONE;
+                to = straight_step(grid, from, goal).unwrap_or(from);
+            }
+            Search::Deferred => return Walked::Deferred,
+        }
+    }
+    if to == from {
+        to = walk(&mut route, grid, from, steps);
+    }
+    if let Some(avoid) = avoid.filter(|&cell| cell == to) {
+        to = free_neighbour(ctx, grid, avoid).unwrap_or(from);
+        route = Route::NONE;
+    }
+    if let Some(monster) = ctx.monster_mut(key) {
+        monster.route = route;
+    }
+    if to == from || ctx.move_monster(key, to).is_err() {
+        return Walked::Stayed;
+    }
+    let packet = Moved {
+        entity: EntityRef::monster(monster.client_id().get()),
+        x: to.x,
+        y: to.y,
+        speed,
+    };
+    ctx.broadcast(Audience::Instance(key.instance()), &packet);
+    Walked::Moved
+}
+
+/// A random walkable neighbour of `cell` (one of the eight, drawn among the walkable ones).
+fn free_neighbour(ctx: &mut Ctx<'_>, grid: &Grid, cell: CellPos) -> Option<CellPos> {
+    let neighbours = |n: u64| {
+        let mut seen = 0;
+        for dy in -1i16..=1 {
+            for dx in -1i16..=1 {
+                if (dx, dy) == (0, 0) {
+                    continue;
+                }
+                let (Some(x), Some(y)) = (cell.x.checked_add_signed(dx), cell.y.checked_add_signed(dy)) else {
+                    continue;
+                };
+                let near = CellPos::new(x, y);
+                if grid.is_walkable(near) {
+                    if seen == n {
+                        return (seen + 1, Some(near));
+                    }
+                    seen += 1;
+                }
+            }
+        }
+        (seen, None)
+    };
+    let (count, _) = neighbours(u64::MAX);
+    if count == 0 {
+        return None;
+    }
+    let pick = ctx.rng().below(count);
+    neighbours(pick).1
+}
+
+/// A cell an idle walker at `spawn` goes to: up to `radius` cells away on each axis (each axis's reach drawn first),
+/// walkable, with monster aggro allowed, and the straight lines from `spawn` along both axes open.
+///
+/// Source: reference server, a map's free position around a point (reaches `RandomNumber(0, 5)`, the cell drawn in
+/// the box, refused when the row or column walked from the point crosses a blocked cell) and the walk around (refused
+/// on a blocked cell or one without monster aggro).
+fn wander_cell(ctx: &mut Ctx<'_>, grid: &Grid, spawn: CellPos, radius: u8) -> Option<CellPos> {
+    let reach_x = i64::try_from(ctx.rng().below(u64::from(radius) + 1)).unwrap_or(0);
+    let reach_y = i64::try_from(ctx.rng().below(u64::from(radius) + 1)).unwrap_or(0);
+    let mut draw = |center: u16, reach: i64| {
+        let span = u64::try_from(2 * reach).unwrap_or(0);
+        i64::from(center) - reach + i64::try_from(ctx.rng().below(span + 1)).unwrap_or(0)
+    };
+    let x = u16::try_from(draw(spawn.x, reach_x)).ok()?;
+    let y = u16::try_from(draw(spawn.y, reach_y)).ok()?;
+    let cell = CellPos::new(x, y);
+    let open_row = (x.min(spawn.x)..=x.max(spawn.x)).all(|cx| grid.is_walkable(CellPos::new(cx, spawn.y)));
+    let open_column = (y.min(spawn.y)..=y.max(spawn.y)).all(|cy| grid.is_walkable(CellPos::new(spawn.x, cy)));
+    let allowed = grid
+        .cell(cell)
+        .is_some_and(|flags| flags.is_walkable() && flags.allows_monster_aggro());
+    (open_row && open_column && allowed).then_some(cell)
+}
+
+/// One think of a monster (see the module documentation).
+fn think(ctx: &mut Ctx<'_>, key: MonsterKey, ai: &AiConstants) {
+    let instance = key.instance();
+    let Some(monster) = ctx.monster(key).copied() else {
+        return;
+    };
+    let Some(grid) = grid(ctx, instance) else {
+        return;
+    };
+    let Some(def) = ctx.view::<Reads>().monster(monster.vnum) else {
+        return;
+    };
+    let kind = Kind::of(def);
+    let now = ctx.now();
+    let mut state = monster.ai;
+
+    // An engaged monster drops a target it may no longer keep, or whose attention ran out, and goes home.
+    if let AiState::Chasing { target, until } | AiState::Attacking { target, until } = state
+        && (now > until || target_cell(ctx, instance, target, grid).is_none())
+    {
+        state = AiState::Returning { blocked: 0 };
+        set(ctx, key, |m| m.route = Route::NONE);
+    }
+    // An idle or returning hostile monster looks around.
+    if kind.hostile
+        && matches!(state, AiState::Idle | AiState::Returning { .. })
+        && let Some((player, _)) = notice(ctx, instance, monster.cell(), kind.notice_range, grid)
+    {
+        state = AiState::Chasing {
+            target: Entity::Player(player),
+            until: now.plus_millis(u64::from(ai.attention_ms)),
+        };
+        set(ctx, key, |m| m.route = Route::NONE);
+        // Source: reference server, aggro logic (the noticed player sees the mark over the monster).
+        let mark = EntityEffect {
+            entity: EntityRef::monster(monster.client_id().get()),
+            effect: EntityEffect::NOTICED,
+        };
+        ctx.send(player, &mark);
+    }
+    let walks = monster.moves && kind.walks;
+    let next = match state {
+        AiState::Idle => {
+            set(ctx, key, |m| m.ai = AiState::Idle);
+            if walks
+                && ctx.rng().below(100) < WANDER_PERCENT
+                && let Some(cell) = wander_cell(ctx, grid, monster.spawn_cell, ai.wander_radius)
+                && walk_toward(ctx, key, grid, cell, kind.speed, batch(kind.speed, ai), true, None) == Walked::Deferred
+            {
+                return;
+            }
+            u64::from(ai.idle_think_ms)
+        }
+        AiState::Returning { blocked } => {
+            let (state, deferred) = go_home(ctx, key, grid, blocked, walks, &kind, ai);
+            set(ctx, key, |m| m.ai = state);
+            if deferred {
+                return;
+            }
+            u64::from(ai.idle_think_ms)
+        }
+        AiState::Chasing { target, until } | AiState::Attacking { target, until } => {
+            match engage(ctx, key, grid, target, until, walks, &kind, def, ai) {
+                Some(wait) => wait,
+                None => return,
+            }
+        }
+    };
+    set(ctx, key, |m| m.next_think = now.plus_millis(next));
+}
+
+/// Changes a monster's row.
+fn set(ctx: &mut Ctx<'_>, key: MonsterKey, change: impl FnOnce(&mut game_api::Monster)) {
+    if let Some(monster) = ctx.monster_mut(key) {
+        change(monster);
+    }
+}
+
+/// A returning monster's batch toward its spawn cell: its new state, and whether the tick's searches were spent.
+///
+/// Source: plan ("Returning": give up after the blocked steps and stand there); reference server, the move to the first
+/// position (×1.5 speed, a batch that leaves it where it was counts, past five it no longer moves; home, it is idle).
+fn go_home(
+    ctx: &mut Ctx<'_>,
+    key: MonsterKey,
+    grid: &Grid,
+    blocked: u8,
+    walks: bool,
+    kind: &Kind,
+    ai: &AiConstants,
+) -> (AiState, bool) {
+    let Some(monster) = ctx.monster(key).copied() else {
+        return (AiState::Idle, false);
+    };
+    if !walks || monster.cell() == monster.spawn_cell {
+        return (AiState::Idle, false);
+    }
+    if blocked > ai.return_blocked_steps {
+        // Given up: it stands where it is until something engages it.
+        return (AiState::Returning { blocked }, false);
+    }
+    let speed = chase_speed(kind.speed, ai);
+    match walk_toward(ctx, key, grid, monster.spawn_cell, speed, batch(speed, ai), false, None) {
+        Walked::Deferred => (AiState::Returning { blocked }, true),
+        Walked::Stayed => (
+            AiState::Returning {
+                blocked: blocked.saturating_add(1),
+            },
+            false,
+        ),
+        Walked::Moved => {
+            let home = ctx.monster(key).is_some_and(|m| m.cell() == m.spawn_cell);
+            (
+                if home {
+                    AiState::Idle
+                } else {
+                    AiState::Returning { blocked: 0 }
+                },
+                false,
+            )
+        }
+    }
+}
+
+/// A think of an engaged monster: out of reach a step batch toward the target, in reach an attack when its rhythm
+/// allows. The milliseconds to its next think; `None` when it must think again at the next tick (searches spent).
+///
+/// Source: reference server, monster fight (a skill drawn among its own and used by its chance, else the basic attack;
+/// out of the chosen attack's range it approaches and thinks again a second later; in range its attention is
+/// refreshed; the attack waits for its rhythm, `(2 + cast + 2 × cooldown) × 100` ms, at least 800; a draw against
+/// `basic_hit_chance × 20` % decides whether it attacks now or 200 ms later; sharing its cell with another monster it
+/// steps toward its target 60 % of the time; after an attack it thinks again when the cast is over,
+/// `max(200, (2 + cast) × 100) + cast × 100` ms).
+#[allow(clippy::too_many_arguments)]
+fn engage(
+    ctx: &mut Ctx<'_>,
+    key: MonsterKey,
+    grid: &Grid,
+    target: Entity,
+    until: GameTime,
+    walks: bool,
+    kind: &Kind,
+    def: &MonsterDef,
+    ai: &AiConstants,
+) -> Option<u64> {
+    let now = ctx.now();
+    let instance = key.instance();
+    let monster = ctx.monster(key).copied()?;
+    let Some(at) = target_cell(ctx, instance, target, grid) else {
+        return Some(u64::from(ai.reposition_ms));
+    };
+    let chosen = choose_skill(ctx, def);
+    let (skill, range) = chosen.map_or((None, kind.range), |(skill, reach)| (Some(skill), reach));
+    let speed = chase_speed(kind.speed, ai);
+    let steps = batch(speed, ai);
+    if distance(monster.cell(), at) > u32::from(range) {
+        set(ctx, key, |m| m.ai = AiState::Chasing { target, until });
+        if walks && walk_toward(ctx, key, grid, at, speed, steps, false, Some(at)) == Walked::Deferred {
+            return None;
+        }
+        return Some(u64::from(ai.chase_think_ms));
+    }
+    let until = now.plus_millis(u64::from(ai.attention_ms));
+    set(ctx, key, |m| m.ai = AiState::Attacking { target, until });
+    if now < monster.next_attack {
+        let wait = monster.next_attack.millis_since(now);
+        return Some(wait.min(u64::from(ai.reposition_ms)));
+    }
+    if kind.hit_chance == 0 || ctx.rng().below(100) >= kind.hit_chance * 20 {
+        return Some(u64::from(ai.reposition_ms));
+    }
+    let mut shared = false;
+    ctx.for_each_within(instance, monster.cell(), 0, EntityKinds::MONSTERS, |entity, _| {
+        shared |= entity != Entity::Monster(key);
+    });
+    if shared && walks && ctx.rng().below(100) < DESTACK_PERCENT {
+        if walk_toward(ctx, key, grid, at, speed, steps, false, Some(at)) == Walked::Deferred {
+            return None;
+        }
+        return Some(u64::from(ai.chase_think_ms));
+    }
+    let rhythm = ((2 + kind.cast_tenths + 2 * kind.cooldown_tenths) * TENTH_MS).max(MIN_ATTACK_MS);
+    let cast = ((2 + kind.cast_tenths) * TENTH_MS).max(MIN_CAST_MS) + kind.cast_tenths * TENTH_MS;
+    set(ctx, key, |m| m.next_attack = now.plus_millis(rhythm));
+    ctx.emit(Event::MonsterAttacks {
+        monster: key,
+        target,
+        skill,
+    });
+    Some(cast)
+}
+
+/// The skill a monster attacks with, and its reach: one of its own drawn evenly, used when a draw falls under its
+/// chance; `None` (its basic attack) otherwise or when it has none.
+///
+/// Source: reference server, monster fight (`monsterSkills[RandomNumber(0, count)]`, then `RandomNumber() < Rate`).
+fn choose_skill(ctx: &mut Ctx<'_>, def: &MonsterDef) -> Option<(SkillVnum, u8)> {
+    if def.skills.is_empty() {
+        return None;
+    }
+    let index = usize::try_from(ctx.rng().below(def.skills.len() as u64)).unwrap_or(0);
+    let drawn = def.skills.get(index)?;
+    // Its reach, read at use: its range, or its area for a skill on itself (range 0). A skill the version no longer
+    // has is not used.
+    let reach = ctx.view::<Reads>().skill(drawn.skill).map(|skill| {
+        if skill.range == 0 {
+            u8::try_from(skill.area).unwrap_or(u8::MAX)
+        } else {
+            skill.range
+        }
+    });
+    let used = ctx.rng().below(100) < u64::from(drawn.chance);
+    reach.filter(|_| used).map(|reach| (drawn.skill, reach))
+}
+
+/// On [`Event::Damaged`] of a monster by a player: the player becomes its target when it has none, or when the player
+/// stands nearer than its target; either way its attention is refreshed, and it thinks at the next tick.
+///
+/// Source: reference server, a monster's target refresh on attack (the attacker joins its targets, its attention is
+/// set 15 s ahead, it thinks sooner, the nearest of its targets is the one it follows); plan ("every monster adds
+/// whoever hits it to its target list"). One target instead of a list: `docs/spec/monsters/ai.md` §3.
+pub fn damaged(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::Damaged {
+        target: Entity::Monster(key),
+        attacker,
+    } = *event
+    else {
+        return;
+    };
+    let instance = key.instance();
+    let attention = u64::from(ctx.view::<Reads>().progression().ai().attention_ms);
+    let Some(monster) = ctx.monster(key).copied() else {
+        return;
+    };
+    let Some(grid) = grid(ctx, instance) else {
+        return;
+    };
+    let Some(at) = target_cell(ctx, instance, attacker, grid) else {
+        return;
+    };
+    let now = ctx.now();
+    let until = now.plus_millis(attention);
+    let current = monster
+        .ai
+        .target()
+        .and_then(|target| Some((target, target_cell(ctx, instance, target, grid)?)));
+    let state = match current {
+        Some((target, cell))
+            if target != attacker && distance(monster.cell(), cell) <= distance(monster.cell(), at) =>
+        {
+            match monster.ai {
+                AiState::Attacking { .. } => AiState::Attacking { target, until },
+                _ => AiState::Chasing { target, until },
+            }
+        }
+        Some((target, _)) if target == attacker => match monster.ai {
+            AiState::Attacking { .. } => AiState::Attacking { target, until },
+            _ => AiState::Chasing { target, until },
+        },
+        _ => AiState::Chasing {
+            target: attacker,
+            until,
+        },
+    };
+    set(ctx, key, |m| {
+        if m.ai.target() != state.target() {
+            m.route = Route::NONE;
+        }
+        m.ai = state;
+        m.next_think = m.next_think.min(now);
+    });
+}
+
+/// One think of an NPC that moves: it wanders around its spawn as an idle monster does.
+///
+/// Source: reference server, NPC update (the same walk around as monsters, 60 % of its thinks, every second).
+fn think_npc(ctx: &mut Ctx<'_>, key: NpcKey, ai: &AiConstants) {
+    let instance = key.instance();
+    let Some(npc) = ctx.npc(key).copied() else {
+        return;
+    };
+    let Some(grid) = grid(ctx, instance) else {
+        return;
+    };
+    let Some(def) = ctx.view::<Reads>().monster(npc.vnum) else {
+        return;
+    };
+    let kind = Kind::of(def);
+    let now = ctx.now();
+    if kind.walks
+        && ctx.rng().below(100) < WANDER_PERCENT
+        && let Some(goal) = wander_cell(ctx, grid, npc.spawn_cell, ai.wander_radius)
+    {
+        let from = npc.cell();
+        let to = match ctx.search_path::<Reads>(instance, from, goal) {
+            Search::Found(mut route) => walk(&mut route, grid, from, batch(kind.speed, ai)),
+            Search::NotFound => straight_step(grid, from, goal).unwrap_or(from),
+            Search::Deferred => return,
+        };
+        if to != from && ctx.move_npc(key, to).is_ok() {
+            let packet = Moved {
+                entity: EntityRef::npc(npc.client_id().get()),
+                x: to.x,
+                y: to.y,
+                speed: kind.speed,
+            };
+            ctx.broadcast(Audience::Instance(instance), &packet);
+        }
+    }
+    if let Some(npc) = ctx.npc_mut(key) {
+        npc.next_think = now.plus_millis(u64::from(ai.idle_think_ms));
+    }
+}
+
+/// Spreads a new monster's or NPC's first think over one idle think, so a map's monsters do not all think in the same
+/// tick.
+///
+/// Source: reference server, monster respawn and map wake-up (`NextTick = now + RandomNumber(1000)`).
+pub fn first_think(ctx: &mut Ctx<'_>, entity: Entity) {
+    // An NPC that stands never thinks: no draw for it.
+    if let Entity::Npc(key) = entity
+        && !ctx.npc(key).is_some_and(|npc| npc.moves)
+    {
+        return;
+    }
+    let idle = u64::from(ctx.view::<Reads>().progression().ai().idle_think_ms);
+    let at = ctx.now().plus_millis(ctx.rng().below(idle));
+    match entity {
+        Entity::Monster(key) => set(ctx, key, |m| m.next_think = at),
+        Entity::Npc(key) => {
+            if let Some(npc) = ctx.npc_mut(key) {
+                npc.next_think = at;
+            }
+        }
+        Entity::Player(_) | Entity::Ground(_) => {}
+    }
+}
