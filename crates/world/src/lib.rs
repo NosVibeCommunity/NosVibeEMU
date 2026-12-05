@@ -36,7 +36,7 @@ pub use cells::{
 pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MonsterKey, NpcKey};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
-pub use monsters::{AiState, Monster, NewMonster};
+pub use monsters::{Ai, AiState, Monster, NewMonster};
 pub use npcs::{NewNpc, Npc};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
 pub use player::{

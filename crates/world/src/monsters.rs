@@ -5,33 +5,51 @@
 //! stat sheet: monsters of one kind share one ([`crate::MonsterSheets`], D88).
 
 use crate::entity::{ClientId, Entity};
+use crate::path::Route;
 use crate::time::GameTime;
 use content::CellPos;
 use ids::{MonsterVnum, SpawnId};
 
-/// What a monster is doing: the AI's state (task 5.3 drives it; a monster only stands here until then).
+/// What a monster is doing: the AI's state (`docs/spec/monsters/ai.md` §2; `system-monsters` drives it).
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "AI and pathfinding").
+/// Source: plan (`docs/plan/phase-5.md`, "AI and pathfinding"). A dead monster is no state: it leaves its table.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum AiState {
     /// Standing or wandering around its spawn.
     #[default]
     Idle,
-    /// Following a target.
+    /// Following a target out of its reach.
     Chasing {
         /// Whom.
         target: Entity,
+        /// When it gives up unless its attention is refreshed (a hit taken, the target in reach).
+        until: GameTime,
     },
     /// In reach of its target, attacking it.
     Attacking {
         /// Whom.
         target: Entity,
+        /// When it gives up unless its attention is refreshed.
+        until: GameTime,
     },
     /// Walking back to its spawn cell.
     Returning {
-        /// Steps blocked in a row on the way.
+        /// Batches that did not move it, in a row; past the limit it stands where it is.
         blocked: u8,
     },
+}
+
+/// A monster's AI fields together: what a recording keeps of them ([`Monster::restored`], [`Monster::ai_fields`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ai {
+    /// Its state.
+    pub state: AiState,
+    /// When it next thinks.
+    pub next_think: GameTime,
+    /// When its next attack may start.
+    pub next_attack: GameTime,
+    /// The path it walks.
+    pub route: Route,
 }
 
 /// A monster to put on a map instance ([`crate::World::spawn_monster`]).
@@ -76,6 +94,21 @@ pub struct Monster {
     pub ai: AiState,
     /// When its AI next thinks.
     pub next_think: GameTime,
+    /// When its next attack may start (its basic attack's rhythm).
+    pub next_attack: GameTime,
+    /// The path it walks: the first steps and where it ends.
+    pub route: Route,
+}
+
+impl AiState {
+    /// The target of a monster that chases or attacks.
+    #[must_use]
+    pub const fn target(self) -> Option<Entity> {
+        match self {
+            Self::Chasing { target, .. } | Self::Attacking { target, .. } => Some(target),
+            Self::Idle | Self::Returning { .. } => None,
+        }
+    }
 }
 
 impl Monster {
@@ -92,23 +125,32 @@ impl Monster {
             mp: new.mp,
             ai: AiState::Idle,
             next_think: now,
+            next_attack: now,
+            route: Route::NONE,
         }
     }
 
     /// A monster as a recording holds it: `new` with its spawn cell as `new.cell`, then where it stands now and its
     /// AI's state ([`crate::World::restore_monster`]).
     #[must_use]
-    pub const fn restored(
-        new: NewMonster,
-        client_id: ClientId,
-        cell: CellPos,
-        ai: AiState,
-        next_think: GameTime,
-    ) -> Self {
-        let mut monster = Self::new(new, client_id, next_think);
+    pub const fn restored(new: NewMonster, client_id: ClientId, cell: CellPos, ai: Ai) -> Self {
+        let mut monster = Self::new(new, client_id, ai.next_think);
         monster.cell = cell;
-        monster.ai = ai;
+        monster.ai = ai.state;
+        monster.next_attack = ai.next_attack;
+        monster.route = ai.route;
         monster
+    }
+
+    /// Its AI's fields, as a recording keeps them.
+    #[must_use]
+    pub const fn ai_fields(&self) -> Ai {
+        Ai {
+            state: self.ai,
+            next_think: self.next_think,
+            next_attack: self.next_attack,
+            route: self.route,
+        }
     }
 
     /// The placement it stands for; `None` when it never respawns.
