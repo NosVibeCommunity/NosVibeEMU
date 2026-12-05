@@ -769,6 +769,48 @@ fn think_npc(ctx: &mut Ctx<'_>, key: NpcKey, ai: &AiConstants) {
     }
 }
 
+/// On [`Event::JoinedMap`] of the first player of an instance (it was warm, or just opened): every monster and moving
+/// NPC whose think fell due while nothing ticked draws its next think within one idle think, so they do not all
+/// think in the same tick, and stay in step, from then on. One whose think is still ahead keeps it.
+///
+/// Source: reference server, a map's wake-up (each monster's `NextTick = now + RandomNumber(1000)` when its map ticks
+/// again); council P5A.
+pub fn woke(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::JoinedMap { player } = *event else {
+        return;
+    };
+    let Some(instance) = ctx.player(player).and_then(game_api::Player::instance) else {
+        return;
+    };
+    // The first player: the instance turned active with this join.
+    if ctx.world().instance(instance).map(|map| map.players().len()) != Some(1) {
+        return;
+    }
+    let idle = u64::from(ctx.view::<Reads>().progression().ai().idle_think_ms);
+    if idle == 0 {
+        return;
+    }
+    let now = ctx.now();
+    let mut after = None;
+    while let Some((key, monster)) = ctx.world().next_monster(instance, after) {
+        after = Some(key);
+        if monster.next_think <= now {
+            let at = now.plus_millis(ctx.rng().below(idle));
+            set(ctx, key, |m| m.next_think = at);
+        }
+    }
+    let mut after = None;
+    while let Some((key, npc)) = ctx.world().next_npc(instance, after) {
+        after = Some(key);
+        if npc.moves && npc.next_think <= now {
+            let at = now.plus_millis(ctx.rng().below(idle));
+            if let Some(npc) = ctx.npc_mut(key) {
+                npc.next_think = at;
+            }
+        }
+    }
+}
+
 /// Spreads a new monster's or NPC's first think over one idle think, so a map's monsters do not all think in the same
 /// tick.
 ///

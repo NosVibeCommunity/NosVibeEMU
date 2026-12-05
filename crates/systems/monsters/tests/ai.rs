@@ -313,6 +313,34 @@ fn the_notice_mark_is_not_shown_on_the_way_home_nor_by_the_races_other_and_fixed
     assert!(with(&lines, "eff 3 1 ").is_empty(), "{lines:?}");
 }
 
+/// `ai.md` §1 (council P5A, Z11): a warm instance's monsters stand; when a player comes back, the thinks that fell due
+/// meanwhile are spread over one idle think instead of all running in the first tick.
+#[test]
+fn thinks_are_spread_again_when_a_warm_field_wakes() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, 1, FIELD, (2, 18));
+    run(&mut sim, hero, 2_000);
+    sim.disconnect(hero).unwrap();
+    // Warm for 5 s: nothing ticks, every think falls due.
+    sim.advance(5_000).unwrap();
+    let instance = field(&sim);
+    let now = sim.now();
+    assert!(world(&sim).monsters(instance).all(|(_, m)| m.next_think <= now));
+    let (back, _) = enter(&mut sim, 2, FIELD, (2, 18));
+    let now = sim.now();
+    let thinks: Vec<_> = world(&sim)
+        .monsters(instance)
+        .map(|(_, m)| m.next_think)
+        .chain(world(&sim).npcs(instance).filter(|(_, n)| n.moves).map(|(_, n)| n.next_think))
+        .collect();
+    assert!(thinks.iter().all(|&at| at >= now && at < now.plus_millis(800)), "{thinks:?} at {now:?}");
+    let mut distinct = thinks.clone();
+    distinct.sort_unstable();
+    distinct.dedup();
+    assert!(distinct.len() > 1, "spread, not in step: {thinks:?}");
+    let _ = back;
+}
+
 /// A walking NPC wanders around its cell like an idle monster, never noticing anyone.
 #[test]
 fn a_walking_npc_wanders() {

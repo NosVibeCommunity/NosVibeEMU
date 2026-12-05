@@ -67,6 +67,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::InstanceOpened, spawning::populate);
     r.on(EventKind::DespawnMonster, spawning::despawn);
     r.on(EventKind::Damaged, ai::damaged);
+    r.on(EventKind::JoinedMap, ai::woke);
     r.tick(spawning::tick);
 
     r.map_join(MapJoinSlot::Monsters, listing::send_monsters);
