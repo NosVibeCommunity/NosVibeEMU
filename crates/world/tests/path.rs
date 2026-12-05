@@ -160,6 +160,11 @@ fn a_route_keeps_the_first_steps_and_the_end() {
     let (steps, len, goal) = route.parts();
     assert_eq!(Route::from_parts(steps, len, goal), Some(route));
     assert_eq!(Route::from_parts(steps, ROUTE_STEPS + 1, goal), None);
+    // Bits beyond the steps are refused at every length, the full one too (21 steps fill 63 bits: bit 63 is never a
+    // step's).
+    assert_eq!(Route::from_parts(1 << 3, 1, goal), None);
+    assert_eq!(Route::from_parts(1 << 63, ROUTE_STEPS, goal), None);
+    assert!(Route::from_parts(u64::MAX >> 1, ROUTE_STEPS, goal).is_some());
     // A wall drawn on the way: the next step is refused and the route is empty.
     let mut blocked = row.clone().into_bytes();
     blocked[5] = b'#';

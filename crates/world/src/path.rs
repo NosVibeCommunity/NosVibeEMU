@@ -151,7 +151,8 @@ impl Route {
     /// The route of [`Route::parts`]; `None` when `len` is above [`ROUTE_STEPS`] or bits beyond the steps are set.
     #[must_use]
     pub const fn from_parts(steps: u64, len: u8, goal: CellPos) -> Option<Self> {
-        if len > ROUTE_STEPS || (len < ROUTE_STEPS && steps >> (3 * len as u32) != 0) {
+        // `3 × len` is at most 63, so the shift is defined at every length, the full one included (bit 63).
+        if len > ROUTE_STEPS || steps >> (3 * len as u32) != 0 {
             return None;
         }
         Some(Self { steps, len, goal })
