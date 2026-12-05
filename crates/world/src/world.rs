@@ -140,6 +140,8 @@ pub struct World {
     item_block: ItemBlock,
     /// The monster sheets of the content version, one per kind in use (D88).
     monster_sheets: MonsterSheets,
+    /// Respawns listed again because they could not come back ([`World::retry_respawn`]).
+    respawn_retries: u64,
     /// Packets written and packed so far: one per [`World::send`], one per codepage of a [`World::broadcast`] (what
     /// tells a packet encoded once for its audience from one encoded per recipient).
     packed_packets: u64,
@@ -967,6 +969,23 @@ impl World {
             .ok_or(WorldError::NoInstance(instance))?;
         map.population.schedule_respawn(Respawn { due, spawn });
         Ok(())
+    }
+
+    /// Lists again a respawn that could not come back (its placement has no walkable cell, or its definition no sheet),
+    /// due at `due`, and counts it ([`World::respawn_retries`]).
+    ///
+    /// # Errors
+    /// [`WorldError::NoInstance`].
+    pub fn retry_respawn(&mut self, instance: MapInstanceId, due: GameTime, spawn: SpawnId) -> Result<(), WorldError> {
+        self.schedule_respawn(instance, due, spawn)?;
+        self.respawn_retries += 1;
+        Ok(())
+    }
+
+    /// How many respawns were listed again because they could not come back ([`World::retry_respawn`]).
+    #[must_use]
+    pub const fn respawn_retries(&self) -> u64 {
+        self.respawn_retries
     }
 
     /// The earliest respawn of an instance due at `now`, taken off its list.

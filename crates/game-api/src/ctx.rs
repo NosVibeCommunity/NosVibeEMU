@@ -534,6 +534,17 @@ impl<'s> Ctx<'s> {
             .map_err(|_| EntityError::NoInstance)
     }
 
+    /// Lists again a respawn that could not come back now (no walkable cell for it, no sheet), due at `due`, and
+    /// counts it (`World::respawn_retries`): the placement keeps a respawn due (`docs/spec/monsters/entities.md` §5).
+    ///
+    /// # Errors
+    /// [`EntityError::NoInstance`].
+    pub fn retry_respawn(&mut self, instance: MapInstanceId, due: GameTime, spawn: SpawnId) -> Result<(), EntityError> {
+        self.world
+            .retry_respawn(instance, due, spawn)
+            .map_err(|_| EntityError::NoInstance)
+    }
+
     /// The earliest respawn of `instance` due now, taken off its list.
     pub fn take_due_respawn(&mut self, instance: MapInstanceId) -> Option<Respawn> {
         self.world.take_due_respawn(instance, self.now)
