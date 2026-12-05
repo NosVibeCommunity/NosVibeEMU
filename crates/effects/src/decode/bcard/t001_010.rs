@@ -156,7 +156,8 @@ pub(super) static ROWS: [Row; 100] = [
         Meaning::Stat(S::AttackFlatMagic, Op::Add),
         F::Amount,
         F::None,
-    ),
+    )
+    .calc(),
     r(
         3,
         4,
@@ -345,7 +346,7 @@ pub(super) static ROWS: [Row; 100] = [
         F::Amount,
         F::None,
     )
-    .ok(),
+    .calc(),
     r(
         7,
         1,
@@ -445,7 +446,7 @@ pub(super) static ROWS: [Row; 100] = [
         F::Amount,
     )
     .on(E::Attack)
-    .ok(),
+    .calc(),
     r(
         8,
         1,

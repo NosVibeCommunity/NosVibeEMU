@@ -90,7 +90,8 @@ code, not them.
    Phase 5 when the total is read; kinds of "all attacks +X %" are separate buckets that multiply (R8, owner).
 6. **Verification**: `verified (reference)` where the reference server's handling was found right by its audit or
    fixed after it; `verified (owner)` for the owner's placement decisions (103.x before defence; shell S-% and race
-   shells); `assumed` for everything else (read from the client's text and the data: unused ids, ids the audit found
+   shells); `verified (calculator)` for rows the community damage calculator's answers settle (phase 5 D94: their
+   observations in `evidence/combat/`, the switches they settle in [`damage.md`](damage.md) §8); `assumed` for everything else (read from the client's text and the data: unused ids, ids the audit found
    wrong, partial or untested); `unknown` where no source says what the sub-type does. *Catalogue §1 (reference
    status), owner.*
 7. **Unknown and inert**: a sub-type no source explains (61.1, 63.2, 74.2) decodes to an inert effect marked unknown
@@ -233,10 +234,11 @@ Each is decoded as written in its row (`assumed` unless stated) until a source s
 
 | Verification | Rows |
 |---|---:|
-| verified (reference) | 462 |
-| verified (owner) | 8 |
+| verified (reference) | 459 |
+| verified (owner) | 7 |
 | verified (game) | 0 |
-| assumed | 838 |
+| verified (calculator) | 5 |
+| assumed | 837 |
 | unknown | 6 |
 
 | Coverage class | Rows |
@@ -532,7 +534,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 3.22 | 1 | stat | `attack.flat.melee` | -amount / - | held |  | sum | assumed |
 | 3.31 | 1 | stat | `attack.flat.ranged` | amount / - | held |  | sum | assumed |
 | 3.32 | 1 | stat | `attack.flat.ranged` | -amount / - | held |  | sum | assumed |
-| 3.41 | 1 | stat | `attack.flat.magic` | amount / - | held |  | sum | assumed |
+| 3.41 | 1 | stat | `attack.flat.magic` | amount / - | held |  | sum | verified (calculator) |
 | 3.42 | 1 | stat | `attack.flat.magic` | -amount / - | held |  | sum | assumed |
 | 3.51 | 1 | stat | `attack.level` | amount / - | held |  | sum | verified (reference) |
 | 3.52 | 1 | stat | `attack.level` | -amount / - | held |  | sum | verified (reference) |
@@ -566,7 +568,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 6.42 | 0 | state | `crit.never_received` | - / - | held |  | max | assumed |
 | 6.51 | 1 | stat | `crit.fixed_chance` (set) | amount / - | held |  | override | assumed |
 | 6.52 | 1 | stat | `crit.received_chance` (set) | amount / - | held |  | override | assumed |
-| 7.11 | 1 | stat | `element.energy.fire` | amount / - | held |  | sum | verified (reference) |
+| 7.11 | 1 | stat | `element.energy.fire` | amount / - | held |  | sum | verified (calculator) |
 | 7.12 | 1 | stat | `element.energy.fire` | -amount / - | held |  | sum | assumed |
 | 7.21 | 1 | stat | `element.energy.water` | amount / - | held |  | sum | verified (reference) |
 | 7.22 | 1 | stat | `element.energy.water` | -amount / - | held |  | sum | verified (reference) |
@@ -576,7 +578,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 7.42 | 1 | stat | `element.energy.shadow` | -amount / - | held |  | sum | verified (reference) |
 | 7.51 | 1 | stat | `element.energy.all` | amount / - | held |  | sum | verified (reference) |
 | 7.52 | 1 | stat | `element.energy.all` | -amount / - | held |  | sum | verified (reference) |
-| 8.11 | 2 | proc | `modify_hit(dmg.base.soft)` | chance / amount | attack |  | unique_per_source | verified (reference) |
+| 8.11 | 2 | proc | `modify_hit(dmg.base.soft)` | chance / amount | attack |  | unique_per_source | verified (calculator) |
 | 8.12 | 2 | proc | `modify_hit(dmg.base.soft)` | chance / -amount | attack |  | unique_per_source | verified (reference) |
 | 8.21 | 1 | stat | `element.energy.fire` | amount / - | held |  | sum | verified (reference) |
 | 8.22 | 1 | stat | `element.energy.fire` | -amount / - | held |  | sum | assumed |
@@ -938,7 +940,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 43.52 | 1 | damage | `dmg.base.flat.vs_hidden` | amount / - | held | target.hidden | sum | assumed |
 | 44.11 | 1 | stat | `gain.xp` | amount / - | held |  | sum | verified (reference) |
 | 44.12 | 1 | stat | `gain.xp` | amount / - | held |  | sum | assumed |
-| 44.21 | 1 | damage | `dmg.total.common` | amount / - | held |  | sum | verified (reference) |
+| 44.21 | 1 | damage | `dmg.total.common` | amount / - | held |  | sum | verified (calculator) |
 | 44.22 | 1 | damage | `dmg.defence.pct` | amount / - | held |  | sum | verified (reference) |
 | 44.31 | 1 | proc | `monster_hook(drop_on_hit)` | count / - | defend |  | unique_per_source | verified (reference) |
 | 44.32 | 1 | proc | `monster_hook(drop_on_hit)` | count / - | defend |  | unique_per_source | assumed |
@@ -1530,7 +1532,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 102.52 | 1 | stat | `hit.pct` | -amount / - | held |  | sum | assumed |
 | 103.11 | 1 | damage | `dmg.base.attack_pct.all` | amount / - | held |  | sum | verified (owner) |
 | 103.12 | 1 | damage | `dmg.base.attack_pct.all` | -amount / - | held |  | sum | verified (owner) |
-| 103.21 | 1 | damage | `dmg.base.attack_pct.melee` | amount / - | held |  | sum | verified (owner) |
+| 103.21 | 1 | damage | `dmg.base.attack_pct.melee` | amount / - | held |  | sum | verified (calculator) |
 | 103.22 | 1 | damage | `dmg.base.attack_pct.melee` | -amount / - | held |  | sum | verified (owner) |
 | 103.31 | 1 | damage | `dmg.base.attack_pct.ranged` | amount / - | held |  | sum | verified (owner) |
 | 103.32 | 1 | damage | `dmg.base.attack_pct.ranged` | -amount / - | held |  | sum | verified (owner) |
@@ -1826,7 +1828,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | Code | Option | Kind | Target | Value | When | Condition | Verification |
 |---:|---|---|---|---|---|---|---|
 | 1 | `enhanced_damage` | stat | `attack.flat.weapon` | amount | held |  | assumed |
-| 2 | `damage_pct` | damage | `dmg.base.s_pct` | amount | held |  | verified (owner) |
+| 2 | `damage_pct` | damage | `dmg.base.s_pct` | amount | held |  | verified (calculator) |
 | 3 | `minor_bleeding` | proc | `shell_debuff(minor_bleeding)` | chance | attack |  | assumed |
 | 4 | `bleeding` | proc | `shell_debuff(bleeding)` | chance | attack |  | assumed |
 | 5 | `heavy_bleeding` | proc | `shell_debuff(heavy_bleeding)` | chance | attack |  | assumed |
@@ -1834,7 +1836,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 7 | `freeze` | proc | `shell_debuff(freeze)` | chance | attack |  | assumed |
 | 8 | `deadly_blackout` | proc | `shell_debuff(deadly_blackout)` | chance | attack |  | assumed |
 | 9 | `vs_plant` | damage | `dmg.base.s_pct` | amount | held | target.plant | verified (owner) |
-| 10 | `vs_animal` | damage | `dmg.base.s_pct` | amount | held | target.animal | verified (owner) |
+| 10 | `vs_animal` | damage | `dmg.base.s_pct` | amount | held | target.animal | verified (calculator) |
 | 11 | `vs_enemy` | damage | `dmg.base.s_pct` | amount | held | target.enemy | verified (owner) |
 | 12 | `vs_undead` | damage | `dmg.base.s_pct` | amount | held | target.undead | verified (owner) |
 | 13 | `vs_small_monster` | damage | `dmg.base.s_pct` | amount | held | target.small_monster | verified (owner) |
@@ -1842,7 +1844,7 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 15 | `crit_chance` | stat | `crit.chance` | amount | held |  | assumed |
 | 16 | `crit_damage` | damage | `dmg.physical.crit_damage` | amount | held |  | assumed |
 | 17 | `anti_magic_disorder` | stat | `concentration.flat` | amount | held |  | assumed |
-| 18 | `fire_energy` | stat | `element.energy.fire` | amount | held |  | assumed |
+| 18 | `fire_energy` | stat | `element.energy.fire` | amount | held |  | verified (calculator) |
 | 19 | `water_energy` | stat | `element.energy.water` | amount | held |  | assumed |
 | 20 | `light_energy` | stat | `element.energy.light` | amount | held |  | assumed |
 | 21 | `shadow_energy` | stat | `element.energy.shadow` | amount | held |  | assumed |

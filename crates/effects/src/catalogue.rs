@@ -70,6 +70,7 @@ fn counts(out: &mut String) {
         "verified (reference)",
         "verified (owner)",
         "verified (game)",
+        "verified (calculator)",
         "assumed",
         "unknown",
     ] {
