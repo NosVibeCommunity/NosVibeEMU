@@ -312,6 +312,8 @@ pub struct SkillUse<'a> {
     pub basic: bool,
     /// A combo skill.
     pub combo: bool,
+    /// Used with the secondary weapon (conditions "main weapon only", "secondary weapon only").
+    pub secondary: bool,
     /// Its own effects for this cast, decoded (flat attack 3.x, buckets, procs on the target): the attacker's level
     /// resolves them.
     pub effects: &'a [Effect],
