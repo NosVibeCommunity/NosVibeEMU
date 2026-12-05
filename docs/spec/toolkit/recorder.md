@@ -66,7 +66,8 @@ What decides the shard's next outputs, captured between two steps:
 - every map instance in table order: map, channel, base or not, warm since when, and its players **in arrival
   order** (the order of every broadcast); and (format 8, task 5.2) what stands on it besides: its **monsters, NPCs
   and ground items** with every field (definition, placement, client ID, cell, spawn cell, direction, movement, HP,
-  MP; a monster's AI state and next think; an item's amount, owner and drop time) in table order with their slots,
+  MP; a monster's AI state, next think and attackers; an item's amount, owner and drop time) in table order with
+  their slots,
   each table's free slots in free-list order, the **client ID counter** (the next ID: never given twice) and the
   **respawns due** in due order. *Plan D102.* The shared monster sheets are derived (D88) and rebuilt on replay, as
   the players' stat sheets;
@@ -148,7 +149,8 @@ snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=10
 instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1 next_id=6 free_monsters=2#1 free_npcs=-
   free_ground=-                                                                 (one line in the file)
 monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60
-  ai=chasing:9800:player:0#1 next_think=1300 next_attack=0 route=3:c8:12,7      (one line in the file)
+  ai=chasing:9800:player:0#1 next_think=1300 next_attack=0 route=3:c8:12,7
+  attackers=player:0#1@1250                                                     (one line in the file)
 npc key=0#0 vnum=2 spawn=npc:2 id=4 cell=16,1 spawn_cell=16,1 dir=0 moves=1 hp=7 mp=4 next_think=900 route=-
 ground key=0#0 vnum=1012 amount=3 id=5 cell=14,9 owner=1 dropped_at=1100        (task 5.8 fills it)
 respawn due=6200 spawn=monster:3
@@ -226,7 +228,9 @@ end truncated=0
   `attacking:<until>:<entity>` or `returning:<blocked batches>` (`until`: when its attention runs out, in ms), an
   entity being `player:<slot>` or `monster:<instance slot>:<slot>` (`npc:`, `ground:` alike); `next_think` and
   `next_attack` are times in ms; `route` is `<steps>:<packed steps in hex>:<x>,<y>` (the steps' directions, 3 bits
-  each, the first lowest, and the path's end) or `-` (task 5.3, [`../monsters/ai.md`](../monsters/ai.md) §5); an
+  each, the first lowest, and the path's end) or `-` (task 5.3, [`../monsters/ai.md`](../monsters/ai.md) §5);
+  `attackers` the monster's attacker list in its order, `<entity>@<last hit in ms>` joined by `,`, or `-` (council
+  P5A, [`../monsters/ai.md`](../monsters/ai.md) §3; a list naming an entity twice or more than eight is refused); an
   NPC's line has its `next_think` and `route` too; `owner` is a character or `-`. *Plan D102; here for the form.*
 - A reader refuses another format version, an unknown line, a missing field, a bad escape, a file without its `end`
   line, and any line after it (the file ends there), naming the line (`FormatError`). *Here: an edited file must
@@ -241,7 +245,9 @@ end truncated=0
   base map keeps the last saved place), each shell line's own grade (Y4), the tattoo events (`kind=tattoo item=-`,
   PR #12 P2) and the item block (`item_block` on the snapshot line, the `item_block` and `item_lift` messages, PR #12 P3 and Q1): version 7 is not
   merged into `dev` yet, so it took them without a new number; a version-6 file is refused. Version 8 (task 5.2)
-  added each instance's monsters, NPCs, ground items, client ID counter and respawns; a version-7 file is refused
+  added each instance's monsters, NPCs, ground items, client ID counter and respawns (and, council P5A, each
+  monster's attackers: version 8 is not merged into `dev` yet, so it took them without a new number); a version-7
+  file is refused
   (its instances would restore without their monsters, and the next spawn would take an ID the client already
   draws). A change set's line names its count (`files`): a
   line missing, another kind, two lines for one path or a bad hex digit is refused with its line.

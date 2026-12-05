@@ -7,7 +7,7 @@
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=-
-//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=-
+//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=-
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=-
 //! respawn due=31200 spawn=monster:3
 //! player key=1#2 session=1 account=1 role=player … tattoos=-,- items=1 events=0 changed=0 cell=12,6
@@ -52,7 +52,7 @@ use world::items::{
     WallTime,
 };
 use world::{
-    Ai, AiState, Appearance, ClientId, Entity, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Monster,
+    Ai, AiState, Appearance, Attackers, ClientId, Entity, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Monster,
     MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, Respawn, Role, SaveState,
     SessionId, SlabKey, Walk, path::Route,
 };
@@ -723,7 +723,7 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
         writeln!(
             out,
             "monster key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} ai={} \
-             next_think={} next_attack={} route={}",
+             next_think={} next_attack={} route={} attackers={}",
             m.vnum.get(),
             spawn_text(m.spawn()),
             m.client_id(),
@@ -736,7 +736,8 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             ai_text(m.ai),
             m.next_think.as_millis(),
             m.next_attack.as_millis(),
-            route_text(m.route)
+            route_text(m.route),
+            attackers_text(p.attackers.iter().find(|(slot, _)| slot == key).map(|(_, list)| list))
         )?;
     }
     for (key, n) in &p.npcs {
@@ -870,6 +871,36 @@ fn ai_of(text: &str) -> Option<AiState> {
     })
 }
 
+/// A monster's attackers as `<entity>@<last>` joined by `,`, in their order; `-` for none.
+fn attackers_text(list: Option<&Attackers>) -> String {
+    let Some(list) = list.filter(|list| !list.is_empty()) else {
+        return "-".to_owned();
+    };
+    let words: Vec<String> = list
+        .as_slice()
+        .iter()
+        .map(|attacker| format!("{}@{}", entity_text(attacker.entity), attacker.last.as_millis()))
+        .collect();
+    words.join(",")
+}
+
+fn attackers_of(text: &str) -> Option<Attackers> {
+    let mut list = Attackers::default();
+    if text == "-" {
+        return Some(list);
+    }
+    for word in text.split(',') {
+        let (entity, last) = word.split_once('@')?;
+        let entity = entity_of(entity)?;
+        // Each entity once, at most `ATTACKERS`: a list written otherwise is refused, not merged.
+        if list.as_slice().iter().any(|known| known.entity == entity) || list.as_slice().len() >= world::ATTACKERS {
+            return None;
+        }
+        list.note(entity, GameTime::from_millis(last.parse().ok()?));
+    }
+    Some(list)
+}
+
 /// A route as `<steps>:<packed steps in hex>:<goal>`; `-` for none.
 fn route_text(route: Route) -> String {
     if route == Route::NONE {
@@ -910,7 +941,12 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
             route: f.mapped("route", route_of)?,
         };
         let monster = Monster::restored(new, ClientId::new(f.num("id")?), f.mapped("cell", cell_of)?, ai);
-        population.monsters.push((f.key("key")?, monster));
+        let key = f.key("key")?;
+        let attackers = f.mapped("attackers", attackers_of)?;
+        if !attackers.is_empty() {
+            population.attackers.push((key, attackers));
+        }
+        population.monsters.push((key, monster));
     }
     while lines.peek_starts_with("npc") {
         let (n, rest) = lines.expect("npc")?;

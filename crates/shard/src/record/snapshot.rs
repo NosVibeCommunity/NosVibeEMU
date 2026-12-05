@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
-    Appearance, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc, Player, PlayerFlags,
+    Attackers, Appearance, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc, Player, PlayerFlags,
     PlayerKey, PopulationLayout, Respawn, Rng, Role, SaveState, SessionId, SlabKey, SlabLayoutError, Walk, WorldError,
 };
 
@@ -103,6 +103,8 @@ pub struct PopulationState {
     pub free_ground: Vec<SlabKey>,
     /// The respawns due, in due order.
     pub respawns: Vec<Respawn>,
+    /// The attackers of each monster that remembers any, by slot, in table order (`ai.md` §3).
+    pub attackers: Vec<(SlabKey, Attackers)>,
 }
 
 /// A player of a [`Snapshot`]: every field of the world's [`Player`].
@@ -305,6 +307,17 @@ impl Shard {
                     ground: world.ground_items(id).map(|(key, g)| (key.slab_key(), *g)).collect(),
                     free_ground: world.free_ground_slots(id),
                     respawns: instance.respawns().to_vec(),
+                    attackers: world
+                        .monsters(id)
+                        .filter(|(key, _)| !world.attackers(*key).is_empty())
+                        .map(|(key, _)| {
+                            let mut list = Attackers::default();
+                            for attacker in world.attackers(key) {
+                                list.note(attacker.entity, attacker.last);
+                            }
+                            (key.slab_key(), list)
+                        })
+                        .collect(),
                 },
             })
             .collect();
@@ -563,6 +576,13 @@ fn restore_population(
     }
     for respawn in &population.respawns {
         world.schedule_respawn(id, respawn.due, respawn.spawn)?;
+    }
+    // Noted in their order, each list comes back as it was (each entity once, at most `ATTACKERS`).
+    for &(key, list) in &population.attackers {
+        let monster = world::MonsterKey::from_parts(id, key);
+        for attacker in list.as_slice() {
+            world.note_attacker(monster, attacker.entity, attacker.last)?;
+        }
     }
     Ok(())
 }
