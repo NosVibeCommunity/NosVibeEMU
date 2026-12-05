@@ -58,6 +58,9 @@ type TpPacket = Packet & { kind: number, id: number, x: number, y: number, unkno
 -- `mv`: An entity walks to a cell.
 type MvPacket = Packet & { kind: number, id: number, x: number, y: number, speed: number }
 
+-- `eff`: An entity plays an effect (5000 over a monster: it noticed the player).
+type EffPacket = Packet & { kind: number, id: number, effect: number }
+
 -- `cond`: What an entity may do, and its speed.
 type CondPacket = Packet & { kind: number, id: number, cannot_attack: boolean, cannot_move: boolean, speed: number }
 
