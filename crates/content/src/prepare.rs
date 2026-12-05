@@ -251,6 +251,9 @@ fn prepare_from(
     }
     sources.data = Data::new(data, base.map(Content::data));
     sources.base_gaps = allowed_gaps;
+    sources.base_spawns = base
+        .filter(|base| base.data().monsters.same_chunks(&sources.data.monsters))
+        .map(|base| (Arc::clone(&base.data().spawns), Arc::clone(base.maps_arc())));
     if refused_world {
         sources.world = WorldSlot::Refused;
     }

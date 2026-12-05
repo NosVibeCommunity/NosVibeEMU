@@ -140,7 +140,11 @@ impl Data {
             tattoos: sources.tattoos.unwrap_or_default(),
             classes: sources.classes.unwrap_or_default(),
             texts,
-            spawns: Arc::new(Spawns::new(sources.spawns)),
+            spawns: match base {
+                // The placements index of 15,000 rows is the base's while every file is.
+                Some(base) if base.spawns.files_are(&sources.spawns) => Arc::clone(&base.spawns),
+                _ => Arc::new(Spawns::new(sources.spawns)),
+            },
             drops: Arc::new(ChunkedTable::new(sources.drops)),
             map_drops: sources.map_drops.unwrap_or_default(),
             progression: sources.progression.unwrap_or_default(),

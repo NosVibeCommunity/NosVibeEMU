@@ -427,17 +427,40 @@ impl Spawns {
         size_of_val(&*self.maps) + size_of_val(&*self.by_id)
     }
 
+    /// Whether `files` are its very files (the same allocations), in any order.
+    pub(crate) fn files_are(&self, files: &[Arc<MapSpawns>]) -> bool {
+        files.len() == self.maps.len()
+            && files
+                .iter()
+                .all(|file| self.on_arc(file.map).is_some_and(|own| Arc::ptr_eq(own, file)))
+    }
+
     /// The whole candidate's checks of the files: each file's map exists; each placement's cell is inside the map's
     /// grid and walkable; its vnum is a definition of `monster.dat`; its ID is in no other file. A refusal names the
     /// file, the line and the field.
+    ///
+    /// `base` is the version the candidate is made from (its placements and maps) when its monsters are the
+    /// candidate's very chunks: a file it holds unchanged, on a map drawn on the same grid, passed these checks there
+    /// and is not checked again (a one-portal reload of the full content checks no placement).
     pub(crate) fn check_all(
-        files: &[Arc<MapSpawns>],
+        &self,
+        base: Option<(&Self, &Table<MapDef>)>,
         maps: &Table<MapDef>,
         monster: &dyn Fn(MonsterVnum) -> bool,
         problems: &mut Vec<Problem>,
     ) {
-        let mut seen: BTreeSet<SpawnId> = BTreeSet::new();
-        for spawns in files {
+        let unchanged = |spawns: &Arc<MapSpawns>| {
+            base.is_some_and(|(spawns_before, maps_before)| {
+                spawns_before
+                    .on_arc(spawns.map)
+                    .is_some_and(|before| Arc::ptr_eq(before, spawns))
+                    && match (maps_before.get(spawns.map), maps.get(spawns.map)) {
+                        (Some(before), Some(now)) => core::ptr::eq(before.grid(), now.grid()),
+                        _ => false,
+                    }
+            })
+        };
+        for spawns in self.maps.iter().filter(|spawns| !unchanged(spawns)) {
             let def = maps.get(spawns.map);
             if def.is_none() {
                 problems.push(Problem::new(
@@ -447,9 +470,6 @@ impl Spawns {
             }
             for (row, line) in spawns.located() {
                 let at = |field| Location::line(&*spawns.path, Some(line)).field(field);
-                if !seen.insert(row.id) {
-                    problems.push(Problem::new(at("id"), Reason::DuplicateSpawn(row.id)));
-                }
                 if !monster(row.vnum) {
                     let reason = Reason::Unknown {
                         kind: ContentKind::Monster,
@@ -470,6 +490,23 @@ impl Spawns {
                     Some(_) => continue,
                 };
                 problems.push(Problem::new(at("x"), reason));
+            }
+        }
+        // IDs across files: the sorted index holds each ID once unless a later file repeats it; only then are the
+        // files walked again, in map order, to name each repeat's line.
+        if base.is_some_and(|(before, _)| core::ptr::eq(before, self)) {
+            return;
+        }
+        if self.by_id.windows(2).all(|pair| pair[0].0 != pair[1].0) {
+            return;
+        }
+        let mut seen: BTreeSet<SpawnId> = BTreeSet::new();
+        for spawns in &self.maps {
+            for (row, line) in spawns.located() {
+                if !seen.insert(row.id) {
+                    let at = Location::line(&*spawns.path, Some(line)).field("id");
+                    problems.push(Problem::new(at, Reason::DuplicateSpawn(row.id)));
+                }
             }
         }
     }

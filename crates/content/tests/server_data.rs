@@ -522,3 +522,46 @@ fn a_one_map_edit_changes_its_placements_and_shares_the_others() {
     assert!(comment.diff().is_empty());
     assert!(comment.content().shares_table_with(&content, ContentKind::Progression));
 }
+
+/// A placements file left as it was is not checked again (a one-portal reload checks no placement), but a change of
+/// what it stands on is: its map's grid blocking its cell, or its monster removed, refuses the candidate.
+#[test]
+fn an_unchanged_placements_file_is_checked_again_when_its_grid_or_monsters_change() {
+    let content = synthetic();
+    // Monster 1's first placement stands on (15, 8) of the field (client map 2, 32 cells wide).
+    let mut grid = content.source().file("grids/2.bin").unwrap().to_vec();
+    grid[content::Grid::HEADER_LEN + 8 * 32 + 15] |= content::CellFlags::NOT_WALKABLE;
+    let mut changes = ChangeSet::new();
+    changes.write("grids/2.bin", grid);
+    let refused = problems(&content::prepare(&content, changes).unwrap_err());
+    assert_eq!(
+        refused,
+        [(
+            "spawns/2.toml".to_owned(),
+            Some(4),
+            Some("x"),
+            Reason::NotWalkable {
+                map: MapId::new(2),
+                cell: CellPos::new(15, 8)
+            }
+        )]
+    );
+    // Monster 2 (the NPC) removed: both placements of it are refused, in each map's file.
+    let monsters = String::from_utf8(content.source().file("monsters/00.toml").unwrap().to_vec()).unwrap();
+    let cut = monsters.rfind("[[monster]]").unwrap();
+    let mut changes = ChangeSet::new();
+    changes.write("monsters/00.toml", monsters.as_bytes()[..cut].to_vec());
+    let refused = problems(&content::prepare(&content, changes).unwrap_err());
+    let vnums: Vec<_> = refused
+        .iter()
+        .filter(|problem| {
+            problem.3
+                == Reason::Unknown {
+                    kind: ContentKind::Monster,
+                    id: 2,
+                }
+        })
+        .map(|problem| problem.0.as_str())
+        .collect();
+    assert_eq!(vnums, ["spawns/1.toml", "spawns/2.toml"]);
+}
