@@ -793,11 +793,17 @@ fn under_reloads(
 
 /// The swarm's third phase (plan "Budgets": the swarm with monsters, `busy_map_tick_p99_ns`): 200 hostile monsters of
 /// kind 1 are put around the bots in the town (`monster.spawn`, 50 at a time), and the bots patrol as in the first
-/// phase while the monsters notice, chase and attack them, every `mv` of theirs sent to the 100 bots. No bot is lost,
-/// the shard keeps up with the walks, and no fault. The shard step's p99 under that load.
+/// phase while the monsters notice, chase and attack them, every `mv` of theirs sent to the 100 bots. Each bot has a
+/// pet in its team first (`mate.add`, the synthetic monster 1, standing where the bot was): the monsters take the
+/// companions of the bots they notice as targets too, and the pets they kill go to the kennel (task 6.6). No bot is
+/// lost, the shard keeps up with the walks, and no fault. The shard step's p99 under that load.
 fn among_monsters(runtime: &tokio::runtime::Runtime, live: &Live, swarm: &Swarm, patrol: &Patrol) -> f64 {
     const PERIOD: Duration = Duration::from_millis(500);
     const ACTING: Duration = Duration::from_secs(10);
+    for n in 0..BOTS {
+        let answer = live.call("mate.add", json!({ "vnum": 1, "player": format!("Bot{n:03}") }));
+        assert_eq!(answer["in_team"], true, "{answer}");
+    }
     for n in 0..4 {
         let answer = live.call(
             "monster.spawn",

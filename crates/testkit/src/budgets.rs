@@ -22,6 +22,10 @@
 //!   the synthetic skills, a monster next to the sender that never dies, and a line that makes the sender's skills
 //!   ready again (and the fighters' HP full): one `u_s` on a monster after it, with its checks, the pipeline and
 //!   `su` (`skill_dispatch_*`, phase 5 D102).
+//! - [`StepBench::with_pets`] and `bench_mate_rearm` ([`BENCH_MATE_REARM`]): players with a pet in their team (the
+//!   synthetic monster 1), and a line that also makes the sender's companions ready again (their cooldowns dropped,
+//!   their HP and MP full): one `suctl` on a monster after it ([`StepBench::mate_attack_line`]), the companions'
+//!   checks, combat's pipeline and `su` (`mate_attack_*`, task 6.6).
 
 use content::{CellPos, Content};
 use game_api::items::{ItemInstance, ItemPlace};
@@ -145,6 +149,10 @@ pub const BENCH_TARGET: &str = "bench_target";
 /// monster's of its instance set to [`BENCH_HP`], so the next `u_s` is used and hits.
 pub const BENCH_REARM: &str = "bench_rearm";
 
+/// The header of [`bench_system`]'s companions' rearm: `bench_mate_rearm`: what [`BENCH_REARM`] does, and the
+/// sender's team members' attacks ready again, their HP and MP [`BENCH_HP`], so the next `suctl` lands.
+pub const BENCH_MATE_REARM: &str = "bench_mate_rearm";
+
 /// The header of [`bench_system`]'s specialist rearm: `bench_sp_rearm`: the sender's cooldown after turning back dropped
 /// and its bar started at time 0, so the next `sl 1` transforms (the transform bench, `transform_allocations`).
 pub const BENCH_SP_REARM: &str = "bench_sp_rearm";
@@ -185,6 +193,36 @@ pub fn bench_system(r: &mut Registrar<'_>) {
     r.packet(BENCH_REARM, bench_rearm);
     r.packet(BENCH_BUFF, bench_buff);
     r.packet(BENCH_SP_REARM, bench_sp_rearm);
+    r.packet(BENCH_MATE_REARM, bench_mate_rearm);
+}
+
+fn bench_mate_rearm(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    bench_rearm(ctx, player, line)?;
+    let count = ctx
+        .player(player)
+        .and_then(world::Player::companions)
+        .map_or(0, |c| c.all().len());
+    for index in 0..count {
+        let Some(companions) = ctx.player_mut(player).map(world::Player::companions_mut) else {
+            return Err(PacketError::NotNow);
+        };
+        let Some(at) = companions.all().get(index).map(world::Companion::at) else {
+            continue;
+        };
+        let Some(record) = companions.get_mut(at).filter(|record| record.in_team) else {
+            continue;
+        };
+        record.hp = BENCH_HP;
+        record.mp = BENCH_HP;
+        let Some(mate) = record.mate() else {
+            continue;
+        };
+        if let Some(m) = ctx.mate_mut(mate) {
+            m.fight.basic_ready = GameTime::ZERO;
+            m.fight.skill_ready = GameTime::ZERO;
+        }
+    }
+    Ok(())
 }
 
 fn bench_sp_rearm(ctx: &mut Ctx<'_>, player: PlayerKey, _line: &str) -> Result<(), PacketError> {
@@ -380,6 +418,48 @@ impl StepBench {
             }),
             ..bench_character(n, map, cell)
         })
+    }
+
+    /// [`StepBench::fighters`] with every player's pet of the synthetic monster 1 in its team, its HP and MP
+    /// [`BENCH_HP`] (no hit kills it): the companion bench, and the AI's ticks with companions among the targets.
+    ///
+    /// # Errors
+    /// [`RegistryErrors`] when the systems' registrations conflict.
+    pub fn with_pets(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
+        Self::with(content, players, |n| {
+            let pet = world::Companion::new(
+                world::CompanionRef::pet(0),
+                ids::MonsterVnum::new(1),
+                1,
+                0,
+                1000,
+                (BENCH_HP, BENCH_HP),
+                None,
+                true,
+                0,
+            );
+            CharacterRecord {
+                progress: Box::new(world::ProgressRecord {
+                    skills: (200..=203).map(ids::SkillVnum::new).collect(),
+                    companions: vec![pet],
+                    ..world::ProgressRecord::default()
+                }),
+                ..bench_character(n, map, cell)
+            }
+        })
+    }
+
+    /// The `suctl` of player `session`'s first team member on the first monster of its instance (`bench_target`'s):
+    /// `None` without either.
+    #[must_use]
+    pub fn mate_attack_line(&self, session: u64) -> Option<String> {
+        let world = self.shard.world();
+        let player = world.player(world.player_by_session(SessionId::new(session))?)?;
+        let mate = player.companions()?.team_members().find_map(world::Companion::mate)?;
+        let instance = player.instance()?;
+        let (monster, _) = world.next_monster(instance, None)?;
+        let target = world.monster(monster)?.client_id().get();
+        Some(format!("suctl 0 1 {} 3 {target}", world.mate(mate)?.client_id().get()))
     }
 
     /// [`StepBench::new`] with every player wearing a specialist card of `card` (the transform bench).
