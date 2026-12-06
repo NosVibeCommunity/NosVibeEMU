@@ -39,8 +39,8 @@ const MAX_TARGETS: usize = cast::MAX_TARGETS;
 /// On `MonsterAttacks`: the monster attacks its target with the skill its AI chose, or with its basic attack when the
 /// skill is cooling down, costs more MP than it has, or is not in the version (`docs/spec/monsters/ai.md` question
 /// 4, settled). A skill used costs its MP and starts the monster's skill cooldown, and is cast like a player's
-/// ([`begin`]). The target must be a living player on the monster's instance, not an invisible game master; the AI
-/// checked the reach. A monster casting a skill does not attack meanwhile.
+/// ([`begin`]). The target must be a living player or companion on the monster's instance, not an invisible game
+/// master's; the AI checked the reach. A monster casting a skill does not attack meanwhile.
 ///
 /// Source: reference server, monster fight (a drawn skill that cannot be used now is replaced by the basic attack in
 /// the same think; the basic attack: number 0, hit animation 11, the monster's attack effect, its attack kind and
@@ -49,7 +49,7 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::MonsterAttacks { monster, target, skill } = *event else {
         return;
     };
-    let Entity::Player(_) = target else {
+    let (Entity::Player(_) | Entity::Mate(_)) = target else {
         return;
     };
     let Some(m) = ctx.monster(monster).copied() else {
@@ -91,13 +91,21 @@ fn in_basic_reach(ctx: &Ctx<'_>, monster: MonsterKey, target: Entity) -> bool {
     }
 }
 
-/// Whether `target` is a player the monster may hit: living, on its instance, not an invisible game master.
+/// Whether `target` is a player or a companion the monster may hit: living, on its instance, not an invisible game
+/// master (nor the companion of one).
 fn seen(ctx: &Ctx<'_>, monster: MonsterKey, target: Entity) -> bool {
-    let Entity::Player(player) = target else {
-        return false;
-    };
-    ctx.player(player)
-        .is_some_and(|p| !p.fight.is_dead() && !p.flags.invisible && p.instance() == Some(monster.instance()))
+    match target {
+        Entity::Player(player) => ctx
+            .player(player)
+            .is_some_and(|p| !p.fight.is_dead() && !p.flags.invisible && p.instance() == Some(monster.instance())),
+        Entity::Mate(mate) => {
+            mate.instance() == monster.instance()
+                && ctx.world().mate_record(mate).is_some_and(|(m, record)| {
+                    record.is_alive() && ctx.player(m.owner()).is_some_and(|p| !p.flags.invisible)
+                })
+        }
+        _ => false,
+    }
 }
 
 /// The weapon of the attack and what `su` shows of it: the skill when it can be used now (paid, its cooldown
@@ -285,8 +293,8 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
 /// Source: reference server, `su` hit modes (`5`, attacked in an area).
 const AREA_HIT: i8 = 5;
 
-/// The living, visible players within `area` cells of `centre`'s cell on the monster's instance, but `except`,
-/// [`MAX_TARGETS`] at most, in the spatial index's order.
+/// The living, visible players and companions within `area` cells of `centre`'s cell on the monster's instance, but
+/// `except`, [`MAX_TARGETS`] at most, in the spatial index's order.
 fn players_around(
     ctx: &Ctx<'_>,
     monster: MonsterKey,
@@ -299,7 +307,8 @@ fn players_around(
         return found;
     };
     let mut count = 0;
-    ctx.for_each_within(monster.instance(), at, area, EntityKinds::PLAYERS, |entity, cell| {
+    let kinds = EntityKinds::PLAYERS.with(EntityKinds::MATES);
+    ctx.for_each_within(monster.instance(), at, area, kinds, |entity, cell| {
         if Some(entity) != except
             && octile_distance(at, cell) <= u32::from(area)
             && let Some(slot) = found.get_mut(count)

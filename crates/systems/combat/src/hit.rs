@@ -93,9 +93,11 @@ pub fn strike(
     let a = fighter(world, attacker, attacker_sheet.as_ref(), skill)?;
     let t = fighter(world, target, target_sheet.as_ref(), None)?;
     let (from, to) = (cell_of(world, attacker)?, cell_of(world, target)?);
-    let (kind, element) = match skill {
-        Some(def) => (attack_kind(def, a.kind_of_main), def.element),
-        None => (
+    let (kind, element) = match (skill, attacker) {
+        (Some(def), _) => (attack_kind(def, a.kind_of_main), def.element),
+        // A companion's basic attack: its one attack's kind and its element (a transformed partner's card's).
+        (None, Entity::Mate(_)) => (a.kind_of_main, a.fighter.element),
+        (None, _) => (
             attacker_sheet
                 .and_then(|sheet| sheet.attack)
                 .unwrap_or(AttackKind::Melee),
@@ -155,7 +157,9 @@ struct Side<'w> {
 }
 
 /// The fighter of `entity`: a player from its sheet (its main attack, or the secondary for a skill of the secondary
-/// weapon), a monster from its kind's shared sheet. `None` for anything else, or one that is gone.
+/// weapon), a monster from its kind's shared sheet, a companion from its own sheet and record (D120: its one attack,
+/// its level as its morale's, its HP the record's). `None` for anything else, or one that is gone (a mate without a
+/// sheet yet).
 fn fighter<'w>(
     world: &'w game_api::World,
     entity: Entity,
@@ -194,8 +198,20 @@ fn fighter<'w>(
                 kind_of_main: kind,
             })
         }
-        // A mate's side: task 6.6.
-        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => None,
+        Entity::Mate(key) => {
+            let (mate, record) = world.mate_record(key)?;
+            let sheet = mate.sheet.as_deref()?;
+            let hp = i32::try_from(record.hp).unwrap_or(i32::MAX);
+            let mut fighter = Fighter::mate(sheet, record.level, hp);
+            if let Some(effects) = mate.effects.as_deref() {
+                (fighter.buffs, fighter.debuffs) = effects.counts();
+            }
+            Some(Side {
+                fighter,
+                kind_of_main: sheet.main().kind,
+            })
+        }
+        Entity::Npc(_) | Entity::Ground(_) => None,
     }
 }
 
@@ -341,9 +357,10 @@ impl Taken {
     }
 }
 
-/// The damage path, first half: `amount` HP off a living player or monster (at most what it has). A monster's
-/// attacker record keeps the damage of a player who dealt it (`hits.md` §5); `Damaged` is raised when someone dealt
-/// it. `None` for an entity gone or already dead. [`after_damage`] finishes it.
+/// The damage path, first half: `amount` HP off a living player, monster or companion (at most what it has; a
+/// companion's HP is its record's). A monster's attacker record keeps the damage of a player who dealt it, or of the
+/// owner of a companion who did (`hits.md` §5, D120); `Damaged` is raised when someone dealt it. `None` for an entity
+/// gone or already dead. [`after_damage`] finishes it.
 ///
 /// Source: reference server, a battle entity's damage (HP lowered, the damager's damage added to the monster's list,
 /// kept with its target list); plan D90.
@@ -387,8 +404,36 @@ pub fn take_hp(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>, amou
             }
             taken
         }
-        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => return None,
+        Entity::Mate(key) => {
+            let states = ctx.effects(target).map(game_api::Effects::states).unwrap_or_default();
+            let hp_max = crate::mate::maxima(ctx, key)?.0;
+            let (owner, at) = crate::mate::owner_of(ctx, key)?;
+            let record = ctx.player_mut(owner)?.companions_mut().get_mut(at)?;
+            if record.hp == 0 {
+                return None;
+            }
+            let lost = amount.min(most_lost(record.hp, states));
+            record.hp -= lost;
+            let hp = record.hp;
+            if let Some(m) = ctx.mate_mut(key) {
+                m.fight.hurt_at = Some(now);
+            }
+            Taken {
+                lost,
+                hp,
+                hp_max,
+                killed: hp == 0,
+            }
+        }
+        Entity::Npc(_) | Entity::Ground(_) => return None,
     };
+    // A companion's damage counts as its owner's (D120: the first damager and the experience are the owner's); the
+    // monster's AI adds the companion itself on `Damaged`.
+    if let (Entity::Monster(key), Some(Entity::Mate(mate))) = (target, attacker)
+        && let Some((owner, _)) = crate::mate::owner_of(ctx, mate)
+    {
+        let _ = ctx.note_damage(key, Entity::Player(owner), u64::from(taken.lost));
+    }
     if let Some(attacker) = attacker {
         ctx.emit(Event::Damaged {
             target,
@@ -410,7 +455,8 @@ fn most_lost(hp: u32, states: rules::stats::StateSet) -> u32 {
     }
 }
 
-/// The damage path, second half: a player is told its `stat` and regenerates again later; at 0 HP the entity dies.
+/// The damage path, second half: a player is told its `stat` and regenerates again later, a companion's owner its
+/// `pst`; at 0 HP the entity dies.
 pub fn after_damage(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>, taken: Taken) {
     match target {
         Entity::Player(key) => {
@@ -422,6 +468,12 @@ pub fn after_damage(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>,
             send_vitals(ctx, key);
         }
         Entity::Monster(key) if taken.killed => death::monster_died(ctx, key, attacker),
+        Entity::Mate(key) => {
+            crate::mate::send_gauges(ctx, key);
+            if taken.killed {
+                crate::mate::died(ctx, key, attacker);
+            }
+        }
         _ => {}
     }
 }
@@ -452,8 +504,8 @@ pub fn on_heal_requested(ctx: &mut Ctx<'_>, event: &Event) {
     }
 }
 
-/// The heal path: `hp` and `mp` given to a living player or monster, at most up to its maxima; a player is told its
-/// `stat`. Nothing for the dead (a revival is not a heal).
+/// The heal path: `hp` and `mp` given to a living player, monster or companion, at most up to its maxima; a player
+/// is told its `stat`, a companion's owner its `pst`. Nothing for the dead (a revival is not a heal).
 ///
 /// Source: plan D90 (one heal path); reference server, a battle entity's heal (clamped to the maxima, not on the dead).
 pub fn heal(ctx: &mut Ctx<'_>, target: Entity, hp: u32, mp: u32) {
@@ -482,7 +534,25 @@ pub fn heal(ctx: &mut Ctx<'_>, target: Entity, hp: u32, mp: u32) {
                 m.mp = m.mp.saturating_add(mp).min(mp_max);
             }
         }
-        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => {}
+        Entity::Mate(key) => {
+            let Some((hp_max, mp_max)) = crate::mate::maxima(ctx, key) else {
+                return;
+            };
+            let Some((owner, at)) = crate::mate::owner_of(ctx, key) else {
+                return;
+            };
+            let Some(record) = ctx
+                .player_mut(owner)
+                .and_then(|p| p.companions_mut().get_mut(at))
+                .filter(|record| record.is_alive())
+            else {
+                return;
+            };
+            record.hp = record.hp.saturating_add(hp).min(hp_max);
+            record.mp = record.mp.saturating_add(mp).min(mp_max);
+            crate::mate::send_gauges(ctx, key);
+        }
+        Entity::Npc(_) | Entity::Ground(_) => {}
     }
 }
 

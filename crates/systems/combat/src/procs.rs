@@ -124,6 +124,11 @@ const fn at_target(action: Action) -> Action {
     }
 }
 
+/// One order of `holder`'s effect, fired outside a hit (a trigger on an event: `crate::mate::fire`).
+pub(crate) fn carry_order(ctx: &mut Ctx<'_>, holder: Entity, opponent: Option<Entity>, order: Order) {
+    carry(ctx, holder, opponent, order);
+}
+
 /// One order of `holder`'s effect: on itself or its opponent.
 fn carry(ctx: &mut Ctx<'_>, holder: Entity, opponent: Option<Entity>, order: Order) {
     let whom = |to: Whom| match to {

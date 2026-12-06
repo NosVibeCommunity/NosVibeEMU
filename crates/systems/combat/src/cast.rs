@@ -564,7 +564,7 @@ fn on_instance(ctx: &Ctx<'_>, target: Entity, instance: MapInstanceId) -> bool {
 }
 
 /// Whether a monster found in an area is one a player's skill hits: alive, not of the fixed race.
-fn enemy(ctx: &Ctx<'_>, target: Entity) -> bool {
+pub(crate) fn enemy(ctx: &Ctx<'_>, target: Entity) -> bool {
     let Entity::Monster(key) = target else {
         return false;
     };
@@ -577,7 +577,7 @@ fn enemy(ctx: &Ctx<'_>, target: Entity) -> bool {
 
 /// The monsters within `area` cells (octile distance) of `centre` on `instance`, but `except`, [`MAX_TARGETS`] at
 /// most, in the spatial index's order.
-fn enemies_around(
+pub(crate) fn enemies_around(
     ctx: &Ctx<'_>,
     instance: MapInstanceId,
     centre: CellPos,
@@ -666,8 +666,11 @@ fn current(ctx: &mut Ctx<'_>, target: Entity) -> Option<hit::Taken> {
     let (hp, hp_max) = match target {
         Entity::Player(key) => (ctx.player(key)?.hp, hit::maxima_of_player(ctx, key).0),
         Entity::Monster(key) => (ctx.monster(key)?.hp, hit::maxima_of_monster(ctx, key)?.0),
-        // Mates in combat: task 6.6.
-        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => return None,
+        Entity::Mate(key) => (
+            ctx.world().mate_record(key)?.1.hp,
+            crate::mate::maxima(ctx, key)?.0,
+        ),
+        Entity::Npc(_) | Entity::Ground(_) => return None,
     };
     Some(hit::Taken {
         lost: 0,
@@ -732,8 +735,16 @@ pub fn show(ctx: &mut Ctx<'_>, caster: Entity, target: Entity, shown: Shown, mod
             };
             (hp, hp_max)
         }
-        // Mates in combat: task 6.6.
-        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => return,
+        Entity::Mate(key) => {
+            let Some(hp) = ctx.world().mate_record(key).map(|(_, record)| record.hp) else {
+                return;
+            };
+            let Some((hp_max, _)) = crate::mate::maxima(ctx, key) else {
+                return;
+            };
+            (hp, hp_max)
+        }
+        Entity::Npc(_) | Entity::Ground(_) => return,
     };
     let (Some(from), Some(whom), Some(instance)) = (
         entity_ref(ctx.world(), caster),
