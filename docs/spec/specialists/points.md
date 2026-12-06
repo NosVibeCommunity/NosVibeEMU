@@ -10,7 +10,7 @@ kind's effective level (§5), what a level gives on the sheet (§6).
 |---|---|
 | `Progress::points: PointPool { normal, additional, refilled_day }`; the normal pool at most `max_normal`, the additional at most `max_additional` (`specialists.toml` `[points]`: 10,000 and 1,000,000) | plan D109; reference data |
 | Saved in `characters.extra` (version 4): `sp_points`, `sp_additional_points`, `sp_refilled_day` (written from the world now) | plan, "Persistence" |
-| A new character's pool: the normal pool full (10,000), never refilled | reference server: new character values |
+| A new character's pool: the normal pool full (10,000), never refilled (`refilled_day` 0); its first refill sets it to `max_normal`, so a new character never holds more than the content allows | reference server: new character values; ours (council PR #16: a smaller `max_normal`) |
 | `sp <additional> <max additional> <normal> <max normal>`: at world entry (slot "specialist points", after the refill), on every change shown (transforming, the drain's start and stop, `sp.points`, a refill), every `show_interval_ms` (5 s) while draining | ref: specialist point packet and the drain |
 
 ## 2. The drain
@@ -31,7 +31,7 @@ The reference also stops when no skill is cooling down; we follow the plan's 15 
 |---|---|
 | Game crates have no wall clock. The host tells each shard the day: `Inbound::DayChanged { day }` at the shard's first step and whenever the shard's wall-clock time enters a new one (a manual clock change into a new day tells it before the work the change made due); `day` = days since 1970-01-01 in the configured zone, counted from `[world] day_starts_at` (00:01). The world keeps it (`World::day`); the recorder writes the message and the snapshot's day, so a replay refills alike | plan D109; reference server: the refill at 00:01 |
 | The simulator starts on day 1 (`FIRST_DAY`) and changes it on demand (`Simulator::change_day`) | ours |
-| **The refill:** a player whose `refilled_day` is before the world's day (and the day known: not 0) gets its normal pool back to `max_normal` (a pool above it, from a smaller table, keeps its points), `refilled_day` = the day: at world entry before `sp` (an offline character catches up once) and on the map tick for online players (`sp` after it), **before** that tick's drain: the first drain tick of a day takes from the refilled pool and does not turn back a player whose pools were empty before it | plan D109; council P6A |
+| **The refill:** a player whose `refilled_day` is before the world's day (and the day known: not 0) gets its normal pool back to `max_normal` (a pool refilled before that is above it, from a game master or a larger table, keeps its points; one never refilled is set to it), `refilled_day` = the day: at world entry before `sp` (an offline character catches up once) and on the map tick for online players (`sp` after it), **before** that tick's drain: the first drain tick of a day takes from the refilled pool and does not turn back a player whose pools were empty before it | plan D109; council P6A |
 | A refill that changes no points (the pool full) does not mark the progress for a save: the new day is written with the next save, and an entry before it refills (to the same) again | ours |
 
 ## 4. Spending points (`sl 10`) (task 6.3)

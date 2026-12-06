@@ -315,6 +315,30 @@ fn drain_across_a_new_day(normal: u32, additional: u32) -> (u32, u32, bool) {
     sim.change_day(testkit::sim::FIRST_DAY + 1);
     sim.advance(tick).unwrap();
     let p = player(&sim, 1);
+#[test]
+fn a_new_character_gets_the_content_maximum_at_its_first_entry() {
+    // A new character's pool: the fixed 10,000, never refilled; the synthetic content's maximum is 1,000.
+    let mut sim = game();
+    let mut record = hero(1, None, None, TOWN, (5, 5));
+    record.progress.points = game_api::PointPool::default();
+    let (_, lines) = enter(&mut sim, record);
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 1000 1000"]);
+    assert_eq!(player(&sim, 1).progress().points.normal, 1000);
+}
+
+#[test]
+fn a_balance_above_a_lowered_maximum_is_kept_at_the_refill() {
+    // Refilled before (under a larger maximum): its balance above today's 1,000 stays.
+    let mut sim = game();
+    sim.change_day(testkit::sim::FIRST_DAY + 1);
+    let mut record = hero(1, None, None, TOWN, (5, 5));
+    record.progress.points.normal = 10_000;
+    let (_, lines) = enter(&mut sim, record);
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 10000 1000"]);
+    let pool = player(&sim, 1).progress().points;
+    assert_eq!((pool.normal, pool.refilled_day), (10_000, testkit::sim::FIRST_DAY + 1));
+}
+
     let pool = p.progress().points;
     (pool.normal, pool.additional, p.specialist.is_some())
 }
