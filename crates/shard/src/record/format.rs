@@ -36,7 +36,7 @@
 
 use super::{
     BuffState, ContentStamp, Event, InstanceState, PinState, PlayerState, PopulationState, Recording, RecordingHeader,
-    Snapshot, TimerState,
+    Snapshot, TimerState, WindowState,
 };
 use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed, Saved};
 use content::ShellGrade;
@@ -50,6 +50,7 @@ use ids::{
     SpawnId, SpawnKind,
 };
 use proto::{Codepage, Region};
+use world::WindowKind;
 use world::items::{
     CellonLine, IdRun, Inventory, ItemBlock, ItemEvent, ItemEventKind, ItemIds, ItemInstance, ItemPlace, ItemsSnapshot,
     Lines as ItemLines, PartnerProgress, PartnerSkill, PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine,
@@ -367,9 +368,10 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " sp_bar={} sp_ready={} transform={}",
+        " sp_bar={} sp_ready={} potion={} transform={}",
         optional(fight.specialist_bar.map(GameTime::as_millis)),
         optional(fight.specialist_ready.map(GameTime::as_millis)),
+        optional(fight.last_potion.map(GameTime::as_millis)),
         p.specialist
             .as_ref()
             .map_or_else(|| "-".to_owned(), transformation_text),
@@ -398,8 +400,9 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
             p.forced
                 .iter()
                 .map(|(outcome, count)| format!("{}x{count}", outcome.name()))
-        )
+        ),
     )?;
+    write!(out, " window={}", p.window.map_or_else(|| "-".to_owned(), window_text))?;
     let items = &p.items;
     write!(
         out,
@@ -504,6 +507,50 @@ fn forced_of(text: &str) -> Option<Vec<(ForcedOutcome, u16)>> {
             Some((ForcedOutcome::parse(outcome)?, count.parse().ok()?))
         })
         .collect()
+}
+
+/// An open window as `<kind>.<code>[.<pocket>.<slot>]:<npc>:<version>`: kind `shop` (code: the tab), `npc` or
+/// `item`; the NPC `<instance index>.<slot>` or `-`.
+fn window_text(open: WindowState) -> String {
+    let window = match open.window {
+        WindowKind::Shop { tab } => format!("shop.{tab}"),
+        WindowKind::Npc { code } => format!("npc.{code}"),
+        WindowKind::Item { code, pocket, slot } => format!("item.{code}.{}.{slot}", pocket.code()),
+    };
+    let npc = open
+        .npc
+        .map_or_else(|| "-".to_owned(), |(instance, slot)| format!("{instance}.{slot}"));
+    format!("{window}:{npc}:{}", open.version.get())
+}
+
+fn window_of(text: &str) -> Option<Option<WindowState>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.split(':');
+    let mut window = parts.next()?.split('.');
+    let window = match (window.next()?, window.next()?.parse().ok()?) {
+        ("shop", tab) => WindowKind::Shop { tab },
+        ("npc", code) => WindowKind::Npc { code },
+        ("item", code) => WindowKind::Item {
+            code,
+            pocket: Pocket::from_code(window.next()?.parse().ok()?)?,
+            slot: window.next()?.parse().ok()?,
+        },
+        _ => return None,
+    };
+    let npc = match parts.next()? {
+        "-" => None,
+        npc => {
+            let (instance, slot) = npc.split_once('.')?;
+            Some((instance.parse().ok()?, slab_key(slot)?))
+        }
+    };
+    let version = ContentVersion::new(parts.next()?.parse().ok()?);
+    parts
+        .next()
+        .is_none()
+        .then_some(Some(WindowState { window, npc, version }))
 }
 
 /// The `companion` lines of a player or an entering character, after its items and events.
@@ -2657,6 +2704,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             trace: None,
             specialist_bar: f.optional("sp_bar")?.map(GameTime::from_millis),
             specialist_ready: f.optional("sp_ready")?.map(GameTime::from_millis),
+            last_potion: f.optional("potion")?.map(GameTime::from_millis),
         },
         effects: f.mapped("effects", effects_of)?,
         specialist: f.mapped("transform", transformation_of)?,
@@ -2678,6 +2726,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         },
         held: f.mapped("held", held_of)?,
         forced: f.mapped("forced", forced_of)?,
+        window: f.mapped("window", window_of)?,
     })
 }
 

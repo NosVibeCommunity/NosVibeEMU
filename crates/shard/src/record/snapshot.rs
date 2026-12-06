@@ -260,6 +260,20 @@ pub struct PlayerState {
     pub held: Option<HeldAnswer>,
     /// The outcomes forced for its next attempts, with their counts (format 13, D143).
     pub forced: Vec<(ForcedOutcome, u16)>,
+    /// The window open for it (format 13, D133).
+    pub window: Option<WindowState>,
+}
+
+/// An open window of a [`PlayerState`] (D133): its NPC by its instance's index in [`Snapshot::instances`] and its
+/// slot there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WindowState {
+    /// The window.
+    pub window: world::WindowKind,
+    /// Its NPC: the instance's index and the NPC's slot.
+    pub npc: Option<(usize, SlabKey)>,
+    /// The content version it was opened under.
+    pub version: content::ContentVersion,
 }
 
 /// An engine timer of a [`Snapshot`].
@@ -503,6 +517,13 @@ impl Shard {
                 cell: player.location().map(|at| at.cell),
                 held: player.interaction().and_then(|i| i.held().cloned()),
                 forced: player.interaction().map(|i| i.forced().collect()).unwrap_or_default(),
+                window: player.window().map(|open| WindowState {
+                    window: open.window,
+                    npc: open
+                        .npc
+                        .and_then(|npc| Some((*instance_index.get(&npc.instance())?, npc.slab_key()))),
+                    version: open.version,
+                }),
             })
             .collect();
         // Timers that would fire as no-ops (a player gone, an instance woken since) are left out.
@@ -624,6 +645,22 @@ impl Shard {
             player.stats.shown = saved.cell.is_some().then_some(shown);
             for &(outcome, count) in &saved.forced {
                 player.force(outcome, count);
+            }
+            if let Some(open) = saved.window {
+                let npc = match open.npc {
+                    Some((instance, slot)) => Some(world::NpcKey::from_parts(
+                        *instances.get(instance).ok_or(RestoreError::Inconsistent(
+                            "a window names an instance that does not exist",
+                        ))?,
+                        slot,
+                    )),
+                    None => None,
+                };
+                player.open_window(world::OpenWindow {
+                    window: open.window,
+                    npc,
+                    version: open.version,
+                });
             }
             player.last_walk = saved.last_walk;
             player.set_rested_at(saved.rested_at);
