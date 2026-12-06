@@ -79,7 +79,8 @@ pub fn on_source_changed(ctx: &mut Ctx<'_>, event: &Event) {
         Event::Equipped { player, .. }
         | Event::TakenOff { player, .. }
         | Event::TattooChanged { player }
-        | Event::LevelChanged { player } => player,
+        | Event::LevelChanged { player }
+        | Event::SkillsChanged { player } => player,
         Event::ItemChanged { player, instance } => {
             let worn = ctx.player(player).and_then(|p| p.items().find(instance));
             if !matches!(worn, Some(game_api::items::ItemPlace::Worn(_))) {

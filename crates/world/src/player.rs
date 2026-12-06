@@ -8,8 +8,9 @@ use crate::time::GameTime;
 use content::CellPos;
 use core::fmt;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use ids::{CellonOptionId, EquipSlot, RuneId, ShellOptionId, SkillVnum};
 use proto::Codepage;
-use rules::stats::{Holder, StatSheet, StatsContent, Window, window};
+use rules::stats::{Gear, Holder, StatSheet, StatsContent, Window, WornItem, window};
 
 /// A player of a shard: its row in the players table. Shard-local and never reused: a key kept after the player left
 /// misses.
@@ -452,7 +453,11 @@ impl Player {
             class: self.appearance.class,
             level: self.levels.level,
         };
-        self.stats.sheet.rebuild(holder, &*self.items, content);
+        let held = Held {
+            items: &self.items,
+            skills: self.progress.skills(),
+        };
+        self.stats.sheet.rebuild(holder, &held, content);
         window(&self.stats.sheet)
     }
 
@@ -472,5 +477,37 @@ impl Player {
     #[must_use]
     pub fn sheet_bytes(&self) -> usize {
         size_of::<CharacterStats>() + self.stats.heap_bytes()
+    }
+}
+
+/// What the sheet reads of a player: its worn items and tattoos, and its learned skills (the passive ones count).
+struct Held<'a> {
+    items: &'a Inventory,
+    skills: &'a [SkillVnum],
+}
+
+impl Gear for Held<'_> {
+    fn worn(&self, slot: EquipSlot) -> Option<WornItem> {
+        Gear::worn(self.items, slot)
+    }
+
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+        Gear::shell_line(self.items, slot, index)
+    }
+
+    fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)> {
+        Gear::rune_line(self.items, slot, index)
+    }
+
+    fn cellon_line(&self, slot: EquipSlot, index: usize) -> Option<(CellonOptionId, i32)> {
+        Gear::cellon_line(self.items, slot, index)
+    }
+
+    fn tattoo(&self, index: usize) -> Option<(SkillVnum, u8)> {
+        Gear::tattoo(self.items, index)
+    }
+
+    fn skill(&self, index: usize) -> Option<SkillVnum> {
+        self.skills.get(index).copied()
     }
 }

@@ -45,16 +45,24 @@ pub enum Source {
         /// Which of the skill's effect slots (from 0).
         effect: u8,
     },
+    /// A learned passive skill (task 5.6, `docs/spec/stats/sheet.md` §3).
+    Passive {
+        /// The skill.
+        skill: SkillVnum,
+        /// Which of the skill's effect slots (from 0).
+        effect: u8,
+    },
 }
 
 impl Source {
-    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`.
+    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`, `passive`.
     #[must_use]
     pub const fn kind_name(self) -> &'static str {
         match self {
             Self::Base { .. } => "base",
             Self::Item { .. } => "item",
             Self::Tattoo { .. } => "tattoo",
+            Self::Passive { .. } => "passive",
         }
     }
 
@@ -63,7 +71,7 @@ impl Source {
     pub const fn slot(self) -> Option<EquipSlot> {
         match self {
             Self::Item { slot, .. } => Some(slot),
-            Self::Base { .. } | Self::Tattoo { .. } => None,
+            Self::Base { .. } | Self::Tattoo { .. } | Self::Passive { .. } => None,
         }
     }
 }

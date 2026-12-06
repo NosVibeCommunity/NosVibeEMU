@@ -269,7 +269,66 @@ fn world_settings(
         }
     }
     start_items(doc, location, data, problems);
+    start_skills(doc, location, data, problems);
+    respawns(doc, maps, location, problems);
     (problems.len() == before).then(|| WorldSettings::new(doc))
+}
+
+/// The starting skills (D89): each a skill of the content.
+fn start_skills(doc: &WorldDoc, location: &Location, data: &Data, problems: &mut Vec<Problem>) {
+    let skills = &doc.start.skills;
+    for list in [
+        &skills.adventurer,
+        &skills.swordsman,
+        &skills.archer,
+        &skills.mage,
+        &skills.martial_artist,
+    ] {
+        for &skill in list {
+            if data.skills.get(ids::SkillVnum::new(skill)).is_none() {
+                let reason = Reason::Unknown {
+                    kind: ContentKind::Skill,
+                    id: u32::from(skill),
+                };
+                problems.push(Problem::new(location.field("start.skills"), reason));
+            }
+        }
+    }
+}
+
+/// The save points (`docs/spec/combat/death.md` §2): each on a walkable cell of a known map, each listed map known and
+/// listed once.
+fn respawns(doc: &WorldDoc, maps: &Table<MapDef>, location: &Location, problems: &mut Vec<Problem>) {
+    let mut listed = BTreeSet::new();
+    for respawn in &doc.respawn {
+        let cell = CellPos::new(respawn.x, respawn.y);
+        check_place(
+            maps,
+            MapId::new(respawn.map),
+            cell,
+            location,
+            ["respawn.map", "respawn.x"],
+            problems,
+        );
+        for &map in &respawn.maps {
+            let field = location.field("respawn.maps");
+            if maps.get(MapId::new(map)).is_none() {
+                problems.push(Problem::new(field, Reason::UnknownMap(MapId::new(map))));
+            } else if !listed.insert(map) {
+                let reason = Reason::Duplicate {
+                    kind: ContentKind::Map,
+                    id: u32::from(map),
+                };
+                problems.push(Problem::new(field, reason));
+            }
+        }
+        if respawn.percent > 100 {
+            problems.push(Problem::new(
+                location.field("respawn.percent"),
+                Reason::TooMany { most: 100 },
+            ));
+        }
+    }
 }
 
 /// The starting items (D77): each an item of the content, 1 to its stack of it (1 for a wearable), a worn one with a

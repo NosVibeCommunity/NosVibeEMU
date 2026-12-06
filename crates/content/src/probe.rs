@@ -687,6 +687,37 @@ pub fn remove_map(content: &Content, map: MapId) -> Result<ChangeSet, ProbeError
     }
     let mut edits = Edits::new(content.source());
     edits.remove_entry(MAPS_FOLDER, "map", u32::from(map.get()))?;
+    // The save points: none may stand on the map; the map leaves the lists of those that name it.
+    let number = i64::from(map.get());
+    let respawns = edits
+        .document(WORLD_FILE)?
+        .get_mut("respawn")
+        .and_then(toml::Value::as_array_mut);
+    if let Some(respawns) = respawns {
+        if respawns
+            .iter()
+            .any(|respawn| respawn.get("map").and_then(toml::Value::as_integer) == Some(number))
+        {
+            return Err(ProbeError::NotPossible("a save point is on the map"));
+        }
+        let mut edited = false;
+        for respawn in respawns.iter_mut() {
+            if let Some(maps) = respawn.get_mut("maps").and_then(toml::Value::as_array_mut) {
+                let before = maps.len();
+                maps.retain(|listed| listed.as_integer() != Some(number));
+                edited |= maps.len() != before;
+            }
+        }
+        respawns.retain(|respawn| {
+            respawn
+                .get("maps")
+                .and_then(toml::Value::as_array)
+                .is_some_and(|maps| !maps.is_empty())
+        });
+        if edited {
+            edits.edited.insert(WORLD_FILE.to_owned());
+        }
+    }
     for other in content.maps().iter().filter(|other| other.linked() == Some(map)) {
         edits
             .entry(MAPS_FOLDER, "map", u32::from(other.id().get()))?
@@ -795,6 +826,13 @@ fn pinned_on_map(content: &Content, map: MapId) -> BTreeSet<CellPos> {
     ] {
         if on == map {
             cells.insert(cell);
+        }
+    }
+    // The save points on it (each map's: the start point's when none is listed).
+    for listed in content.maps().iter() {
+        let place = world.respawn(listed.id()).place;
+        if place.map == map {
+            cells.insert(place.cell);
         }
     }
     if let Some(spawns) = content.spawns().on(map) {

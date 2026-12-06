@@ -37,3 +37,69 @@ id = 702
 name = 6
 cast_id = 18
 effects = [{ bcard = "3.2", first = 15 }]
+
+# Combat test skills (task 5.6, invented numbers): an adventurer's two base skills (200 its basic attack, 201 with a
+# cost, a cooldown and an attack it gives itself, cast 0), an area skill around its user, a magic skill with a cast
+# time, and a passive skill.
+
+[[skill]]
+id = 200
+name = 1
+kind = "player"
+cast_id = 0
+class = 0
+range = 1
+cooldown = 5
+hit_animation = 10
+hit_effect = 4007
+
+[[skill]]
+id = 201
+name = 1
+kind = "player"
+cast_id = 1
+class = 0
+range = 4
+cooldown = 20
+mp_cost = 10
+hit_animation = 11
+hit_effect = 4008
+effects = [{ bcard = "3.1", first = 25, cast = 0 }]
+
+[[skill]]
+id = 202
+name = 1
+kind = "player"
+cast_id = 2
+class = 0
+target = "self"
+hit = "enemies_in_area"
+area = 3
+cooldown = 30
+mp_cost = 15
+hit_animation = 12
+hit_effect = 4009
+
+[[skill]]
+id = 203
+name = 1
+kind = "player"
+cast_id = 3
+class = 0
+attack = "magic"
+element = "fire"
+range = 6
+cast_time = 10
+cooldown = 40
+mp_cost = 20
+cast_animation = 21
+cast_effect = 4100
+hit_animation = 13
+hit_effect = 4010
+
+[[skill]]
+id = 204
+name = 1
+kind = "passive"
+class = 0
+effects = [{ bcard = "3.1", first = 7 }]

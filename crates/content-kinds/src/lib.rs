@@ -55,8 +55,8 @@ pub use kinds::upgrade::{
     ShellOptionDef, ShellOptionDoc, Shells, ShellsDoc, TattooDef, TattooDoc, TattooEffects, Tattoos, TattoosDoc,
 };
 pub use kinds::world::{
-    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint,
-    WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
+    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, Respawn as SavePoint, RespawnDoc, SavesDoc, StartDoc,
+    StartItem, StartItemDoc, StartPoint, StartSkillsDoc, WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use problem::{Location, Problem, Reason, Refused};
 pub use table::{Definition, Table};

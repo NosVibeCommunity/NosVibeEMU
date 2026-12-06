@@ -75,7 +75,7 @@ fn run(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId, part: ContentPar
 ///
 /// - `ItemStats`: an item it wears was added (an inert item comes back), removed or changed;
 /// - `Shells`, `Runes`, `Cellons`: a shell option, rune or cellon option on a line of an item it wears;
-/// - `Skills`: a skill of one of its tattoos; `Tattoos`: the design of one of its tattoo skills, before or after;
+/// - `Skills`: a skill of one of its tattoos, or one it learned (a passive one's effects are on its sheet); `Tattoos`: the design of one of its tattoo skills, before or after;
 /// - `BaseStats`, `BaseSpeed`: its class.
 #[must_use]
 pub fn reaches(
@@ -110,7 +110,14 @@ pub fn reaches(
                 .map_while(|line| Gear::cellon_line(items, slot, line))
                 .any(|(option, _)| touches(diff.cellons(), option))
         }),
-        ContentPart::Skills => tattoos().any(|(skill, _)| touches(diff.skills(), skill)),
+        ContentPart::Skills => {
+            tattoos().any(|(skill, _)| touches(diff.skills(), skill))
+                || player
+                    .progress()
+                    .skills()
+                    .iter()
+                    .any(|&skill| touches(diff.skills(), skill))
+        }
         ContentPart::Tattoos => tattoos().any(|(skill, _)| {
             let design = |view: View<'_, Reads>, skill: SkillVnum| view.tattoo_of_skill(skill).map(|d| d.item);
             [Some(now), before]

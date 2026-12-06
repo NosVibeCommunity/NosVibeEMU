@@ -635,6 +635,7 @@ impl Screen<'_> {
         let hold = match self.shared.world.starting_items(start.class) {
             Ok(starting) => {
                 start.items = starting.items;
+                start.stats.extra.skills = starting.skills;
                 starting.hold
             }
             Err(reason) => return self.unplaceable(start.class, reason),
@@ -674,6 +675,7 @@ impl Screen<'_> {
         let hold = match self.shared.world.starting_items(start.class) {
             Ok(starting) => {
                 start.items = starting.items;
+                start.stats.extra.skills = starting.skills;
                 starting.hold
             }
             Err(reason) => return self.unplaceable(start.class, reason),

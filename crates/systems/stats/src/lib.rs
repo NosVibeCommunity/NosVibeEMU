@@ -1,7 +1,7 @@
 //! Character stats (task 4.7, `docs/spec/stats/api.md`; the sheet itself is `rules::stats`, `docs/spec/stats/sheet.md`).
 //!
 //! - [`window`]: each player's stat sheet (`game_api::CharacterStats` on its row) rebuilt when a source changes (a map
-//!   join, a worn item put on, taken off or changed, a tattoo, a level) and the character window sent from it: `stat`,
+//!   join, a worn item put on, taken off or changed, a tattoo, a level, a learned or forgotten skill) and the character window sent from it: `stat`,
 //!   `cond` and `sc` at every map join, and after a rebuild only the packets whose values changed. The player's speed
 //!   is the sheet's.
 //! - [`reconcile`]: the reconcilers of the reload table (`docs/spec/content/reload.md` §5): a changed item, skill,
@@ -37,7 +37,7 @@ content::declare_reads!(
         Shells: Reconcile,    // what a shell line adds
         Runes: Reconcile,     // what a rune line adds at its tier
         Cellons: Reconcile,   // what a cellon line adds
-        Skills: Reconcile,    // a tattoo's skill
+        Skills: Reconcile,    // a tattoo's skill, a learned passive skill
         Tattoos: Reconcile,   // which skills are tattoos
         BaseStats: Reconcile, // the class's base-stat constants
         BaseSpeed: Reconcile, // the class's base speed (taken over from the engine, D70)
@@ -66,6 +66,7 @@ pub fn register(r: &mut Registrar<'_>) {
         EventKind::ItemChanged,
         EventKind::TattooChanged,
         EventKind::LevelChanged,
+        EventKind::SkillsChanged,
     ] {
         r.on(kind, window::on_source_changed);
     }

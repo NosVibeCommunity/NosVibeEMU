@@ -131,6 +131,17 @@ pub fn starting_items(content: &Content, class: ids::Class) -> Result<Vec<NewIte
     fixture_items(content, &specs)
 }
 
+/// The skills a new character of `class` starts with: the content's `start.skills` (D89), in the file's order.
+#[must_use]
+pub fn starting_skills(content: &Content, class: ids::Class) -> Vec<u16> {
+    content
+        .view::<HostReads>()
+        .world()
+        .start_skills(class)
+        .map(ids::SkillVnum::get)
+        .collect()
+}
+
 /// The first slot of `pocket` that no item placed so far takes and no item listed asks for by number (in that pocket:
 /// a slot asked for in another pocket is free here, council P4B Y13).
 fn first_free(items: &[NewItem], asked: &[ItemPlace], pocket: Pocket) -> Result<u8, &'static str> {
