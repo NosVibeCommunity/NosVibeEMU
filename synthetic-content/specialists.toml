@@ -1,0 +1,57 @@
+# Synthetic specialist rules and tables (docs/spec/content/format.md §2, `specialists.toml`): invented values of the
+# same shape as the real ones, which live in the content repository only. Small tables: card level 10.
+
+[transform]
+bar_ms = 2000
+cooldown_ms = 10000
+after_skill_ms = 2000
+turn_back_after_skill_ms = 3000
+
+[points]
+max_normal = 1000
+max_additional = 5000
+drain_interval_ms = 1000
+drain_window_ms = 15000
+show_interval_ms = 5000
+no_drain_cards = [21]
+
+[free_points]
+from_level = 2
+per_level = 3
+by_upgrade = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+level_cap = [{ up_to_upgrade = 15, level = 20 }]
+
+[costs]
+attack = [{ up_to = 5, step = 1 }, { up_to = 15, from = 5, base = 5, step = 2 }, { up_to = 45, from = 15, base = 10, step = 3 }]
+defence = [{ up_to = 5, step = 1 }, { up_to = 25, from = 5, base = 5, step = 2 }]
+element = [{ up_to = 10, step = 1 }, { up_to = 30, from = 10, base = 10, step = 2 }]
+hp_mp = [{ up_to = 5, step = 1 }, { up_to = 35, from = 5, base = 5, step = 3 }]
+
+[effects]
+attack = [{ up_to = 10, step = 4 }, { up_to = 20, from = 10, base = 40, step = 6 }]
+defence = [{ up_to = 10, step = 2 }, { up_to = 20, from = 10, base = 20, step = 3 }]
+element = [{ up_to = 10, step = 1 }, { up_to = 20, from = 10, base = 10, step = 2 }]
+hp_mp = [{ up_to = 10, step = 1 }, { up_to = 20, from = 10, base = 10, step = 2 }]
+
+[bonuses]
+attack = [{ level = 1, damage = 5 }, { level = 5, hit_rate = 10, crit_chance = 2 }, { level = 10, damage = 5, crit_damage = 10, hp = 50, mp = 50 }]
+defence = [{ level = 5, dodge = 5 }, { level = 10, defence = 2, crit_dodge = 2, resistances = 1 }]
+element = [{ level = 1, element_rate = 2 }, { level = 10, magic_defence = 5, mp = 40 }]
+hp_mp = [{ level = 5, damage = 3 }, { level = 10, defence = 4 }]
+
+[experience]
+max_level = 10
+normal = [100, 200, 300, 400, 500, 600, 700, 800, 900]
+fun = [50, 50, 50, 50, 100, 100, 100, 100, 100]
+side_job = [150, 250, 350, 450, 550, 650, 750, 850, 950]
+low_level = [{ up_to_level = 2, times = 10 }, { up_to_level = 4, times = 5 }]
+character_job_from_level = 5
+character_job_percent = 50
+
+[[wings]]
+design = 1
+cards = [21]
+
+[[wings]]
+design = 2
+cards = [4, 21]

@@ -236,6 +236,11 @@ pub enum Reason {
     },
     /// `classes.toml` without the constants of a class.
     MissingClass(Class),
+    /// A specialist skill whose `upgrade_type` is the morph of no specialist card of its kind (player or partner).
+    NoCard {
+        /// The morph it names.
+        morph: u16,
+    },
     /// A chance in percent outside 1–100.
     Chance(u32),
     /// A placement whose ID another placement of its kind already has (in this file or another map's).
@@ -337,6 +342,7 @@ impl fmt::Display for Reason {
             Self::NoDraw => f.write_str("cannot draw: every weight is 0"),
             Self::Weights { weights, options } => write!(f, "{weights} weights for {options} options"),
             Self::MissingClass(class) => write!(f, "the constants of class {} are missing", crate::class_name(*class)),
+            Self::NoCard { morph } => write!(f, "no specialist card of its kind has morph {morph}"),
             Self::Chance(chance) => write!(f, "a chance of {chance} %; a chance is 1 to 100"),
             Self::DuplicateSpawn(id) => write!(f, "spawn {id} is defined twice"),
             Self::MapList(id) => write!(f, "map drop {id} must list at least one map, each once"),

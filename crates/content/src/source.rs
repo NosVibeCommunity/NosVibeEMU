@@ -8,6 +8,7 @@ use crate::chunk::{Chunk, IDS_PER_FILE, NumberedId};
 use crate::grid::{Grid, GridError};
 use crate::kinds::card::{CardDef, CardFile};
 use crate::kinds::class::{Classes, ClassesDoc};
+use crate::kinds::companion::{Companions, CompanionsDoc};
 use crate::kinds::drop::{MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsFile};
 use crate::kinds::format::{FORMAT, FormatDoc};
 use crate::kinds::formula::{Formula, FormulaDoc};
@@ -18,6 +19,7 @@ use crate::kinds::portal::PortalDoc;
 use crate::kinds::progression::{Progression, ProgressionDoc};
 use crate::kinds::skill::{SkillDef, SkillFile};
 use crate::kinds::spawn::{MapSpawns, SpawnFile};
+use crate::kinds::specialist::{Specialists, SpecialistsDoc};
 use crate::kinds::text::{Lang, Templates, TemplatesDoc, TextChunk};
 use crate::kinds::upgrade::{Cellons, CellonsDoc, Runes, RunesDoc, Shells, ShellsDoc, Tattoos, TattoosDoc};
 use crate::kinds::world::WorldDoc;
@@ -87,6 +89,10 @@ pub const MONSTER_DROPS_FOLDER: &str = "drops/monsters";
 pub const MAP_DROPS_FILE: &str = "drops/maps.toml";
 /// The progression tables and constants.
 pub const PROGRESSION_FILE: &str = "progression.toml";
+/// The specialist cards' rules and tables (format 4).
+pub const SPECIALISTS_FILE: &str = "specialists.toml";
+/// The companions' rules and tables (format 4).
+pub const COMPANIONS_FILE: &str = "companions.toml";
 
 /// The path of the placements file of a map: `spawns/<map>.toml`, the map's number without leading zeros.
 #[must_use]
@@ -139,6 +145,10 @@ pub(crate) enum FileKind {
     MapDrops,
     /// `progression.toml`.
     Progression,
+    /// `specialists.toml`.
+    Specialists,
+    /// `companions.toml`.
+    Companions,
     /// `formula.toml`.
     Formula,
     /// `bcards.toml`.
@@ -177,6 +187,8 @@ impl FileKind {
             TATTOOS_FILE => return Self::Tattoos,
             MAP_DROPS_FILE => return Self::MapDrops,
             PROGRESSION_FILE => return Self::Progression,
+            SPECIALISTS_FILE => return Self::Specialists,
+            COMPANIONS_FILE => return Self::Companions,
             _ => {}
         }
         let Some((folder, name)) = path.split_once('/') else {
@@ -214,7 +226,7 @@ impl FileKind {
 
 /// The order of problems across files: the format, the world, then the files of maps, portals and grids (of any
 /// kind: a wrong file of `maps/` comes with the maps), then the game data (items, monsters, upgrades, classes), then
-/// the server data (spawns, drops, progression), then anything else.
+/// the server data (spawns, drops, progression, specialists, companions), then anything else.
 pub(crate) fn rank(path: &str) -> u8 {
     let folder = path.split_once('/').map_or(path, |(folder, _)| folder);
     match folder {
@@ -234,7 +246,9 @@ pub(crate) fn rank(path: &str) -> u8 {
         SPAWNS_FOLDER => 13,
         DROPS_FOLDER => 14,
         PROGRESSION_FILE => 15,
-        _ => 16,
+        SPECIALISTS_FILE => 16,
+        COMPANIONS_FILE => 17,
+        _ => 18,
     }
 }
 
@@ -348,6 +362,10 @@ pub(crate) enum Parsed {
     MapDrops(Arc<MapDrops>),
     /// `progression.toml`, checked alone.
     Progression(Arc<Progression>),
+    /// `specialists.toml`, checked alone.
+    Specialists(Arc<Specialists>),
+    /// `companions.toml`, checked alone.
+    Companions(Arc<Companions>),
     /// `formula.toml`, checked alone.
     Formula(Arc<Formula>),
     /// `bcards.toml`, checked alone.
@@ -488,6 +506,10 @@ impl SourceFile {
             FileKind::Progression => {
                 Parsed::Progression(single::<ProgressionDoc, _>(path, &bytes, Progression::check)?)
             }
+            FileKind::Specialists => {
+                Parsed::Specialists(single::<SpecialistsDoc, _>(path, &bytes, Specialists::check)?)
+            }
+            FileKind::Companions => Parsed::Companions(single::<CompanionsDoc, _>(path, &bytes, Companions::check)?),
             FileKind::Formula => Parsed::Formula(single::<FormulaDoc, _>(path, &bytes, Formula::check)?),
             FileKind::Unexpected | FileKind::Other => {
                 return Err(vec![Problem::new(Location::file(path), Reason::UnexpectedFile)]);
@@ -541,6 +563,8 @@ impl SourceFile {
             | Parsed::MonsterDrops(_)
             | Parsed::MapDrops(_)
             | Parsed::Progression(_)
+            | Parsed::Specialists(_)
+            | Parsed::Companions(_)
             | Parsed::Formula(_) => 0,
         }
     }

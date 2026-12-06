@@ -13,9 +13,9 @@ use crate::kinds::spawn::MapSpawns;
 use crate::kinds::text::Lang;
 use crate::reload::ContentPart;
 use crate::source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, FORMULA_FILE, GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE,
-    MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE, SHELLS_FILE,
-    SKILLS_FOLDER, Source, TATTOOS_FILE, WORLD_FILE, grid_path, spawns_path, text_path,
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, FORMULA_FILE, GRIDS_FOLDER, ITEMS_FOLDER,
+    MAP_DROPS_FILE, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE,
+    SHELLS_FILE, SKILLS_FOLDER, SPECIALISTS_FILE, Source, TATTOOS_FILE, WORLD_FILE, grid_path, spawns_path, text_path,
 };
 use crate::version::Content;
 use core::fmt;
@@ -120,7 +120,8 @@ pub fn focus(content: &Content, class: Class) -> Option<Focus> {
 ///   three portals, the first is moved and flipped, and the second removed);
 /// - `WorldSettings`: the portal cooldown;
 /// - `BaseSpeed`: the focus class's base speed;
-/// - the game data's parts: [`game_data`]; the server data's (`Spawns`, `Drops`, `Progression`): [`server_data`].
+/// - the game data's parts: [`game_data`]; the server data's (`Spawns`, `Drops`, `Progression`, `SpecialistRules`,
+///   `CompanionRules`): [`server_data`].
 ///
 /// # Errors
 ///
@@ -214,7 +215,11 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
         | ContentPart::Cellons
         | ContentPart::Tattoos
         | ContentPart::BaseStats => game_data(part, &mut edits, content, focus)?,
-        ContentPart::Spawns | ContentPart::Drops | ContentPart::Progression => {
+        ContentPart::Spawns
+        | ContentPart::Drops
+        | ContentPart::Progression
+        | ContentPart::SpecialistRules
+        | ContentPart::CompanionRules => {
             server_data(part, &mut edits, content, focus)?;
         }
     }
@@ -458,6 +463,8 @@ fn game_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus:
         | ContentPart::Spawns
         | ContentPart::Drops
         | ContentPart::Progression
+        | ContentPart::SpecialistRules
+        | ContentPart::CompanionRules
         | ContentPart::Formula => return Err(none("not a game-data part")),
     }
     Ok(())
@@ -482,7 +489,10 @@ pub fn probe_spawn_map(content: &Content, focus: &Focus) -> Option<MapId> {
 ///   second removed, when there is one;
 /// - `Drops`: the first monster drop list's first chance, else the first map drop's chance (one more, or one less at
 ///   its unit);
-/// - `Progression`: the experience a level-1 character needs.
+/// - `Progression`: the experience a level-1 character needs;
+/// - `SpecialistRules`: the drain's interval and the attack cost table's first step (a drain read by a tick, a cost
+///   read by a transformed sheet);
+/// - `CompanionRules`: a partner's share of a kill's experience (one ten-thousandth more, or less at the most).
 fn server_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus: &Focus) -> Result<(), ProbeError> {
     let none = |what| ProbeError::NotPossible(what);
     match part {
@@ -547,6 +557,44 @@ fn server_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focu
                 .and_then(toml::Value::as_array_mut)
                 .ok_or(none("progression.toml has no level table"))?;
             bump_at(level, 0);
+        }
+        ContentPart::SpecialistRules => {
+            if !content.specialists().is_present() {
+                return Err(none("the content has no specialists.toml"));
+            }
+            let points = edits.table(SPECIALISTS_FILE, "points")?;
+            bump(
+                points,
+                "drain_interval_ms",
+                i64::from(crate::kinds::specialist::MAX_TIMING_MS),
+            );
+            let costs = edits.table(SPECIALISTS_FILE, "costs")?;
+            let first = costs
+                .get_mut("attack")
+                .and_then(toml::Value::as_array_mut)
+                .and_then(|rows| rows.first_mut())
+                .and_then(toml::Value::as_table_mut)
+                .ok_or(none("specialists.toml has no attack cost table"))?;
+            bump_within(first, "step", i64::from(u16::MAX));
+        }
+        ContentPart::CompanionRules => {
+            if !content.companions().is_present() {
+                return Err(none("the content has no companions.toml"));
+            }
+            let experience = edits.table(COMPANIONS_FILE, "experience")?;
+            let share = experience
+                .get_mut("share")
+                .and_then(toml::Value::as_table_mut)
+                .ok_or(none("companions.toml has no experience share"))?;
+            let now = content.companions().experience().share.partner.ten_thousandths();
+            let other = if now < crate::kinds::companion::MAX_FACTOR.ten_thousandths() {
+                now + 1
+            } else {
+                now - 1
+            };
+            #[allow(clippy::cast_precision_loss)]
+            let value = other as f64 / crate::kinds::companion::Decimal::ONE as f64;
+            share.insert("partner".into(), toml::Value::Float(value));
         }
         _ => return Err(none("not a server-data part")),
     }

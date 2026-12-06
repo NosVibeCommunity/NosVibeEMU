@@ -112,6 +112,7 @@ const SKILL_KEYS: &[&str] = &[
     "secondary_weapon",
     "upgrade_of",
     "upgrade_type",
+    "specialist_level",
     "passive_bonus",
     "dash_speed",
     "special_cost",
@@ -261,6 +262,8 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
     // The items read, for the monsters' drop slots; the drop lists, written after the monsters.
     let item_ids: RefCell<BTreeSet<u32>> = RefCell::default();
     let drop_lists: RefCell<BTreeMap<u32, Vec<DropDoc>>> = RefCell::default();
+    // The specialist skills' card levels, by their order in the file.
+    let specialist_levels: RefCell<skill::SpecialistLevels> = RefCell::default();
     let mut problems = Vec::new();
     let data = files
         .read(DATA_ARCHIVE)
@@ -375,7 +378,8 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         SKILL_KEYS,
         &header("Skills", skill::FILE),
         &|block, notes| {
-            let doc: SkillDoc = skill::skill(block, notes)?;
+            let mut doc: SkillDoc = skill::skill(block, notes)?;
+            specialist_levels.borrow_mut().apply(&mut doc);
             Ok((
                 u32::from(doc.id),
                 table(Table::try_from(&doc))?,

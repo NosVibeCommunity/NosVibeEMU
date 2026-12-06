@@ -18,7 +18,8 @@
 //! language and the BCard templates). Definitions carry their effect slots decoded (`effects`). The server data of
 //! format 3 (`docs/plan/phase-5.md`, D80): [`Spawns`] (placements of monsters and NPCs, one file per map),
 //! [`MonsterDrops`] and [`MapDrops`], and [`Progression`] (experience, gold, regeneration, revive, ground items, AI
-//! timings).
+//! timings). The server data of format 4 (`docs/plan/phase-6.md`, D125): [`Specialists`] (the specialist cards' rules
+//! and tables) and [`Companions`] (the partners' and pets').
 
 mod assemble;
 mod builder;
@@ -57,6 +58,11 @@ pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
 pub use index::PortalsOn;
 pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};
 pub use kinds::class::{ByKind, ClassDoc, ClassStats, Classes, ClassesDoc};
+pub use kinds::companion::{
+    AgilityGain, ByAttack, CompanionExperience, CompanionRegeneration, Companions, CompanionsDoc, Decimal, HpCurve,
+    Limits, MAX_COMPANION_LEVEL, MAX_RANK, MeleeRanged, Member, MpCurve, OwnerMultipliers, PartnerCard, PartnerCards,
+    PartnerGear, PetBuffs, RaceStats, Rank, Revival, Shares,
+};
 pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
 pub use kinds::format::{FORMAT, FormatDoc};
@@ -67,9 +73,9 @@ pub use kinds::formula::{
     UPGRADE_LEADS, UpgradeConstants,
 };
 pub use kinds::item::{
-    AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Heal, ITEM_EFFECTS, ItemAttributes,
-    ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem, ShellKind, Specialist,
-    Unknown, Usage,
+    AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Elements, Heal, ITEM_EFFECTS,
+    ItemAttributes, ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem,
+    ShellKind, Specialist, Unknown, Usage, XpTable,
 };
 pub use kinds::map::{MapAttributesRef, MapDef, MapDoc, MapFlag, MapFlags};
 pub use kinds::monster::{
@@ -89,6 +95,10 @@ pub use kinds::skill::{
 pub use kinds::spawn::{
     MAX_DIR, MONSTER_DIR, MapSpawns, MonsterSpawnDoc, NpcExtras, NpcSpawnDoc, SpawnDef, SpawnFileDoc, Spawns,
 };
+pub use kinds::specialist::{
+    ByPointKind, FreePoints, LevelBonus, MAX_CARD_LEVEL, PointKind, Points, SpecialistExperience, Specialists,
+    SpecialistsDoc, Tier, Transform, UpgradeCap, Wings,
+};
 pub use kinds::text::{Lang, Template, TemplateDoc, Templates, TemplatesDoc, TextReport, Texts, placeholders};
 pub use kinds::upgrade::{
     CellonOptionDef, CellonOptionDoc, Cellons, CellonsDoc, FIRST_ARMOR_SHELL_OPTION, GradeRanges, RuneDef, RuneDoc,
@@ -104,10 +114,11 @@ pub use parts::{Declared, ReadsNow, ReadsPinned};
 pub use prepare::{Prepared, Timings, prepare, prepare_recorded};
 pub use problem::{Location, Problem, Reason, Refused};
 pub use source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, DROPS_FOLDER, FORMAT_FILE, FORMULA_FILE, GRID_EXTENSION,
-    GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER,
-    PROGRESSION_FILE, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, SPAWNS_FOLDER, Source, TATTOOS_FILE, TEMPLATES_FILE,
-    TEXT_EXTENSION, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE, chunk_path, grid_path, spawns_path, text_path,
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, DROPS_FOLDER, FORMAT_FILE, FORMULA_FILE,
+    GRID_EXTENSION, GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER,
+    PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, SPAWNS_FOLDER, SPECIALISTS_FILE, Source,
+    TATTOOS_FILE, TEMPLATES_FILE, TEXT_EXTENSION, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE, chunk_path, grid_path,
+    spawns_path, text_path,
 };
 pub use table::{Definition, Table};
 pub use version::{Content, ContentVersion};
