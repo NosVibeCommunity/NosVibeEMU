@@ -9,7 +9,8 @@
 //! (the stats system rebuilds the sheet), and the client gets the item's line again (`ivn`, or `equip` when worn).
 
 use crate::{Reads, listing, rarity};
-use content::{CellonOptionDef, ItemStats, Runes, ShellCategory, ShellGrade, ShellKind, ShellOptionDef, View};
+use rules::items::{runes as rune_rules, shells as shell_rules};
+use content::{CellonOptionDef, ItemStats, Runes, ShellGrade, ShellKind, View};
 use core::fmt::Write as _;
 use game_api::items::{
     Added, CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, Lines, MAX_EQUIPMENT_UPGRADE, NoItemId,
@@ -19,7 +20,7 @@ use game_api::{
     Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar,
     Rng, Role,
 };
-use ids::{CellonOptionId, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum};
+use ids::{CellonOptionId, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, ShellOptionId, SkillVnum};
 
 /// The most upgrade of a specialist card (Phase 7 upgrades them; the game shows up to +15).
 pub const MAX_SPECIALIST_UPGRADE: u8 = 15;
@@ -427,15 +428,6 @@ fn grade_name(grade: ShellGrade) -> &'static str {
         .map_or("c", |(_, name)| name)
 }
 
-/// A shell line's value at a shell level: `⌊uniform(least × level, most × level) / 100⌋`, at least 1 (ranges are a
-/// level-100 shell's: `docs/spec/content/format.md` §2).
-fn shell_value(rng: &mut game_api::Rng, [least, most]: [i32; 2], level: u16) -> i32 {
-    let (low, high) = (i64::from(least) * i64::from(level), i64::from(most) * i64::from(level));
-    let span = u64::try_from(high - low).unwrap_or(0);
-    let drawn = low + i64::try_from(rng.between(0, span)).unwrap_or(0);
-    i32::try_from(drawn.div_euclid(100)).unwrap_or(i32::MAX).max(1)
-}
-
 /// Whether a value fits a range at a level (`least × level / 100` to `most × level / 100`, at least 1).
 fn fits_range([least, most]: [i32; 2], level: u16, value: i32) -> bool {
     let at = |v: i32| {
@@ -491,68 +483,19 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                 .ok_or(CommandError::Refused(
                     "the content has no shell draw for this item's side and rarity",
                 ))?;
-            // With a grade asked for, the grade's options of the side, else the line's category's, each once a shell;
-            // only those with a range at the line's grade.
-            let candidates_of = |category: &ShellCategory, at: ShellGrade| -> Vec<(&ShellOptionDef, u32)> {
-                let options: Vec<(&ShellOptionDef, u32)> = match grade {
-                    Some(grade) => shells.options_for(grade, armor).map(|option| (option, 1)).collect(),
-                    None => category
-                        .options
-                        .iter()
-                        .filter_map(|&(id, weight)| Some((shells.option(id)?, weight)))
-                        .collect(),
-                };
-                options
-                    .into_iter()
-                    .filter(|(option, weight)| *weight > 0 && option.range(at).is_some())
-                    .collect()
-            };
             // Refused before anything changes (the item, the generator) when no line can draw anything: a grade
             // without options of this side (PvP in the content today) would otherwise erase the shell (council Y4).
-            let drawable = draw.lines.iter().any(|&category| {
-                shells
-                    .categories()
-                    .get(usize::from(category))
-                    .is_some_and(|category| !candidates_of(category, grade.unwrap_or(category.grade)).is_empty())
-            });
-            if !drawable {
+            if !shell_rules::drawable(shells, draw, armor, grade) {
                 return Err(CommandError::Refused(
                     "no shell option can be drawn at that grade for this item's side: the shell is unchanged",
                 ));
             }
-            for (index, &category) in draw.lines.iter().enumerate() {
-                let chance = draw.chances.get(index).copied().unwrap_or(100);
-                if chance < 100 && ctx.rng().below(100) >= u64::from(chance) {
-                    continue;
-                }
-                let Some(category) = shells.categories().get(usize::from(category)) else {
-                    continue;
-                };
-                // Each line at its own grade: the one asked for, else its category's.
-                let at = grade.unwrap_or(category.grade);
-                let taken = |id: ShellOptionId| drawn.iter().any(|line| line.option == id);
-                let candidates: Vec<_> = candidates_of(category, at)
-                    .into_iter()
-                    .filter(|(option, _)| !taken(option.id))
-                    .collect();
-                let total: u64 = candidates.iter().map(|(_, weight)| u64::from(*weight)).sum();
-                if total == 0 {
-                    continue;
-                }
-                let mut roll = ctx.rng().below(total);
-                let Some((option, _)) = candidates.iter().find(|(_, weight)| {
-                    let hit = roll < u64::from(*weight);
-                    roll = roll.saturating_sub(u64::from(*weight));
-                    hit
-                }) else {
-                    continue;
-                };
-                let Some(range) = option.range(at) else { continue };
-                let value = shell_value(ctx.rng(), range, level);
+            let rng = ctx.rng();
+            for line in shell_rules::draw(shells, draw, armor, level, grade, &mut |n| rng.below(n)) {
                 drawn.push(ShellLine {
-                    grade: at,
-                    option: option.id,
-                    value,
+                    grade: line.grade,
+                    option: line.option,
+                    value: line.value,
                     weight: 0,
                 });
             }
@@ -696,56 +639,13 @@ fn runes(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
     Ok(answer)
 }
 
-/// Carves runes to `level` on an item of a side (`armor`; `wand` for a mage's main weapon): for each step from 1, a
-/// rune of the step's kind (plain or power) and the side, drawn by weight; a rune held goes one tier up, a new one
-/// starts at tier 1. A side with as many runes of the kind as its limit draws among the ones it holds. A rune already
-/// at its last tier is never drawn (the reference re-draws then), so no step is lost to it; a step with nothing left
-/// to draw carves nothing (council P4B, Y12).
+/// Carves runes to `level` on an item of a side (`armor`; `wand` for a mage's main weapon): the carving rules of
+/// [`rules::items::runes::carve`] with the shard's generator.
 pub fn carve(table: &Runes, armor: bool, wand: bool, level: u8, rng: &mut Rng) -> Vec<RuneLine> {
-    let limits = table.limits(armor);
-    let mut lines: Vec<RuneLine> = Vec::new();
-    for at in 1..=level {
-        let Some(step) = table.level(at) else { continue };
-        let fits = |rune: &&content::RuneDef| {
-            rune.armor == armor
-                && rune.power == step.power
-                && rune.weight > 0
-                && rune.wand.is_none_or(|only| only == wand || armor)
-        };
-        let tiers = |rune: &content::RuneDef| u8::try_from(rune.tiers.len()).unwrap_or(u8::MAX);
-        let tier_held = |id: RuneId| lines.iter().find(|line| line.rune == id).map(|line| line.tier);
-        let kind_count = lines
-            .iter()
-            .filter(|line| table.rune(line.rune).is_some_and(|rune| rune.power == step.power))
-            .count();
-        let most = usize::from(if step.power { limits.powers } else { limits.lines });
-        // A full side draws again among the runes the item has.
-        let full = kind_count >= most;
-        let candidates: Vec<&content::RuneDef> = table
-            .runes()
-            .iter()
-            .filter(fits)
-            .filter(|rune| !full || tier_held(rune.id).is_some())
-            .filter(|rune| tier_held(rune.id).is_none_or(|tier| tier < tiers(rune)))
-            .collect();
-        let total: u64 = candidates.iter().map(|rune| u64::from(rune.weight)).sum();
-        if total == 0 {
-            continue;
-        }
-        let mut roll = rng.below(total);
-        let Some(rune) = candidates.iter().find(|rune| {
-            let hit = roll < u64::from(rune.weight);
-            roll = roll.saturating_sub(u64::from(rune.weight));
-            hit
-        }) else {
-            continue;
-        };
-        match lines.iter_mut().find(|line| line.rune == rune.id) {
-            Some(line) => line.tier += 1,
-            None => lines.push(RuneLine { rune: rune.id, tier: 1 }),
-        }
-    }
-    lines
+    rune_rules::carve(table, armor, wand, level, &mut |n| rng.below(n))
+        .into_iter()
+        .map(|(rune, tier)| RuneLine { rune, tier })
+        .collect()
 }
 
 /// The most a cellon line of `def` may hold on a jewel whose highest cellon level is `jewel_level`: the top of its

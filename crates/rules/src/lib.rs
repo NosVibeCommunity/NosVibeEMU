@@ -4,6 +4,7 @@
 //! Deterministic: no I/O, no wall clock, no global randomness. Time and randomness come from the caller.
 
 pub mod combat;
+pub mod items;
 pub mod position;
 pub mod procs;
 pub mod stats;
