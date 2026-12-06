@@ -349,6 +349,23 @@ impl<'s> Ctx<'s> {
         self.world.move_player(key, cell).map_err(|_| MoveError::NotPlaced)
     }
 
+    /// An entity's running buffs (`docs/spec/combat/buffs.md`): read by every system (the pipeline's overlay and
+    /// counts, `st`), changed by the buffs system.
+    #[must_use]
+    pub fn effects(&self, entity: Entity) -> Option<&world::Effects> {
+        self.world.effects(entity)
+    }
+
+    /// An entity's running buffs to change, made empty when it has none (the buffs system's).
+    pub fn effects_mut(&mut self, entity: Entity) -> Option<&mut world::Effects> {
+        self.world.effects_mut(entity)
+    }
+
+    /// Takes an entity's running buffs away (the buffs system's).
+    pub fn take_effects(&mut self, entity: Entity) -> Option<Box<world::Effects>> {
+        self.world.take_effects(entity)
+    }
+
     // Monsters, NPCs and ground items (`docs/spec/monsters/entities.md`): their rows are the systems' to change, their
     // cells change only through the moves here, so the spatial index stays right.
 
