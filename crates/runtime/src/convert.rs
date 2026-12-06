@@ -16,7 +16,7 @@ use world::items::{
     WallTime,
 };
 use world::{
-    BuffRecord, Companion, CompanionKind, CompanionRef, Earned, MateLimits, PointPool, ProgressRecord, QuickEntry,
+    AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, MateLimits, PointPool, ProgressRecord, QuickEntry,
 };
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
@@ -100,6 +100,10 @@ fn progress_of(stats: &CharacterStats) -> ProgressRecord {
         mate_limits: MateLimits {
             pets: extra.max_pets,
             partners: extra.max_partners,
+        },
+        auto_revive: AutoRevive {
+            pets: extra.options.pet_auto_revive,
+            partners: extra.options.partner_auto_revive,
         },
         companions: Vec::new(),
     }

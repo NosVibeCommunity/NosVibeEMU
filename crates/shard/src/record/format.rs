@@ -11,7 +11,7 @@
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! mate key=0#0 owner=1#2 at=pet:0 id=3 cell=13,7 dir=2 sitting=0 effects=- fight=-,-,0,0,0
 //! respawn due=31200 spawn=monster:3
-//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 team_delay=- companions=1 tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 auto_revive=1,1 team_delay=- companions=1 tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! companion at=pet:0 vnum=1 level=6 xp=7 loyalty=1000 hp=100 mp=50 name= team=1 skin=0 revival=-
 //! free players=0#3 instances=-
@@ -55,7 +55,7 @@ use world::items::{
     ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo, WallTime,
 };
 use world::{
-    Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Companion, CompanionKind, CompanionRef,
+    Ai, AiState, Aim, Appearance, AutoRevive, Attackers, BuffRecord, Cast, ClientId, Companion, CompanionKind, CompanionRef,
     Cooldown, Earned, Entity, Fight, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Mate, MateFight, MateKey,
     MateLimits, MateRevival,
     Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey,
@@ -366,9 +366,10 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " effects={} mate_limits={} team_delay={} companions={}",
+        " effects={} mate_limits={} auto_revive={} team_delay={} companions={}",
         effects_text(&p.effects),
         mate_limits_text(p.progress.mate_limits),
+        auto_revive_text(p.progress.auto_revive),
         p.team_delay.map_or_else(|| "-".to_owned(), team_delay_text),
         p.companions.len()
     )?;
@@ -493,6 +494,24 @@ fn companion_ref_text(at: CompanionRef) -> String {
 fn companion_ref_of(text: &str) -> Option<CompanionRef> {
     let (kind, slot) = text.split_once(':')?;
     Some(CompanionRef::new(CompanionKind::from_name(kind)?, slot.parse().ok()?))
+}
+
+/// Whether fallen pets and partners come back by a saver, `<pets>,<partners>` (`0` or `1`).
+fn auto_revive_text(auto: AutoRevive) -> String {
+    format!("{},{}", u8::from(auto.pets), u8::from(auto.partners))
+}
+
+fn auto_revive_of(text: &str) -> Option<AutoRevive> {
+    let flag = |word: &str| match word {
+        "0" => Some(false),
+        "1" => Some(true),
+        _ => None,
+    };
+    let (pets, partners) = text.split_once(',')?;
+    Some(AutoRevive {
+        pets: flag(pets)?,
+        partners: flag(partners)?,
+    })
 }
 
 fn mate_limits_text(limits: MateLimits) -> String {
@@ -1092,8 +1111,8 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             writeln!(
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
-                 save_version={} earned={} points={} skills={} quick={} buffs={} mate_limits={} companions={} tattoos={} \
-                 items={} events={}",
+                 save_version={} earned={} points={} skills={} quick={} buffs={} mate_limits={} auto_revive={} \
+                 companions={} tattoos={} items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -1118,6 +1137,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                     b.remaining_ms
                 ))),
                 mate_limits_text(character.progress.mate_limits),
+                auto_revive_text(character.progress.auto_revive),
                 character.progress.companions.len(),
                 tattoos_text(&character.items.tattoos),
                 character.items.items.len(),
@@ -2366,6 +2386,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                     quick: f.mapped("quick", quick_of)?,
                     buffs: Vec::new(),
                     mate_limits: f.mapped("mate_limits", mate_limits_of)?,
+                    auto_revive: f.mapped("auto_revive", auto_revive_of)?,
                     ..ProgressRecord::default()
                 },
                 GameTime::ZERO,
@@ -2503,6 +2524,7 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                     progress: Box::new(ProgressRecord {
                         companions: read_companions(lines, &f)?,
                         mate_limits: f.mapped("mate_limits", mate_limits_of)?,
+                        auto_revive: f.mapped("auto_revive", auto_revive_of)?,
                         earned: f.mapped("earned", earned_of)?,
                         points: f.mapped("points", points_of)?,
                         skills: f.mapped("skills", skills_of)?,

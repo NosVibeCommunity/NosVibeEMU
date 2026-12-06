@@ -46,8 +46,8 @@ pub use cells::{
     LANDING_RADIUS, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
 pub use companions::{
-    COMPANION_SKILLS, Companion, CompanionBar, CompanionError, CompanionKind, CompanionLive, CompanionRef, Companions,
-    MateLimits, MateRevival, TeamDelay,
+    AutoRevive, COMPANION_SKILLS, Companion, CompanionBar, CompanionError, CompanionKind, CompanionLive, CompanionRef,
+    Companions, MateLimits, MateRevival, TeamDelay,
 };
 pub use effects::{Buff, BuffEffect, Effects, MS_PER_INTERVAL};
 pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MateKey, MonsterKey, NpcKey};

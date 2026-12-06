@@ -67,7 +67,7 @@ pub use timer::{Scheduled, SystemTimer, TimerEdits, TimerHandler, TimerTarget};
 /// The `world` types a system names. Systems depend on `game-api`, not on `world` (`docs/architecture/crate-graph.md`),
 /// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.
 pub use world::{
-    ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, Buff, BuffEffect, BuffRecord, CARD_SKILLS,
+    ATTACKERS, AiState, AutoRevive, Aim, Appearance, Attacker, Attackers, Audience, Buff, BuffEffect, BuffRecord, CARD_SKILLS,
     COMPANION_SKILLS, CardSkills, Cast, CharacterStats, ClientId, Companion, CompanionBar, CompanionError,
     CompanionKind, CompanionLive, CompanionRef, Companions, Cooldown, Earned, Effects, Entity, EntityKind, EntityKinds,
     Fight, GameTime, GroundItem, GroundKey, HitLog, Levels, Location, MAX_ADDITIONAL_POINTS, MAX_NORMAL_POINTS,

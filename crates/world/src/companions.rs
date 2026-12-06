@@ -139,6 +139,41 @@ impl MateLimits {
     }
 }
 
+/// Whether a character's fallen pets and partners come back by a saver (`characters.extra` options
+/// `pet_auto_revive`, `partner_auto_revive`; `docs/spec/companions/combat.md` §4).
+///
+/// Source: reference server, the character's options (both on for a new character).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct AutoRevive {
+    /// Its pets.
+    pub pets: bool,
+    /// Its partners.
+    pub partners: bool,
+}
+
+impl AutoRevive {
+    /// A new character's: both on.
+    pub const NEW: Self = Self {
+        pets: true,
+        partners: true,
+    };
+
+    /// The option of `kind`.
+    #[must_use]
+    pub const fn of(self, kind: CompanionKind) -> bool {
+        match kind {
+            CompanionKind::Partner => self.partners,
+            CompanionKind::Pet => self.pets,
+        }
+    }
+}
+
+impl Default for AutoRevive {
+    fn default() -> Self {
+        Self::NEW
+    }
+}
+
 impl Default for MateLimits {
     fn default() -> Self {
         Self::NEW

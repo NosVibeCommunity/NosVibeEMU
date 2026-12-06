@@ -10,7 +10,7 @@
 //! next save. A saved buff is kept with the
 //! time it ends; a save writes the time left, an entry starts it again from there.
 
-use crate::companions::{Companion, MateLimits};
+use crate::companions::{AutoRevive, Companion, MateLimits};
 use crate::time::GameTime;
 use ids::{CardId, SkillVnum};
 
@@ -161,6 +161,8 @@ pub struct ProgressRecord {
     pub buffs: Vec<BuffRecord>,
     /// How many pets and partners it may own.
     pub mate_limits: MateLimits,
+    /// Whether its fallen companions come back by a saver.
+    pub auto_revive: AutoRevive,
     /// Its pets and partners (`mates` rows, migration 0005), by kind then slot, none on a map.
     pub companions: Vec<Companion>,
 }
@@ -179,6 +181,8 @@ pub struct Progress {
     pub buffs: Vec<SavedBuff>,
     /// How many pets and partners it may own (never changed in play yet: slot expansions are a later phase).
     pub mate_limits: MateLimits,
+    /// Whether its fallen companions come back by a saver (never changed in play yet: the option packet is later).
+    pub auto_revive: AutoRevive,
 }
 
 impl Progress {
@@ -190,6 +194,7 @@ impl Progress {
             earned: record.earned,
             points: record.points,
             mate_limits: record.mate_limits,
+            auto_revive: record.auto_revive,
             ..Self::default()
         };
         for &skill in &record.skills {
@@ -218,6 +223,7 @@ impl Progress {
             earned: self.earned,
             points: self.points,
             mate_limits: self.mate_limits,
+            auto_revive: self.auto_revive,
             companions: Vec::new(),
             skills: self.skills.clone(),
             quick: self.quick.clone(),
