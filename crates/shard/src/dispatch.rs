@@ -135,7 +135,8 @@ impl Shard {
             | Event::Transformed { player }
             | Event::TurnedBack { player }
             | Event::TurnBackRequested { player }
-            | Event::CompanionChanged { player, .. } => self.state.world.player(player).and_then(Player::instance),
+            | Event::CompanionChanged { player, .. }
+            | Event::PartnerGearChanged { player, .. } => self.state.world.player(player).and_then(Player::instance),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
             Event::MateJoined { mate } => Some(mate.instance()),

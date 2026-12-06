@@ -210,6 +210,16 @@ pub enum Event {
         /// The companion.
         companion: CompanionRef,
     },
+    /// A partner put on or took off an item (`wear`, `wear_pc` or `remove` with its number): its places in its
+    /// owner's inventory changed. The inventory system raises it after its own packets
+    /// (`docs/spec/items/equipment.md` §6); the companions system rebuilds the partner's sheet when it stands on a map
+    /// and sends its window (task 6.5).
+    PartnerGearChanged {
+        /// The owner.
+        player: PlayerKey,
+        /// The partner.
+        partner: CompanionRef,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -252,6 +262,7 @@ impl Event {
             Self::TurnBackRequested { .. } => EventKind::TurnBackRequested,
             Self::MateJoined { .. } => EventKind::MateJoined,
             Self::CompanionChanged { .. } => EventKind::CompanionChanged,
+            Self::PartnerGearChanged { .. } => EventKind::PartnerGearChanged,
         }
     }
 }
@@ -311,11 +322,13 @@ pub enum EventKind {
     MateJoined,
     /// [`Event::CompanionChanged`].
     CompanionChanged,
+    /// [`Event::PartnerGearChanged`].
+    PartnerGearChanged,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -342,6 +355,7 @@ impl EventKind {
         Self::TurnBackRequested,
         Self::MateJoined,
         Self::CompanionChanged,
+        Self::PartnerGearChanged,
     ];
 
     /// Its position in [`EventKind::ALL`].
