@@ -2,7 +2,7 @@
 //! the MP paid, `ct`, a cast time, then the landing: the targets, one hit each (`su`), the cooldown.
 
 use crate::hit::{self, Draw, Weapon};
-use crate::{Reads, entity_ref, procs, trace};
+use crate::{Reads, entity_ref, procs, regen, trace};
 use content::{CellPos, MonsterDef, SkillAttack, SkillDef, SkillHit, SkillKind, SkillTarget};
 use effects::{StatId, StateFlag};
 use game_api::{
@@ -338,6 +338,8 @@ fn begin(ctx: &mut Ctx<'_>, player: PlayerKey, ready: Ready) {
     }
     if ready.mp > 0 {
         hit::send_vitals(ctx, player);
+        // Below its MP maximum now: it regenerates (after the wait that follows a skill).
+        regen::arm(ctx, player);
     }
     if def.cast_time == 0 {
         land(ctx, player, ready.skill, ready.aim);

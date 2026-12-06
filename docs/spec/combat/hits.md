@@ -77,7 +77,7 @@ owner (the first of its damagers); council P5A (the bounded list).*
 | A living player below its HP or MP maximum regenerates every `interval_ms` standing, every `sitting_interval_ms` sitting | reference server: every 2 s, 1.5 s sitting; the numbers are `progression.toml` `[regeneration]` |
 | None within `after_damage_ms` of damage taken or `after_skill_ms` of a skill used: the regeneration due waits for the next interval | reference server: 4 s after defending, 2 s after a skill |
 | Sitting: the class's amounts (`[[regeneration.class]]`) plus the sheet's resting recovery (`hp.regen.rest`, `mp.regen.rest`); standing: the class's amounts times the level band's percent (`standing`); then the flat recovery added (`hp.regen.flat`) and the percent applied (`hp.regen.pct`); MP alike. At most to the maximum | reference server: class base amounts sitting, a level-band share standing, recovery effects; ours: the order (question 4) |
-| A regeneration due is set only while a maximum is not reached: at a map join, after damage, after a revival, after a change of what makes the maxima (`Equipped`, `TakenOff`, `ItemChanged`, `LevelChanged`, `SkillsChanged`); `stat` after each that changed something | ours: no work for the full |
+| A regeneration due is set only while a maximum is not reached: at a map join, after damage, after a skill's MP paid, after a revival, after a change of what makes the maxima (`Equipped`, `TakenOff`, `ItemChanged`, `LevelChanged`, `SkillsChanged`); `stat` after each that changed something | ours: no work for the full |
 
 ## 7. The target window
 

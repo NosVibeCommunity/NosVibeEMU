@@ -284,3 +284,21 @@ fn a_stun_cancels_a_cast_in_progress() {
     assert!(p.fight.cast.is_none());
     assert!(p.fight.cooldowns.is_empty(), "{:?}", p.fight.cooldowns);
 }
+
+/// A hero at its full HP and MP that pays a skill's MP regenerates it: the cost arms the regeneration.
+///
+/// Source: reference server, the character's regeneration (it runs whenever HP or MP is below its maximum).
+#[test]
+fn a_skill_paid_from_full_mp_regenerates() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    command(&mut sim, "player.heal", "player=Hero1");
+    sim.advance(2_000).unwrap();
+    let full = player(&sim, 1).mp;
+    assert_eq!(player(&sim, 1).fight.regen_at, None, "nothing due at the maxima");
+    sim.send(hero, &["u_s 2 1 1"]).unwrap();
+    assert_eq!(player(&sim, 1).mp, full - 15);
+    assert!(player(&sim, 1).fight.regen_at.is_some(), "armed by the cost");
+    sim.advance(60_000).unwrap();
+    assert_eq!(player(&sim, 1).mp, full);
+}
