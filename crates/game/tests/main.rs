@@ -76,6 +76,10 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_specialists::NAME, "ItemStats", "Reconcile"),
         (system_specialists::NAME, "ItemAttributes", "Reconcile"),
         (system_specialists::NAME, "SpecialistRules", "ReadAtUse"),
+        (system_companions::NAME, "Monsters", "Reconcile"),
+        (system_companions::NAME, "CompanionRules", "ReadAtUse"),
+        (system_companions::NAME, "MapGrid", "ReadAtUse"),
+        (system_companions::NAME, "Texts", "ReadAtUse"),
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))

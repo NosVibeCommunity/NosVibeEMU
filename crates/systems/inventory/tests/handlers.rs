@@ -26,9 +26,10 @@ fn entering_lists_every_pocket_and_the_equipment() {
     let lines = sim.received(session).unwrap();
     // After the skill list (`ski`, the first slot of the world entry).
     assert_eq!(
-        lines[1..8],
+        lines[1..9],
         [
             "exts 0 48 48 48 0",
+            "sc_p_stc 0 0",
             // A specialist card's line has no rune part.
             "inv 0 0.12.0.0.0.0 3.50.0.0.0",
             "inv 1 0.1001.5.0",

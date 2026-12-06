@@ -292,7 +292,14 @@ impl ProbeWorld {
             map,
             cell,
             items: Box::new(gear(&self.current, n)),
-            progress: Default::default(),
+            progress: Box::new(game_api::ProgressRecord {
+                companions: if role == "standing" {
+                    team(&self.current)
+                } else {
+                    Vec::new()
+                },
+                ..Default::default()
+            }),
             save_version: u64::from(place.is_some()),
         });
         let login = Login {
@@ -757,6 +764,18 @@ impl ProbeFailure {
 pub const LOOT_KILLS: usize = 40;
 
 /// The slot the probe players wear the probe item in (`content::probe::probe_item`), if it is worn at all.
+/// The standing player's team: a partner and a pet of the content's first monster, whose level the `Monsters`
+/// mutation changes (a companion's definition changed while it stands on the map, `docs/plan/phase-6.md`).
+fn team(content: &Content) -> Vec<game_api::Companion> {
+    let Some(monster) = content.monsters().iter().next() else {
+        return Vec::new();
+    };
+    [game_api::CompanionRef::partner(0), game_api::CompanionRef::pet(0)]
+        .into_iter()
+        .map(|at| game_api::Companion::new(at, monster.id, 1, 0, 1000, (1, 1), None, true, 0))
+        .collect()
+}
+
 fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {
     let item = content::probe::probe_item(content)?;
     content.item(item)?.stats().slot
