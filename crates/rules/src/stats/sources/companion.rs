@@ -466,12 +466,12 @@ pub(super) fn add(sheet: &mut StatSheet, companion: &CompanionHolder<'_>, gear: 
     sheet.number(source, Target::Stat(StatId::ElementFairy), i32::from(rate));
 }
 
-/// Adds a transformed partner's card: its element and rate (instead of the monster's) and its definition's effects.
-/// Whether the partner wears a partner card whose definition the content has. The skills' ranks scale the skills'
+/// Adds a transformed partner's card: its element and rate (instead of the monster's), its resistances and speed, and
+/// its definition's effects. Whether the partner wears a partner card whose definition the content has. The skills' ranks scale the skills'
 /// effects where they are resolved, not here (D123).
 ///
-/// Source: reference server, the mate's statistics (the card counts only while the partner uses it) and the partner
-/// card's element; plan D119.
+/// Source: reference server, the mate's statistics (the card counts only while the partner uses it: its resistances
+/// with the worn items', its speed with the mate's), the partner card's element; plan D119.
 fn card(sheet: &mut StatSheet, gear: &dyn Gear, content: &dyn StatsContent) -> bool {
     let Some(worn) = gear.worn(EquipSlot::Specialist) else {
         return false;
@@ -489,11 +489,18 @@ fn card(sheet: &mut StatSheet, gear: &dyn Gear, content: &dyn StatsContent) -> b
         part,
     };
     sheet.fairy = Some(card.element);
-    sheet.number(
-        source(ItemPart::Definition),
-        Target::Stat(StatId::ElementFairy),
-        i32::from(card.element_rate),
-    );
+    let definition = source(ItemPart::Definition);
+    let resistances = def.resistances;
+    for (stat, value) in [
+        (StatId::ElementFairy, i32::from(card.element_rate)),
+        (StatId::ResistanceFire, i32::from(resistances.fire)),
+        (StatId::ResistanceWater, i32::from(resistances.water)),
+        (StatId::ResistanceLight, i32::from(resistances.light)),
+        (StatId::ResistanceShadow, i32::from(resistances.dark)),
+        (StatId::MoveSpeedFlat, i32::from(card.speed)),
+    ] {
+        sheet.number(definition, Target::Stat(stat), value);
+    }
     let level = sheet.holder.level;
     for (index, slot) in (0u8..).zip(def.effects.iter()) {
         let text = TextRef::BCard { raw: slot.raw, level };

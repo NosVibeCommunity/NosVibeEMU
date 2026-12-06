@@ -283,6 +283,25 @@ fn transform(sim: &mut Simulator, session: SessionId) -> Vec<String> {
     send(sim, session, &["psl 1"])
 }
 
+/// A transformed partner's sheet takes its card's resistances and speed (water 7, speed 2 in the synthetic card), as a
+/// transformed player's does.
+///
+/// Source: reference server, the mate's statistics (a used card's resistances with the worn items', its speed with
+/// the mate's).
+#[test]
+fn a_transformed_partners_sheet_takes_its_cards_resistances_and_speed() {
+    let (mut sim, session, _) = carded(None, Role::GameMaster);
+    let sheet = |sim: &Simulator| {
+        let key = record(sim, 0, 1, CompanionRef::partner(0)).unwrap().mate().unwrap();
+        let sheet = world(sim, 0).mate_sheet(key).unwrap();
+        (sheet.defence().resistances[1], sheet.vitals().speed)
+    };
+    let (water, speed) = sheet(&sim);
+    transform(&mut sim, session);
+    assert!(transformed(&sim));
+    assert_eq!(sheet(&sim), (water + 7, speed + 2));
+}
+
 /// A transformed partner's basic attack shows its card's attack effect, found by the card's look (item `morph` 7), not
 /// its skills' upgrade type (`specialist.morph` 5): `su`'s effect is 4000.
 ///
