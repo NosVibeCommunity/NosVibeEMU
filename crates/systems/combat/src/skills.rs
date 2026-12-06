@@ -116,11 +116,13 @@ pub fn on_class_changed(ctx: &mut Ctx<'_>, event: &Event) {
 
 /// The skill `player` uses for `cast_id` (`u_s`, `u_as`: `on_cell`), and its definition: transformed, among its card's
 /// skills (D111); else among its learned skills and its class's two base skills, always known (plan D89: a row saved
-/// before skills were saved has none learned). Never a passive skill; a skill aimed at a cell for `u_as` only. One
-/// search through a small list, the same for both states: nothing is allocated.
+/// before skills were saved has none learned); in both states then among its tattoos' skills. Never a passive skill;
+/// a skill aimed at a cell for `u_as` only. One search through a small list, the same for both states: nothing is
+/// allocated.
 ///
-/// Source: reference server, the skill handler (the skill of that cast ID among the character's skills, the card's
-/// while transformed).
+/// Source: reference server, the skill handler (the skill of that cast ID among the character's skills: the card's
+/// while transformed, else its own, then its tattoos' in both states); the owner's play test 6 (2026-12-06: a tattoo
+/// on the quick bar, `u_s 40 1 3`, was refused).
 #[must_use]
 pub fn usable<'c>(
     view: View<'c, Reads>,
@@ -135,8 +137,10 @@ pub fn usable<'c>(
             && (def.target == SkillTarget::NonTarget) == on_cell;
         usable.then_some((skill, def))
     };
+    let tattoos = player.items().tattoos();
+    let tattoo = || tattoos.iter().flatten().find_map(|tattoo| fits(tattoo.skill));
     if let Some(t) = player.specialist.as_deref() {
-        return t.skills.iter().find_map(fits);
+        return t.skills.iter().find_map(fits).or_else(tattoo);
     }
     let (base, base_2) = base_skills(player.appearance.class);
     let base = [SkillVnum::new(base), SkillVnum::new(base_2)];
@@ -146,6 +150,7 @@ pub fn usable<'c>(
         .iter()
         .chain(&base)
         .find_map(|&skill| fits(skill))
+        .or_else(tattoo)
 }
 
 /// The most skills `ski` lists (the active ones, learned or a card's, then the learned passive ones). The full content

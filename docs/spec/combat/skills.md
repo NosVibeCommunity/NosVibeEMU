@@ -40,7 +40,7 @@ that fails answers `cancel 0 0 1` and nothing else happens.
 | 2b | no state of its buffs keeps it from attacking (`cannot_attack`; after the skill is known, `cannot_attack.melee`, `.ranged`, `.magic` for a skill of that kind) | `held` | reference server: the skill handler's first check (able to fight); ours: the per-kind states ([`buffs.md`](buffs.md) question 5) |
 | 3 | it is not an invisible game master | `invisible` | same |
 | 4 | it is not casting a skill | `casting` | same |
-| 5 | it knows a skill of that cast ID that is not passive, aimed at no one for `u_as` and at someone for `u_s`: a learned one, or one of its class's two base skills (always known, learned or not: a row saved before skills were saved has none learned) | `unknown_skill` | same (the learned skill by cast ID); plan D89 (base skills always) |
+| 5 | it knows a skill of that cast ID that is not passive, aimed at no one for `u_as` and at someone for `u_s`: a learned one, or one of its class's two base skills (always known, learned or not: a row saved before skills were saved has none learned), else one of its tattoos' skills (transformed too: [`../specialists/skills.md`](../specialists/skills.md) §2) | `unknown_skill` | same (the learned skill by cast ID, then the tattoos'); plan D89 (base skills always); owner's play test 6 (2026-12-06: a tattoo on the quick bar, `u_s 40 1 3`, was refused) |
 | 6 | its MP covers the cost: the skill's `mp_cost` changed by the sheet's `mp_cost.pct` | `no_mana` | reference server: mana check (the cost reduction applied) |
 | 7 | the skill is not cooling down | `cooling` | reference server: cooldown check |
 | 8 | `u_as`: the cell lies within the skill's range (octile distance) | `out_of_reach` | ours (open question 3) |

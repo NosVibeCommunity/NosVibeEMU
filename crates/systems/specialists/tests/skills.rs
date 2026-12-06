@@ -94,3 +94,30 @@ fn every_skill_is_listed_for_a_character_knowing_many_passive_ones() {
     let used = send(&mut sim, one, &["u_s 3 1 1"]);
     assert!(with(&used, "cancel").is_empty(), "{used:?}");
 }
+
+/// A tattoo's skill is usable through `u_s` with its cast ID, untransformed and transformed; its buff lands at the
+/// tattoo's level (card 2 + 2 = card 4).
+///
+/// Source: reference server, the skill handler (the tattoos' skills after the character's or the card's) and the
+/// "causes a card" BCard (the card plus the caster's tattoo level of the skill); the owner's play test 6
+/// (`u_s 40 1 3` refused with `cancel`, transformed and not).
+#[test]
+fn a_tattoo_skill_is_used_untransformed_and_transformed() {
+    let mut sim = Simulator::with_game(content(), SimConfig::default()).expect("the game registers");
+    let one = many_skills(&mut sim);
+    let lines = send(&mut sim, one, &["u_s 40 1 1"]);
+    assert!(with(&lines, "cancel").is_empty(), "{lines:?}");
+    assert_eq!(with(&lines, "su ").len(), 1, "{lines:?}");
+    let buffs = with(&lines, "bf ");
+    assert!(buffs.iter().any(|line| line.starts_with("bf 1 1 0.4.")), "{lines:?}");
+    assert!(player(&sim, 1).specialist.is_none());
+
+    // The bar waits 2 s after a skill, transforming for every cooldown to end (the tattoo's: 1 s).
+    sim.advance(3_000).unwrap();
+    sim.received(one).unwrap();
+    let lines = transform(&mut sim, one);
+    assert!(player(&sim, 1).specialist.is_some(), "transformed: {lines:?}");
+    let lines = send(&mut sim, one, &["u_s 40 1 1"]);
+    assert!(with(&lines, "cancel").is_empty(), "{lines:?}");
+    assert_eq!(with(&lines, "su ").len(), 1, "{lines:?}");
+}

@@ -652,17 +652,17 @@ pub fn deliver(
     if let Some(instance) = instance_of(ctx, target) {
         ctx.broadcast(Audience::Instance(instance), &su);
     }
+    let skill = match weapon {
+        Weapon::Skill(skill) | Weapon::Ranked(skill, _) => Some(skill),
+        Weapon::Basic => None,
+    };
     if let Some(log) = struck.trace {
-        let skill = match weapon {
-            Weapon::Skill(skill) | Weapon::Ranked(skill, _) => Some(skill),
-            Weapon::Basic => None,
-        };
         trace::record(ctx, attacker, target, skill, &outcome, &log);
     }
     if taken.lost > 0 || taken.killed {
         hit::after_damage(ctx, target, Some(attacker), taken);
     }
-    procs::after_hit(ctx, attacker, target, &outcome, weapon.ranked());
+    procs::after_hit(ctx, attacker, target, &outcome, skill, weapon.ranked());
     Some(outcome.landing)
 }
 

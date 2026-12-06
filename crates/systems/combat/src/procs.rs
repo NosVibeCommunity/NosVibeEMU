@@ -8,14 +8,22 @@ use crate::Reads;
 use crate::hit::{self, Ranked};
 use effects::{Action, Activation, CastTarget, EffectKind, Party, Pool};
 use game_api::{Ctx, Entity, Event};
+use ids::SkillVnum;
 use rules::combat::{HitOutcome, Side};
 use rules::procs::{Order, Pools, Whom, order, points, tattoo_card};
 use rules::stats::Source;
 
 /// Carries out the actions of a hit of `attacker` on `target`: each fired effect's holder is the attacker (its own
 /// effects and the skill's) or the target (its defence effects), the other side its opponent.
-/// A ranked partner card skill's ([`Ranked`]) buffs land at its rank.
-pub fn after_hit(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, outcome: &HitOutcome, ranked: Option<Ranked>) {
+/// A ranked partner card skill's ([`Ranked`]) buffs land at its rank, a tattoo's skill's at its tattoo's level.
+pub fn after_hit(
+    ctx: &mut Ctx<'_>,
+    attacker: Entity,
+    target: Entity,
+    outcome: &HitOutcome,
+    skill: Option<SkillVnum>,
+    ranked: Option<Ranked>,
+) {
     for fired in outcome.actions.iter() {
         let (holder, opponent) = match fired.source.side {
             Side::Attacker | Side::Skill => (attacker, target),
@@ -34,11 +42,37 @@ pub fn after_hit(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, outcome: &
                     to,
                     card: tattoo_card(card, level),
                 },
-                (order, _) if fired.source.side == Side::Skill => rank_order(ctx, order, ranked),
+                (order, _) if fired.source.side == Side::Skill => skill_order(ctx, holder, skill, order, ranked),
                 (order, _) => order,
             };
             carry(ctx, holder, Some(opponent), order);
         }
+    }
+}
+
+/// A skill's order: a buff a tattoo's skill applies lands at the tattoo's level ([`tattoo_card`]), one of a ranked
+/// partner card skill at its rank ([`rank_order`]); any other order as it is.
+///
+/// Source: reference server, a skill's "causes a card" BCard (the card's number plus the caster's tattoo level of the
+/// skill, 0 for any other skill).
+fn skill_order(ctx: &Ctx<'_>, holder: Entity, skill: Option<SkillVnum>, order: Order, ranked: Option<Ranked>) -> Order {
+    let tattoo = match (holder, skill) {
+        (Entity::Player(key), Some(skill)) => ctx.player(key).and_then(|p| {
+            p.items()
+                .tattoos()
+                .iter()
+                .flatten()
+                .find(|tattoo| tattoo.skill == skill)
+                .map(|tattoo| tattoo.level)
+        }),
+        _ => None,
+    };
+    match (order, tattoo) {
+        (Order::Apply { to, card }, Some(level)) => Order::Apply {
+            to,
+            card: tattoo_card(card, level),
+        },
+        (order, _) => rank_order(ctx, order, ranked),
     }
 }
 
@@ -107,7 +141,7 @@ pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally:
         }
         let amount = effect.args.amount().map_or(0, |value| value.resolve(u16::from(level)));
         for order in order(action, effect, amount).into_iter().flatten() {
-            let order = rank_order(ctx, order, ranked);
+            let order = skill_order(ctx, caster, Some(def.id), order, ranked);
             carry(ctx, caster, Some(caster), order);
         }
     }
@@ -136,7 +170,7 @@ pub fn on_target(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, tar
         }
         let amount = effect.args.amount().map_or(0, |value| value.resolve(u16::from(level)));
         for order in order(at_target(action), effect, amount).into_iter().flatten() {
-            let order = rank_order(ctx, order, ranked);
+            let order = skill_order(ctx, caster, Some(def.id), order, ranked);
             carry(ctx, caster, Some(target), order);
         }
     }
