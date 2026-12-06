@@ -248,6 +248,10 @@ pub struct Progress {
     gold: u64,
     /// The gold events not known to be stored yet, in the order logged; `None` while none waits (boxed: 8 bytes in
     /// the box the player row points to, `player_entity_bytes`).
+    #[expect(
+        clippy::box_collection,
+        reason = "8 bytes on the progress box instead of a list's 24: the player's budget (`player_entity_bytes`)"
+    )]
     gold_events: Option<Box<Vec<PendingGoldEvent>>>,
     /// Its specialist point pool (the specialists system's).
     pub points: PointPool,
