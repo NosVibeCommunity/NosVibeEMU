@@ -21,6 +21,7 @@
     "map_instance_bytes": 5472,
     "monster_entity_bytes": 128,
     "mate_entity_bytes": 128,
+    "mate_sheet_bytes": 9672,
     "active_map_50_monsters_bytes": 11484,
     "cold_map_bytes": 0,
     "idle_out_residue_bytes": 0,
