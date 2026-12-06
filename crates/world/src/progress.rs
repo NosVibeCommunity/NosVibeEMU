@@ -246,8 +246,9 @@ pub struct Progress {
     pub earned: Earned,
     /// Its gold: changed only by [`Progress::change_gold`].
     gold: u64,
-    /// The gold events not known to be stored yet, in the order logged.
-    gold_events: Vec<PendingGoldEvent>,
+    /// The gold events not known to be stored yet, in the order logged; `None` while none waits (boxed: 8 bytes in
+    /// the box the player row points to, `player_entity_bytes`).
+    gold_events: Option<Box<Vec<PendingGoldEvent>>>,
     /// Its specialist point pool (the specialists system's).
     pub points: PointPool,
     skills: Vec<SkillVnum>,
@@ -268,7 +269,7 @@ impl Progress {
         let mut progress = Self {
             earned: record.earned,
             gold: record.gold,
-            gold_events: record.gold_events.clone(),
+            gold_events: (!record.gold_events.is_empty()).then(|| Box::new(record.gold_events.clone())),
             points: record.points,
             mate_limits: record.mate_limits,
             auto_revive: record.auto_revive,
@@ -300,7 +301,7 @@ impl Progress {
         ProgressRecord {
             earned: self.earned,
             gold: self.gold,
-            gold_events: self.gold_events.clone(),
+            gold_events: self.gold_events().to_vec(),
             points: self.points,
             mate_limits: self.mate_limits,
             auto_revive: self.auto_revive,
@@ -357,30 +358,32 @@ impl Progress {
             return Ok(balance);
         }
         self.gold = balance;
-        self.gold_events.push(PendingGoldEvent {
-            event: GoldEvent {
-                at,
-                delta,
-                balance,
-                source: source.into(),
-                detail: detail.map(Into::into),
-            },
-            key: None,
-        });
+        self.gold_events
+            .get_or_insert_with(Box::default)
+            .push(PendingGoldEvent {
+                event: GoldEvent {
+                    at,
+                    delta,
+                    balance,
+                    source: source.into(),
+                    detail: detail.map(Into::into),
+                },
+                key: None,
+            });
         Ok(balance)
     }
 
     /// The gold events not known to be stored yet, in the order logged.
     #[must_use]
     pub fn gold_events(&self) -> &[PendingGoldEvent] {
-        &self.gold_events
+        self.gold_events.as_deref().map_or(&[], Vec::as_slice)
     }
 
     /// For the engine's save: gives each gold event not yet carried by a snapshot its key in the snapshot of
     /// `version` (its number, then the order among those), as [`crate::items::Inventory`] does its item events.
     pub(crate) fn key_gold_events(&mut self, version: u64) {
         let mut seq = 0u32;
-        for pending in &mut self.gold_events {
+        for pending in self.gold_events.iter_mut().flat_map(|events| events.iter_mut()) {
             if pending.key.is_none() {
                 pending.key = Some((version, seq));
                 seq += 1;
@@ -390,7 +393,12 @@ impl Progress {
 
     /// For the engine's save: the newest snapshot sent is stored, so is every gold event a snapshot carried.
     pub(crate) fn gold_events_stored(&mut self) {
-        self.gold_events.retain(|pending| pending.key.is_none());
+        if let Some(events) = &mut self.gold_events {
+            events.retain(|pending| pending.key.is_none());
+            if events.is_empty() {
+                self.gold_events = None;
+            }
+        }
     }
 
     /// The learned skills, by number.
@@ -482,9 +490,11 @@ impl Progress {
         self.skills.capacity() * size_of::<SkillVnum>()
             + self.quick.capacity() * size_of::<QuickEntry>()
             + self.buffs.capacity() * size_of::<SavedBuff>()
-            + self.gold_events.capacity() * size_of::<PendingGoldEvent>()
+            + self.gold_events.as_ref().map_or(0, |events| {
+                size_of::<Vec<PendingGoldEvent>>() + events.capacity() * size_of::<PendingGoldEvent>()
+            })
             + self
-                .gold_events
+                .gold_events()
                 .iter()
                 .map(|pending| pending.event.heap_bytes())
                 .sum::<usize>()
