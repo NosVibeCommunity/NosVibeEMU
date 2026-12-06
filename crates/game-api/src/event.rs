@@ -278,6 +278,13 @@ pub enum Event {
         /// Whether it is invisible now.
         invisible: bool,
     },
+    /// A game master changed a player's class (`player.class`): its class, and its job level and hair style when it
+    /// became an adventurer, are set. The stats system rebuilds the sheet, combat resets the skills and quick bar,
+    /// presence draws the new look (`docs/spec/toolkit/commands.md`, `player.class`).
+    ClassChanged {
+        /// The player.
+        player: PlayerKey,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -325,6 +332,7 @@ impl Event {
             Self::CompanionProgressed { .. } => EventKind::CompanionProgressed,
             Self::PartnerGearChanged { .. } => EventKind::PartnerGearChanged,
             Self::VisibilityChanged { .. } => EventKind::VisibilityChanged,
+            Self::ClassChanged { .. } => EventKind::ClassChanged,
         }
     }
 }
@@ -394,11 +402,13 @@ pub enum EventKind {
     PartnerGearChanged,
     /// [`Event::VisibilityChanged`].
     VisibilityChanged,
+    /// [`Event::ClassChanged`].
+    ClassChanged,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 31] = [
+    pub const ALL: [Self; 32] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -430,6 +440,7 @@ impl EventKind {
         Self::CompanionProgressed,
         Self::PartnerGearChanged,
         Self::VisibilityChanged,
+        Self::ClassChanged,
     ];
 
     /// Its position in [`EventKind::ALL`].
