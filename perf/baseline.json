@@ -1,0 +1,296 @@
+{
+  "commit": "1dd4cb14fe03e063df0938b55061862de22fd17c",
+  "method": {
+    "xtask_mem": "NOSVIBE_FULL_CONTENT=/srv/nosvibe/content cargo xtask mem (median of 3 runs)",
+    "xtask_bench": "NOSVIBE_FULL_CONTENT=/srv/nosvibe/content dispatch + step (median of 3 runs); callgrind once",
+    "swarm_single_map": "Release server, full content, 2 channels (capacity 1000, 2 shards, 4 tokio workers), fresh DB nosvibe_perf, map 1 boss 2305, 6 waves x 50 bots every 35s up to 300 bots (steady-state window +5s..+34s per wave)",
+    "swarm_multi_map": "Same server config, 6 waves x 50 bots every 30s up to 300 bots spread over 6 (channel,map) instances: ch1/ch2 x maps 1, 2, 20 (boss 2305 on each; steady-state window +6s..+29s per wave)"
+  },
+  "sim": {
+    "active_map_50_monsters_bytes": 11336.0,
+    "ai_tick_allocations": 0.0,
+    "buff_cycle_allocations": 0.0,
+    "cold_map_bytes": 0.0,
+    "content_version_heap_bytes": 105190.0,
+    "content_version_unshared_bytes": 3079.0,
+    "content_version_unshared_bytes_item": 22210.0,
+    "equip_allocations": 0.0,
+    "full_maps_bytes_per_entity": 248.0,
+    "full_maps_heap_bytes": 3910512.0,
+    "full_maps_largest_map_bytes": 89024.0,
+    "hit_pipeline_allocations": 0.0,
+    "idle_out_instances": 25.0,
+    "idle_out_residue_bytes": 0.0,
+    "inbound_packet_allocations": 0.0,
+    "map_instance_bytes": 3904.0,
+    "monster_entity_bytes": 128.0,
+    "mv_broadcast_allocations": 0.0,
+    "player_entity_bytes": 568.0,
+    "skill_dispatch_allocations": 0.0,
+    "stat_recompute_allocations": 0.0,
+    "stat_sheet_bytes": 6592.0,
+    "walk_allocations": 0.0
+  },
+  "live_memory": {
+    "content_load_full_ms": 397.453,
+    "content_reload_one_ms": 13.638,
+    "content_text_bytes": 18244163.0,
+    "extra_channel_heap_bytes": 18052.0,
+    "extra_channel_rss_bytes": 94208.0,
+    "full_content_grid_bytes": 11462622.0,
+    "full_content_idle_heap_bytes": 48756252.0,
+    "full_content_idle_server_rss_bytes": 98869248.0,
+    "full_content_start_ms": 513.0,
+    "idle_server_rss_bytes": 15626240.0,
+    "idle_session_bytes": 31832.0,
+    "item_reload_one_ms": 28.224,
+    "start_ms": 51.0,
+    "swarm_enter_p99_ms": 1465.0
+  },
+  "dispatch": {
+    "ai_tick_full_content_map": 260.0,
+    "ai_tick_full_content_monsters": 218.0,
+    "ai_tick_full_content_ns": 120918.0,
+    "ai_tick_ns": 88089.0,
+    "buff_cycle_ns": 653.0,
+    "equip_dispatch_ns": 2065.0,
+    "packet_dispatch_ns": 438.0,
+    "path_search_ns": 386335.0,
+    "skill_dispatch_ns": 1996.0,
+    "stat_recompute_ns": 1041.0,
+    "walk_dispatch_ns": 489.0
+  },
+  "step": {
+    "busy_map_tick_p99_ns": 294911.0,
+    "content_commit_step_ns": 4000.0,
+    "monsters_swarm_actions": 1988.0,
+    "monsters_swarm_received": 394081.0,
+    "reload_count": 6.0,
+    "reload_step_p99_ns": 147455.0,
+    "reload_swarm_actions": 2000.0,
+    "step_count": 2038.0,
+    "step_p50_ns": 53247.0,
+    "step_p99_ns": 147455.0,
+    "swarm_actions": 1998.0,
+    "swarm_actions_planned": 2000.0,
+    "swarm_moves": 197901.0,
+    "swarm_received": 199900.0
+  },
+  "instructions": {
+    "packet_dispatch_instructions": 5462,
+    "walk_dispatch_instructions": 6718,
+    "equip_dispatch_instructions": 32392,
+    "hit_pipeline_instructions": 3955
+  },
+  "swarm_single_map": {
+    "waves": [
+      {
+        "wave": 1,
+        "bots": 50,
+        "window_s": [
+          5,
+          34
+        ],
+        "cpu_pct_median": 2.0,
+        "rss_mb_median": 107.45,
+        "heap_mb_median": 48.9,
+        "step_p50_us_median": 90.1,
+        "step_p99_us_median": 348.0,
+        "step_max_us": 1214.3,
+        "hits_landed_ps_median": 51.0,
+        "packets_received_ps_median": 12178.0
+      },
+      {
+        "wave": 2,
+        "bots": 100,
+        "window_s": [
+          40,
+          69
+        ],
+        "cpu_pct_median": 4.5,
+        "rss_mb_median": 109.8,
+        "heap_mb_median": 51.0,
+        "step_p50_us_median": 90.1,
+        "step_p99_us_median": 504.8,
+        "step_max_us": 1751.9,
+        "hits_landed_ps_median": 109.5,
+        "packets_received_ps_median": 36598.0
+      },
+      {
+        "wave": 3,
+        "bots": 150,
+        "window_s": [
+          75,
+          104
+        ],
+        "cpu_pct_median": 8.0,
+        "rss_mb_median": 134.1,
+        "heap_mb_median": 53.2,
+        "step_p50_us_median": 81.9,
+        "step_p99_us_median": 701.2,
+        "step_max_us": 1532.5,
+        "hits_landed_ps_median": 171.5,
+        "packets_received_ps_median": 74881.5
+      },
+      {
+        "wave": 4,
+        "bots": 200,
+        "window_s": [
+          110,
+          139
+        ],
+        "cpu_pct_median": 14.0,
+        "rss_mb_median": 138.4,
+        "heap_mb_median": 55.25,
+        "step_p50_us_median": 90.1,
+        "step_p99_us_median": 925.25,
+        "step_max_us": 1853.6,
+        "hits_landed_ps_median": 235.5,
+        "packets_received_ps_median": 124997.0
+      },
+      {
+        "wave": 5,
+        "bots": 250,
+        "window_s": [
+          145,
+          174
+        ],
+        "cpu_pct_median": 21.0,
+        "rss_mb_median": 141.3,
+        "heap_mb_median": 57.6,
+        "step_p50_us_median": 98.3,
+        "step_p99_us_median": 1310.7,
+        "step_max_us": 2327.6,
+        "hits_landed_ps_median": 301.0,
+        "packets_received_ps_median": 182889.0
+      },
+      {
+        "wave": 6,
+        "bots": 300,
+        "window_s": [
+          180,
+          209
+        ],
+        "cpu_pct_median": 32.05,
+        "rss_mb_median": 144.75,
+        "heap_mb_median": 59.7,
+        "step_p50_us_median": 114.7,
+        "step_p99_us_median": 1361.2,
+        "step_max_us": 3942.2,
+        "hits_landed_ps_median": 360.0,
+        "packets_received_ps_median": 256538.5
+      }
+    ],
+    "overall_step_max_us": 3942.2,
+    "overall_rss_max_mb": 144.9,
+    "overall_cpu_steady_max_pct": 32.05
+  },
+  "swarm_multi_map": {
+    "waves": [
+      {
+        "wave": 1,
+        "bots": 50,
+        "maps_active": 1,
+        "window_s": [
+          6,
+          29
+        ],
+        "cpu_pct_median": 1.0,
+        "rss_mb_median": 107.2,
+        "heap_mb_median": 48.8,
+        "step_p50_us_median": 98.3,
+        "step_p99_us_median": 349.8,
+        "step_max_us": 1317.5,
+        "hits_landed_ps_median": 49.0,
+        "packets_received_ps_median": 11859.5
+      },
+      {
+        "wave": 2,
+        "bots": 100,
+        "maps_active": 2,
+        "window_s": [
+          36,
+          59
+        ],
+        "cpu_pct_median": 3.0,
+        "rss_mb_median": 109.9,
+        "heap_mb_median": 51.1,
+        "step_p50_us_median": 81.9,
+        "step_p99_us_median": 370.45,
+        "step_max_us": 534.4,
+        "hits_landed_ps_median": 99.5,
+        "packets_received_ps_median": 24757.5
+      },
+      {
+        "wave": 3,
+        "bots": 150,
+        "maps_active": 3,
+        "window_s": [
+          66,
+          89
+        ],
+        "cpu_pct_median": 3.0,
+        "rss_mb_median": 133.4,
+        "heap_mb_median": 53.8,
+        "step_p50_us_median": 90.1,
+        "step_p99_us_median": 438.85,
+        "step_max_us": 1742.8,
+        "hits_landed_ps_median": 101.0,
+        "packets_received_ps_median": 29382.5
+      },
+      {
+        "wave": 4,
+        "bots": 200,
+        "maps_active": 4,
+        "window_s": [
+          96,
+          119
+        ],
+        "cpu_pct_median": 4.0,
+        "rss_mb_median": 138.9,
+        "heap_mb_median": 55.9,
+        "step_p50_us_median": 73.7,
+        "step_p99_us_median": 463.35,
+        "step_max_us": 836.6,
+        "hits_landed_ps_median": 125.0,
+        "packets_received_ps_median": 36330.0
+      },
+      {
+        "wave": 5,
+        "bots": 250,
+        "maps_active": 5,
+        "window_s": [
+          126,
+          149
+        ],
+        "cpu_pct_median": 5.0,
+        "rss_mb_median": 142.8,
+        "heap_mb_median": 58.5,
+        "step_p50_us_median": 73.7,
+        "step_p99_us_median": 548.0,
+        "step_max_us": 3598.9,
+        "hits_landed_ps_median": 113.5,
+        "packets_received_ps_median": 37824.5
+      },
+      {
+        "wave": 6,
+        "bots": 300,
+        "maps_active": 6,
+        "window_s": [
+          156,
+          179
+        ],
+        "cpu_pct_median": 5.0,
+        "rss_mb_median": 148.2,
+        "heap_mb_median": 60.9,
+        "step_p50_us_median": 65.5,
+        "step_p99_us_median": 542.75,
+        "step_max_us": 8279.7,
+        "hits_landed_ps_median": 108.0,
+        "packets_received_ps_median": 44008.0
+      }
+    ],
+    "overall_step_max_us": 11886.7,
+    "overall_rss_max_mb": 150.2
+  }
+}
