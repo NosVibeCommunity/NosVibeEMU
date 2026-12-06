@@ -53,6 +53,8 @@ pub struct Buff {
     pub saved: bool,
     /// Survives a death (`kept_on_death`).
     pub kept_on_death: bool,
+    /// The card that may follow it when it runs out, and the chance in percent (`on_expiry`).
+    pub on_expiry: Option<(CardId, u8)>,
     /// The content version its slots were copied from.
     pub version: ContentVersion,
 }
@@ -68,8 +70,7 @@ impl Buff {
         let ends = u64::try_from(def.duration)
             .ok()
             .map(|tenths| now.plus_millis(tenths * 100));
-        let side_at = (!def.side_effects.is_empty())
-            .then(|| now.plus_millis(u64::from(def.side_effects_delay) * 100));
+        let side_at = (!def.side_effects.is_empty()).then(|| now.plus_millis(u64::from(def.side_effects_delay) * 100));
         Self {
             card: def.id,
             group: def.group,
@@ -82,6 +83,7 @@ impl Buff {
             bad: def.disposition == content::Disposition::Bad,
             saved: def.saved,
             kept_on_death: def.kept_on_death,
+            on_expiry: def.on_expiry,
             version,
         }
     }
@@ -173,7 +175,9 @@ impl Effects {
     /// The states its active effects hold (cannot move, cannot attack, ...): the overlay's for a monster.
     #[must_use]
     pub fn states(&self) -> StateSet {
-        self.overlay.as_ref().map_or_else(StateSet::default, |sheet| sheet.states())
+        self.overlay
+            .as_ref()
+            .map_or_else(StateSet::default, |sheet| sheet.states())
     }
 
     /// Adds `buff` with the slots of `def` (the card it was made of): every slot's decoded effects, a side effect
@@ -226,7 +230,11 @@ impl Effects {
         if let Some(buff) = self.get_mut(card) {
             buff.side_at = None;
         }
-        for effect in self.effects.iter_mut().filter(|effect| effect.card == card && !effect.active) {
+        for effect in self
+            .effects
+            .iter_mut()
+            .filter(|effect| effect.card == card && !effect.active)
+        {
             effect.active = true;
             if effect.every_ms > 0 {
                 effect.next = Some(now);
@@ -240,7 +248,11 @@ impl Effects {
             buff.started = now;
             buff.ends = ends;
         }
-        for effect in self.effects.iter_mut().filter(|effect| effect.card == card && effect.next.is_some()) {
+        for effect in self
+            .effects
+            .iter_mut()
+            .filter(|effect| effect.card == card && effect.next.is_some())
+        {
             effect.next = Some(now);
         }
     }

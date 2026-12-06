@@ -1,0 +1,86 @@
+//! The buffs system's command (`docs/spec/toolkit/commands.md`; plan, "GM commands"): `buff.apply` (`$buff`).
+
+use crate::apply::land;
+use crate::end::{Why, end};
+use game_api::{
+    Access, CommandCall, CommandError, CommandSpec, Ctx, Entity, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+};
+use ids::CardId;
+
+/// Registers the command.
+pub fn register(r: &mut Registrar<'_>) {
+    r.command(APPLY);
+}
+
+const USAGE: &str = "buff.apply <card>|clear [<level>] [<player>]";
+
+/// `buff.apply <card> [<level>] [<player>]`: puts a card on a player as if it cast it on itself (its level, or the
+/// one given); `buff.apply clear [<player>]` ends every buff it has. Answers what became of it.
+///
+/// Source: plan (`docs/plan/phase-5.md`, "GM commands").
+pub const APPLY: CommandSpec = CommandSpec {
+    name: "buff.apply",
+    aliases: &["buff"],
+    summary: "Puts a buff card on a player (or clears its buffs).",
+    params: const {
+        &[
+            Param::required("card", ParamKind::Word, "a card's number, or `clear`"),
+            Param::optional(
+                "level",
+                ParamKind::Integer,
+                "the caster's level (default: the player's)",
+            ),
+            Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
+        ]
+    },
+    access: Access {
+        role: Role::GameMaster,
+        changes_state: true,
+    },
+    reach: Reach::Find,
+    handler: apply,
+};
+
+fn apply(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let usage = |_| CommandError::Usage(USAGE);
+    let args = call.args();
+    let name = args.required("player").map_err(usage)?;
+    let player = by_name(ctx, name).ok_or(CommandError::NotFound("player"))?;
+    let holder = Entity::Player(player);
+    match args.required("card").map_err(usage)? {
+        "clear" => {
+            let mut cleared = 0;
+            while let Some(card) = ctx
+                .effects(holder)
+                .and_then(|effects| effects.buffs().first())
+                .map(|buff| buff.card)
+            {
+                end(ctx, holder, card, Why::Removed);
+                cleared += 1;
+            }
+            Ok(format!("{{\"cleared\":{cleared}}}"))
+        }
+        number => {
+            let card = CardId::new(number.parse::<u16>().map_err(|_| CommandError::Usage(USAGE))?);
+            let own = ctx.player(player).map_or(1, |p| p.levels.level);
+            let level = match args.number::<u8>("level").map_err(usage)? {
+                Some(level) => level,
+                None => own,
+            };
+            let landing = land(ctx, holder, card, Some(holder), level);
+            Ok(format!(
+                "{{\"card\":{},\"landing\":\"{}\"}}",
+                card.get(),
+                landing.name()
+            ))
+        }
+    }
+}
+
+/// The player of the shard named `name`, without case.
+fn by_name(ctx: &Ctx<'_>, name: &str) -> Option<PlayerKey> {
+    ctx.world()
+        .players()
+        .find(|(_, player)| player.name.eq_ignore_ascii_case(name))
+        .map(|(key, _)| key)
+}

@@ -61,6 +61,8 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_combat::NAME, "Progression", "ReadAtUse"),
         (system_combat::NAME, "WorldSettings", "ReadAtUse"),
         (system_combat::NAME, "MapGrid", "ReadAtUse"),
+        (system_buffs::NAME, "Cards", "ReadAtUse"),
+        (system_buffs::NAME, "Monsters", "ReadAtUse"),
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))

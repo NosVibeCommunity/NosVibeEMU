@@ -38,8 +38,8 @@ pub use attackers::{ATTACKERS, Attacker, Attackers};
 pub use cells::{
     LANDING_RADIUS, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
-pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MonsterKey, NpcKey};
 pub use effects::{Buff, BuffEffect, Effects, MS_PER_INTERVAL};
+pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MonsterKey, NpcKey};
 pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};

@@ -11,7 +11,8 @@ use game_api::{Register, Registry, RegistryBuilder, RegistryErrors};
 ///
 /// Phase 2's systems joined in tasks 2.6–2.9 (`presence`, `movement`, `portals`, `chat`); Phase 4's `inventory` in
 /// task 4.5; Phase 5's `monsters` in task 5.2 and `combat` in task 5.6 (after `stats`, so a sheet a change rebuilds
-/// is current when combat reads it; after `monsters`, so a monster's AI has seen a hit before combat's death of it).
+/// is current when combat reads it; after `monsters`, so a monster's AI has seen a hit before combat's death of it)
+/// and `buffs` in task 5.7 (after `combat`: a death's buffs end once combat has dealt with the death).
 pub const SYSTEMS: &[(&str, Register)] = &[
     (system_presence::NAME, system_presence::register),
     (system_movement::NAME, system_movement::register),
@@ -20,6 +21,7 @@ pub const SYSTEMS: &[(&str, Register)] = &[
     (system_stats::NAME, system_stats::register),
     (system_monsters::NAME, system_monsters::register),
     (system_combat::NAME, system_combat::register),
+    (system_buffs::NAME, system_buffs::register),
 ];
 
 /// The registry of every system, checked (the engine's own content declarations come first).

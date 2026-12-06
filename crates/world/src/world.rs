@@ -678,7 +678,11 @@ impl World {
     pub fn take_effects(&mut self, entity: Entity) -> Option<Box<Effects>> {
         match entity {
             Entity::Player(key) => self.player_mut(key)?.effects.take(),
-            Entity::Monster(key) => self.instances.get_mut(key.instance.0)?.population.take_effects(key.slot),
+            Entity::Monster(key) => self
+                .instances
+                .get_mut(key.instance.0)?
+                .population
+                .take_effects(key.slot),
             Entity::Npc(_) | Entity::Ground(_) => None,
         }
     }

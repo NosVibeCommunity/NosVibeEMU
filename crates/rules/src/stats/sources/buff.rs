@@ -20,10 +20,7 @@ pub(super) fn add(sheet: &mut StatSheet, gear: &dyn Gear) {
             effect: slot.slot,
         };
         let text = match slot.effect.origin {
-            Origin::BCard(raw) => TextRef::BCard {
-                raw,
-                level: slot.level,
-            },
+            Origin::BCard(raw) => TextRef::BCard { raw, level: slot.level },
             Origin::Shell { .. } | Origin::Cellon { .. } => TextRef::Ours,
         };
         sheet.effect_at(source, &slot.effect, text, slot.level);
