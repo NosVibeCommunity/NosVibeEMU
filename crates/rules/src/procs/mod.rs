@@ -53,6 +53,11 @@ pub enum Order {
         /// The amount, resolved.
         amount: i32,
     },
+    /// A transformation ended (`AbortTransformation`): the opponent of the holder turns back from its specialist card.
+    TurnBack {
+        /// Whose.
+        to: Whom,
+    },
 }
 
 /// The orders of a fired action: none for an action this phase does not carry out (counted by the caller), one or
@@ -92,6 +97,8 @@ pub fn order(action: Action, effect: &Effect, amount: i32) -> [Option<Order>; 2]
                 amount: amount.saturating_abs().saturating_neg(),
             })
         }),
+        // The decode table names no party: "end the target's transformation", the opponent of the attack it fires on.
+        Action::AbortTransformation => [Some(Order::TurnBack { to: Whom::Opponent }), None],
         _ => [None, None],
     }
 }

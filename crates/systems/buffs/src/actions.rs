@@ -77,6 +77,13 @@ fn one(ctx: &mut Ctx<'_>, holder: Entity, caster: Option<Entity>, order: Order, 
             }
             true
         }
+        Order::TurnBack { to } => match whom(to) {
+            Some(Entity::Player(player)) => {
+                ctx.emit(Event::TurnBackRequested { player });
+                true
+            }
+            _ => false,
+        },
     }
 }
 

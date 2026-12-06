@@ -139,3 +139,29 @@ fn a_debuff_resistance_counts_up_to_its_level() {
     assert_eq!(chance, 30, "{resist:?} {:?}", sheet.apart());
     assert_eq!(above, 0);
 }
+
+/// Source: decode table, 84.51 (`abort_transformation`, on attack): the opponent of the attack turns back from its
+/// specialist card (D107; `docs/spec/specialists/transformation.md` §3).
+#[test]
+fn an_abort_transformation_orders_the_opponent_to_turn_back() {
+    let raw = RawBCard {
+        id: BCardId::new(84, 5).expect("a client BCard"),
+        first: 50,
+        second: 3,
+        first_scale: Scale::Flat,
+        second_scale: Scale::Flat,
+    };
+    let container = Container::Card {
+        block: CardBlock::Effects,
+        interval: 0,
+    };
+    let decoded = effects::decode(raw, container).expect("it decodes");
+    let abort = decoded.effects().next().expect("one effect");
+    let EffectKind::Proc { action, .. } = abort.what else {
+        panic!("a proc: {abort:?}");
+    };
+    assert_eq!(
+        order(action, abort, 0),
+        [Some(Order::TurnBack { to: Whom::Opponent }), None]
+    );
+}
