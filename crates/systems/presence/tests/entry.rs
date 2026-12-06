@@ -83,12 +83,12 @@ fn a_moderator_is_not_a_game_master() {
     assert_eq!(sim.received(m).unwrap(), HERO1_IN_TOWN);
 }
 
-/// An adventurer's `lev` reads the adventurer's job table below its highest job level (synthetic: 5; 160 at job
-/// level 3), the other classes' table from there (800 at job level 5) (`docs/spec/rewards/experience.md` §4).
+/// An adventurer's `lev` reads the adventurer's job table (160 at job level 3), at its highest job level too
+/// (synthetic: 5; a need of 0) (`docs/spec/rewards/experience.md` §4, question 8).
 #[test]
-fn an_adventurer_needs_the_adventurer_job_experience_below_its_highest_job_level() {
+fn an_adventurer_needs_the_adventurer_job_experience_up_to_its_highest_job_level() {
     let mut sim = game(1);
-    for (n, job_level, job_xp_max) in [(5, 3, 160), (6, 5, 800)] {
+    for (n, job_level, job_xp_max) in [(5, 3, 160), (6, 5, 0)] {
         let adventurer = testkit::sim::CharacterRecord {
             class: Class::Adventurer,
             job_level,
