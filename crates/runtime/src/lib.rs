@@ -33,6 +33,7 @@ pub use config::{
     SavePolicy, default_shards,
 };
 pub use content::{DEFAULT_LOG, DEFAULT_WATCH_MS};
+pub use convert::audit_data;
 
 /// The content commands' answers, built from the same values a world without a host holds: the scenario runner's
 /// simulator answers `content.*` with them, so a script reads one shape in both modes

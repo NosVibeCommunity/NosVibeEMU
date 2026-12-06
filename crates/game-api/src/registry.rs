@@ -368,6 +368,16 @@ impl Registrar<'_> {
         self.builder.commands.push((system, spec));
     }
 
+    /// Adds a command for development only (D32, `docs/spec/toolkit/commands.md` §4): a server in production leaves it
+    /// out of every front end, as the host's development commands (forced outcomes, test actions).
+    pub fn development_command(&mut self, spec: CommandSpec) {
+        let before = self.builder.commands.len();
+        self.command(spec);
+        if self.builder.commands.len() > before {
+            self.builder.development.push(spec.name);
+        }
+    }
+
     /// Chooses where players entering the world stand (one system at most; the engine's rule otherwise).
     pub fn placement(&mut self, handler: PlacementHandler) {
         let system = self.system;
@@ -439,6 +449,8 @@ pub struct RegistryBuilder {
     events: [Vec<Registered<EventHandler>>; EventKind::ALL.len()],
     ticks: Vec<Registered<TickHandler>>,
     commands: Vec<(&'static str, CommandSpec)>,
+    /// The names of the development-only commands among `commands`.
+    development: Vec<&'static str>,
     placement: Option<Registered<PlacementHandler>>,
     errors: Vec<RegistryError>,
 }
@@ -464,6 +476,7 @@ impl RegistryBuilder {
             events: Default::default(),
             ticks: Vec::new(),
             commands: Vec::new(),
+            development: Vec::new(),
             placement: None,
             errors: Vec::new(),
         }
@@ -519,6 +532,7 @@ impl RegistryBuilder {
             events: self.events.map(Vec::into_boxed_slice),
             ticks: self.ticks.into_boxed_slice(),
             commands: commands.into_boxed_slice(),
+            development: self.development.into_boxed_slice(),
             placement: self.placement,
         })
     }
@@ -578,10 +592,17 @@ pub struct Registry {
     events: [Box<[Registered<EventHandler>]>; EventKind::ALL.len()],
     ticks: Box<[Registered<TickHandler>]>,
     commands: Box<[(&'static str, CommandSpec)]>,
+    development: Box<[&'static str]>,
     placement: Option<Registered<PlacementHandler>>,
 }
 
 impl Registry {
+    /// Whether the command `name` is for development only ([`Registrar::development_command`]).
+    #[must_use]
+    pub fn is_development(&self, name: &str) -> bool {
+        self.development.contains(&name)
+    }
+
     /// The systems, in the order they were added.
     #[must_use]
     pub fn systems(&self) -> &[&'static str] {

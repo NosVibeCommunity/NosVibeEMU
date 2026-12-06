@@ -87,7 +87,7 @@ Core columns, for what is queried or shown on the character list (plan §9):
 | `gender` | male 0, female 1 | game codes | ref, game |
 | `hair_style`, `hair_color` | any 0 to 255 stored | the creation flow allows less | ref |
 | `level`, `job_level`, `hero_level` | 0 to 255 | | ref |
-| `level_xp`, `job_level_xp`, `hero_xp`, `gold` | 0 to `i64::MAX` | larger values are refused (`Unstorable`) | ours |
+| `level_xp`, `job_level_xp`, `hero_xp`, `gold` | 0 to `i64::MAX` | larger values are refused (`Unstorable`). Gold changes in play only through the gold path, at most `[economy] max_gold`, each change logged in `gold_events` (migration 0006, [`../economy/audit.md`](../economy/audit.md)) | ours; plan phase 7, D140 |
 | `hp`, `mp` | 0 to `u32::MAX` | | ref |
 | `reputation` | signed | | ref |
 | `position` | `MapId` and x, y, 0 to 65535 | | ref |

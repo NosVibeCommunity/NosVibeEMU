@@ -20,6 +20,8 @@ What a scenario script calls, in both modes. How scenarios run, their transcript
 - `world.maps(map: number?): { Json }`: The open map instances, of one map or all (`maps.list`).
 - `world.invisible(name: string, on: boolean?): Json`: Makes a game master invisible (`true`), visible (`false`), or the other of the two (`player.invisible`).
 - `world.create_item(name: string, vnum: number, amount: number?, rarity: number?, upgrade: number?): Json`: Creates an item for a player (`item.create`): in the first free slot of its pocket, onto an equal stack first, its rarity bonus rolled with the shard's generator; the answer names its number, pocket and slot.
+- `world.audit(name: string): Json`: Audits a character against what is stored (`audit.check`, D142): the gold log's balances chain to the stored gold, every stored item was created and not destroyed, every item created and not destroyed is stored. `clean`, the counts and the first `mismatch` (nil when clean). Reads the store: what the world has not saved yet is not in it.
+- `world.fail_saves(count: number): Json`: The next `count` saves fail without writing (0 stops it), as when the database is down: the simulator's store refuses them, a live server's save worker answers them failed (`saves.fail`, development only).
 - `world.command(name: string, args: { [string]: any }?): Json`: Any command by name with JSON arguments. In the simulator, the commands that run on the shards only (those of the systems and the world); live, every command the server offers.
 
 ## `content`

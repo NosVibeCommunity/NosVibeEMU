@@ -160,7 +160,7 @@ fn gold_from_the_ground_goes_to_the_character() {
     sim.send(hero, &[&format!("get 1 1 {id}")]).unwrap();
     let lines = sim.received(hero).unwrap();
     assert_eq!(with(&lines, "gold "), [format!("gold {amount} 0")], "{lines:?}");
-    assert_eq!(player(&sim, 1).progress().earned.gold, amount);
+    assert_eq!(player(&sim, 1).progress().gold(), amount);
 }
 
 /// An item on the ground goes after its lifetime (synthetic: 60 s), `out 9` to the instance; a joiner is listed what

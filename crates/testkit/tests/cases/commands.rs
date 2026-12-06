@@ -938,7 +938,9 @@ async fn metrics_and_memory_report_every_shard_case(repos: Repositories) {
     let shard = &memory["shards"][0];
     assert_eq!(shard["players"], json!(1));
     let player = shard["largest_player_bytes"].as_u64().unwrap();
-    assert!(player > 0 && player <= 1024, "{shard}");
+    // A sanity bound on a player with its starting items and their events on the heap: the entity's own gate is
+    // `player_entity_bytes` (`budgets.md` §1, 640; task 7.2's interaction box and gold log took this one past 1 KB).
+    assert!(player > 0 && player <= 2048, "{shard}");
     assert!(shard["world_heap_bytes"].as_u64().unwrap() > 0);
     // This test binary installs the counting allocator (`tests/main.rs`).
     assert_eq!(memory["allocator"]["installed"], json!(true));

@@ -29,6 +29,7 @@ use persistence::{CharacterRepository, CharacterSnapshot, RepoError, SaveCharact
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 use tokio::sync::Notify;
@@ -235,6 +236,8 @@ impl State {
 
 struct Shared {
     state: Mutex<State>,
+    /// How many of the next saves are answered failed without being written (`saves.fail`, development only).
+    failing: AtomicU32,
     idle: Notify,
     repository: Arc<dyn CharacterRepository>,
     policy: SavePolicy,
@@ -307,6 +310,7 @@ impl SaveWorker {
         Self {
             shared: Arc::new(Shared {
                 state: Mutex::new(State::default()),
+                failing: AtomicU32::new(0),
                 idle: Notify::new(),
                 repository,
                 policy,
@@ -415,6 +419,12 @@ impl SaveWorker {
         }
     }
 
+    /// Answers the next `count` saves failed without writing them (`saves.fail`, development only: the failure path of
+    /// a durable answer, D141); 0 stops it.
+    pub fn fail_next(&self, count: u32) {
+        self.shared.failing.store(count, Ordering::Release);
+    }
+
     /// How many instances of `vnums` the snapshots not written yet hold (waiting, or being written): with the shards'
     /// live ones and the store's, every instance there is (the content service's removal check, D67).
     #[must_use]
@@ -520,6 +530,13 @@ async fn write(shared: Arc<Shared>, character: CharacterId) {
 /// read: a refused save is never taken as stored.
 async fn write_one(shared: &Shared, job: &SaveJob) -> (SaveOutcome, u64) {
     let character = job.character();
+    let failing = shared
+        .failing
+        .try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    if failing.is_ok() {
+        tracing::warn!(%character, version = job.version, "a save answered failed on request (saves.fail)");
+        return (SaveOutcome::Failed, job.version);
+    }
     let mut version = job.version;
     let mut failed = 0;
     let mut refreshed = 0;

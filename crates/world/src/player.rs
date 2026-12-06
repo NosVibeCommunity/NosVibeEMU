@@ -4,8 +4,9 @@ use crate::companions::Companions;
 use crate::effects::Effects;
 use crate::fight::Fight;
 use crate::instance::MapInstanceId;
+use crate::interaction::{ForcedOutcome, Interaction, MAX_FORCED};
 use crate::items::Inventory;
-use crate::progress::Progress;
+use crate::progress::{GoldRefused, Progress};
 use crate::slab::SlabKey;
 use crate::specialist::Transformation;
 use crate::time::GameTime;
@@ -305,6 +306,10 @@ pub struct Player {
     /// Its pets and partners (D117): the companions system's; `None` while it has none. Changed through
     /// [`Player::companions_mut`], which marks them for the next save.
     pub(crate) companions: Option<Box<Companions>>,
+    /// What it is in the middle of with the server: the held answer of a durable action (the engine's, D141), the
+    /// forced outcomes of its next attempts (D143); task 7.3 adds the open window. `None` while empty (8 bytes on the
+    /// row).
+    pub(crate) interaction: Option<Box<Interaction>>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -357,6 +362,7 @@ impl Player {
             effects: None,
             specialist: None,
             companions: (!companions.is_empty()).then(|| Box::new(companions)),
+            interaction: None,
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -465,6 +471,87 @@ impl Player {
     /// Notes that it sat down or stood up at `at` (`None`: never).
     pub fn set_rested_at(&mut self, at: Option<GameTime>) {
         self.rested = at.and_then(|at| NonZeroU64::new(at.as_millis().saturating_add(1)));
+    }
+
+    /// Changes its gold by `delta` ([`Progress::change_gold`], D140), against `limit`, logged at `at` with `source` and
+    /// `detail`: the one way gold changes. A change marks the progress for the next save; a refusal changes nothing.
+    ///
+    /// # Errors
+    /// [`GoldRefused`].
+    pub fn change_gold(
+        &mut self,
+        delta: i64,
+        limit: u64,
+        at: GameTime,
+        source: &str,
+        detail: Option<&str>,
+    ) -> Result<u64, GoldRefused> {
+        let gold = self.progress.change_gold(delta, limit, at, source, detail)?;
+        if delta != 0 {
+            self.progress_changed = true;
+        }
+        Ok(gold)
+    }
+
+    /// What it is in the middle of with the server, if anything.
+    #[must_use]
+    pub fn interaction(&self) -> Option<&Interaction> {
+        self.interaction.as_deref()
+    }
+
+    /// Whether the answer of a durable action is held for it (D141): it is busy for the economy's actions until the
+    /// answer is released.
+    #[must_use]
+    pub fn is_holding(&self) -> bool {
+        self.interaction.as_ref().is_some_and(|i| i.held.is_some())
+    }
+
+    /// Forces the outcome of its next `count` attempts (`upgrade.force`, D143), after the ones forced before; at most
+    /// [`MAX_FORCED`] attempts per call.
+    pub fn force(&mut self, outcome: ForcedOutcome, count: u16) {
+        let count = count.min(MAX_FORCED);
+        if count == 0 {
+            return;
+        }
+        self.interaction
+            .get_or_insert_with(Box::default)
+            .forced
+            .push_back((outcome, count));
+    }
+
+    /// The forced outcome of this attempt, taken from the queue; `None` when none is forced (the attempt draws).
+    pub fn take_forced(&mut self) -> Option<ForcedOutcome> {
+        let interaction = self.interaction.as_deref_mut()?;
+        let (outcome, count) = interaction.forced.front_mut()?;
+        let outcome = *outcome;
+        *count -= 1;
+        if *count == 0 {
+            interaction.forced.pop_front();
+        }
+        self.drop_empty_interaction();
+        Some(outcome)
+    }
+
+    /// Forgets every forced outcome; how many attempts were forced.
+    pub fn clear_forced(&mut self) -> u32 {
+        let Some(interaction) = self.interaction.as_deref_mut() else {
+            return 0;
+        };
+        let count = interaction.forced.drain(..).map(|(_, n)| u32::from(n)).sum();
+        self.drop_empty_interaction();
+        count
+    }
+
+    /// Puts back an interaction as a recording holds it (the replay's snapshot).
+    pub fn restore_interaction(&mut self, interaction: Interaction) {
+        self.interaction = (!interaction.is_empty()).then(|| Box::new(interaction));
+    }
+
+    /// Drops the box once nothing is in it.
+    pub(crate) fn drop_empty_interaction(&mut self) {
+        if self.interaction.as_ref().is_some_and(|i| i.is_empty()) {
+            self.interaction = None;
+        }
     }
 
     /// Its pets and partners, if it has any.
@@ -591,6 +678,10 @@ impl Player {
                 .companions
                 .as_ref()
                 .map_or(0, |companions| size_of::<Companions>() + companions.heap_bytes())
+            + self
+                .interaction
+                .as_ref()
+                .map_or(0, |interaction| size_of::<Interaction>() + interaction.heap_bytes())
     }
 
     /// The bytes its stat sheet takes (its box and the sheet's lists): measured on its own (`stat_sheet_bytes`,

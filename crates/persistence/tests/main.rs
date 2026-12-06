@@ -8,6 +8,7 @@
 
 mod credential;
 mod drops;
+mod gold;
 mod items;
 mod launcher;
 mod mates;

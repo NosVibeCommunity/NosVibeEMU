@@ -7,6 +7,8 @@ use crate::shard::{EngineTimer, Shard, State};
 use content::{CellPos, Place, View};
 use game_api::{Arrival, DisconnectReason, EngineReads, Event, Request};
 use ids::{AccountId, ChannelId, MapId};
+use packets::chat::{ChatColor, ChatText, Speech};
+use packets::entity::EntityRef;
 use packets::world::MapClear;
 use proto::Codepage;
 use world::items::Inventory;
@@ -14,6 +16,18 @@ use world::{
     Appearance, Audience, Companions, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Progress,
     Rng, Role, SessionId, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
 };
+
+/// How long after a failed save of a held answer the engine sends it again, in game milliseconds, when the content
+/// says nothing else: the content's is `world.toml` `[economy] durable_retry_ms` (D141), read at each failure.
+///
+/// Source: plan (`docs/plan/phase-7.md`, D141: every 10 s).
+pub const DURABLE_RETRY_MS: u64 = 10_000;
+
+/// The chat line a player gets once when the save of its held answer failed (D141): it plays on, busy for the
+/// economy's actions, until the answer is stored and shown.
+///
+/// Source: plan (`docs/plan/phase-7.md`, D141); our text.
+pub const SAVE_DELAYED: &str = "Saving is delayed; the result shows once it is stored.";
 
 /// A character entering, as [`crate::Inbound::Enter`] gives it.
 #[derive(Debug)]
@@ -54,6 +68,7 @@ impl Shard {
         // its saves would then store.
         // Events an older session left to store (a takeover handed them over) make the player's first save write.
         let handed_over = !character.items.events.is_empty();
+        let gold_handed_over = !character.progress.gold_events.is_empty();
         let Ok(mut items) = Inventory::restore(*character.items) else {
             self.state.outbound.push(Outbound::Refused {
                 session,
@@ -91,7 +106,11 @@ impl Shard {
             companions: Companions::restore(character.progress.companions.iter().cloned()),
             save_version: character.save_version.max(save_floor),
         };
-        let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
+        let mut new = Player::new(new);
+        if gold_handed_over {
+            new.mark_progress_changed();
+        }
+        let Ok(player) = self.state.world.insert_player(new) else {
             self.state.outbound.push(Outbound::Refused {
                 session,
                 reason: DisconnectReason::Duplicate,
@@ -418,6 +437,10 @@ impl Shard {
         if let Some(timer) = self.state.save_timers.remove(&player) {
             self.state.timers.cancel(timer);
         }
+        // A held answer is dropped with the player: its outcome is in the final save, and the next entry shows it.
+        if let Some(timer) = self.state.durable_retries.remove(&player) {
+            self.state.timers.cancel(timer);
+        }
         let final_save = self.save(player).or_else(|| self.outstanding(player));
         self.leave(player);
         let _ = self.raise(Event::LeavingWorld { player });
@@ -436,6 +459,12 @@ impl Shard {
     /// are still saved by the periodic, channel-move and exit saves (council P4B, Y5). The dirty flag clears when the
     /// place is saved and is set again if the save fails ([`crate::Inbound::SaveDone`]).
     pub(crate) fn save(&mut self, player: PlayerKey) -> Option<u64> {
+        self.save_with(player, false)
+    }
+
+    /// [`Shard::save`]; `force` sends a snapshot even when nothing changed since the last one (a held answer's save,
+    /// D141: the answer waits for a version of its own).
+    fn save_with(&mut self, player: PlayerKey, force: bool) -> Option<u64> {
         let view = self.env.view();
         let saving = self.state.world.player(player)?;
         let character = saving.character();
@@ -472,7 +501,7 @@ impl Shard {
                             },
                         )
                 });
-            if !saving.save().dirty && !items_changed && landing.is_none() {
+            if !force && !saving.save().dirty && !items_changed && landing.is_none() {
                 return None;
             }
             landing.unwrap_or(Place {
@@ -482,7 +511,7 @@ impl Shard {
         } else {
             // Off a base map the position is not saved, and its changes stay dirty for the next save on one.
             let (map, cell) = saving.save().saved_at?;
-            if !items_changed {
+            if !force && !items_changed {
                 return None;
             }
             Place { map, cell }
@@ -500,9 +529,14 @@ impl Shard {
         // is written, or handed to a newer session on a takeover, and each must hold the whole state
         // (`docs/spec/world/saves.md` §4). The store writes only the rows that changed.
         let items = self.state.world.take_items_snapshot(player, version)?;
-        let progress = self.state.world.take_progress_snapshot(player, self.state.now)?;
+        let progress = self
+            .state
+            .world
+            .take_progress_snapshot(player, version, self.state.now)?;
+        let session = self.state.world.player(player)?.session();
         self.state.outbound.push(Outbound::Save {
             character,
+            session,
             snapshot: SaveSnapshot {
                 map: place.map,
                 cell: place.cell,
@@ -517,6 +551,69 @@ impl Shard {
             version,
         });
         Some(version)
+    }
+
+    /// Sends the save of every answer held since the last call and not saved yet (D141, from [`Shard::settle`]), in
+    /// the order first held.
+    pub(crate) fn save_holds(&mut self) {
+        let mut holding = core::mem::take(&mut self.state.holding);
+        self.state.world.take_holding(&mut holding);
+        for &player in &holding {
+            self.save_held(player);
+        }
+        holding.clear();
+        self.state.holding = holding;
+    }
+
+    /// Sends a save for `player`'s held answer if it has one waiting for its save or whose save failed: a snapshot of
+    /// its own, wherever the player stands, numbered above every one before; the answer is released when that
+    /// version (or a later one) is stored.
+    pub(crate) fn save_held(&mut self, player: PlayerKey) {
+        let waiting = self
+            .state
+            .world
+            .player(player)
+            .and_then(|p| p.interaction()?.held())
+            .is_some_and(|held| held.version().is_none() || held.is_delayed());
+        if !waiting {
+            return;
+        }
+        if let Some(version) = self.save_with(player, true) {
+            self.state.world.held_saved_as(player, version);
+        }
+    }
+
+    /// A save of `player` up to `version` failed: if it held the player's held answer, the player is told once that
+    /// saving is delayed, and the save is sent again every `[economy] durable_retry_ms` until it is stored (D141).
+    pub(crate) fn held_save_failed(&mut self, player: PlayerKey, version: u64) {
+        let covered = self
+            .state
+            .world
+            .player(player)
+            .and_then(|p| p.interaction()?.held()?.version())
+            .is_some_and(|held| held <= version);
+        if !covered {
+            return;
+        }
+        if self.state.world.held_delayed(player)
+            && let Some(character) = self.state.world.player(player).map(world::Player::character)
+        {
+            let line = Speech {
+                speaker: EntityRef::player(character),
+                color: ChatColor::RED,
+                message: ChatText::new(SAVE_DELAYED),
+            };
+            let State { world, text, .. } = &mut self.state;
+            text.clear();
+            proto::encode_into(&line, text);
+            world.send(player, text);
+        }
+        if !self.state.durable_retries.contains_key(&player) {
+            let retry = u64::from(self.env.view().world().economy().durable_retry_ms);
+            let at = self.state.now.plus_millis(retry);
+            let timer = self.state.timers.schedule(at, EngineTimer::DurableRetry { player });
+            self.state.durable_retries.insert(player, timer);
+        }
     }
 
     /// The newest save of a player sent and not answered yet: a leave or a channel move with nothing new to save

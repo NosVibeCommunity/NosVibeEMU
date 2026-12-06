@@ -55,6 +55,7 @@
     "ai_tick_ns": 136377,
     "path_search_ns": 587453,
     "busy_map_tick_p99_ns": 442367,
+    "durable_answer_ms": 50,
     "ai_tick_allocations": 0
   }
 }

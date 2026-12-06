@@ -23,6 +23,7 @@
 pub mod commands;
 pub mod companions;
 pub mod drops;
+pub mod economy;
 pub mod experience;
 pub mod ground;
 
@@ -70,7 +71,7 @@ pub fn register(r: &mut Registrar<'_>) {
 ///
 /// Source: reference server, the gold packet at character load and after every change of gold.
 pub fn send_gold(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(gold) = ctx.player(player).map(|p| p.progress().earned.gold) else {
+    let Some(gold) = ctx.player(player).map(|p| p.progress().gold()) else {
         return;
     };
     ctx.send(player, &Gold { gold, bank: 0 });

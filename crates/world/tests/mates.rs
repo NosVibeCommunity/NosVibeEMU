@@ -166,7 +166,7 @@ fn a_mate_holds_its_buffs_and_a_save_never_its_place() {
     assert!(world.effects(Entity::Mate(pet)).is_some());
     assert!(world.take_effects(Entity::Mate(pet)).is_some());
 
-    let record = world.take_progress_snapshot(owner, GameTime::ZERO).unwrap();
+    let record = world.take_progress_snapshot(owner, 1, GameTime::ZERO).unwrap();
     assert_eq!(record.companions.len(), 3);
     assert!(record.companions.iter().all(|c| c.mate().is_none()));
     assert!(

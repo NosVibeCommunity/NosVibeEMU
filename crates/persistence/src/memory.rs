@@ -8,6 +8,7 @@
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
+use crate::gold::{AuditData, NewGoldEvent};
 use crate::item::{IdRun, ItemEventKind, NewItemEvent, StoredItem, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
 use crate::mate::StoredMate;
@@ -45,6 +46,8 @@ struct State {
     event_keys: BTreeSet<(CharacterId, u64, u32)>,
     /// Every companion, by character then kind and slot (the `mates` rows).
     mates: BTreeMap<CharacterId, Vec<StoredMate>>,
+    /// Every gold event, by character and key (`gold_events`, one per key).
+    gold_events: BTreeMap<(CharacterId, (u64, u32)), NewGoldEvent>,
 }
 
 #[derive(Debug)]
@@ -390,6 +393,7 @@ impl CharacterRepository for MemoryStore {
             stats,
             items,
             events,
+            gold_events,
             mates,
             looks,
             ..
@@ -414,6 +418,9 @@ impl CharacterRepository for MemoryStore {
         }
         for event in events {
             state.log(id, event);
+        }
+        for event in gold_events {
+            state.gold_events.entry((id, event.key)).or_insert(event);
         }
         ready(Ok(()))
     }
@@ -528,6 +535,42 @@ impl ItemRepository for MemoryStore {
             .cloned()
             .collect();
         ready(Ok(found))
+    }
+
+    fn audit<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<AuditData>> {
+        let state = self.state();
+        let Some(character) = state
+            .live_characters()
+            .find(|c| c.name.as_str().eq_ignore_ascii_case(name))
+        else {
+            return ready(Ok(None));
+        };
+        let id = character.id;
+        let mut item_events: Vec<NewItemEvent> = state
+            .events
+            .iter()
+            .filter(|e| e.character == id)
+            .map(|e| e.event.clone())
+            .collect();
+        item_events.sort_by_key(|event| event.key);
+        let data = AuditData {
+            character: id,
+            name: character.name.as_str().to_owned(),
+            gold: character.stats.gold,
+            items: state
+                .items
+                .values()
+                .filter(|(owner, _)| *owner == id)
+                .map(|(_, item)| item.clone())
+                .collect(),
+            gold_events: state
+                .gold_events
+                .range((id, (0, 0))..=(id, (u64::MAX, u32::MAX)))
+                .map(|(_, event)| event.clone())
+                .collect(),
+            item_events,
+        };
+        ready(Ok(Some(data)))
     }
 
     fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>> {

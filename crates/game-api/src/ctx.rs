@@ -16,9 +16,9 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use world::path::Search;
 use world::{
-    Attacker, Audience, Entity, EntityKinds, GameTime, GroundItem, GroundKey, MapInstanceId, Mate, MateKey, Monster,
-    MonsterKey, MonsterSheet, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerKey, Respawn, Rng,
-    TimerKey, Timers, World, WorldError,
+    Attacker, Audience, Entity, EntityKinds, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey,
+    MapInstanceId, Mate, MateKey, Monster, MonsterKey, MonsterSheet, NewGroundItem, NewMate, NewMonster, NewNpc, Npc,
+    NpcKey, Player, PlayerKey, Respawn, Rng, TimerKey, Timers, World, WorldError,
 };
 
 /// What a handler sees while it runs: the time of the step, the content version through the parts its system declared
@@ -156,6 +156,41 @@ impl fmt::Display for EntityError {
 }
 
 impl std::error::Error for EntityError {}
+
+/// Why [`Ctx::durable`] refused an action: the answer of an earlier durable action is still held (its save is not
+/// stored yet, or failed and is sent again). The caller answers with its "busy" message.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Busy;
+
+impl fmt::Display for Busy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("an earlier answer waits for its save")
+    }
+}
+
+impl std::error::Error for Busy {}
+
+/// Where a durable action writes its answer ([`Ctx::hold`]): the player's held answer, released to its client once
+/// the save that holds the outcome is stored (D141).
+#[derive(Debug)]
+pub struct Hold<'c, 's> {
+    ctx: &'c mut Ctx<'s>,
+    player: PlayerKey,
+}
+
+impl Hold<'_, '_> {
+    /// Holds a packet.
+    pub fn send<'p, P: Packet<'p>>(&mut self, packet: &P) {
+        self.ctx.text.clear();
+        proto::encode_into(packet, self.ctx.text);
+        self.ctx.world.hold(self.player, self.ctx.text);
+    }
+
+    /// Holds a packet given as text.
+    pub fn send_text(&mut self, text: &str) {
+        self.ctx.world.hold(self.player, text);
+    }
+}
 
 impl<'s> Ctx<'s> {
     /// The context of one dispatch. For the engine.
@@ -311,6 +346,69 @@ impl<'s> Ctx<'s> {
     /// [`NoItemId::Exhausted`]: world::items::NoItemId::Exhausted
     pub fn new_item_id(&mut self, vnum: ids::ItemVnum) -> Result<ids::ItemInstanceId, world::items::NoItemId> {
         self.world.new_item_id(vnum)
+    }
+
+    /// Checks that `player` may start a durable action (D141, `docs/spec/economy/durability.md`): refused while the
+    /// answer of an earlier one is held (its save not stored yet, or failed and sent again). A durable action calls it
+    /// with its other checks, before it spends anything, then writes its answer through [`Ctx::hold`]. A player that
+    /// is not in the world is not busy (the caller's own lookup refuses it).
+    ///
+    /// # Errors
+    /// [`Busy`].
+    pub fn durable(&self, player: PlayerKey) -> Result<(), Busy> {
+        if self.busy(player) { Err(Busy) } else { Ok(()) }
+    }
+
+    /// Whether `player` waits for the answer of a durable action (D141): the economy's write-behind actions (shops,
+    /// crafting) refuse while it does, as durable ones do.
+    #[must_use]
+    pub fn busy(&self, player: PlayerKey) -> bool {
+        self.world.player(player).is_some_and(Player::is_holding)
+    }
+
+    /// The answer of a durable action, held instead of sent (D141): what is written here reaches `player`'s client
+    /// only once the engine stored the save it sends at the end of this step, which holds every change the action
+    /// made. Never sent to another session; dropped if the player leaves first (its final save carries the outcome,
+    /// and the next entry shows it). Packets the action sends outside it (a refusal, a broadcast to the map) go out at
+    /// once.
+    pub fn hold(&mut self, player: PlayerKey) -> Hold<'_, 's> {
+        Hold { ctx: self, player }
+    }
+
+    /// Changes `player`'s gold by `delta` through the one gold path (D140, [`Player::change_gold`]): against the
+    /// content's limit (`world.toml` `[economy] max_gold`), logged as a gold event of `source` (`pickup`, `command
+    /// player.gold by 7`, `npc shop 3 buy`, ...) with `detail` (a JSON object's text) at the step's time, the progress
+    /// marked for the next save. Returns the gold after it.
+    ///
+    /// # Errors
+    /// [`GoldRefused`]: nothing changed; the caller decides what a refusal means (a sale refused, coins left on the
+    /// ground). `GoldRefused::BelowZero` also when the player is not in the world.
+    pub fn change_gold(
+        &mut self,
+        player: PlayerKey,
+        delta: i64,
+        source: &str,
+        detail: Option<&str>,
+    ) -> Result<u64, GoldRefused> {
+        let limit = self.gold_limit();
+        let now = self.now;
+        self.world
+            .player_mut(player)
+            .ok_or(GoldRefused::BelowZero)?
+            .change_gold(delta, limit, now, source, detail)
+    }
+
+    /// The most gold a character carries (`world.toml` `[economy] max_gold`), read through the engine's declaration
+    /// (`WorldSettings`, `ReadAtUse`): a reload changes it for the next change of gold.
+    #[must_use]
+    pub fn gold_limit(&self) -> u64 {
+        self.engine_view().world().economy().max_gold
+    }
+
+    /// The outcome forced for `player`'s attempt now (`upgrade.force`, D143), taken from its queue; `None` when the
+    /// attempt draws from the generator.
+    pub fn take_forced(&mut self, player: PlayerKey) -> Option<ForcedOutcome> {
+        self.world.player_mut(player)?.take_forced()
     }
 
     /// A player.

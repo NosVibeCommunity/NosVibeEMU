@@ -4,6 +4,7 @@
 mod commands;
 mod commit;
 mod determinism;
+mod durable;
 mod entry;
 mod faults;
 mod items;
