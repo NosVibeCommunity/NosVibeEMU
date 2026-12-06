@@ -109,7 +109,10 @@ What decides the shard's next outputs, captured between two steps:
   (`fight=<hurt>,<attacked>,<basic ready>,<skill ready>,<regenerates at>`, milliseconds, `-` for never), a
   companion's pending revival (`revival=<at>:<percent>`, `-` without) and the player's auto-revive options
   (`auto_revive=<pets>,<partners>`, 1 or 0): the companions system reads them at its map tick, so a revival, the
-  cooldowns of `suctl` and the regeneration replay (`docs/spec/companions/combat.md` §10)
+  cooldowns of `suctl` and the regeneration replay (`docs/spec/companions/combat.md` §10). Format 12 was released
+  before tasks 6.4 to 6.6 (batch A of phase 6): their fields are additive, so a recording of that first writer still
+  reads — without `free_mates`, `companions`, `mate_limits`, `auto_revive` or `team_delay` an instance has no free
+  mate slots, a player or an entering character no companions, a new character's limits and options, no team order
   (`docs/spec/specialists/transformation.md` §1); each item's card progress (`sp=<level>,<xp>,<attack>,<defence>,
   <element>,<hp>,<wings>` and `partner=<agility>,<skill>:<rank>|-,…`, `-` for none); an entering character's pool
   too; the snapshot's `day` and the `day_changed day=<n>` message (`docs/spec/specialists/points.md` §3); a running

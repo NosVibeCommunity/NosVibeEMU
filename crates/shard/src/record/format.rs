@@ -97,7 +97,8 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// stays transformed (`/t` after its next ticks); each player's and each entering character's companions
 /// (`companion` lines after its items and events, counted by `companions`), their limits (`mate_limits`) and a
 /// player's team order waiting for its bar (`team_delay`); each map instance's mates (`mate` lines, the table's free
-/// slots `free_mates`).
+/// slots `free_mates`). Those companion fields came after the format's first writer (batch A of phase 6, released):
+/// absent, they read as none and a new character's limits and options.
 pub const FORMAT_VERSION: u32 = 12;
 
 /// Why a recording file does not read.
@@ -488,10 +489,11 @@ fn live_of(text: &str) -> Option<CompanionLive> {
     })
 }
 
-/// The `companion` lines counted by `f`'s `companions`.
+/// The `companion` lines counted by `f`'s `companions` (none without the field: format 12's first writer).
 fn read_companions(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<Vec<Companion>, FormatError> {
     let mut companions = Vec::new();
-    for _ in 0..f.num::<usize>("companions")? {
+    let count = if f.has("companions") { f.num::<usize>("companions")? } else { 0 };
+    for _ in 0..count {
         let (n, rest) = lines.expect("companion")?;
         let c = Fields::new(n, rest);
         let name = c.text("name")?;
@@ -582,6 +584,24 @@ fn auto_revive_of(text: &str) -> Option<AutoRevive> {
         pets: flag(pets)?,
         partners: flag(partners)?,
     })
+}
+
+/// A line's `mate_limits`, a new character's without it (format 12's first writer).
+fn mate_limits(f: &Fields<'_>) -> Result<MateLimits, FormatError> {
+    if f.has("mate_limits") {
+        f.mapped("mate_limits", mate_limits_of)
+    } else {
+        Ok(MateLimits::NEW)
+    }
+}
+
+/// A line's `auto_revive`, a new character's without it (format 12's first writer).
+fn auto_revive(f: &Fields<'_>) -> Result<AutoRevive, FormatError> {
+    if f.has("auto_revive") {
+        f.mapped("auto_revive", auto_revive_of)
+    } else {
+        Ok(AutoRevive::NEW)
+    }
 }
 
 fn mate_limits_text(limits: MateLimits) -> String {
@@ -1931,6 +1951,12 @@ impl<'a> Fields<'a> {
             .ok_or_else(|| self.error(FormatErrorKind::Missing(key)))
     }
 
+    /// Whether the line has `key`: a field format 12 added in task 6.4 is absent from a recording of the format's first
+    /// writer (batch A of phase 6), and reads as its default.
+    fn has(&self, key: &'static str) -> bool {
+        self.words.iter().any(|(name, _)| *name == key)
+    }
+
     fn text(&self, key: &'static str) -> Result<String, FormatError> {
         unescape(self.raw(key)?).ok_or_else(|| self.error(FormatErrorKind::BadEscape))
     }
@@ -2159,7 +2185,11 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
             free_monsters: f.keys("free_monsters")?,
             free_npcs: f.keys("free_npcs")?,
             free_ground: f.keys("free_ground")?,
-            free_mates: f.keys("free_mates")?,
+            free_mates: if f.has("free_mates") {
+                f.keys("free_mates")?
+            } else {
+                Vec::new()
+            },
             ..PopulationState::default()
         };
         read_population(lines, &mut population)?;
@@ -2457,8 +2487,8 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                     skills: f.mapped("skills", skills_of)?,
                     quick: f.mapped("quick", quick_of)?,
                     buffs: Vec::new(),
-                    mate_limits: f.mapped("mate_limits", mate_limits_of)?,
-                    auto_revive: f.mapped("auto_revive", auto_revive_of)?,
+                    mate_limits: mate_limits(f)?,
+                    auto_revive: auto_revive(f)?,
                     ..ProgressRecord::default()
                 },
                 GameTime::ZERO,
@@ -2493,7 +2523,11 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         effects: f.mapped("effects", effects_of)?,
         specialist: f.mapped("transform", transformation_of)?,
         companions,
-        team_delay: f.mapped("team_delay", team_delay_of)?,
+        team_delay: if f.has("team_delay") {
+            f.mapped("team_delay", team_delay_of)?
+        } else {
+            None
+        },
         cell: match f.raw("cell")? {
             "-" => None,
             _ => {
@@ -2595,8 +2629,8 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                     items: Box::new(read_items(lines, &f)?),
                     progress: Box::new(ProgressRecord {
                         companions: read_companions(lines, &f)?,
-                        mate_limits: f.mapped("mate_limits", mate_limits_of)?,
-                        auto_revive: f.mapped("auto_revive", auto_revive_of)?,
+                        mate_limits: mate_limits(&f)?,
+                        auto_revive: auto_revive(&f)?,
                         earned: f.mapped("earned", earned_of)?,
                         points: f.mapped("points", points_of)?,
                         skills: f.mapped("skills", skills_of)?,
