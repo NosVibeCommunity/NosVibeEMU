@@ -77,8 +77,9 @@ pub const MAX_NORMAL_POINTS: u32 = 10_000;
 pub const MAX_ADDITIONAL_POINTS: u32 = 1_000_000;
 
 /// A character's specialist point pool (D109): the daily points, the additional ones, and the day the daily ones were
-/// last refilled (`docs/spec/specialists/points.md`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// last refilled (`docs/spec/specialists/points.md`). The default is a new character's: the daily points full, never
+/// refilled (reference server: a new character's specialist points, 10,000).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PointPool {
     /// The daily points, 0 to [`MAX_NORMAL_POINTS`].
     pub normal: u32,
@@ -86,6 +87,16 @@ pub struct PointPool {
     pub additional: u32,
     /// The day the daily points were last refilled (the runtime's day number, `DayChanged`); 0 for never.
     pub refilled_day: u32,
+}
+
+impl Default for PointPool {
+    fn default() -> Self {
+        Self {
+            normal: MAX_NORMAL_POINTS,
+            additional: 0,
+            refilled_day: 0,
+        }
+    }
 }
 
 impl PointPool {
