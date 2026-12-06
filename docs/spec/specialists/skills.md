@@ -27,8 +27,10 @@ A transformed player's skills (task 6.3, D111), its bar (D115) and its card's ex
 
 | Rule | Source |
 |---|---|
-| `u_s <cast> <type> <target> <x> <y>` with a cell: refused (`cancel 0 0 1`) unless the skill's attack is a dash, the cell walkable and within the skill's range + 2 of the caster; a dash's target is not checked for reach | ref: the skill handler (a cell for a non-dash, a blocked cell, one out of `range + 2` cancel; the dash's target not range-checked) |
+| `u_s <cast> <type> <target> <x> <y>` with a cell: refused (`cancel 0 0 1`) unless the skill's attack is a dash, the cell walkable and within the skill's range + 2 of the caster, whatever the skill aims at (a cell on a skill aimed at its caster that is not a dash is refused too); a dash's target is not checked for reach | ref: the skill handler (the target set to the caster for a skill on itself, then a cell for a non-dash, a blocked cell, one out of `range + 2` cancel; the dash's target not range-checked) |
+| A dash aimed at its caster (`target = self`, e.g. an area around the landing) keeps its cell: the caster lands there and the area is centred on it | ref: the skill handler (the dash's position kept for every target kind) |
 | A dash lands its caster on the cell before its hits (`move_player`, the spatial index); its `su` names the cell in its two numbers after the hit effect | ref: the hit processing (the caster moved to the dash's position on the first hit; the dash `su` with the caster's cell) |
+| A dash that hits no one (its target died or left during the cast, no enemy around its cell) still lands its caster, and the instance sees the cell: `su` of the caster on itself, no damage, mode `-2`, the cell; the cooldown runs | ref: the hit processing (the caster moved before the targets are counted; a hit without targets sends `su` on the caster, mode -2, with the dash's cell, and sets the cooldown) |
 | Combos (a skill's `combos`) are not played: question 1 | — |
 
 ## 4. The bar (D115)

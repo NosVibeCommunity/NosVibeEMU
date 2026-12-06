@@ -34,6 +34,11 @@ pub const MONSTER_SLACK: u32 = 3;
 /// Source: reference server, `su` hit modes (`-1`, sent for a skill on its caster).
 pub const NO_DAMAGE: i8 = -1;
 
+/// The `su` hit mode of a skill that found no target: a dash that landed its caster but hit no one.
+///
+/// Source: reference server, `su` hit modes (`-2`, sent on the caster for a hit without targets).
+pub const NO_DAMAGE_FAIL: i8 = -2;
+
 /// Milliseconds in a tenth of a second (cast times and cooldowns are stored in tenths).
 pub const TENTH_MS: u64 = 100;
 
@@ -189,7 +194,19 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
             }
             Aim::Cell(cell)
         }
-        Wanted::Entity(_, _) if def.target == SkillTarget::User => Aim::Entity {
+        // A dash's cell is checked first, whatever the skill aims at: a self-aimed dash lands there too, and a cell
+        // on a skill that is not a dash is refused.
+        //
+        // Source: reference server, the skill handler (the cell checked after the target is set to the caster for a
+        // skill on itself; cancelled for a cell on a skill other than a dash).
+        Wanted::Entity(_, Some(cell)) if def.target == SkillTarget::User => {
+            dash_cell(ctx, at, def, cell)?;
+            Aim::Entity {
+                target: Entity::Player(player),
+                dash: Some(cell),
+            }
+        }
+        Wanted::Entity(_, None) if def.target == SkillTarget::User => Aim::Entity {
             target: Entity::Player(player),
             dash: None,
         },
@@ -490,8 +507,18 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
         }
         SkillHit::AlliesInArea | SkillHit::PlayerAndMates | SkillHit::SpecialZone => {}
     }
-    if hits == 0 && on_self {
-        show_on_self(ctx, player, shown);
+    if hits == 0 {
+        if dash.is_some() {
+            // The caster moved but hit no one (its target died or left during the cast, or no enemy stood around
+            // the cell): the instance still sees where it landed.
+            //
+            // Source: reference server, a hit without targets (`su` of the caster on itself, no damage, mode -2,
+            // the dash's cell).
+            let me = Entity::Player(player);
+            show(ctx, me, me, shown, NO_DAMAGE_FAIL);
+        } else if on_self {
+            show_on_self(ctx, player, shown);
+        }
     }
     let ally = on_self || matches!(def.hit, SkillHit::AlliesInArea | SkillHit::PlayerAndMates);
     procs::on_cast(ctx, attacker, def, ally);
@@ -700,8 +727,8 @@ pub fn show(ctx: &mut Ctx<'_>, caster: Entity, target: Entity, shown: Shown, mod
         cooldown: shown.cooldown,
         animation: shown.animation,
         effect: shown.effect,
-        unknown_8: 0,
-        unknown_9: 0,
+        unknown_8: shown.dash.map_or(0, |cell| i32::from(cell.x)),
+        unknown_9: shown.dash.map_or(0, |cell| i32::from(cell.y)),
         alive: hp > 0,
         hp_percent: rules::stats::MonsterSheet::percent(hp, hp_max),
         damage: 0,
