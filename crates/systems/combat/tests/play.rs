@@ -188,3 +188,18 @@ fn the_skill_list_follows_the_learned_skills() {
     let lines = sim.received(hero).unwrap();
     assert_eq!(with(&lines, "ski "), ["ski 0 200 201 200 201 203 204"], "{lines:?}");
 }
+
+/// A row saved before skills were saved (`extra` version 2) knows no skill, but the class's base skills are always
+/// known (plan D89): its basic attack hits.
+#[test]
+fn a_row_without_learned_skills_uses_its_base_skills() {
+    let mut sim = game();
+    let mut record = hero(1, 1, 1_000_000, FIELD, (14, 8));
+    record.progress.skills = Vec::new();
+    record.save_version = 2;
+    let (hero, _) = enter(&mut sim, record);
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert!(with(&lines, "cancel ").is_empty(), "{lines:?}");
+    assert_eq!(with(&lines, "su 1 1 3 1 200 ").len(), 1, "{lines:?}");
+}

@@ -163,10 +163,15 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
         return Err(Refusal::Casting);
     }
     let on_cell = matches!(wanted, Wanted::Cell(_));
+    // The class's two base skills are always known (plan D89), learned or not: a row saved before skills were saved
+    // has none learned.
+    let (base, base_2) = crate::skills::base_skills(p.appearance.class);
+    let base = [SkillVnum::new(base), SkillVnum::new(base_2)];
     let (skill, def) = p
         .progress()
         .skills()
         .iter()
+        .chain(&base)
         .find_map(|&skill| {
             let def = view.skill(skill)?;
             let usable = def.cast_id == cast_id
