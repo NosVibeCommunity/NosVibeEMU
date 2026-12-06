@@ -71,7 +71,8 @@ fn the_team_joins_its_owner_at_entry() {
         with(&lines, "pst "),
         [
             format!("pst 2 {partner} 0 17 20 100 50 0 0 0 "),
-            format!("pst 2 {pet} 1 66 100 100 50 0 0 0 ")
+            // The pet's 50 MP cut to its most (33) when placed.
+            format!("pst 2 {pet} 1 66 100 100 33 0 0 0 ")
         ]
     );
     assert!(at(&lines, "pinit") < at(&lines, "pst "));

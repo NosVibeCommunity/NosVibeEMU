@@ -73,10 +73,20 @@ impl Shown {
     }
 }
 
-/// Rebuilds a mate's sheet from the version the system reads. Whether it was built (not for a mate that is gone, or
-/// whose monster the version lacks).
+/// Rebuilds a mate's sheet from the version the system reads, then cuts its HP and MP to the new maxima
+/// ([`clamp_vitals`]): every source that lowers them (a reload, its gear, a card, its buffs, its level) goes through
+/// here. Whether it was built (not for a mate that is gone, or whose monster the version lacks).
+///
+/// Source: reference server, a mate's statistics refreshed (HP and MP within the maxima).
 pub fn rebuild(ctx: &mut Ctx<'_>, mate: MateKey) -> bool {
-    ctx.rebuild_mate_sheet::<Reads>(mate)
+    if !ctx.rebuild_mate_sheet::<Reads>(mate) {
+        return false;
+    }
+    if let Some((owner, at)) = crate::look::owner_of(ctx.world(), mate) {
+        let shown = numbers(ctx, owner, at);
+        clamp_vitals(ctx, owner, at, shown);
+    }
+    true
 }
 
 /// Rebuilds the sheet of `player`'s companion `at` when it stands on a map. Whether it does.
@@ -202,7 +212,6 @@ pub fn on_buffs_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
         return;
     }
     let after = numbers(ctx, owner, at);
-    clamp_vitals(ctx, owner, at, after);
     crate::look::send_gauges(ctx, owner, mate);
     if after != before {
         crate::look::send_window(ctx, owner, at);

@@ -50,13 +50,25 @@ fn a_relog_keeps_the_records_and_places_the_team_again() {
     let (two, _) = enter(&mut sim, hero(2, TOWN, (8, 5), Vec::new()));
     send(&mut sim, one, &["walk 6 5 0 14"]);
     sim.received(two).unwrap();
+    // The records as entered, their HP and MP as the shard holds them (cut to the maxima when placed).
+    let vitals: Vec<(u32, u32)> = player_on(&sim, 0, 1)
+        .companions()
+        .unwrap()
+        .all()
+        .iter()
+        .map(|record| (record.hp, record.mp))
+        .collect();
+    let mut held = team();
+    for (record, (hp, mp)) in held.iter_mut().zip(vitals) {
+        (record.hp, record.mp) = (hp, mp);
+    }
     sim.disconnect(one).unwrap();
     let seen = sim.received(two).unwrap();
     assert_eq!(with(&seen, "out 2 ").len(), 2, "{seen:?}");
     let saved = sim.store().get(CharacterId::new(1)).unwrap();
     assert_eq!(saved.progress.companions.len(), 3);
     assert!(saved.progress.companions.iter().all(|c| c.mate().is_none()));
-    assert_eq!(saved.progress.companions, team());
+    assert_eq!(saved.progress.companions, held);
 
     let again = sim.enter(login(1, CH1)).unwrap();
     let lines = sim.received(again).unwrap();

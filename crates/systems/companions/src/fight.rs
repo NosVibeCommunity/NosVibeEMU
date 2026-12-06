@@ -616,10 +616,11 @@ fn regenerate(ctx: &mut Ctx<'_>, key: MateKey, rules: &CompanionRegeneration) {
     if let Some(m) = ctx.mate_mut(key) {
         m.fight.regen_at = now.plus_millis(u64::from(interval));
     }
-    // The record is marked for the next save only when its HP or MP change (a mate at its maxima stays clean).
+    // The record is marked for the next save only when its HP or MP change (a mate at its maxima stays clean). Never
+    // past the maxima (a living mate keeps 1 HP).
     let healed = (
-        hp.saturating_add(amount).min(hp_max).max(hp),
-        mp.saturating_add(amount).min(mp_max).max(mp),
+        hp.saturating_add(amount).min(hp_max.max(1)),
+        mp.saturating_add(amount).min(mp_max),
     );
     if healed == (hp, mp) {
         return;

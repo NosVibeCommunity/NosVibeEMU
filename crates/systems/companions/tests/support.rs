@@ -210,3 +210,21 @@ pub fn same_instance(sim: &Simulator, index: usize, n: u64, at: CompanionRef) ->
     };
     player_on(sim, index, n).instance() == Some(key.instance())
 }
+
+/// Commits a reload of the synthetic content (the version the simulator started on) that replaces, in `file`, the
+/// first `from` of each edit by its `to`; the shard's checkers must pass after it.
+pub fn reload(sim: &mut Simulator, file: &str, edits: &[(&str, &str)]) {
+    let current = content();
+    let text = String::from_utf8(current.source().file(file).unwrap().to_vec()).unwrap();
+    let mut edited = text;
+    for &(from, to) in edits {
+        assert!(edited.contains(from), "{from:?} in {file}");
+        edited = edited.replacen(from, to, 1);
+    }
+    let mut changes = content::ChangeSet::new();
+    changes.write(file, edited.into_bytes());
+    let (next, diff, _) = content::prepare(&current, changes).expect("valid").into_parts();
+    sim.commit_content(Arc::new(next), Arc::new(diff)).unwrap();
+    let violations = sim.check_content();
+    assert!(violations.is_empty(), "{violations:?}");
+}
