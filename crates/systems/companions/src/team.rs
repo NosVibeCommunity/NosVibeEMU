@@ -250,8 +250,8 @@ pub(crate) fn take_off(ctx: &mut Ctx<'_>, mate: MateKey, audience: Option<Audien
     }
 }
 
-/// The map tick: a team member left `follow_distance` cells or more behind its owner (octile distance) is placed
-/// next to it again, and the map gets its `tp`.
+/// The map tick: a living team member left `follow_distance` cells or more behind its owner (octile distance) is placed
+/// next to it again, and the map gets its `tp` (a fallen one waits where it fell for its revival).
 ///
 /// Source: here (`docs/plan/phase-6.md`, D116): the client walks the mates itself; the reference server teleports
 /// only its summoned wolf back (more than 20 cells away, `tp`), a mate the client lost would stay where it is.
@@ -282,9 +282,12 @@ fn bring_back(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey, follow: u32) 
     let Some(owner) = ctx.player(player).and_then(Player::location) else {
         return;
     };
+    // A fallen mate waiting for its saver stays where it fell: its revival places it.
     let Some((cell, kind, id)) = ctx
-        .mate(mate)
-        .map(|m| (m.cell(), m.companion().kind, m.client_id().get()))
+        .world()
+        .mate_record(mate)
+        .filter(|(_, record)| record.is_alive())
+        .map(|(m, _)| (m.cell(), m.companion().kind, m.client_id().get()))
     else {
         return;
     };

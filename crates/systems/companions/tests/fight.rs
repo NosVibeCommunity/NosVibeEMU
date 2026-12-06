@@ -320,3 +320,41 @@ fn the_pets_kill_shares_its_experience_and_levels_it_up() {
     let gained = crate::support::player(&sim, 1).progress().earned.level_xp - xp_before;
     assert_eq!(gained, 188);
 }
+
+/// A fallen pet waiting for its delayed saver stays where it fell when its owner walks far away: the follow check
+/// skips dead mates (its revival places it next to its owner).
+#[test]
+fn a_fallen_pet_waiting_for_its_saver_is_not_brought_back() {
+    let mut sim = server();
+    let mut hero = hero_with(1, FIELD, (3, 2), vec![pet(100)], vec![stack(900, 1083, 2, 0)]);
+    hero.level = 4;
+    let (one, _) = enter(&mut sim, hero);
+    let monster = spawn(&mut sim, 31);
+    sim.received(one).unwrap();
+    let (id, _) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
+    isolate(&mut sim, one, id, monster);
+    send(&mut sim, one, &[&format!("suctl 0 1 {id} 3 {monster}")]);
+    let mut fell = false;
+    for _ in 0..1200 {
+        sim.advance(50).unwrap();
+        if !with(&sim.received(one).unwrap(), &format!("die 2 {id} ")).is_empty() {
+            fell = true;
+            break;
+        }
+    }
+    assert!(fell, "the pet fell");
+    command(&mut sim, "monster.kill", "radius=20 player=Hero1");
+    let (_, down) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
+    command(&mut sim, "player.teleport", "x=29 y=17 player=Hero1");
+    let owner = world(&sim, 0)
+        .players()
+        .find_map(|(_, p)| p.location())
+        .unwrap()
+        .cell;
+    assert!(rules::position::octile_distance(down, owner) >= 20);
+    sim.received(one).unwrap();
+    sim.advance(3_000).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert_eq!(mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap().1, down, "{lines:?}");
+    assert!(with(&lines, &format!("tp 2 {id} ")).is_empty(), "{lines:?}");
+}
