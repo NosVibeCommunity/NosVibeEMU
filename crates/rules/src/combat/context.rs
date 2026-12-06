@@ -41,9 +41,10 @@ pub trait Layer {
     fn dense_totals(&self) -> Option<(&[i32; StatId::COUNT], &[i32; Bucket::COUNT])> {
         None
     }
-    /// Bitmask of weapons (bit 0 = main, bit 1 = secondary) whose shell contributions live on this layer.
+    /// Bitmask of weapons (bit 0 = main, bit 1 = secondary) whose shell contributions live on this layer. The default
+    /// says both, so a layer that cannot prove otherwise keeps the other weapon's lines out.
     fn weapon_shells_mask(&self) -> u8 {
-        0
+        0b11
     }
 }
 

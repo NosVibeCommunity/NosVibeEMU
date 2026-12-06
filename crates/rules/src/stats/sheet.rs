@@ -520,6 +520,9 @@ pub struct StatSheet {
     /// The always-on values of each weapon's shell lines, by weapon (0 main, 1 secondary): what a hit made with the
     /// other weapon leaves out ([`StatSheet::weapon_share`]).
     shells: Vec<(u8, Target, i32)>,
+    /// Which weapons (bit 0 main, bit 1 secondary) have any shell-sourced contribution: summed, conditional, apart
+    /// or highest-wins. A hit made with the other weapon must look for and leave those out.
+    shell_weapons: u8,
     contributions: Vec<Contribution>,
     conditional: Vec<Entry>,
     apart: Vec<Entry>,
@@ -574,6 +577,7 @@ impl StatSheet {
             maxed: [0; MAXED_WORDS],
             local: [[0; 3]; 2],
             shells: Vec::new(),
+            shell_weapons: 0,
             contributions: Vec::new(),
             conditional: Vec::new(),
             apart: Vec::new(),
@@ -629,13 +633,10 @@ impl StatSheet {
         (&self.totals, &self.buckets)
     }
 
-    /// Bitmask of weapons (bit 0 = main, bit 1 = secondary) with shell contributions on this sheet.
-    pub(crate) fn weapon_shells_mask(&self) -> u8 {
-        let mut mask = 0u8;
-        for &(weapon, _, _) in &self.shells {
-            mask |= 1u8 << weapon.min(1);
-        }
-        mask
+    /// Bitmask of weapons (bit 0 = main, bit 1 = secondary) with any shell-sourced contribution on this sheet
+    /// (summed, conditional, apart or highest-wins).
+    pub(crate) const fn weapon_shells_mask(&self) -> u8 {
+        self.shell_weapons
     }
 
     /// A profile number's sum.
@@ -747,6 +748,7 @@ impl StatSheet {
         self.maxed = [0; MAXED_WORDS];
         self.local = [[0; 3]; 2];
         self.shells.clear();
+        self.shell_weapons = 0;
         self.contributions.clear();
         self.conditional.clear();
         self.apart.clear();
@@ -765,6 +767,9 @@ impl StatSheet {
 
     fn record(&mut self, contribution: Contribution) -> u16 {
         let index = u16::try_from(self.contributions.len()).unwrap_or(u16::MAX);
+        if let Some(weapon) = shell_weapon(contribution.source) {
+            self.shell_weapons |= 1u8 << weapon.min(1);
+        }
         self.contributions.push(contribution);
         index
     }
