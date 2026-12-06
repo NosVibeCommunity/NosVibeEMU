@@ -18,8 +18,8 @@ choice made in this task).
 (these). Names carry their unit. A budget is of one of two kinds: a **ceiling** (the Budget column says "ceiling": a
 fixed limit from the plan or a decision, such as the binary cache's trigger, D48, or plan §11's memory targets) never
 moves with a reading; any other is a regression alarm set by decision 0002's rule (a reading × 1.5, never above the
-plan's ceiling). The Phase 5 performance pass re-set only alarms of the second kind, at its new readings × 1.5 (marked
-"tightened × 1.5"), and left every ceiling as it was. First measurement 2026-12-04 on the agent machine (Ryzen 5 5600X, WSL2), release
+plan's ceiling). The Phase 5 performance pass left every gate as it was (D33: gates are not tightened); its readings are
+noted beside the first ones. First measurement 2026-12-04 on the agent machine (Ryzen 5 5600X, WSL2), release
 build for the live and timed ones, the synthetic content; the walking budgets the same day, once batch B brought
 movement (task 2.13).
 
@@ -51,14 +51,14 @@ movement (task 2.13).
 | `walk_dispatch_ns` | 2000 | 446 | 669 | wall time of one movement `walk` through the shard (§4) | nightly (`xtask bench`) |
 | `walk_dispatch_instructions` | ~27000 (§4) | 6045; 6349 after the Phase 5 performance pass | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
 | `equip_dispatch_ns` | — (§4) | 2814 (2344 again); 1966 after the Phase 5 performance pass | 4221 | wall time of one `wear` with a swap through the shard (§4) | nightly (`xtask bench`) |
-| `equip_dispatch_instructions` | — (§4) | 31246; 24676 after the Phase 5 performance pass | 36719 (tightened × 1.5) | callgrind's instruction count of the same `wear` (§4) | nightly (`xtask bench`) |
-| `skill_dispatch_ns` (one `u_s` on a monster) | — (phase 5 D102) | 2329 (2311 again); 1817 after the Phase 5 performance pass | 2726 (tightened × 1.5) | wall time of one `bench_rearm` and `u_s` through the shard (§4) | nightly (`xtask bench`) |
+| `equip_dispatch_instructions` | — (§4) | 31246; 24676 after the Phase 5 performance pass | 46869 | callgrind's instruction count of the same `wear` (§4) | nightly (`xtask bench`) |
+| `skill_dispatch_ns` (one `u_s` on a monster) | — (phase 5 D102) | 2329 (2311 again); 1817 after the Phase 5 performance pass | 3494 | wall time of one `bench_rearm` and `u_s` through the shard (§4) | nightly (`xtask bench`) |
 | `buff_cycle_ns` (one card landing over itself) | — | 699 (697 again); 628 after the Phase 5 performance pass | 1049 | wall time of one `bench_buff 4` through the shard (§4) | nightly (`xtask bench`) |
-| `hit_pipeline_instructions` (player → monster, full gear, trace off) | — (phase 5 D102) | 3700; 3029 after the Phase 5 performance pass | 4577 (tightened × 1.5) | callgrind's instruction count of one `rules::combat::hit` (§4) | nightly (`xtask bench`) |
-| `stat_recompute_ns` (full gear, warm) | — | 1189 (1117 again); 856 after the Phase 5 performance pass | 1284 (tightened × 1.5) | wall time of one `StatSheet::rebuild` (§4) | nightly (`xtask bench`) |
+| `hit_pipeline_instructions` (player → monster, full gear, trace off) | — (phase 5 D102) | 3700; 3029 after the Phase 5 performance pass | 5550 | callgrind's instruction count of one `rules::combat::hit` (§4) | nightly (`xtask bench`) |
+| `stat_recompute_ns` (full gear, warm) | — | 1189 (1117 again); 856 after the Phase 5 performance pass | 1784 | wall time of one `StatSheet::rebuild` (§4) | nightly (`xtask bench`) |
 | `ai_tick_allocations` (per map tick, 200 monsters chasing 100 players) | 0 | 0 | 0 | counting allocator around `StepBench::tick` after a minute's warm-up (task 5.3) | every pull request |
 | `ai_tick_ns` (one instance's map tick, 200 monsters chasing 100 players who walk back and forth, p99) | 2000000 (plan §11) | 57329 (17000–57000 over eight runs); 90918 and 78779 at batch B's council fixes (monsters cast and fight; one at a time) | 136377 (re-based, brain) | `bench_ai_tick`, the tick alone (`StepBench::tick`), synthetic field (task 5.3, [`../monsters/ai.md`](../monsters/ai.md) §7) | nightly (`xtask bench`) |
-| `path_search_ns` (one A* search at its 4,096-cell cap, 350 × 401 grid) | — | 391635; 147776 after the Phase 5 performance pass (packed-`u64` 4-ary heap) | 221664 (tightened × 1.5) | `bench_path_search` (task 5.3) | nightly (`xtask bench`) |
+| `path_search_ns` (one A* search at its 4,096-cell cap, 350 × 401 grid) | — | 391635; 147776 after the Phase 5 performance pass (packed-`u64` 4-ary heap) | 587453 | `bench_path_search` (task 5.3) | nightly (`xtask bench`) |
 | `busy_map_tick_p99_ns` (the shard step p99, 100 bots patrolling among 200 monsters) | 2000000 (plan §11) | 196607 (212991, 196607 again); 294911 and 327679 at batch B's council fixes (the monsters now hit the bots) | 442367 (re-based, brain) | `metrics` after the swarm's third phase (§7, task 5.3) | nightly (`xtask bench`) |
 | `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
 | `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043); 2983 (of 70740) with the game data | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
