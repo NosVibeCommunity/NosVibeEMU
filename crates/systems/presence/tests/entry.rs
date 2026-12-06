@@ -7,10 +7,10 @@ use game_api::Role;
 use ids::Class;
 
 /// What a level-1 swordsman `Hero1` without items on (11, 6) of the town receives on entering, line by line: the
-/// world entry's skill list (the combat system), pockets (the inventory system) and quick bars (combat), the map join
-/// of presence with the equipment window (the inventory system), then the town's portals (the portals system) and its
+/// world entry's skill list (the combat system), pockets (the inventory system), gold (the rewards system) and quick
+/// bars (combat), the map join of presence with the equipment window (the inventory system) and the levels (rewards), then the town's portals (the portals system) and its
 /// NPC (the monsters system).
-const HERO1_IN_TOWN: [&str; 24] = [
+const HERO1_IN_TOWN: [&str; 25] = [
     "ski 0 220 221",
     "exts 0 48 48 48 0",
     "inv 0",
@@ -19,12 +19,14 @@ const HERO1_IN_TOWN: [&str; 24] = [
     "inv 3",
     "inv 6",
     "inv 7",
+    "gold 0 0",
     QUICK_BAR_0,
     QUICK_BAR_1,
     "c_info Hero1 - -1 -1 - 1 0 0 0 0 1 0 0 0 0 0 0 0 0",
     "c_mode 1 1 0 0 0 0 100 0",
     "equip 0 0",
-    "lev 1 0 1 0 300 14500 0 0 0 0 1068540 0",
+    // The rewards system's `lev` on the synthetic tables (invented).
+    "lev 1 0 1 0 100 60 0 0 0 0 10000 0",
     "stat 221 221 60 60 0 0",
     "at 1 1 11 6 2 0 1 -1",
     "cond 1 1 0 0 14",
@@ -39,8 +41,8 @@ const HERO1_IN_TOWN: [&str; 24] = [
     "in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0",
 ];
 
-/// The world entry's lines before the map join: `ski`, `exts`, the six pockets and the two quick bars.
-const WORLD_ENTRY: usize = 10;
+/// The world entry's lines before the map join: `ski`, `exts`, the six pockets, `gold` and the two quick bars.
+const WORLD_ENTRY: usize = 11;
 
 /// An empty quick bar 0 and 1.
 const QUICK_BAR_0: &str = "qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1";
@@ -60,20 +62,18 @@ fn a_game_master_is_drawn_as_one_and_an_invisible_one_as_invisible() {
     let g = sim.enter(login_as(1, Role::GameMaster)).unwrap();
     let lines = sim.received(g).unwrap();
     assert_eq!(lines[0], "c_info Hero1 - -1 -1 - 1 3 0 0 0 1 0 0 0 0 0 0 0 0");
-    assert_eq!(lines[3], "at 1 1 11 6 2 2 1 -1");
-    assert_eq!(lines[4], "eq 1 2 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00");
+    assert_eq!(lines[2], "at 1 1 11 6 2 2 1 -1");
+    assert_eq!(lines[3], "eq 1 2 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00");
 
     sim.send(g, &["hide", "go 2 5 5"]).unwrap();
     let lines = sim.received(g).unwrap();
     assert_eq!(
         headers(&lines),
-        [
-            "c_map", "mapout", "c_info", "c_mode", "lev", "at", "eq", "c_map", "pairy"
-        ]
+        ["c_map", "mapout", "c_info", "c_mode", "at", "eq", "c_map", "pairy"]
     );
     assert_eq!(lines[2], "c_info Hero1 - -1 -1 - 1 3 0 0 0 1 0 0 0 1 0 0 0 0");
-    assert_eq!(lines[5], "at 1 2 5 5 2 2 2 -1");
-    assert_eq!(lines[6], "eq 1 6 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00");
+    assert_eq!(lines[4], "at 1 2 5 5 2 2 2 -1");
+    assert_eq!(lines[5], "eq 1 6 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00");
 }
 
 #[test]
@@ -83,10 +83,12 @@ fn a_moderator_is_not_a_game_master() {
     assert_eq!(sim.received(m).unwrap(), HERO1_IN_TOWN);
 }
 
+/// An adventurer's `lev` reads the adventurer's job table below its highest job level (synthetic: 5; 160 at job
+/// level 3), the other classes' table from there (800 at job level 5) (`docs/spec/rewards/experience.md` §4).
 #[test]
-fn an_adventurer_needs_the_adventurer_job_experience_below_job_level_20() {
+fn an_adventurer_needs_the_adventurer_job_experience_below_its_highest_job_level() {
     let mut sim = game(1);
-    for (n, job_level, job_xp_max) in [(5, 19, 2200), (6, 20, 14_500)] {
+    for (n, job_level, job_xp_max) in [(5, 3, 160), (6, 5, 800)] {
         let adventurer = testkit::sim::CharacterRecord {
             class: Class::Adventurer,
             job_level,
@@ -98,7 +100,7 @@ fn an_adventurer_needs_the_adventurer_job_experience_below_job_level_20() {
         let lines = &lines[WORLD_ENTRY..];
         assert_eq!(
             lines[3],
-            format!("lev 1 0 {job_level} 0 300 {job_xp_max} 0 0 0 0 1068540 0")
+            format!("lev 1 0 {job_level} 0 100 {job_xp_max} 0 0 0 0 10000 0")
         );
         assert_eq!(lines[9], "sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0");
     }
@@ -113,8 +115,8 @@ fn a_map_change_sends_the_leave_pair_then_the_join_of_the_new_map() {
     let lines = sim.received(a).unwrap();
     // Presence alone (no `equip`; no `stat`, `cond`, `sc`: the stats system's).
     assert_eq!(lines[..2], ["c_map 0 1001 0", "mapout"]);
-    assert_eq!(lines[5], "at 1 2 5 5 2 0 2 -1");
-    assert_eq!(lines[7], "c_map 0 1002 1");
-    assert_eq!(lines[8], "pairy 1 1 0 0 0 0");
-    assert_eq!(lines.len(), 9);
+    assert_eq!(lines[4], "at 1 2 5 5 2 0 2 -1");
+    assert_eq!(lines[6], "c_map 0 1002 1");
+    assert_eq!(lines[7], "pairy 1 1 0 0 0 0");
+    assert_eq!(lines.len(), 8);
 }

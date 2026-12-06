@@ -39,6 +39,8 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_inventory::NAME, "Shells", "ReadAtUse"),
         (system_inventory::NAME, "Cellons", "ReadAtUse"),
         (system_inventory::NAME, "Tattoos", "ReadAtUse"),
+        (system_inventory::NAME, "Progression", "ReadAtUse"),
+        (system_inventory::NAME, "Texts", "ReadAtUse"),
         (system_stats::NAME, "ItemStats", "Reconcile"),
         (system_stats::NAME, "Shells", "Reconcile"),
         (system_stats::NAME, "Runes", "Reconcile"),
@@ -61,6 +63,11 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_combat::NAME, "Progression", "ReadAtUse"),
         (system_combat::NAME, "WorldSettings", "ReadAtUse"),
         (system_combat::NAME, "MapGrid", "ReadAtUse"),
+        (system_rewards::NAME, "Progression", "ReadAtUse"),
+        (system_rewards::NAME, "Monsters", "ReadAtUse"),
+        (system_rewards::NAME, "Drops", "ReadAtUse"),
+        (system_rewards::NAME, "MapAttributes", "ReadAtUse"),
+        (system_rewards::NAME, "MapGrid", "ReadAtUse"),
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))
