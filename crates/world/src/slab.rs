@@ -172,6 +172,22 @@ impl<T> Slab<T> {
         })
     }
 
+    /// The first value in slot order after the slot of `after` (from the first slot when `None`), with its key: a walk
+    /// of the table that holds no borrow between two steps, so the caller may change the world in between (a value
+    /// inserted behind the walk is not met; one inserted ahead is).
+    #[must_use]
+    pub fn next_after(&self, after: Option<SlabKey>) -> Option<(SlabKey, &T)> {
+        let start = after.map_or(0, |key| key.index.saturating_add(1));
+        let slots = self.slots.get(usize::try_from(start).ok()?..)?;
+        slots.iter().zip(start..).find_map(|(slot, index)| {
+            let key = SlabKey {
+                index,
+                generation: slot.generation,
+            };
+            slot.value.as_ref().map(|value| (key, value))
+        })
+    }
+
     /// Every value with its key, in slot order, to change.
     pub fn iter_mut(&mut self) -> impl Iterator<Item = (SlabKey, &mut T)> {
         self.slots.iter_mut().zip(0u32..).filter_map(|(slot, index)| {

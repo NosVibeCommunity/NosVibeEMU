@@ -24,5 +24,6 @@ workspace-hack.workspace = true
 system-presence.workspace = true
 system-inventory.workspace = true
 system-movement.workspace = true
+system-monsters.workspace = true
 system-portals.workspace = true
 system-stats.workspace = true

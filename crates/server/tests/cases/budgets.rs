@@ -634,6 +634,7 @@ fn step() {
     }
     let walked = swarm.report();
     let reloading = under_reloads(&runtime, &live, &swarm, &patrol, &synthetic);
+    let busy = among_monsters(&runtime, &live, &swarm, &patrol);
     let left = runtime.block_on(swarm.leave());
     assert_eq!(left.lost, 0, "{left:?}");
     report("swarm_received", (walked.received - before.received) as f64);
@@ -661,6 +662,7 @@ fn step() {
         .collect();
     failures.extend(check_optimised("reload_step_p99_ns", reloading.step_p99_ns).err());
     failures.extend(check_optimised("content_commit_step_ns", reloading.commit_step_ns).err());
+    failures.extend(check_optimised("busy_map_tick_p99_ns", busy).err());
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
@@ -787,6 +789,42 @@ fn under_reloads(
         step_p99_ns: number(&shard["steps"]["p99_ns"]),
         commit_step_ns: commit_steps.into_iter().fold(0.0, f64::max),
     }
+}
+
+/// The swarm's third phase (plan "Budgets": the swarm with monsters, `busy_map_tick_p99_ns`): 200 hostile monsters of
+/// kind 1 are put around the bots in the town (`monster.spawn`, 50 at a time), and the bots patrol as in the first
+/// phase while the monsters notice, chase and attack them, every `mv` of theirs sent to the 100 bots. No bot is lost,
+/// the shard keeps up with the walks, and no fault. The shard step's p99 under that load.
+fn among_monsters(runtime: &tokio::runtime::Runtime, live: &Live, swarm: &Swarm, patrol: &Patrol) -> f64 {
+    const PERIOD: Duration = Duration::from_millis(500);
+    const ACTING: Duration = Duration::from_secs(10);
+    for n in 0..4 {
+        let answer = live.call(
+            "monster.spawn",
+            json!({ "vnum": 1, "amount": 50, "player": format!("Bot{:03}", n * 25) }),
+        );
+        assert_eq!(answer["monsters"].as_array().map(Vec::len), Some(50), "{answer}");
+    }
+    std::thread::sleep(Duration::from_secs(1));
+    live.call("metrics.reset", Value::Object(Map::new()));
+    let before = swarm.report();
+    runtime.block_on(swarm.act(Arc::new(patrol.clone()), PERIOD, ACTING));
+    let sent = swarm.report();
+    let actions = sent.actions - before.actions;
+    let planned = BOTS as f64 * ACTING.as_secs_f64() / PERIOD.as_secs_f64();
+    report("monsters_swarm_actions", actions as f64);
+    assert!(
+        actions as f64 >= planned * 0.9,
+        "the swarm fell behind: {actions} of {planned}"
+    );
+    assert_eq!(sent.lost, 0, "no bot lost among monsters: {sent:?}");
+    std::thread::sleep(Duration::from_secs(1));
+    let metrics = live.call("metrics", Value::Object(Map::new()));
+    let shard = &metrics["shards"][0];
+    assert_eq!(number(&shard["faults"]), 0.0, "no fault among monsters: {metrics}");
+    let received = swarm.report().received - before.received;
+    report("monsters_swarm_received", received as f64);
+    number(&shard["steps"]["p99_ns"])
 }
 
 /// An apply's report: applied, every shard settled without a fault; each shard's commit step, in nanoseconds.

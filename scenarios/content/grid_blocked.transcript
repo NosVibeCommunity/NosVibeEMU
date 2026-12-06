@@ -19,6 +19,7 @@
 [    0.000] #1 < pairy 1 1 0 0 0 0
 [    0.000] #1 < gp 22 6 2 -1 1 0
 [    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #1 < in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #2 < exts 0 48 48 48 0
 [    0.000] #2 < inv 0
 [    0.000] #2 < inv 1
@@ -40,6 +41,7 @@
 [    0.000] #2 < gp 22 6 2 -1 1 0
 [    0.000] #2 < gp 1 6 3 -1 2 0
 [    0.000] #2 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #1 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 83 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
 [    0.000] #3 < exts 0 48 48 48 0
 [    0.000] #3 < inv 0
@@ -63,6 +65,7 @@
 [    0.000] #3 < gp 1 6 3 -1 2 0
 [    0.000] #3 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #3 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 83 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #1 < in 1 Cy - 3 20 10 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #2 < in 1 Cy - 3 20 10 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #1 > walk 16 6 0 14
@@ -70,7 +73,7 @@
 [    0.000] #3 < mv 1 1 16 6 14
 [    0.000] #1 < cond 1 1 0 0 14
 [    0.000] content.overlay {"overlay":[{"bytes":340,"path":"grids/1.bin"}]}
-[    0.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,5],"maps":[1,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 5"},"digest":"c201f75fa2ff6cba","files":[{"bytes":340,"path":"grids/1.bin"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":3}],"on_blocked_cells":[1,2],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"}],"runs":[{"channel":1,"map":1,"part":"map_grid","system":"engine"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,5],"maps":[1,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 5"},"digest":"db5cd4ba7c60c3bd","files":[{"bytes":340,"path":"grids/1.bin"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":3}],"on_blocked_cells":[1,2],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"},{"part":"map_grid","queued":1,"ran":1,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"map_grid","system":"engine"},{"channel":1,"map":1,"part":"map_grid","system":"monsters"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"},{"part":"map_grid","queued":0,"ran":0,"system":"monsters"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
 [    0.000] #1 < tp 1 1 16 5 0
 [    0.000] #1 < tp 1 2 14 5 0
 [    0.000] #2 < tp 1 1 16 5 0
@@ -79,4 +82,4 @@
 [    0.000] #3 < tp 1 2 14 5 0
 [    0.000] content.check {"unchecked":[],"version":2,"violations":[]}
 [    0.000] content.overlay {"overlay":[]}
-[    0.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,5],"maps":[1,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 5"},"digest":"131b5ac9fc2b2f0d","files":[{"bytes":340,"path":"grids/1.bin"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":3}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":2,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"}],"runs":[{"channel":1,"map":1,"part":"map_grid","system":"engine"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":3,"warnings":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,5],"maps":[1,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 5"},"digest":"b7a9606559b4ef64","files":[{"bytes":340,"path":"grids/1.bin"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":3}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":2,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"},{"part":"map_grid","queued":1,"ran":1,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"map_grid","system":"engine"},{"channel":1,"map":1,"part":"map_grid","system":"monsters"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"},{"part":"map_grid","queued":0,"ran":0,"system":"monsters"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":3,"warnings":[]}

@@ -147,6 +147,56 @@ fn the_probe_item_can_be_removed() {
     let changes = probe::remove_item(&content, design).unwrap();
     let prepared = content::prepare(&content, changes).unwrap_or_else(|refused| panic!("{refused}"));
     assert!(prepared.content().tattoos().design(design).is_none());
+    // The drops of an item go with it: the hat is in monster 1's list and a map drop.
+    let hat = ids::ItemVnum::new(20);
+    let changes = probe::remove_item(&content, hat).unwrap();
+    let prepared = content::prepare(&content, changes).unwrap_or_else(|refused| panic!("{refused}"));
+    let new = prepared.content();
+    assert!(
+        new.drops()
+            .iter()
+            .all(|list| list.drops.iter().all(|drop| drop.item != hat))
+    );
+    assert!(new.map_drops().all().iter().all(|drop| drop.drop.item != hat));
+    assert_eq!(new.drops().get(ids::MonsterVnum::new(1)).unwrap().drops.len(), 1);
+}
+
+/// The server data's mutations (`docs/plan/phase-5.md`, "Reload"): a placement moved and one removed on the first map
+/// with monsters (the town has none: the field), a drop's chance, a level's experience.
+#[test]
+fn the_server_data_mutations() {
+    let content = synthetic();
+    let focus = probe::focus(&content, Class::Adventurer).unwrap();
+    assert_eq!(probe::probe_spawn_map(&content, &focus), Some(MapId::new(2)));
+    let spawns = probe::mutation(ContentPart::Spawns, &content, &focus).unwrap();
+    let next = content::prepare(&content, spawns).unwrap();
+    let diff = next.diff().spawns();
+    assert_eq!(
+        (diff.removed(), diff.changed()),
+        (&[ids::SpawnId::monster(2)][..], &[ids::SpawnId::monster(1)][..])
+    );
+    let moved = next.content().spawns().get(ids::SpawnId::monster(1)).unwrap().1;
+    assert_eq!(moved.cell, CellPos::new(1, 1));
+    let drops = probe::mutation(ContentPart::Drops, &content, &focus).unwrap();
+    let next = content::prepare(&content, drops).unwrap();
+    assert_eq!(
+        next.content().drops().get(ids::MonsterVnum::new(1)).unwrap().drops[0].chance,
+        30_001
+    );
+    let progression = probe::mutation(ContentPart::Progression, &content, &focus).unwrap();
+    let next = content::prepare(&content, progression).unwrap();
+    assert_eq!(next.content().progression().level_xp(1), Some(101));
+    // A map with placements and map drops removed (the field): its placements file goes, it leaves the drops' lists,
+    // and a drop of no other map goes with it.
+    let removed = probe::remove_map(&content, MapId::new(2)).unwrap();
+    let next = content::prepare(&content, removed).unwrap();
+    let after = next.content();
+    assert!(after.spawns().on(MapId::new(2)).is_none());
+    assert_eq!(after.map_drops().all().len(), 1);
+    assert_eq!(
+        (after.map_drops().all()[0].id, &after.map_drops().all()[0].maps[..]),
+        (2, &[MapId::new(4)][..])
+    );
 }
 
 /// The card mutation keeps a card's duration within its type (`i32`): at the top it goes down.

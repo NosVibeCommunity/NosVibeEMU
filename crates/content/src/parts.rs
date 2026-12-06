@@ -66,6 +66,12 @@ parts!(
     BaseStats,
     /// [`ContentPart::Texts`].
     Texts,
+    /// [`ContentPart::Spawns`].
+    Spawns,
+    /// [`ContentPart::Drops`].
+    Drops,
+    /// [`ContentPart::Progression`].
+    Progression,
 );
 
 /// A reader's declaration of what it reads, as a type ([`crate::declare_reads!`]).

@@ -20,8 +20,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
-    Appearance, GameTime, Levels, Lifecycle, MapInstanceId, NewPlayer, Player, PlayerFlags, PlayerKey, Rng, Role,
-    SaveState, SessionId, SlabKey, SlabLayoutError, Walk, WorldError,
+    Appearance, Attackers, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc, Player,
+    PlayerFlags, PlayerKey, PopulationLayout, Respawn, Rng, Role, SaveState, SessionId, SlabKey, SlabLayoutError, Walk,
+    WorldError,
 };
 
 /// A shard between two messages (see the module documentation).
@@ -80,6 +81,31 @@ pub struct InstanceState {
     pub warm_since: Option<GameTime>,
     /// Its players, by index in [`Snapshot::players`], in arrival order.
     pub players: Vec<usize>,
+    /// Its monsters, NPCs, ground items, their tables' layout, its client ID counter and its respawns.
+    pub population: PopulationState,
+}
+
+/// What stands on a map instance of a [`Snapshot`] besides its players (format 8).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PopulationState {
+    /// The client ID the next entity gets.
+    pub next_client_id: u32,
+    /// Its monsters with their slots, in table order.
+    pub monsters: Vec<(SlabKey, Monster)>,
+    /// The monsters table's free slots, in free-list order.
+    pub free_monsters: Vec<SlabKey>,
+    /// Its NPCs with their slots, in table order.
+    pub npcs: Vec<(SlabKey, Npc)>,
+    /// The NPCs table's free slots, in free-list order.
+    pub free_npcs: Vec<SlabKey>,
+    /// Its ground items with their slots, in table order.
+    pub ground: Vec<(SlabKey, GroundItem)>,
+    /// The ground table's free slots, in free-list order.
+    pub free_ground: Vec<SlabKey>,
+    /// The respawns due, in due order.
+    pub respawns: Vec<Respawn>,
+    /// The attackers of each monster that remembers any, by slot, in table order (`ai.md` §3).
+    pub attackers: Vec<(SlabKey, Attackers)>,
 }
 
 /// A player of a [`Snapshot`]: every field of the world's [`Player`].
@@ -273,6 +299,27 @@ impl Shard {
                     .iter()
                     .filter_map(|key| player_index.get(key).copied())
                     .collect(),
+                population: PopulationState {
+                    next_client_id: instance.next_client_id(),
+                    monsters: world.monsters(id).map(|(key, m)| (key.slab_key(), *m)).collect(),
+                    free_monsters: world.free_monster_slots(id),
+                    npcs: world.npcs(id).map(|(key, n)| (key.slab_key(), *n)).collect(),
+                    free_npcs: world.free_npc_slots(id),
+                    ground: world.ground_items(id).map(|(key, g)| (key.slab_key(), *g)).collect(),
+                    free_ground: world.free_ground_slots(id),
+                    respawns: instance.respawns().to_vec(),
+                    attackers: world
+                        .monsters(id)
+                        .filter(|(key, _)| !world.attackers(*key).is_empty())
+                        .map(|(key, _)| {
+                            let mut list = Attackers::default();
+                            for attacker in world.attackers(key) {
+                                list.note(attacker.entity, attacker.last);
+                            }
+                            (key.slab_key(), list)
+                        })
+                        .collect(),
+                },
             })
             .collect();
         let players = world
@@ -376,6 +423,7 @@ impl Shard {
             if id.slab_key() != instance.key {
                 return Err(RestoreError::Inconsistent("an instance did not get its recorded slot"));
             }
+            restore_population(&mut state.world, id, &instance.population)?;
             instances.push(id);
         }
         let mut players = Vec::with_capacity(snapshot.players.len());
@@ -482,6 +530,62 @@ impl Shard {
         }
         Ok(shard)
     }
+}
+
+/// The slots of a table's rows.
+fn keys<T>(rows: &[(SlabKey, T)]) -> Vec<SlabKey> {
+    rows.iter().map(|(key, _)| *key).collect()
+}
+
+/// Puts an instance's monsters, NPCs and ground items back in their recorded slots, with its client ID counter and
+/// respawns, before any player stands on it.
+fn restore_population(
+    world: &mut world::World,
+    id: MapInstanceId,
+    population: &PopulationState,
+) -> Result<(), RestoreError> {
+    let (monsters, npcs, ground) = (
+        keys(&population.monsters),
+        keys(&population.npcs),
+        keys(&population.ground),
+    );
+    let layout = PopulationLayout {
+        monsters: &monsters,
+        free_monsters: &population.free_monsters,
+        npcs: &npcs,
+        free_npcs: &population.free_npcs,
+        ground: &ground,
+        free_ground: &population.free_ground,
+        next_client_id: population.next_client_id,
+    };
+    world.prepare_population(id, &layout).map_err(RestoreError::Layout)?;
+    let slot = RestoreError::Inconsistent("an entity did not get its recorded slot");
+    for &(key, monster) in &population.monsters {
+        if world.restore_monster(id, monster)?.slab_key() != key {
+            return Err(slot);
+        }
+    }
+    for &(key, npc) in &population.npcs {
+        if world.restore_npc(id, npc)?.slab_key() != key {
+            return Err(slot);
+        }
+    }
+    for &(key, item) in &population.ground {
+        if world.restore_ground_item(id, item)?.slab_key() != key {
+            return Err(slot);
+        }
+    }
+    for respawn in &population.respawns {
+        world.schedule_respawn(id, respawn.due, respawn.spawn)?;
+    }
+    // Noted in their order, each list comes back as it was (each entity once, at most `ATTACKERS`).
+    for &(key, list) in &population.attackers {
+        let monster = world::MonsterKey::from_parts(id, key);
+        for attacker in list.as_slice() {
+            world.note_attacker(monster, attacker.entity, attacker.last)?;
+        }
+    }
+    Ok(())
 }
 
 /// The registry's name of a system (a `'static` name, as pins hold).

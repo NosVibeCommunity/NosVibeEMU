@@ -13,13 +13,15 @@
     "stat_recompute_allocations": 0,
     "player_entity_bytes": 408,
     "stat_sheet_bytes": 7560,
-    "map_instance_bytes": 1692,
+    "map_instance_bytes": 5472,
+    "monster_entity_bytes": 128,
+    "active_map_50_monsters_bytes": 11484,
     "cold_map_bytes": 0,
     "idle_out_residue_bytes": 0,
     "start_ms": 77,
     "full_content_start_ms": 2000,
     "full_content_idle_server_rss_bytes": 125829120,
-    "idle_server_rss_bytes": 14413824,
+    "idle_server_rss_bytes": 22136832,
     "extra_channel_rss_bytes": 5242880,
     "idle_session_bytes": 32768,
     "packet_dispatch_ns": 488,
@@ -37,6 +39,10 @@
     "item_reload_one_ms": 38,
     "content_text_bytes": 27366245,
     "content_commit_step_ns": 10000,
-    "reload_step_p99_ns": 294910
+    "reload_step_p99_ns": 294910,
+    "ai_tick_ns": 85994,
+    "path_search_ns": 587453,
+    "busy_map_tick_p99_ns": 294910,
+    "ai_tick_allocations": 0
   }
 }

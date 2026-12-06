@@ -165,9 +165,9 @@ fn diff_prints_what_changed_between_two_folders() {
         ExitCode::SUCCESS
     );
     // A refused folder: a failure that says why.
-    scratch.write("new/content.toml", "format = 3\n");
+    scratch.write("new/content.toml", "format = 4\n");
     let refused = importer::cli::diff(synthetic(), &scratch.path("new")).unwrap_err();
-    assert!(refused.contains("format 3"), "{refused}");
+    assert!(refused.contains("format 4"), "{refused}");
     assert_eq!(
         command(&[&"diff", &synthetic(), &scratch.path("new")]),
         ExitCode::FAILURE

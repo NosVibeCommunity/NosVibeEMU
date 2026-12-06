@@ -1,0 +1,6 @@
+# Synthetic drop lists of monsters (docs/spec/content/format.md §2, `drops/`): invented chances in 100,000.
+chance_in = 100000
+
+[[monster]]
+id = 1
+drops = [{ item = 30, chance = 30000, amount = 2 }, { item = 20, chance = 5000 }]

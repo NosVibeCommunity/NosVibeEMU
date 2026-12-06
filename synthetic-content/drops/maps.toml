@@ -1,0 +1,15 @@
+# Synthetic map drops (docs/spec/content/format.md §2, `drops/`): invented chances in 10,000.
+chance_in = 10000
+
+[[drop]]
+id = 1
+item = 30
+chance = 1500
+maps = [2]
+
+[[drop]]
+id = 2
+item = 20
+chance = 50
+amount = 3
+maps = [2, 4]

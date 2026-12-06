@@ -4,20 +4,23 @@
 //! Paths are relative to the content root, `/` between folders (`maps/town.toml`), the same on every machine; maps of
 //! paths iterate in byte order, so everything built from them is deterministic.
 
-use crate::assemble::Located;
 use crate::chunk::{Chunk, IDS_PER_FILE, NumberedId};
 use crate::grid::{Grid, GridError};
 use crate::kinds::card::{CardDef, CardFile};
 use crate::kinds::class::{Classes, ClassesDoc};
+use crate::kinds::drop::{MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsFile};
 use crate::kinds::format::{FORMAT, FormatDoc};
 use crate::kinds::item::{ItemDef, ItemFile};
 use crate::kinds::map::MapDoc;
 use crate::kinds::monster::{MonsterDef, MonsterFile};
 use crate::kinds::portal::PortalDoc;
+use crate::kinds::progression::{Progression, ProgressionDoc};
 use crate::kinds::skill::{SkillDef, SkillFile};
+use crate::kinds::spawn::{MapSpawns, SpawnFile};
 use crate::kinds::text::{Lang, Templates, TemplatesDoc, TextChunk};
 use crate::kinds::upgrade::{Cellons, CellonsDoc, Runes, RunesDoc, Shells, ShellsDoc, Tattoos, TattoosDoc};
 use crate::kinds::world::WorldDoc;
+use crate::problem::Located;
 use crate::problem::{Location, Problem, Reason};
 use crate::reload::ContentKind;
 use crate::table::Definition;
@@ -71,6 +74,22 @@ pub const CELLONS_FILE: &str = "upgrades/cellons.toml";
 pub const TATTOOS_FILE: &str = "upgrades/tattoos.toml";
 /// The class constants.
 pub const CLASSES_FILE: &str = "classes.toml";
+/// The folder of placements: `spawns/<map>.toml`, one file per map.
+pub const SPAWNS_FOLDER: &str = "spawns";
+/// The folder of drop lists.
+pub const DROPS_FOLDER: &str = "drops";
+/// The folder of monster drop lists, one file per thousand monster vnums (`drops/monsters/00.toml`).
+pub const MONSTER_DROPS_FOLDER: &str = "drops/monsters";
+/// The map drops.
+pub const MAP_DROPS_FILE: &str = "drops/maps.toml";
+/// The progression tables and constants.
+pub const PROGRESSION_FILE: &str = "progression.toml";
+
+/// The path of the placements file of a map: `spawns/<map>.toml`, the map's number without leading zeros.
+#[must_use]
+pub fn spawns_path(map: MapId) -> String {
+    format!("{SPAWNS_FOLDER}/{map}{DOCUMENT_EXTENSION}")
+}
 
 /// The path of the file of a large kind's folder that holds `id`: `items/13.toml` for item 13,042.
 #[must_use]
@@ -109,6 +128,14 @@ pub(crate) enum FileKind {
     Tattoos,
     /// `classes.toml`.
     Classes,
+    /// `spawns/<map>.toml`: the placements of a map.
+    Spawns(MapId),
+    /// `drops/monsters/<nn>.toml`: the drop lists of a thousands of monsters.
+    MonsterDrops(u32),
+    /// `drops/maps.toml`.
+    MapDrops,
+    /// `progression.toml`.
+    Progression,
     /// `bcards.toml`.
     Templates,
     /// `texts/<lang>/<table>.txt`.
@@ -142,6 +169,8 @@ impl FileKind {
             RUNES_FILE => return Self::Runes,
             CELLONS_FILE => return Self::Cellons,
             TATTOOS_FILE => return Self::Tattoos,
+            MAP_DROPS_FILE => return Self::MapDrops,
+            PROGRESSION_FILE => return Self::Progression,
             _ => {}
         }
         let Some((folder, name)) = path.split_once('/') else {
@@ -152,6 +181,14 @@ impl FileKind {
             return Self::Other;
         }
         let nested = name.contains('/');
+        if folder == DROPS_FOLDER {
+            return match name.split_once('/') {
+                Some(("monsters", file)) if !file.contains('/') => {
+                    thousand_number(file).map_or(Self::Unexpected, Self::MonsterDrops)
+                }
+                _ => Self::Unexpected,
+            };
+        }
         match folder {
             MAPS_FOLDER if !nested && name.ends_with(DOCUMENT_EXTENSION) => Self::Maps,
             PORTALS_FOLDER if !nested && name.ends_with(DOCUMENT_EXTENSION) => Self::Portals,
@@ -160,9 +197,10 @@ impl FileKind {
             CARDS_FOLDER if !nested => thousand_number(name).map_or(Self::Unexpected, Self::Cards),
             SKILLS_FOLDER if !nested => thousand_number(name).map_or(Self::Unexpected, Self::Skills),
             MONSTERS_FOLDER if !nested => thousand_number(name).map_or(Self::Unexpected, Self::Monsters),
+            SPAWNS_FOLDER if !nested => spawn_number(name).map_or(Self::Unexpected, Self::Spawns),
             TEXTS_FOLDER => text_file(name).map_or(Self::Unexpected, |(lang, table)| Self::Text(lang, table)),
             MAPS_FOLDER | PORTALS_FOLDER | GRIDS_FOLDER | ITEMS_FOLDER | CARDS_FOLDER | SKILLS_FOLDER
-            | MONSTERS_FOLDER | UPGRADES_FOLDER => Self::Unexpected,
+            | MONSTERS_FOLDER | UPGRADES_FOLDER | SPAWNS_FOLDER => Self::Unexpected,
             _ => Self::Other,
         }
     }
@@ -170,7 +208,7 @@ impl FileKind {
 
 /// The order of problems across files: the format, the world, then the files of maps, portals and grids (of any
 /// kind: a wrong file of `maps/` comes with the maps), then the game data (items, monsters, upgrades, classes), then
-/// anything else.
+/// the server data (spawns, drops, progression), then anything else.
 pub(crate) fn rank(path: &str) -> u8 {
     let folder = path.split_once('/').map_or(path, |(folder, _)| folder);
     match folder {
@@ -187,7 +225,10 @@ pub(crate) fn rank(path: &str) -> u8 {
         CLASSES_FILE => 10,
         TEMPLATES_FILE => 11,
         TEXTS_FOLDER => 12,
-        _ => 15,
+        SPAWNS_FOLDER => 13,
+        DROPS_FOLDER => 14,
+        PROGRESSION_FILE => 15,
+        _ => 16,
     }
 }
 
@@ -219,6 +260,14 @@ fn thousand_number(name: &str) -> Option<u32> {
 /// The client map a grid file is named for: `<n>.bin`, `n` a map number written without leading zeros.
 fn grid_number(name: &str) -> Option<MapId> {
     let stem = name.strip_suffix(GRID_EXTENSION)?.strip_suffix('.')?;
+    let canonical =
+        !stem.is_empty() && stem.bytes().all(|byte| byte.is_ascii_digit()) && (stem == "0" || !stem.starts_with('0'));
+    canonical.then(|| stem.parse().ok().map(MapId::new)).flatten()
+}
+
+/// The map a placements file is named for: `<n>.toml`, `n` a map number written without leading zeros.
+fn spawn_number(name: &str) -> Option<MapId> {
+    let stem = name.strip_suffix(DOCUMENT_EXTENSION)?;
     let canonical =
         !stem.is_empty() && stem.bytes().all(|byte| byte.is_ascii_digit()) && (stem == "0" || !stem.starts_with('0'));
     canonical.then(|| stem.parse().ok().map(MapId::new)).flatten()
@@ -285,6 +334,14 @@ pub(crate) enum Parsed {
     Tattoos(Arc<Tattoos>),
     /// `classes.toml`, checked alone.
     Classes(Arc<Classes>),
+    /// A placements file, checked alone.
+    Spawns(Arc<MapSpawns>),
+    /// A file of monster drop lists: its chunk.
+    MonsterDrops(Arc<Chunk<MonsterDrops>>),
+    /// `drops/maps.toml`, checked alone.
+    MapDrops(Arc<MapDrops>),
+    /// `progression.toml`, checked alone.
+    Progression(Arc<Progression>),
     /// `bcards.toml`, checked alone.
     Templates(Arc<Templates>),
     /// A text file: its index over its bytes.
@@ -379,6 +436,50 @@ impl SourceFile {
             FileKind::Cellons => Parsed::Cellons(single::<CellonsDoc, _>(path, &bytes, Cellons::check)?),
             FileKind::Tattoos => Parsed::Tattoos(single::<TattoosDoc, _>(path, &bytes, Tattoos::check)?),
             FileKind::Classes => Parsed::Classes(single::<ClassesDoc, _>(path, &bytes, Classes::check)?),
+            FileKind::Spawns(map) => {
+                let (text, file) = document::<SpawnFile>(path, &bytes)?;
+                let mut lines = Lines::new(text);
+                let monsters = file
+                    .monster
+                    .into_iter()
+                    .map(|entry| located(path, &mut lines, entry))
+                    .collect();
+                let npcs = file
+                    .npc
+                    .into_iter()
+                    .map(|entry| located(path, &mut lines, entry))
+                    .collect();
+                let mut problems = Vec::new();
+                match MapSpawns::read(path, map, monsters, npcs, &mut problems) {
+                    Some(spawns) => Parsed::Spawns(Arc::new(spawns)),
+                    None => return Err(problems),
+                }
+            }
+            FileKind::MonsterDrops(thousand) => {
+                let (text, file) = document::<MonsterDropsFile>(path, &bytes)?;
+                if file.chance_in == 0 {
+                    return Err(vec![Problem::new(
+                        Location::file(path).field("chance_in"),
+                        Reason::Zero,
+                    )]);
+                }
+                let chance_in = file.chance_in;
+                Parsed::MonsterDrops(chunk(
+                    path,
+                    text,
+                    thousand,
+                    ContentKind::Drop,
+                    file.monster,
+                    |doc| doc.id,
+                    |doc, location, coverage, problems| {
+                        MonsterDrops::check(doc, chance_in, location, coverage, problems)
+                    },
+                )?)
+            }
+            FileKind::MapDrops => Parsed::MapDrops(single::<MapDropsDoc, _>(path, &bytes, MapDrops::check)?),
+            FileKind::Progression => {
+                Parsed::Progression(single::<ProgressionDoc, _>(path, &bytes, Progression::check)?)
+            }
             FileKind::Unexpected | FileKind::Other => {
                 return Err(vec![Problem::new(Location::file(path), Reason::UnexpectedFile)]);
             }
@@ -426,7 +527,11 @@ impl SourceFile {
             | Parsed::Runes(_)
             | Parsed::Cellons(_)
             | Parsed::Tattoos(_)
-            | Parsed::Classes(_) => 0,
+            | Parsed::Classes(_)
+            | Parsed::Spawns(_)
+            | Parsed::MonsterDrops(_)
+            | Parsed::MapDrops(_)
+            | Parsed::Progression(_) => 0,
         }
     }
 
@@ -509,7 +614,7 @@ fn chunk<Doc, D: Definition + fmt::Debug>(
     kind: ContentKind,
     entries: Vec<Spanned<Doc>>,
     doc_id: fn(&Doc) -> u32,
-    check: fn(&Doc, &Location, &mut Coverage, &mut Vec<Problem>) -> Option<D>,
+    check: impl Fn(&Doc, &Location, &mut Coverage, &mut Vec<Problem>) -> Option<D>,
 ) -> Result<Arc<Chunk<D>>, Vec<Problem>>
 where
     D::Id: NumberedId,
@@ -537,7 +642,7 @@ where
         if id.thousand() != thousand {
             let reason = Reason::WrongFile {
                 id: number,
-                file: chunk_path(path.split_once('/').map_or(path, |(folder, _)| folder), id.thousand()),
+                file: chunk_path(path.rsplit_once('/').map_or(path, |(folder, _)| folder), id.thousand()),
             };
             problems.push(Problem::new(location.field("id"), reason));
         } else {

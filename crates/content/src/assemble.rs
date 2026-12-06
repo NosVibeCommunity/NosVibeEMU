@@ -7,20 +7,13 @@ use crate::grid::{CellPos, Grid};
 use crate::kinds::map::{MapDef, MapDoc};
 use crate::kinds::portal::{PortalDef, PortalDoc};
 use crate::kinds::world::{WorldDoc, WorldSettings};
-use crate::problem::{Location, Problem, Reason, Refused};
+use crate::problem::{Located, Location, Problem, Reason, Refused};
 use crate::reload::ContentKind;
 use crate::source::WORLD_FILE;
 use crate::table::Table;
 use ids::{Class, EquipSlot, ItemVnum, MapId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-
-/// A document and where it was written.
-#[derive(Debug)]
-pub(crate) struct Located<T> {
-    pub location: Location,
-    pub doc: T,
-}
 
 /// The grid of a client map, read or not.
 #[derive(Debug)]
@@ -56,6 +49,9 @@ pub(crate) struct Sources<'a> {
     pub data: Data,
     /// The gaps of the version the candidate is made from; none for content read from scratch.
     pub base_gaps: Option<Arc<crate::data::Gaps>>,
+    /// The placements and maps of the version the candidate is made from, when its monsters are the candidate's: what
+    /// they hold unchanged passed the placement checks there.
+    pub base_spawns: Option<(Arc<crate::kinds::spawn::Spawns>, Arc<Table<MapDef>>)>,
 }
 
 impl Default for Data {
@@ -83,9 +79,11 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
         mut problems,
         mut data,
         base_gaps,
+        base_spawns,
     } = sources;
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
+    server_data(&data, &maps, base_spawns.as_ref(), &mut problems);
     let world = match world {
         WorldSlot::Ready(world) => world_settings(world, &maps, &data, &mut problems),
         WorldSlot::Refused => None,
@@ -104,6 +102,26 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
             data,
         }),
         _ => Err(Refused::new(problems)),
+    }
+}
+
+/// The whole-candidate checks of the server data that read the maps: the placements (map, cells, vnums, IDs across
+/// files) and the maps of the map drops.
+fn server_data(
+    data: &Data,
+    maps: &Table<MapDef>,
+    base: Option<&(Arc<crate::kinds::spawn::Spawns>, Arc<Table<MapDef>>)>,
+    problems: &mut Vec<Problem>,
+) {
+    let monsters = &data.monsters;
+    let base = base.map(|(spawns, maps)| (&**spawns, &**maps));
+    data.spawns
+        .check_all(base, maps, &|vnum| monsters.contains(vnum), problems);
+    for drop in data.map_drops.all() {
+        for &map in drop.maps.iter().filter(|&&map| !maps.contains(map)) {
+            let location = Location::file(crate::source::MAP_DROPS_FILE).field("drop.maps");
+            problems.push(Problem::new(location, Reason::UnknownMap(map)));
+        }
     }
 }
 

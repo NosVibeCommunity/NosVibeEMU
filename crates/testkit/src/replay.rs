@@ -8,7 +8,7 @@
 
 use content::{Content, ContentVersion, Refused};
 use game_api::{Registry, RegistryErrors};
-use shard::Recording;
+pub use shard::Recording;
 use shard::record::{FormatError, ReplayError, Replayed};
 use std::fmt;
 use std::path::Path;

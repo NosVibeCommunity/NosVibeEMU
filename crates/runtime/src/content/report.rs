@@ -75,6 +75,19 @@ impl Number for ids::TextKey {
     }
 }
 
+impl Number for ids::SpawnId {
+    fn json(self) -> Value {
+        Value::from(self.to_string())
+    }
+}
+
+/// A map drop's number.
+impl Number for u32 {
+    fn json(self) -> Value {
+        Value::from(self)
+    }
+}
+
 impl Number for content::effects::BCardId {
     fn json(self) -> Value {
         Value::from(self.to_string())
@@ -149,6 +162,17 @@ pub fn diff(diff: &Diff) -> Value {
             ContentPart::Texts => {
                 let mut value = changes(diff.texts());
                 value.insert("templates".into(), Value::Object(changes(diff.templates())));
+                value
+            }
+            ContentPart::Spawns => changes(diff.spawns()),
+            ContentPart::Drops => {
+                let mut value = changes(diff.drops());
+                value.insert("map_drops".into(), Value::Object(changes(diff.map_drops())));
+                value
+            }
+            ContentPart::Progression => {
+                let mut value = Map::new();
+                value.insert("changed".into(), json!(diff.progression()));
                 value
             }
         };

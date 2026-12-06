@@ -172,7 +172,15 @@ impl Shard {
         let Some(channel) = self.state.world.player(player).map(world::Player::channel) else {
             return Ok(());
         };
-        let (instance, _) = self.state.world.open_base_instance(channel, map, now);
+        let (instance, opened) = self.state.world.open_base_instance(channel, map, now);
+        // A new instance is peopled before anyone joins it, so the first join draws its monsters and NPCs. A fault there
+        // drops it (nobody stood on it): the player joins a bare instance of the map opened again, the map without its
+        // monsters rather than no map; it winds down as any other once empty.
+        let instance = if opened && self.raise(Event::InstanceOpened { instance }).is_err() {
+            self.state.world.open_base_instance(channel, map, now).0
+        } else {
+            instance
+        };
         self.join_instance(player, instance, cell, cooldown)
     }
 
@@ -335,9 +343,12 @@ impl Shard {
     }
 
     /// Draws a map instance's entities again ([`Request::RefreshEntities`]): `mapclear` to the instance, then, player
-    /// by player in the instance's order, every map join slot that draws entities ([`game_api::MapJoinSlot::is_entity`]),
-    /// each in the instance's fault scope. A fault ends it: the instance is gone, its players were moved to safety and
-    /// joined the safe map with the whole join sequence.
+    /// by player in the instance's order, every map join slot that draws entities ([`game_api::MapJoinSlot::is_entity`])
+    /// and differs by player (portals), then each shared one ([`game_api::MapJoinSlot::is_shared`]: monsters, ground
+    /// items, NPCs) once for the whole instance, its packets written once (`Ctx::send_listing`): a map of 438 monsters
+    /// and 100 players writes 438 `in 3`, not 43,800. Each player still gets its own slots first, in slot order. Each
+    /// call is in the instance's fault scope. A fault ends it: the instance is gone, its players were moved to safety
+    /// and joined the safe map with the whole join sequence.
     ///
     /// Source: reference server, its map clear extension (map clear broadcast to the instance, then every entity of
     /// the map again; no player is sent again), which its portal removal calls.
@@ -365,13 +376,36 @@ impl Shard {
                 let Some(&(kind, contributor)) = self.env.registry.map_join().get(slot) else {
                     break;
                 };
-                if !kind.is_entity() {
+                if !kind.is_entity() || kind.is_shared() {
                     continue;
                 }
                 let scope = Scope::instance(contributor.system, "entity refresh", instance);
                 if self.call(scope, |ctx| (contributor.function)(ctx, player)).is_err() {
                     return;
                 }
+            }
+        }
+        for slot in 0..self.env.registry.map_join().len() {
+            let Some(&(kind, contributor)) = self.env.registry.map_join().get(slot) else {
+                break;
+            };
+            if !kind.is_shared() {
+                continue;
+            }
+            // Any player of the instance stands for all of them: the slot sends the same to each.
+            let Some(player) = self
+                .state
+                .world
+                .instance(instance)
+                .and_then(|map| map.players().first().copied())
+            else {
+                return;
+            };
+            let scope = Scope::instance(contributor.system, "entity refresh", instance);
+            // The call takes it: a fault's recovery (the safe map's join) lists to each joiner again.
+            self.state.listing = Some(instance);
+            if self.call(scope, |ctx| (contributor.function)(ctx, player)).is_err() {
+                return;
             }
         }
     }

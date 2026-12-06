@@ -84,7 +84,11 @@ fn the_slot_lists_are_complete_and_in_declaration_order() {
     assert!(WorldEntrySlot::ALL.windows(2).all(|pair| pair[0] < pair[1]));
     assert!(MapJoinSlot::ALL.windows(2).all(|pair| pair[0] < pair[1]));
     assert_eq!(WorldEntrySlot::ALL.first(), Some(&WorldEntrySlot::SkillList));
-    assert_eq!(MapJoinSlot::ALL.last(), Some(&MapJoinSlot::Players));
+    assert_eq!(MapJoinSlot::ALL.last(), Some(&MapJoinSlot::Npcs));
+    // The entities of the map follow the players present, monsters, drops, NPCs (reference server, map join).
+    let players = MapJoinSlot::ALL.iter().position(|&slot| slot == MapJoinSlot::Players);
+    let monsters = MapJoinSlot::ALL.iter().position(|&slot| slot == MapJoinSlot::Monsters);
+    assert!(players < monsters);
 }
 
 #[test]

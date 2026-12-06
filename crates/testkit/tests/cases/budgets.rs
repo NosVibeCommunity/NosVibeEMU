@@ -372,3 +372,304 @@ fn bench_equip_dispatch() {
     assert_eq!(bench.shard().stats().refused_packets, 0);
     check("equip_dispatch_ns", per_wear.round()).unwrap();
 }
+
+/// A monster is one row of its instance's table, owning nothing on the heap; a map instance with 50 monsters (warm,
+/// no player) holds them, their client IDs and their spatial index entries, plus the one sheet its kind shares (plan
+/// §11: an active map with 50 monsters within 250 KB; D88, D102).
+#[test]
+fn a_monster_and_a_map_of_fifty_fit_their_budgets() {
+    use game_api::{GameTime, NewMonster, World};
+    use ids::{MonsterVnum, SpawnId};
+    let content = synthetic_content();
+    let vnum = MonsterVnum::new(1);
+    let sheet = rules::stats::MonsterSheet::of(content.monster(vnum).unwrap());
+    let mut world = World::new();
+    let (field, _) = world.open_base_instance(ChannelId::new(1), MapId::new(2), GameTime::ZERO);
+    let quiet = world.heap_bytes();
+    for n in 0..50u16 {
+        let new = NewMonster {
+            vnum,
+            spawn: Some(SpawnId::monster(u32::from(n) + 1)),
+            cell: CellPos::new(1 + n % 25, 1 + n / 25),
+            direction: 2,
+            moves: true,
+            hp: sheet.max_hp,
+            mp: sheet.max_mp,
+        };
+        world.spawn_monster(field, new, GameTime::ZERO).unwrap();
+    }
+    world.monster_sheets_mut().insert(vnum, content.version(), sheet);
+    let fifty = world.instance_bytes(field).unwrap() + world.monster_sheets().heap_bytes();
+    assert!(world.heap_bytes() > quiet);
+    check("monster_entity_bytes", World::monster_bytes() as f64).unwrap();
+    check("active_map_50_monsters_bytes", fifty as f64).unwrap();
+}
+
+/// Every map of the full content open at once with its monsters and NPCs (`NOSVIBE_FULL_CONTENT`; the nightly's
+/// `xtask mem`): what the world holds for them, per monster and per map, reported (`docs/spec/toolkit/budgets.md`).
+/// The worst case of the maps a server keeps warm: a real server opens only the maps visited within the idle time.
+#[test]
+fn every_map_of_the_full_content_with_its_monsters() {
+    use game_api::{GameTime, NewMonster, NewNpc, World};
+    use ids::SpawnKind;
+    let Some(dir) = std::env::var_os("NOSVIBE_FULL_CONTENT").filter(|dir| !dir.is_empty()) else {
+        println!("NOSVIBE_FULL_CONTENT is not set: the full content's maps were not opened");
+        return;
+    };
+    let content = content::load(&std::path::PathBuf::from(dir)).unwrap();
+    let mut world = World::new();
+    let baseline = world.heap_bytes();
+    let (mut maps, mut monsters, mut npcs, mut largest) = (0usize, 0usize, 0usize, 0usize);
+    for placements in content.spawns().iter() {
+        let (instance, _) = world.open_base_instance(ChannelId::new(1), placements.map(), GameTime::ZERO);
+        for spawn in placements.all() {
+            let Some(def) = content.monster(spawn.vnum) else {
+                continue;
+            };
+            let sheet = *world.monster_sheets_mut().get_or_build(def, content.version());
+            match spawn.id.kind() {
+                SpawnKind::Monster => {
+                    let new = NewMonster {
+                        vnum: spawn.vnum,
+                        spawn: Some(spawn.id),
+                        cell: spawn.cell,
+                        direction: spawn.dir,
+                        moves: spawn.moves,
+                        hp: sheet.max_hp,
+                        mp: sheet.max_mp,
+                    };
+                    world.spawn_monster(instance, new, GameTime::ZERO).unwrap();
+                    monsters += 1;
+                }
+                SpawnKind::Npc => {
+                    let new = NewNpc {
+                        vnum: spawn.vnum,
+                        spawn: Some(spawn.id),
+                        cell: spawn.cell,
+                        direction: spawn.dir,
+                        moves: spawn.moves,
+                        hp: sheet.max_hp,
+                        mp: sheet.max_mp,
+                    };
+                    world.spawn_npc(instance, new).unwrap();
+                    npcs += 1;
+                }
+            }
+        }
+        largest = largest.max(world.instance_bytes(instance).unwrap());
+        maps += 1;
+    }
+    let total = world.heap_bytes() - baseline;
+    let entities = (monsters + npcs).max(1);
+    println!(
+        "full content: {maps} maps, {monsters} monsters, {npcs} NPCs, {} monster kinds: {total} bytes in the world, \
+         {} per entity, {} per map on average, {largest} for the largest map",
+        world.monster_sheets().len(),
+        total / entities,
+        total / maps.max(1)
+    );
+    report("full_maps_heap_bytes", total as f64);
+    report("full_maps_bytes_per_entity", (total / entities) as f64);
+    report("full_maps_largest_map_bytes", largest as f64);
+}
+
+/// The map tick of a busy map (plan "Budgets", D102): `players` players stand on `cells` of `map` (each its own, in
+/// turn) and walk three cells east and back every second, so the monsters keep chasing; the ticks after a warm-up are timed alone
+/// ([`StepBench::tick`]). With `horde`, that many monsters of kind 1 are put on the map first. The 99th percentile of
+/// the tick, in nanoseconds, how many monsters the map held and how many were engaged at the end.
+fn busy_map_tick_p99_ns(
+    content: Arc<Content>,
+    map: MapId,
+    cells: &[CellPos],
+    players: usize,
+    horde: Option<u32>,
+) -> (f64, usize, usize) {
+    use testkit::budgets::BENCH_HORDE;
+    assert!(cells.len() > 8, "room on the map");
+    let mut bench = StepBench::new(Arc::clone(&content), players, map, cells[0]).unwrap();
+    // Each player walks between its cell and one three cells east (when walkable), as a player fighting walks back
+    // and forth: its chasers follow it without crossing the map.
+    let grid = content::View::<testkit::budgets::BenchReads>::new(&content)
+        .grid(map)
+        .expect("the map's grid");
+    let place = |n: usize, round: usize| {
+        let home = cells[(n * 37) % cells.len()];
+        let east = CellPos::new(home.x + 3, home.y);
+        if round % 2 == 1 && grid.is_walkable(east) {
+            east
+        } else {
+            home
+        }
+    };
+    let step = |bench: &mut StepBench, round: usize| {
+        for n in 0..players {
+            let cell = place(n, round);
+            bench.send(n as u64 + 1, &[&format!("{BENCH_MV} {} {} 0 11", cell.x, cell.y)]);
+        }
+    };
+    step(&mut bench, 0);
+    if let Some(count) = horde {
+        bench.send(1, &[&format!("{BENCH_HORDE} 1 {count}")]);
+    }
+    let mut ticks = Vec::new();
+    for tick in 0..700usize {
+        if tick.is_multiple_of(10) {
+            step(&mut bench, tick / 10);
+        }
+        let took = bench.tick();
+        if tick >= 100 {
+            ticks.push(took.as_nanos() as f64);
+        }
+    }
+    let world = bench.shard().world();
+    let instance = world.active_instances()[0];
+    let engaged = world
+        .monsters(instance)
+        .filter(|(_, m)| m.ai.target().is_some())
+        .count();
+    let monsters = world.monsters(instance).count();
+    assert!(world.path_stats().searches > 0);
+    println!(
+        "map {map}: {monsters} monsters, {engaged} engaged at the end, {} path searches, {} deferred",
+        world.path_stats().searches,
+        world.path_stats().deferred
+    );
+    ticks.sort_by(f64::total_cmp);
+    let p99 = ticks[ticks.len() * 99 / 100];
+    (p99, monsters, engaged)
+}
+
+/// The AI's tick on one instance with 200 monsters and 100 players, chasing (plan "Budgets": `ai_tick_ns`, plan §11's
+/// 2 ms): the synthetic field with 200 hostile monsters of kind 1, gated; with `NOSVIBE_FULL_CONTENT`, also the full
+/// content's busiest map with its own placements and 100 players among them, reported. Nightly, `xtask bench`.
+#[test]
+#[ignore = "a timing: run optimised, with `xtask bench`"]
+fn bench_ai_tick() {
+    let field = MapId::new(2);
+    let content = synthetic_content();
+    let grid = content::View::<testkit::budgets::BenchReads>::new(&content)
+        .grid(field)
+        .unwrap();
+    let open: Vec<CellPos> = (0..grid.height())
+        .flat_map(|y| (0..grid.width()).map(move |x| CellPos::new(x, y)))
+        .filter(|&cell| grid.is_open(cell))
+        .collect();
+    let (p99, monsters, engaged) = busy_map_tick_p99_ns(Arc::clone(&content), field, &open, 100, Some(200));
+    println!("synthetic field: {monsters} monsters, {engaged} engaged, AI tick p99 {p99} ns");
+    assert!(monsters >= 200, "{monsters}");
+    assert!(engaged > 100, "the monsters chase: {engaged} of {monsters}");
+    if let Some(dir) = std::env::var_os("NOSVIBE_FULL_CONTENT").filter(|dir| !dir.is_empty()) {
+        let content = Arc::new(content::load(&std::path::PathBuf::from(dir)).unwrap());
+        // The map with the most placements of hostile monsters.
+        let hostile = |spawn: &content::SpawnDef| {
+            spawn.id.kind() == ids::SpawnKind::Monster
+                && content
+                    .monster(spawn.vnum)
+                    .is_some_and(|def| def.ai.iter().any(|(row, value)| &**row == "hostility" && *value == 1))
+        };
+        let busiest = content
+            .spawns()
+            .iter()
+            .max_by_key(|placements| placements.all().iter().filter(|spawn| hostile(spawn)).count())
+            .map(|placements| placements.map())
+            .expect("the full content places monsters");
+        // The players stand where its hostile monsters were placed.
+        let cells: Vec<CellPos> = content
+            .spawns()
+            .iter()
+            .find(|placements| placements.map() == busiest)
+            .map(|placements| {
+                placements
+                    .all()
+                    .iter()
+                    .filter(|spawn| hostile(spawn))
+                    .map(|spawn| spawn.cell)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let (full, held, engaged) = busy_map_tick_p99_ns(Arc::clone(&content), busiest, &cells, 100, None);
+        println!("full content: map {busiest}, {held} monsters, {engaged} engaged, AI tick p99 {full} ns");
+        report("ai_tick_full_content_map", f64::from(busiest.get()));
+        report("ai_tick_full_content_monsters", held as f64);
+        report("ai_tick_full_content_ns", full);
+    }
+    check("ai_tick_ns", p99).unwrap();
+}
+
+/// One path search at its worst: on a grid the size of the full content's largest (350 × 401), open but for a goal
+/// walled in, so the search expands its 4,096 cells and gives up (plan "Budgets": `path_search_ns`). Warm scratch.
+/// Nightly, `xtask bench`.
+#[test]
+#[ignore = "a timing: run optimised, with `xtask bench`"]
+fn bench_path_search() {
+    use world::path::{MAX_NODES, PathFinder, Search};
+    let (width, height) = (350u16, 401u16);
+    let mut cells = vec![0u8; usize::from(width) * usize::from(height)];
+    let (gx, gy) = (175usize, 200usize);
+    for dy in 0..3 {
+        for dx in 0..3 {
+            if (dx, dy) != (1, 1) {
+                cells[(gy - 1 + dy) * usize::from(width) + gx - 1 + dx] = CellFlags::NOT_WALKABLE;
+            }
+        }
+    }
+    let grid = content::Grid::from_cells(width, height, cells.into()).unwrap();
+    let (from, to) = (CellPos::new(150, 180), CellPos::new(175, 200));
+    let mut finder = PathFinder::new();
+    for _ in 0..20 {
+        assert_eq!(finder.find(&grid, from, to, MAX_NODES), Search::NotFound);
+    }
+    let rounds = 500u32;
+    let before = finder.stats().expanded;
+    let started = std::time::Instant::now();
+    for _ in 0..rounds {
+        std::hint::black_box(finder.find(&grid, from, to, MAX_NODES));
+    }
+    let per_search = started.elapsed().as_nanos() as f64 / f64::from(rounds);
+    assert_eq!(
+        finder.stats().expanded - before,
+        u64::from(rounds * MAX_NODES),
+        "each at the cap"
+    );
+    check("path_search_ns", per_search.round()).unwrap();
+}
+
+/// The AI's map tick allocates nothing once warm (plan "AI and pathfinding": scratch owned by the shard, D84's query
+/// through a callback): 100 players walking back and forth among 200 chasing monsters on the synthetic field; after a
+/// warm-up of a minute, the next ten seconds of ticks.
+#[test]
+fn an_ai_tick_allocates_nothing_once_warm() {
+    use testkit::budgets::BENCH_HORDE;
+    let field = MapId::new(2);
+    let content = synthetic_content();
+    let grid = content::View::<testkit::budgets::BenchReads>::new(&content)
+        .grid(field)
+        .unwrap();
+    let open: Vec<CellPos> = (0..grid.height())
+        .flat_map(|y| (0..grid.width()).map(move |x| CellPos::new(x, y)))
+        .filter(|&cell| grid.is_open(cell))
+        .collect();
+    let mut bench = StepBench::new(Arc::clone(&content), 100, field, open[0]).unwrap();
+    let lines: Vec<[String; 2]> = (0..100usize)
+        .map(|n| {
+            let home = open[(n * 37) % open.len()];
+            let east = CellPos::new(home.x + 3, home.y);
+            let east = if grid.is_walkable(east) { east } else { home };
+            [home, east].map(|cell| format!("{BENCH_MV} {} {} 0 11", cell.x, cell.y))
+        })
+        .collect();
+    bench.send(1, &[&format!("{BENCH_HORDE} 1 200")]);
+    let round = |bench: &mut StepBench, tick: usize| {
+        if tick.is_multiple_of(10) {
+            for (n, line) in lines.iter().enumerate() {
+                bench.send(n as u64 + 1, &[&line[(tick / 10) % 2]]);
+            }
+        }
+        bench.tick();
+    };
+    for tick in 0..600 {
+        round(&mut bench, tick);
+    }
+    let per_tick = per_round(0, 100, |n| round(&mut bench, 600 + n as usize));
+    check("ai_tick_allocations", per_tick).unwrap();
+}

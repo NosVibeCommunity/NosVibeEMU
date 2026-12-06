@@ -1,7 +1,7 @@
 //! [`Event`]: what happened, for the systems that subscribed to it.
 
-use ids::{EquipSlot, ItemInstanceId};
-use world::{Location, MapInstanceId, PlayerKey};
+use ids::{EquipSlot, ItemInstanceId, SkillVnum};
+use world::{Entity, Location, MapInstanceId, MonsterKey, PlayerKey};
 
 /// Something that happened in a shard. The engine raises the lifecycle events at fixed points of its sequences
 /// (`docs/spec/world/runtime.md`, "Sequences") and runs their subscribers there and then; an event a system emits
@@ -72,6 +72,42 @@ pub enum Event {
         /// The player.
         player: PlayerKey,
     },
+    /// A map instance was opened (the first visitor of a cold map, a staging instance): nothing stands on it yet.
+    /// Raised by the engine before the first player joins it, so what its subscribers put there (monsters and NPCs)
+    /// is drawn by that player's map join (`docs/spec/monsters/entities.md` §5). Not raised for an instance a
+    /// recording restores: it holds its entities already.
+    InstanceOpened {
+        /// The instance.
+        instance: MapInstanceId,
+    },
+    /// A monster attacks: its AI chose the skill (`None`: its basic attack) and the target in reach. The combat system
+    /// answers it (task 5.6); until then nothing does (`docs/plan/phase-5.md`, "Attack choice").
+    MonsterAttacks {
+        /// The attacker.
+        monster: MonsterKey,
+        /// Whom.
+        target: Entity,
+        /// The skill, `None` for the basic attack.
+        skill: Option<SkillVnum>,
+    },
+    /// An entity took damage from another (a hit, a reflection, a periodic effect with a caster). Raised by combat
+    /// (task 5.6); the monsters system reads it for a monster's attention: whoever hits a monster becomes or stays
+    /// its target for the attention window (`docs/spec/monsters/ai.md` §3).
+    Damaged {
+        /// Who took it.
+        target: Entity,
+        /// Who dealt it.
+        attacker: Entity,
+    },
+    /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
+    /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
+    /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
+    DespawnMonster {
+        /// The monster.
+        monster: MonsterKey,
+        /// Whether its placement comes back after its respawn time.
+        respawn: bool,
+    },
 }
 
 impl Event {
@@ -89,6 +125,10 @@ impl Event {
             Self::ItemChanged { .. } => EventKind::ItemChanged,
             Self::TattooChanged { .. } => EventKind::TattooChanged,
             Self::LevelChanged { .. } => EventKind::LevelChanged,
+            Self::InstanceOpened { .. } => EventKind::InstanceOpened,
+            Self::MonsterAttacks { .. } => EventKind::MonsterAttacks,
+            Self::Damaged { .. } => EventKind::Damaged,
+            Self::DespawnMonster { .. } => EventKind::DespawnMonster,
         }
     }
 }
@@ -116,11 +156,19 @@ pub enum EventKind {
     TattooChanged,
     /// [`Event::LevelChanged`].
     LevelChanged,
+    /// [`Event::InstanceOpened`].
+    InstanceOpened,
+    /// [`Event::MonsterAttacks`].
+    MonsterAttacks,
+    /// [`Event::Damaged`].
+    Damaged,
+    /// [`Event::DespawnMonster`].
+    DespawnMonster,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 14] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -131,6 +179,10 @@ impl EventKind {
         Self::ItemChanged,
         Self::TattooChanged,
         Self::LevelChanged,
+        Self::InstanceOpened,
+        Self::MonsterAttacks,
+        Self::Damaged,
+        Self::DespawnMonster,
     ];
 
     /// Its position in [`EventKind::ALL`].

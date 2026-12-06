@@ -14,7 +14,7 @@ world settings and the class constants (`classes.toml`), which are the reference
 | grid 6 (no map) | 32 × 20, the field's size | used by no map, so never read: a test that draws the field (or the twin) on it carries its file in the change set (a changed client map, `docs/spec/content/reload.md` §1) |
 
 Each arrival cell on another map is next to a portal back, never on it. `content.toml` names the format
-(`format = 2`).
+(`format = 3`).
 
 ## Game data
 
@@ -28,6 +28,9 @@ A few invented rows of each kind, enough for every rule and every part's probe m
 | `monsters/00.toml` | a monster with a skill and an effect slot (1), an NPC (2) |
 | `upgrades/*.toml` | three shell options with categories and draws, three runes over three carving levels, two cellon options, two tattoo designs |
 | `classes.toml` | the five classes' constants |
+| `spawns/1.toml`, `spawns/2.toml` | the server data of format 3: an NPC (2) in the town at (20, 2) facing 6; on the field three of monster 1 (placements 1 and 2 moving, 3 standing with its own respawn of 50) and an NPC with a dialog |
+| `drops/monsters/00.toml`, `drops/maps.toml` | monster 1 drops two rings (30) or a hat (20), in 100,000; the map drops a ring on the field and a hat on the field and the safe room, in 10,000 (the corridor and the twin, which tests remove, have none) |
+| `progression.toml` | small invented tables: level 10, job level 10 (adventurers 5), hero level 3, every other section |
 | `bcards.toml` | the templates of the four sub-types the slots use |
 | `texts/uk/`, `texts/de/` | every text the rows name in English; German lacks four keys on purpose (they fall back to `uk`) |
 

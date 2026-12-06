@@ -1262,8 +1262,9 @@ async fn the_ends_of_a_marked_characters_map_joins_are_marked_case(repos: Reposi
     assert_eq!(marked, json!({ "player": "ALICEHERO", "marked": true }));
     let mut alice = world.enter("alice", Role::Player).await;
     let entry = lines_until(&mut alice, marker).await;
-    // The rest of the entry's join (`enter` read up to `c_map`), then its end.
-    assert!(entry[entry.len() - 2].starts_with("gp "), "{entry:?}");
+    // The rest of the entry's join (`enter` read up to `c_map`: the town's portals, then its NPC), then its end.
+    assert!(entry[entry.len() - 2].starts_with("in 2 "), "{entry:?}");
+    assert!(entry[entry.len() - 3].starts_with("gp "), "{entry:?}");
     let mut bob = world.enter("bob", Role::Player).await;
     alice.wait_for("in", CLOSE_WAIT).await.unwrap();
     world
@@ -1293,8 +1294,9 @@ async fn the_ends_of_a_marked_characters_map_joins_are_marked_case(repos: Reposi
         let at = join.iter().find(|line| line.starts_with("at ")).unwrap();
         assert_eq!(at.split(' ').nth(2), Some(map.to_string().as_str()), "{join:?}");
     }
-    // The town's join ends with Bo on it.
-    assert!(second[second.len() - 2].starts_with("in 1 bobHero "), "{second:?}");
+    // The town's join ends with Bo on it, then the town's NPC.
+    assert!(second[second.len() - 3].starts_with("in 1 bobHero "), "{second:?}");
+    assert!(second[second.len() - 2].starts_with("in 2 "), "{second:?}");
 
     // Bo is not marked: he sees Alice go and come, and no end of a join.
     let seen = lines_until(&mut bob, |line| line.starts_with("in 1 aliceHero ")).await;

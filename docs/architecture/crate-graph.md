@@ -21,7 +21,8 @@ task 0.1 for the owner to confirm or change.
 | `proto-derive` | nothing (proc-macro) | proposal |
 | `packets` | `proto`, `proto-derive`, `ids` | plan (packets are defined with the `Packet` derive) |
 | `effects` | `ids` | proposal |
-| `content` | `ids`, `effects` | proposal (definitions carry decoded effects) |
+| `content-kinds` | `ids`, `effects` | proposal (definitions carry decoded effects); split from `content` in Phase 5 (the crate had reached the ~15k-line guideline, `AGENTS.md` §6) |
+| `content` | `ids`, `effects`, `content-kinds` | proposal (definitions carry decoded effects); `content-kinds`: the kinds it loads, checks and serves, re-exported whole so other crates name them through `content` |
 | `rules` | `ids`, `effects`, `content` | proposal |
 | `world` | `ids`, `proto`, `content`, `effects`, `rules` | proposal; `proto` from task 2.4 (output buffers hold packets encoded once per codepage) |
 | `game-api` | `ids`, `proto`, `content`, `effects`, `rules`, `world`, `packets` | proposal; `proto`: D17 |
@@ -73,7 +74,7 @@ Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the 
 | Level | Crates | `clippy.toml` |
 |---|---|---|
 | **Strict** | `rules`, `effects`, `world`, `game-api`, `systems/*`, `shard`, `game`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
-| **Relaxed** | `net`, `lobby`, `persistence`, `control`, `runtime`, `server`, `telemetry`, `testkit`, `scenario`, `content`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
+| **Relaxed** | `net`, `lobby`, `persistence`, `control`, `runtime`, `server`, `telemetry`, `testkit`, `scenario`, `content`, `content-kinds`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
 
 - The root file bans what breaks determinism (plan §5, `AGENTS.md` §1.6): the wall clock and `thread::sleep`, global
   randomness (`rand::random`, `rand::rng`, `rand::thread_rng`), file, network, environment and process access,

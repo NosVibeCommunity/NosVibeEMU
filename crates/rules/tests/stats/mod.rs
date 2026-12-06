@@ -3,6 +3,7 @@
 
 mod base;
 mod explain;
+mod monster;
 mod sources;
 mod stacking;
 mod support;

@@ -167,9 +167,15 @@ which choose the reconcile work:
 | `Tattoos` | a design (by its item) is added, removed or changed | all | plan |
 | `BaseStats` | a class's constants (the diff lists the classes) | all | plan (D63) |
 | `Texts` | a text of any language is added (in no language before), removed (from every language) or changed (the keys, `item:zts5e`); a BCard template is added, removed or changed (its sub-type) | all | plan (D59) |
+| `Spawns` | a placement is added, removed or changes (vnum, cell, direction, movement, respawn, an NPC's kept fields, or its map: one moved to another map's file is changed) | the maps of the placement files that changed, before and after | plan (phase 5, D80, "Reload") |
+| `Drops` | a monster's drop list (by vnum) or a map drop (by its number, `map drops`) is added, removed or changed | all | plan (phase 5) |
+| `Progression` | any value of `progression.toml` (`progression: changed`) | all | plan (phase 5) |
 
 - *Ours:* the game-data parts touch every map: their readers (the sheet, the inventory) hold no map-shaped state, so
   "which maps" does not choose their work; their reconcilers (tasks 4.5, 4.6) find the players.
+- *Ours:* `Spawns` keys placements by ID across files, so its maps are the files' maps, before and after: the
+  reconciler of the living monsters (task 5.2) has work on those instances only. A placements file is compared only
+  when it is not the previous version's (one map edited reads and compares one file).
 - *Ours:* an added or removed item is an `ItemStats` change only (as a map is a `MapGrid` one): its stats are what a
   reader holds state from.
 - *Ours:* an added or removed map is a `MapGrid` change only: it has no attributes before or after to compare, and the
@@ -190,6 +196,10 @@ which choose the reconcile work:
   base stats: Swordsman
   texts: added none; removed none; changed item:zts5e
   bcard templates: added none; removed none; changed 25.1
+  spawns: added none; removed monster 2; changed monster 1; on maps 2
+  drops: added none; removed none; changed 1
+  map drops: added none; removed none; changed 2
+  progression: changed
   ```
 
 ### Removed items (D67)
@@ -249,7 +259,7 @@ it does not hold (`format.md` §3). *Plan (§7.3, D42, D67).*
 
 ### Parts and policies
 
-The parts are the sixteen rows of §2 (`content::reload::ContentPart`). **The policy is the reader's** (D37): each reader
+The parts are the nineteen rows of §2 (`content::reload::ContentPart`). **The policy is the reader's** (D37): each reader
 (a system, the engine) declares every part it reads with its own policy:
 
 - `ReadAtUse`: it keeps nothing derived; every use reads the current version;
@@ -271,6 +281,17 @@ Policies after the port (plan, policy table; `crates/game/tests/main.rs` checks 
 The game-data parts are read by the inventory (at use) and the stats system, which reconciles `ItemStats`,
 `Shells`, `Runes`, `Cellons`, `Skills`, `Tattoos`, `BaseStats` and `BaseSpeed` (D70; task 4.7,
 `docs/spec/stats/api.md` §7).
+
+The server data's parts (format 3, task 5.1): `monsters` (task 5.2) reconciles `Spawns`, `Monsters` and `MapGrid`
+(the living monsters and NPCs it keeps: [`../monsters/entities.md`](../monsters/entities.md) §7):
+
+| Part | `monsters` does, per open instance of a touched map | Client packets | Checker |
+|---|---|---|---|
+| `Spawns` | a placement gone from the map takes its living one away and its respawn off the list; one added comes to life; one whose monster, cell or direction changed has its living one replaced (new client ID, full HP); one whose movement changed keeps its living one; a changed `respawn` is read at the next death | `out`; `in` (with the appearing effect when added, without when replaced) | each living one stands for a placement of its map with its definition, once; each placement has its living one or a respawn due; no respawn waits for a placement gone |
+| `Monsters` (every open instance) | a living one whose definition is gone leaves (only a game master's can: validation keeps placed definitions); one whose definition changed keeps its client ID, cell and share of HP and MP, rescaled to the new maxima, rounded up; the shared sheets of the version before are dropped at their first use on the new one (D88) | `out` for one gone; nothing else (the client draws a monster by its vnum; `st` shows the new numbers at the next selection) | each living one's definition exists, HP and MP within its sheet's maxima |
+| `MapGrid` | a monster or NPC whose cell is no longer walkable is put on the nearest walkable cell (`world::landing_cell`), as the engine does for players; on a removed map they stay until the instance winds down | `tp` | each stands on a walkable cell, and the spatial index finds it there |
+
+`Drops` and `Progression` are ReadAtUse by `rewards`, `combat` and `monsters` (tasks 5.3, 5.6, 5.8), no reconciler.
 
 The engine reconciles the grid (it keeps the players' cells) and the links (the clients draw players across them,
 *council P3A*); the base speeds are the stat sheet's since task 4.7 (D70: a player's speed is its sheet's); `portals`

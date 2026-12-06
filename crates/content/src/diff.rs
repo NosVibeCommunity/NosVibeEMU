@@ -6,6 +6,7 @@ use crate::chunk;
 use crate::data::Data;
 use crate::kinds::map::MapDef;
 use crate::kinds::portal::PortalDef;
+use crate::kinds::spawn::{SpawnDef, Spawns};
 use crate::kinds::world::WorldSettings;
 use crate::reload::ContentPart;
 use crate::table::{Definition, Table};
@@ -13,7 +14,8 @@ use crate::version::Content;
 use core::fmt;
 use effects::BCardId;
 use ids::{
-    CardId, CellonOptionId, Class, ItemVnum, MapId, MonsterVnum, PortalId, RuneId, ShellOptionId, SkillVnum, TextKey,
+    CardId, CellonOptionId, Class, ItemVnum, MapId, MonsterVnum, PortalId, RuneId, ShellOptionId, SkillVnum, SpawnId,
+    TextKey,
 };
 use std::sync::Arc;
 
@@ -145,6 +147,14 @@ pub enum Touched<'d> {
 /// | `Tattoos` | a tattoo design is added, removed or changes |
 /// | `BaseStats` | a class's constants (the diff lists the classes) |
 /// | `Texts` | a text of any language is added, removed or changes (by key); a BCard template changes (by sub-type) |
+///
+/// The server data of format 3 (`docs/plan/phase-5.md`, "Reload"):
+///
+/// | Part | Changed when | Maps touched |
+/// |---|---|---|
+/// | `Spawns` | a placement is added, removed, or changes (its map, vnum, cell, direction, movement, respawn) | the maps of the changed files, before and after |
+/// | `Drops` | a monster's drop list is added, removed or changes (by vnum); a map drop (by its number) | all |
+/// | `Progression` | any value of `progression.toml` | all |
 #[derive(Debug, PartialEq, Eq)]
 pub struct Diff {
     map_grid: Changes<MapId>,
@@ -170,6 +180,12 @@ pub struct Diff {
     base_stats: Box<[Class]>,
     texts: Changes<TextKey>,
     templates: Changes<BCardId>,
+    spawns: Changes<SpawnId>,
+    /// The maps of the placement files that changed, before and after, in ID order.
+    spawn_maps: Box<[MapId]>,
+    drops: Changes<MonsterVnum>,
+    map_drops: Changes<u32>,
+    progression: bool,
 }
 
 impl Diff {
@@ -256,6 +272,15 @@ impl Diff {
             .into_iter()
             .filter(|&class| old_data.classes.get(class).copied() != new_data.classes.get(class).copied())
             .collect();
+        let (spawns, spawn_maps) = spawn_changes(&old_data.spawns, &new_data.spawns);
+        let drops = chunk_changes(&old_data.drops, &new_data.drops);
+        let map_drops = if Arc::ptr_eq(&old_data.map_drops, &new_data.map_drops) {
+            Changes::none()
+        } else {
+            Changes::of_lists(old_data.map_drops.all(), new_data.map_drops.all(), |drop| drop.id)
+        };
+        let progression = !Arc::ptr_eq(&old_data.progression, &new_data.progression)
+            && *old_data.progression != *new_data.progression;
         Self {
             map_grid,
             map_attributes,
@@ -278,6 +303,11 @@ impl Diff {
             base_stats,
             texts,
             templates,
+            spawns,
+            spawn_maps,
+            drops,
+            map_drops,
+            progression,
         }
     }
 
@@ -307,6 +337,9 @@ impl Diff {
             ContentPart::Tattoos => !self.tattoos.is_empty(),
             ContentPart::BaseStats => !self.base_stats.is_empty(),
             ContentPart::Texts => !self.texts.is_empty() || !self.templates.is_empty(),
+            ContentPart::Spawns => !self.spawns.is_empty(),
+            ContentPart::Drops => !self.drops.is_empty() || !self.map_drops.is_empty(),
+            ContentPart::Progression => self.progression,
         }
     }
 
@@ -325,6 +358,7 @@ impl Diff {
             ContentPart::MapGrid => Touched::Maps(&self.grid_maps),
             ContentPart::MapAttributes => Touched::Maps(&self.map_attributes.changed),
             ContentPart::Portals => Touched::Maps(&self.portal_maps),
+            ContentPart::Spawns => Touched::Maps(&self.spawn_maps),
             ContentPart::WorldSettings
             | ContentPart::BaseSpeed
             | ContentPart::ItemStats
@@ -337,7 +371,9 @@ impl Diff {
             | ContentPart::Cellons
             | ContentPart::Tattoos
             | ContentPart::BaseStats
-            | ContentPart::Texts => Touched::All,
+            | ContentPart::Texts
+            | ContentPart::Drops
+            | ContentPart::Progression => Touched::All,
         }
     }
 
@@ -449,6 +485,30 @@ impl Diff {
         &self.tattoos
     }
 
+    /// The placements added, removed and changed (a placement moved to another map's file is changed).
+    #[must_use]
+    pub const fn spawns(&self) -> &Changes<SpawnId> {
+        &self.spawns
+    }
+
+    /// The monsters whose drop list was added, removed or changed.
+    #[must_use]
+    pub const fn drops(&self) -> &Changes<MonsterVnum> {
+        &self.drops
+    }
+
+    /// The map drops added, removed and changed, by number.
+    #[must_use]
+    pub const fn map_drops(&self) -> &Changes<u32> {
+        &self.map_drops
+    }
+
+    /// Whether any value of `progression.toml` changed.
+    #[must_use]
+    pub const fn progression(&self) -> bool {
+        self.progression
+    }
+
     /// The classes whose base-stat constants changed, in code order.
     #[must_use]
     pub fn base_stats(&self) -> &[Class] {
@@ -479,6 +539,31 @@ where
         removed: removed.into(),
         changed: changed.into(),
     }
+}
+
+/// The changes of two placement tables, and the maps of the files that changed, before and after; the files both
+/// share are not compared. A placement is keyed by its ID across files, so one moved to another map is changed.
+fn spawn_changes(old: &Arc<Spawns>, new: &Arc<Spawns>) -> (Changes<SpawnId>, Box<[MapId]>) {
+    if Arc::ptr_eq(old, new) {
+        return (Changes::none(), Box::default());
+    }
+    /// The placements of the files of `spawns` that `other` does not share, by ID; their maps go to `maps`.
+    fn rows<'s>(spawns: &'s Spawns, other: &Spawns, maps: &mut Vec<MapId>) -> Vec<(SpawnId, MapId, &'s SpawnDef)> {
+        let mut rows = Vec::new();
+        for file in spawns.files() {
+            if other.on_arc(file.map()).is_some_and(|theirs| Arc::ptr_eq(file, theirs)) {
+                continue;
+            }
+            maps.push(file.map());
+            rows.extend(file.all().iter().map(|row| (row.id, file.map(), row)));
+        }
+        rows.sort_unstable_by_key(|&(id, _, _)| id);
+        rows
+    }
+    let mut maps: Vec<MapId> = Vec::new();
+    let (before, after) = (rows(old, new, &mut maps), rows(new, old, &mut maps));
+    let changes = Changes::of_lists(&before, &after, |&(id, _, _)| id);
+    (changes, sorted(maps.into_iter()))
 }
 
 /// The text keys that differ between two versions' texts, in any language; the files both share are not compared.
@@ -799,6 +884,24 @@ impl fmt::Display for Diff {
         }
         write_changes(f, &mut line, "texts", &self.texts)?;
         write_changes(f, &mut line, "bcard templates", &self.templates)?;
+        if !self.spawns.is_empty() {
+            line(f)?;
+            let spawns = &self.spawns;
+            write!(
+                f,
+                "spawns: added {}; removed {}; changed {}; on maps {}",
+                Ids(&spawns.added),
+                Ids(&spawns.removed),
+                Ids(&spawns.changed),
+                Ids(&self.spawn_maps)
+            )?;
+        }
+        write_changes(f, &mut line, "drops", &self.drops)?;
+        write_changes(f, &mut line, "map drops", &self.map_drops)?;
+        if self.progression {
+            line(f)?;
+            f.write_str("progression: changed")?;
+        }
         if lines == 0 {
             f.write_str("no change")?;
         }

@@ -125,6 +125,18 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 name = "content"
 version = "0.0.0"
 dependencies = [
+ "content-kinds",
+ "effects",
+ "ids",
+ "serde",
+ "toml",
+ "workspace-hack",
+]
+
+[[package]]
+name = "content-kinds"
+version = "0.0.0"
+dependencies = [
  "effects",
  "ids",
  "serde",
@@ -409,6 +421,7 @@ version = "0.0.0"
 dependencies = [
  "game-api",
  "system-inventory",
+ "system-monsters",
  "system-movement",
  "system-portals",
  "system-presence",
@@ -1428,6 +1441,18 @@ dependencies = [
  "game-api",
  "ids",
  "packets",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-monsters"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
  "workspace-hack",
 ]
 

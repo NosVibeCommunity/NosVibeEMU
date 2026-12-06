@@ -24,6 +24,7 @@ mod cases {
     mod probe;
     mod reload;
     mod replay;
+    mod respawns;
     mod selection;
     mod sheet;
     mod sim;

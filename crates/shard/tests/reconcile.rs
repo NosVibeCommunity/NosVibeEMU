@@ -215,7 +215,8 @@ fn a_fault_in_an_entity_slot_ends_the_refresh_and_moves_the_players_to_safety() 
             players: 2,
         }]
     );
-    // Player 1's portal was drawn before the fault; player 2's slots never ran: both joined the safe map whole.
+    // Each player's portal was drawn before the fault (the shared NPC slot runs once, after every player's own
+    // slots); both joined the safe map whole.
     assert_eq!(
         h.take(1),
         lines(&[
@@ -224,7 +225,9 @@ fn a_fault_in_an_entity_slot_ends_the_refresh_and_moves_the_players_to_safety() 
     );
     assert_eq!(
         h.take(2),
-        lines(&["mapclear", "c_info 2", "at 3 1 1", "obj", "gp 3", "npc 3", "in 1"])
+        lines(&[
+            "mapclear", "gp 1", "c_info 2", "at 3 1 1", "obj", "gp 3", "npc 3", "in 1"
+        ])
     );
     assert_eq!(h.location(2), Some((SAFE, cell(1, 1))));
 

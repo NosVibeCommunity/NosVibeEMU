@@ -6,9 +6,9 @@
 //! blocking thread).
 
 use content::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, GRIDS_FOLDER, Grid, ITEMS_FOLDER, MAPS_FOLDER,
-    MONSTERS_FOLDER, PORTALS_FOLDER, RUNES_FILE, Refused, SHELLS_FILE, SKILLS_FOLDER, Source, TATTOOS_FILE,
-    TEMPLATES_FILE, TEXT_EXTENSION, TEXTS_FOLDER, Versions,
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, GRIDS_FOLDER, Grid, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER,
+    MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE, Refused, SHELLS_FILE,
+    SKILLS_FOLDER, SPAWNS_FOLDER, Source, TATTOOS_FILE, TEMPLATES_FILE, TEXT_EXTENSION, TEXTS_FOLDER, Versions,
 };
 #[cfg(test)]
 use game_api::CommandError;
@@ -159,7 +159,8 @@ const DRAWING_EXTENSION: &str = "txt";
 /// The change set of the files `content.overlay` is sent: a JSON object of path → the file's text, or `null` to
 /// remove it. Paths are those of the content folder (`content.toml`, `world.toml`, `maps/<name>.toml`,
 /// `portals/<name>.toml`, the game data: `items/`, `cards/`, `skills/` and `monsters/<nn>.toml`, the files of
-/// `upgrades/`, `classes.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`); a grid is sent as a drawing,
+/// `upgrades/`, `classes.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`, the server data: `spawns/<map>.toml`,
+/// `drops/maps.toml`, `drops/monsters/<nn>.toml`, `progression.toml`); a grid is sent as a drawing,
 /// `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row:
 /// `docs/spec/content/format.md`, "Grid drawings"), which becomes the grid file `grids/<n>.bin`.
 ///
@@ -213,8 +214,9 @@ fn overlay_file(path: &str, value: &Value) -> Result<(String, Option<Vec<u8>>), 
     if !is_document_path(path) {
         return Err(
             "not a content file: content.toml, world.toml, maps/<name>.toml, portals/<name>.toml, grids/<n>.txt, \
-             items|cards|skills|monsters/<nn>.toml, upgrades/<file>.toml, classes.toml, bcards.toml or \
-             texts/<lang>/<table>.txt"
+             items|cards|skills|monsters/<nn>.toml, upgrades/<file>.toml, classes.toml, bcards.toml, \
+             texts/<lang>/<table>.txt, spawns/<map>.toml, drops/maps.toml, drops/monsters/<nn>.toml or \
+             progression.toml"
                 .to_owned(),
         );
     }
@@ -233,6 +235,8 @@ fn is_document_path(path: &str) -> bool {
         RUNES_FILE,
         CELLONS_FILE,
         TATTOOS_FILE,
+        MAP_DROPS_FILE,
+        PROGRESSION_FILE,
     ]
     .contains(&path)
     {
@@ -241,6 +245,12 @@ fn is_document_path(path: &str) -> bool {
     let Some((folder, name)) = path.split_once('/') else {
         return false;
     };
+    if let Some(file) = path
+        .strip_prefix(MONSTER_DROPS_FOLDER)
+        .and_then(|rest| rest.strip_prefix('/'))
+    {
+        return plain_name(file, "toml");
+    }
     if folder == TEXTS_FOLDER {
         return name
             .split_once('/')
@@ -253,6 +263,7 @@ fn is_document_path(path: &str) -> bool {
         CARDS_FOLDER,
         SKILLS_FOLDER,
         MONSTERS_FOLDER,
+        SPAWNS_FOLDER,
     ]
     .contains(&folder)
         && plain_name(name, "toml")
@@ -529,7 +540,7 @@ mod tests {
     fn folder(name: &str) -> Scratch {
         let scratch = Scratch::new(name);
         scratch
-            .write("content.toml", "format = 2\n")
+            .write("content.toml", "format = 3\n")
             .write("maps/a.toml", MAP)
             .write("grids/1.bin", [1, 0, 1, 0, 0]);
         for file in ["content.toml", "maps/a.toml", "grids/1.bin"] {
