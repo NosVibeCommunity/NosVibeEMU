@@ -88,7 +88,7 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// 12: each player's and each entering character's specialist point pool (`points`) and quick bar slots by morph
 /// (`quick` words start with the morph); each player's specialist bar and cooldown (`sp_bar`, `sp_ready`) and its
 /// transformation (`transform`); each item's specialist and partner card progress (`sp`, `partner`); the
-/// `day_changed` message and the day of an entering character (`day`); a running buff that lasts while its holder
+/// `day_changed` message and the snapshot's day (`day`); a running buff that lasts while its holder
 /// stays transformed (`/t` after its next ticks).
 pub const FORMAT_VERSION: u32 = 12;
 

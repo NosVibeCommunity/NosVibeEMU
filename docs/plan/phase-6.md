@@ -175,7 +175,7 @@ additions to the specs listed above.
   next skill.
 - **Daily refill** (reference: every day at 00:01): the normal pool back to 10,000. Game crates have no wall clock
   (`AGENTS.md` §1.6), so the runtime sends each shard a `DayChanged { day }` inbox message at the configured local
-  time (`[realm] day_starts_at`, default `00:01`, the server's time zone) and passes the current day at world
+  time (`[world] day_starts_at`, default `00:01`, at the configured `[world] utc_offset_minutes`) and passes the current day at world
   entry; the character keeps `sp_refilled_day` in `extra` and refills on entry when it is older (an offline
   character catches up once). Contract: the shard inbox message, `extra` version 4. The recorder records the message,
   so replays are deterministic.
