@@ -358,3 +358,45 @@ fn a_fallen_pet_waiting_for_its_saver_is_not_brought_back() {
     assert_eq!(mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap().1, down, "{lines:?}");
     assert!(with(&lines, &format!("tp 2 {id} ")).is_empty(), "{lines:?}");
 }
+
+/// `gop 6 0` turns the pets' automatic revival off: the message, `stat` with its option bit (64) at the next entry,
+/// and a fallen pet goes to the kennel though its owner holds a saver; `gop 6 1` turns it on again.
+///
+/// Source: reference server, the character option handler (the flag and its message) and the `stat` generator
+/// (`!IsPetAutoRelive ? 64`); the mate death event (the saver only with the option on).
+#[test]
+fn gop_turns_the_pets_automatic_revival_off() {
+    let mut sim = server();
+    let (one, _) = enter(&mut sim, hero_at(1, 4, vec![pet(100)], vec![stack(900, 1082, 1, 0)]));
+    let lines = send(&mut sim, one, &["gop 6 0"]);
+    assert_eq!(lines, ["msg 0 After death your NosMate will return to Miniland."]);
+    let auto = crate::support::player(&sim, 1).progress().auto_revive;
+    assert!(!auto.pets && auto.partners);
+    let lines = send(&mut sim, one, &["gop 7 0", "gop 7 1"]);
+    assert_eq!(lines.len(), 2);
+
+    let monster = spawn(&mut sim, 31);
+    sim.received(one).unwrap();
+    let (id, _) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
+    isolate(&mut sim, one, id, monster);
+    send(&mut sim, one, &[&format!("suctl 0 1 {id} 3 {monster}")]);
+    let mut fell = Vec::new();
+    for _ in 0..1200 {
+        sim.advance(50).unwrap();
+        let lines = sim.received(one).unwrap();
+        if !with(&lines, &format!("die 2 {id} ")).is_empty() {
+            fell = lines;
+            break;
+        }
+    }
+    assert!(!fell.is_empty(), "the pet fell");
+    assert!(!fell.iter().any(|line| line.starts_with("ivn 1 0.")), "no saver used: {fell:?}");
+    assert!(!record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().in_team, "to the kennel");
+
+    sim.disconnect(one).unwrap();
+    let again = sim.enter(crate::support::login(1, CH1)).unwrap();
+    let lines = sim.received(again).unwrap();
+    let stat = with(&lines, "stat ");
+    assert!(stat.iter().all(|line| line.ends_with(" 64")), "{stat:?}");
+    assert!(!stat.is_empty());
+}

@@ -25,6 +25,18 @@ pub const NEED_AGILITY: &str = "Your partner needs more agility points!";
 /// `PARTNER_INFO_SP_NEW_SKILL`.
 pub const NEW_SKILL: &str = "Your partner has learned a new skill!";
 
+/// `OPTIONS_SHOUTMESSAGE_PET_AUTO_RELIVE_ENABLED`.
+pub const PET_AUTO_REVIVE_ON: &str = "After death your NosMate will be revived by Seeds of Power.";
+
+/// `OPTIONS_SHOUTMESSAGE_PET_AUTO_RELIVE_DISABLED`.
+pub const PET_AUTO_REVIVE_OFF: &str = "After death your NosMate will return to Miniland.";
+
+/// `OPTIONS_SHOUTMESSAGE_PARTNER_AUTO_RELIVE_ENABLED`.
+pub const PARTNER_AUTO_REVIVE_ON: &str = "After death your partner will be revived by Seeds of Power.";
+
+/// `OPTIONS_SHOUTMESSAGE_PARTNER_AUTO_RELIVE_DISABLED`.
+pub const PARTNER_AUTO_REVIVE_OFF: &str = "After death your partner will return to Miniland.";
+
 /// `PARTNER_SHOUTMESSAGE_SP_IN_COOLDOWN`, in the middle of the screen.
 #[must_use]
 pub fn card_cooldown(seconds: u64) -> String {

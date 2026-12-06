@@ -606,6 +606,39 @@ fn regenerate(ctx: &mut Ctx<'_>, key: MateKey, rules: &CompanionRegeneration) {
     look::send_gauges(ctx, owner, key);
 }
 
+/// `gop <option> <on>`: the automatic revival of fallen pets (option 6) or partners (7) turned on or off. Kept in the
+/// character's options (saved with its progress, `characters.extra`) and read when a team member falls
+/// ([`on_died`]); the message in the middle of the screen. The menu's other options are not kept yet: nothing.
+///
+/// Source: reference server, the character option handler (the two flags set, each with its message in the middle)
+/// and the mate death event (the flag of its kind decides whether a saver is used).
+///
+/// # Errors
+/// [`PacketError::Malformed`] when the line is not a `gop`; [`PacketError::NotNow`] without a player.
+pub fn options(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    use packets::world::OptionToggle;
+    let toggle: OptionToggle = game_api::decode(line)?;
+    let (kind, text) = match (toggle.option, toggle.on) {
+        (OptionToggle::PET_AUTO_REVIVE, true) => (CompanionKind::Pet, crate::messages::PET_AUTO_REVIVE_ON),
+        (OptionToggle::PET_AUTO_REVIVE, false) => (CompanionKind::Pet, crate::messages::PET_AUTO_REVIVE_OFF),
+        (OptionToggle::PARTNER_AUTO_REVIVE, true) => (CompanionKind::Partner, crate::messages::PARTNER_AUTO_REVIVE_ON),
+        (OptionToggle::PARTNER_AUTO_REVIVE, false) => {
+            (CompanionKind::Partner, crate::messages::PARTNER_AUTO_REVIVE_OFF)
+        }
+        _ => return Ok(()),
+    };
+    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
+    if p.progress().auto_revive.of(kind) != toggle.on {
+        let auto = &mut p.progress_mut().auto_revive;
+        match kind {
+            CompanionKind::Pet => auto.pets = toggle.on,
+            CompanionKind::Partner => auto.partners = toggle.on,
+        }
+    }
+    crate::messages::middle(ctx, player, text);
+    Ok(())
+}
+
 /// The effects a companion's level up shows to its map.
 ///
 /// Source: reference server, the mate level-up event (effect types `NormalLevelUp` 6 and `NormalLevelUpSubEffect`

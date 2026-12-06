@@ -631,13 +631,14 @@ pub fn send_vitals(ctx: &mut Ctx<'_>, key: PlayerKey) {
     let Some(p) = ctx.player(key) else {
         return;
     };
+    let auto = p.progress().auto_revive;
     let packet = Vitals {
         hp: p.hp,
         hp_max,
         mp: p.mp,
         mp_max,
         transformed: false,
-        options: 0,
+        options: Vitals::auto_revive_bits(auto.pets, auto.partners),
     };
     ctx.send(key, &packet);
 }

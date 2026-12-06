@@ -120,6 +120,8 @@ fn store_progress(stats: &mut CharacterStats, progress: &ProgressRecord) {
     extra.sp_points = progress.points.normal;
     extra.sp_additional_points = progress.points.additional;
     extra.sp_refilled_day = progress.points.refilled_day;
+    extra.options.pet_auto_revive = progress.auto_revive.pets;
+    extra.options.partner_auto_revive = progress.auto_revive.partners;
     extra.skills = progress.skills.iter().map(|skill| skill.get()).collect();
     extra.quick_bar = progress
         .quick
@@ -481,6 +483,21 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
 mod tests {
     use super::*;
     use ids::{EquipSlot, ItemInstanceId, ItemVnum, MonsterVnum, Pocket, Rarity};
+
+    /// The automatic revival options a game changed (`gop`) are written to `characters.extra` and read back.
+    #[test]
+    fn the_automatic_revival_options_round_trip() {
+        let mut stats = persistence::StartingValues::adventurer().stats;
+        assert!(stats.extra.options.pet_auto_revive && stats.extra.options.partner_auto_revive);
+        let mut progress = progress_of(&stats);
+        progress.auto_revive = AutoRevive {
+            pets: false,
+            partners: true,
+        };
+        store_progress(&mut stats, &progress);
+        assert!(!stats.extra.options.pet_auto_revive && stats.extra.options.partner_auto_revive);
+        assert_eq!(progress_of(&stats).auto_revive, progress.auto_revive);
+    }
 
     /// A companion's every value goes to its `mates` row and back (a partner named, a pet with its monster's name);
     /// a partner's equipment place goes to its `items.place` and back.

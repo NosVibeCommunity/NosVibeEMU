@@ -82,6 +82,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("ps_op", cards::learn);
     r.packet("u_ps", cards::use_skill);
     r.packet("u_pet", skills::use_pet_skill);
+    r.packet("gop", fight::options);
 
     r.on(EventKind::JoinedMap, team::show_to_others);
     r.on(EventKind::LeftMap, team::leave_with_owner);
