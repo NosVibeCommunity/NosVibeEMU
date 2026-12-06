@@ -31,6 +31,8 @@ A few invented rows of each kind, enough for every rule and every part's probe m
 | `spawns/1.toml`, `spawns/2.toml` | the server data of format 3: an NPC (2) in the town at (20, 2) facing 6; on the field three of monster 1 (placements 1 and 2 moving, 3 standing with its own respawn of 50) and an NPC with a dialog |
 | `drops/monsters/00.toml`, `drops/maps.toml` | monster 1 drops two rings (30) or a hat (20), in 100,000; the map drops a ring on the field and a hat on the field and the safe room, in 10,000 (the corridor and the twin, which tests remove, have none) |
 | `progression.toml` | small invented tables: level 10, job level 10 (adventurers 5), hero level 3, every other section |
+| `specialists.toml`, `companions.toml` | the server data of format 4: small invented tables (card level 10, companion level 10, two races, wings designs 1 and 2, partner card morph 5, pet 40) |
+| Phase 6 rows | specialist cards 50 (swordsman, neutral, morph 1) and 1051 (archer, fire, morph 3), the partner card 1055 (morph 5); their skills 300–302 (class 32 and 33) and the partner skills 310–312; the pet 40 with its skill 320 and the partner 41; the partner weapon and armour 1080, 1081; the companions' savers 1082 and 1083 |
 | `bcards.toml` | the templates of the twelve sub-types the slots use |
 | `texts/uk/`, `texts/de/` | every text the rows name in English; German lacks four keys on purpose (they fall back to `uk`) |
 

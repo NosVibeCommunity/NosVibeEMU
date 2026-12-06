@@ -46,11 +46,53 @@ fn reference(scratch: &Scratch) {
         "ref/definitions/monsters/2.yaml",
         "id: 2\ndrops:\n  - item: 1001\n    chance: 100\n    amount: 1\n",
     );
+    tables(scratch);
     scratch.write(
         "ref/systems/global_drops/global_drops.yaml",
         "##\n# How map drops work\n##\n\ndrops:\n- chance: 1500  # 15%\n  item_vnum: 30\n  quantity: 1\n  map_ids:\n    \
          [2, 4,  # field, safe room\n     13]  # not in the content\n\n- chance: 50\n  item_vnum: 9999\n  quantity: \
          1\n  map_ids: [2]\n",
+    );
+}
+
+/// The reference data's specialist and companion lists (`importer::tables`): wings 1 (cards 21 and 99, which the
+/// content lacks) and 3 (card 99 only); pet 40 (card 21) and pet 77 (no monster); partner morph 5 (buff 4, attack
+/// 4010) and morph 6 (a name only); the seven ranks; the mate savers 1082 and 9999 (the content lacks it).
+fn tables(scratch: &Scratch) {
+    scratch.write(
+        "ref/systems/game_min_max_configuration.yaml",
+        "max_level: 110\nmax_mate_level: 9\nmax_sp_level: 9\nmax_sp_base_points: 2000\nmax_sp_additional_points: \
+         9000\nmax_mate_loyalty: 900\n",
+    );
+    scratch.write(
+        "ref/systems/sp_wing_info.yaml",
+        "# wings\n1: # Angel\n  buffs:\n  - buff_id: 21\n    is_permanent: true\n  - buff_id: 99\n    is_permanent: \
+         true\n3:\n  buffs:\n  - buff_id: 99\n    is_permanent: true\n",
+    );
+    scratch.write(
+        "ref/systems/mates_buffs.yaml",
+        "- pet_vnum: 40 # a pet\n  buff_ids:\n  - 21\n- pet_vnum: 77\n  buff_ids:\n  - 21\n",
+    );
+    scratch.write(
+        "ref/systems/sp_partner.yaml",
+        "- morph_id: 5\n  name: PSP_ONE\n  buff_id: 4\n- morph_id: 6\n  name: PSP_TWO\n",
+    );
+    scratch.write(
+        "ref/systems/partner_specialist_basic_configuration.yaml",
+        "- morph_id: 5\n  attack: 4010\n",
+    );
+    scratch.write(
+        "ref/systems/partner_specialist_skill_roll_configuration.yaml",
+        "- chance: 11\n  skill_rank: 1\n- chance: 15\n  skill_rank: 2\n- chance: 30\n  skill_rank: 3\n- chance: 20\n  \
+         skill_rank: 4\n- chance: 10\n  skill_rank: 5\n- chance: 5\n  skill_rank: 6\n- chance: 3\n  skill_rank: 7\n",
+    );
+    scratch.write(
+        "ref/systems/game_revival_configuration.yaml",
+        "player_revival_configuration:\n  revival_dialog_delay: 00:00:02\nmate_revival_configuration:\n  \
+         mate_instant_revival_penalization_saver:\n  - 9999\n  - 1082\n  mate_instant_revival_penalization_saver_amount: \
+         1\n  partner_instant_revival_penalization_saver:\n  - 1082\n  partner_instant_revival_penalization_saver_amount: \
+         1\n  delayed_revival_delay: 00:03:00\n  delayed_revival_penalization_saver: 1083\n  \
+         delayed_revival_penalization_saver_amount: 5\n  loyalty_death_penalization_amount: 50\n",
     );
 }
 
@@ -87,10 +129,17 @@ fn placements_and_map_drops_become_content_the_server_loads() {
     ];
     assert_eq!(run(&args), ExitCode::SUCCESS);
     let content = content::load(&scratch.path("content")).unwrap_or_else(|refused| panic!("{refused}"));
-    // Only the placements and the map drops are replaced: the monsters' own drop lists are the client's.
+    // Only the placements, the map drops and the two tables are replaced: the monsters' own drop lists are the
+    // client's.
     assert_eq!(
         changed(&before, &snapshot(&scratch.path("content"))),
-        ["drops/maps.toml", "spawns/1.toml", "spawns/2.toml"]
+        [
+            "companions.toml",
+            "drops/maps.toml",
+            "spawns/1.toml",
+            "spawns/2.toml",
+            "specialists.toml"
+        ]
     );
 
     let town = content.spawns().on(MapId::new(1)).unwrap();
@@ -292,4 +341,56 @@ fn yml_files_are_read_as_yaml_files_are() {
         errors,
         ["systems/global_drops: missing or without a .yaml or .yml file (is the folder the reference content's root?)"]
     );
+}
+
+/// The specialist and companion lists replace their sections of the destination's tables; the hand-written sections
+/// stay; what the content lacks is left out and listed (`docs/spec/content/import.md` §17).
+#[test]
+fn the_specialist_and_companion_lists_fill_their_sections() {
+    let scratch = Scratch::new("reference-tables");
+    reference(&scratch);
+    scratch.copy(synthetic(), "content");
+    let loaded = content::load(&scratch.path("content")).unwrap();
+    let converted = reference::convert(&Folder(&scratch), &loaded).unwrap();
+    let report = &converted.report;
+    for line in [
+        "specialists: pools 2000 and 9000, card level 9, 1 wings designs",
+        "companions: level 9, loyalty 900, 7 ranks, 1 partner cards, 1 pets with buffs, savers [1082] and [1082]",
+        "left out, wings cards the content lacks (2)",
+        "  design 1: card 99",
+        "left out, wings designs without a card (1)",
+        "left out, pets the content lacks (1)",
+        "left out, savers the content lacks (1)",
+        "  mate_instant_revival_penalization_saver: item 9999",
+    ] {
+        assert!(report.lines().any(|row| row == line), "{line:?} in:\n{report}");
+    }
+    let args: Vec<OsString> = vec![
+        "reference-data".into(),
+        scratch.path("ref").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let content = content::load(&scratch.path("content")).unwrap();
+    let specialists = content.specialists();
+    assert_eq!(specialists.points().max_normal, 2_000);
+    assert_eq!(specialists.experience().max_level, 9);
+    assert_eq!(specialists.wings(1).collect::<Vec<_>>(), [ids::CardId::new(21)]);
+    // A hand-written section is kept.
+    assert_eq!(specialists.transform().cooldown_ms, 10_000);
+    let companions = content.companions();
+    assert_eq!(companions.limits().max_loyalty, 900);
+    assert_eq!(
+        companions
+            .rank(1)
+            .map(|rank| (rank.chance, rank.scale.ten_thousandths())),
+        Some((11, 3_000))
+    );
+    let card = companions.partner_card(5).unwrap();
+    assert_eq!((card.buff, card.attack_effect), (Some(4), Some(4010)));
+    assert!(companions.partner_card(6).is_none());
+    assert_eq!(companions.revival().delayed_saver_amount, 5);
+    assert_eq!(companions.revival().delayed_delay_ms, 180_000);
+    assert_eq!(companions.revival().pet_savers, [1082]);
+    assert_eq!(companions.regeneration().sitting, 50);
 }
