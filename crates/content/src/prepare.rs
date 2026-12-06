@@ -251,7 +251,8 @@ fn prepare_core(
             .map_or(1, usize::from)
             .min(4)
             .min(to_read.len());
-        let mut results: Vec<Option<Result<Arc<SourceFile>, Vec<Problem>>>> = (0..to_read.len()).map(|_| None).collect();
+        let mut results: Vec<Option<Result<Arc<SourceFile>, Vec<Problem>>>> =
+            (0..to_read.len()).map(|_| None).collect();
         std::thread::scope(|scope| {
             let mut handles = Vec::with_capacity(workers.saturating_sub(1));
             for worker in 1..workers {

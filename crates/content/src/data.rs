@@ -157,9 +157,8 @@ impl Data {
             tattoo_effects: Arc::default(),
             gaps: Arc::default(),
         };
-        let same_tattoos = base.is_some_and(|base| {
-            Arc::ptr_eq(&data.skills, &base.skills) && Arc::ptr_eq(&data.tattoos, &base.tattoos)
-        });
+        let same_tattoos = base
+            .is_some_and(|base| Arc::ptr_eq(&data.skills, &base.skills) && Arc::ptr_eq(&data.tattoos, &base.tattoos));
         let same_coverage = same_tattoos
             && base.is_some_and(|base| {
                 Arc::ptr_eq(&data.items, &base.items)

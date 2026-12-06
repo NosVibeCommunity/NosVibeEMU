@@ -32,9 +32,12 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
     let monsters = world
         .buffed_monsters(instance)
         .map(|(key, _): (MonsterKey, _)| Entity::Monster(key));
-    let any_due = players
-        .chain(monsters)
-        .any(|entity| world.effects(entity).and_then(game_api::Effects::next_due).is_some_and(|next| next <= now));
+    let any_due = players.chain(monsters).any(|entity| {
+        world
+            .effects(entity)
+            .and_then(game_api::Effects::next_due)
+            .is_some_and(|next| next <= now)
+    });
     if any_due {
         run_due(ctx, instance, now);
     }

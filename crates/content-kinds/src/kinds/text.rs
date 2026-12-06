@@ -439,15 +439,7 @@ impl Texts {
     /// The fallbacks and the placeholder differences, from every file against `uk`'s.
     fn compute_report(&self) -> TextReport {
         let mut report = TextReport::default();
-        let non_uk: [Lang; 7] = [
-            Lang::Cz,
-            Lang::De,
-            Lang::Es,
-            Lang::Fr,
-            Lang::It,
-            Lang::Pl,
-            Lang::Tr,
-        ];
+        let non_uk: [Lang; 7] = [Lang::Cz, Lang::De, Lang::Es, Lang::Fr, Lang::It, Lang::Pl, Lang::Tr];
         let mut present = [false; 7];
         for ((at, _), _) in &self.files {
             if let Some(pos) = non_uk.iter().position(|lang| lang == at) {
