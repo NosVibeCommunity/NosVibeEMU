@@ -218,6 +218,8 @@ fn the_drain_takes_the_cards_points_each_second_while_fighting() {
     sim.advance(100).unwrap();
     let lines = sim.received(one).unwrap();
     assert_eq!(with(&lines, "scp"), ["scp 1"]);
+    // The start shows the pool its first tick left.
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 995 1000"]);
     let after_first = player(&sim, 1).progress().points.normal;
     assert_eq!(after_first, MAX_NORMAL - 5);
     sim.advance(4_000).unwrap();
@@ -228,6 +230,11 @@ fn the_drain_takes_the_cards_points_each_second_while_fighting() {
     sim.advance(11_000).unwrap();
     let lines = sim.received(one).unwrap();
     assert_eq!(with(&lines, "scp"), ["scp 0"]);
+    let stop = lines.iter().position(|line| line == "scp 0").unwrap();
+    assert!(
+        lines.get(stop + 1).is_some_and(|line| line.starts_with("sp ")),
+        "the stop shows the pool: {lines:?}"
+    );
     assert!(
         player(&sim, 1)
             .specialist
