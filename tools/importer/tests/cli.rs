@@ -110,8 +110,8 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
     assert_eq!(
         lines.first().copied(),
         Some(
-            "items 28, cards 6, skills 10, monsters 2, shell options 3, runes 4, cellon options 3, tattoo designs 2, \
-             classes 5, texts 120, bcard templates 7"
+            "items 28, cards 14, skills 15, monsters 4, shell options 3, runes 4, cellon options 3, tattoo designs 2, \
+             classes 5, texts 156, bcard templates 12"
         )
     );
     assert!(
@@ -119,7 +119,7 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
         "{report}"
     );
     assert!(
-        lines.iter().any(|line| line.starts_with("  25.11: uses 2,")),
+        lines.iter().any(|line| line.starts_with("  25.11: uses 7,")),
         "{report}"
     );
     assert_eq!(

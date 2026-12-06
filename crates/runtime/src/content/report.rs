@@ -398,11 +398,11 @@ mod tests {
     fn the_status_reports_the_game_data_the_coverage_and_the_texts() {
         let content = synthetic();
         assert_eq!(data(&content)["items"], 28);
-        assert_eq!(data(&content)["bcard_templates"], 7);
+        assert_eq!(data(&content)["bcard_templates"], 12);
         let coverage = coverage(&content);
         let ids = coverage["ids"].as_array().unwrap();
         let proc = ids.iter().find(|entry| entry["id"] == "25.11").unwrap();
-        assert_eq!(proc["uses"], 2);
+        assert_eq!(proc["uses"], 7);
         assert_eq!(coverage["totals"]["unknown"]["ids"], 0);
         let texts = texts(&content);
         assert_eq!(texts["fallbacks"]["de"], 4);
