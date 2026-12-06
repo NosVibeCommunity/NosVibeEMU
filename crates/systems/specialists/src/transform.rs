@@ -461,3 +461,14 @@ pub fn on_left_map(ctx: &mut Ctx<'_>, event: &Event) {
         p.fight.specialist_bar = None;
     }
 }
+
+/// On [`Event::TurnBackRequested`] (an effect's `AbortTransformation`): a transformed player turns back, its cooldown
+/// starting; nothing for one not transformed.
+pub fn on_turn_back_requested(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::TurnBackRequested { player } = *event else {
+        return;
+    };
+    if ctx.player(player).is_some_and(|p| p.specialist.is_some()) {
+        turn_back(ctx, player, Why::Aborted);
+    }
+}

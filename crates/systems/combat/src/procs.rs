@@ -143,6 +143,11 @@ fn carry(ctx: &mut Ctx<'_>, holder: Entity, opponent: Option<Entity>, order: Ord
                 level,
             });
         }
+        Order::TurnBack { to } => {
+            if let Some(Entity::Player(player)) = whom(to) {
+                ctx.emit(Event::TurnBackRequested { player });
+            }
+        }
         Order::Restore {
             to,
             pool,

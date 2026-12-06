@@ -185,6 +185,12 @@ pub enum Event {
         /// The player.
         player: PlayerKey,
     },
+    /// Asks the specialists system to turn a transformed player back (an effect's `AbortTransformation`, a game
+    /// master): nothing for one not transformed. Raised by any system; the specialists system answers it.
+    TurnBackRequested {
+        /// The player.
+        player: PlayerKey,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -224,6 +230,7 @@ impl Event {
             Self::BuffsChanged { .. } => EventKind::BuffsChanged,
             Self::Transformed { .. } => EventKind::Transformed,
             Self::TurnedBack { .. } => EventKind::TurnedBack,
+            Self::TurnBackRequested { .. } => EventKind::TurnBackRequested,
         }
     }
 }
@@ -277,11 +284,13 @@ pub enum EventKind {
     Transformed,
     /// [`Event::TurnedBack`].
     TurnedBack,
+    /// [`Event::TurnBackRequested`].
+    TurnBackRequested,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 24] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -305,6 +314,7 @@ impl EventKind {
         Self::BuffsChanged,
         Self::Transformed,
         Self::TurnedBack,
+        Self::TurnBackRequested,
     ];
 
     /// Its position in [`EventKind::ALL`].
