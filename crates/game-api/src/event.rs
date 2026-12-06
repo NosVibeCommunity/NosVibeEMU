@@ -167,6 +167,15 @@ pub enum Event {
         /// on turning back (a card's wings, D114). Only for a transformed player; `false` for every other card.
         while_transformed: bool,
     },
+    /// Asks the buffs system to end a card's buff on an entity (a partner turning back ends its owner's card buff, a
+    /// pet leaving the team ends its owner's buffs: task 6.5): `bf` with time 0, [`Event::BuffsChanged`]; nothing when
+    /// it holds none. Raised by any system; the buffs system answers it.
+    CardEndRequested {
+        /// Whose.
+        target: Entity,
+        /// The card.
+        card: CardId,
+    },
     /// An entity's running buffs changed (one applied, refreshed, replaced, ended or removed): a player's sheet has a
     /// new `buff` source (the stats system rebuilds it), a monster's overlay was rebuilt. Raised by the buffs system
     /// (`docs/spec/combat/buffs.md`).
@@ -256,6 +265,7 @@ impl Event {
             Self::HealRequested { .. } => EventKind::HealRequested,
             Self::DamageRequested { .. } => EventKind::DamageRequested,
             Self::CardApplied { .. } => EventKind::CardApplied,
+            Self::CardEndRequested { .. } => EventKind::CardEndRequested,
             Self::BuffsChanged { .. } => EventKind::BuffsChanged,
             Self::Transformed { .. } => EventKind::Transformed,
             Self::TurnedBack { .. } => EventKind::TurnedBack,
@@ -310,6 +320,8 @@ pub enum EventKind {
     DamageRequested,
     /// [`Event::CardApplied`].
     CardApplied,
+    /// [`Event::CardEndRequested`].
+    CardEndRequested,
     /// [`Event::BuffsChanged`].
     BuffsChanged,
     /// [`Event::Transformed`].
@@ -328,7 +340,7 @@ pub enum EventKind {
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 28] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -349,6 +361,7 @@ impl EventKind {
         Self::HealRequested,
         Self::DamageRequested,
         Self::CardApplied,
+        Self::CardEndRequested,
         Self::BuffsChanged,
         Self::Transformed,
         Self::TurnedBack,

@@ -39,6 +39,14 @@ pub fn end_quietly(ctx: &mut Ctx<'_>, holder: Entity, card: CardId) -> Option<Bu
     Some(buff)
 }
 
+/// On [`Event::CardEndRequested`]: the card's buff ends as one a game master removes.
+pub fn on_end_requested(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::CardEndRequested { target, card } = *event else {
+        return;
+    };
+    end(ctx, target, card, Why::Removed);
+}
+
 /// On `Died`: every buff of the dead ends, but the cards kept on death (`kept_on_death`, every `saved` one) and those
 /// lasting while it stays transformed (a death does not turn back: D107).
 ///

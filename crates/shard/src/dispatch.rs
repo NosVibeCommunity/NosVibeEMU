@@ -145,6 +145,7 @@ impl Shard {
             | Event::HealRequested { target, .. }
             | Event::DamageRequested { target, .. }
             | Event::CardApplied { target, .. }
+            | Event::CardEndRequested { target, .. }
             | Event::BuffsChanged { entity: target } => match target {
                 Entity::Player(player) => self.state.world.player(player).and_then(Player::instance),
                 Entity::Monster(key) => Some(key.instance()),
