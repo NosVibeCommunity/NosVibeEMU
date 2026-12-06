@@ -224,6 +224,34 @@ fn language(code: &str, word: &[u8]) -> (Vec<u8>, Vec<u8>) {
 }
 
 /// A client folder: the data archive, and the uk (Windows-1252), fr (1252) and cz (1250) texts.
+/// `npctalk.dat` (`docs/spec/content/import.md` §16): three dialogs, invented, of the client's shape: a page turn,
+/// runs (one twice, one with the authors' comment), a shopping tab, an action the server never gets, and a run whose
+/// argument is not a number.
+fn npctalk_dat() -> String {
+    [
+        "# NosTale NPC Talk List Files",
+        "% 1",
+        "t zts1e",
+        "s 0",
+        "c <list>",
+        "c <end>",
+        "b zts10e  . n_talk 1 0",
+        "b zts11e  . shopping 3 0",
+        "b zts12e  . n_run 14 0",
+        "b zts13e  . n_run 14 0",
+        "b zts14e  . n_run 13 0&@(a comment)",
+        "% 2",
+        "t zts2e",
+        "b zts20e  . n_talk 100 0",
+        "% 7",
+        "b zts70e  . n_run 12 9",
+        "b zts71e  . n_run x 0",
+        "b zts72e  . guri 4",
+        "",
+    ]
+    .join("\n")
+}
+
 fn client(scratch: &Scratch) {
     let (item, card, skill, monster, bcard) = (item_dat(), card_dat(), skill_dat(), monster_dat(), bcard_dat());
     scratch.write(
@@ -234,6 +262,7 @@ fn client(scratch: &Scratch) {
             ("Skill.dat", skill.as_bytes()),
             ("monster.dat", monster.as_bytes()),
             ("BCard.dat", bcard.as_bytes()),
+            ("npctalk.dat", npctalk_dat().as_bytes()),
         ]),
     );
     // uk "Caf\xE9" (é in 1252), fr the same, cz "\x9Aaty" (š in 1250).
@@ -622,6 +651,7 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
             ("Skill.dat", skill_dat().as_bytes()),
             ("monster.dat", monster_dat().as_bytes()),
             ("BCard.dat", bcard_dat().as_bytes()),
+            ("npctalk.dat", npctalk_dat().as_bytes()),
         ]),
     );
     assert_eq!(run(&args("client")), ExitCode::FAILURE);
@@ -699,6 +729,7 @@ fn a_record_without_definitions_replaces_nothing() {
         ("Skill.dat", skill_dat()),
         ("monster.dat", monster_dat()),
         ("BCard.dat", bcard_dat()),
+        ("npctalk.dat", npctalk_dat()),
     ];
     for empty in 0..records.len() {
         let texts: Vec<(&str, &[u8])> = records
@@ -793,6 +824,7 @@ fn basic_positions_past_the_slot_are_kept() {
             ("Skill.dat", skill.as_bytes()),
             ("monster.dat", monster_dat().as_bytes()),
             ("BCard.dat", bcard_dat().as_bytes()),
+            ("npctalk.dat", npctalk_dat().as_bytes()),
         ]),
     );
     let args: Vec<OsString> = vec![
@@ -828,6 +860,7 @@ fn flag_values_and_a_replaced_morph_are_kept() {
             ("Skill.dat", skill_dat().as_bytes()),
             ("monster.dat", monster_dat().as_bytes()),
             ("BCard.dat", bcard_dat().as_bytes()),
+            ("npctalk.dat", npctalk_dat().as_bytes()),
         ]),
     );
     let args: Vec<OsString> = vec![
@@ -868,6 +901,7 @@ fn a_miniland_side_of_zero_is_one_cell() {
             ("Skill.dat", skill_dat().as_bytes()),
             ("monster.dat", monster_dat().as_bytes()),
             ("BCard.dat", bcard_dat().as_bytes()),
+            ("npctalk.dat", npctalk_dat().as_bytes()),
         ]),
     );
     let args: Vec<OsString> = vec![
@@ -879,4 +913,35 @@ fn a_miniland_side_of_zero_is_one_cell() {
     let items: Vec<ItemDoc> = docs(&scratch, "content/items/00.toml");
     let object = items.iter().find(|item| item.id == 6).unwrap().miniland.unwrap();
     assert_eq!((object.points, object.width, object.height), (40, 1, 2));
+}
+
+/// `npctalk.dat` becomes `dialogs.toml`: per dialog its `n_run` and `shopping` buttons, each once and sorted; page
+/// turns, other actions and the authors' comments are not kept; a dialog without a server action is still written
+/// (`docs/spec/content/import.md` §16).
+#[test]
+fn the_dialogs_keep_only_what_their_buttons_send_the_server() {
+    let scratch = Scratch::new("game-data-dialogs");
+    let content = imported(&scratch);
+    let text = std::fs::read_to_string(scratch.path("content/dialogs.toml")).unwrap();
+    assert!(
+        text.ends_with("\n[[dialog]]\nid = 1\nrun = [[13, 0], [14, 0]]\nshopping = [3]\n\n[[dialog]]\nid = 2\n\n[[dialog]]\nid = 7\nrun = [[12, 9]]\n"),
+        "{text}"
+    );
+    let dialogs = content.dialogs();
+    assert!(dialogs.get(1).unwrap().offers_run(13, 0));
+    assert!(dialogs.get(2).unwrap().runs.is_empty());
+    let (_, report) = importer::gamedata::dialogs::dialogs(&npctalk_dat()).unwrap();
+    assert_eq!(report.dialogs, (3, 2));
+    assert_eq!((report.runs, report.shopping, report.page_turns), (3, 1, 2));
+    assert_eq!(report.other.get("guri"), Some(&1));
+    assert_eq!(report.unread, [(17, "n_run x 0".to_owned())]);
+    // A dialog twice, or a number that is none, refuses the file.
+    let twice = npctalk_dat().replace("% 7", "% 2");
+    assert!(
+        importer::gamedata::dialogs::dialogs(&twice)
+            .unwrap_err()
+            .contains("dialog 2 again")
+    );
+    let bad = npctalk_dat().replace("% 7", "% seven");
+    assert!(importer::gamedata::dialogs::dialogs(&bad).is_err());
 }

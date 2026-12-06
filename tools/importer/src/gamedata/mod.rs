@@ -7,6 +7,7 @@
 
 pub mod block;
 pub mod card;
+pub mod dialogs;
 pub mod item;
 pub mod monster;
 pub mod skill;
@@ -194,6 +195,8 @@ pub struct Report {
     pub templates: (usize, templates::Skipped),
     /// Per language: texts per table, rows the client skips, trailing carriage returns dropped.
     pub texts: Vec<LangReport>,
+    /// The NPC dialogs (`npctalk.dat`, format 5).
+    pub dialogs: dialogs::DialogReport,
     /// The language archives the client folder lacks (`NSlangData_<code>.NOS`, `NScliData_<code>.NOS`), each reported:
     /// the texts they would give are not written, and a re-import keeps the content's (council P4A).
     pub missing: Vec<String>,
@@ -235,6 +238,7 @@ impl fmt::Display for Report {
             "bcard templates: {count} (sub-types without a text {}, outside the table {}, negative text = text {})",
             skipped.without_text, skipped.outside, skipped.same_negative
         )?;
+        writeln!(f, "{}", self.dialogs)?;
         for (lang, tables, skipped, trimmed) in &self.texts {
             let counts: Vec<String> = tables.iter().map(|(table, count)| format!("{table} {count}")).collect();
             writeln!(
@@ -458,6 +462,26 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         }
         Err(error) => problems.push(error),
     }
+    match record(dialogs::FILE).and_then(|text| dialogs::dialogs(&text)) {
+        Ok((doc, report)) => {
+            if doc.dialog.is_empty() {
+                problems.push(format!(
+                    "{DATA_ARCHIVE}: {}: no dialog: a re-import would remove them all",
+                    dialogs::FILE
+                ));
+            }
+            imported.report.dialogs = report;
+            let header = header(
+                "NPC dialogs: the server actions of each dialog's buttons",
+                dialogs::FILE,
+            );
+            imported.files.insert(
+                content::DIALOGS_FILE.to_owned(),
+                dialogs::document(&doc, &header).into_bytes(),
+            );
+        }
+        Err(error) => problems.push(error),
+    }
     for lang in Lang::ALL {
         let code = texts::file_code(lang);
         // Each archive on its own: one missing gives no texts of its tables, never fewer of the other's.
@@ -531,11 +555,12 @@ fn empty(record: &str, what: &str) -> String {
 /// The folders and files `importer game-data` owns in a content folder: a re-import replaces them whole. The text
 /// files (`texts/<lang>/<table>.txt`) are replaced one by one, only those it writes: the texts of an archive the
 /// client folder lacks stay as they are.
-pub const OWNED: [&str; 6] = [
+pub const OWNED: [&str; 7] = [
     content::ITEMS_FOLDER,
     content::CARDS_FOLDER,
     content::SKILLS_FOLDER,
     content::MONSTERS_FOLDER,
     content::MONSTER_DROPS_FOLDER,
     content::TEMPLATES_FILE,
+    content::DIALOGS_FILE,
 ];
