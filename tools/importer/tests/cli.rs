@@ -119,7 +119,7 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
         "{report}"
     );
     assert!(
-        lines.iter().any(|line| line.starts_with("  25.11: uses 9,")),
+        lines.iter().any(|line| line.starts_with("  25.11: uses 11,")),
         "{report}"
     );
     assert_eq!(

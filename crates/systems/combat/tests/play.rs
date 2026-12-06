@@ -877,10 +877,19 @@ fn a_taunt_draws_the_enemies_around_without_damage() {
     sim.advance(200).unwrap();
     let lines = sim.received(hero).unwrap();
     let shown = with(&lines, "su 1 1 ");
-    assert!(shown.first().is_some_and(|line| line.starts_with("su 1 1 1 1 214 ")), "{lines:?}");
+    assert!(
+        shown.first().is_some_and(|line| line.starts_with("su 1 1 1 1 214 ")),
+        "{lines:?}"
+    );
     assert_eq!(mode(&shown[0]), -2, "{shown:?}");
-    assert!(shown.iter().all(|line| line.split(' ').nth(13) == Some("0")), "no damage: {shown:?}");
-    let on_three: Vec<_> = shown.iter().filter(|line| line.starts_with("su 1 1 3 3 214 ")).collect();
+    assert!(
+        shown.iter().all(|line| line.split(' ').nth(13) == Some("0")),
+        "no damage: {shown:?}"
+    );
+    let on_three: Vec<_> = shown
+        .iter()
+        .filter(|line| line.starts_with("su 1 1 3 3 214 "))
+        .collect();
     assert_eq!(on_three.len(), 1, "{shown:?}");
     assert_eq!(mode(on_three[0]), 5, "{shown:?}");
     assert_eq!(with(&lines, "guri 3 3 3 "), ["guri 3 3 3 14 7 3 8 2 -1 0"], "{lines:?}");
@@ -898,10 +907,17 @@ fn a_taunt_draws_the_enemies_around_without_damage() {
         .collect();
     assert_eq!(cards, [1], "card 1 on the target");
     assert!(
-        world.attackers(key).iter().any(|a| matches!(a.entity, game_api::Entity::Player(_))),
+        world
+            .attackers(key)
+            .iter()
+            .any(|a| matches!(a.entity, game_api::Entity::Player(_))),
         "the hero is its target"
     );
-    assert_eq!(with(&lines, "bf 1 1 0.4."), ["bf 1 1 0.4.50 1"], "card 4 on the caster: {lines:?}");
+    assert_eq!(
+        with(&lines, "bf 1 1 0.4."),
+        ["bf 1 1 0.4.50 1"],
+        "card 4 on the caster: {lines:?}"
+    );
 }
 
 /// The monster of a client ID on the field.

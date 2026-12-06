@@ -900,10 +900,10 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 39.42 | 1 | stat | `hp.max.pct` | -amount / - | held |  | sum | assumed |
 | 39.51 | 1 | stat | `mp.max.pct` | amount / - | held |  | sum | assumed |
 | 39.52 | 1 | stat | `mp.max.pct` | -amount / - | held |  | sum | assumed |
-| 40.11 | 1 | proc | `move(push_back)` | cells / - | by container |  | unique_per_source | verified (reference) |
-| 40.12 | 1 | proc | `move(push_back)` | cells / - | by container |  | unique_per_source | assumed |
-| 40.21 | 1 | proc | `move(pull)` | cells / - | by container |  | unique_per_source | verified (reference) |
-| 40.22 | 1 | proc | `move(pull)` | cells / - | by container |  | unique_per_source | assumed |
+| 40.11 | 1 | proc | `move(push_back)` | cells / param | by container |  | unique_per_source | verified (reference) |
+| 40.12 | 1 | proc | `move(push_back)` | cells / param | by container |  | unique_per_source | assumed |
+| 40.21 | 1 | proc | `move(pull)` | cells / param | by container |  | unique_per_source | verified (reference) |
+| 40.22 | 1 | proc | `move(pull)` | cells / param | by container |  | unique_per_source | assumed |
 | 40.31 | 1 | proc | `move(rush)` | cells / - | by container |  | unique_per_source | assumed |
 | 40.32 | 1 | proc | `move(rush)` | cells / - | by container |  | unique_per_source | assumed |
 | 40.41 | 0 | proc | `move(flee)` | - / - | by container |  | unique_per_source | assumed |
