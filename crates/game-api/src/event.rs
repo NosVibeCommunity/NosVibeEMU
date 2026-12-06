@@ -1,6 +1,6 @@
 //! [`Event`]: what happened, for the systems that subscribed to it.
 
-use ids::{EquipSlot, ItemInstanceId, SkillVnum};
+use ids::{CardId, EquipSlot, ItemInstanceId, SkillVnum};
 use world::{Entity, Location, MapInstanceId, MonsterKey, PlayerKey};
 
 /// Something that happened in a shard. The engine raises the lifecycle events at fixed points of its sequences
@@ -151,6 +151,26 @@ pub enum Event {
         /// The HP to take.
         amount: u32,
     },
+    /// Asks the buffs system to put a card on an entity (a skill's or a proc's card, a game master's `buff.apply`):
+    /// its group, level and the debuff resistance decide whether it lands, refreshes, replaces or stacks
+    /// (`docs/spec/combat/buffs.md` §2). Raised by any system; the buffs system answers it.
+    CardApplied {
+        /// Who gets it.
+        target: Entity,
+        /// The card.
+        card: CardId,
+        /// Who cast it, if anyone (its level resolves the card's values; its periodic damage is dealt in its name).
+        caster: Option<Entity>,
+        /// The level its values resolve with: the caster's.
+        level: u8,
+    },
+    /// An entity's running buffs changed (one applied, refreshed, replaced, ended or removed): a player's sheet has a
+    /// new `buff` source (the stats system rebuilds it), a monster's overlay was rebuilt. Raised by the buffs system
+    /// (`docs/spec/combat/buffs.md`).
+    BuffsChanged {
+        /// Whose.
+        entity: Entity,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -186,6 +206,8 @@ impl Event {
             Self::SkillsChanged { .. } => EventKind::SkillsChanged,
             Self::HealRequested { .. } => EventKind::HealRequested,
             Self::DamageRequested { .. } => EventKind::DamageRequested,
+            Self::CardApplied { .. } => EventKind::CardApplied,
+            Self::BuffsChanged { .. } => EventKind::BuffsChanged,
         }
     }
 }
@@ -231,11 +253,15 @@ pub enum EventKind {
     HealRequested,
     /// [`Event::DamageRequested`].
     DamageRequested,
+    /// [`Event::CardApplied`].
+    CardApplied,
+    /// [`Event::BuffsChanged`].
+    BuffsChanged,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 21] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -255,6 +281,8 @@ impl EventKind {
         Self::SkillsChanged,
         Self::HealRequested,
         Self::DamageRequested,
+        Self::CardApplied,
+        Self::BuffsChanged,
     ];
 
     /// Its position in [`EventKind::ALL`].
