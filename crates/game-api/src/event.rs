@@ -224,6 +224,18 @@ pub enum Event {
         /// A partner card skill's rank (1 to 7, D123), 0 for any other attack.
         rank: u8,
     },
+    /// A companion's progress changed in play (task 6.6): its experience by a kill (`levels` gained, its level and
+    /// loyalty raised already), or a partner card's agility. Raised by the rewards system after it changed the record;
+    /// the companions system shows it: its window again, and for a level up its sheet rebuilt, its HP and MP full,
+    /// its skills' cooldowns reset, the level-up effects and message (`docs/spec/companions/combat.md` §3).
+    CompanionProgressed {
+        /// The owner.
+        player: PlayerKey,
+        /// The companion.
+        companion: CompanionRef,
+        /// The levels it gained (0: its experience or agility only).
+        levels: u8,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -267,6 +279,7 @@ impl Event {
             Self::TurnBackRequested { .. } => EventKind::TurnBackRequested,
             Self::MateJoined { .. } => EventKind::MateJoined,
             Self::CompanionChanged { .. } => EventKind::CompanionChanged,
+            Self::CompanionProgressed { .. } => EventKind::CompanionProgressed,
         }
     }
 }
@@ -328,11 +341,13 @@ pub enum EventKind {
     MateJoined,
     /// [`Event::CompanionChanged`].
     CompanionChanged,
+    /// [`Event::CompanionProgressed`].
+    CompanionProgressed,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 28] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -360,6 +375,7 @@ impl EventKind {
         Self::TurnBackRequested,
         Self::MateJoined,
         Self::CompanionChanged,
+        Self::CompanionProgressed,
     ];
 
     /// Its position in [`EventKind::ALL`].
