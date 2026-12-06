@@ -256,6 +256,63 @@ fn a_producer_item_opens_its_list_and_its_recipe_spends_it() {
     assert_eq!(window(&sim), None);
 }
 
+/// The result lands where the inventory puts it once the materials are taken: the slots they free come before the
+/// result's own stack, so it is a new item there, with a number of its own (council P7A N2: decided before the takes,
+/// it landed in slot 0 as item 0, and every later save failed).
+#[test]
+fn a_craft_result_lands_in_a_slot_its_materials_freed_with_a_number() {
+    let hero = Hero::near(0)
+        .with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 5)
+        .with(ItemPlace::Pocket(Pocket::Main, 1), 1242, 1)
+        .with(ItemPlace::Pocket(Pocket::Etc, 0), 1200, 1)
+        .with(ItemPlace::Pocket(Pocket::Etc, 1), 1201, 1);
+    let (mut sim, session) = hero.enter();
+    // Recipe 2 also takes the etc material in front of the result's stack.
+    commit(
+        &mut sim,
+        &content(),
+        "recipes.toml",
+        "{ item = 1242, amount = 1 }]",
+        "{ item = 1242, amount = 1 }, { item = 1200, amount = 1 }]",
+    );
+    sim.received(session).unwrap();
+    exchange(&mut sim, session, "u_i 1 1 1 1");
+    let lines = exchange(&mut sim, session, "pdtse 0 1201");
+    assert_eq!(of(&lines, "pdti"), ["pdti 11 1201 2 0 0 0"], "{lines:?}");
+    let items = player(&sim).items();
+    let made = items
+        .get(ItemPlace::Pocket(Pocket::Etc, 0))
+        .expect("the result in the freed slot");
+    assert_eq!((made.vnum, made.amount), (ItemVnum::new(1201), 2));
+    assert_ne!(made.id.get(), 0);
+    let stack = items.get(ItemPlace::Pocket(Pocket::Etc, 1)).expect("the stack kept");
+    assert_eq!(stack.amount, 1);
+    assert_ne!(made.id, stack.id);
+}
+
+/// A producer item's recipe is made only alive and on a map, as its use is (council P7A N11).
+#[test]
+fn a_dead_player_crafts_nothing_with_a_producer_item() {
+    let hero = Hero::near(0).with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 5).with(
+        ItemPlace::Pocket(Pocket::Main, 1),
+        1242,
+        1,
+    );
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "u_i 1 1 1 1");
+    sim.command(
+        ids::ChannelId::new(1),
+        "player.kill",
+        "player=Buyer",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
+    sim.received(session).unwrap();
+    assert!(exchange(&mut sim, session, "pdtse 0 1201").is_empty());
+    assert_eq!((held(&sim, 1003), held(&sim, 1242), held(&sim, 1201)), (5, 1, 0));
+}
+
 fn knows(sim: &testkit::sim::Simulator, skill: u16) -> bool {
     player(sim).progress().knows(ids::SkillVnum::new(skill))
 }

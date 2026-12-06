@@ -1,7 +1,7 @@
 //! Crafting: the lists an NPC's dialog or a producer item opens, and `pdtse` (D137; `docs/spec/shops/crafting.md`).
 
 use crate::Reads;
-use crate::items::{self, give, held, lands_new, take};
+use crate::items::{self, give, held, lands_new_after, take};
 use crate::messages;
 use content::{Producer, RecipeDef, View};
 use game_api::items::ItemInstance;
@@ -199,8 +199,9 @@ pub fn pdtse(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pac
     craft(ctx, player, recipe, by_item)
 }
 
-/// Makes `recipe`: every material held (else nothing, as the reference), room for the result (else a yellow chat
-/// line); then the materials are taken (`destroyed` or `changed`) and the result made (`created`), all with source
+/// Makes `recipe`: every material held (else nothing, as the reference), room for the result in the inventory as it
+/// will be once the materials are taken (else a yellow chat line), its item number taken when it lands in a slot of
+/// its own; then the materials are taken (`destroyed` or `changed`) and the result made (`created`), all with source
 /// `craft <recipe>`: a heroic result takes the recipe's rarity (content; the reference's random 0–9 is out of the item
 /// range), its rarity bonus rolled (`rules::items::rarity`); `pdti 11 <item> <amount> <slot> <upgrade> <rarity>`, the
 /// sound 1324, the message, and `shop_end 0` after a producer item's recipe (its window closed). Crafting always
@@ -234,7 +235,8 @@ fn craft(ctx: &mut Ctx<'_>, player: PlayerKey, recipe: &RecipeDef, by_item: bool
     if stats.heroic {
         item.rarity = Rarity::new(recipe.rarity).unwrap_or(Rarity::NORMAL);
     }
-    let Some(new) = lands_new(p, &item, attributes.pocket, stack) else {
+    // Where the result lands once the materials are taken (they may free a slot before an equal stack).
+    let Some(new) = lands_new_after(p, &item, (attributes.pocket, stack), &materials) else {
         messages::say(ctx, player, ChatColor::YELLOW, messages::NO_ROOM);
         return Ok(());
     };

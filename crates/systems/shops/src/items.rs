@@ -13,22 +13,63 @@ use packets::rewards::Gold;
 /// fit. Only a new item needs a number of its own.
 #[must_use]
 pub fn lands_new(player: &Player, item: &ItemInstance, pocket: Pocket, stack: u16) -> Option<bool> {
-    let mut free = 0u8;
+    lands_new_after(player, item, (pocket, stack), &[])
+}
+
+/// [`lands_new`] on the inventory as it will be once `taken` (item, pocket, amount) is taken as [`take`] takes it,
+/// stack by stack in slot order: a slot a material empties is free for the item (council P7A N2: a crafted result
+/// decided before its materials were taken landed, as a new item without a number, in a slot they freed).
+#[must_use]
+pub fn lands_new_after(
+    player: &Player,
+    item: &ItemInstance,
+    (pocket, stack): (Pocket, u16),
+    taken: &[(ItemVnum, Pocket, u16)],
+) -> Option<bool> {
+    // What each slot holds once the materials are taken (0: free), on the stack.
+    let mut left = [0u16; game_api::items::POCKET_SLOTS as usize];
     for (slot, held) in player.items().pocket(pocket) {
-        if slot != free {
-            break;
+        if let Some(amount) = left.get_mut(usize::from(slot)) {
+            *amount = held.amount;
         }
-        if held.stacks_with(item) && u32::from(held.amount) + u32::from(item.amount) <= u32::from(stack) {
+    }
+    for &(vnum, from, amount) in taken {
+        if from != pocket {
+            continue;
+        }
+        let mut amount = amount;
+        for (slot, held) in player.items().pocket(pocket) {
+            if amount == 0 {
+                break;
+            }
+            if held.vnum != vnum {
+                continue;
+            }
+            if let Some(have) = left.get_mut(usize::from(slot)) {
+                let part = (*have).min(amount);
+                *have -= part;
+                amount -= part;
+            }
+        }
+    }
+    let held = |slot: u8| player.items().get(ItemPlace::Pocket(pocket, slot));
+    for (slot, &amount) in (0u8..).zip(left.iter()) {
+        if amount == 0 {
+            return Some(true);
+        }
+        if held(slot).is_some_and(|held| held.stacks_with(item))
+            && u32::from(amount) + u32::from(item.amount) <= u32::from(stack)
+        {
             return Some(false);
         }
-        free += 1;
     }
-    (free < game_api::items::POCKET_SLOTS).then_some(true)
+    None
 }
 
 /// Adds `item` to `pocket` and logs it with `source`: `created` (with `detail`) for a new slot, `changed` for an
-/// equal stack; the slot is told to the inventory. Its place, `None` when it does not fit (the caller checked
-/// [`fits`] first: nothing changed then).
+/// equal stack; the slot is told to the inventory. An item that lands in a slot of its own without a number gets one
+/// here (the callers take it before anything changes; this is the guard). Its place, `None` when it does not fit or no
+/// number is left (the caller checked [`lands_new`] first: nothing changed then).
 pub fn give(
     ctx: &mut Ctx<'_>,
     player: PlayerKey,
@@ -37,6 +78,11 @@ pub fn give(
     source: &str,
     detail: String,
 ) -> Option<ItemPlace> {
+    let mut item = item;
+    // A new slot always holds a numbered item: never number 0 (`CHECK (id > 0)` would refuse every later save).
+    if item.id.get() == 0 && ctx.player(player).and_then(|p| lands_new(p, &item, pocket, stack)) == Some(true) {
+        item.id = ctx.new_item_id(item.vnum).ok()?;
+    }
     let (id, vnum, amount) = (item.id, item.vnum, item.amount);
     let now = ctx.now();
     let items = ctx.player_mut(player)?.items_mut();
