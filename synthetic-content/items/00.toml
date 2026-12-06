@@ -242,3 +242,17 @@ pocket = "main"
 kind = "special"
 stack = 10
 unknown = { data = [7, 0, 3] }
+
+# Shops (task 7.4): a weapon priced in reputation (its rarity is rolled and it is bound when bought).
+
+[[item]]
+id = 75
+name = 1
+pocket = "equipment"
+kind = "weapon"
+slot = "main_weapon"
+price = 50
+level = 1
+attack = "melee"
+damage = [10, 20]
+flags = ["price_in_reputation"]

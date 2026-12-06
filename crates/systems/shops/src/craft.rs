@@ -1,0 +1,295 @@
+//! Crafting: the lists an NPC's dialog or a producer item opens, and `pdtse` (D137; `docs/spec/shops/crafting.md`).
+
+use crate::Reads;
+use crate::items::{self, fits, give, held, take};
+use crate::messages;
+use content::{Producer, RecipeDef, View};
+use game_api::items::ItemInstance;
+use game_api::{Ctx, ItemUseCall, ItemUsed, NpcKey, NpcRunCall, OpenWindow, PacketError, PlayerKey, WindowKind};
+use ids::{EquipSlot, ItemInstanceId, ItemVnum, Rarity};
+use packets::chat::ChatColor;
+use packets::entity::EntityRef;
+use packets::npcs::{self, window_code};
+use packets::shops::{CraftRequest, ItemWindow, NumberList, Produced, RecipeList, RecipeMaterials, ShopEnd, Sound};
+use rules::items::rarity;
+use std::borrow::Cow;
+
+/// The recipes of `npc`: its placement's, or when it has none, its vnum's (reference: the NPC's own list, else its
+/// monster's).
+fn npc_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, npc: NpcKey) -> Option<Producer> {
+    let npc = ctx.npc(npc)?;
+    let recipes = view.recipes();
+    let at = npc.spawn().map(Producer::Npc);
+    if let Some(at) = at.filter(|&at| recipes.of(at).next().is_some()) {
+        return Some(at);
+    }
+    let by_vnum = Producer::NpcVnum(npc.vnum);
+    recipes.of(by_vnum).next().is_some().then_some(by_vnum)
+}
+
+/// The items a producer's recipes make, in recipe order.
+fn made_by(view: View<'_, Reads>, producer: Producer) -> Vec<i32> {
+    view.recipes()
+        .of(producer)
+        .filter_map(|recipe| i32::try_from(recipe.item.get()).ok())
+        .collect()
+}
+
+/// `n_run 14 <arg> 2 <npc>` (the npcs system checked the NPC: in reach, its dialog has the button): its recipes (the
+/// placement's, else the NPC vnum's), the crafting window recorded (`Npc { code: 27 }`), `wopen 27 0` and `m_list 2
+/// <items> -100`. An NPC without recipes: nothing.
+///
+/// Source: reference server, the recipe list run handler (`wopen` crafting, the NPC's recipes or its monster's, `m_list
+/// 2 … -100`).
+///
+/// # Errors
+/// [`PacketError::NotNow`] without an NPC.
+pub fn open_at_npc(ctx: &mut Ctx<'_>, player: PlayerKey, call: NpcRunCall) -> Result<(), PacketError> {
+    let npc = call.npc.ok_or(PacketError::NotNow)?;
+    let view = ctx.view::<Reads>();
+    let Some(producer) = npc_producer(ctx, view, npc) else {
+        return Ok(());
+    };
+    let mut list = made_by(view, producer);
+    list.push(RecipeList::NPC_MARK);
+    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
+    p.open_window(OpenWindow {
+        window: WindowKind::Npc {
+            code: window_code::CRAFTING,
+        },
+        npc: Some(npc),
+        version: view.version(),
+    });
+    ctx.send(
+        player,
+        &npcs::OpenWindow {
+            code: window_code::CRAFTING,
+            data: 0,
+        },
+    );
+    ctx.send(
+        player,
+        &RecipeList {
+            kind: RecipeList::KIND,
+            items: Some(NumberList(Cow::Owned(list))),
+        },
+    );
+    Ok(())
+}
+
+/// The use of a producer item (`u_i`, item kind production, effect 100): its recipes, the item's crafting window
+/// recorded (`Item { code: 28, pocket, slot }`), `wopen 28 <slot> 0` and `m_list 2 <items>`. The item is kept (a recipe
+/// may list it as a material). An item without recipes: nothing.
+///
+/// Source: reference server, the producer item's handler (`wopen` crafting items with the item's slot, `m_list 2`).
+///
+/// # Errors
+/// [`PacketError::NotNow`] for a player not in the world.
+pub fn open_with_item(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Result<ItemUsed, PacketError> {
+    let view = ctx.view::<Reads>();
+    let producer = Producer::Item(call.vnum);
+    let list = made_by(view, producer);
+    if list.is_empty() {
+        return Ok(ItemUsed::Kept);
+    }
+    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
+    p.open_window(OpenWindow {
+        window: WindowKind::Item {
+            code: window_code::ITEM_CRAFTING,
+            pocket: call.pocket,
+            slot: call.slot,
+        },
+        npc: None,
+        version: view.version(),
+    });
+    ctx.send(
+        player,
+        &ItemWindow {
+            code: window_code::ITEM_CRAFTING,
+            slot: call.slot,
+            unknown_2: 0,
+        },
+    );
+    ctx.send(
+        player,
+        &RecipeList {
+            kind: RecipeList::KIND,
+            items: Some(NumberList(Cow::Owned(list))),
+        },
+    );
+    Ok(ItemUsed::Kept)
+}
+
+/// The producer of the crafting window `player` has open: an NPC's (still within reach) or a producer item's (still
+/// at its place); whether it is an item's.
+fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Option<(Producer, bool)> {
+    let window = *ctx.player(player)?.window()?;
+    match window.window {
+        WindowKind::Npc {
+            code: window_code::CRAFTING,
+        } => {
+            let npc = window.npc?;
+            ctx.npc_in_reach(player, npc).ok()?;
+            Some((npc_producer(ctx, view, npc)?, false))
+        }
+        WindowKind::Item {
+            code: window_code::ITEM_CRAFTING,
+            pocket,
+            slot,
+        } => {
+            let item = ctx
+                .player(player)?
+                .items()
+                .get(game_api::items::ItemPlace::Pocket(pocket, slot))?;
+            Some((Producer::Item(item.vnum), true))
+        }
+        _ => None,
+    }
+}
+
+/// `pdtse <kind> <item> …` in an open crafting window (its NPC within reach, or its producer item still in its slot):
+/// the producer's recipe that makes `item` (none: `m_list 3 0 -1`). Kind 1 answers its materials (`m_list 3 <amount>
+/// <material> <amount>… -1`); otherwise it is made ([`craft`]). Refused while a durable answer is held (D141).
+///
+/// Source: reference server, the `pdtse` handler (the last producer item used, else the last NPC; the empty answer;
+/// type 1 the materials); the open window and the reach are ours (D133, D137: the reference remembers the last NPC or
+/// item without checking either).
+///
+/// # Errors
+/// [`PacketError::Malformed`] when the line is not a `pdtse`; [`PacketError::NotNow`] without a crafting window.
+pub fn pdtse(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let packet: CraftRequest = game_api::decode(line)?;
+    let view = ctx.view::<Reads>();
+    let (producer, by_item) = open_producer(ctx, view, player).ok_or(PacketError::NotNow)?;
+    if ctx.busy(player) {
+        messages::say(ctx, player, ChatColor::YELLOW, messages::BUSY);
+        return Ok(());
+    }
+    let recipe = u32::try_from(packet.item)
+        .ok()
+        .and_then(|item| view.recipes().making(producer, ItemVnum::new(item)));
+    let Some(recipe) = recipe else {
+        ctx.send(
+            player,
+            &RecipeMaterials {
+                kind: RecipeMaterials::KIND,
+                amount: 0,
+                materials: NumberList(Cow::Borrowed(&[-1])),
+            },
+        );
+        return Ok(());
+    };
+    if packet.kind == CraftRequest::MATERIALS {
+        let mut materials: Vec<i32> = recipe
+            .materials
+            .iter()
+            .flat_map(|material| [i32::try_from(material.item).unwrap_or(0), i32::from(material.amount)])
+            .collect();
+        materials.push(-1);
+        ctx.send(
+            player,
+            &RecipeMaterials {
+                kind: RecipeMaterials::KIND,
+                amount: recipe.amount,
+                materials: NumberList(Cow::Owned(materials)),
+            },
+        );
+        return Ok(());
+    }
+    craft(ctx, player, recipe, by_item)
+}
+
+/// Makes `recipe`: every material held (else nothing, as the reference), room for the result (else a yellow chat
+/// line); then the materials are taken (`destroyed` or `changed`) and the result made (`created`), all with source
+/// `craft <recipe>`: a heroic result takes the recipe's rarity (content; the reference's random 0–9 is out of the item
+/// range), its rarity bonus rolled (`rules::items::rarity`); `pdti 11 <item> <amount> <slot> <upgrade> <rarity>`, the
+/// sound 1324, the message, and `shop_end 0` after a producer item's recipe (its window closed). Crafting always
+/// succeeds.
+///
+/// Source: reference server, the `pdtse` handler (its checks and their order, the materials removed, the result added,
+/// `pdti`, the sound and the message, `shop_end` for an item's recipe).
+fn craft(ctx: &mut Ctx<'_>, player: PlayerKey, recipe: &RecipeDef, by_item: bool) -> Result<(), PacketError> {
+    let view = ctx.view::<Reads>();
+    let p = ctx.player(player).ok_or(PacketError::NotNow)?;
+    let mut materials = Vec::with_capacity(recipe.materials.len());
+    for material in &recipe.materials {
+        let vnum = material.vnum();
+        let pocket = view.item_attributes(vnum).ok_or(PacketError::NotNow)?.pocket;
+        if held(p, vnum, pocket) < u32::from(material.amount) {
+            return Ok(());
+        }
+        materials.push((vnum, pocket, material.amount));
+    }
+    let stats = view.item(recipe.item).ok_or(PacketError::NotNow)?;
+    let attributes = view.item_attributes(recipe.item).ok_or(PacketError::NotNow)?;
+    let stack = if stats.kind.is_wearable() {
+        1
+    } else {
+        attributes.stack.max(1)
+    };
+    if recipe.amount > stack {
+        return Err(PacketError::NotNow);
+    }
+    let mut item = ItemInstance::new(ItemInstanceId::new(0), recipe.item, recipe.amount);
+    if stats.heroic {
+        item.rarity = Rarity::new(recipe.rarity).unwrap_or(Rarity::NORMAL);
+    }
+    if !fits(p, &item, attributes.pocket, stack) {
+        messages::say(ctx, player, ChatColor::YELLOW, messages::NO_ROOM);
+        return Ok(());
+    }
+    item.id = ctx.new_item_id(recipe.item).map_err(|_| PacketError::NotNow)?;
+    // Every check passed: from here nothing refuses.
+    if matches!(
+        stats.slot,
+        Some(EquipSlot::MainWeapon | EquipSlot::SecondaryWeapon | EquipSlot::Armor)
+    ) {
+        item.bonus = rarity::roll(stats, item.rarity.get(), ctx.rng());
+    }
+    let source = format!("craft {}", recipe.id);
+    for (vnum, pocket, amount) in materials {
+        take(ctx, player, (vnum, pocket), amount, &source);
+    }
+    let (upgrade, rarity) = (item.upgrade, item.rarity.get());
+    let detail = format!("{{\"rarity\":{rarity},\"upgrade\":{upgrade}}}");
+    let place = give(ctx, player, item, (attributes.pocket, stack), &source, detail);
+    let slot = match place {
+        Some(game_api::items::ItemPlace::Pocket(_, slot)) => slot,
+        _ => 0,
+    };
+    let Some(character) = ctx.player(player).map(game_api::Player::character) else {
+        return Ok(());
+    };
+    ctx.send(
+        player,
+        &Produced {
+            kind: Produced::CRAFTED,
+            item: recipe.item.get(),
+            amount: recipe.amount,
+            slot,
+            upgrade,
+            rarity,
+        },
+    );
+    ctx.send(
+        player,
+        &Sound {
+            kind: Sound::KIND,
+            entity: EntityRef::player(character),
+            sound: Sound::CRAFTED,
+            unknown_4: 0,
+        },
+    );
+    messages::middle(
+        ctx,
+        player,
+        &messages::crafted(items::name(view, recipe.item), recipe.amount),
+    );
+    if by_item {
+        if let Some(p) = ctx.player_mut(player) {
+            p.close_window();
+        }
+        ctx.send(player, &ShopEnd { kind: 0 });
+    }
+    Ok(())
+}

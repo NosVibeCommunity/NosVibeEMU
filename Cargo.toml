@@ -67,6 +67,7 @@ system-monsters = { path = "crates/systems/monsters" }
 system-portals = { path = "crates/systems/portals" }
 system-presence = { path = "crates/systems/presence" }
 system-rewards = { path = "crates/systems/rewards" }
+system-shops = { path = "crates/systems/shops" }
 system-specialists = { path = "crates/systems/specialists" }
 system-stats = { path = "crates/systems/stats" }
 telemetry = { path = "crates/telemetry" }

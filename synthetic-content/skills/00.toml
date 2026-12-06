@@ -386,3 +386,45 @@ kind = "partner"
 range = 2
 cooldown = 50
 effects = [{ bcard = "3.2", first = 8, cast = 1 }]
+
+# The skill shop's (task 7.4): an adventurer skill bought with gold and class points, a passive skill by level, and
+# two upgrades of the first of one kind (the second replaces the first after a question).
+
+[[skill]]
+id = 800
+name = 1
+kind = "player"
+cast_id = 20
+class = 0
+price = 100
+cp_cost = 4
+level = 2
+
+[[skill]]
+id = 801
+name = 1
+kind = "passive"
+cast_id = 21
+class = 0
+price = 50
+class_levels = { adventurer = 2 }
+
+[[skill]]
+id = 802
+name = 1
+kind = "upgrade"
+class = 0
+upgrade_of = 800
+upgrade_type = 1
+price = 10
+cp_cost = 2
+
+[[skill]]
+id = 803
+name = 1
+kind = "upgrade"
+class = 0
+upgrade_of = 800
+upgrade_type = 1
+price = 10
+cp_cost = 2
