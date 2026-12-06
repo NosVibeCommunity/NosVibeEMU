@@ -29,12 +29,12 @@ pub enum Step {
     ShellPct,
     /// The +15.
     Plus15,
+    /// Soft damage.
+    Soft,
     /// Attack % before defence (103.x).
     AttackPct,
     /// Attack factors (×N).
     BaseFactor,
-    /// Soft damage.
-    Soft,
     /// The target's defence `V`.
     Defence,
     /// `N = max(0, G − V)`.

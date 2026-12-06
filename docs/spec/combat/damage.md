@@ -57,9 +57,9 @@ Notation: `⌊x⌋` floor, `⌈x⌉` ceiling; percentages are integers; every pr
 | 2.5a | Base flat (`base_flat`) | `B0` = roll + conditional, procced and skill flat attack (`attack.flat.all`, by kind, `attack.flat.weapon`) + `dmg.base.flat.ambush`, `.vs_hidden`, `.per_buff` + `⌊own magic defence × dmg.base.flat.from_magic_defence %⌋` + `⌊roll × dmg.base.flat.from_weapon_pct %⌋` | floor | research §4.1 step 5 | Assumed (the last two: their base is a guess) |
 | 2.5b | S-% (`shell_pct`) | `B1 = ⌈B0 × (1 + dmg.base.s_pct)⌉`: the weapon's S-% and the race shells met by the target's race (conditional, §3) | **ceil** (`s_pct_rounding`) | owner (before defence); V1 13:11 (the one value rounded up); S4, S9; the calculator (one bracket with the race shells, before the +15) | Verified (owner, calculator) for the place and the race shells inside; Assumed for the rounding (the calculator answers both ends, §8.3) |
 | 2.5c | +15 (`plus_15`) | `B2 = B1 + base.bonus` (15), after S-% (`plus15` switch: inside the bracket per S4); a monster's base too (`monster_plus15`) | exact | every source (the +15); V1 13:00 (after S-%); the calculator (`plus15_after_s_pct`) | Verified (calculator) |
-| 2.5d | Attack % (`attack_pct`) | `B3 = ⌊B2 × (1 + dmg.base.attack_pct.all + by kind)⌋`: the tattoo's and every 103.x | floor | owner (before defence); V1; the calculator (after the +15, its own multiplier after S-%) | Verified (owner, calculator) for the place |
-| 2.5e | Factors (`base_factor`) | each always-on or met `dmg.base.factor.*` entry with `Op::Multiply`: × N (N < 0 divides) | floor | research §4.1 step 5 (34.x: position a guess); catalogue §6.1 (the sign convention) | Assumed |
-| 2.5f | Soft damage (`soft`) | `G = ⌊B × (1 + dmg.base.soft + the target's dmg.base.soft_received)⌋`: procced "bon" (8.x) | floor; its own multiplier (`attack_pct_and_soft`: or summed with 2.5d) | V1, S1, S4, S5, the reference server; the calculator (on the base with the +15, its own multiplier, but **before** 2.5d: §8.3) | Verified (calculator) for its base and its own multiplier; its order with 2.5d open (§8.3) |
+| 2.5d | Soft damage (`soft`) | `B3 = ⌊B2 × (1 + dmg.base.soft + the target's dmg.base.soft_received)⌋`: procced "bon" (8.x), **before attack %** | floor; its own multiplier (`attack_pct_and_soft`: or summed with 2.5e) | V1, S1, S4, S5, the reference server; the calculator (on the base with the +15, its own multiplier, before attack %: `base/attack_pct_and_soft_1001` and `_1014`, §8.3) | Verified (calculator) |
+| 2.5e | Attack % (`attack_pct`) | `B4 = ⌊B3 × (1 + dmg.base.attack_pct.all + by kind)⌋`: the tattoo's and every 103.x | floor | owner (before defence); the calculator (after the +15 and soft damage, its own multiplier after S-%); V1 puts it before soft damage, the calculator after (§8.3) | Verified (owner, calculator) for the place |
+| 2.5f | Factors (`base_factor`) | each always-on or met `dmg.base.factor.*` entry with `Op::Multiply`: `G = B4 × N` (N < 0 divides) | floor | research §4.1 step 5 (34.x: position a guess); catalogue §6.1 (the sign convention) | Assumed |
 | 2.6 | Defence (`defence`) | `V`: the target's defence against the kind + conditional flat defence, + the armour's gain (2.3), × (1 + `dmg.defence.pct` + by kind), × each `dmg.defence.factor.*`, × (1 − the attacker's `dmg.defence.ignore`), × (1 + `dmg.defence.shell_pct`); 0 when a `dmg.defence.nullify.*` entry (`Op::Set`, non-zero) holds; never below 0 | floor per group (decreases: `decrease_rounding`) | S1/S2 (buff group × shell group: 101 → 126 → 151); the reference server | Assumed |
 | 2.7 | Physical (`physical`) | `N = max(0, G − V)` | exact | every source but one server | Assumed |
 | 2.8 | Crit damage (`crit_damage`) | on a crit `N = ⌊N × (1 + max(0, crit damage + the target's dmg.physical.crit_damage_received))⌋` (a reduction subtracts; `crit_received_damage` switch: multiply) | floor | V1 6:05–8:19; S1, S4, S5, the reference server | Assumed |
@@ -164,7 +164,10 @@ our own series (additions, multiplications, divisions), so every platform gives 
    hit and miss counts at three known gaps, 200 swings each.
 2. **The switches and constants the calculator could not settle**, and the ones where it disagrees with the order of
    the stages or with an official source: §8.3–§8.5; each has an in-game check for the owner (§8.6).
-9. **The order of soft damage and attack %** (§8.3): the calculator puts 8.x before 103.x; the pipeline after.
+9. **The order of soft damage and attack %** (§8.3): settled. The calculator puts 8.x before 103.x
+   (`base/attack_pct_and_soft_1001`, `_1014`: 1573 and 1593 seen, attack % first gives 1574 and 1594); V1 puts 103.x
+   first. The pipeline follows the calculator (brain, 2026-12-06): soft damage is 2.5d, attack % 2.5e. Kept as the
+   owner's in-game check 3 (§8.6).
 10. **A skill's own effects cast on the caster** (§8.3): the calculator counts them in the hit; the pipeline does not.
 3. **Type A membership.** Which buckets form one kind (pet buffs and the common kind; family; the K5 race bonuses of
    runes and early weapons with the shell race %) is the decode table's (catalogue §3, `effects.md`); the pipeline
@@ -239,12 +242,14 @@ of research §5 are observations too (`worked/video.toml`: V1's upgrade range an
 
 ### 8.3 Where the calculator disagrees with the pipeline's structure
 
-Reported by `damage-lab check` as misses of `calculator` observations; not changed (a stage's order or reach is
-structure, decided with the brain):
+Reported by `damage-lab check` as misses of `calculator` observations; a stage's order or reach is structure,
+decided with the brain:
 
-1. **Soft damage before attack %.** With 103.21 +35 % and an 8.11 proc of +15 %: B2 = 1026 gives 1573 (soft then
-   attack %: ⌊⌊1026 × 1.15⌋ × 1.35⌋ − 18), not the pipeline's 1574; B2 = 1039 gives 1593, not 1594
-   (`base/attack_pct_and_soft_1001`, `_1014`). V1 puts 103.x first; the calculator the other way.
+1. **Soft damage before attack %** (changed: the brain's decision, 2026-12-06). With 103.21 +35 % and an 8.11 proc of
+   +15 %: B2 = 1026 gives 1573 (soft then attack %: ⌊⌊1026 × 1.15⌋ × 1.35⌋ − 18), where attack % first gives 1574;
+   B2 = 1039 gives 1593, not 1594 (`base/attack_pct_and_soft_1001`, `_1014`). V1 puts 103.x first; the calculator
+   the other way. The pipeline now applies soft damage first (2.5d, 2.5e) and explains both; the factors (×N, no
+   observation) stay after attack %.
 2. **A skill's own effects cast on the caster count.** Skill 262 stores +200 magic attack (3.41) and +150 fire energy
    (7.11) with cast type 0 (on the caster); the calculator counts both (`element/self_cast_skill_effects_count`:
    1213; the pipeline 1013), as it counts skill 240's +20 ranged attack (3.31). The pipeline reads only a skill's
@@ -268,7 +273,8 @@ structure, decided with the brain):
 
 ### 8.5 Counts
 
-58 observations (55 calculator, 2 video, 1 wiki); the formula in use explains 54: the four misses of §8.3–§8.4.
+58 observations (55 calculator, 2 video, 1 wiki); the formula in use explains 56: the two misses are a skill's
+self-cast effects (§8.3) and the +11 (§8.4). (54 before soft damage moved before attack %, §8.3.)
 
 ### 8.6 In-game checks for the owner
 

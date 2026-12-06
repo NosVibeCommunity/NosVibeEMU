@@ -33,13 +33,5 @@ fn the_formula_in_use_explains_the_evidence() {
             missed.push(line.name.as_str());
         }
     }
-    assert_eq!(
-        missed,
-        [
-            "attack_pct_and_soft_1001",
-            "attack_pct_and_soft_1014",
-            "self_cast_skill_effects_count",
-            "upgrade_11",
-        ]
-    );
+    assert_eq!(missed, ["self_cast_skill_effects_count", "upgrade_11"]);
 }

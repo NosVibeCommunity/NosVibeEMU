@@ -49,15 +49,28 @@ fn the_plus_15_goes_after_s_pct_or_inside_it() {
     );
 }
 
-/// Research §4.4, "103.x and soft": tattoo 5 % and soft 10 % on 200: ×1.05 then ×1.1 (231), or ×1.15 (230).
+/// Research §4.4, "103.x and soft": soft 10 % then tattoo 5 % on 200: ×1.1 then ×1.05 (231), or ×1.15 (230).
 #[test]
-fn attack_pct_and_soft_are_two_multipliers_or_one() {
-    let separate = base::attack_pct(200, 5, 10, Combine::Separate);
-    assert_eq!(separate, 210);
-    assert_eq!(base::soft(separate, 10, Combine::Separate), 231);
-    let summed = base::attack_pct(200, 5, 10, Combine::Summed);
-    assert_eq!(summed, 230);
-    assert_eq!(base::soft(summed, 10, Combine::Summed), 230, "soft already counted");
+fn soft_and_attack_pct_are_two_multipliers_or_one() {
+    let soft = base::soft(200, 10, Combine::Separate);
+    assert_eq!(soft, 220);
+    assert_eq!(base::attack_pct(soft, 5, 10, Combine::Separate), 231);
+    let soft = base::soft(200, 10, Combine::Summed);
+    assert_eq!(soft, 200, "counted at attack %");
+    assert_eq!(base::attack_pct(soft, 5, 10, Combine::Summed), 230);
+}
+
+/// Soft damage before attack %, each floored (the calculator: `evidence/combat/base/calculator.toml`,
+/// `attack_pct_and_soft_1001` and `_1014`): +15 % soft then +35 % on 1026 gives 1591 (attack % first: 1592).
+#[test]
+fn soft_damage_comes_before_attack_pct() {
+    let soft = base::soft(1026, 15, Combine::Separate);
+    assert_eq!(soft, 1179);
+    assert_eq!(base::attack_pct(soft, 35, 0, Combine::Separate), 1591);
+    assert_eq!(
+        base::attack_pct(base::soft(1039, 15, Combine::Separate), 35, 0, Combine::Separate),
+        1611
+    );
 }
 
 #[test]

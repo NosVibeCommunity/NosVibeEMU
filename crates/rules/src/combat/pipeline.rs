@@ -334,8 +334,13 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
             t,
         ))
     };
+    // Soft damage before attack % (the calculator: `damage.md` §8.3); summed, both are one multiplier at attack %.
     let summed = switches.attack_pct_and_soft == Combine::Summed;
-    let soft_early = if summed { soft_pct(&mut t) } else { 0 };
+    let soft_own = if summed { 0 } else { soft_pct(&mut t) };
+    let b3 = base::soft(b2, soft_own, switches.attack_pct_and_soft);
+    stage!(t, Step::Soft, Rounding::Floor, b3, "b2" => b2, "soft_pct" => soft_own);
+
+    let soft_summed = if summed { soft_pct(&mut t) } else { 0 };
     let attack_pct = s
         .bucket(att, Bucket::BaseAttackPctAll, Step::AttackPct, &mut t)
         .saturating_add(s.bucket(
@@ -351,10 +356,11 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
             Step::AttackPct,
             &mut t,
         ));
-    let b3 = base::attack_pct(b2, attack_pct, soft_early, switches.attack_pct_and_soft);
-    stage!(t, Step::AttackPct, Rounding::Floor, b3, "b2" => b2, "attack_pct" => attack_pct, "soft_pct" => soft_early);
+    let b4 = base::attack_pct(b3, attack_pct, soft_summed, switches.attack_pct_and_soft);
+    stage!(t, Step::AttackPct, Rounding::Floor, b4, "b3" => b3, "attack_pct" => attack_pct,
+        "soft_pct" => soft_summed);
 
-    let mut factored = b3;
+    let mut factored = b4;
     for bucket in [
         Bucket::BaseFactorAll,
         by_kind(
@@ -377,11 +383,8 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
             },
         );
     }
-    stage!(t, Step::BaseFactor, Rounding::Floor, factored, "b3" => b3);
-
-    let soft_late = if summed { 0 } else { soft_pct(&mut t) };
-    let g = base::soft(factored, soft_late, switches.attack_pct_and_soft);
-    stage!(t, Step::Soft, Rounding::Floor, g, "before" => factored, "soft_pct" => soft_late);
+    stage!(t, Step::BaseFactor, Rounding::Floor, factored, "b4" => b4);
+    let g = factored;
     values.base = g;
 
     // 6. The defence V.

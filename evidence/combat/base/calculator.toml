@@ -162,7 +162,7 @@ observed = { min = 1161, max = 1161 }
 
 [[observation]]
 name = "attack_pct_and_soft_1001"
-note = "Research 4.4 row 3. 103.21 35 and the soft proc 15: summed 1521; attack % then soft 1574; soft then attack % 1573 (seen). The pipeline takes attack % first: a stage order, not a switch (damage.md 8.3)."
+note = "Research 4.4 row 3. 103.21 35 and the soft proc 15: summed 1521; attack % then soft 1574; soft then attack % 1573 (seen). A stage order, not a switch: the pipeline takes soft damage first (damage.md 8.3)."
 attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], effects = [{ bcard = "103.21", first = 35 }, { bcard = "8.11", first = 10, second = 15 }] }
 target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
 skill = { kind = "melee", basic = true }
