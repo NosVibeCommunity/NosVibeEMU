@@ -89,7 +89,10 @@ fn a_fairy_of_another_element_refuses_at_the_end_of_the_bar() {
     send(&mut sim, one, &["remove 10 0"]);
     assert!(player(&sim, 1).fight.specialist_bar.is_none(), "the bar is spent");
     assert!(send(&mut sim, one, &["sl 1"]).is_empty());
-    assert!(player(&sim, 1).specialist.is_none(), "no transformation without a new bar");
+    assert!(
+        player(&sim, 1).specialist.is_none(),
+        "no transformation without a new bar"
+    );
 
     // The fairy of the card's element, or none, fits.
     let (two, _) = enter(&mut sim, hero(2, Some(FIRE_CARD), Some(FIRE_FAIRY), TOWN, (6, 5)));
@@ -300,7 +303,11 @@ fn drain_across_a_new_day(normal: u32, additional: u32) -> (u32, u32, bool) {
     );
     send(&mut sim, one, &["u_s 0 3 1"]);
     sim.advance(100).unwrap();
-    let due = player(&sim, 1).specialist.as_deref().and_then(|t| t.drain_at).expect("draining");
+    let due = player(&sim, 1)
+        .specialist
+        .as_deref()
+        .and_then(|t| t.drain_at)
+        .expect("draining");
     // To the map tick before the second drain tick, then the day changes: the next map tick has both due.
     // The simulator's map tick (the shard's default, 100 ms).
     let tick = 100;
@@ -388,7 +395,11 @@ fn sp_set_on_a_transformed_card_refreshes_the_look_the_wings_and_lev() {
     let lines = sim.received(one).unwrap();
     let lev = with(&lines, "lev ");
     assert_eq!(lev.len(), 1, "{lines:?}");
-    assert_eq!(lev[0].split(' ').nth(3), Some("7"), "the card's level in the job fields");
+    assert_eq!(
+        lev[0].split(' ').nth(3),
+        Some("7"),
+        "the card's level in the job fields"
+    );
 }
 
 /// The buffs of a hero, by card.
@@ -434,7 +445,10 @@ fn the_wings_buffs_last_while_transformed() {
     let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
     command(&mut sim, "sp.set", "what=wings value=1 player=Hero1");
     let lines = transform(&mut sim, one);
-    assert!(lines.contains(&"bf 1 1 0.21.0 30".to_owned()), "no end shown: {lines:?}");
+    assert!(
+        lines.contains(&"bf 1 1 0.21.0 30".to_owned()),
+        "no end shown: {lines:?}"
+    );
     sim.shard_mut(0).unwrap().start_recording().unwrap();
     sim.advance(6_000).unwrap();
     assert_eq!(cards(&sim, 1), [21], "past the card's 5 s");
@@ -491,7 +505,10 @@ fn a_reload_of_the_card_redraws_the_look_or_turns_back() {
     // Both quick bars again, those of the new morph.
     let bars = with(&lines, "qslot ");
     assert_eq!(bars.len(), 2, "{lines:?}");
-    assert!(bars.iter().all(|bar| !bar.contains(" 1.1.0")), "morph 7's bars: {bars:?}");
+    assert!(
+        bars.iter().all(|bar| !bar.contains(" 1.1.0")),
+        "morph 7's bars: {bars:?}"
+    );
     assert!(sim.check_content().is_empty());
 
     let removed = looks.replacen("morph = 7", "morph = -1", 1);

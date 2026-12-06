@@ -176,12 +176,7 @@ pub fn send_quick_bars_of(ctx: &mut Ctx<'_>, player: PlayerKey, morph: u16) {
             return;
         };
         let mut cells = QuickCells::default();
-        for entry in p
-            .progress()
-            .quick_of(morph)
-            .iter()
-            .filter(|entry| entry.bar == bar)
-        {
+        for entry in p.progress().quick_of(morph).iter().filter(|entry| entry.bar == bar) {
             if let Some(cell) = cells.0.get_mut(usize::from(entry.slot)) {
                 *cell = QuickCell {
                     kind: entry.kind,

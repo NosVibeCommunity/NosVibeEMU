@@ -28,8 +28,16 @@ fn a_self_aimed_dash_lands_on_its_cell_and_hits_around_it() {
     let su = with(&lines, "su ");
     assert_eq!(su.len(), 1, "{lines:?}");
     let su = words(&su[0]);
-    assert_eq!((su[3], su[4]), ("3", id.to_string().as_str()), "the monster hit: {lines:?}");
-    assert_eq!((su[9], su[10]), (x.to_string().as_str(), y.to_string().as_str()), "the landing cell in su");
+    assert_eq!(
+        (su[3], su[4]),
+        ("3", id.to_string().as_str()),
+        "the monster hit: {lines:?}"
+    );
+    assert_eq!(
+        (su[9], su[10]),
+        (x.to_string().as_str(), y.to_string().as_str()),
+        "the landing cell in su"
+    );
     let cell = player(&sim, 1).location().unwrap().cell;
     assert_eq!((cell.x, cell.y), (x, y), "the caster moved");
 }

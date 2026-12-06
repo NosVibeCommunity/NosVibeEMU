@@ -262,7 +262,10 @@ fn the_weapon_shells_give_their_higher_specialist_points() {
     let shells = "[[option]]\nid = 26\ntext = 1\nranges = { c = [1, 20] }\n\n\
                   [[option]]\nid = 30\ntext = 1\nranges = { c = [1, 5] }\n";
     let content = with(&[
-        ("items/02.toml", &items(&[(2000, "ring", r#"{ bcard = "49.4", first = 2 }"#)])),
+        (
+            "items/02.toml",
+            &items(&[(2000, "ring", r#"{ bcard = "49.4", first = 2 }"#)]),
+        ),
         ("upgrades/shells.toml", shells),
     ]);
     // Option 26: `sp_attack`; 30: `sp_all`.
