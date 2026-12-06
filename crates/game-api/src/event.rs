@@ -232,6 +232,9 @@ pub enum Event {
         skill: Option<SkillVnum>,
         /// A partner card skill's rank (1 to 7, D123), 0 for any other attack.
         rank: u8,
+        /// The scale of the skill's effect amounts at that rank (`companions.toml` `[partner_cards].ranks`; 1 for
+        /// any other attack): combat applies it to the skill's amounts for this hit.
+        scale: content::Decimal,
         /// The hit effect a basic attack shows instead of its monster's (a transformed partner's card's, D123);
         /// `None`: its monster's.
         effect: Option<i32>,
