@@ -21,6 +21,9 @@ pub enum Audience {
     InstanceExcept(MapInstanceId, PlayerKey),
     /// Every player of the shard.
     Shard,
+    /// Every player of the shard but one (the one who acted: an upgrade's shout, whose own copy waits in its held
+    /// answer).
+    ShardExcept(PlayerKey),
 }
 
 /// The most bytes one session may collect in one step before it is cut off: a step that produces more for one client

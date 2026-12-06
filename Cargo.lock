@@ -450,6 +450,7 @@ dependencies = [
  "system-rewards",
  "system-specialists",
  "system-stats",
+ "system-upgrades",
  "workspace-hack",
 ]
 
@@ -1698,6 +1699,19 @@ version = "0.0.0"
 dependencies = [
  "content",
  "effects",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-upgrades"
+version = "0.0.0"
+dependencies = [
+ "content",
  "game-api",
  "ids",
  "packets",

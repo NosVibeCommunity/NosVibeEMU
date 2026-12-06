@@ -1528,7 +1528,7 @@ impl World {
                     }
                     return;
                 }
-                Audience::Shard => {}
+                Audience::Shard | Audience::ShardExcept(_) => {}
             }
         }
         self.recipients.clear();
@@ -1546,6 +1546,15 @@ impl World {
             Audience::Shard => {
                 self.recipients
                     .extend(self.players.iter().map(|(key, _)| PlayerKey(key)));
+                (None, None, None)
+            }
+            Audience::ShardExcept(except) => {
+                self.recipients.extend(
+                    self.players
+                        .iter()
+                        .map(|(key, _)| PlayerKey(key))
+                        .filter(|&key| key != except),
+                );
                 (None, None, None)
             }
         };

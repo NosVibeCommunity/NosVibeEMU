@@ -1,7 +1,7 @@
 # Synthetic NPC dialogs (`dialogs.toml`, format 5; `importer game-data` writes the real one from the client's
 # `npctalk.dat`): what each dialog's buttons send. Dialog 100 (the town's NPC 1) opens its item shop's two tabs, the
-# upgrade window (n_run 2), the jewellery window (10), the rarity, sum, specialist upgrade and perfection windows
-# (n_run 12 with 7, 8, 9, 41) and its crafting list (14); dialog 7 (the field's NPC 2) opens its skill shop.
+# upgrade window (n_run 2), the jewellery window (10), the partner conversion, rarity, sum, specialist upgrade and
+# perfection windows (n_run 12 with 0, 7, 8, 9, 41) and its crafting list (14); dialog 7 (the field's NPC 2) opens its skill shop.
 
 [[dialog]]
 id = 7
@@ -9,5 +9,5 @@ shopping = [0]
 
 [[dialog]]
 id = 100
-run = [[2, 0], [10, 0], [12, 7], [12, 8], [12, 9], [12, 41], [14, 0]]
+run = [[2, 0], [10, 0], [12, 0], [12, 7], [12, 8], [12, 9], [12, 41], [14, 0]]
 shopping = [1, 2]
