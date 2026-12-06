@@ -260,40 +260,11 @@ fn prepare_core(
             .map_or(1, usize::from)
             .min(4)
             .min(to_read.len());
-        let mut results: Vec<Option<Result<Arc<SourceFile>, Vec<Problem>>>> =
-            (0..to_read.len()).map(|_| None).collect();
-        std::thread::scope(|scope| {
-            let mut handles = Vec::with_capacity(workers.saturating_sub(1));
-            for worker in 1..workers {
-                let slice = &to_read;
-                handles.push(scope.spawn(move || {
-                    let mut local = Vec::new();
-                    let mut idx = worker;
-                    while idx < slice.len() {
-                        let (path, kind, bytes) = &slice[idx];
-                        local.push((idx, SourceFile::read(path, *kind, Arc::clone(bytes)).map(Arc::new)));
-                        idx += workers;
-                    }
-                    local
-                }));
-            }
-            // Worker 0 runs on the calling thread to avoid an extra OS thread and allocator arena.
-            let mut idx = 0;
-            while idx < to_read.len() {
-                let (path, kind, bytes) = &to_read[idx];
-                results[idx] = Some(SourceFile::read(path, *kind, Arc::clone(bytes)).map(Arc::new));
-                idx += workers;
-            }
-            for handle in handles {
-                if let Ok(local) = handle.join() {
-                    for (idx, res) in local {
-                        results[idx] = Some(res);
-                    }
-                }
-            }
+        let results = read_parallel(&to_read, workers, |(path, kind, bytes)| {
+            SourceFile::read(path, *kind, Arc::clone(bytes)).map(Arc::new)
         });
         for ((path, _, _), res) in to_read.into_iter().zip(results) {
-            match res.expect("every entry read") {
+            match res {
                 Ok(file) => {
                     files.insert(path, file);
                 }
@@ -400,6 +371,48 @@ fn prepare_core(
         diff: done.duration_since(validated),
     };
     Ok((content, diff, effective, timings, data_reused))
+}
+
+/// `read` of every item, spread over `workers` threads (the calling thread is the first, so no extra OS thread and
+/// allocator arena for it), in the items' order. A worker's panic goes on in the caller with its own payload.
+fn read_parallel<T: Sync, R: Send>(items: &[T], workers: usize, read: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let workers = workers.max(1);
+    let mut results: Vec<Option<R>> = (0..items.len()).map(|_| None).collect();
+    std::thread::scope(|scope| {
+        let read = &read;
+        let handles: Vec<_> = (1..workers)
+            .map(|worker| {
+                scope.spawn(move || {
+                    items
+                        .iter()
+                        .enumerate()
+                        .skip(worker)
+                        .step_by(workers)
+                        .map(|(index, item)| (index, read(item)))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        for (slot, item) in results.iter_mut().zip(items).step_by(workers) {
+            *slot = Some(read(item));
+        }
+        for handle in handles {
+            match handle.join() {
+                Ok(local) => {
+                    for (index, result) in local {
+                        if let Some(slot) = results.get_mut(index) {
+                            *slot = Some(result);
+                        }
+                    }
+                }
+                Err(payload) => std::panic::resume_unwind(payload),
+            }
+        }
+    });
+    results
+        .into_iter()
+        .map(|result| result.expect("each item is read by one worker"))
+        .collect()
 }
 
 /// Refuses a candidate whose `content.toml` is missing or names another format, with that problem alone: the other
@@ -542,4 +555,39 @@ fn share(base: Option<&Content>, tables: Tables, source: Source, version: Conten
         data,
         data_digests,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read_parallel;
+
+    #[test]
+    fn a_parallel_read_keeps_the_order_of_its_items() {
+        let items: Vec<u32> = (0..23).collect();
+        for workers in 1..6 {
+            assert_eq!(
+                read_parallel(&items, workers, |n| n * 2),
+                items.iter().map(|n| n * 2).collect::<Vec<_>>()
+            );
+        }
+    }
+
+    /// Council PERF P10: a worker's panic reaches the caller with its own payload, not a misleading one.
+    #[test]
+    fn a_panicking_worker_passes_its_payload_on() {
+        let items: Vec<u32> = (0..8).collect();
+        let caught = std::panic::catch_unwind(|| {
+            read_parallel(&items, 4, |&n| {
+                assert!(n != 5, "bad item {n}");
+                n
+            })
+        })
+        .expect_err("the panic goes on");
+        let message = caught
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| caught.downcast_ref::<&str>().map(|s| (*s).to_owned()))
+            .unwrap_or_default();
+        assert_eq!(message, "bad item 5");
+    }
 }
