@@ -59,15 +59,28 @@ assert_eq(after.window.main.min - sheet.window.main.min, 25, "the card's damage"
 -- Card experience: a level up to 4 opens skill 301 (`ski` again and the message).
 world.command("player.xp", { amount = 600, kind = "card", player = "Spec" })
 assert_eq(p:expect("msg").line, "msg 0 Specialist level increased!", "the card's level up")
-assert_eq(p:expect("lev").words[3], "4", "lev: card level 4")
 assert_eq(p:expect("ski").line, "ski 0 300 300 300 301 303", "301 opens at level 4")
 assert_eq(p:expect("msg").line, "msg 0 You learned a new skill!", "told")
+assert_eq(p:expect("lev").words[3], "4", "lev after the card's skills: card level 4")
 
 -- A hit with the card's basic attack, explained; then the dash lands its caster on the cell it names.
 local foe = world.command("monster.spawn", { vnum = 1, moves = "no", player = "Spec" }).monsters[1].id
 p:received()
 local explained = world.command("combat.explain", { attacker = "Spec", target = tostring(foe), skill = 300 })
 assert_eq(explained.schema, 1, "versioned")
+-- The card's attack level (20) and level 1's bonus (5) are in the attack's range already: traced where they act
+-- (`via = "profile"`, the card as the source), not added again (council P6A, S10).
+local in_profile = 0
+local sources = {}
+for _, m in ipairs(explained.modifiers) do
+	if m.via == "profile" and m.step == "base_flat" and m.target == "attack.flat.all" then
+		in_profile += m.value
+		table.insert(sources, m.source)
+	end
+end
+assert_eq(in_profile, 25, "the card's flat attack, traced at the base attack")
+table.sort(sources)
+assert_eq(sources, { "specialist attack (9050)", "specialist attack bonus 1 (9050)" }, "its sources")
 p:send("u_s 0 3 " .. foe)
 p:expect("su")
 time.advance(1000)
