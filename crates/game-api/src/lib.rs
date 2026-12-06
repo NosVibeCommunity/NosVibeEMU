@@ -69,7 +69,7 @@ pub use timer::{Scheduled, SystemTimer, TimerEdits, TimerHandler, TimerTarget};
 pub use world::{
     ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, Buff, BuffEffect, BuffRecord, Cast,
     CharacterStats, ClientId, Cooldown, Earned, Effects, Entity, EntityKind, EntityKinds, Fight, GameTime, GroundItem,
-    GroundKey, HitLog, Levels, Location, MS_PER_INTERVAL, MapInstance, MapInstanceId, Monster, MonsterKey,
+    GroundKey, HitLog, Levels, Location, MS_PER_INTERVAL, MapInstance, MapInstanceId, Monster, MonsterCast, MonsterKey,
     NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerFlags, PlayerKey, Progress, ProgressRecord,
     QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, TRACE_HITS, TimerKey, Walk, World,
     landing_cell, random_open_cell, random_walkable_cell,

@@ -2,12 +2,12 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 10
+//! nosvibe-recording 11
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=-
-//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1
+//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1 skills_ready=0 cast=- mp_regen=0 effects=-
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! respawn due=31200 spawn=monster:3
 //! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- tattoos=-,- items=1 events=0 changed=0 cell=12,6
@@ -53,7 +53,7 @@ use world::items::{
 };
 use world::{
     Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Cooldown, Earned, Entity, Fight, GameTime,
-    GroundItem, GroundKey, Levels, MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey,
+    GroundItem, GroundKey, Levels, MapInstanceId, Monster, MonsterCast, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey,
     PlayerFlags, PlayerKey, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId,
     SlabKey, Walk, path::Route,
 };
@@ -84,7 +84,8 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// ground item (`by`); each player's and each monster's running buffs (`effects`: card, caster level, caster, start,
 /// end, side effects' start, version, each effect's next tick; the rest comes from the card in the recording's
 /// content).
-pub const FORMAT_VERSION: u32 = 10;
+/// 11: each monster's skill being cast (`cast`) and when its MP may next regenerate (`mp_regen`).
+pub const FORMAT_VERSION: u32 = 11;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -859,7 +860,7 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
         writeln!(
             out,
             "monster key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} ai={} \
-             next_think={} next_attack={} route={} attackers={} maxima={} skills_ready={} effects={}",
+             next_think={} next_attack={} route={} attackers={} maxima={} skills_ready={} cast={} mp_regen={} effects={}",
             m.vnum.get(),
             spawn_text(m.spawn()),
             m.client_id(),
@@ -876,6 +877,8 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             attackers_text(p.attackers.iter().find(|(slot, _)| slot == key).map(|(_, list)| list)),
             m.maxima_version,
             m.skills_ready.as_millis(),
+            m.cast.map_or_else(|| "-".to_owned(), monster_cast_text),
+            m.mp_regen_at().as_millis(),
             effects_text(
                 p.effects
                     .iter()
@@ -998,6 +1001,27 @@ fn cast_of(text: &str) -> Option<Cast> {
         },
     };
     Some(Cast { skill, aim, ends })
+}
+
+/// A monster's cast as `<skill>@<lands>@self|target`; `-` for none.
+fn monster_cast_text(cast: MonsterCast) -> String {
+    let aim = if cast.on_self { "self" } else { "target" };
+    format!("{}@{}@{aim}", cast.skill.get(), cast.ends().as_millis())
+}
+
+fn monster_cast_of(text: &str) -> Option<Option<MonsterCast>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.splitn(3, '@');
+    let skill = SkillVnum::new(parts.next()?.parse().ok()?);
+    let ends = GameTime::from_millis(parts.next()?.parse().ok()?);
+    let on_self = match parts.next()? {
+        "self" => true,
+        "target" => false,
+        _ => return None,
+    };
+    Some(Some(MonsterCast::new(skill, on_self, ends)))
 }
 
 /// Running buffs as `<card>/<level>/<caster>/<started>/<ends>/<side effects>/<version>/<next ticks>` joined by `,`
@@ -1224,6 +1248,8 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
         let mut monster = Monster::restored(new, ClientId::new(f.num("id")?), f.mapped("cell", cell_of)?, ai);
         monster.maxima_version = ContentVersion::new(f.num("maxima")?);
         monster.skills_ready = f.time("skills_ready")?;
+        monster.cast = f.mapped("cast", monster_cast_of)?;
+        monster.set_mp_regen_at(f.time("mp_regen")?);
         let key = f.key("key")?;
         let attackers = f.mapped("attackers", attackers_of)?;
         if !attackers.is_empty() {

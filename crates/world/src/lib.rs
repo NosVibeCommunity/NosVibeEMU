@@ -43,7 +43,7 @@ pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MonsterKe
 pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
-pub use monsters::{Ai, AiState, Monster, NewMonster};
+pub use monsters::{Ai, AiState, Monster, MonsterCast, NewMonster};
 pub use npcs::{NewNpc, Npc};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
 pub use player::{

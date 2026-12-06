@@ -71,7 +71,8 @@ What decides the shard's next outputs, captured between two steps:
   each table's free slots in free-list order, the **client ID counter** (the next ID: never given twice) and the
   **respawns due** in due order, and (format 9, task 5.6) each monster attacker's damage dealt while listed and each
   monster's skill cooldown (`skills_ready`), and (format 10, task 5.7) each monster's **running buffs** (`effects`,
-  as a player's below; its overlay is derived and rebuilt). *Plan
+  as a player's below; its overlay is derived and rebuilt), and (format 11, council P5B) each monster's skill being
+  cast (`cast=<skill>@<lands>@self|target`, `-` for none) and when its MP may next regenerate (`mp_regen`). *Plan
   D102.* The shared monster sheets are derived (D88) and rebuilt on replay, as
   the players' stat sheets;
 - every player in table order with every field of the world's `Player`: session, account, role, channel, codepage,
@@ -110,6 +111,10 @@ still queued (it holds the version before the commit and the diff, which the fil
 next steps, so `record.start` succeeds a moment later: "try again"); **pins of an older version** than the one the
 shard runs on (the file holds one version; open question 4); likewise **running buffs copied from an older version**
 (task 5.7: a buff that landed before a reload of the content, until it ends; open question 4). *Plan D40 (the reconcile queue), here (the pins).*
+
+Not part of a snapshot: a game master's combat **trace** (`$trace`, `combat.trace`): it starts off on replay, so a
+recording started while a game master traces may differ where the trace's chat lines went (council P5B, not normal
+operation).
 
 `Shard::restore` rebuilds a shard from a snapshot without sending anything: both tables laid out as recorded
 (`World::prepare_layout`), instances opened (no `InstanceOpened`: nothing is spawned) with their entity tables laid
@@ -156,12 +161,12 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 10)
+## 4. File format (version 11)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 10
+nosvibe-recording 11
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
@@ -169,7 +174,7 @@ instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1 next_id=6 free_
   free_ground=-                                                                 (one line in the file)
 monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60
   ai=chasing:9800:player:0#1 next_think=1300 next_attack=0 route=3:c8:12,7
-  attackers=player:0#1@1250:412 maxima=1 skills_ready=0 effects=4/7/player:0#1/1100/6100/-/1/~
+  attackers=player:0#1@1250:412 maxima=1 skills_ready=0 cast=- mp_regen=0 effects=4/7/player:0#1/1100/6100/-/1/~
                                                                                 (one line in the file)
 npc key=0#0 vnum=2 spawn=npc:2 id=4 cell=16,1 spawn_cell=16,1 dir=0 moves=1 hp=7 mp=4 next_think=900 route=-
   maxima=1                                                                      (one line in the file)
