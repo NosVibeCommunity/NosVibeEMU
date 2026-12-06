@@ -8,7 +8,7 @@
 //! the character's next save; a change of an item emits [`Event::ItemChanged`], of a tattoo [`Event::TattooChanged`]
 //! (the stats system rebuilds the sheet), and the client gets the item's line again (`ivn`, or `equip` when worn).
 
-use crate::{Reads, listing, rarity};
+use crate::{Reads, listing};
 use content::{CellonOptionDef, ItemStats, Runes, ShellCategory, ShellGrade, ShellKind, ShellOptionDef, View};
 use core::fmt::Write as _;
 use game_api::items::{
@@ -20,6 +20,7 @@ use game_api::{
     Rng, Role,
 };
 use ids::{CellonOptionId, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum};
+use rules::items::rarity;
 
 /// The most upgrade of a specialist card (Phase 7 upgrades them; the game shows up to +15).
 pub const MAX_SPECIALIST_UPGRADE: u8 = 15;

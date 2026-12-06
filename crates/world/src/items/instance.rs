@@ -109,46 +109,8 @@ impl ItemInstance {
     }
 }
 
-/// What an item's rarity added when it was made: a weapon's damage and hit rate, armour's defences and dodge. Rolled
-/// once at creation and kept, so a later change of the rules or the content does not change an item someone owns.
-///
-/// Source: reference server, item instance (its weapon and armour "additional values", set by its rarity roll).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct RarityBonus {
-    /// Least damage added.
-    pub min_damage: i32,
-    /// Most damage added.
-    pub max_damage: i32,
-    /// Hit rate added.
-    pub hit_rate: i32,
-    /// Melee defence added.
-    pub melee_defence: i32,
-    /// Ranged defence added.
-    pub ranged_defence: i32,
-    /// Magic defence added.
-    pub magic_defence: i32,
-    /// Dodge added.
-    pub dodge: i32,
-}
-
-impl RarityBonus {
-    /// Nothing added.
-    pub const NONE: Self = Self {
-        min_damage: 0,
-        max_damage: 0,
-        hit_rate: 0,
-        melee_defence: 0,
-        ranged_defence: 0,
-        magic_defence: 0,
-        dodge: 0,
-    };
-
-    /// Whether it adds nothing.
-    #[must_use]
-    pub fn is_none(&self) -> bool {
-        *self == Self::NONE
-    }
-}
+/// What an item's rarity added when it was made: `rules`' (the rarity roll that makes it lives there).
+pub use rules::items::RarityBonus;
 
 /// A point in wall-clock time as the database stores it: microseconds since the Unix epoch. The world never compares
 /// it with a clock (it has none, `AGENTS.md` §1.6): it carries it from the database and back.
