@@ -37,8 +37,8 @@ same), the monsters and NPCs come after them.
 
 | Slot | Packet | Values | Source |
 |---|---|---|---|
-| character info | `c_info` | name, `-`, group `-1`, family `-1`, `-`, character, authority `3` for a game master else `0`, gender, hair style, hair colour, class, reputation icon `0`, compliment `0`, form `0`, invisible (an invisible game master), `0`, `0`, `0`, `0` | reference server: `c_info` generation |
-| character mode | `c_mode` | the player, form `0`, `0`, `0`, arena `0`, size `100`, wings `0` | reference server: `c_mode` generation |
+| character info | `c_info` | name, `-`, group `-1`, family `-1`, `-`, character, authority `3` for a game master else `0`, gender, hair style, hair colour, class, reputation icon `0`, compliment `0`, form (morph, card upgrade ×2 while transformed, else `0`: [`../specialists/transformation.md`](../specialists/transformation.md) §4), invisible (an invisible game master), `0`, `0`, `0`, `0` | reference server: `c_info` generation |
+| character mode | `c_mode` | the player, form (morph, card upgrade, wings design while transformed, else `0`, `0`, `0`), arena `0`, size `100`, wings costume `0` | reference server: `c_mode` generation |
 | equipment (inventory) | `equip` | the main weapon's and armour's marks, then each worn item ([`../items/packets.md`](../items/packets.md) §2); `equip 0 0` with nothing worn | reference server: "refresh equipment" |
 | level | `lev` | level, its experience, job level, its job experience, the experience the level and the job level need (`progression.toml`), reputation `0`, skill points `0`, hero experience, hero level, what the hero level needs, `0` | the rewards system ([`../rewards/experience.md`](../rewards/experience.md) §4); reference server: "refresh level" |
 | stats | `stat` | stored HP and MP as current (cut to the maxima at later rebuilds: [`../stats/api.md`](../stats/api.md) §1), the stat sheet's maxima, `0`, options `0` (sent by the stats system: [`../stats/api.md`](../stats/api.md) §2) | reference server: "refresh stat"; plan D62 |
@@ -97,6 +97,10 @@ the quick list (`qslot 0` and `qslot 1`, thirty slots each) ([`../combat/skills.
 
 And (task 5.8, the rewards system) the gold (`gold <gold> 0`: no bank yet) ([`../rewards/drops.md`](../rewards/drops.md) §5;
 *reference server: the gold packet at character load*).
+
+And (task 6.2, the specialists system) the specialist points (`sp <additional> <max> <normal> <max>`, after the daily
+refill when due) ([`../specialists/points.md`](../specialists/points.md) §1, §3; *reference server: the specialist
+point packet at character load*).
 
 **Settled in Phase 2:** every other world entry slot is left out, not sent empty. Reasons: each of these packets has
 its own handler in the client (*client notes: handler table*), and none was found reading state another of them sets;
