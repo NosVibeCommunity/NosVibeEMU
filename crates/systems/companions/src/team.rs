@@ -1,6 +1,6 @@
 //! The team on the map (`docs/spec/companions/entities.md` §3): its members stand next to their owner after each map
-//! join and leave with it; one left far behind is placed next to it again; `n_run 4` sends one back to the kennel or
-//! summons one into the team.
+//! join and leave with it (the client walks them after it); `n_run 4` sends one back to the kennel or summons one into
+//! the team.
 
 use crate::{Reads, look};
 use content::{CellPos, Grid};
@@ -11,7 +11,7 @@ use game_api::{
 use packets::chat::{ChatColor, ChatText, MessageKind, ScreenMessage, Speech};
 use packets::companions::{Control, DialogRun, mate_action};
 use packets::entity::EntityRef;
-use packets::movement::{Condition, Teleported};
+use packets::movement::Condition;
 use packets::specialists::Delay;
 use packets::ui::{DialogAnswer, Question};
 use packets::world::EntityOut;
@@ -285,13 +285,14 @@ pub(crate) fn take_off(ctx: &mut Ctx<'_>, mate: MateKey, audience: Option<Audien
     }
 }
 
-/// The map tick: a living team member left `follow_distance` cells or more behind its owner (octile distance) is placed
-/// next to it again, and the map gets its `tp` (a fallen one waits where it fell for its revival).
+/// The map tick: each team member's card cooldown that ended is sent to its owner. The server never moves a mate on
+/// its own: the client walks the team after its owner and sends each step (`ptctl`), a mate slower than its owner
+/// trailing behind.
 ///
-/// Source: here (`docs/plan/phase-6.md`, D116): the client walks the mates itself; the reference server teleports
-/// only its summoned wolf back (more than 20 cells away, `tp`), a mate the client lost would stay where it is.
+/// Source: reference server, its mate system (no position change of a pet or partner but the client's `ptctl`, the
+/// owner's map change and its revival; only the summoned wolf is teleported back); owner's play test 6 (2026-12-06:
+/// placing a mate 20 cells behind next to its owner again yanked a mate slower than its running owner over and over).
 pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
-    let follow = u32::from(ctx.view::<Reads>().companions().limits().follow_distance);
     let at = |ctx: &Ctx<'_>, index: usize| {
         ctx.world()
             .instance(instance)
@@ -305,53 +306,11 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
         }
         let now = ctx.now();
         for mate in look::team_on_map(ctx.world(), player).into_iter().flatten() {
-            bring_back(ctx, player, mate, follow);
             if let Some(at) = ctx.mate(mate).map(game_api::Mate::companion) {
                 crate::cards::send_ready(ctx, player, at, now);
             }
         }
     }
-}
-
-fn bring_back(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey, follow: u32) {
-    let Some(owner) = ctx.player(player).and_then(Player::location) else {
-        return;
-    };
-    let Some((cell, kind, id)) = ctx
-        .mate(mate)
-        .map(|m| (m.cell(), m.companion().kind, m.client_id().get()))
-    else {
-        return;
-    };
-    if rules::position::octile_distance(cell, owner.cell) < follow {
-        return;
-    }
-    // A fallen mate waiting for its saver stays where it fell: its revival places it. Its record is looked up only
-    // here, for a mate out of range (the tick visits every team mate).
-    if !ctx
-        .world()
-        .mate_record(mate)
-        .is_some_and(|(_, record)| record.is_alive())
-    {
-        return;
-    }
-    let Some(grid) = ctx.view::<Reads>().grid(owner.map) else {
-        return;
-    };
-    let to = place_near(grid, owner.cell, kind);
-    if ctx.move_mate(mate, to).is_err() {
-        return;
-    }
-    let Some(audience) = ctx.player(player).and_then(|p| owner_audience(p, player)) else {
-        return;
-    };
-    let tp = Teleported {
-        entity: EntityRef::npc(id),
-        x: to.x,
-        y: to.y,
-        unknown_4: 0,
-    };
-    ctx.broadcast(audience, &tp);
 }
 
 /// `n_run 4 <action> 3 <id>`: a mate's actions outside the Miniland. Send back: the question (4), the bar (5), back to

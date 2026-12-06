@@ -109,23 +109,23 @@ fn the_owners_death_and_revival_elsewhere_take_the_team_along() {
     assert!(record(&sim, 0, 1, CompanionRef::pet(1)).unwrap().mate().is_none());
 }
 
-/// A mate left `follow_distance` (20) cells or more behind its owner is placed next to it again by the map tick, and
-/// the map gets its `tp 2`; one 19 cells away stays.
+/// A mate 20 cells or more behind its owner stays where the client last sent it (`ptctl`): the server never moves it
+/// on its own, the map sees no `tp`.
+///
+/// Source: reference server, its mate system (only the client's `ptctl` moves a pet or partner on its owner's map);
+/// owner's play test 6 (2026-12-06: a mate slower than its running owner was placed next to it over and over).
 #[test]
-fn a_mate_left_far_behind_is_brought_back() {
+fn a_mate_far_behind_its_owner_stays_where_the_client_left_it() {
     let mut sim = game();
     let (one, _) = enter(&mut sim, hero(1, TOWN, (2, 5), team()));
     let (two, _) = enter(&mut sim, hero(2, TOWN, (8, 5), Vec::new()));
     let (pet, _) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
     send(&mut sim, one, &[&format!("ptctl 1 1 {pet} 21 5")]);
-    sim.advance(1_000).unwrap();
-    let (_, cell) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
-    assert_eq!((cell.x, cell.y), (21, 5), "19 cells away: it stays");
-    sim.received(two).unwrap();
     send(&mut sim, one, &[&format!("ptctl 1 1 {pet} 22 5")]);
-    sim.advance(1_000).unwrap();
+    sim.received(two).unwrap();
+    sim.advance(3_000).unwrap();
     let (_, cell) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
-    assert_eq!((cell.x, cell.y), (3, 6));
+    assert_eq!((cell.x, cell.y), (22, 5), "20 cells away: it stays");
     let seen = sim.received(two).unwrap();
-    assert_eq!(with(&seen, "tp "), [format!("tp 2 {pet} 3 6 0")], "{seen:?}");
+    assert!(with(&seen, "tp ").is_empty(), "{seen:?}");
 }

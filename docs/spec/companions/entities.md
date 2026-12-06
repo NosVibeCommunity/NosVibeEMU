@@ -44,11 +44,11 @@ player's pets and partners, the team that follows its owner across maps, the cli
 | **Leaving** (`Event::LeftMap`): the owner's mates leave its map with it; the players left there get `out 2 <id>` (none for an invisible game master's) | ref: map leave event |
 | A game master turning invisible (`VisibilityChanged`): the others of its map get its mates' `out 2`; turning visible again, their `in 2` (it keeps seeing them). A map's redraw (`mapclear`) leaves an invisible game master's mates out for the others, as a join does | ref: the game master's `invisible` command (`out` to the others, `in` again); its map join (no invisible game master's entities to the others); council P6B |
 | A **portal or teleport to a map**, a **revival on another map**, a **rejoin** are map changes: leave then join | engine (`../world/entry.md`) |
-| A **teleport on the owner's own map** (`tp`) keeps the mates where they are; the follow rule below brings one back | engine; ours |
+| A **teleport on the owner's own map** (`tp`) keeps the mates where they are | engine; ref (a teleport on the map moves the mates only when asked to) |
 | **Logout**: the final save carries the records (`mate` key dropped); `LeftMap` takes the mates off (`out 2`); `World::remove_player` removes any left | engine |
 | A **channel move** saves then leaves: the records go with the save, the team joins next to its owner on the other channel | plan D117 |
 | The **owner's death**: its mates stay where they are while it is dead; its revival in place keeps them, a revival on another map is a map change | ref (nothing moves the mates at death); `../combat/death.md` |
-| **Follow**: on the map tick, a team member `follow_distance` (20) cells or more (octile) from its owner is placed next to it again (the cells above) and the map gets `tp 2 <id> <x> <y> 0` (an invisible owner: itself only) | plan D116 ("the task checks what the client expects"); ref teleports only its summoned wolf back (more than 20 cells, `tp`): a mate the client lost would stay where it is (open question 2) |
+| **Follow**: the client walks the team after its owner and sends each step (`ptctl`, at most `order_distance` cells from the mate's cell here); a mate slower than its owner trails behind. The server never moves a mate on its own (no follow teleport), however far behind it is | ref: its mate system (a pet's or partner's cell changes only on `ptctl`, a map change, a revival; only the summoned wolf is teleported back); the client's `ptctl` while its owner walks (play-test log, 2026-12-06: one mate step per order, the mates trailing); owner's play test 6 (2026-12-06: our follow teleport at 20 cells yanked a mate slower than its running owner over and over) |
 | Mates are not shown across a map link (the linked instance's players do not see them) | ours (open question 3) |
 
 ## 4. Packets
@@ -102,7 +102,6 @@ sheet (`Ctx::monster_sheet`), so the window is never blank. A new companion has 
 |---|---|---|
 | `out 2 <id>` | a mate leaves the map (its owner leaves, goes back to the kennel, is removed, its monster removed) | ref |
 | `mv 2 <id> <x> <y> <speed>` | an accepted `ptctl`, to the instance but the owner (its client moved it) | ref: `ptctl` (movement broadcast except the sender) |
-| `tp 2 <id> <x> <y> 0` | the follow rule | ref (the wolf's teleport) |
 | `rest 2 <id> <0/1>` | a `rest` with a mate entry | ref: the mate rest event |
 | `dir 2 <id> <dir>` | a `dir` with a mate entry | ref: the direction handler |
 | `say 2 <id> 2 <text>` | `say_p` (colour 2: mate) | ref: `say_p` handler, chat colour "mate" 2 |
@@ -170,8 +169,8 @@ Answers and roles: [`../toolkit/commands.md`](../toolkit/commands.md) §7.
    entity IDs as signed 32-bit numbers, so the numbers stay below `i32::MAX` (the first ones, from `0xF000_0000`, read
    as negative). Whether the real client accepts a window ID above every entity ID, and whether it keeps window
    entries across a map change before the windows come again, is to be checked in the client.
-2. **Follow.** Does the client expect the server to bring back a mate it left far behind, and is `tp 2` how it
-   should learn of it (the reference does it for its wolf only)?
+2. **Follow.** *Settled (play test 6, 2026-12-06):* no; the client walks its mates and the server only follows its
+   `ptctl` (§3), as the reference does.
 3. **Linked maps.** Should mates be shown across a map link (the town and its sea twin)? The reference sends only
    the players across.
 4. **Names.** A custom name with spaces: the reference writes `@` in `in 2` then (the client's own name); ours too.
