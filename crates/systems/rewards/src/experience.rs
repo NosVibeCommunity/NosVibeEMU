@@ -306,7 +306,8 @@ pub fn tell_not_first(ctx: &mut Ctx<'_>, player: PlayerKey) {
 }
 
 /// `lev`: the levels, the experience within each and what each needs (`progression.toml`; 0 at the highest level).
-/// Above level 92 the level's experience is in thousands; an adventurer's job level reads its own table; a character
+/// Above level 92 the level's experience is in thousands; an adventurer's job level reads its own table (at its
+/// highest too: `experience.md` question 8); a character
 /// that is not a hero yet is shown what hero level 1 needs. Reputation and skill points are not kept yet: 0.
 ///
 /// Source: reference server, the `lev` generator ("refresh level").
@@ -317,8 +318,8 @@ pub fn send_levels(ctx: &mut Ctx<'_>, player: PlayerKey) {
     };
     let levels = p.levels;
     let earned = p.progress().earned;
-    let adventurer =
-        p.appearance.class == Class::Adventurer && levels.job < progression.experience().max_adventurer_job_level;
+    // The table by the class: at its highest job level an adventurer's need is 0, not another class's.
+    let adventurer = p.appearance.class == Class::Adventurer;
     let thousands = |value: u64| {
         if levels.level > THOUSANDS_ABOVE_LEVEL {
             value / 1000

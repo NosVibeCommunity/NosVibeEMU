@@ -198,3 +198,19 @@ fn a_far_item_is_not_picked_up() {
 fn hero_at(n: u64) -> testkit::sim::CharacterRecord {
     hero(n, 1, 1_000_000, FIELD, (14, 8))
 }
+
+/// An adventurer at its highest job level (synthetic: 5) is shown 0 job experience to go, not the other classes'
+/// need at that level (800).
+///
+/// Source: ours, `docs/spec/rewards/experience.md` question 8 (the table by the class; 0 at every highest level).
+#[test]
+fn an_adventurer_at_its_highest_job_level_needs_nothing_more() {
+    let mut sim = game();
+    let mut record = hero(1, 1, 1_000, FIELD, (14, 8));
+    record.job_level = 5;
+    let (_, lines) = enter(&mut sim, record);
+    let lev = with(&lines, "lev ");
+    assert_eq!(lev.len(), 1, "{lines:?}");
+    assert_eq!(lev[0].split(' ').nth(3), Some("5"), "{lev:?}");
+    assert_eq!(lev[0].split(' ').nth(6), Some("0"), "{lev:?}");
+}

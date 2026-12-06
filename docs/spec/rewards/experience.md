@@ -61,7 +61,7 @@ flagged for it (question 2), dignity regained by a kill of a higher monster (que
 | A level or hero level up: `LevelChanged` (the sheet rebuilds: maxima), then full HP and MP (`HealRequested`, after the rebuild), `levelup <character>` and `msg 0` "Your level has been increased!" ("You hero level has been increased!") to the player, `eff 1 <character> 6` and `eff 1 <character> 198` to the map | reference server: the level-up handler (full HP and MP after the new maxima, `levelup`, `INFORMATION_SHOUTMESSAGE_LEVELUP`, `INFORMATION_HERO_LEVELUP` with its spelling, effects 6 and 198 in range) |
 | A job level up: `LevelChanged`, `levelup`, "Your job level has been increased!", `eff … 8` to the map | reference server: the level-up handler (`INFORMATION_SHOUTMESSAGE_JOB_LEVELUP`, effect 8); its reset of the skill cooldowns is not done (question 4) |
 | `lev` after each gain, and at every map join (`MapJoinSlot::Level`, moved here from presence) | reference server: "refresh level" after each kind's experience |
-| `lev <level> <xp> <job level> <job xp> <level need> <job need> <reputation> <skill points> <hero xp> <hero level> <hero need> 0`: the experience and the need in thousands above level 92; an adventurer below its highest job level reads `adventurer_job`; the need is 0 at the highest level; a character who is not a hero is shown what hero level 1 needs; reputation and skill points 0 (not kept yet) | reference server: the `lev` generator |
+| `lev <level> <xp> <job level> <job xp> <level need> <job need> <reputation> <skill points> <hero xp> <hero level> <hero need> 0`: the experience and the need in thousands above level 92; an adventurer reads `adventurer_job` (by its class, at its highest job level too: question 8); the need is 0 at the highest level; a character who is not a hero is shown what hero level 1 needs; reputation and skill points 0 (not kept yet) | reference server: the `lev` generator |
 
 Levels, experience and gold are saved with the character ([`../world/saves.md`](../world/saves.md)).
 
@@ -96,3 +96,7 @@ level up, the penalty, a relog keeps all.
    bands, is to be checked in game.
 7. **`lev` per kind.** The reference server sends `lev` after each kind of experience of a kill (up to three); here
    once.
+8. **An adventurer's need at its highest job level.** The reference server's `lev` reads the other classes' job table
+   once an adventurer reaches its highest job level (a need above 0 for a job level that can no longer rise); here the
+   table is chosen by the class, so the need is 0 as at every other highest level (PR #14 review). What the official
+   client shows is to check.
