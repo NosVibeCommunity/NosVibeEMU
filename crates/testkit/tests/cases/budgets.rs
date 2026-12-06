@@ -876,9 +876,18 @@ fn a_partner_sheet_fits_its_budget() {
     let parts = [
         (PartnerPart::Weapon, worn(ids::EquipSlot::MainWeapon)),
         (PartnerPart::Armor, worn(ids::EquipSlot::Armor)),
-        (PartnerPart::Gloves, ItemInstance::new(ItemInstanceId::new(90), ItemVnum::new(62), 1)),
-        (PartnerPart::Boots, ItemInstance::new(ItemInstanceId::new(91), ItemVnum::new(63), 1)),
-        (PartnerPart::Specialist, ItemInstance::new(ItemInstanceId::new(92), ItemVnum::new(1055), 1)),
+        (
+            PartnerPart::Gloves,
+            ItemInstance::new(ItemInstanceId::new(90), ItemVnum::new(62), 1),
+        ),
+        (
+            PartnerPart::Boots,
+            ItemInstance::new(ItemInstanceId::new(91), ItemVnum::new(63), 1),
+        ),
+        (
+            PartnerPart::Specialist,
+            ItemInstance::new(ItemInstanceId::new(92), ItemVnum::new(1055), 1),
+        ),
     ];
     for (part, item) in parts {
         items.insert(ItemPlace::Partner { mate: 0, part }, item).unwrap();

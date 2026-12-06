@@ -426,7 +426,7 @@ pub fn render(subject: &Subject<'_>, view: View<'_, Reads>, only: Option<Target>
         None => json.field_str("class", class_name(holder.class)),
     }
     .field_num("level", holder.level)
-        .field_str("lang", lang.code());
+    .field_str("lang", lang.code());
     render_window(&mut json, sheet);
 
     let list = |json: &mut Json, key: &str, name_key: &str, targets: &mut dyn Iterator<Item = (Target, i32, i32)>| {
@@ -687,12 +687,7 @@ pub fn chat_lines(subject: &Subject<'_>, view: View<'_, Reads>, only: Option<Tar
                 ),
                 None => format!("{} ({} {})", subject.name, class_name(holder.class), holder.level),
             };
-            lines.push(format!(
-                "{who}: HP {} MP {} speed {}",
-                w.hp_max,
-                w.mp_max,
-                w.speed
-            ));
+            lines.push(format!("{who}: HP {} MP {} speed {}", w.hp_max, w.mp_max, w.speed));
             for (name, a) in [("main", &w.main), ("secondary", &w.secondary)] {
                 lines.push(format!(
                     "{name}: {}-{} hit {} crit {}% {}% +{}",

@@ -465,7 +465,12 @@ impl ProbeWorld {
             // and the companion tables).
             self.send(
                 index,
-                &[&format!("eqinfo 0 {}", EquipSlot::Specialist.code()), "sl 0", "psl 0", "wear 0 1"],
+                &[
+                    &format!("eqinfo 0 {}", EquipSlot::Specialist.code()),
+                    "sl 0",
+                    "psl 0",
+                    "wear 0 1",
+                ],
             )?;
         }
         // The bar over, every client transforms (task 6.3): the sheet reads the card's tables, combat its skills, the
