@@ -163,6 +163,14 @@ pub fn changed(ctx: &mut Ctx<'_>, player: PlayerKey) {
 /// Source: reference server, the quick list generator (`qslot <bar>` and 30 `<kind>.<group>.<value>`, an empty slot
 /// `0.-1.-1`; bars 0 and 1).
 pub fn send_quick_bars(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    let Some(morph) = ctx.player(player).map(game_api::Player::quick_morph) else {
+        return;
+    };
+    send_quick_bars_of(ctx, player, morph);
+}
+
+/// [`send_quick_bars`] with the bars kept for `morph` (a reload's new morph, before the transformation takes it).
+pub fn send_quick_bars_of(ctx: &mut Ctx<'_>, player: PlayerKey, morph: u16) {
     for bar in 0..QUICK_BARS {
         let Some(p) = ctx.player(player) else {
             return;
@@ -170,7 +178,7 @@ pub fn send_quick_bars(ctx: &mut Ctx<'_>, player: PlayerKey) {
         let mut cells = QuickCells::default();
         for entry in p
             .progress()
-            .quick_of(p.quick_morph())
+            .quick_of(morph)
             .iter()
             .filter(|entry| entry.bar == bar)
         {

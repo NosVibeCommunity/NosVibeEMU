@@ -56,6 +56,11 @@ pub fn skill_set(view: View<'_, Reads>, morph: u16, level: u8) -> CardSkills {
 /// the specialists system turns back).
 #[must_use]
 pub fn expected(view: View<'_, Reads>, player: &Player) -> Option<CardSkills> {
+    expected_with_morph(view, player).map(|(_, set)| set)
+}
+
+/// [`expected`] with the card's item morph under `view` (the quick bar it uses: 0 for none).
+fn expected_with_morph(view: View<'_, Reads>, player: &Player) -> Option<(u16, CardSkills)> {
     let t = player.specialist.as_deref()?;
     let card = player
         .items()
@@ -65,7 +70,7 @@ pub fn expected(view: View<'_, Reads>, player: &Player) -> Option<CardSkills> {
         .item_attributes(card.vnum)
         .and_then(|attributes| u16::try_from(attributes.morph).ok())
         .unwrap_or(0);
-    Some(skill_set(view, morph, card.specialist().level))
+    Some((morph, skill_set(view, morph, card.specialist().level)))
 }
 
 /// On [`Event::Transformed`]: the card's set taken, a cast in progress cancelled, `ski` and the card's quick bars,
@@ -144,7 +149,10 @@ pub fn on_item_changed(ctx: &mut Ctx<'_>, event: &Event) {
 }
 
 /// Rebuilds a transformed player's set; when it changed: the new set, every cooldown reset, `ski`, the quick bars, and
-/// "You learned a new skill!" when it grew. Whether it changed.
+/// "You learned a new skill!" when it grew. When the card's item morph changed (a reload), both quick bars of the new
+/// morph are sent, the set changed or not: the specialists system's reconciler, which keeps the morph on the
+/// transformation and redraws the look, runs after this one (registry order), so the bars are those of the morph the
+/// card has now, not of the one the transformation still keeps. Whether the set changed.
 ///
 /// Source: reference server, the card's skills learned again after a level up (cooldowns reset, the skill and quick
 /// lists, the message when the count changed).
@@ -153,19 +161,23 @@ pub fn refresh(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
     let Some(p) = ctx.player_mut(player) else {
         return false;
     };
-    let Some(set) = expected(view, p) else {
+    let Some((morph, set)) = expected_with_morph(view, p) else {
         return false;
     };
     let Some(t) = p.specialist.as_deref_mut() else {
         return false;
     };
+    let morph_changed = t.morph != morph;
     if t.skills == set {
+        if morph_changed {
+            crate::skills::send_quick_bars_of(ctx, player, morph);
+        }
         return false;
     }
     let grew = set.len() > t.skills.len();
     t.skills = set;
     crate::skills::send_skill_list(ctx, player);
-    crate::skills::send_quick_bars(ctx, player);
+    crate::skills::send_quick_bars_of(ctx, player, morph);
     reset_cooldowns(ctx, player);
     if grew {
         ctx.send(

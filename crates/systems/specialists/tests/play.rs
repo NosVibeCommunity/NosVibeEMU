@@ -379,6 +379,8 @@ fn a_reload_of_the_card_redraws_the_look_or_turns_back() {
     let mut sim = game();
     let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
     transform(&mut sim, one);
+    // A skill on the card's quick bar (morph 2): the bars of morph 7 are empty.
+    send(&mut sim, one, &["qset 1 0 2 1 0"]);
     let current = crate::support::content();
     let items = current.source().file("items/00.toml").unwrap();
     let text = std::str::from_utf8(items).unwrap();
@@ -396,10 +398,12 @@ fn a_reload_of_the_card_redraws_the_look_or_turns_back() {
     sim.commit_content(std::sync::Arc::clone(&current), std::sync::Arc::new(diff))
         .unwrap();
     assert_eq!(player(&sim, 1).specialist.as_deref().map(|t| t.morph), Some(7));
-    assert_eq!(
-        with(&sim.received(one).unwrap(), "c_mode"),
-        ["c_mode 1 1 7 0 0 0 100 0"]
-    );
+    let lines = sim.received(one).unwrap();
+    assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 7 0 0 0 100 0"]);
+    // Both quick bars again, those of the new morph.
+    let bars = with(&lines, "qslot ");
+    assert_eq!(bars.len(), 2, "{lines:?}");
+    assert!(bars.iter().all(|bar| !bar.contains(" 1.1.0")), "morph 7's bars: {bars:?}");
     assert!(sim.check_content().is_empty());
 
     let removed = looks.replacen("morph = 7", "morph = -1", 1);
