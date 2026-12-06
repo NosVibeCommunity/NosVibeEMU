@@ -12,7 +12,7 @@ use content::{SkillAffects, SkillDef, SkillHit};
 use effects::{Activation, EffectKind, TriggerEvent};
 use game_api::{Audience, CompanionRef, Ctx, Entity, Event, MateKey, Player, PlayerKey};
 use packets::combat::Died;
-use packets::companions::{MateGauges, PstBuffs};
+use packets::companions::{MateGauges, PstBuff, PstBuffs};
 use packets::monsters::NpcTag;
 use rules::procs::order;
 use rules::stats::MonsterSheet;
@@ -43,37 +43,46 @@ pub fn maxima(ctx: &Ctx<'_>, mate: MateKey) -> Option<(u32, u32)> {
     ))
 }
 
-/// `pst 2` of a companion to its owner: its HP and MP after a hit, a heal or its death.
+/// The most running buffs a companion's `pst` lists (the first, in the order they landed).
+const PST_BUFFS: usize = 32;
+
+/// `pst 2` of a companion to its owner: its HP and MP after a hit, a heal or its death, and its running buffs.
 ///
-/// Source: reference server, the mate's life packet after every change of its HP or MP (`pst`).
+/// Source: reference server, the mate's life packet after every change of its HP or MP (`pst`: its buffs, each its
+/// card and caster level).
 pub fn send_gauges(ctx: &mut Ctx<'_>, mate: MateKey) {
     let Some((owner, _)) = owner_of(ctx, mate) else {
         return;
     };
     let (hp_max, mp_max) = maxima(ctx, mate).unwrap_or((0, 0));
-    let Some((id, kind, hp, mp)) = ctx
-        .world()
-        .mate_record(mate)
-        .map(|(m, record)| (m.client_id().get(), record.at().kind.code(), record.hp, record.mp))
-    else {
-        return;
-    };
-    ctx.send(
-        owner,
-        &MateGauges {
+    ctx.send_with(owner, |world, out| {
+        let Some((m, record)) = world.mate_record(mate) else {
+            return;
+        };
+        let mut buffs = [PstBuff { card: 0, level: 0 }; PST_BUFFS];
+        let mut count = 0;
+        let running = world.effects(Entity::Mate(mate)).map_or(&[][..], game_api::Effects::buffs);
+        for (slot, buff) in buffs.iter_mut().zip(running) {
+            *slot = PstBuff {
+                card: buff.card.get(),
+                level: buff.level,
+            };
+            count += 1;
+        }
+        out.packet(&MateGauges {
             kind: NpcTag,
-            id,
-            mate_kind: kind,
-            hp_percent: MonsterSheet::percent(hp, hp_max),
-            mp_percent: MonsterSheet::percent(mp, mp_max),
-            hp,
-            mp,
+            id: m.client_id().get(),
+            mate_kind: record.at().kind.code(),
+            hp_percent: MonsterSheet::percent(record.hp, hp_max),
+            mp_percent: MonsterSheet::percent(record.mp, mp_max),
+            hp: record.hp,
+            mp: record.mp,
             unknown_7: 0,
             unknown_8: 0,
             unknown_9: 0,
-            buffs: PstBuffs(&[]),
-        },
-    );
+            buffs: PstBuffs(buffs.get(..count).unwrap_or_default()),
+        });
+    });
 }
 
 /// What `su` shows of a companion's attack: its basic attack (number 0, animation 11, its monster's attack effect or

@@ -15,7 +15,7 @@ use game_api::{
 use ids::{EquipSlot, PartnerPart, TextKey, TextTable};
 use packets::companions::{
     ClearMates, MateGauges, MateSlots, MateWindowRequest, Nullable, PartnerCardMark, PartnerGear, PartnerSkillMark,
-    PartnerSkillMarks, PartnerWindow, PartyList, PartyMate, PartyMates, PetWindow, PstBuffs, Zeros, mate_in,
+    PartnerSkillMarks, PartnerWindow, PartyList, PartyMate, PartyMates, PetWindow, PstBuff, PstBuffs, Zeros, mate_in,
 };
 use packets::monsters::NpcTag;
 
@@ -236,34 +236,53 @@ pub fn send_all_in(ctx: &mut Ctx<'_>, player: PlayerKey, instance: MapInstanceId
     }
 }
 
-/// `pst 2` of a team member on the map, to its owner.
+/// The most running buffs a mate's `pst` lists (the first, in the order they landed).
+pub const PST_BUFFS: usize = 32;
+
+/// A mate's running buffs as `pst` lists them (`<card>.<caster level>`), copied into `out`; how many.
+///
+/// Source: reference server, the mate `pst` generator (every buff of the mate, its card and caster level).
+pub fn pst_buffs(world: &World, mate: MateKey, out: &mut [PstBuff; PST_BUFFS]) -> usize {
+    let buffs = world
+        .effects(game_api::Entity::Mate(mate))
+        .map_or(&[][..], game_api::Effects::buffs);
+    let mut count = 0;
+    for (slot, buff) in out.iter_mut().zip(buffs) {
+        *slot = PstBuff {
+            card: buff.card.get(),
+            level: buff.level,
+        };
+        count += 1;
+    }
+    count
+}
+
+/// `pst 2` of a team member on the map, to its owner: its gauges and its running buffs.
 pub fn send_gauges(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
-    let Some((client_id, at, hp, mp)) = ctx
-        .world()
-        .mate_record(mate)
-        .map(|(m, r)| (m.client_id().get(), r.at(), r.hp, r.mp))
-    else {
+    let Some(at) = ctx.world().mate_record(mate).map(|(_, r)| r.at()) else {
         return;
     };
-    let kind = at.kind.code();
     let shown = sheet::numbers(ctx, player, at);
-    ctx.send(
-        player,
-        &MateGauges {
+    ctx.send_with(player, |world, out| {
+        let Some((m, record)) = world.mate_record(mate) else {
+            return;
+        };
+        let mut buffs = [PstBuff { card: 0, level: 0 }; PST_BUFFS];
+        let count = pst_buffs(world, mate, &mut buffs);
+        out.packet(&MateGauges {
             kind: NpcTag,
-            id: client_id,
-            mate_kind: kind,
-            hp_percent: percent(hp, shown.hp_max),
-            mp_percent: percent(mp, shown.mp_max),
-            hp,
-            mp,
+            id: m.client_id().get(),
+            mate_kind: at.kind.code(),
+            hp_percent: percent(record.hp, shown.hp_max),
+            mp_percent: percent(record.mp, shown.mp_max),
+            hp: record.hp,
+            mp: record.mp,
             unknown_7: 0,
             unknown_8: 0,
             unknown_9: 0,
-            // A mate's running buffs come with the buffs on mates (task 6.6).
-            buffs: PstBuffs(&[]),
-        },
-    );
+            buffs: PstBuffs(buffs.get(..count).unwrap_or_default()),
+        });
+    });
 }
 
 /// The team members of `player` standing on its map, partner first.

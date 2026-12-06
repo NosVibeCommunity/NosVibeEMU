@@ -524,6 +524,20 @@ fn a_cards_element_and_resistance_meet_the_partners_sheet() {
     assert!(apply(&mut sim, 1).contains("resisted"));
 }
 
+/// A partner's `pst` lists its running buffs (`<card>.<caster level>` each, then a space).
+///
+/// Source: reference server, the mate `pst` generator (every buff, its card and its caster's level).
+#[test]
+fn a_partners_gauges_list_its_buffs() {
+    let (mut sim, session, id) = carded(None, Role::GameMaster);
+    sim.received(session).unwrap();
+    command(&mut sim, "buff.apply", "card=4 mate=partner player=Hero1");
+    let lines = sim.received(session).unwrap();
+    let gauges = with(&lines, &format!("pst 2 {id} "));
+    assert_eq!(gauges.len(), 1, "{lines:?}");
+    assert!(gauges[0].ends_with(" 0 0 0 4.30 "), "{}", gauges[0]);
+}
+
 /// A skill's effect that gives back a share of its caster's most HP reads a partner's HP and maxima: skill 315 gives
 /// its partner 10 % of its most HP back (after a poison took 30).
 ///
