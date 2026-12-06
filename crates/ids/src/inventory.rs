@@ -139,6 +139,58 @@ impl EquipSlot {
 }
 
 codes!(
+    /// The five places a partner wears an item in (`docs/spec/companions/entities.md` §5, D118). The codes are ours
+    /// (the database's: `items.place` is `200 + partner slot × 8 + code`); the client names a partner's places by
+    /// [`EquipSlot`] ([`PartnerPart::slot`]). Source: reference server, partner equipment (weapon, armour, gloves,
+    /// boots and the specialist card; a secondary weapon is worn as the weapon).
+    PartnerPart {
+        /// `0`: the weapon (main or secondary).
+        Weapon = 0, "weapon";
+        /// `1`.
+        Armor = 1, "armor";
+        /// `2`.
+        Gloves = 2, "gloves";
+        /// `3`.
+        Boots = 3, "boots";
+        /// `4`: the partner's specialist card.
+        Specialist = 4, "specialist";
+    }
+);
+
+impl PartnerPart {
+    /// How many parts.
+    pub const COUNT: usize = 5;
+
+    /// The equipment slot the client names it by.
+    #[must_use]
+    pub const fn slot(self) -> EquipSlot {
+        match self {
+            Self::Weapon => EquipSlot::MainWeapon,
+            Self::Armor => EquipSlot::Armor,
+            Self::Gloves => EquipSlot::Gloves,
+            Self::Boots => EquipSlot::Boots,
+            Self::Specialist => EquipSlot::Specialist,
+        }
+    }
+
+    /// The part an item of `slot` is worn in by a partner (a secondary weapon as the weapon); none for a slot a
+    /// partner has not.
+    ///
+    /// Source: reference server, partner equipment (its secondary weapon is stored as the main weapon).
+    #[must_use]
+    pub const fn of_slot(slot: EquipSlot) -> Option<Self> {
+        match slot {
+            EquipSlot::MainWeapon | EquipSlot::SecondaryWeapon => Some(Self::Weapon),
+            EquipSlot::Armor => Some(Self::Armor),
+            EquipSlot::Gloves => Some(Self::Gloves),
+            EquipSlot::Boots => Some(Self::Boots),
+            EquipSlot::Specialist => Some(Self::Specialist),
+            _ => None,
+        }
+    }
+}
+
+codes!(
     /// What an item is. The code is the client's pocket number followed by its item type in `Item.dat` (pocket 1,
     /// type 4 is `14`, special). Source: reference server, item type enum and its item file reader.
     ItemKind {
