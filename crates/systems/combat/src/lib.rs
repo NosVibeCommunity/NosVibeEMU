@@ -2,6 +2,8 @@
 //!
 //! - [`skills`]: the learned skills and the quick bar on the player's row (`Progress`, saved in `extra`): `ski` at the
 //!   world entry and after every change of skills or tattoos, `qslot` at the world entry, `qset` both ways.
+//! - [`card`] (task 6.3): a transformed player's skills: its card's set on the transformation, `ski` and the quick
+//!   bars swapped, cooldowns reset, the set rebuilt on the card's level up and on a reload.
 //! - [`cast`]: `u_s` and `u_as` with the reference server's checks in its order, `cancel` for a refusal, the MP paid,
 //!   `ct`, a cast time, then the skill lands: its targets (one, or the enemies around a cell through the spatial index),
 //!   one hit each, `su`, the cooldown (`sr` when it is over).
@@ -27,6 +29,7 @@
 //! through the spatial index's callback, the trace is off unless a game master asked for it, packets go through the
 //! engine's buffers. `ski` (at entry and on a change) and the trace allocate.
 
+pub mod card;
 pub mod cast;
 pub mod commands;
 pub mod death;
@@ -49,7 +52,8 @@ content::declare_reads!(
     /// What the combat system reads. Every definition is read at use: live state keeps skill numbers only (learned
     /// skills, a cast, cooldowns), and one the version no longer has is left out of `ski` and refused at use.
     pub struct Reads {
-        Skills: ReadAtUse,        // a skill's kind, cast ID, costs, range, area, times, effects, animations
+        Skills: Reconcile,        // a skill's kind, cast ID, costs, range, area, times, effects, animations; a card's set
+        ItemAttributes: Reconcile, // a transformed player's card (its item `morph`: its skill set, D111)
         Monsters: ReadAtUse, // a monster's sheet (D88), its skills' costs, its `ai` rows (attack effect, cell size)
         Formula: ReadAtUse,  // the damage pipeline's constants
         Progression: ReadAtUse, // `[regeneration]`, `[revive]`
@@ -63,6 +67,10 @@ content::declare_reads!(
 /// Registers the combat system: its reads, packets, slots, subscribers, tick and commands.
 pub fn register(r: &mut Registrar<'_>) {
     r.reads::<Reads>();
+    for (part, reconciler) in card::RECONCILERS {
+        let check = (part == content::reload::ContentPart::Skills).then_some(card::check as game_api::Checker);
+        r.reconcile(part, reconciler, check);
+    }
 
     r.packet("u_s", cast::use_skill);
     r.packet("u_as", cast::use_area_skill);
@@ -74,6 +82,9 @@ pub fn register(r: &mut Registrar<'_>) {
     r.world_entry(WorldEntrySlot::QuickList, skills::send_quick_bars);
 
     r.on(EventKind::TattooChanged, skills::on_tattoo_changed);
+    r.on(EventKind::Transformed, card::on_transformed);
+    r.on(EventKind::TurnedBack, card::on_turned_back);
+    r.on(EventKind::ItemChanged, card::on_item_changed);
     r.on(EventKind::MonsterAttacks, monster::attacks);
     r.on(EventKind::DamageRequested, hit::on_damage_requested);
     r.on(EventKind::HealRequested, hit::on_heal_requested);

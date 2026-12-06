@@ -1,8 +1,9 @@
 //! The learned skills and the quick bar (`docs/spec/combat/skills.md` §1, §2): `ski`, `qslot`, `qset`.
 
 use crate::Reads;
-use content::SkillKind;
-use game_api::{Ctx, Event, PacketError, PlayerKey, QUICK_BARS, QUICK_SLOTS, QuickEntry};
+use content::{SkillDef, SkillKind, SkillTarget, View};
+use game_api::items::TATTOO_SLOTS;
+use game_api::{Ctx, Event, PacketError, Player, PlayerKey, QUICK_BARS, QUICK_SLOTS, QuickEntry};
 use ids::{Class, SkillVnum};
 use packets::combat::{
     QuickBar, QuickCell, QuickCells, QuickSet, QuickSetCell, QuickSetKind, QuickSlot, SkillEntries, SkillList,
@@ -24,39 +25,90 @@ pub const fn base_skills(class: Class) -> (u16, u16) {
     }
 }
 
+/// The skill `player` uses for `cast_id` (`u_s`, `u_as`: `on_cell`), and its definition: transformed, among its card's
+/// skills (D111); else among its learned skills and its class's two base skills, always known (plan D89: a row saved
+/// before skills were saved has none learned). Never a passive skill; a skill aimed at a cell for `u_as` only. One
+/// search through a small list, the same for both states: nothing is allocated.
+///
+/// Source: reference server, the skill handler (the skill of that cast ID among the character's skills, the card's
+/// while transformed).
+#[must_use]
+pub fn usable<'c>(view: View<'c, Reads>, player: &Player, cast_id: u16, on_cell: bool) -> Option<(SkillVnum, &'c SkillDef)> {
+    let fits = |skill: SkillVnum| {
+        let def = view.skill(skill)?;
+        let usable = def.cast_id == cast_id
+            && def.kind != SkillKind::Passive
+            && (def.target == SkillTarget::NonTarget) == on_cell;
+        usable.then_some((skill, def))
+    };
+    if let Some(t) = player.specialist.as_deref() {
+        return t.skills.iter().find_map(fits);
+    }
+    let (base, base_2) = base_skills(player.appearance.class);
+    let base = [SkillVnum::new(base), SkillVnum::new(base_2)];
+    player
+        .progress()
+        .skills()
+        .iter()
+        .chain(&base)
+        .find_map(|&skill| fits(skill))
+}
+
+/// The most skills `ski` lists (learned and a card's).
+pub const SKI_ENTRIES: usize = 128;
+
 /// World entry slot "skill list", and after every change of skills or tattoos: `ski`.
 ///
 /// Source: reference server, the skill list generator: the base skills, each tattoo as `<skill>|<level>`, then the
 /// learned skills by cast ID, the passive ones after them. A learned skill the content no longer has is left out.
+/// Transformed (D111): the card's first skill (its basic attack) twice as the base skills, then the tattoos, the
+/// card's skills by cast ID and the learned passive skills.
 pub fn send_skill_list(ctx: &mut Ctx<'_>, player: PlayerKey) {
     let view = ctx.view::<Reads>();
     let Some(p) = ctx.player(player) else {
         return;
     };
-    let (base, base_2) = base_skills(p.appearance.class);
-    let tattoos: Vec<(u16, u8)> = p
-        .items()
-        .tattoos()
-        .iter()
-        .flatten()
-        .map(|tattoo| (tattoo.skill.get(), tattoo.level))
-        .collect();
+    let card = p.specialist.as_deref().map(|t| t.skills).filter(|set| !set.is_empty());
+    let (base, base_2) = match card.as_ref().and_then(|set| set.iter().next()) {
+        Some(first) => (first.get(), first.get()),
+        None => base_skills(p.appearance.class),
+    };
+    // On the stack: `ski` is sent at every transformation and turning back (`transform_allocations`); a character
+    // with more skills than [`SKI_ENTRIES`] gets the rest left out (none comes near it).
+    let mut tattoos = [(0u16, 0u8); TATTOO_SLOTS];
+    let mut tattoo_count = 0;
+    for (slot, tattoo) in tattoos.iter_mut().zip(p.items().tattoos().iter().flatten()) {
+        *slot = (tattoo.skill.get(), tattoo.level);
+        tattoo_count += 1;
+    }
     // (passive, cast ID, number): the active ones by cast ID, then the passive ones by number.
-    let mut learned: Vec<(bool, u16, u16)> = p
-        .progress()
-        .skills()
-        .iter()
-        .filter_map(|&skill| {
-            let def = view.skill(skill)?;
-            let passive = def.kind == SkillKind::Passive;
-            Some((passive, if passive { 0 } else { def.cast_id }, skill.get()))
-        })
-        .collect();
+    let mut learned = [(false, 0u16, 0u16); SKI_ENTRIES];
+    let mut count = 0;
+    let own = p.progress().skills().iter().filter_map(|&skill| {
+        let def = view.skill(skill)?;
+        let passive = def.kind == SkillKind::Passive;
+        // Transformed, only the passive ones stay: the card's skills take the active ones' place.
+        (passive || card.is_none()).then_some((passive, if passive { 0 } else { def.cast_id }, skill.get()))
+    });
+    let carded = card.iter().flat_map(|set| set.iter()).filter_map(|skill| {
+        let def = view.skill(skill)?;
+        Some((false, def.cast_id, skill.get()))
+    });
+    for (slot, entry) in learned.iter_mut().zip(own.chain(carded)) {
+        *slot = entry;
+        count += 1;
+    }
+    let learned = learned.get_mut(..count).unwrap_or_default();
     learned.sort_unstable();
-    let skills: Vec<u16> = learned.into_iter().map(|(_, _, skill)| skill).collect();
+    let mut skills = [0u16; SKI_ENTRIES];
+    for (slot, &(_, _, skill)) in skills.iter_mut().zip(learned.iter()) {
+        *slot = skill;
+    }
+    let tattoos = tattoos.get(..tattoo_count).unwrap_or_default();
+    let skills = skills.get(..count).unwrap_or_default();
     let entries = (!tattoos.is_empty() || !skills.is_empty()).then_some(SkillEntries {
-        tattoos: Cow::Owned(tattoos),
-        skills: Cow::Owned(skills),
+        tattoos: Cow::Borrowed(tattoos),
+        skills: Cow::Borrowed(skills),
     });
     ctx.send(
         player,

@@ -58,6 +58,20 @@ slot = "fairy"
 element = { element = "water", rate = 30, max_rate = 50 }
 "#;
 
+/// The test card 990's basic attack (its item morph 2 is its skills' `upgrade_type`: task 6.3), appended to the
+/// synthetic content's skill file: a transformed hero casts it to drain.
+const SKILLS: &str = r#"
+[[skill]]
+id = 990
+name = 1
+kind = "player"
+cast_id = 0
+class = 33
+range = 1
+cooldown = 5
+upgrade_type = 2
+"#;
+
 /// The synthetic content with the test items, prepared once on top of it (a change set: no file is written).
 pub fn content() -> Arc<Content> {
     static CONTENT: OnceLock<Arc<Content>> = OnceLock::new();
@@ -66,8 +80,11 @@ pub fn content() -> Arc<Content> {
         let synthetic = content::load(&root).expect("the synthetic content loads");
         let items = synthetic.source().file("items/00.toml").expect("the first item file");
         let text = format!("{}{ITEMS}", std::str::from_utf8(items).expect("text"));
+        let skills = synthetic.source().file("skills/00.toml").expect("the skill file");
+        let skills = format!("{}{SKILLS}", std::str::from_utf8(skills).expect("text"));
         let mut changes = content::ChangeSet::new();
         changes.write("items/00.toml", text.into_bytes());
+        changes.write("skills/00.toml", skills.into_bytes());
         let prepared = content::prepare(&synthetic, changes).expect("the test items load");
         Arc::new(prepared.into_content())
     });

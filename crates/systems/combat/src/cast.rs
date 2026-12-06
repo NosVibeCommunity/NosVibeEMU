@@ -3,7 +3,7 @@
 
 use crate::hit::{self, Draw, Weapon};
 use crate::{Reads, entity_ref, procs, regen, trace};
-use content::{CellPos, MonsterDef, SkillAttack, SkillDef, SkillHit, SkillKind, SkillTarget};
+use content::{CellPos, MonsterDef, SkillAttack, SkillDef, SkillHit, SkillTarget};
 use effects::{StatId, StateFlag};
 use game_api::{
     Aim, Audience, Cast, Cooldown, Ctx, Entity, EntityKind, EntityKinds, Event, MapInstanceId, PacketError, PlayerKey,
@@ -64,6 +64,8 @@ pub enum Refusal {
     NotEnemy,
     /// A state of its buffs keeps it from attacking (`docs/spec/combat/buffs.md` §3).
     Held,
+    /// A dash's cell is refused: the skill is not a dash, the cell is not walkable or out of its reach.
+    Dash,
 }
 
 impl Refusal {
@@ -83,6 +85,7 @@ impl Refusal {
             Self::Fixed => "fixed_race",
             Self::NotEnemy => "not_enemy",
             Self::Held => "held",
+            Self::Dash => "dash_cell",
         }
     }
 }
@@ -168,23 +171,7 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
         return Err(Refusal::Casting);
     }
     let on_cell = matches!(wanted, Wanted::Cell(_));
-    // The class's two base skills are always known (plan D89), learned or not: a row saved before skills were saved
-    // has none learned.
-    let (base, base_2) = crate::skills::base_skills(p.appearance.class);
-    let base = [SkillVnum::new(base), SkillVnum::new(base_2)];
-    let (skill, def) = p
-        .progress()
-        .skills()
-        .iter()
-        .chain(&base)
-        .find_map(|&skill| {
-            let def = view.skill(skill)?;
-            let usable = def.cast_id == cast_id
-                && def.kind != SkillKind::Passive
-                && (def.target == SkillTarget::NonTarget) == on_cell;
-            usable.then_some((skill, def))
-        })
-        .ok_or(Refusal::Unknown)?;
+    let (skill, def) = crate::skills::usable(view, p, cast_id, on_cell).ok_or(Refusal::Unknown)?;
     if held(states, def) {
         return Err(Refusal::Held);
     }
@@ -207,6 +194,9 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
             dash: None,
         },
         Wanted::Entity(target, dash) => {
+            if let Some(cell) = dash {
+                dash_cell(ctx, at, def, cell)?;
+            }
             let entity = resolve(ctx, at.instance, target).ok_or(Refusal::NoTarget)?;
             match entity {
                 Entity::Player(key) if key == player && def.target == SkillTarget::SelfOrTarget => {}
@@ -215,7 +205,9 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
                     let monster = ctx.monster(key).filter(|m| m.hp > 0).ok_or(Refusal::NoTarget)?;
                     let kind = view.monster(monster.vnum).ok_or(Refusal::NoTarget)?;
                     let reach = u32::from(def.range) + MONSTER_SLACK + cell_size(kind);
-                    if octile_distance(at.cell, monster.cell()) > reach {
+                    // Source: reference server, the skill handler (a dash's target is not checked for reach: the
+                    // caster lands on the dash's cell).
+                    if def.attack != SkillAttack::Dash && octile_distance(at.cell, monster.cell()) > reach {
                         return Err(Refusal::OutOfReach);
                     }
                     if kind.race.race == FIXED_RACE {
@@ -227,6 +219,30 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
         }
     };
     Ok(Ready { skill, aim, mp })
+}
+
+/// Cells a dash may land past its skill's range.
+///
+/// Source: reference server, the skill handler (`range + 2` for the dash's cell).
+pub const DASH_SLACK: u32 = 2;
+
+/// The cell a dash (`u_s` with `x y`) lands on: refused for a skill that is not a dash, a cell that is not walkable
+/// or one farther than the skill's range + [`DASH_SLACK`] (`skills.md` question 2, settled).
+///
+/// Source: reference server, the skill handler (cancelled for a cell on a skill other than a dash, a blocked cell, one
+/// out of `range + 2`).
+fn dash_cell(ctx: &Ctx<'_>, at: game_api::Location, def: &SkillDef, cell: CellPos) -> Result<(), Refusal> {
+    if def.attack != SkillAttack::Dash {
+        return Err(Refusal::Dash);
+    }
+    let walkable = ctx
+        .view::<Reads>()
+        .grid(at.map)
+        .is_some_and(|grid| grid.is_walkable(cell));
+    if !walkable || octile_distance(at.cell, cell) > u32::from(def.range) + DASH_SLACK {
+        return Err(Refusal::Dash);
+    }
+    Ok(())
 }
 
 /// Whether a state of the caster's buffs keeps it from using `def`: `cannot_attack`, or (ours, `buffs.md` question 5)
@@ -382,11 +398,22 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
             ready: now.plus_millis(u64::from(tenths) * TENTH_MS),
         });
     }
+    // A dash lands its caster on the cell it asked for (checked at use), before the hit.
+    //
+    // Source: reference server, the hit processing (the caster moved to the dash's position on the first hit; its
+    // `su` names the cell).
+    let dash = match aim {
+        Aim::Entity { dash: Some(cell), .. } if def.attack == SkillAttack::Dash => {
+            ctx.move_player(player, cell).ok().map(|()| cell)
+        }
+        _ => None,
+    };
     let shown = Shown {
         skill: i32::from(skill.get()),
         cooldown: u16::try_from(tenths).unwrap_or(u16::MAX),
         animation: def.hit_animation,
         effect: def.hit_effect,
+        dash,
     };
     let attacker = Entity::Player(player);
     let weapon = Weapon::Skill(skill);
@@ -481,6 +508,8 @@ pub struct Shown {
     pub animation: i32,
     /// The hit effect.
     pub effect: i32,
+    /// The cell a dash landed the caster on (the `su`'s two numbers after the effect; `0 0` otherwise).
+    pub dash: Option<CellPos>,
 }
 
 /// Whether `target` stands on `instance`.
@@ -563,8 +592,8 @@ pub fn deliver(
         cooldown: shown.cooldown,
         animation: shown.animation,
         effect: shown.effect,
-        unknown_8: 0,
-        unknown_9: 0,
+        unknown_8: shown.dash.map_or(0, |cell| i32::from(cell.x)),
+        unknown_9: shown.dash.map_or(0, |cell| i32::from(cell.y)),
         alive: !taken.killed,
         hp_percent: taken.percent(),
         damage: u32::try_from(outcome.damage.max(0)).unwrap_or(0),
