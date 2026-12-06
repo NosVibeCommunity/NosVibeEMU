@@ -26,8 +26,16 @@ fn a_self_aimed_dash_lands_on_its_cell_and_hits_around_it() {
     sim.received(one).unwrap();
     let lines = send(&mut sim, one, &[&format!("u_s 1 1 1 {x} {y}")]);
     let su = with(&lines, "su ");
-    assert_eq!(su.len(), 1, "{lines:?}");
-    let su = words(&su[0]);
+    // On the caster first (an area around it: no damage, mode -2, the landing cell), then the monster.
+    //
+    // Source: reference server, the hit's processing (the dash form of `su` on the caster before the first target).
+    assert_eq!(su.len(), 2, "{lines:?}");
+    let own = words(&su[0]);
+    assert_eq!(
+        (own[3], own[9], own[10], own[14]),
+        ("1", x.to_string().as_str(), y.to_string().as_str(), "-2")
+    );
+    let su = words(&su[1]);
     assert_eq!(
         (su[3], su[4]),
         ("3", id.to_string().as_str()),

@@ -8,7 +8,7 @@
 use crate::cast::{self, Shown};
 use crate::hit::{Ranked, Weapon};
 use crate::{Reads, entity_ref, procs};
-use content::{SkillAffects, SkillDef, SkillHit};
+use content::{SkillAffects, SkillDef, SkillHit, SkillTarget};
 use effects::{Activation, EffectKind, TriggerEvent};
 use game_api::{Audience, CompanionRef, Ctx, Entity, Event, MateKey, Player, PlayerKey};
 use packets::combat::Died;
@@ -198,16 +198,22 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
     };
     let Some(def) = def else {
         if !on_self {
-            cast::deliver(ctx, me, target, weapon, shown, false);
+            cast::deliver(ctx, me, target, weapon, shown, cast::Spot::Main);
         }
         return;
     };
     let ally = match affects {
         SkillAffects::Enemies => {
+            // An area around the companion shows on it first (`su` on itself, no damage, mode -2), as a player's
+            // does (`cast.rs`).
+            let around_me = on_self && def.target == SkillTarget::User && def.hit == SkillHit::EnemiesInArea;
+            if around_me {
+                cast::show(ctx, me, me, shown, cast::NO_DAMAGE_FAIL);
+            }
             let landing = if on_self {
                 None
             } else {
-                cast::deliver(ctx, me, target, weapon, shown, false)
+                cast::deliver(ctx, me, target, weapon, shown, cast::Spot::Main)
             };
             let around = matches!(def.hit, SkillHit::EnemiesInArea)
                 || (def.hit == SkillHit::SpecialArea
@@ -216,7 +222,7 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
             if around && def.area > 0 {
                 hits += area(ctx, mate, def, weapon, target, shown);
             }
-            if on_self && hits == 0 {
+            if on_self && hits == 0 && !around_me {
                 cast::show(ctx, me, me, shown, cast::NO_DAMAGE);
             }
             on_self
@@ -318,7 +324,9 @@ fn area(ctx: &mut Ctx<'_>, mate: MateKey, def: &SkillDef, weapon: Weapon, target
         .into_iter()
         .flatten()
     {
-        if cast::enemy(ctx, other) && cast::deliver(ctx, Entity::Mate(mate), other, weapon, shown, true).is_some() {
+        if cast::enemy(ctx, other)
+            && cast::deliver(ctx, Entity::Mate(mate), other, weapon, shown, cast::Spot::Around).is_some()
+        {
             hits += 1;
         }
     }

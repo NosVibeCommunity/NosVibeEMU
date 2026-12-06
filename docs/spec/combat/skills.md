@@ -59,7 +59,7 @@ plays a sound and writes "Not enough mana points!" for a refusal of MP: not sent
 | Rule | Source |
 |---|---|
 | A use that passed pays its MP (`stat` to the player when it cost any) and marks the player's last skill use (regeneration waits after it: [`hits.md`](hits.md) §6) | reference server: the skill's execution |
-| `ct <caster> <target> <cast animation> <cast effect> <skill>` to the instance (each `-1` when 0), for a skill aimed at an entity | reference server: cast packet generator |
+| `ct <caster> <target> <cast animation> <cast effect> <skill>` to the instance (each `-1` when 0), for a skill aimed at an entity; `ct_n <caster> 3 -1 <cast animation> <cast effect> <skill>` (the stored values as they are) for a skill used on a cell (`u_as`) | reference server: cast packet generators (`ct`, and `ct_n` of a skill on a position) |
 | A skill with a cast time lands `cast_time × 100` ms later; meanwhile another use is refused (`casting`). A player that leaves its map drops the cast (it never lands) | reference server: cast end time (`cast_time × 100` ms); ours (the cast dropped on a map change) |
 | A cast in progress whose caster a state of its buffs now holds (check 2b: `cannot_attack`, or the state of the skill's kind) is cancelled on the next tick: `cancel 0 0 1` to the caster, no hit, no cooldown (its MP stays paid). A death drops it too | plan ("a cast in progress is cancelled by the caster's death or a state that stops casting"); reference server: a cancelled cast (`cancel`, no hit, no cooldown) |
 | A skill without a cast time lands at once | same |
@@ -69,10 +69,11 @@ plays a sound and writes "Not enough mana points!" for a refusal of MP: not sent
 | Rule | Source |
 |---|---|
 | A landing skill starts its cooldown: usable again `cooldown × 100` ms later, the cooldown changed by the sheet's `cooldown.pct`; `sr <cast id>` when it is over | reference server: the cooldown set when the skill lands, the skill reset packet |
-| Its targets by its hit kind: `target_only`, the monster aimed at, if it still lives on the instance; `enemies_in_area`, every living monster not of the fixed race within the skill's area (octile distance) around the target, the cell (`u_as`) or the caster (a skill aimed at itself), 50 at most, in the spatial index's order; `special_area`, the monster aimed at first, then (when the skill has an area) the enemies within its area around that monster, or around the cell (`u_as`), 50 at most; a miss on the first target stops the others. The other hit kinds (allies, zones) hit no one yet | reference server: target list (at most 50), the hit processing of a special area (the main target first, the enemies around it within the area, a miss on the main target cancelling the rest); open question 7 (the client's own list of extra targets) |
-| Each target takes one hit ([`hits.md`](hits.md)), `su` to the instance; with the hit modes of an area (4, 5, 6) for `enemies_in_area` and for a special area's targets after the first | reference server: hit processing, the `su` hit mode (the first target of an aimed skill as a single hit) |
+| Its targets by its hit kind: `target_only`, the monster aimed at, if it still lives on the instance; `enemies_in_area`, every living monster not of the fixed race within the skill's area (octile distance) around the target, the cell (`u_as`) or the caster (a skill aimed at itself), 50 at most, in the spatial index's order, a monster aimed at first; `special_area`, the monster aimed at first, then (when the skill has an area) the enemies within its area around that monster, or around the cell (`u_as`), 50 at most; a miss on the first target stops the others. The other hit kinds (allies, zones) hit no one yet | reference server: target list (at most 50), the hit processing of a special area (the main target first, the enemies around it within the area, a miss on the main target cancelling the rest); open question 7 (the client's own list of extra targets) |
+| Each target takes one hit ([`hits.md`](hits.md)), `su` to the instance. Hit modes: the first target of a skill aimed at an entity as a single hit's (0 a hit, 1 a miss, 3 a crit), the others an area's (5, 4, 6); every target of an area around its caster (aimed at `self`, `enemies_in_area`) an area's; the first target of a skill on a cell 5, 1, 3, the others an area's. Owner's play test 6 (2026-12-06): an area skill's hit animation did not show while every target was sent an area's modes (question 8) | reference server: the hit processing (the main target put first among the enemies in range) and the `su` hit modes by first target and skill target |
+| An area around its caster shows on the caster before its first target: `su` of the caster on itself, no damage, mode -2 (the client draws the area's hit there), once, also when it hits no one. A skill used on a cell lands there before its first target: `bs <caster> <x> <y> <skill> <cooldown> <hit animation> <hit effect> 0 0 1`, once, also when the area holds no one. Monsters' and companions' area skills around themselves show the same `su` | reference server: the hit processing (`su` of the caster on itself with "no damage, fail" on the first target of a skill aimed at its user hitting the enemies around; `bs` on the first target of a skill on a position; either alone for a hit without targets); owner's play test 6 (2026-12-06: the second animation of area skills did not show) |
 | A skill aimed at "self or target" cast on its caster works as one aimed at its user (`self`): it hits no one, shows on its caster, and its effects aimed at the target run on the caster | reference server: the buff path of a skill on its caster |
-| A skill aimed at its caster that hit no one shows on the caster: `su` on itself, no damage, mode -1 (success without damage) | reference server: the buff path's `su` on the caster (mode `-1`) |
+| A skill aimed at its caster that hit no one shows on the caster: `su` on itself, no damage, mode -1 (success without damage); an area around its caster, mode -2 (above) | reference server: the buff path's `su` on the caster (mode `-1`); a hit without targets (mode `-2`) |
 | **No timers.** A cast landing, a cooldown's `sr`, a regeneration and a dead player's revival are deadlines on the player's row (`Fight`) that the combat system's map tick runs (every 100 ms): the state is plain data, which a recording writes down ([`../toolkit/recorder.md`](../toolkit/recorder.md), format 9); nothing is left to cancel when a player dies or leaves. A deadline lands on the first tick at or after it. Every player of the instance is visited on every tick, however many stand there (no buffer: by its place in the instance's list) | ours: a recording refuses system timers; times are in tenths of a second anyway |
 
 ## 6. Cost
@@ -89,13 +90,12 @@ effects), an area's targets into another (50), the packets through the engine's 
    `range + 2`) and the caster lands on it before the hit, its `su` naming the cell
    ([`../specialists/skills.md`](../specialists/skills.md) §3). Combos (a skill's `combos`) are not played yet (there,
    question 1).
-3. **`u_as`.** The reach of a cell aimed at is the skill's range (ours), and the ground packets of such a skill
-   (`ct_n`, `bs`) are not sent: no skill of the synthetic content uses it; to settle with a ground skill in the
-   real client.
+3. **`u_as`.** The reach of a cell aimed at is the skill's range (ours). *Ground packets settled (play test 6):*
+   `ct_n` and `bs` are sent as the reference server does (§4, §5).
 4. **The refusal's message.** Not enough MP: the reference server sends a sound and a yellow chat line besides
    `cancel`. Not sent.
 5. **A self skill that hits no one.** Settled (council P5B): `su` on the caster with mode -1, as the reference
-   server's buff path sends it. Its per-cast effects on the caster (its self buffs) run once per use (task 5.7,
+   server's buff path sends it; an area around the caster, mode -2 (play test 6, §5). Its per-cast effects on the caster (its self buffs) run once per use (task 5.7,
    [`buffs.md`](buffs.md) §6).
 6. **Specialist skills** and their bars. *Settled (task 6.3):* transformed, the skills are the card's (by its item
    morph and level), `ski` and the quick bars of the card's morph, cooldowns reset; one lookup serves `u_s` in both
@@ -104,3 +104,6 @@ effects), an area's targets into another (50), the packets through the engine's 
    `u_s`: the reference server adds those targets (enemies within the skill's cell width and height of the caster,
    or of the target for a "cell reverse" skill) to the ones above. `mtlist` is not handled: a special area hits its
    target and the enemies within its area. To settle with a martial artist in the real client.
+8. **What draws an area skill's hit.** Play test 6 (2026-12-06): area skills' hit animation did not show. Fixed by
+   the reference server's packets (§5: the main target's single-hit modes, `su` -2 on the caster of an area around
+   it, `bs` on a cell); which of them the client draws the hit from is not known. To confirm in the real client.

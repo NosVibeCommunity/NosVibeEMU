@@ -63,17 +63,78 @@ fn a_cast_time_holds_the_hit_back() {
     assert_eq!(with(&lines, "su 1 1 3 1 203 ").len(), 1, "{lines:?}");
 }
 
-/// Skill 202 is aimed at its caster and hits the enemies within 3 cells: monster 1, in an area's hit modes.
+/// The `su` hit mode of a line.
+fn mode(line: &str) -> i8 {
+    line.split(' ').nth(14).unwrap().parse().unwrap()
+}
+
+/// Skill 202 is aimed at its caster and hits the enemies within 3 cells: it shows on the caster first (`su` on
+/// itself, no damage, mode -2: the client draws the area's hit there), then monster 1 in an area's hit modes.
+///
+/// Source: reference server, the hit's processing (a skill aimed at its user hitting the enemies around: `su` of the
+/// caster on itself, "no damage, fail", before the first target; every target in an area's modes).
 #[test]
 fn an_area_skill_hits_the_enemies_around() {
     let mut sim = game();
     let hero = fighter(&mut sim);
     sim.send(hero, &["u_s 2 1 1"]).unwrap();
     let lines = sim.received(hero).unwrap();
-    let hits = with(&lines, "su 1 1 3 1 202 ");
+    let all = with(&lines, "su 1 1 ");
+    assert_eq!(all.len(), 2, "{lines:?}");
+    assert!(all[0].starts_with("su 1 1 1 1 202 "), "on the caster first: {all:?}");
+    assert_eq!((mode(&all[0]), all[0].split(' ').nth(13)), (-2, Some("0")), "{all:?}");
+    assert!(all[1].starts_with("su 1 1 3 1 202 "), "{all:?}");
+    assert!([4, 5, 6].contains(&mode(&all[1])), "{all:?}");
+}
+
+/// Skill 212 hits the enemies within 6 cells of the monster aimed at: monster 1 first, in a single hit's modes (the
+/// client draws the skill's hit on it), then monster 3 in an area's.
+///
+/// Source: reference server, the hit's processing (the main target put first among the enemies in range; the first
+/// target's hit modes 0, 1, 3, the others' 5, 4, 6).
+#[test]
+fn an_area_skill_aimed_at_a_monster_hits_it_first() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=212 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_s 7 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "ct "), ["ct 1 1 3 1 -1 -1 212"], "{lines:?}");
+    let hits = with(&lines, "su 1 1 ");
+    assert_eq!(hits.len(), 2, "{lines:?}");
+    assert!(hits[0].starts_with("su 1 1 3 1 212 10 21 4018 0 0 "), "{hits:?}");
+    assert!([0, 1, 3].contains(&mode(&hits[0])), "{hits:?}");
+    assert!(hits[1].starts_with("su 1 1 3 3 212 "), "{hits:?}");
+    assert!([4, 5, 6].contains(&mode(&hits[1])), "{hits:?}");
+}
+
+/// Skill 213 is used on a cell (`u_as`): `ct_n` with its cast animation and effect, `bs` with its hit animation and
+/// effect on the cell, then `su` on monster 3 (within 2 cells), the first target of a skill on a cell (5 a hit, 1 a
+/// miss, 3 a crit). On an empty cell, `bs` alone.
+///
+/// Source: reference server, a skill used on a position (`ct_n`; on its first target `bs`, alone without targets;
+/// the first target's hit modes).
+#[test]
+fn a_skill_on_a_cell_lands_there() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=213 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_as 8 12 4"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "ct_n "), ["ct_n 1 1 3 -1 22 4019 213"], "{lines:?}");
+    assert_eq!(with(&lines, "bs "), ["bs 1 1 12 4 213 10 23 4020 0 0 1"], "{lines:?}");
+    let hits = with(&lines, "su 1 1 ");
     assert_eq!(hits.len(), 1, "{lines:?}");
-    let mode: u8 = hits[0].split(' ').nth(14).unwrap().parse().unwrap();
-    assert!([4, 5, 6].contains(&mode), "{hits:?}");
+    assert!(hits[0].starts_with("su 1 1 3 3 213 10 23 4020 0 0 "), "{hits:?}");
+    assert!([5, 1, 3].contains(&mode(&hits[0])), "{hits:?}");
+    sim.advance(1_000).unwrap();
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_as 8 18 8"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "bs "), ["bs 1 1 18 8 213 10 23 4020 0 0 1"], "{lines:?}");
+    assert!(with(&lines, "su 1 1 ").is_empty(), "{lines:?}");
 }
 
 /// `monster.kill` takes its HP through the damage path: `die` to the map, its attacker record kept the damage
@@ -254,9 +315,9 @@ fn a_self_or_target_skill_cast_on_its_caster_buffs_it() {
     assert_eq!(with(&lines, "bf 1 1 0.4."), ["bf 1 1 0.4.50 1"], "{lines:?}");
 }
 
-/// A skill aimed at its user that hits no one shows on its caster with the "no damage, success" mode (-1).
+/// An area around its user that hits no one shows on its caster once, with the "no damage, fail" mode (-2).
 ///
-/// Source: reference server, `su` hit modes (a skill on its caster: -1).
+/// Source: reference server, a hit without targets (`su` of the caster on itself, mode -2).
 #[test]
 fn a_self_skill_that_hits_no_one_shows_without_damage() {
     let mut sim = game();
@@ -265,7 +326,7 @@ fn a_self_skill_that_hits_no_one_shows_without_damage() {
     let lines = sim.received(hero).unwrap();
     let hits = with(&lines, "su 1 1 1 1 202 ");
     assert_eq!(hits.len(), 1, "{lines:?}");
-    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-2"), "{hits:?}");
 }
 
 /// A cast in progress is cancelled when its caster is stunned before it lands (card 7, cannot attack): `cancel`, no
@@ -651,6 +712,10 @@ fn a_monster_area_skill_aimed_at_a_player_hits_it_and_those_around() {
         }
     }
     assert_eq!(hits.len(), 1, "a lone target is hit: {hits:?}");
+    assert!(
+        [0, 1, 3].contains(&mode(&hits[0])),
+        "the target in a single hit's modes: {hits:?}"
+    );
     let (second, _) = enter(&mut sim, crate::support::hero(2, 1, 1_000_000, TOWN, (12, 6)));
     sim.received(hero).unwrap();
     sim.received(second).unwrap();

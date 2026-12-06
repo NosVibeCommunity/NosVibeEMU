@@ -147,6 +147,38 @@ hit_animation = 18
 hit_effect = 4015
 effects = [{ bcard = "25.1", first = 100, second = 1, cast = 3 }]
 
+# Play test 6 (invented numbers): an area around the monster aimed at (the monster first, as a single target), and
+# a skill used on a cell that hits the enemies around it.
+
+[[skill]]
+id = 212
+name = 1
+kind = "player"
+cast_id = 7
+class = 0
+hit = "enemies_in_area"
+range = 4
+area = 6
+cooldown = 10
+hit_animation = 21
+hit_effect = 4018
+
+[[skill]]
+id = 213
+name = 1
+kind = "player"
+cast_id = 8
+class = 0
+target = "non_target"
+hit = "enemies_in_area"
+range = 6
+area = 2
+cooldown = 10
+cast_animation = 22
+cast_effect = 4019
+hit_animation = 23
+hit_effect = 4020
+
 # Council P5B, monster skills (invented numbers): a debuff with a cast time (card 1 on its target), and a buff the
 # monster casts on itself (card 4).
 

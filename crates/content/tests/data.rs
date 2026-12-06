@@ -51,7 +51,7 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(content.items().len(), 37);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
     assert_eq!(content.cards().len(), 18);
-    assert_eq!(content.skills().len(), 28);
+    assert_eq!(content.skills().len(), 30);
     assert_eq!(content.monsters().len(), 8);
     assert_eq!(content.shells().options().len(), 3);
     assert_eq!(content.runes().runes().len(), 4);

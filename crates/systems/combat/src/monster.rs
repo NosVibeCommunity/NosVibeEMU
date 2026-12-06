@@ -2,7 +2,7 @@
 //! cast like a player's (`ct`, its cast time, then its targets by its kinds), and the monsters' MP regeneration.
 
 use crate::Reads;
-use crate::cast::{self, NO_DAMAGE, Shown, TENTH_MS};
+use crate::cast::{self, NO_DAMAGE, Shown, Spot, TENTH_MS};
 use crate::hit::{self, Weapon};
 use crate::procs;
 use content::{SkillAffects, SkillDef, SkillHit, SkillTarget};
@@ -65,7 +65,7 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
         (Weapon::Skill(skill) | Weapon::Ranked(skill, _), _) => begin(ctx, monster, skill, target),
         (weapon @ Weapon::Basic, shown) => {
             if in_basic_reach(ctx, monster, target) {
-                cast::deliver(ctx, Entity::Monster(monster), target, weapon, shown, false);
+                cast::deliver(ctx, Entity::Monster(monster), target, weapon, shown, Spot::Main);
             }
         }
     }
@@ -228,12 +228,18 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
     let shown = shown(def);
     let weapon = Weapon::Skill(cast.skill);
     let mut hits = 0;
+    // An area around the monster shows on it first (`su` on itself, no damage, mode -2), as a player's does
+    // (`cast.rs`).
+    let around_me = def.target == SkillTarget::User && def.hit == SkillHit::EnemiesInArea;
     match def.affects {
         SkillAffects::Enemies => {
+            if around_me {
+                cast::show(ctx, me, me, shown, cast::NO_DAMAGE_FAIL);
+            }
             let first = (!cast.on_self).then_some(aimed);
             let go_on = match (def.hit, first) {
                 (SkillHit::TargetOnly | SkillHit::SpecialArea, Some(first)) => {
-                    match cast::deliver(ctx, me, first, weapon, shown, false) {
+                    match cast::deliver(ctx, me, first, weapon, shown, Spot::Main) {
                         Some(landing) => {
                             hits += 1;
                             def.hit == SkillHit::SpecialArea && landing != Landing::Miss
@@ -241,9 +247,10 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
                         None => false,
                     }
                 }
-                // Aimed at a player: the area is around it and takes it in, as a player's area skill does (`cast.rs`).
+                // Aimed at a player: the area is around it and takes it in, the player hit first as a single target,
+                // as a player's area skill does (`cast.rs`).
                 (SkillHit::EnemiesInArea, Some(first)) => {
-                    if cast::deliver(ctx, me, first, weapon, shown, true).is_some() {
+                    if cast::deliver(ctx, me, first, weapon, shown, Spot::Main).is_some() {
                         hits += 1;
                     }
                     true
@@ -256,7 +263,7 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
                     .into_iter()
                     .flatten()
                 {
-                    if cast::deliver(ctx, me, player, weapon, shown, true).is_some() {
+                    if cast::deliver(ctx, me, player, weapon, shown, Spot::Around).is_some() {
                         hits += 1;
                     }
                 }
@@ -282,7 +289,7 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
         }
         SkillAffects::BuffForAllies | SkillAffects::None => {}
     }
-    if hits == 0 && cast.on_self {
+    if hits == 0 && cast.on_self && !(around_me && def.affects == SkillAffects::Enemies) {
         cast::show(ctx, me, me, shown, NO_DAMAGE);
     }
     procs::on_cast(ctx, me, def, def.affects == SkillAffects::BuffForAllies, None);
