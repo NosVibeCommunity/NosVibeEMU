@@ -85,6 +85,12 @@ fn a_fairy_of_another_element_refuses_at_the_end_of_the_bar() {
     );
     assert!(player(&sim, 1).specialist.is_none());
 
+    // The refused `sl 1` spent the bar: without the fairy now, a later `sl 1` needs a new bar.
+    send(&mut sim, one, &["remove 10 0"]);
+    assert!(player(&sim, 1).fight.specialist_bar.is_none(), "the bar is spent");
+    assert!(send(&mut sim, one, &["sl 1"]).is_empty());
+    assert!(player(&sim, 1).specialist.is_none(), "no transformation without a new bar");
+
     // The fairy of the card's element, or none, fits.
     let (two, _) = enter(&mut sim, hero(2, Some(FIRE_CARD), Some(FIRE_FAIRY), TOWN, (6, 5)));
     transform(&mut sim, two);

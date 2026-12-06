@@ -199,6 +199,15 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         if !over {
             return Err(PacketError::NotNow);
         }
+        // The bar is spent once `sl 1` comes after it, transformed or refused: a later `sl 1` needs a new bar.
+        //
+        // Source: reference server, the bar's delayed action (it runs once).
+        if let Some(p) = ctx.player_mut(player) {
+            p.fight.specialist_bar = None;
+        }
+        let Some(p) = ctx.player(player) else {
+            return Err(PacketError::NotNow);
+        };
         let Some(def) = def else {
             // An inert card (its definition removed, or no longer a player's card): nothing to transform into.
             refuse(ctx, player, &Refusal::EndDancing);

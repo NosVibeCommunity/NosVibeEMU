@@ -86,7 +86,9 @@ transformation whose card does not give the morph it keeps. The timings, maxima 
 1. **Reputation.** Reputation ranks are game data of a later phase (presence sends icon 0); the check (row 14) has no
    icon to compare and lets every card through. With icon 0 it would refuse every card above level 0.
 2. **A late `sl 1`.** A bar not followed by `sl 1` stays until the next `sl 0`, a map change or a logout; `sl 1` any
-   time after it transforms (the reference's delayed action may expire: not checked).
+   time after it transforms (the reference's delayed action may expire: not checked). An `sl 1` after the bar spends
+   it whether it transforms or is refused (rows 11–16): a later `sl 1` needs a new bar (reference: the delayed action
+   completed before the transform event's checks; council P6A).
 3. **The `guri 6` of turning back.** The reference sends `guri 6 0 0 0 0` (entity 0 of kind 0); we send the player's
    end of the dancing. The owner's live test decides.
 4. **Taking the card off while transformed.** D107 refuses it; the reference's take-off handler turns the player back
