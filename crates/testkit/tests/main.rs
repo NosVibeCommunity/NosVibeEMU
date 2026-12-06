@@ -17,6 +17,7 @@ mod cases {
     mod concurrency;
     mod content_live;
     mod failures;
+    mod fight;
     mod handover;
     mod headless;
     mod launcher;

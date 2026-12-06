@@ -4,6 +4,7 @@
 //! - [`budgets`]: the budgets of plan §11, the shard step harness that measures them (`docs/spec/toolkit/budgets.md`).
 //! - [`client`]: the game client's login and channel sides over TCP; the `headless` binary runs it against a live
 //!   server (`docs/spec/connection/sessions.md`, "Live check").
+//! - [`fight`]: the pure parts of the fight swarm (the `swarm` binary, `docs/spec/toolkit/swarm.md`).
 //! - [`harness`]: a lobby on loopback ports with a recording world, or with the real world's runtime.
 //! - [`sim`]: the deterministic simulator: every shard on one thread, a virtual clock, fake sessions through the real
 //!   codec, transcripts and the run-twice check (`docs/spec/world/runtime.md`, "Simulator").
@@ -15,6 +16,7 @@
 
 pub mod budgets;
 pub mod client;
+pub mod fight;
 pub mod harness;
 pub mod probe;
 pub mod replay;

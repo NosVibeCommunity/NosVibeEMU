@@ -16,10 +16,10 @@ use proto::login::{LoginDecoder, encrypt_client_packet};
 use proto::{Codepage, DecodeError, FrameError, Packet, Region, Rest, decode_line, encode_into};
 use std::fmt;
 use std::io;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpStream;
+use tokio::net::{TcpSocket, TcpStream};
 use tokio::time::timeout;
 
 /// How long the client waits for an answer by default.
@@ -192,12 +192,37 @@ impl LoginAnswer {
     }
 }
 
+/// Connects to `addr`, from the local address `source` when one is given (the fight swarm gives each bot its own
+/// loopback address, so the server's limits per address count each bot apart: `docs/spec/toolkit/swarm.md`).
+///
+/// # Errors
+/// [`ClientError::Io`] when the socket cannot be bound or connected.
+pub async fn connect_tcp(addr: SocketAddr, source: Option<IpAddr>) -> Result<TcpStream, ClientError> {
+    let Some(source) = source else {
+        return Ok(TcpStream::connect(addr).await?);
+    };
+    let socket = match source {
+        IpAddr::V4(_) => TcpSocket::new_v4()?,
+        IpAddr::V6(_) => TcpSocket::new_v6()?,
+    };
+    socket.bind(SocketAddr::new(source, 0))?;
+    Ok(socket.connect(addr).await?)
+}
+
 /// Sends one login line to `login` and reads the answer until the server closes the connection.
 ///
 /// # Errors
 /// [`ClientError`] when the connection fails or the answer cannot be read.
 pub async fn login(login: SocketAddr, line: &str) -> Result<LoginAnswer, ClientError> {
-    let mut stream = TcpStream::connect(login).await?;
+    login_from(login, line, None).await
+}
+
+/// As [`login`], from the local address `source` when one is given ([`connect_tcp`]).
+///
+/// # Errors
+/// As [`login`].
+pub async fn login_from(login: SocketAddr, line: &str, source: Option<IpAddr>) -> Result<LoginAnswer, ClientError> {
+    let mut stream = connect_tcp(login, source).await?;
     let mut bytes = Vec::new();
     let mut encoded = Vec::new();
     Codepage::Windows1252.encode_into(line, &mut encoded);
@@ -284,7 +309,23 @@ impl ChannelClient {
         lines: &[&str],
         region: Region,
     ) -> Result<Self, ClientError> {
-        let stream = TcpStream::connect(addr).await?;
+        Self::connect_from(addr, None, first, key, lines, region).await
+    }
+
+    /// As [`connect_with_lines`](Self::connect_with_lines), from the local address `source` when one is given
+    /// ([`connect_tcp`]).
+    ///
+    /// # Errors
+    /// [`ClientError::Io`] when the connection fails.
+    pub async fn connect_from(
+        addr: SocketAddr,
+        source: Option<IpAddr>,
+        first: &str,
+        key: SessionKey,
+        lines: &[&str],
+        region: Region,
+    ) -> Result<Self, ClientError> {
+        let stream = connect_tcp(addr, source).await?;
         let codepage = region.codepage();
         let mut client = Self {
             stream,

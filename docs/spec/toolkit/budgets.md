@@ -280,6 +280,9 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   (two cells, back and forth) and `Patrol` (a closed ring of cells, one cell of it per step, bot `n` starting `n`
   cells along it, so the bots of a map walk different cells at once; `Patrol::town`: six cells around the middle of
   the synthetic town, each at most two cells from the next and four from the start point) exist.
+- **The fight swarm** (`swarm` binary of `testkit`, [`swarm.md`](swarm.md)): waves of levelled, geared bots fighting
+  one boss on a running server, printing the server's CPU, memory and step times every second. A proof of concept to
+  watch in the client, not a budget.
 - `step_p99_ns`: 100 bots (fixtures on the town), `metrics.reset` after they entered, then `Patrol::town` every
   500 ms for 10 s: every walk checked by movement, answered with `cond` and shown to the 99 others as `mv`. It counts
   only under the planned load: the swarm must have sent at least 90 % of the planned 2000 actions, no bot lost,
