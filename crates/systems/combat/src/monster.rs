@@ -64,8 +64,30 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
     match choose(ctx, monster, skill) {
         (Weapon::Skill(skill), _) => begin(ctx, monster, skill, target),
         (weapon @ Weapon::Basic, shown) => {
-            cast::deliver(ctx, Entity::Monster(monster), target, weapon, shown, false);
+            if in_basic_reach(ctx, monster, target) {
+                cast::deliver(ctx, Entity::Monster(monster), target, weapon, shown, false);
+            }
         }
+    }
+}
+
+/// Whether `target` stands within the monster's basic attack range (`attack.range`, the reference distance): the
+/// AI checked the reach of the skill it chose, which may be longer than the basic attack that replaces it.
+///
+/// Source: reference server, monster fight (an unusable skill is replaced by the basic attack before the range
+/// check; out of range the monster approaches).
+fn in_basic_reach(ctx: &Ctx<'_>, monster: MonsterKey, target: Entity) -> bool {
+    let range = ctx
+        .monster(monster)
+        .and_then(|m| ctx.view::<Reads>().monster(m.vnum))
+        .map_or(0, |def| u32::from(def.attack.range));
+    let world = ctx.world();
+    match (
+        hit::cell_of(world, Entity::Monster(monster)),
+        hit::cell_of(world, target),
+    ) {
+        (Some(from), Some(to)) => octile_distance(from, to) <= range,
+        _ => false,
     }
 }
 

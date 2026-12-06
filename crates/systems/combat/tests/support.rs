@@ -27,6 +27,12 @@ pub fn game() -> Simulator {
     Simulator::with_game(content(), SimConfig::default()).expect("the game registers")
 }
 
+/// The server's systems (the game's and the world's commands, `player.teleport` among them) on the synthetic content.
+pub fn server() -> Simulator {
+    let registry = testkit::replay::server_registry().expect("the server's systems register");
+    Simulator::new(content(), Arc::new(registry), &SimConfig::default())
+}
+
 /// A level-`level` adventurer `Hero<n>` with `hp` and 500 MP, knowing the synthetic skills 200 to 204, saved on `cell`
 /// of `map`.
 pub fn hero(n: u64, level: u8, hp: u32, map: MapId, cell: (u16, u16)) -> CharacterRecord {

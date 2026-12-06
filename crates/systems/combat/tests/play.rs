@@ -571,3 +571,61 @@ fn a_death_by_a_monster_is_told_on_its_instance_only() {
     assert_eq!(died, [format!("die 1 1 3 {id}")]);
     assert!(with(&sim.received(twin).unwrap(), "die ").is_empty());
 }
+
+/// Spawns one monster of `vnum` that stands still next to Hero1; its client ID and cell.
+fn spawn_still(sim: &mut testkit::sim::Simulator, vnum: u32) -> (u32, (u16, u16)) {
+    let answer = command(sim, "monster.spawn", &format!("vnum={vnum} moves=no player=Hero1"));
+    let field = |name: &str| -> u32 {
+        let digits: String = answer
+            .split_once(&format!("\"{name}\":"))
+            .map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect())
+            .unwrap_or_default();
+        digits.parse().unwrap_or_else(|_| panic!("{answer}"))
+    };
+    let cell = |n: u32| u16::try_from(n).expect("a cell");
+    (field("id"), (cell(field("x")), cell(field("y"))))
+}
+
+/// Moves Hero1 in town to the first walkable cell of `cells`.
+fn teleport_hero(sim: &mut testkit::sim::Simulator, cells: &[(u16, u16)]) {
+    let moved = cells.iter().any(|&(x, y)| {
+        sim.command(
+            crate::support::CH1,
+            "player.teleport",
+            &format!("x={x} y={y} player=Hero1"),
+            testkit::sim::CommandCaller::Operator,
+        )
+        .unwrap()
+        .is_ok()
+    });
+    assert!(moved, "none of {cells:?} takes the hero");
+}
+
+/// A monster whose drawn skill (210: range 5, more MP than it has) cannot be used falls back on its basic attack, whose reach (1
+/// cell) is checked too: the hero 3 cells away takes nothing; next to it, the basic attack lands (`su` skill 0).
+///
+/// Source: reference server, monster fight (an unusable skill is replaced by the basic attack before the range
+/// check).
+#[test]
+fn a_basic_attack_replacing_a_skill_needs_its_own_reach() {
+    let mut sim = crate::support::server();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let (id, (x, y)) = spawn_still(&mut sim, 32);
+    teleport_hero(&mut sim, &[(x + 3, y), (x - 3, y), (x, y + 3), (x, y - 3)]);
+    sim.received(hero).unwrap();
+    for _ in 0..30 {
+        sim.advance(100).unwrap();
+        let lines = sim.received(hero).unwrap();
+        assert!(
+            with(&lines, &format!("su 3 {id} ")).is_empty(),
+            "out of reach: {lines:?}"
+        );
+    }
+    teleport_hero(&mut sim, &[(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]);
+    let mut hit = false;
+    for _ in 0..30 {
+        sim.advance(100).unwrap();
+        hit |= !with(&sim.received(hero).unwrap(), &format!("su 3 {id} 1 1 0 ")).is_empty();
+    }
+    assert!(hit, "in reach, the basic attack lands");
+}

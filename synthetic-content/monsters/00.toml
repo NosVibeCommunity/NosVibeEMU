@@ -44,6 +44,21 @@ defence = { level = 3 }
 skills = [{ skill = 208, chance = 100 }]
 ai = { notice_range = 5, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2 }
 
+# PR #14 fixes (invented numbers, placed nowhere: `monster.spawn`): one whose long-range skill always falls back to
+# its basic attack of range 1.
+
+[[monster]]
+id = 32
+name = 1
+level = 3
+race = { race = 2, sub = 1 }
+hp = 400
+speed = 10
+attack = { kind = "melee", level = 3, damage = [4, 8], hit_rate = 10, range = 1, cooldown = 10 }
+defence = { level = 3 }
+skills = [{ skill = 210, chance = 100 }]
+ai = { notice_range = 6, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2 }
+
 [[monster]]
 id = 2
 name = 2

@@ -175,3 +175,16 @@ cooldown = 100
 hit_animation = 17
 hit_effect = 4014
 effects = [{ bcard = "25.1", first = 100, second = 4 }]
+
+# PR #14 fixes, monster skills (invented numbers): a long-range hit that costs more MP than its monster ever has (its
+# basic attack replaces it).
+
+[[skill]]
+id = 210
+name = 1
+kind = "monster"
+range = 5
+cooldown = 10
+mp_cost = 10000
+hit_animation = 19
+hit_effect = 4016
