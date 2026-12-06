@@ -154,10 +154,10 @@ fn the_companion_tables_answer_at_their_boundaries() {
         Some(25_000)
     );
     assert!(companions.rank(8).is_none());
-    // The owner's buff: the card + the average rank (at least 1) − 1.
-    assert_eq!(companions.partner_owner_buff(5, 0), Some(CardId::new(21)));
-    assert_eq!(companions.partner_owner_buff(5, 21), Some(CardId::new(27)));
-    assert_eq!(companions.partner_owner_buff(6, 21), None);
+    // The owner's buff, by the card's look (7): the card + the average rank (at least 1) − 1.
+    assert_eq!(companions.partner_owner_buff(7, 0), Some(CardId::new(21)));
+    assert_eq!(companions.partner_owner_buff(7, 21), Some(CardId::new(27)));
+    assert_eq!(companions.partner_owner_buff(5, 21), None);
     assert_eq!(
         companions.pet_buffs(MonsterVnum::new(40)).collect::<Vec<_>>(),
         [CardId::new(21)]
