@@ -3,7 +3,8 @@
 //!
 //! It holds what decides the shard's next outputs: the time, the generator, the item numbers it holds, every map
 //! instance (map, channel, base or not, warm since when) with its players in arrival order (the order of every
-//! broadcast), every player in table order with all it carries (its items, tattoos and pending item events too), the layout of both tables (each value's slot and generation, the free slots in
+//! broadcast) and its mates, every player in table order with all it carries (its items, tattoos and pending item
+//! events too, its companions' records and its team order waiting), the layout of both tables (each value's slot and generation, the free slots in
 //! free-list order: the keys of later arrivals, the order of every table walk, and the `instance <slot>#<generation>`
 //! of `maps.list`), the engine's timers in firing order (periodic saves, wind-downs), and the pins of the version it
 //! runs on with the next pin key. It refuses a shard whose systems have timers pending (a system timer holds a
@@ -20,9 +21,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
-    Appearance, Attackers, Fight, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc,
-    Player, PlayerFlags, PlayerKey, PopulationLayout, Progress, Respawn, Rng, Role, SaveState, SessionId, SlabKey,
-    SlabLayoutError, Transformation, Walk, WorldError,
+    Appearance, Attackers, Companion, Companions, Fight, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Mate,
+    Monster, NewPlayer, Npc, Player, PlayerFlags, PlayerKey, PopulationLayout, Progress, Respawn, Rng, Role, SaveState,
+    SessionId, SlabKey, SlabLayoutError, TeamDelay, Transformation, Walk, WorldError,
 };
 
 /// A shard between two messages (see the module documentation).
@@ -104,6 +105,13 @@ pub struct PopulationState {
     pub ground: Vec<(SlabKey, GroundItem)>,
     /// The ground table's free slots, in free-list order.
     pub free_ground: Vec<SlabKey>,
+    /// Its mates with their slots, in table order, without their buffs (in [`PopulationState::mate_effects`]) and
+    /// their sheet (derived) (format 12).
+    pub mates: Vec<(SlabKey, Mate)>,
+    /// The mates table's free slots, in free-list order.
+    pub free_mates: Vec<SlabKey>,
+    /// The running buffs of each mate that has any, by slot, in table order.
+    pub mate_effects: Vec<(SlabKey, Vec<BuffState>)>,
     /// The respawns due, in due order.
     pub respawns: Vec<Respawn>,
     /// The attackers of each monster that remembers any, by slot, in table order (`ai.md` §3).
@@ -233,6 +241,10 @@ pub struct PlayerState {
     pub effects: Vec<BuffState>,
     /// Its transformation by its specialist card.
     pub specialist: Option<Transformation>,
+    /// Its companions' records, by kind then slot (format 12).
+    pub companions: Vec<Companion>,
+    /// Its team order waiting for its bar.
+    pub team_delay: Option<TeamDelay>,
     /// Its cell, on the instance that lists it; `None` when it stands on no map.
     pub cell: Option<CellPos>,
 }
@@ -400,6 +412,21 @@ impl Shard {
                     free_npcs: world.free_npc_slots(id),
                     ground: world.ground_items(id).map(|(key, g)| (key.slab_key(), *g)).collect(),
                     free_ground: world.free_ground_slots(id),
+                    mates: world
+                        .mates(id)
+                        .map(|(key, m)| {
+                            let mut mate = m.clone();
+                            mate.effects = None;
+                            mate.sheet = None;
+                            (key.slab_key(), mate)
+                        })
+                        .collect(),
+                    free_mates: world.free_mate_slots(id),
+                    mate_effects: world
+                        .mates(id)
+                        .map(|(key, m)| (key.slab_key(), BuffState::all(m.effects.as_deref())))
+                        .filter(|(_, states)| !states.is_empty())
+                        .collect(),
                     respawns: instance.respawns().to_vec(),
                     attackers: world
                         .monsters(id)
@@ -449,6 +476,8 @@ impl Shard {
                 },
                 effects: BuffState::all(player.effects.as_deref()),
                 specialist: player.specialist.as_deref().cloned(),
+                companions: player.companions().map(Companions::records).unwrap_or_default(),
+                team_delay: player.companions().and_then(|c| c.delay),
                 save: player.save(),
                 items: player.items().clone(),
                 cell: player.location().map(|at| at.cell),
@@ -550,7 +579,11 @@ impl Shard {
                 speed: saved.speed,
                 items: saved.items.clone(),
                 progress: saved.progress.clone(),
-                companions: world::Companions::default(),
+                companions: {
+                    let mut companions = Companions::restore(saved.companions.iter().cloned());
+                    companions.delay = saved.team_delay;
+                    companions
+                },
                 save_version: saved.save.version,
             });
             if saved.progress_changed {
@@ -597,6 +630,10 @@ impl Shard {
                 *seen = true;
                 state.world.attach(key, id, cell)?;
             }
+        }
+        // The mates, once their owners stand on their maps: each links its owner's record back.
+        for (instance, &id) in snapshot.instances.iter().zip(&instances) {
+            restore_mates(&mut state.world, &shard.env.content, id, &instance.population)?;
         }
         for ((saved, &key), seen) in snapshot.players.iter().zip(&players).zip(&placed) {
             if saved.cell.is_some() && !seen {
@@ -661,10 +698,11 @@ fn restore_population(
     id: MapInstanceId,
     population: &PopulationState,
 ) -> Result<(), RestoreError> {
-    let (monsters, npcs, ground) = (
+    let (monsters, npcs, ground, mates) = (
         keys(&population.monsters),
         keys(&population.npcs),
         keys(&population.ground),
+        keys(&population.mates),
     );
     let layout = PopulationLayout {
         monsters: &monsters,
@@ -673,8 +711,8 @@ fn restore_population(
         free_npcs: &population.free_npcs,
         ground: &ground,
         free_ground: &population.free_ground,
-        mates: &[],
-        free_mates: &[],
+        mates: &mates,
+        free_mates: &population.free_mates,
         next_client_id: population.next_client_id,
     };
     world.prepare_population(id, &layout).map_err(RestoreError::Layout)?;
@@ -724,14 +762,57 @@ fn restore_population(
     Ok(())
 }
 
+/// Puts an instance's mates back in their recorded slots (laid out by [`restore_population`]), after their owners,
+/// with their buffs (the overlay rebuilt at their record's level).
+fn restore_mates(
+    world: &mut world::World,
+    content: &Content,
+    id: MapInstanceId,
+    population: &PopulationState,
+) -> Result<(), RestoreError> {
+    for (key, mate) in &population.mates {
+        let owner = world.player(mate.owner());
+        if owner.and_then(Player::instance) != Some(id)
+            || owner
+                .and_then(Player::companions)
+                .and_then(|c| c.get(mate.companion()))
+                .is_none_or(|record| !record.in_team)
+        {
+            return Err(RestoreError::Inconsistent(
+                "a mate's owner is not on its instance, or has no such team member",
+            ));
+        }
+        if world.restore_mate(id, mate.clone())?.slab_key() != *key {
+            return Err(RestoreError::Inconsistent("an entity did not get its recorded slot"));
+        }
+    }
+    for (key, states) in &population.mate_effects {
+        let mate = world::MateKey::from_parts(id, *key);
+        let level = world.mate_record(mate).map_or(1, |(_, record)| record.level);
+        let Some(mut restored) = restore_effects(content, states)? else {
+            continue;
+        };
+        restored.rebuild_overlay(level);
+        let slot = world
+            .effects_mut(world::Entity::Mate(mate))
+            .ok_or(RestoreError::Inconsistent("a buffed mate is not on its instance"))?;
+        *slot = *restored;
+    }
+    Ok(())
+}
+
 /// How many running buffs of the world were copied from another version than `version`.
 fn older_buffs(world: &world::World, version: content::ContentVersion) -> usize {
     let players = world.players().filter_map(|(_, p)| p.effects.as_deref());
     let monsters = world
         .instances()
         .flat_map(|(id, _)| world.buffed_monsters(id).map(|(_, effects)| effects));
+    let mates = world
+        .instances()
+        .flat_map(|(id, _)| world.mates(id).filter_map(|(_, mate)| mate.effects.as_deref()));
     players
         .chain(monsters)
+        .chain(mates)
         .flat_map(world::Effects::buffs)
         .filter(|buff| buff.version != version)
         .count()

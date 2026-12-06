@@ -6,12 +6,14 @@
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:- day=20430
-//! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=-
+//! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=- free_mates=-
 //! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1 skills_ready=0 cast=- mp_regen=0 effects=-
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
+//! mate key=0#0 owner=1#2 at=pet:0 id=3 cell=13,7 dir=2 sitting=0 effects=-
 //! respawn due=31200 spawn=monster:3
-//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 team_delay=- companions=1 tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
+//! companion at=pet:0 vnum=1 level=6 xp=7 loyalty=1000 hp=100 mp=50 name= team=1 skin=0
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
 //! events
@@ -53,10 +55,11 @@ use world::items::{
     ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo, WallTime,
 };
 use world::{
-    Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Cooldown, Earned, Entity, Fight, GameTime,
-    GroundItem, GroundKey, Levels, MapInstanceId, MateKey, Monster, MonsterCast, MonsterKey, NewGroundItem, NewMonster,
-    NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role,
-    SaveState, SavedBuff, SessionId, SlabKey, Transformation, Walk, path::Route,
+    Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Companion, CompanionKind, CompanionRef,
+    Cooldown, Earned, Entity, Fight, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Mate, MateKey, MateLimits,
+    Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey,
+    PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId, SlabKey,
+    TeamDelay, Transformation, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -89,7 +92,10 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// 12: each player's and each entering character's specialist point pool (`points`) and quick bar slots by morph
 /// (`quick` words start with the morph); each player's specialist bar and cooldown (`sp_bar`, `sp_ready`) and its
 /// transformation (`transform`); each item's specialist and partner card progress (`sp`, `partner`); the
-/// `day_changed` message and the day of an entering character (`day`).
+/// `day_changed` message and the day of an entering character (`day`); each player's and each entering character's
+/// companions (`companion` lines after its items and events, counted by `companions`), their limits (`mate_limits`)
+/// and a player's team order waiting for its bar (`team_delay`); each map instance's mates (`mate` lines, the
+/// table's free slots `free_mates`).
 pub const FORMAT_VERSION: u32 = 12;
 
 /// Why a recording file does not read.
@@ -198,7 +204,7 @@ impl Recording {
             writeln!(
                 out,
                 "instance key={} map={} channel={} base={} warm_since={} players={} next_id={} free_monsters={} \
-                 free_npcs={} free_ground={}",
+                 free_npcs={} free_ground={} free_mates={}",
                 instance.key,
                 instance.map.get(),
                 instance.channel.get(),
@@ -208,7 +214,8 @@ impl Recording {
                 p.next_client_id,
                 slots(&p.free_monsters),
                 slots(&p.free_npcs),
-                slots(&p.free_ground)
+                slots(&p.free_ground),
+                slots(&p.free_mates)
             )?;
             write_population(out, p)?;
         }
@@ -355,7 +362,14 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
             .as_ref()
             .map_or_else(|| "-".to_owned(), transformation_text),
     )?;
-    write!(out, " effects={}", effects_text(&p.effects))?;
+    write!(
+        out,
+        " effects={} mate_limits={} team_delay={} companions={}",
+        effects_text(&p.effects),
+        mate_limits_text(p.progress.mate_limits),
+        p.team_delay.map_or_else(|| "-".to_owned(), team_delay_text),
+        p.companions.len()
+    )?;
     let items = &p.items;
     write!(
         out,
@@ -369,7 +383,100 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         Some(cell) => writeln!(out, "{},{}", cell.x, cell.y)?,
         None => writeln!(out, "-")?,
     }
-    write_items(out, items.items(), items.events())
+    write_items(out, items.items(), items.events())?;
+    write_companions(out, &p.companions)
+}
+
+/// The `companion` lines of a player or an entering character, after its items and events.
+fn write_companions(out: &mut String, companions: &[Companion]) -> fmt::Result {
+    for c in companions {
+        write!(
+            out,
+            "companion at={} vnum={} level={} xp={} loyalty={} hp={} mp={} name=",
+            companion_ref_text(c.at()),
+            c.vnum.get(),
+            c.level,
+            c.xp,
+            c.loyalty,
+            c.hp,
+            c.mp
+        )?;
+        // No name is written empty: a companion's name has 1 to 30 characters.
+        escape_into(out, c.name.as_deref().unwrap_or(""), true);
+        writeln!(out, " team={} skin={}", u8::from(c.in_team), c.skin)?;
+    }
+    Ok(())
+}
+
+/// The `companion` lines counted by `f`'s `companions`.
+fn read_companions(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<Vec<Companion>, FormatError> {
+    let mut companions = Vec::new();
+    for _ in 0..f.num::<usize>("companions")? {
+        let (n, rest) = lines.expect("companion")?;
+        let c = Fields::new(n, rest);
+        let name = c.text("name")?;
+        companions.push(Companion::new(
+            c.mapped("at", companion_ref_of)?,
+            MonsterVnum::new(c.num("vnum")?),
+            c.num("level")?,
+            c.num("xp")?,
+            c.num("loyalty")?,
+            (c.num("hp")?, c.num("mp")?),
+            (!name.is_empty()).then(|| name.into_boxed_str()),
+            c.flag("team")?,
+            c.num("skin")?,
+        ));
+    }
+    Ok(companions)
+}
+
+/// A companion's kind and slot as `<kind>:<slot>`.
+fn companion_ref_text(at: CompanionRef) -> String {
+    format!("{}:{}", at.kind.name(), at.slot)
+}
+
+fn companion_ref_of(text: &str) -> Option<CompanionRef> {
+    let (kind, slot) = text.split_once(':')?;
+    Some(CompanionRef::new(CompanionKind::from_name(kind)?, slot.parse().ok()?))
+}
+
+fn mate_limits_text(limits: MateLimits) -> String {
+    format!("{},{}", limits.pets, limits.partners)
+}
+
+fn mate_limits_of(text: &str) -> Option<MateLimits> {
+    let (pets, partners) = text.split_once(',')?;
+    Some(MateLimits {
+        pets: pets.parse().ok()?,
+        partners: partners.parse().ok()?,
+    })
+}
+
+/// A team order waiting: `<kind>:<slot>:<summon>:<ready>`.
+fn team_delay_text(delay: TeamDelay) -> String {
+    format!(
+        "{}:{}:{}",
+        companion_ref_text(delay.companion),
+        u8::from(delay.summon),
+        delay.ready_at.as_millis()
+    )
+}
+
+fn team_delay_of(text: &str) -> Option<Option<TeamDelay>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let (rest, ready) = text.rsplit_once(':')?;
+    let (at, summon) = rest.rsplit_once(':')?;
+    Some(Some(TeamDelay {
+        companion: companion_ref_of(at)?,
+        summon: match summon {
+            "0" => false,
+            "1" => true,
+            _ => return None,
+        },
+        ready_at: GameTime::from_millis(ready.parse().ok()?),
+    }))
 }
 
 /// The `item` lines of `items`, then the `event` lines of `events`.
@@ -930,7 +1037,8 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             writeln!(
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
-                 save_version={} earned={} points={} skills={} quick={} buffs={} tattoos={} items={} events={}",
+                 save_version={} earned={} points={} skills={} quick={} buffs={} mate_limits={} companions={} tattoos={} \
+                 items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -954,6 +1062,8 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                     b.level,
                     b.remaining_ms
                 ))),
+                mate_limits_text(character.progress.mate_limits),
+                character.progress.companions.len(),
                 tattoos_text(&character.items.tattoos),
                 character.items.items.len(),
                 character.items.events.len(),
@@ -963,7 +1073,8 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 out,
                 items.items.iter().map(|(place, item)| (*place, item)),
                 &items.events,
-            )
+            )?;
+            write_companions(out, &character.progress.companions)
         }
         Inbound::ItemIds { runs } => writeln!(out, "item_ids runs={}", runs_text(runs.iter())),
         Inbound::ItemBlock { generation, vnums } => {
@@ -1079,6 +1190,24 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             optional(g.owner.map(CharacterId::get)),
             optional(g.dropped_by.map(|vnum| u64::from(vnum.get()))),
             g.dropped_at.as_millis()
+        )?;
+    }
+    for (key, m) in &p.mates {
+        writeln!(
+            out,
+            "mate key={key} owner={} at={} id={} cell={} dir={} sitting={} effects={}",
+            m.owner().slab_key(),
+            companion_ref_text(m.companion()),
+            m.client_id(),
+            cell_text(m.cell()),
+            m.direction,
+            u8::from(m.sitting),
+            effects_text(
+                p.mate_effects
+                    .iter()
+                    .find(|(slot, _)| slot == key)
+                    .map_or(&[][..], |(_, list)| list.as_slice())
+            )
         )?;
     }
     for respawn in &p.respawns {
@@ -1464,6 +1593,23 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
         let item = GroundItem::restored(new, ClientId::new(f.num("id")?), f.time("dropped_at")?);
         population.ground.push((f.key("key")?, item));
     }
+    while lines.peek_starts_with("mate") {
+        let (n, rest) = lines.expect("mate")?;
+        let f = Fields::new(n, rest);
+        let new = NewMate {
+            owner: PlayerKey::from_slab_key(f.key("owner")?),
+            companion: f.mapped("at", companion_ref_of)?,
+            cell: f.mapped("cell", cell_of)?,
+            direction: f.num("dir")?,
+        };
+        let mate = Mate::restored(new, ClientId::new(f.num("id")?), f.flag("sitting")?, None);
+        let key = f.key("key")?;
+        let effects = f.mapped("effects", effects_of)?;
+        if !effects.is_empty() {
+            population.mate_effects.push((key, effects));
+        }
+        population.mates.push((key, mate));
+    }
     while lines.peek_starts_with("respawn") {
         let (n, rest) = lines.expect("respawn")?;
         let f = Fields::new(n, rest);
@@ -1839,6 +1985,7 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
             free_monsters: f.keys("free_monsters")?,
             free_npcs: f.keys("free_npcs")?,
             free_ground: f.keys("free_ground")?,
+            free_mates: f.keys("free_mates")?,
             ..PopulationState::default()
         };
         read_population(lines, &mut population)?;
@@ -2094,6 +2241,16 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         },
         _ => return Err(f.error(FormatErrorKind::BadValue("save"))),
     };
+    let items = {
+        let changed = f.flag("changed")?;
+        let mut items =
+            Inventory::restore(read_items(lines, f)?).map_err(|_| f.error(FormatErrorKind::BadValue("items")))?;
+        if changed {
+            items.mark_changed();
+        }
+        items
+    };
+    let companions = read_companions(lines, f)?;
     Ok(PlayerState {
         key: f.key("key")?,
         session: SessionId::new(f.num("session")?),
@@ -2117,15 +2274,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         rested_at: f.optional("rested_at")?.map(GameTime::from_millis),
         map_changed_at: f.time("map_changed_at")?,
         save,
-        items: {
-            let changed = f.flag("changed")?;
-            let mut items =
-                Inventory::restore(read_items(lines, f)?).map_err(|_| f.error(FormatErrorKind::BadValue("items")))?;
-            if changed {
-                items.mark_changed();
-            }
-            items
-        },
+        items,
         progress: {
             let mut progress = Progress::restore(
                 &ProgressRecord {
@@ -2134,6 +2283,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                     skills: f.mapped("skills", skills_of)?,
                     quick: f.mapped("quick", quick_of)?,
                     buffs: Vec::new(),
+                    mate_limits: f.mapped("mate_limits", mate_limits_of)?,
                     ..ProgressRecord::default()
                 },
                 GameTime::ZERO,
@@ -2167,6 +2317,8 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         },
         effects: f.mapped("effects", effects_of)?,
         specialist: f.mapped("transform", transformation_of)?,
+        companions,
+        team_delay: f.mapped("team_delay", team_delay_of)?,
         cell: match f.raw("cell")? {
             "-" => None,
             _ => {
@@ -2267,6 +2419,8 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                     cell: CellPos::new(f.num("x")?, f.num("y")?),
                     items: Box::new(read_items(lines, &f)?),
                     progress: Box::new(ProgressRecord {
+                        companions: read_companions(lines, &f)?,
+                        mate_limits: f.mapped("mate_limits", mate_limits_of)?,
                         earned: f.mapped("earned", earned_of)?,
                         points: f.mapped("points", points_of)?,
                         skills: f.mapped("skills", skills_of)?,
@@ -2280,7 +2434,6 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                                 remaining_ms,
                             })
                             .collect(),
-                        ..ProgressRecord::default()
                     }),
                     save_version: f.num("save_version")?,
                 },
