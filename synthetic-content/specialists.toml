@@ -145,7 +145,7 @@ card = 7
 [blessing]
 upgrade = 20
 gem = [{ item = 1239, element = 1 }]
-card = [{ element = 1, card = 8 }]
+card = [{ element = 0, card = 7 }, { element = 1, card = 8 }]
 
 [[wings_item]]
 item = 1240
