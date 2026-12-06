@@ -4,7 +4,9 @@
 //! Sources: reference server, the `up_gr` client packet and its type enum, the shop end, production information and
 //! guri server packets and their generators.
 
+use proto::{DecodeError, Field, Reader, Writer};
 use proto_derive::Packet;
+use std::borrow::Cow;
 
 /// `up_gr <type> <pocket> <slot> [<pocket 2> <slot 2> <pocket 3> <slot 3>]`, client to server: an upgrade attempt
 /// (D144). Each type reads the fields its own way: most name the item at `pocket`/`slot`; the sum names the second
@@ -189,4 +191,169 @@ pub mod guri_kind {
     pub const PEARL: u16 = 204;
     /// The perfume's item (`guri 205 <argument> <slot> <pocket>`).
     pub const PERFUME: u16 = 205;
+}
+
+/// One shell line of the shell upgrade window: `<rank>.<option>.<value>.<weight>` (an armour option's code less 50,
+/// as `e_info` numbers them).
+///
+/// Source: second reference server, the shell upgrade packet's lines (category, type, value, weight).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(sep = '.')]
+pub struct WeightedShellLine {
+    /// The line's rank (its grade's, as `e_info`).
+    pub rank: u8,
+    /// The option.
+    pub option: u8,
+    /// Its value.
+    pub value: i32,
+    /// Its shell upgrade weight, 0 to 2.
+    pub weight: u8,
+}
+
+/// The lines of `su_suc`, separated by spaces (none: nothing written).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct WeightedShellLines<'a>(pub Cow<'a, [WeightedShellLine]>);
+
+impl<'a> Field<'a> for WeightedShellLines<'a> {
+    fn encode(&self, w: &mut Writer<'_>) {
+        for (index, line) in self.0.iter().enumerate() {
+            if index > 0 {
+                w.separator(b' ');
+            }
+            line.encode(w);
+        }
+    }
+
+    fn decode(r: &mut Reader<'a>) -> Result<Self, DecodeError> {
+        let mut lines = Vec::new();
+        while r.peek().is_some_and(|token| token.contains('.')) {
+            lines.push(WeightedShellLine::decode(r)?);
+        }
+        Ok(Self(Cow::Owned(lines)))
+    }
+}
+
+/// `su_suc <when> <side> <total weight> <count> <lines> 100`, server to client: the shell upgrade window's item: `1`
+/// before an attempt (the answer to `req_info 14`), `2` after a success; side `0` weapon, `1` armour.
+///
+/// Source: second reference server, the shell upgrade success packet generator (`su_suc {1|2} {0|1} {weight}
+/// {count}{ lines} 100`).
+#[derive(Packet, Clone, Debug, PartialEq, Eq)]
+#[packet(header = "su_suc")]
+pub struct ShellUpgradeWindow<'a> {
+    /// [`ShellUpgradeWindow::BEFORE`] or [`ShellUpgradeWindow::AFTER`].
+    pub when: u8,
+    /// `0` a weapon, `1` an armour.
+    pub side: u8,
+    /// The lines' total weight.
+    pub weight: u8,
+    /// How many lines.
+    pub count: u8,
+    /// The lines.
+    pub lines: WeightedShellLines<'a>,
+    /// Always `100`.
+    pub closing: u8,
+}
+
+impl ShellUpgradeWindow<'_> {
+    /// The item before an attempt.
+    pub const BEFORE: u8 = 1;
+    /// The item after a success.
+    pub const AFTER: u8 = 2;
+}
+
+/// `ru_suc 0 <rune line> 2448 <item> <level>`, server to client: a carving succeeded: the line it gave (as `e_info`
+/// writes a rune line) and the carved level after.
+///
+/// Source: reference server, the rune success packet (unknown 0, rune string, dialog 2448, item, upgrade) and the
+/// carving handlers.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "ru_suc")]
+pub struct RuneCarved {
+    /// Always `0`.
+    pub unknown: u8,
+    /// The line drawn.
+    pub line: crate::items::info::RuneEntry,
+    /// Always [`RuneCarved::DIALOG`].
+    pub dialog: u16,
+    /// The item.
+    pub item: u32,
+    /// Its carved level after.
+    pub level: u8,
+}
+
+impl RuneCarved {
+    /// The dialog the reference names.
+    pub const DIALOG: u16 = 2448;
+}
+
+/// `guri 12 1 <character> <window> <mode>`, server to client: a scroll used from the inventory opens its window (the
+/// rune scrolls: the `up_gr` type; the shell upgrade scrolls: window [`OpenScrollWindow::SHELL`] with the mode).
+///
+/// Source: reference server, the upgrade item handler (`guri 12` with the scroll's effect value) and its guri packet
+/// for type 12 (`guri 12 1 <character> <value> <second value>`); the second reference server for the shell upgrade
+/// scrolls (`guri 12 1 <character> 118 <150|151|152>`).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "guri")]
+pub struct OpenScrollWindow {
+    /// Always `12`.
+    pub kind: u8,
+    /// Always `1`.
+    pub argument: u8,
+    /// The player.
+    pub character: u64,
+    /// The window.
+    pub window: u16,
+    /// Its mode (`0` for none).
+    pub mode: u16,
+}
+
+impl OpenScrollWindow {
+    /// The shell upgrade window.
+    pub const SHELL: u16 = 118;
+}
+
+/// `req_info <kind> <target> …`, client to server: what the client asks to be shown (`14`: the shell upgrade window's
+/// item at an equipment slot, answered by `su_suc 1`).
+///
+/// Source: reference server, the information request packet (type, target, mate); the second reference server for
+/// type 14.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "req_info")]
+pub struct InfoRequest {
+    /// Its kind ([`InfoRequest::SHELL_UPGRADE`]).
+    pub kind: u8,
+    /// Its target (kind 14: the equipment slot).
+    pub target: i64,
+    /// A third field some kinds send.
+    pub extra: Option<i64>,
+}
+
+impl InfoRequest {
+    /// The shell upgrade window's item.
+    pub const SHELL_UPGRADE: u8 = 14;
+}
+
+/// `tchange <kind> <tattoo skill> [<target>]`, client to server: change a tattoo's pattern: `1` to a chosen skill of
+/// its design (the target), `2` to a random one; `0` (a pattern of another cast, the Land of Ancients' crystals) is
+/// not built.
+///
+/// Source: reference server, the tattoo change packet (change type, tattoo, target) and its type enum (pattern 0,
+/// select 1, random 2).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "tchange")]
+pub struct TattooChange {
+    /// [`TattooChange::SELECT`], [`TattooChange::RANDOM`] or the unbuilt pattern change.
+    pub kind: u8,
+    /// The tattoo's skill.
+    pub skill: u16,
+    /// The chosen skill.
+    pub target: Option<u16>,
+}
+
+impl TattooChange {
+    /// Change to a chosen skill of the design.
+    pub const SELECT: u8 = 1;
+    /// Change to a random skill of the design.
+    pub const RANDOM: u8 = 2;
 }
