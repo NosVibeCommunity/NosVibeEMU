@@ -20,8 +20,9 @@ use packets::companions::{
 use packets::monsters::NpcTag;
 
 /// The first of the numbers a kennel companion's window carries: far above any client ID an instance gives in its
-/// life, so `n_run 4` tells a kennel companion from a team member on the map.
-pub const KENNEL_IDS: u32 = 0xF000_0000;
+/// life, so `n_run 4` tells a kennel companion from a team member on the map, and below `i32::MAX` with every slot
+/// added (the client reads entity IDs as signed 32-bit numbers).
+pub const KENNEL_IDS: u32 = 0x7000_0000;
 
 /// The number a companion in the kennel is known by in its window: [`KENNEL_IDS`] + kind × 256 + slot.
 #[must_use]

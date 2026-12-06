@@ -19,15 +19,15 @@ fn the_team_joins_its_owner_at_entry() {
     // The entry's windows name the team members by their kennel numbers: the map has not placed them yet.
     assert_eq!(
         lines[stc + 1].split(' ').take(4).collect::<Vec<_>>(),
-        ["sc_p", "0", "1", "4026532096"]
+        ["sc_p", "0", "1", "1879048448"]
     );
     assert_eq!(
         lines[stc + 2].split(' ').take(4).collect::<Vec<_>>(),
-        ["sc_p", "1", "1", "4026532097"]
+        ["sc_p", "1", "1", "1879048449"]
     );
     assert_eq!(
         lines[stc + 3].split(' ').take(4).collect::<Vec<_>>(),
-        ["sc_n", "0", "30", "4026531840"]
+        ["sc_n", "0", "30", "1879048192"]
     );
 
     let (partner, partner_cell) = mate_of(&sim, 0, 1, CompanionRef::partner(0)).expect("the partner stands");
@@ -146,7 +146,7 @@ fn n_run_sends_back_and_summons() {
     assert!(send(&mut sim, one, &[&format!("n_run 4 6 3 {pet}")]).is_empty());
 
     // Pet 1 from the kennel, by its window number.
-    let kennel = 0xF000_0000_u32 + 256 + 1;
+    let kennel = 0x7000_0000_u32 + 256 + 1;
     let lines = send(&mut sim, one, &[&format!("n_run 4 7 3 {kennel}")]);
     assert_eq!(lines, [format!("delay 3000 11 #n_run^4^9^3^{kennel}")]);
     sim.advance(3_000).unwrap();
@@ -159,7 +159,7 @@ fn n_run_sends_back_and_summons() {
     assert_eq!(mates_in(&sim.received(two).unwrap()).len(), 1);
 
     // Pet 0 now: another pet is in the team.
-    let kennel0 = 0xF000_0000_u32 + 256;
+    let kennel0 = 0x7000_0000_u32 + 256;
     let lines = send(&mut sim, one, &[&format!("n_run 4 7 3 {kennel0}")]);
     assert_eq!(
         lines,
@@ -177,7 +177,7 @@ fn a_summon_above_the_owners_level_is_refused() {
     let mut record = hero(1, TOWN, (5, 5), vec![companion(CompanionRef::pet(0), PET, 9, false)]);
     record.level = 5;
     let (one, _) = enter_as(&mut sim, record, testkit::sim::Role::Player);
-    let kennel = 0xF000_0000_u32 + 256;
+    let kennel = 0x7000_0000_u32 + 256;
     send(&mut sim, one, &[&format!("n_run 4 7 3 {kennel}")]);
     sim.advance(3_000).unwrap();
     sim.received(one).unwrap();
@@ -191,4 +191,17 @@ fn a_summon_above_the_owners_level_is_refused() {
             .unwrap()
             .in_team
     );
+}
+
+/// Every kennel number fits the client's signed 32-bit entity IDs, and stays far above the client IDs an instance
+/// gives.
+#[test]
+fn kennel_numbers_fit_a_signed_entity_id() {
+    use game_api::CompanionKind;
+    use system_companions::look::{KENNEL_IDS, kennel_id};
+    for kind in CompanionKind::ALL {
+        let last = kennel_id(CompanionRef::new(kind, u8::MAX));
+        assert!(i32::try_from(last).is_ok(), "{kind:?}: {last}");
+    }
+    assert!(KENNEL_IDS >= 0x1000_0000);
 }

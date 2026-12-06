@@ -110,7 +110,7 @@ sheet (`Ctx::monster_sheet`), so the window is never blank. A new companion has 
 
 | Rule | Source |
 |---|---|
-| A team member on the map is named in its window by its client ID. A companion in the kennel has no entity: its window carries `0xF000_0000 + kind × 256 + slot` (a pet in slot 1: 4026532097), far above any client ID an instance gives; `n_run 4` reads it back, among the player's own companions only | ours (the reference numbers every mate from one counter for its whole life; open question 1) |
+| A team member on the map is named in its window by its client ID. A companion in the kennel has no entity: its window carries `0x7000_0000 + kind × 256 + slot` (a pet in slot 1: 1879048449), far above any client ID an instance gives and below `i32::MAX` (the client reads entity IDs as signed 32-bit numbers); `n_run 4` reads it back, among the player's own companions only | ours (the reference numbers every mate from one counter for its whole life; open question 1) |
 | The windows are sent at world entry (the `Companions` entry slot: `sc_p_stc`, each pet's `sc_p`, each partner's `sc_n`), again at a map join that placed a team member, on `npinfo`, and after every team change | ref: character load (slot counts, pet list, partner list); `npinfo` handler (`p_clear`, the page's pets, `sc_n`) |
 | `npinfo <page>`: `p_clear`, the pets of the page (slots `10 × page` to `10 × page + 9`; all without a page), every partner | ref |
 
@@ -165,9 +165,10 @@ Answers and roles: [`../toolkit/commands.md`](../toolkit/commands.md) §7.
 ## 9. Open questions
 
 1. **Kennel IDs.** The reference gives every mate one ID for its whole life (its `n_run` and windows use it); ours
-   are the map's client IDs, and a kennel companion gets a number of ours (§5). Whether the real client accepts a
-   window ID above every entity ID, and whether it keeps window entries across a map change before the windows come
-   again, is to be checked in the client.
+   are the map's client IDs, and a kennel companion gets a number of ours (§5), from `0x7000_0000`: the client reads
+   entity IDs as signed 32-bit numbers, so the numbers stay below `i32::MAX` (the first ones, from `0xF000_0000`, read
+   as negative). Whether the real client accepts a window ID above every entity ID, and whether it keeps window
+   entries across a map change before the windows come again, is to be checked in the client.
 2. **Follow.** Does the client expect the server to bring back a mate it left far behind, and is `tp 2` how it
    should learn of it (the reference does it for its wolf only)?
 3. **Linked maps.** Should mates be shown across a map link (the town and its sea twin)? The reference sends only

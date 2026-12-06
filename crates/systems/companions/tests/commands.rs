@@ -138,7 +138,7 @@ fn a_reload_of_the_companions_monster_redraws_or_sends_it_to_the_kennel() {
     let kept = record(&sim, 0, 1, CompanionRef::pet(0)).expect("kept");
     assert!(!kept.in_team && kept.mate().is_none());
     assert!(sim.check_content().is_empty());
-    let kennel = 0xF000_0000_u32 + 256;
+    let kennel = 0x7000_0000_u32 + 256;
     assert!(
         send(&mut sim, one, &[&format!("n_run 4 7 3 {kennel}")]).is_empty(),
         "inert"
