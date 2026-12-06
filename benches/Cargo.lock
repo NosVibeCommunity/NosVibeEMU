@@ -1469,6 +1469,7 @@ name = "system-companions"
 version = "0.0.0"
 dependencies = [
  "content",
+ "effects",
  "game-api",
  "ids",
  "packets",
