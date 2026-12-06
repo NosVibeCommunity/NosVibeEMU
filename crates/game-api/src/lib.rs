@@ -68,8 +68,8 @@ pub use timer::{Scheduled, SystemTimer, TimerEdits, TimerHandler, TimerTarget};
 /// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.
 pub use world::{
     ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, BuffRecord, Cast, CharacterStats, ClientId,
-    Cooldown, Entity, EntityKind, EntityKinds, Fight, GameTime, GroundItem, GroundKey, HitLog, Levels, Location,
-    MapInstance, MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player,
+    Cooldown, Earned, Entity, EntityKind, EntityKinds, Fight, GameTime, GroundItem, GroundKey, HitLog, Levels,
+    Location, MapInstance, MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player,
     PlayerFlags, PlayerKey, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role,
     SavedBuff, TRACE_HITS, TimerKey, Walk, World, landing_cell, random_open_cell, random_walkable_cell,
 };
