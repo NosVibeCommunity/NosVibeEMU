@@ -78,6 +78,8 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_buffs::NAME, "SpecialistRules", "ReadAtUse"),
         (system_inventory::NAME, "Skills", "ReadAtUse"),
         (system_inventory::NAME, "SpecialistRules", "ReadAtUse"),
+        (system_inventory::NAME, "Monsters", "ReadAtUse"), // a partner's attack kind (task 6.5)
+        (system_inventory::NAME, "CompanionRules", "ReadAtUse"), // the partner gear lists (task 6.5)
         (system_specialists::NAME, "ItemStats", "Reconcile"),
         (system_specialists::NAME, "ItemAttributes", "Reconcile"),
         (system_specialists::NAME, "SpecialistRules", "ReadAtUse"),
@@ -88,6 +90,8 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_companions::NAME, "Runes", "Reconcile"),
         (system_companions::NAME, "MapGrid", "ReadAtUse"),
         (system_companions::NAME, "Texts", "ReadAtUse"),
+        (system_companions::NAME, "ItemAttributes", "ReadAtUse"), // a partner card's look (task 6.5)
+        (system_companions::NAME, "Skills", "ReadAtUse"),         // card and pet skills (task 6.5)
         (system_stats::NAME, "SpecialistRules", "Reconcile"),
     ]
     .into_iter()
