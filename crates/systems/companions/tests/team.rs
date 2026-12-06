@@ -203,12 +203,12 @@ fn a_summon_above_the_owners_level_is_refused() {
 #[test]
 fn kennel_numbers_fit_a_signed_entity_id() {
     use game_api::CompanionKind;
-    use system_companions::look::{KENNEL_IDS, kennel_id};
+    use system_companions::look::kennel_id;
     for kind in CompanionKind::ALL {
         let last = kennel_id(CompanionRef::new(kind, u8::MAX));
         assert!(i32::try_from(last).is_ok(), "{kind:?}: {last}");
     }
-    assert!(KENNEL_IDS >= 0x1000_0000);
+    assert!(kennel_id(CompanionRef::partner(0)) >= 0x1000_0000);
 }
 
 /// An idle player with a team is not saved again: the ticks that read its team's live state (the cooldowns' check,
