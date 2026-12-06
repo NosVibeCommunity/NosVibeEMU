@@ -8,6 +8,7 @@ use crate::kinds::card::CardDef;
 use crate::kinds::class::ClassStats;
 use crate::kinds::drop::{MapDropDef, MonsterDrops};
 use crate::kinds::effect::Slot as EffectSlot;
+use crate::kinds::formula::Formula;
 use crate::kinds::item::{ItemAttributes, ItemStats};
 use crate::kinds::map::{MapAttributesRef, MapDef};
 use crate::kinds::monster::MonsterDef;
@@ -83,6 +84,17 @@ macro_rules! data_accessors {
             listed!(Skills, $pinned);
             self.note(ContentPart::Skills);
             self.content.skill(skill)
+        }
+
+        /// Every skill, by number ([`ContentPart::Skills`]): for a command that lists them (a game master's "learn
+        /// every skill of the class"), never for the game path.
+        pub fn all_skills(&self) -> impl Iterator<Item = &'c SkillDef> + 'c
+        where
+            R: $reads<parts::Skills>,
+        {
+            listed!(Skills, $pinned);
+            self.note(ContentPart::Skills);
+            self.content.skills().iter()
         }
 
         /// A monster or NPC ([`ContentPart::Monsters`]).
@@ -208,6 +220,18 @@ macro_rules! data_accessors {
             listed!(BaseStats, $pinned);
             self.note(ContentPart::BaseStats);
             self.content.classes().get(class)
+        }
+
+        /// The damage pipeline's constants and switches ([`ContentPart::Formula`]); the defaults when the content
+        /// has no `formula.toml`.
+        #[must_use]
+        pub fn formula(&self) -> &'c Formula
+        where
+            R: $reads<parts::Formula>,
+        {
+            listed!(Formula, $pinned);
+            self.note(ContentPart::Formula);
+            self.content.formula()
         }
 
         /// A text in a language, `uk`'s when the language lacks it ([`ContentPart::Texts`]).

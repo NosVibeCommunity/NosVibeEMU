@@ -25,9 +25,9 @@ use crate::prepare::prepare_as;
 use crate::problem::Located;
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::source::{
-    CARDS_FOLDER, CLASSES_FILE, ChangeSet, DROPS_FOLDER, FORMAT_FILE, FileKind, GRIDS_FOLDER, ITEMS_FOLDER,
-    MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, Parsed, SKILLS_FOLDER,
-    SPAWNS_FOLDER, Source, SourceFile, TEMPLATES_FILE, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE,
+    CARDS_FOLDER, CLASSES_FILE, ChangeSet, DROPS_FOLDER, FORMAT_FILE, FORMULA_FILE, FileKind, GRIDS_FOLDER,
+    ITEMS_FOLDER, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, Parsed,
+    SKILLS_FOLDER, SPAWNS_FOLDER, Source, SourceFile, TEMPLATES_FILE, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE,
 };
 use crate::version::{Content, ContentVersion};
 use ids::MapId;
@@ -110,7 +110,14 @@ pub fn read_folder_with(
         let problem = Problem::new(Location::file(root), Reason::Read(error.kind()));
         return Err(Refused::new(vec![problem]));
     }
-    for file in [FORMAT_FILE, WORLD_FILE, CLASSES_FILE, TEMPLATES_FILE, PROGRESSION_FILE] {
+    for file in [
+        FORMAT_FILE,
+        WORLD_FILE,
+        CLASSES_FILE,
+        FORMULA_FILE,
+        TEMPLATES_FILE,
+        PROGRESSION_FILE,
+    ] {
         match read(&root.join(file)) {
             Ok(bytes) => {
                 files.write(file, bytes);

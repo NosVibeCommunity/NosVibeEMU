@@ -126,6 +126,12 @@ impl Row {
         self
     }
 
+    /// Verified: the community damage calculator's answers (`evidence/combat/`, phase 5 D94).
+    const fn calc(mut self) -> Self {
+        self.status = Verification::Verified(Evidence::Calculator);
+        self
+    }
+
     /// No source says what it does.
     const fn unknown(mut self) -> Self {
         self.status = Verification::Unknown;

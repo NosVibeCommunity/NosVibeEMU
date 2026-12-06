@@ -40,7 +40,7 @@ same), the monsters and NPCs come after them.
 | character info | `c_info` | name, `-`, group `-1`, family `-1`, `-`, character, authority `3` for a game master else `0`, gender, hair style, hair colour, class, reputation icon `0`, compliment `0`, form `0`, invisible (an invisible game master), `0`, `0`, `0`, `0` | reference server: `c_info` generation |
 | character mode | `c_mode` | the player, form `0`, `0`, `0`, arena `0`, size `100`, wings `0` | reference server: `c_mode` generation |
 | equipment (inventory) | `equip` | the main weapon's and armour's marks, then each worn item ([`../items/packets.md`](../items/packets.md) §2); `equip 0 0` with nothing worn | reference server: "refresh equipment" |
-| level | `lev` | level, `0`, job level, `0`, `300`, `2200` for an adventurer below job level 20 else `14500`, reputation `0`, skill points `0`, `0`, hero level, `1068540`, `0` | reference server: "refresh level"; the maxima are its experience tables at level 1 (character algorithm), plan D29 |
+| level | `lev` | level, its experience, job level, its job experience, the experience the level and the job level need (`progression.toml`), reputation `0`, skill points `0`, hero experience, hero level, what the hero level needs, `0` | the rewards system ([`../rewards/experience.md`](../rewards/experience.md) §4); reference server: "refresh level" |
 | stats | `stat` | stored HP and MP as current (cut to the maxima at later rebuilds: [`../stats/api.md`](../stats/api.md) §1), the stat sheet's maxima, `0`, options `0` (sent by the stats system: [`../stats/api.md`](../stats/api.md) §2) | reference server: "refresh stat"; plan D62 |
 | `at` | `at` | character, the map's client map, x, y, direction `2`, `2` for a game master else `0`, the map's music, `-1` | reference server: `at` generation |
 | condition | `cond` | the player, may attack, may move, its speed (the sheet's; the stats system) | reference server: `cond` generation |
@@ -51,7 +51,7 @@ same), the monsters and NPCs come after them.
 | portals | `gp` each | the portal's cell, destination map, type, number and disabled mark, in the content's order ([`portals.md`](portals.md) §1) | reference server: map join (the map's entities packets start with its portals) |
 | players | `in` each | [`visibility.md`](visibility.md); each player's worn items, marks and fairy ([`../items/packets.md`](../items/packets.md) §2) | reference server: map join |
 | monsters (monsters) | `in 3` each | every monster of the instance in table order, without the appearing effect ([`../monsters/entities.md`](../monsters/entities.md) §6) | reference server: map join (the map's entity packets: portals, monsters, drops, NPCs, after the players present) |
-| ground items | `in 9` each | task 5.8 | the same |
+| ground items (rewards) | `in 9` each | every item on the instance's ground in table order ([`../rewards/drops.md`](../rewards/drops.md) §3) | the same |
 | NPCs (monsters) | `in 2` each | every NPC of the instance in table order, with its placement's dialog | the same |
 
 **`sc` before stat sheets** (plan D29; replaced by the sheet in task 4.7, whose formula gives this table at level 1 on
@@ -90,6 +90,13 @@ when enabled, the family packets for a member, and the quick list; after the map
 **Filled in Phase 4:** inventory extensions (`exts 0 48 48 48 0`) and inventory (one `inv` per pocket, in the
 reference server's order, empty pockets too), by the inventory system ([`../items/inventory.md`](../items/inventory.md)
 §1; *reference server: the startup inventory, inventory extensions packet*).
+
+**Filled in Phase 5** (task 5.6, the combat system): the skill list (`ski`: the class's base skills, the tattoos,
+the learned skills by cast ID with the passive ones last; sent again after every change of skills or tattoos) and
+the quick list (`qslot 0` and `qslot 1`, thirty slots each) ([`../combat/skills.md`](../combat/skills.md) §1, §2).
+
+And (task 5.8, the rewards system) the gold (`gold <gold> 0`: no bank yet) ([`../rewards/drops.md`](../rewards/drops.md) §5;
+*reference server: the gold packet at character load*).
 
 **Settled in Phase 2:** every other world entry slot is left out, not sent empty. Reasons: each of these packets has
 its own handler in the client (*client notes: handler table*), and none was found reading state another of them sets;

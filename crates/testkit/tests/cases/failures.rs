@@ -666,6 +666,7 @@ impl WorldGate for Holding {
         let account = self.account.lock().unwrap().expect("the account exists");
         Ok(lobby::StartingItems {
             items: Vec::new(),
+            skills: Vec::new(),
             hold: Some(Box::new(Probe {
                 repos: self.repos.clone(),
                 account,

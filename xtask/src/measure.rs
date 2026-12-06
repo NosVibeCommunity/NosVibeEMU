@@ -43,6 +43,9 @@ const SIM: Run = Run {
         "equip_allocations",
         "stat_recompute_allocations",
         "ai_tick_allocations",
+        "hit_pipeline_allocations",
+        "skill_dispatch_allocations",
+        "buff_cycle_allocations",
         "player_entity_bytes",
         "stat_sheet_bytes",
         "map_instance_bytes",
@@ -102,10 +105,16 @@ const DISPATCH: Run = Run {
         "testkit",
         "--run-ignored",
         "only",
+        // One at a time: wall-clock timings measured in parallel slow each other down (an AI tick read 301 µs in
+        // parallel against 75-99 µs alone, task 5.6's council fixes).
+        "--test-threads",
+        "1",
+        "--no-fail-fast",
         "-E",
         "test(=cases::budgets::bench_packet_dispatch) | test(=cases::budgets::bench_walk_dispatch) \
          | test(=cases::budgets::bench_equip_dispatch) | test(=cases::budgets::bench_stat_recompute) \
-         | test(=cases::budgets::bench_ai_tick) | test(=cases::budgets::bench_path_search)",
+         | test(=cases::budgets::bench_ai_tick) | test(=cases::budgets::bench_path_search) \
+         | test(=cases::budgets::bench_skill_dispatch) | test(=cases::budgets::bench_buff_cycle)",
     ],
     budgeted: &[
         "packet_dispatch_ns",
@@ -114,6 +123,8 @@ const DISPATCH: Run = Run {
         "stat_recompute_ns",
         "ai_tick_ns",
         "path_search_ns",
+        "skill_dispatch_ns",
+        "buff_cycle_ns",
     ],
 };
 
@@ -147,6 +158,7 @@ const INSTRUCTIONS: Run = Run {
         "packet_dispatch_instructions",
         "walk_dispatch_instructions",
         "equip_dispatch_instructions",
+        "hit_pipeline_instructions",
     ],
 };
 

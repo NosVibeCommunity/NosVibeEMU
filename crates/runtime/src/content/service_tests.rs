@@ -486,6 +486,7 @@ impl World {
                     map,
                     cell,
                     items: Box::new(items),
+                    progress: Default::default(),
                     save_version: 0,
                 };
                 host.handle(

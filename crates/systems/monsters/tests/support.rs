@@ -32,6 +32,7 @@ pub fn game_on(content: Arc<Content>) -> Simulator {
         r.packet("hurt", hurt);
         r.packet("place", place);
         r.packet("hit", hit);
+        r.packet("casting", casting);
         r.packet("npchome", npc_home);
         r.on(game_api::EventKind::MonsterAttacks, attacked);
     };
@@ -120,7 +121,21 @@ fn hit(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketErr
     ctx.emit(Event::Damaged {
         target: Entity::Monster(monster),
         attacker: Entity::Player(player),
+        amount: 1,
     });
+    Ok(())
+}
+
+/// `casting <client id> <ms>`: the monster starts casting skill 1 at its target for `ms` (as combat does in task 5.6).
+fn casting(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let mut words = line.split(' ').skip(1).map(|w| w.parse::<u64>().ok());
+    let (Some(Some(id)), Some(Some(ms))) = (words.next(), words.next()) else {
+        return Err(PacketError::NotNow);
+    };
+    let monster = monster_of(ctx, player, u32::try_from(id).unwrap_or(0)).ok_or(PacketError::NotNow)?;
+    let ends = ctx.now().plus_millis(ms);
+    let skill = ids::SkillVnum::new(1);
+    ctx.monster_mut(monster).ok_or(PacketError::NotNow)?.cast = Some(game_api::MonsterCast::new(skill, false, ends));
     Ok(())
 }
 
@@ -137,7 +152,8 @@ fn attacked(ctx: &mut Ctx<'_>, event: &Event) {
     ctx.send_text(player, &format!("attacked {} {skill}", monster.client_id().get()));
 }
 
-/// A level-1 swordsman `Hero<n>` saved (version 1) on `cell` of `map`.
+/// A level-1 swordsman `Hero<n>` saved (version 1) on `cell` of `map`, with far more HP than its sheet's maximum: the
+/// combat system answers the monsters' attacks (task 5.6), and the hero outlives every test of the AI.
 pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
     CharacterRecord {
         id: CharacterId::new(n),
@@ -149,11 +165,12 @@ pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         level: 1,
         job_level: 1,
         hero_level: 0,
-        hp: 221,
+        hp: 1_000_000,
         mp: 60,
         map,
         cell,
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }

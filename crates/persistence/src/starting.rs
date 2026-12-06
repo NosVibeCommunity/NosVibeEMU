@@ -87,6 +87,9 @@ impl StartingValues {
                 hide_hat: false,
             },
             tattoos: [None; 2],
+            skills: Vec::new(),
+            quick_bar: Vec::new(),
+            buffs: Vec::new(),
         }
     }
 }

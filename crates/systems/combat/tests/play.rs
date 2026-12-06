@@ -1,0 +1,691 @@
+//! Skills, hits, deaths and regeneration in the simulator (`docs/spec/combat/`). The hero stands on (14, 8) of the
+//! field, next to monster 1; its far more HP than its maximum let it outlive the monster's attacks.
+
+use crate::support::{FIELD, TOWN, command, enter, game, hero, player, with};
+
+/// A hero next to monster 1 with HP to spare.
+fn fighter(sim: &mut testkit::sim::Simulator) -> testkit::sim::SessionId {
+    enter(sim, hero(1, 1, 1_000_000, FIELD, (14, 8))).0
+}
+
+/// Source: reference server, the skill handler and the hit (`ct`, then `su` with the skill's cooldown, hit animation
+/// and effect; `cancel 0 0 1` while it cools down; `sr` when it is over).
+#[test]
+fn a_skill_hits_a_monster_then_cools_down() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "ct "), ["ct 1 1 3 1 -1 -1 200"], "{lines:?}");
+    let hits = with(&lines, "su 1 1 3 1 200 5 10 4007 0 0 ");
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "cancel "), ["cancel 0 0 1"], "cooling down: {lines:?}");
+    sim.advance(600).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "sr "), ["sr 0"], "{lines:?}");
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "su 1 1 3 1 200 ").len(), 1, "usable again: {lines:?}");
+}
+
+/// Source: reference server, the skill handler's checks (the skill learned by its cast ID, the target an enemy in
+/// reach).
+#[test]
+fn a_use_without_the_skill_or_the_reach_is_cancelled() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    for line in ["u_s 9 3 1", "u_s 0 3 2", "u_s 0 1 1", "u_s 4 3 1"] {
+        sim.send(hero, &[line]).unwrap();
+        let lines = sim.received(hero).unwrap();
+        assert_eq!(with(&lines, "cancel "), ["cancel 0 0 1"], "{line}: {lines:?}");
+        assert!(with(&lines, "su 1 ").is_empty(), "{line}: {lines:?}");
+    }
+}
+
+/// Skill 203 takes 1 s to cast and costs 20 MP: `ct` and `stat` at once, the hit when the cast is over.
+#[test]
+fn a_cast_time_holds_the_hit_back() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    sim.send(hero, &["u_s 3 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "ct "), ["ct 1 1 3 1 21 4100 203"], "{lines:?}");
+    assert!(with(&lines, "su 1 1 ").is_empty(), "{lines:?}");
+    assert_eq!(player(&sim, 1).mp, 480);
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "cancel "), ["cancel 0 0 1"], "casting: {lines:?}");
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "su 1 1 3 1 203 ").len(), 1, "{lines:?}");
+}
+
+/// Skill 202 is aimed at its caster and hits the enemies within 3 cells: monster 1, in an area's hit modes.
+#[test]
+fn an_area_skill_hits_the_enemies_around() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    sim.send(hero, &["u_s 2 1 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, "su 1 1 3 1 202 ");
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    let mode: u8 = hits[0].split(' ').nth(14).unwrap().parse().unwrap();
+    assert!([4, 5, 6].contains(&mode), "{hits:?}");
+}
+
+/// `monster.kill` takes its HP through the damage path: `die` to the map, its attacker record kept the damage
+/// (`Died` with the first damager), then it leaves (`out`) and its placement respawns.
+#[test]
+fn a_killed_monster_dies_and_leaves() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    let answer = command(&mut sim, "monster.kill", "radius=1 player=Hero1");
+    assert_eq!(answer, "{\"killed\":[1]}");
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "die "), ["die 3 1 1 1"], "{lines:?}");
+    assert_eq!(with(&lines, "out 3 1"), ["out 3 1"], "{lines:?}");
+}
+
+/// Source: reference server, the revival (the dialog after the delay, a free revival in place up to the free level
+/// with full HP and MP, `revive` to the map); the synthetic `[revive]`: the dialog after 1.5 s, free up to level 3.
+#[test]
+fn a_dead_hero_is_asked_and_revives_in_place() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 100, FIELD, (14, 8)));
+    command(&mut sim, "player.kill", "player=Hero1");
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "die "), ["die 1 1 1 1"], "{lines:?}");
+    assert!(player(&sim, 1).fight.is_dead());
+    sim.send(hero, &["walk 13 8 0 11"]).unwrap();
+    assert!(
+        with(&sim.received(hero).unwrap(), "mv ").is_empty(),
+        "the dead do not walk"
+    );
+    sim.advance(1_500).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(
+        with(&lines, "dlg "),
+        ["dlg #revival^0 #revival^1 Do you want to revive? It will be free until level 3."],
+        "{lines:?}"
+    );
+    sim.send(hero, &["revival 0"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "revive "), ["revive 1 1 0"], "{lines:?}");
+    let p = player(&sim, 1);
+    let vitals = p.stats.sheet.vitals();
+    assert!(!p.fight.is_dead());
+    assert_eq!(
+        (i64::from(p.hp), i64::from(p.mp)),
+        (i64::from(vitals.hp_max), i64::from(vitals.mp_max))
+    );
+    assert_eq!(p.location().map(|at| at.cell), Some(content::CellPos::new(14, 8)));
+}
+
+/// The town's dead revive without a dialog (the synthetic save point of map 1, as the reference server's NosVille):
+/// at the save point once the dialog's delay is over, with half the maxima.
+#[test]
+fn the_town_revives_its_dead_without_a_dialog() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 100, TOWN, (20, 20)));
+    command(&mut sim, "player.kill", "player=Hero1");
+    sim.advance(1_500).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert!(with(&lines, "dlg ").is_empty(), "{lines:?}");
+    assert_eq!(with(&lines, "revive "), ["revive 1 1 0"], "{lines:?}");
+    let p = player(&sim, 1);
+    let hp_max = u32::try_from(p.stats.sheet.vitals().hp_max).unwrap();
+    assert_eq!(p.hp, hp_max / 2);
+    let at = p.location().unwrap();
+    assert!(at.cell.x.abs_diff(12) <= 1 && at.cell.y.abs_diff(6) <= 1, "{at:?}");
+    assert_eq!(with(&lines, "tp 1 1 ").len(), 1, "moved on its own map: {lines:?}");
+}
+
+/// Without an answer the hero revives at its map's save point when the forced delay is over: the field's is on the
+/// town (map 1, (12, 6)), with 1 HP and 1 MP.
+#[test]
+fn a_dead_hero_without_an_answer_revives_at_the_save_point() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "player.kill", "player=Hero1");
+    sim.advance(20_100).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "revive "), ["revive 1 1 0"], "{lines:?}");
+    let p = player(&sim, 1);
+    assert!(!p.fight.is_dead());
+    let at = p.location().unwrap();
+    assert_eq!(at.map, TOWN, "{lines:?}");
+    assert!(at.cell.x.abs_diff(12) <= 1 && at.cell.y.abs_diff(6) <= 1, "{at:?}");
+    assert_eq!((p.hp.min(1), p.mp.min(1)), (1, 1));
+}
+
+/// A hero below its maximum HP regenerates every 2 s standing (the synthetic `[regeneration]`), `stat` each time,
+/// up to the maximum and no further.
+#[test]
+fn a_hurt_hero_regenerates_to_its_maximum() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    let max = u32::try_from(player(&sim, 1).stats.sheet.vitals().hp_max).unwrap();
+    sim.advance(2_000).unwrap();
+    let after = player(&sim, 1).hp;
+    assert!(after > 100, "regenerated: {after}");
+    assert!(!with(&sim.received(hero).unwrap(), "stat ").is_empty());
+    sim.advance(600_000).unwrap();
+    let p = player(&sim, 1);
+    assert_eq!(p.hp, max);
+    assert_eq!(p.fight.regen_at, None, "nothing due at the maximum");
+}
+
+/// `ski` names the base skills, then the learned ones by cast ID with the passive one last; `skill.learn` sends it
+/// again.
+#[test]
+fn the_skill_list_follows_the_learned_skills() {
+    let mut sim = game();
+    let (hero, lines) = enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    assert_eq!(with(&lines, "ski "), ["ski 0 200 201 200 201 202 203 204"], "{lines:?}");
+    command(&mut sim, "skill.learn", "skill=forget vnum=202 player=Hero1");
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "ski "), ["ski 0 200 201 200 201 203 204"], "{lines:?}");
+}
+
+/// A row saved before skills were saved (`extra` version 2) knows no skill, but the class's base skills are always
+/// known (plan D89): its basic attack hits.
+#[test]
+fn a_row_without_learned_skills_uses_its_base_skills() {
+    let mut sim = game();
+    let mut record = hero(1, 1, 1_000_000, FIELD, (14, 8));
+    record.progress.skills = Vec::new();
+    record.save_version = 2;
+    let (hero, _) = enter(&mut sim, record);
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert!(with(&lines, "cancel ").is_empty(), "{lines:?}");
+    assert_eq!(with(&lines, "su 1 1 3 1 200 ").len(), 1, "{lines:?}");
+}
+
+/// Skill 205 hits a special area: the monster aimed at first (not an area's hit modes), then the enemies within 6
+/// cells of it (monster 3 on (12, 3)) in an area's, unless the first hit missed.
+///
+/// Source: reference server, the hit processing of a special area (the main target set first, then the enemies
+/// around it within the skill's area; a miss on the main target stops the others) and the `su` hit modes (the first
+/// target's as a single hit's).
+#[test]
+fn a_special_area_hits_its_target_then_the_enemies_around() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=205 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_s 5 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, "su 1 1 3 ");
+    let mode = |line: &str| line.split(' ').nth(14).unwrap().parse::<i8>().unwrap();
+    assert!(
+        hits.first().is_some_and(|line| line.starts_with("su 1 1 3 1 205 ")),
+        "{lines:?}"
+    );
+    assert!([0, 1, 3].contains(&mode(&hits[0])), "{hits:?}");
+    if mode(&hits[0]) == 1 {
+        assert_eq!(hits.len(), 1, "a miss stops the others: {hits:?}");
+    } else {
+        assert_eq!(hits.len(), 2, "{hits:?}");
+        assert!(hits[1].starts_with("su 1 1 3 3 205 "), "{hits:?}");
+        assert!([4, 5, 6].contains(&mode(&hits[1])), "{hits:?}");
+    }
+}
+
+/// Skill 206 aims at "self or target"; cast on its caster it works as a skill aimed at its user: `su` on itself
+/// without damage (mode -1) and its effects aimed at the target on itself (card 4).
+///
+/// Source: reference server, a buff skill on its caster (`su` with the "no damage, success" mode, its effects run
+/// on the caster).
+#[test]
+fn a_self_or_target_skill_cast_on_its_caster_buffs_it() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=206 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_s 6 1 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, "su 1 1 1 1 206 ");
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+    assert_eq!(with(&lines, "bf 1 1 0.4."), ["bf 1 1 0.4.50 1"], "{lines:?}");
+}
+
+/// A skill aimed at its user that hits no one shows on its caster with the "no damage, success" mode (-1).
+///
+/// Source: reference server, `su` hit modes (a skill on its caster: -1).
+#[test]
+fn a_self_skill_that_hits_no_one_shows_without_damage() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    sim.send(hero, &["u_s 2 1 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, "su 1 1 1 1 202 ");
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+}
+
+/// A cast in progress is cancelled when its caster is stunned before it lands (card 7, cannot attack): `cancel`, no
+/// hit, no cooldown (the skill is usable once the stun is over).
+///
+/// Source: plan ("a cast in progress is cancelled by a state that stops casting"); reference server, a cancelled cast
+/// (`cancel`, no hit, no cooldown).
+#[test]
+fn a_stun_cancels_a_cast_in_progress() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    sim.send(hero, &["u_s 3 3 1"]).unwrap();
+    sim.received(hero).unwrap();
+    command(&mut sim, "buff.apply", "card=7 player=Hero1");
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "cancel "), ["cancel 0 0 1"], "{lines:?}");
+    assert!(with(&lines, "su 1 1 3 1 203 ").is_empty(), "{lines:?}");
+    let p = player(&sim, 1);
+    assert!(p.fight.cast.is_none());
+    assert!(p.fight.cooldowns.is_empty(), "{:?}", p.fight.cooldowns);
+}
+
+/// A hero at its full HP and MP that pays a skill's MP regenerates it: the cost arms the regeneration.
+///
+/// Source: reference server, the character's regeneration (it runs whenever HP or MP is below its maximum).
+#[test]
+fn a_skill_paid_from_full_mp_regenerates() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    command(&mut sim, "player.heal", "player=Hero1");
+    sim.advance(2_000).unwrap();
+    let full = player(&sim, 1).mp;
+    assert_eq!(player(&sim, 1).fight.regen_at, None, "nothing due at the maxima");
+    sim.send(hero, &["u_s 2 1 1"]).unwrap();
+    assert_eq!(player(&sim, 1).mp, full - 15);
+    assert!(player(&sim, 1).fight.regen_at.is_some(), "armed by the cost");
+    sim.advance(60_000).unwrap();
+    assert_eq!(player(&sim, 1).mp, full);
+}
+
+/// Every player of a crowded map gets its per-tick work: 300 hurt heroes in the town all regenerate.
+#[test]
+fn every_player_of_a_crowded_map_regenerates() {
+    let mut sim = game();
+    for n in 1..=300 {
+        enter(&mut sim, hero(n, 1, 100, TOWN, (12, 6)));
+    }
+    sim.advance(2_000).unwrap();
+    let world = sim.shard(0).expect("one shard").world();
+    let hurt = world.players().filter(|(_, p)| p.hp == 100).count();
+    assert_eq!(hurt, 0, "every hero regenerated");
+}
+
+/// Spawns one monster of `vnum` that stands still next to Hero1; its client ID.
+fn spawn_next_to_hero(sim: &mut testkit::sim::Simulator, vnum: u32) -> u32 {
+    let answer = command(sim, "monster.spawn", &format!("vnum={vnum} moves=no player=Hero1"));
+    let digits: String = answer
+        .split_once("\"id\":")
+        .map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect())
+        .unwrap_or_default();
+    digits.parse().unwrap_or_else(|_| panic!("{answer}"))
+}
+
+/// A monster's skill with a cast time (207: a debuff, 1 s, card 1 on its target) is cast like a player's: `ct` at
+/// once, then after its cast time its target shows it without damage (`su` mode -1) and takes the card; the monster
+/// spends its MP.
+///
+/// Source: reference server, monster fight (the cast packet, the cast's end `cast_time × 100` ms on) and the debuff
+/// path (`su` without damage, the skill's effects on the target).
+#[test]
+fn a_monster_casts_a_debuff_with_a_cast_time() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let id = spawn_next_to_hero(&mut sim, 30);
+    sim.received(hero).unwrap();
+    let mut cast = Vec::new();
+    for _ in 0..40 {
+        sim.advance(100).unwrap();
+        let lines = sim.received(hero).unwrap();
+        cast = with(&lines, &format!("ct 3 {id} 1 1 "));
+        if !cast.is_empty() {
+            assert!(
+                with(&lines, &format!("su 3 {id} ")).is_empty(),
+                "not before its cast time: {lines:?}"
+            );
+            break;
+        }
+    }
+    assert_eq!(cast, [format!("ct 3 {id} 1 1 22 4101 207")]);
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, &format!("su 3 {id} 1 1 207 "));
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+    assert_eq!(with(&lines, "bf 1 1 0.1."), ["bf 1 1 0.1.50 3"], "{lines:?}");
+}
+
+/// A monster's skill aimed at itself that buffs allies (208: card 4) lands on the monster: `su` on itself without
+/// damage, the card on it, no hit on the player.
+///
+/// Source: reference server, monster fight (a skill aimed at itself targets the monster) and the buff path.
+#[test]
+fn a_monster_buffs_itself() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let id = spawn_next_to_hero(&mut sim, 31);
+    sim.received(hero).unwrap();
+    let mut lines = Vec::new();
+    for _ in 0..40 {
+        sim.advance(100).unwrap();
+        lines = sim.received(hero).unwrap();
+        if !with(&lines, &format!("su 3 {id} 3 {id} 208 ")).is_empty() {
+            break;
+        }
+    }
+    let hits = with(&lines, &format!("su 3 {id} 3 {id} 208 "));
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+    assert!(with(&lines, &format!("su 3 {id} 1 1 208 ")).is_empty(), "{lines:?}");
+    let world = sim.shard(0).expect("one shard").world();
+    let (key, _) = world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == id)
+        .expect("the monster");
+    let cards: Vec<u16> = world
+        .effects(game_api::Entity::Monster(key))
+        .map(|effects| effects.buffs().iter().map(|buff| buff.card.get()).collect())
+        .unwrap_or_default();
+    assert_eq!(cards, [4]);
+}
+
+/// A monster whose kind regenerates MP (`ai.behaviour` 1024) gets 1 % of its maximum back every 3 s once it spent
+/// some: monster 30 casts its debuff (30 MP; its next cast waits 5 s for its cooldown).
+///
+/// Source: reference server, a monster's mana regeneration.
+#[test]
+fn a_monster_regenerates_its_mp() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let id = spawn_next_to_hero(&mut sim, 30);
+    let mp = |sim: &testkit::sim::Simulator| {
+        let world = sim.shard(0).expect("one shard").world();
+        world
+            .instances()
+            .flat_map(|(instance, _)| world.monsters(instance))
+            .find(|(_, m)| m.client_id().get() == id)
+            .map(|(_, m)| m.mp)
+            .expect("the monster")
+    };
+    let full = mp(&sim);
+    for _ in 0..40 {
+        sim.advance(100).unwrap();
+        if !with(&sim.received(hero).unwrap(), &format!("su 3 {id} 1 1 207 ")).is_empty() {
+            break;
+        }
+    }
+    let spent = mp(&sim);
+    assert!(spent < full, "it cast its skill: {spent} of {full}");
+    sim.advance(3_000).unwrap();
+    assert_eq!(mp(&sim), spent + full / 100, "1 % every 3 s");
+}
+
+/// A skill's card cast on "every target around" (cast type 3; skill 209: card 1) lands on the monster it hits.
+///
+/// Source: reference server, a skill's BCards of cast type 3 run on each of its targets.
+#[test]
+fn a_skill_card_for_every_target_lands_on_the_monster_hit() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=209 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_s 9 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, "su 1 1 3 1 209 ");
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_ne!(hits[0].split(' ').nth(14), Some("1"), "the hit landed: {hits:?}");
+    let world = sim.shard(0).expect("one shard").world();
+    let cards: Vec<u16> = world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .filter(|(_, m)| m.client_id().get() == 1)
+        .filter_map(|(key, _)| world.effects(game_api::Entity::Monster(key)))
+        .flat_map(|effects| effects.buffs().iter().map(|buff| buff.card.get()))
+        .collect();
+    assert_eq!(cards, [1]);
+}
+
+/// A buffed monster's fighter holds its overlay's always-on critical damage and fairy element (card 8: +50, +30),
+/// which the pipeline reads from the fighter, not from its layers.
+#[test]
+fn a_buffed_monster_fights_with_its_critical_damage_and_fairy_element() {
+    let mut sim = game();
+    fighter(&mut sim);
+    command(&mut sim, "buff.apply", "card=8 monster=1 player=Hero1");
+    let world = sim.shard(0).expect("one shard").world();
+    let (key, m) = world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == 1)
+        .expect("monster 1");
+    let content = crate::support::content();
+    let sheet = rules::stats::MonsterSheet::of(content.monster(m.vnum).expect("its kind"));
+    let plain = system_combat::hit::monster_fighter(&sheet, m.hp);
+    let mut buffed = system_combat::hit::monster_fighter(&sheet, m.hp);
+    let effects = world.effects(game_api::Entity::Monster(key)).expect("its buffs");
+    system_combat::hit::with_buffs(&mut buffed, effects, content::AttackKind::Melee);
+    assert_eq!(buffed.attack.crit_damage, plain.attack.crit_damage + 50);
+    assert_eq!(buffed.element_rate, plain.element_rate + 30);
+}
+
+/// Under `cannot_die` (card 20, BCard 39.1) damage stops at 1 HP: a hero and a monster outlive their kill commands,
+/// which go through the damage path.
+///
+/// Source: BCard 39.1 (cannot die; verified, `docs/spec/combat/effects.md`).
+#[test]
+fn cannot_die_stops_the_damage_at_one_hp() {
+    let mut sim = game();
+    fighter(&mut sim);
+    command(&mut sim, "buff.apply", "card=20 player=Hero1");
+    command(&mut sim, "player.kill", "player=Hero1");
+    let p = player(&sim, 1);
+    assert_eq!(p.hp, 1);
+    assert!(!p.fight.is_dead());
+    command(&mut sim, "buff.apply", "card=20 monster=1 player=Hero1");
+    assert_eq!(
+        command(&mut sim, "monster.kill", "radius=1 player=Hero1"),
+        "{\"killed\":[]}"
+    );
+    let world = sim.shard(0).expect("one shard").world();
+    let hp = world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == 1)
+        .map(|(_, m)| m.hp);
+    assert_eq!(hp, Some(1));
+}
+
+/// `combat.explain` names each always-on modifier with its decode row's mark, its source and its client text, Step 0's
+/// too: the hero's courage (card 21, BCard 17.1: morale +5) at the hit roll.
+///
+/// Source: plan §8.2, D93 (every modifier with its source and client text).
+#[test]
+fn explain_names_each_modifier_with_its_source_and_text() {
+    let mut sim = game();
+    fighter(&mut sim);
+    command(&mut sim, "buff.apply", "card=21 player=Hero1");
+    let answer = command(&mut sim, "combat.explain", "attacker=Hero1 target=1 skill=200");
+    let expected = "{\"step\":\"hit\",\"side\":\"attacker\",\"layer\":0,\"index\":";
+    let at = answer.find(expected).unwrap_or_else(|| panic!("{answer}"));
+    let modifier = &answer[at..answer[at..].find('}').map_or(answer.len(), |end| at + end + 1)];
+    assert!(
+        modifier.contains("\"target\":\"morale\",\"value\":5,\"via\":\"total\""),
+        "{modifier}"
+    );
+    assert!(modifier.contains("\"verification\":\"verified"), "{modifier}");
+    assert!(
+        modifier.contains("\"source\":\"buff 21\",\"text\":\"Morale is increased by 5.\""),
+        "{modifier}"
+    );
+}
+
+/// A proc's roll names what rolled, like a modifier: skill 209's card for every target it hits (BCard 25.1: card 1
+/// with a 100 % chance), whose text names the card it causes.
+///
+/// Source: plan §8.2, D93 (every modifier and roll); `docs/spec/combat/trace.md` §1.
+#[test]
+fn explain_names_the_source_and_text_of_a_proc_roll() {
+    let mut sim = game();
+    fighter(&mut sim);
+    let answer = command(&mut sim, "combat.explain", "attacker=Hero1 target=1 skill=209");
+    let at = answer.find("{\"kind\":\"proc\"").unwrap_or_else(|| panic!("{answer}"));
+    let roll = &answer[at..answer[at..].find('}').map_or(answer.len(), |end| at + end + 1)];
+    assert!(
+        roll.contains("\"source\":\"skill 209\",\"text\":\"With a 100% chance, causes [Sore Arm].\""),
+        "{roll}"
+    );
+}
+
+/// A player killed by a monster: `die` names the monster by its client ID, which only its instance knows, so it goes
+/// to the instance and not to a linked map (the town's twin, map 5).
+#[test]
+fn a_death_by_a_monster_is_told_on_its_instance_only() {
+    let mut sim = game();
+    let (town, _) = enter(&mut sim, hero(1, 1, 1, TOWN, (12, 6)));
+    let (twin, _) = enter(&mut sim, hero(2, 1, 100, ids::MapId::new(5), (12, 6)));
+    let answer = command(&mut sim, "monster.spawn", "vnum=1 player=Hero1");
+    let id: u32 = answer
+        .split_once("\"id\":")
+        .map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect::<String>())
+        .and_then(|digits| digits.parse().ok())
+        .unwrap_or_else(|| panic!("{answer}"));
+    sim.received(town).unwrap();
+    sim.received(twin).unwrap();
+    let mut died = Vec::new();
+    for _ in 0..100 {
+        sim.advance(100).unwrap();
+        died = with(&sim.received(town).unwrap(), "die 1 1 ");
+        if !died.is_empty() {
+            break;
+        }
+    }
+    assert_eq!(died, [format!("die 1 1 3 {id}")]);
+    assert!(with(&sim.received(twin).unwrap(), "die ").is_empty());
+}
+
+/// Spawns one monster of `vnum` that stands still next to Hero1; its client ID and cell.
+fn spawn_still(sim: &mut testkit::sim::Simulator, vnum: u32) -> (u32, (u16, u16)) {
+    let answer = command(sim, "monster.spawn", &format!("vnum={vnum} moves=no player=Hero1"));
+    let field = |name: &str| -> u32 {
+        let digits: String = answer
+            .split_once(&format!("\"{name}\":"))
+            .map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect())
+            .unwrap_or_default();
+        digits.parse().unwrap_or_else(|_| panic!("{answer}"))
+    };
+    let cell = |n: u32| u16::try_from(n).expect("a cell");
+    (field("id"), (cell(field("x")), cell(field("y"))))
+}
+
+/// Moves Hero1 in town to the first walkable cell of `cells`.
+fn teleport_hero(sim: &mut testkit::sim::Simulator, cells: &[(u16, u16)]) {
+    let moved = cells.iter().any(|&(x, y)| {
+        sim.command(
+            crate::support::CH1,
+            "player.teleport",
+            &format!("x={x} y={y} player=Hero1"),
+            testkit::sim::CommandCaller::Operator,
+        )
+        .unwrap()
+        .is_ok()
+    });
+    assert!(moved, "none of {cells:?} takes the hero");
+}
+
+/// A monster whose drawn skill (210: range 5, more MP than it has) cannot be used falls back on its basic attack, whose reach (1
+/// cell) is checked too: the hero 3 cells away takes nothing; next to it, the basic attack lands (`su` skill 0).
+///
+/// Source: reference server, monster fight (an unusable skill is replaced by the basic attack before the range
+/// check).
+#[test]
+fn a_basic_attack_replacing_a_skill_needs_its_own_reach() {
+    let mut sim = crate::support::server();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let (id, (x, y)) = spawn_still(&mut sim, 32);
+    teleport_hero(&mut sim, &[(x + 3, y), (x - 3, y), (x, y + 3), (x, y - 3)]);
+    sim.received(hero).unwrap();
+    for _ in 0..30 {
+        sim.advance(100).unwrap();
+        let lines = sim.received(hero).unwrap();
+        assert!(
+            with(&lines, &format!("su 3 {id} ")).is_empty(),
+            "out of reach: {lines:?}"
+        );
+    }
+    teleport_hero(&mut sim, &[(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]);
+    let mut hit = false;
+    for _ in 0..30 {
+        sim.advance(100).unwrap();
+        hit |= !with(&sim.received(hero).unwrap(), &format!("su 3 {id} 1 1 0 ")).is_empty();
+    }
+    assert!(hit, "in reach, the basic attack lands");
+}
+
+/// A monster's skill aimed at a player that hits the enemies in an area (211: area 2) hits its target, then the other
+/// players around it, each once.
+///
+/// Source: reference server, the skill's execution (the targets of "enemies in area": every enemy within its area of
+/// the target, the target among them).
+#[test]
+fn a_monster_area_skill_aimed_at_a_player_hits_it_and_those_around() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let (id, _) = spawn_still(&mut sim, 33);
+    sim.received(hero).unwrap();
+    let mut hits = Vec::new();
+    for _ in 0..30 {
+        sim.advance(100).unwrap();
+        hits = with(&sim.received(hero).unwrap(), &format!("su 3 {id} 1 1 211 "));
+        if !hits.is_empty() {
+            break;
+        }
+    }
+    assert_eq!(hits.len(), 1, "a lone target is hit: {hits:?}");
+    let (second, _) = enter(&mut sim, crate::support::hero(2, 1, 1_000_000, TOWN, (12, 6)));
+    sim.received(hero).unwrap();
+    sim.received(second).unwrap();
+    let mut lines = Vec::new();
+    for _ in 0..30 {
+        sim.advance(100).unwrap();
+        lines = sim.received(hero).unwrap();
+        if !with(&lines, &format!("su 3 {id} 1 ")).is_empty() {
+            break;
+        }
+    }
+    let skill = with(&lines, &format!("su 3 {id} 1 "));
+    let targets: Vec<&str> = skill.iter().filter_map(|line| line.split(' ').nth(4)).collect();
+    assert_eq!(skill.len(), 2, "{lines:?}");
+    assert!(
+        skill.iter().all(|line| line.split(' ').nth(5) == Some("211")),
+        "{skill:?}"
+    );
+    assert!(targets.contains(&"1") && targets.contains(&"2"), "{skill:?}");
+}
+
+/// The target window answers only for a player the asker sees: Hero2, an invisible game master, gets no `st`; seen
+/// again, it does.
+///
+/// Source: `docs/spec/world/visibility.md` §4 (an invisible game master is in no one's view).
+#[test]
+fn the_target_window_hides_an_invisible_game_master() {
+    let mut sim = game();
+    let (asker, _) = enter(&mut sim, hero(1, 1, 1_000, TOWN, (12, 6)));
+    enter(&mut sim, hero(2, 1, 1_000, TOWN, (12, 7)));
+    command(&mut sim, "player.invisible", "state=on player=Hero2");
+    sim.received(asker).unwrap();
+    sim.send(asker, &["ncif 1 2"]).unwrap();
+    assert!(with(&sim.received(asker).unwrap(), "st ").is_empty());
+    command(&mut sim, "player.invisible", "state=off player=Hero2");
+    sim.received(asker).unwrap();
+    sim.send(asker, &["ncif 1 2"]).unwrap();
+    assert_eq!(with(&sim.received(asker).unwrap(), "st 1 2 ").len(), 1);
+}

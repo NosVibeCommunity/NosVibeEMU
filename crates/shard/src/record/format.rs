@@ -2,15 +2,15 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 8
+//! nosvibe-recording 11
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=-
-//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1
+//! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1 skills_ready=0 cast=- mp_regen=0 effects=-
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! respawn due=31200 spawn=monster:3
-//! player key=1#2 session=1 account=1 role=player … tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
@@ -32,8 +32,8 @@
 //! others alike.
 
 use super::{
-    ContentStamp, Event, InstanceState, PinState, PlayerState, PopulationState, Recording, RecordingHeader, Snapshot,
-    TimerState,
+    BuffState, ContentStamp, Event, InstanceState, PinState, PlayerState, PopulationState, Recording, RecordingHeader,
+    Snapshot, TimerState,
 };
 use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed};
 use content::ShellGrade;
@@ -42,8 +42,8 @@ use core::fmt::{self, Write as _};
 use core::str::FromStr;
 use game_api::PinKey;
 use ids::{
-    AccountId, CellonOptionId, ChannelId, CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle, ItemInstanceId,
-    ItemVnum, MapId, MonsterVnum, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum, SpawnId, SpawnKind,
+    AccountId, CardId, CellonOptionId, ChannelId, CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle,
+    ItemInstanceId, ItemVnum, MapId, MonsterVnum, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum, SpawnId, SpawnKind,
 };
 use proto::{Codepage, Region};
 use world::items::{
@@ -52,9 +52,10 @@ use world::items::{
     WallTime,
 };
 use world::{
-    Ai, AiState, Appearance, Attackers, ClientId, Entity, GameTime, GroundItem, GroundKey, Levels, MapInstanceId,
-    Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, Respawn, Role,
-    SaveState, SessionId, SlabKey, Walk, path::Route,
+    Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Cooldown, Earned, Entity, Fight, GameTime,
+    GroundItem, GroundKey, Levels, MapInstanceId, Monster, MonsterCast, MonsterKey, NewGroundItem, NewMonster, NewNpc,
+    Npc, NpcKey, PlayerFlags, PlayerKey, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff,
+    SessionId, SlabKey, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -74,7 +75,17 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// `item_block` and `item_lift` messages).
 /// 8: each map instance's monsters, NPCs and ground items (`monster`, `npc`, `ground` lines after its line), their
 /// tables' free slots, its client ID counter (`next_id`) and its respawns due (`respawn` lines).
-pub const FORMAT_VERSION: u32 = 8;
+/// 9: each player's and each entering character's skills, quick bar and saved buffs (`skills`, `quick`, `buffs`), a
+/// player's HP and MP last saved (`vitals`) and whether its progress changed (`progress_changed`), the damage each
+/// attacker of a monster dealt (`<entity>@<last>:<damage>`); each player's state in combat (`dead`, `asked`, `hurt`,
+/// `skilled`, `regen`, `cast`, `cooldowns`; a game master's trace is not recorded) and each monster's skill cooldown
+/// (`skills_ready`).
+/// 10: each player's and each entering character's experience and gold (`earned`), and the monster that dropped a
+/// ground item (`by`); each player's and each monster's running buffs (`effects`: card, caster level, caster, start,
+/// end, side effects' start, version, each effect's next tick; the rest comes from the card in the recording's
+/// content).
+/// 11: each monster's skill being cast (`cast`) and when its MP may next regenerate (`mp_regen`).
+pub const FORMAT_VERSION: u32 = 11;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -293,6 +304,41 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         Some((map, cell)) => write!(out, "{},{},{}", map.get(), cell.x, cell.y)?,
         None => out.push('-'),
     }
+    let progress = &p.progress;
+    write!(
+        out,
+        " vitals={},{} earned={} skills={} quick={} buffs={} progress_changed={}",
+        s.vitals.0,
+        s.vitals.1,
+        earned_text(progress.earned),
+        skills_text(progress.skills()),
+        quick_text(progress.quick()),
+        dashed(
+            progress
+                .buffs
+                .iter()
+                .map(|b| format!("{}.{}.{}", b.card.get(), b.level, b.ends.as_millis()))
+        ),
+        u8::from(p.progress_changed),
+    )?;
+    let fight = &p.fight;
+    write!(
+        out,
+        " dead={} asked={} hurt={} skilled={} regen={} cast={} cooldowns={}",
+        optional(fight.dead_since.map(GameTime::as_millis)),
+        u8::from(fight.revive_asked),
+        optional(fight.last_damage.map(GameTime::as_millis)),
+        optional(fight.last_skill.map(GameTime::as_millis)),
+        optional(fight.regen_at.map(GameTime::as_millis)),
+        fight.cast.map_or_else(|| "-".to_owned(), cast_text),
+        dashed(
+            fight
+                .cooldowns
+                .iter()
+                .map(|c| format!("{}.{}.{}", c.skill.get(), c.cast_id, c.ready.as_millis()))
+        ),
+    )?;
+    write!(out, " effects={}", effects_text(&p.effects))?;
     let items = &p.items;
     write!(
         out,
@@ -440,6 +486,88 @@ fn grade_of(name: &str) -> Option<ShellGrade> {
         "pvp" => ShellGrade::Pvp,
         _ => return None,
     })
+}
+
+/// `items` joined by `,`; `-` for none (an empty value would not read as a field).
+fn dashed<T: fmt::Display>(items: impl Iterator<Item = T>) -> String {
+    let text = list(items);
+    if text.is_empty() { "-".to_owned() } else { text }
+}
+
+/// Skills as their numbers joined by `,`; `-` for none.
+fn skills_text(skills: &[SkillVnum]) -> String {
+    dashed(skills.iter().map(|skill| skill.get()))
+}
+
+fn skills_of(text: &str) -> Option<Vec<SkillVnum>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|word| word.parse().ok().map(SkillVnum::new))
+        .collect()
+}
+
+/// Quick bar slots as `<bar>.<slot>.<kind>.<group>.<value>` joined by `,`; `-` for none.
+fn quick_text(quick: &[QuickEntry]) -> String {
+    dashed(
+        quick
+            .iter()
+            .map(|q| format!("{}.{}.{}.{}.{}", q.bar, q.slot, q.kind, q.group, q.value)),
+    )
+}
+
+/// What a character earned as `<level xp>,<job xp>,<hero xp>,<gold>`.
+fn earned_text(e: Earned) -> String {
+    format!("{},{},{},{}", e.level_xp, e.job_xp, e.hero_xp, e.gold)
+}
+
+fn earned_of(text: &str) -> Option<Earned> {
+    let mut n = text.split(',');
+    let earned = Earned {
+        level_xp: n.next()?.parse().ok()?,
+        job_xp: n.next()?.parse().ok()?,
+        hero_xp: n.next()?.parse().ok()?,
+        gold: n.next()?.parse().ok()?,
+    };
+    n.next().is_none().then_some(earned)
+}
+
+fn quick_of(text: &str) -> Option<Vec<QuickEntry>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|word| {
+            let mut n = word.split('.');
+            let entry = QuickEntry {
+                bar: n.next()?.parse().ok()?,
+                slot: n.next()?.parse().ok()?,
+                kind: n.next()?.parse().ok()?,
+                group: n.next()?.parse().ok()?,
+                value: n.next()?.parse().ok()?,
+            };
+            n.next().is_none().then_some(entry)
+        })
+        .collect()
+}
+
+/// Buffs as `<card>.<level>.<number>` joined by `,` (`-` for none): the number is when it ends, or the time left.
+fn buffs_of(text: &str) -> Option<Vec<(CardId, u8, u64)>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|word| {
+            let mut n = word.split('.');
+            let buff = (
+                CardId::new(n.next()?.parse().ok()?),
+                n.next()?.parse().ok()?,
+                n.next()?.parse().ok()?,
+            );
+            n.next().is_none().then_some(buff)
+        })
+        .collect()
 }
 
 /// The tattoos as `<skill>:<level>` or `-` each.
@@ -642,7 +770,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             writeln!(
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
-                 save_version={} tattoos={} items={} events={}",
+                 save_version={} earned={} skills={} quick={} buffs={} tattoos={} items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -656,6 +784,15 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 character.cell.x,
                 character.cell.y,
                 character.save_version,
+                earned_text(character.progress.earned),
+                skills_text(&character.progress.skills),
+                quick_text(&character.progress.quick),
+                dashed(character.progress.buffs.iter().map(|b| format!(
+                    "{}.{}.{}",
+                    b.card.get(),
+                    b.level,
+                    b.remaining_ms
+                ))),
                 tattoos_text(&character.items.tattoos),
                 character.items.items.len(),
                 character.items.events.len(),
@@ -723,7 +860,7 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
         writeln!(
             out,
             "monster key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} ai={} \
-             next_think={} next_attack={} route={} attackers={} maxima={}",
+             next_think={} next_attack={} route={} attackers={} maxima={} skills_ready={} cast={} mp_regen={} effects={}",
             m.vnum.get(),
             spawn_text(m.spawn()),
             m.client_id(),
@@ -738,7 +875,16 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             m.next_attack.as_millis(),
             route_text(m.route),
             attackers_text(p.attackers.iter().find(|(slot, _)| slot == key).map(|(_, list)| list)),
-            m.maxima_version
+            m.maxima_version,
+            m.skills_ready.as_millis(),
+            m.cast.map_or_else(|| "-".to_owned(), monster_cast_text),
+            m.mp_regen_at().as_millis(),
+            effects_text(
+                p.effects
+                    .iter()
+                    .find(|(slot, _)| slot == key)
+                    .map_or(&[][..], |(_, list)| list.as_slice())
+            )
         )?;
     }
     for (key, n) in &p.npcs {
@@ -763,12 +909,13 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
     for (key, g) in &p.ground {
         writeln!(
             out,
-            "ground key={key} vnum={} amount={} id={} cell={} owner={} dropped_at={}",
+            "ground key={key} vnum={} amount={} id={} cell={} owner={} by={} dropped_at={}",
             g.vnum.get(),
             g.amount,
             g.client_id(),
             cell_text(g.cell()),
             optional(g.owner.map(CharacterId::get)),
+            optional(g.dropped_by.map(|vnum| u64::from(vnum.get()))),
             g.dropped_at.as_millis()
         )?;
     }
@@ -821,6 +968,154 @@ fn entity_text(entity: Entity) -> String {
         Entity::Npc(key) => format!("npc:{}:{}", key.instance().slab_key(), key.slab_key()),
         Entity::Ground(key) => format!("ground:{}:{}", key.instance().slab_key(), key.slab_key()),
     }
+}
+
+/// A skill being cast: `<skill>@<ends>@<aim>`, the aim `<entity>` (with `/<x>,<y>` for a dash's cell) or
+/// `cell/<x>,<y>`.
+fn cast_text(cast: Cast) -> String {
+    let aim = match cast.aim {
+        Aim::Entity { target, dash: None } => entity_text(target),
+        Aim::Entity {
+            target,
+            dash: Some(cell),
+        } => format!("{}/{}", entity_text(target), cell_text(cell)),
+        Aim::Cell(cell) => format!("cell/{}", cell_text(cell)),
+    };
+    format!("{}@{}@{aim}", cast.skill.get(), cast.ends.as_millis())
+}
+
+fn cast_of(text: &str) -> Option<Cast> {
+    let mut parts = text.splitn(3, '@');
+    let skill = SkillVnum::new(parts.next()?.parse().ok()?);
+    let ends = GameTime::from_millis(parts.next()?.parse().ok()?);
+    let aim = parts.next()?;
+    let aim = match aim.split_once('/') {
+        Some(("cell", cell)) => Aim::Cell(cell_of(cell)?),
+        Some((entity, cell)) => Aim::Entity {
+            target: entity_of(entity)?,
+            dash: Some(cell_of(cell)?),
+        },
+        None => Aim::Entity {
+            target: entity_of(aim)?,
+            dash: None,
+        },
+    };
+    Some(Cast { skill, aim, ends })
+}
+
+/// A monster's cast as `<skill>@<lands>@self|target`; `-` for none.
+fn monster_cast_text(cast: MonsterCast) -> String {
+    let aim = if cast.on_self { "self" } else { "target" };
+    format!("{}@{}@{aim}", cast.skill.get(), cast.ends().as_millis())
+}
+
+fn monster_cast_of(text: &str) -> Option<Option<MonsterCast>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.splitn(3, '@');
+    let skill = SkillVnum::new(parts.next()?.parse().ok()?);
+    let ends = GameTime::from_millis(parts.next()?.parse().ok()?);
+    let on_self = match parts.next()? {
+        "self" => true,
+        "target" => false,
+        _ => return None,
+    };
+    Some(Some(MonsterCast::new(skill, on_self, ends)))
+}
+
+/// Running buffs as `<card>/<level>/<caster>/<started>/<ends>/<side effects>/<version>/<next ticks>` joined by `,`
+/// (each time `-` when none, the next ticks joined by `+`, `~` for a buff without effects); `-` for none.
+fn effects_text(states: &[BuffState]) -> String {
+    let words: Vec<String> = states
+        .iter()
+        .map(|state| {
+            let next: Vec<String> = state
+                .next
+                .iter()
+                .map(|time| optional(time.map(GameTime::as_millis)))
+                .collect();
+            format!(
+                "{}/{}/{}/{}/{}/{}/{}/{}",
+                state.card.get(),
+                state.level,
+                state.caster.map_or_else(|| "-".to_owned(), entity_text),
+                state.started.as_millis(),
+                optional(state.ends.map(GameTime::as_millis)),
+                optional(state.side_at.map(GameTime::as_millis)),
+                state.version,
+                if next.is_empty() {
+                    "~".to_owned()
+                } else {
+                    next.join("+")
+                },
+            )
+        })
+        .collect();
+    if words.is_empty() {
+        "-".to_owned()
+    } else {
+        words.join(",")
+    }
+}
+
+fn effects_of(text: &str) -> Option<Vec<BuffState>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    let time = |word: &str| -> Option<Option<GameTime>> {
+        if word == "-" {
+            return Some(None);
+        }
+        Some(Some(GameTime::from_millis(word.parse().ok()?)))
+    };
+    text.split(',')
+        .map(|word| {
+            let mut parts = word.split('/');
+            let card = CardId::new(parts.next()?.parse().ok()?);
+            let level = parts.next()?.parse().ok()?;
+            let caster = match parts.next()? {
+                "-" => None,
+                entity => Some(entity_of(entity)?),
+            };
+            let started = GameTime::from_millis(parts.next()?.parse().ok()?);
+            let ends = time(parts.next()?)?;
+            let side_at = time(parts.next()?)?;
+            let version = ContentVersion::new(parts.next()?.parse().ok()?);
+            let next = match parts.next()? {
+                "~" => Vec::new(),
+                ticks => ticks.split('+').map(time).collect::<Option<Vec<_>>>()?,
+            };
+            parts.next().is_none().then_some(BuffState {
+                card,
+                level,
+                caster,
+                started,
+                ends,
+                side_at,
+                version,
+                next,
+            })
+        })
+        .collect()
+}
+
+/// Cooldowns as `<skill>.<cast id>.<ready>` joined by `,`; `-` for none.
+fn cooldowns_of(text: &str) -> Option<Vec<Cooldown>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|word| {
+            let mut parts = word.split('.');
+            let cooldown = Cooldown {
+                skill: SkillVnum::new(parts.next()?.parse().ok()?),
+                cast_id: parts.next()?.parse().ok()?,
+                ready: GameTime::from_millis(parts.next()?.parse().ok()?),
+            };
+            parts.next().is_none().then_some(cooldown)
+        })
+        .collect()
 }
 
 fn entity_of(text: &str) -> Option<Entity> {
@@ -881,7 +1176,14 @@ fn attackers_text(list: Option<&Attackers>) -> String {
     let words: Vec<String> = list
         .as_slice()
         .iter()
-        .map(|attacker| format!("{}@{}", entity_text(attacker.entity), attacker.last.as_millis()))
+        .map(|attacker| {
+            format!(
+                "{}@{}:{}",
+                entity_text(attacker.entity),
+                attacker.last.as_millis(),
+                attacker.damage
+            )
+        })
         .collect();
     words.join(",")
 }
@@ -892,13 +1194,14 @@ fn attackers_of(text: &str) -> Option<Attackers> {
         return Some(list);
     }
     for word in text.split(',') {
-        let (entity, last) = word.split_once('@')?;
+        let (entity, rest) = word.split_once('@')?;
+        let (last, damage) = rest.split_once(':')?;
         let entity = entity_of(entity)?;
         // Each entity once, at most `ATTACKERS`: a list written otherwise is refused, not merged.
         if list.as_slice().iter().any(|known| known.entity == entity) || list.as_slice().len() >= world::ATTACKERS {
             return None;
         }
-        list.note(entity, GameTime::from_millis(last.parse().ok()?));
+        list.note_damage(entity, GameTime::from_millis(last.parse().ok()?), damage.parse().ok()?);
     }
     Some(list)
 }
@@ -944,10 +1247,17 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
         };
         let mut monster = Monster::restored(new, ClientId::new(f.num("id")?), f.mapped("cell", cell_of)?, ai);
         monster.maxima_version = ContentVersion::new(f.num("maxima")?);
+        monster.skills_ready = f.time("skills_ready")?;
+        monster.cast = f.mapped("cast", monster_cast_of)?;
+        monster.set_mp_regen_at(f.time("mp_regen")?);
         let key = f.key("key")?;
         let attackers = f.mapped("attackers", attackers_of)?;
         if !attackers.is_empty() {
             population.attackers.push((key, attackers));
+        }
+        let effects = f.mapped("effects", effects_of)?;
+        if !effects.is_empty() {
+            population.effects.push((key, effects));
         }
         population.monsters.push((key, monster));
     }
@@ -981,6 +1291,11 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
             amount: f.num("amount")?,
             cell: f.mapped("cell", cell_of)?,
             owner: f.optional("owner")?.map(CharacterId::new),
+            dropped_by: f
+                .optional("by")?
+                .map(|vnum: u64| u32::try_from(vnum).map(MonsterVnum::new))
+                .transpose()
+                .map_err(|_| f.error(FormatErrorKind::BadValue("by")))?,
         };
         let item = GroundItem::restored(new, ClientId::new(f.num("id")?), f.time("dropped_at")?);
         population.ground.push((f.key("key")?, item));
@@ -1605,6 +1920,10 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                     }
                 }
             },
+            vitals: match f.numbers::<u32>("vitals")?.as_slice() {
+                &[hp, mp] => (hp, mp),
+                _ => return Err(f.error(FormatErrorKind::BadValue("vitals"))),
+            },
         },
         _ => return Err(f.error(FormatErrorKind::BadValue("save"))),
     };
@@ -1640,6 +1959,42 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             }
             items
         },
+        progress: {
+            let mut progress = Progress::restore(
+                &ProgressRecord {
+                    earned: f.mapped("earned", earned_of)?,
+                    skills: f.mapped("skills", skills_of)?,
+                    quick: f.mapped("quick", quick_of)?,
+                    buffs: Vec::new(),
+                },
+                GameTime::ZERO,
+            );
+            progress.buffs = f
+                .mapped("buffs", buffs_of)?
+                .into_iter()
+                .map(|(card, level, ends)| SavedBuff {
+                    card,
+                    level,
+                    ends: GameTime::from_millis(ends),
+                })
+                .collect();
+            progress
+        },
+        progress_changed: f.flag("progress_changed")?,
+        fight: Fight {
+            dead_since: f.optional("dead")?.map(GameTime::from_millis),
+            revive_asked: f.flag("asked")?,
+            last_damage: f.optional("hurt")?.map(GameTime::from_millis),
+            last_skill: f.optional("skilled")?.map(GameTime::from_millis),
+            regen_at: f.optional("regen")?.map(GameTime::from_millis),
+            cast: match f.raw("cast")? {
+                "-" => None,
+                text => Some(cast_of(text).ok_or_else(|| f.error(FormatErrorKind::BadValue("cast")))?),
+            },
+            cooldowns: f.mapped("cooldowns", cooldowns_of)?,
+            trace: None,
+        },
+        effects: f.mapped("effects", effects_of)?,
         cell: match f.raw("cell")? {
             "-" => None,
             _ => {
@@ -1739,6 +2094,20 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                     map: MapId::new(f.num("map")?),
                     cell: CellPos::new(f.num("x")?, f.num("y")?),
                     items: Box::new(read_items(lines, &f)?),
+                    progress: Box::new(ProgressRecord {
+                        earned: f.mapped("earned", earned_of)?,
+                        skills: f.mapped("skills", skills_of)?,
+                        quick: f.mapped("quick", quick_of)?,
+                        buffs: f
+                            .mapped("buffs", buffs_of)?
+                            .into_iter()
+                            .map(|(card, level, remaining_ms)| BuffRecord {
+                                card,
+                                level,
+                                remaining_ms,
+                            })
+                            .collect(),
+                    }),
                     save_version: f.num("save_version")?,
                 },
                 save_floor: f.num("save_floor")?,

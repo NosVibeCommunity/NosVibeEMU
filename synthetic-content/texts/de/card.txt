@@ -1,3 +1,15 @@
 1	Lahmer Arm
 2	Der Arm schmerzt nach dem Treffer.
 3	Zweiter Atem
+4	Blutung
+5	Starker Arm
+6	Verwurzelt
+7	Kraft
+8	Betäubt
+9	Wut
+10	Letztes Gefecht
+11	Mut
+12	Glücksspiel
+13	Langsames Gift
+14	Schnelles Gift
+15	Kraft II

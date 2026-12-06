@@ -153,7 +153,7 @@ pub(super) static ROWS: [Row; 100] = [
         F::Amount,
         F::None,
     )
-    .owner(),
+    .calc(),
     r(
         103,
         2,

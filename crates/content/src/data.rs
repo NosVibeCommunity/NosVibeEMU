@@ -7,6 +7,7 @@ use crate::digest::Fnv1a;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
 use crate::kinds::drop::{MapDrops, MonsterDrops};
+use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
 use crate::kinds::monster::MonsterDef;
 use crate::kinds::progression::Progression;
@@ -31,6 +32,7 @@ pub(crate) struct Data {
     pub cellons: Arc<Cellons>,
     pub tattoos: Arc<Tattoos>,
     pub classes: Arc<Classes>,
+    pub formula: Arc<Formula>,
     pub texts: Arc<Texts>,
     /// Every map's placements (format 3, D80).
     pub spawns: Arc<Spawns>,
@@ -91,6 +93,7 @@ pub(crate) struct DataDigests {
     pub cellons: u64,
     pub tattoos: u64,
     pub classes: u64,
+    pub formula: u64,
     pub texts: u64,
     pub spawns: u64,
     pub drops: u64,
@@ -111,6 +114,7 @@ pub(crate) struct DataSources {
     pub cellons: Option<Arc<Cellons>>,
     pub tattoos: Option<Arc<Tattoos>>,
     pub classes: Option<Arc<Classes>>,
+    pub formula: Option<Arc<Formula>>,
     pub texts: Vec<TextFile>,
     pub templates: Option<Arc<Templates>>,
     pub spawns: Vec<Arc<MapSpawns>>,
@@ -139,6 +143,7 @@ impl Data {
             cellons: sources.cellons.unwrap_or_default(),
             tattoos: sources.tattoos.unwrap_or_default(),
             classes: sources.classes.unwrap_or_default(),
+            formula: sources.formula.unwrap_or_default(),
             texts,
             spawns: match base {
                 // The placements index of 15,000 rows is the base's while every file is.
@@ -201,6 +206,7 @@ impl Data {
             cellons: debug_digest(&*self.cellons),
             tattoos: debug_digest(&*self.tattoos),
             classes: debug_digest(&*self.classes),
+            formula: debug_digest(&*self.formula),
             texts: self.texts.digest(),
             spawns: self.spawns.digest(),
             drops: self.drops.digest(),
@@ -222,6 +228,7 @@ impl Data {
             cellons: whole(self.cellons, &base.cellons),
             tattoos: whole(self.tattoos, &base.tattoos),
             classes: whole(self.classes, &base.classes),
+            formula: whole(self.formula, &base.formula),
             texts: if self.texts.same_chunks(&base.texts) {
                 Arc::clone(&base.texts)
             } else {
@@ -276,6 +283,7 @@ impl Data {
             cellons: shared_digest(&data.cellons, &base.cellons, base_digests.cellons),
             tattoos: shared_digest(&data.tattoos, &base.tattoos, base_digests.tattoos),
             classes: shared_digest(&data.classes, &base.classes, base_digests.classes),
+            formula: shared_digest(&data.formula, &base.formula, base_digests.formula),
             texts: if Arc::ptr_eq(&data.texts, &base.texts) {
                 base_digests.texts
             } else {
@@ -336,7 +344,7 @@ impl Data {
                 }
             )*};
         }
-        take!(shells, runes, cellons, tattoos, classes, progression);
+        take!(shells, runes, cellons, tattoos, classes, formula, progression);
         if self.map_drops.same(&other.map_drops) {
             self.map_drops = Arc::clone(&other.map_drops);
             digests.map_drops = theirs.map_drops;
@@ -393,6 +401,7 @@ impl Data {
         add(address(&self.cellons), size_of::<Cellons>() + self.cellons.heap_bytes());
         add(address(&self.tattoos), size_of::<Tattoos>() + self.tattoos.heap_bytes());
         add(address(&self.classes), size_of::<Classes>() + self.classes.heap_bytes());
+        add(address(&self.formula), size_of::<Formula>() + self.formula.heap_bytes());
         add(address(&self.spawns), size_of::<Spawns>() + self.spawns.index_bytes());
         for file in self.spawns.files() {
             add(address(file), size_of::<MapSpawns>() + file.heap_bytes());
@@ -420,6 +429,7 @@ impl Data {
             cellons,
             tattoos,
             classes,
+            formula,
             texts,
             spawns,
             drops,
@@ -429,7 +439,8 @@ impl Data {
         let _ = write!(
             into,
             " items {items:016x} cards {cards:016x} skills {skills:016x} monsters {monsters:016x} shells {shells:016x} \
-             runes {runes:016x} cellons {cellons:016x} tattoos {tattoos:016x} classes {classes:016x} texts {texts:016x} \
+             runes {runes:016x} cellons {cellons:016x} tattoos {tattoos:016x} classes {classes:016x} formula {formula:016x} \
+             texts {texts:016x} \
              spawns {spawns:016x} drops {drops:016x} map drops {map_drops:016x} progression {progression:016x}"
         );
     }

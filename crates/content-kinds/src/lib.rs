@@ -19,6 +19,12 @@ pub use kinds::class::{ByKind, ClassDoc, ClassStats, Classes, ClassesDoc};
 pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
 pub use kinds::format::{FORMAT, FormatDoc};
+pub use kinds::formula::{
+    BaseConstants, Combine, CritConstants, CritMidpoint, CritReceivedChance, CritReceivedDamage, DEFAULT_LEVEL_BANDS,
+    ELEMENTS, ElementConstants, ElementTaken, FactorBand, Formula, FormulaDoc, HiddenDefencePlace, HitConstants,
+    LowDamage, Mismatch, PctMaxHp, Plus15, PvpConstants, PvpDisplay, RangePenalty, RoundingChoice, Switches,
+    UPGRADE_LEADS, UpgradeConstants,
+};
 pub use kinds::item::{
     AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Heal, ITEM_EFFECTS, ItemAttributes,
     ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem, ShellKind, Specialist,
@@ -32,8 +38,8 @@ pub use kinds::monster::{
 pub use kinds::names::{Name, class_name};
 pub use kinds::portal::{Destination, PortalDef, PortalDoc};
 pub use kinds::progression::{
-    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GoldDoc, Ground, LevelBand, Penalty, Progression,
-    ProgressionDoc, Rates, RegenerationDoc, Revive,
+    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GOLD_ITEM, GoldDoc, Ground, LevelBand, LevelTimes,
+    Penalty, Progression, ProgressionDoc, Rates, RegenerationDoc, Revive,
 };
 pub use kinds::skill::{
     Cell, ClassLevels, Combo, SKILL_EFFECTS, SkillAffects, SkillAttack, SkillDef, SkillDoc, SkillHit, SkillKind,
@@ -49,8 +55,8 @@ pub use kinds::upgrade::{
     ShellOptionDef, ShellOptionDoc, Shells, ShellsDoc, TattooDef, TattooDoc, TattooEffects, Tattoos, TattoosDoc,
 };
 pub use kinds::world::{
-    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint,
-    WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
+    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, Respawn as SavePoint, RespawnDoc, SavesDoc, StartDoc,
+    StartItem, StartItemDoc, StartPoint, StartSkillsDoc, WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use problem::{Location, Problem, Reason, Refused};
 pub use table::{Definition, Table};

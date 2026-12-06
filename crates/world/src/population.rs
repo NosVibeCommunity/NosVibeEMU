@@ -3,6 +3,7 @@
 //! (`docs/spec/monsters/entities.md`). The instance owns it, so a dropped instance takes all of it along (plan §6).
 
 use crate::attackers::{Attacker, Attackers};
+use crate::effects::Effects;
 use crate::entity::{ClientId, Entity, EntityKind, Local};
 use crate::ground::{GroundItem, NewGroundItem};
 use crate::monsters::{Monster, NewMonster};
@@ -45,6 +46,9 @@ pub(crate) struct Population {
     free_engaged: Vec<u32>,
     /// Each monster slot's place in the pool ([`NO_PLACE`]: none), by slot index.
     places: Vec<u32>,
+    /// The running buffs of the monsters that have any, by slot (`docs/spec/combat/buffs.md` §1): off the monster's
+    /// row, which stays within its budget.
+    buffed: Vec<(SlabKey, Box<Effects>)>,
     pub(crate) spatial: SpatialIndex,
 }
 
@@ -61,6 +65,7 @@ impl Default for Population {
             engaged: Vec::new(),
             free_engaged: Vec::new(),
             places: Vec::new(),
+            buffed: Vec::new(),
             spatial: SpatialIndex::default(),
         }
     }
@@ -126,6 +131,7 @@ impl Population {
 
     pub(crate) fn remove_monster(&mut self, slot: SlabKey) -> Option<Monster> {
         self.forget_attackers(slot);
+        self.take_effects(slot);
         let monster = self.monsters.remove(slot)?;
         self.unindex(monster.client_id());
         self.spatial.remove(Local::Monster(slot), monster.cell());
@@ -213,6 +219,11 @@ impl Population {
     /// Notes an attacker of a monster at `at` ([`Attackers::note`]), giving the monster a place in the pool if it has
     /// none. Whether the monster exists.
     pub(crate) fn note_attacker(&mut self, slot: SlabKey, entity: Entity, at: GameTime) -> bool {
+        self.note_damage(slot, entity, at, 0)
+    }
+
+    /// [`Population::note_attacker`], adding `damage` to what `entity` dealt ([`Attackers::note_damage`]).
+    pub(crate) fn note_damage(&mut self, slot: SlabKey, entity: Entity, at: GameTime, damage: u64) -> bool {
         if self.monsters.get(slot).is_none() {
             return false;
         }
@@ -234,7 +245,7 @@ impl Population {
             }
         };
         if let Some(list) = self.engaged.get_mut(place as usize) {
-            list.note(entity, at);
+            list.note_damage(entity, at, damage);
         }
         true
     }
@@ -268,6 +279,36 @@ impl Population {
     }
 
     // Respawns.
+
+    /// A monster's running buffs.
+    pub(crate) fn effects(&self, slot: SlabKey) -> Option<&Effects> {
+        let at = self.buffed.binary_search_by_key(&slot, |&(key, _)| key).ok()?;
+        self.buffed.get(at).map(|(_, effects)| &**effects)
+    }
+
+    /// A monster's running buffs to change, made empty when it has none (`None` for a monster not on the instance).
+    pub(crate) fn effects_mut(&mut self, slot: SlabKey) -> Option<&mut Effects> {
+        let at = match self.buffed.binary_search_by_key(&slot, |&(key, _)| key) {
+            Ok(at) => at,
+            Err(at) => {
+                self.monsters.get(slot)?;
+                self.buffed.insert(at, (slot, Box::default()));
+                at
+            }
+        };
+        self.buffed.get_mut(at).map(|(_, effects)| &mut **effects)
+    }
+
+    /// Takes a monster's running buffs away (none left: the entry goes).
+    pub(crate) fn take_effects(&mut self, slot: SlabKey) -> Option<Box<Effects>> {
+        let at = self.buffed.binary_search_by_key(&slot, |&(key, _)| key).ok()?;
+        Some(self.buffed.remove(at).1)
+    }
+
+    /// The monsters with running buffs, by slot.
+    pub(crate) fn buffed(&self) -> &[(SlabKey, Box<Effects>)] {
+        &self.buffed
+    }
 
     pub(crate) fn schedule_respawn(&mut self, respawn: Respawn) {
         let at = self.respawns.partition_point(|other| *other <= respawn);
@@ -315,6 +356,12 @@ impl Population {
             + self.engaged.capacity() * size_of::<Attackers>()
             + self.free_engaged.capacity() * size_of::<u32>()
             + self.places.capacity() * size_of::<u32>()
+            + self.buffed.capacity() * size_of::<(SlabKey, Box<Effects>)>()
+            + self
+                .buffed
+                .iter()
+                .map(|(_, effects)| size_of::<Effects>() + effects.heap_bytes())
+                .sum::<usize>()
             + self.spatial.heap_bytes()
     }
 }

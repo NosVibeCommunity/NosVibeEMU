@@ -30,6 +30,8 @@ pub enum ContentKind {
     Tattoo,
     /// The class constants of the base stats ([`crate::Classes`]).
     ClassStats,
+    /// The damage pipeline's constants and switches ([`crate::Formula`]): one document.
+    Formula,
     /// The texts of every language and the BCard templates ([`crate::Texts`]).
     Text,
     /// Placements of monsters and NPCs on maps ([`crate::Spawns`]).
@@ -57,6 +59,7 @@ impl ContentKind {
             Self::CellonOption => "cellon option",
             Self::Tattoo => "tattoo design",
             Self::ClassStats => "class",
+            Self::Formula => "formula",
             Self::Text => "text",
             Self::Spawn => "spawn",
             Self::Drop => "drop",
@@ -115,6 +118,8 @@ pub enum ContentPart {
     Tattoos,
     /// The class constants of the base stats (`classes.toml`).
     BaseStats,
+    /// The damage pipeline's constants and switches (`formula.toml`).
+    Formula,
     /// Every language's texts and the BCard templates.
     Texts,
     /// Placements of monsters and NPCs on maps.
@@ -127,7 +132,7 @@ pub enum ContentPart {
 
 impl ContentPart {
     /// Every part.
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 20] = [
         Self::MapGrid,
         Self::MapAttributes,
         Self::Portals,
@@ -143,6 +148,7 @@ impl ContentPart {
         Self::Cellons,
         Self::Tattoos,
         Self::BaseStats,
+        Self::Formula,
         Self::Texts,
         Self::Spawns,
         Self::Drops,
@@ -165,6 +171,7 @@ impl ContentPart {
             Self::Cellons => ContentKind::CellonOption,
             Self::Tattoos => ContentKind::Tattoo,
             Self::BaseStats => ContentKind::ClassStats,
+            Self::Formula => ContentKind::Formula,
             Self::Texts => ContentKind::Text,
             Self::Spawns => ContentKind::Spawn,
             Self::Drops => ContentKind::Drop,
@@ -173,8 +180,8 @@ impl ContentPart {
     }
 
     /// Its name in reports: `map grid`, `map attributes`, `portals`, `world settings`, `base speed`, `item stats`,
-    /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`, `texts`,
-    /// `spawns`, `drops`, `progression`.
+    /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`,
+    /// `formula`, `texts`, `spawns`, `drops`, `progression`.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -193,6 +200,7 @@ impl ContentPart {
             Self::Cellons => "cellons",
             Self::Tattoos => "tattoos",
             Self::BaseStats => "base stats",
+            Self::Formula => "formula",
             Self::Texts => "texts",
             Self::Spawns => "spawns",
             Self::Drops => "drops",

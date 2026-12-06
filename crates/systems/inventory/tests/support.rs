@@ -100,6 +100,7 @@ pub fn hero(n: u64, items: Vec<(ItemPlace, ItemInstance)>) -> CharacterRecord {
             items,
             ..ItemsSnapshot::default()
         }),
+        progress: Default::default(),
         save_version: 1,
     }
 }

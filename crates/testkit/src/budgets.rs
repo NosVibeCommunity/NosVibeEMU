@@ -11,9 +11,17 @@
 //!   the player, broadcasts `mv` to the rest of the map): the engine's parse, dispatch and broadcast path alone,
 //!   without movement's checks. Movement's own `walk` ([`WALK_EAST`], [`WALK_BACK`]) is measured on the same harness.
 //! - `bench_horde <vnum> <count>` ([`BENCH_HORDE`]): `count` monsters of `vnum` on random walkable cells of the
-//!   sender's map, with full HP: the AI's load (`ai_tick_ns`, task 5.3); [`StepBench::tick`] times one map tick.
+//!   sender's map, with full HP, and [`BENCH_HP`] for the map's players, who keep being chased: the AI's load (`ai_tick_ns`, task 5.3); [`StepBench::tick`] times one map tick.
 //! - [`StepBench::geared`]: players wearing a full set ([`geared_character`]), for the equip path ([`WEAR_SWAP`]):
 //!   the equip rules, the move, the item events, the sheet's rebuild and the packets (task 4.7, D71).
+//! - [`HitBench`]: one hit of the damage pipeline, player → monster, full gear, trace off (`hit_pipeline_*`, phase 5
+//!   D102).
+//! - `bench_buff` ([`BENCH_BUFF`], [`BUFF_AGAIN`]): a card put on the sender, as a skill's or a proc's card is
+//!   (`buff_cycle_*`, task 5.7).
+//! - [`StepBench::fighters`], `bench_target` and `bench_rearm` ([`BENCH_TARGET`], [`BENCH_REARM`]): players who know
+//!   the synthetic skills, a monster next to the sender that never dies, and a line that makes the sender's skills
+//!   ready again (and the fighters' HP full): one `u_s` on a monster after it, with its checks, the pipeline and
+//!   `su` (`skill_dispatch_*`, phase 5 D102).
 
 use content::{CellPos, Content};
 use game_api::items::{ItemInstance, ItemPlace};
@@ -129,6 +137,29 @@ pub const BENCH_MV: &str = "bench_mv";
 /// The header of [`bench_system`]'s horde: `bench_horde <vnum> <count>`.
 pub const BENCH_HORDE: &str = "bench_horde";
 
+/// The header of [`bench_system`]'s target: `bench_target <vnum>`, one monster of `vnum` on the cell east of the
+/// sender, standing still, with [`BENCH_HP`].
+pub const BENCH_TARGET: &str = "bench_target";
+
+/// The header of [`bench_system`]'s rearm: `bench_rearm`: the sender's cooldowns and cast dropped, its HP and every
+/// monster's of its instance set to [`BENCH_HP`], so the next `u_s` is used and hits.
+pub const BENCH_REARM: &str = "bench_rearm";
+
+/// The header of [`bench_system`]'s buff: `bench_buff <card>`: the card put on the sender, cast by itself at its
+/// level (`CardApplied`, as a skill's or a proc's card): the buffs bench (`buff_cycle_*`).
+pub const BENCH_BUFF: &str = "bench_buff";
+
+/// The buffs bench's line: card 4 of the synthetic content (attack +10 for 5 s) again on the sender. Once it runs,
+/// each one ends the running card and starts it over: its end and its start, `bf`, the sheet rebuilt.
+pub const BUFF_AGAIN: &str = "bench_buff 4";
+
+/// The HP of the skill bench's fighters: no hit kills them.
+pub const BENCH_HP: u32 = 1_000_000_000;
+
+/// The skill bench's use: skill 200 (cast ID 0, the synthetic basic attack) on the monster `bench_target` puts
+/// first on the town, client ID 2 (after the town's NPC).
+pub const SKILL_ON_TARGET: &str = "u_s 0 3 2";
+
 content::declare_reads!(
     /// What [`bench_system`] reads: a monster kind's maxima and a map's walkable cells, for its horde.
     pub struct BenchReads {
@@ -146,10 +177,72 @@ pub fn bench_system(r: &mut Registrar<'_>) {
     r.reads::<BenchReads>();
     r.packet(BENCH_MV, bench_mv);
     r.packet(BENCH_HORDE, bench_horde);
+    r.packet(BENCH_TARGET, bench_target);
+    r.packet(BENCH_REARM, bench_rearm);
+    r.packet(BENCH_BUFF, bench_buff);
+}
+
+fn bench_buff(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let card = line
+        .split(' ')
+        .nth(1)
+        .and_then(|word| word.parse::<u16>().ok())
+        .map(ids::CardId::new)
+        .ok_or(PacketError::NotNow)?;
+    let level = ctx.player(player).map(|p| p.levels.level).ok_or(PacketError::NotNow)?;
+    let holder = world::Entity::Player(player);
+    ctx.emit(game_api::Event::CardApplied {
+        target: holder,
+        card,
+        caster: Some(holder),
+        level,
+    });
+    Ok(())
+}
+
+fn bench_target(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let vnum = line
+        .split(' ')
+        .nth(1)
+        .and_then(|word| word.parse::<u32>().ok())
+        .map(ids::MonsterVnum::new)
+        .ok_or(PacketError::NotNow)?;
+    let at = ctx
+        .player(player)
+        .and_then(world::Player::location)
+        .ok_or(PacketError::NotNow)?;
+    let new = world::NewMonster {
+        vnum,
+        spawn: None,
+        cell: CellPos::new(at.cell.x + 1, at.cell.y),
+        direction: 2,
+        moves: false,
+        hp: BENCH_HP,
+        mp: 0,
+    };
+    ctx.spawn_monster(at.instance, new).map_err(|_| PacketError::NotNow)?;
+    Ok(())
+}
+
+fn bench_rearm(ctx: &mut Ctx<'_>, player: PlayerKey, _line: &str) -> Result<(), PacketError> {
+    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
+    p.fight.cooldowns.clear();
+    p.fight.cast = None;
+    p.fight.dead_since = None;
+    p.hp = BENCH_HP;
+    let instance = p.instance().ok_or(PacketError::NotNow)?;
+    let mut after = None;
+    while let Some((key, _)) = ctx.world().next_monster(instance, after) {
+        if let Some(m) = ctx.monster_mut(key) {
+            m.hp = BENCH_HP;
+        }
+        after = Some(key);
+    }
+    Ok(())
 }
 
 /// `bench_horde <vnum> <count>`: `count` monsters of `vnum` on random walkable cells of the sender's map, with full HP,
-/// standing for no placement and shown to nobody (the bench reads no packets).
+/// standing for no placement and shown to nobody (the bench reads no packets); the map's players get [`BENCH_HP`].
 fn bench_horde(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let mut words = line.split(' ').skip(1).map(str::parse::<u32>);
     let (Some(Ok(vnum)), Some(Ok(count))) = (words.next(), words.next()) else {
@@ -182,6 +275,14 @@ fn bench_horde(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
             mp,
         };
         ctx.spawn_monster(instance, new).map_err(|_| PacketError::NotNow)?;
+    }
+    // The chased do not die: a dead player revives off the map, which then idles out with its horde.
+    let chased = ctx.world().instance(instance).map_or(0, |i| i.players().len());
+    for n in 0..chased {
+        let key = ctx.world().instance(instance).and_then(|i| i.players().get(n).copied());
+        if let Some(p) = key.and_then(|key| ctx.player_mut(key)) {
+            p.hp = BENCH_HP;
+        }
     }
     Ok(())
 }
@@ -252,6 +353,20 @@ impl StepBench {
     /// [`RegistryErrors`] when the systems' registrations conflict.
     pub fn new(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
         Self::with(content, players, |n| bench_character(n, map, cell))
+    }
+
+    /// [`StepBench::new`] with every player knowing the synthetic skills 200 to 203 (for [`SKILL_ON_TARGET`]).
+    ///
+    /// # Errors
+    /// [`RegistryErrors`] when the systems' registrations conflict.
+    pub fn fighters(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
+        Self::with(content, players, |n| CharacterRecord {
+            progress: Box::new(world::ProgressRecord {
+                skills: (200..=203).map(ids::SkillVnum::new).collect(),
+                ..world::ProgressRecord::default()
+            }),
+            ..bench_character(n, map, cell)
+        })
     }
 
     /// [`StepBench::new`] with every player a [`geared_character`].
@@ -406,6 +521,113 @@ pub fn bench_character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         map,
         cell,
         items: Box::default(),
+        progress: Default::default(),
         save_version: 1,
+    }
+}
+
+/// One hit of the damage pipeline (`rules::combat::hit`), player → monster, with tracing off (`hit_pipeline_*`, phase
+/// 5 D102): a level-99 adventurer in the probe's full set ([`crate::probe::gear`]: both weapons, armour, jewel, fairy,
+/// two tattoos, shell, rune and cellon lines), against a level-60 monster (its hidden defence on) with defence,
+/// resistances and a buff layer, with the first synthetic skill that has effects; rolls drawn from a seeded
+/// generator as the shard's are, so crits, procs and the range vary from hit to hit.
+pub struct HitBench {
+    content: Arc<Content>,
+    sheet: rules::stats::StatSheet,
+    overlay: rules::combat::Plain,
+    effects: Vec<content::effects::Effect>,
+    rng: world::Rng,
+}
+
+impl HitBench {
+    /// The bench on `content` (the synthetic content).
+    ///
+    /// # Panics
+    ///
+    /// When the probe's gear does not fit an inventory (it always does on the synthetic content).
+    #[must_use]
+    pub fn new(content: Arc<Content>) -> Self {
+        let inventory = world::items::Inventory::restore(crate::probe::gear(&content, 1)).expect("the probe's gear");
+        let mut sheet = rules::stats::StatSheet::new();
+        let holder = rules::stats::Holder {
+            class: Class::Adventurer,
+            level: 99,
+        };
+        sheet.rebuild(holder, &inventory, &*content);
+        let effects = content
+            .skills()
+            .iter()
+            .find(|skill| !skill.effects.is_empty())
+            .map(|skill| {
+                skill
+                    .effects
+                    .iter()
+                    .flat_map(|slot| slot.decoded.effects().copied())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let overlay = rules::combat::Plain::new()
+            .bucket(content::effects::Bucket::DefencePct, 10)
+            .bucket(content::effects::Bucket::PhysicalTakenAll, -5)
+            .bucket(content::effects::Bucket::TotalSoftDefenceAll, -3);
+        Self {
+            content,
+            sheet,
+            overlay,
+            effects,
+            rng: world::Rng::seeded(7),
+        }
+    }
+
+    /// One hit; its damage.
+    pub fn hit(&mut self) -> i32 {
+        use content::{AttackKind, Element};
+        use rules::combat::{
+            Attack, Defence, Fighter, FighterKind, HitContext, Off, Race, Range, SeededRolls, SkillUse,
+        };
+        let attacker = Fighter::player(&self.sheet, self.sheet.main(), 4000);
+        let target = Fighter {
+            kind: FighterKind::Monster,
+            level: 60,
+            race: Some(Race { race: 0, sub: 1 }),
+            boss: false,
+            element: Element::Water,
+            element_rate: 100,
+            attack: Attack {
+                own: Range { min: 200, max: 260 },
+                ..Attack::default()
+            },
+            defence: Defence {
+                total: [180, 170, 150],
+                armour: [180, 170, 150],
+                upgrade: 3,
+                dodge: [120, 120],
+                resistances: [10, 20, 0, 5],
+            },
+            hp: 20_000,
+            hp_max: 30_000,
+            buffs: 1,
+            debuffs: 2,
+            states: rules::stats::StateSet::default(),
+            layers: [Some(&self.overlay), None],
+            weapon: None,
+        };
+        let ctx = HitContext {
+            attacker,
+            target,
+            skill: SkillUse {
+                skill: None,
+                kind: AttackKind::Melee,
+                element: Element::Fire,
+                basic: false,
+                combo: false,
+                secondary: false,
+                effects: &self.effects,
+            },
+            distance: 1,
+        };
+        let rng = &mut self.rng;
+        let mut rolls = SeededRolls::new(|bound| rng.below(bound));
+        rules::combat::hit(&ctx, self.content.formula(), &mut rolls, &mut Off).damage
     }
 }

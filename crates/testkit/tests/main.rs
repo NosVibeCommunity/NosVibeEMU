@@ -25,6 +25,7 @@ mod cases {
     mod reload;
     mod replay;
     mod respawns;
+    mod rewards;
     mod selection;
     mod sheet;
     mod sim;

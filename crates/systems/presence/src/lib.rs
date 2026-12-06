@@ -2,7 +2,7 @@
 //!
 //! - [`placement`]: where a character entering the world stands: a new character around the start point, a saved
 //!   one where it was saved, or on a random walkable cell of its map when that cell is blocked or outside the grid.
-//! - [`character`]: the map join slots that draw the joiner's own character and its map (`c_info`, `c_mode`, `lev`,
+//! - [`character`]: the map join slots that draw the joiner's own character and its map (`c_info`, `c_mode`,
 //!   `at`, `c_map`); `stat`, `cond` and `sc` are the stats system's (the character window, from the stat sheet).
 //! - [`look`]: how a character looks from what it wears: `eq` and `pairy` at the map join, again to the map when the
 //!   inventory system says a worn item changed (`Equipped`, `TakenOff`), and the worn items and fairy of `in`.
@@ -45,7 +45,6 @@ pub fn register(r: &mut Registrar<'_>) {
 
     r.map_join(MapJoinSlot::CharacterInfo, character::send_info);
     r.map_join(MapJoinSlot::CharacterMode, character::send_mode);
-    r.map_join(MapJoinSlot::Level, character::send_levels);
     r.map_join(MapJoinSlot::At, character::send_arrival);
     r.map_join(MapJoinSlot::EquipmentLook, look::send_look);
     r.map_join(MapJoinSlot::MapName, character::send_map_name);

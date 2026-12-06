@@ -6,8 +6,8 @@ use content::CellPos;
 use ids::{CharacterId, ItemVnum, MapId, MonsterVnum, SpawnId};
 use proto::Codepage;
 use world::{
-    ClientId, Entity, EntityKind, EntityKinds, GameTime, MapInstanceId, MonsterKey, NewGroundItem, NewMonster, NewNpc,
-    World,
+    Attackers, ClientId, Entity, EntityKind, EntityKinds, GameTime, MapInstanceId, MonsterKey, NewGroundItem,
+    NewMonster, NewNpc, World,
 };
 
 fn monster(n: u32, x: u16, y: u16) -> NewMonster {
@@ -55,6 +55,7 @@ fn client_ids_count_from_one_across_kinds_and_are_never_given_twice() {
         amount: 1,
         cell: CellPos::new(7, 7),
         owner: Some(CharacterId::new(9)),
+        dropped_by: None,
     };
     let g = world.drop_ground_item(field, item, GameTime::ZERO).unwrap();
     let ids = [
@@ -240,6 +241,7 @@ fn an_instance_at_the_counters_end_refuses_further_spawns() {
         amount: 1,
         cell: CellPos::new(7, 7),
         owner: None,
+        dropped_by: None,
     };
     assert_eq!(world.drop_ground_item(instance, item, GameTime::ZERO), Err(refused));
     // A recording of the instance keeps the exhausted counter (0: no number left), and a restore of it refuses too.
@@ -311,4 +313,24 @@ fn a_monster_remembers_eight_attackers_and_drops_the_oldest() {
     assert_eq!(world.heap_bytes(), bytes_with_c, "the pool reuses its places");
     assert!(bytes_with_c >= bytes);
     assert!(world.note_attacker(a, players[0], at(8_000)).is_err(), "a monster gone");
+}
+
+/// A monster's attackers that dealt damage lead its list in the order of their first damage, so its first damager is
+/// the first to hit, not the first noticed: A noticed, then B hits, then A hits.
+#[test]
+fn the_first_damager_is_the_first_to_deal_damage() {
+    let mut world = World::new();
+    let a = Entity::Player(world.insert_player(player(1, Codepage::Windows1252)).unwrap());
+    let b = Entity::Player(world.insert_player(player(2, Codepage::Windows1252)).unwrap());
+    let c = Entity::Player(world.insert_player(player(3, Codepage::Windows1252)).unwrap());
+    let mut list = Attackers::default();
+    list.note(a, GameTime::from_millis(100));
+    list.note(c, GameTime::from_millis(150));
+    list.note_damage(b, GameTime::from_millis(200), 30);
+    list.note_damage(a, GameTime::from_millis(300), 50);
+    assert_eq!(list.first_damager(), Some(b));
+    let order: Vec<Entity> = list.as_slice().iter().map(|attacker| attacker.entity).collect();
+    assert_eq!(order, [b, a, c], "damagers by first damage, then the others as seen");
+    list.note_damage(b, GameTime::from_millis(400), 10);
+    assert_eq!(list.first_damager(), Some(b), "more damage keeps its place");
 }

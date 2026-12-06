@@ -234,6 +234,14 @@ fn source(json: &mut Json, source: Source) {
                 .field_num("level", level)
                 .field_num("effect", effect);
         }
+        Source::Passive { skill, effect } => {
+            json.field_num("skill", skill.get()).field_num("effect", effect);
+        }
+        Source::Buff { card, level, effect } => {
+            json.field_num("card", card.get())
+                .field_num("level", level)
+                .field_num("effect", effect);
+        }
         _ => {}
     }
     json.end();
@@ -411,7 +419,7 @@ pub fn render(player: &Player, view: View<'_, Reads>, only: Option<Target>, lang
                 json.field_str("trigger", event.name());
             }
             if let EffectKind::Proc { action, .. } = entry.effect.what {
-                json.field_str("action", &format!("{action:?}"));
+                json.field_str("action", &action.to_string());
             }
             // A proc that counts only under a condition says it, as a conditional stat does (council P4B, Y11).
             if entry.effect.condition != Condition::None {
@@ -625,6 +633,8 @@ fn short_source(source: Source) -> String {
             None => format!("{} {}", slot.name(), part.name()),
         },
         Source::Tattoo { index, .. } => format!("tattoo {index}"),
+        Source::Passive { skill, .. } => format!("passive {}", skill.get()),
+        Source::Buff { card, .. } => format!("buff {}", card.get()),
         _ => "other".to_owned(),
     }
 }

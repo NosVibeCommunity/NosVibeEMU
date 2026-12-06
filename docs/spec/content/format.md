@@ -30,6 +30,7 @@ this repository, with its reason).
 <root>/upgrades/cellons.toml     cellon options
 <root>/upgrades/tattoos.toml     tattoo designs
 <root>/classes.toml              the class constants of the base stats
+<root>/formula.toml              the damage pipeline's constants and switches (optional)
 <root>/bcards.toml               the BCard templates: the text keys and value format of each sub-type
 <root>/texts/<lang>/<table>.txt  the texts of a language: `<number>\t<text>` lines, UTF-8
 <root>/spawns/<map>.toml         the placements of map <map>: [[monster]], [[npc]] (format 3)
@@ -75,7 +76,7 @@ key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 |---|---|---|
 | 1 | phase 3 | `content.toml`, `world.toml`, `maps/`, `portals/`, `grids/` |
 | 2 | phase 4 (D73) | `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`, `texts/`, `classes.toml`, `bcards.toml` |
-| 3 | phase 5 (D80) | `spawns/`, `drops/`, `progression.toml` |
+| 3 | phase 5 (D80) | `spawns/`, `drops/`, `progression.toml`; the optional `formula.toml` (a missing file takes the defaults, so it needs no format of its own) |
 
 A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
 (`content/<topic>`) in the same batch, which converts its files and the number.
@@ -92,6 +93,8 @@ synthetic content uses.
 | `start.map`, `start.x`, `start.y` | u16 | content | where new characters appear (the centre) | reference server: character creation, NosVille respawn point |
 | `start.radius` | u8 | content | cells around the centre on each axis | same (respawn radius) |
 | `[[start.items]]` | list | none | what new characters get, per class: `{ class, item, amount = 1, worn = false }`; a worn one is put in its slot, the others in their pocket | reference server: its starting inventory (adventurer: items 1, 12, 8 worn, 10 × 2024 and 2081; martial artist: 5826, 5832), D77 |
+| `[start.skills]` | per class, a list of skill numbers | none | the skills new characters know (`adventurer = [200, 201, 209]`); each must be a skill of the content | reference server: its starting skills (adventurer 200, 201, 209; martial artist 1525 to 1528 and 54); task 5.6 |
+| `[[respawn]]` | list | none | the save points of the dead: `{ maps = [<map>, …], map, x, y, radius = 0, ask = true, percent = 0 }`: the dead of the listed maps revive on (`x`, `y`) of `map` within `radius`; `ask` offers the revival dialog first (else the forced revival comes when the dialog would have), `percent` of the HP and MP maxima (0: 1 of each). A map listed twice, a cell not walkable or a percent above 100 is refused; a map listed nowhere revives its dead at the start point with the dialog and 1 HP and MP | reference server: the respawn of the base maps (its NosVille revives without a dialog, with half); [`../combat/death.md`](../combat/death.md) §3 |
 | `safe.map`, `safe.x`, `safe.y` | u16 | content | where players go when their map is lost | plan (phase 2, faults and reload) |
 | `base_speed.adventurer` | u8 | 14 | speed before items and buffs | reference server: battle entity algorithms, speed by class |
 | `base_speed.swordsman` | u8 | 14 | | same |
@@ -236,8 +239,12 @@ change: no sheet is recomputed.
 | `on_expiry` | table | none | `{ card, chance }`: the card that may follow it |
 | `effects`, `side_effects` | list | none | at most 3 and 2 slots |
 | `side_effects_delay` | u32 | 0 | when the side effects start |
+| `saved` | bool | false | server data (task 5.7): survives a logout with its time left, and a death (`../combat/buffs.md` §5) |
+| `kept_on_death` | bool | false | server data (task 5.7): survives its holder's death; every `saved` card does too |
 
-*Source:* the client's `Card.dat` as the reference server's card reader names it.
+*Source:* the client's `Card.dat` as the reference server's card reader names it; `saved` and `kept_on_death` are the
+reference server's buff flags ("keep on logout", "not removed on death"), which the client does not hold
+([`import.md`](import.md) §5).
 
 ### `[[skill]]` (`skills/<nn>.toml`)
 
@@ -332,7 +339,8 @@ One document of tables (D99, D100, D98, D85), every section required when the fi
 | | `level`, `job`, `adventurer_job`, `hero` | the experience a character of level `n` needs for `n + 1`, from level 1 (`Progression::level_xp`, `job_xp`, `hero_xp`; none at the highest level); each table at least its highest level − 1 values, all above 0 |
 | | `refill_tenths_up_to_level` | up to this level HP and MP refill each tenth of the bar |
 | | `penalty = { free, steps, beyond, job_free_from_monster_level, not_owner_divisor }` | experience in percent by how many levels the player is above the monster: 100 up to `free`, then `steps` (falling), then `beyond`; job experience has none from a monster level on; a killer who is not the owner gets it divided (`Progression::penalty_percent`) |
-| `[gold]` | `min_per_level`, `max_per_level`, `chance_percent`, `base_maps_only`, `no_gold_races` | a kill's gold, `rand(min × level, max × level)` of the monster's level |
+| | `low_level`, `low_job` = `[{ up_to_level, times }]` (optional, task 5.8) | a low-level character's experience and job experience multiplied by the band holding its level (rising, `times` at least 1; 1 above the last band): `Progression::low_level_times`, `low_job_times`. The reference server: experience ×3 up to level 5, ×2 up to 18; job experience ×3 up to level 12, ×2 up to 20 |
+| `[gold]` | `item` (optional, default 1046), `min_per_level`, `max_per_level`, `chance_percent`, `base_maps_only`, `no_gold_races` | a kill's gold, `rand(min × level, max × level)` of the monster's level, lying on the ground as the client's gold item `item` (reference server: item 1046) |
 | `[drops]` | `penalty_level_gap`, `penalty_below_monster_level`, `penalty_percent` | a player more than the gap above a monster below the level gets each chance × the percent, and no gold |
 | `[rates]` | `xp`, `job_xp`, `hero_xp`, `drop`, `gold` | multipliers, each 1 by default (the official game) |
 | `[regeneration]` | `interval_ms`, `sitting_interval_ms`, `after_damage_ms`, `after_skill_ms` | timings |
@@ -454,6 +462,29 @@ values added −10,000 to 10,000, `hp` and `mp` 0 to 100 (the reference server's
 the formula stays far inside its numbers at any level; the formula also computes wide and saturates. The formula is
 `rules::stats::base` (task 4.6), base speed stays in `world.toml`.
 *Source:* reference server, battle entity algorithms (owner, 2026-12-04: its data is right).
+
+### `formula.toml`
+
+The damage pipeline's numbers and the placements the sources still disagree on (plan §8.3; phase 5 D91, D92). One
+document, every table and key optional: a missing one, or a content without the file, takes the default, which is the
+owner's decision where one exists, else the damage research's most likely option. Each default, its source and its
+mark are in [`combat/damage.md`](../combat/damage.md) §4; task 5.5's evidence changes values here.
+
+| Table | Keys | Default |
+|---|---|---|
+| `[base]` | `bonus` (−1,000 to 1,000) | 15 |
+| `[upgrade]` | `pct`: 14 percentages, leads 0 to 13, never falling, at most 1,000 | 0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300 |
+| `[[hidden_defence]]`, `[[monster_bonus]]` | `from` (a level, strictly rising), `factor` (0 to 100): the value is level × factor of the highest band at or below the level | from 45 ×1, from 56 ×2, from 65 ×5 |
+| `[element]` | `matrix`: 5 × 5 percentages (rows the attacker's element, columns the defender's: neutral, fire, water, light, shadow), at most 1,000 | `damage.md` §2.12 |
+| `[hit]` | `slope_per_mille` (1 to 1,000), `offset_per_mille`, `morale_weight` (0 to 100), `min_pct` | 15, 2,000, 4, 40 |
+| `[crit]` | `max_chance` (percent) | 100 |
+| `[range_penalty]` | `max_distance` (cells), `pct` (−100 to 100) | 2, −30 |
+| `[low_damage]` | `threshold`, `min`, `max` (`min` ≤ `max`, else `Inverted`) | 5, 1, 5 |
+| `[pvp]` | `damage_pct`, `taken_cap` (percent) | 50, 75 |
+| `[switches]` | the switches of `damage.md` §4, each a name | `damage.md` §4 |
+
+A value outside its range is `OutOfRange` with the key; an unknown key or switch value is a syntax problem.
+*Source:* ours (the structure); the values: `damage.md` §4.
 
 ### Texts and `bcards.toml`
 
@@ -720,7 +751,9 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
    the client stores them. A card's duration is in tenths of a second: the 14 cards whose description says how long
    they last ("for 10 minutes", "for 3200 seconds") store exactly ten times it (client, `Card.dat` and the uk card
    texts; the 5 others store 0 and are timed by their item). Intervals, skill cast times and cooldowns: no client text
-   states them; the reference server reads them as tenths too, which Phase 5 confirms in game.
+   states them; the reference server reads them as tenths too, which Phase 5 confirms in game. A card slot's
+   `interval` is read as the reference server does, `interval × 2` seconds between ticks (task 5.7,
+   [`../combat/buffs.md`](../combat/buffs.md) §3, question 7); a card's `side_effects_delay` in tenths of a second.
 8. *Settled* (no rule). **The plan's combo rule.** The plan refuses "a combo naming a missing skill", but a combo row (`hit`, `animation`,
    `effect`) names no skill in the client's `Skill.dat`: there is nothing to check. If the importer (4.3) finds a
    combo position that is a skill, it gets a field and the rule. It found none: `FCOMBO` is a flag and five steps of

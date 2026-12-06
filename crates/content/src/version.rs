@@ -7,6 +7,7 @@ use crate::index::{PortalsByMap, PortalsOn};
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
 use crate::kinds::drop::{MapDrops, MonsterDrops};
+use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
 use crate::kinds::map::MapDef;
 use crate::kinds::monster::MonsterDef;
@@ -151,6 +152,7 @@ impl Content {
                 cellons: Arc::clone(&self.data.cellons),
                 tattoos: Arc::clone(&self.data.tattoos),
                 classes: Arc::clone(&self.data.classes),
+                formula: Arc::clone(&self.data.formula),
                 texts: Arc::clone(&self.data.texts),
                 spawns: Arc::clone(&self.data.spawns),
                 drops: Arc::clone(&self.data.drops),
@@ -342,6 +344,12 @@ impl Content {
         &self.data.progression
     }
 
+    /// The damage pipeline's constants and switches (the defaults when the content has no `formula.toml`).
+    #[must_use]
+    pub fn formula(&self) -> &Formula {
+        &self.data.formula
+    }
+
     /// A digest of everything this version defines (decision D50): FNV-1a over the digests of its tables (maps, with
     /// the digest of each map's grid; portals; the world settings). Two versions that differ in any definition or any
     /// cell have different digests (but for a 64-bit collision); the same content has the same one, whether it was
@@ -391,6 +399,7 @@ impl Content {
                     && Arc::ptr_eq(&self.data.map_drops, &other.data.map_drops)
             }
             ContentKind::Progression => Arc::ptr_eq(&self.data.progression, &other.data.progression),
+            ContentKind::Formula => Arc::ptr_eq(&self.data.formula, &other.data.formula),
         }
     }
 

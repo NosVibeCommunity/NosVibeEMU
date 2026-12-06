@@ -668,6 +668,20 @@ fn moved(character: &Character, x: u16) -> CharacterSnapshot {
     stats.extra.dignity = -3.5;
     stats.extra.sp_points = 10_000;
     stats.extra.options.hide_hat = !stats.extra.options.hide_hat;
+    // Version 3: skills, the quick bar, saved buffs.
+    stats.extra.skills = vec![200, 201, 220];
+    stats.extra.quick_bar = vec![persistence::StoredQuickSlot {
+        bar: 1,
+        slot: 29,
+        kind: 1,
+        group: 1,
+        value: -1,
+    }];
+    stats.extra.buffs = vec![persistence::StoredBuff {
+        card: 4_462,
+        level: 99,
+        remaining_ms: 3_600_000,
+    }];
     CharacterSnapshot::of_stats(character.id, stats)
 }
 

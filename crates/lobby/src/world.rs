@@ -25,6 +25,8 @@ use tokio::time::Instant;
 pub struct StartingItems {
     /// The items.
     pub items: Vec<NewItem>,
+    /// The skills it starts with (`world.toml`'s `start.skills`, D89), by number.
+    pub skills: Vec<u16>,
     /// The hold, if the world keeps one.
     pub hold: Option<Box<dyn Send>>,
 }
@@ -33,6 +35,7 @@ impl fmt::Debug for StartingItems {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("StartingItems")
             .field("items", &self.items)
+            .field("skills", &self.skills)
             .field("held", &self.hold.is_some())
             .finish()
     }

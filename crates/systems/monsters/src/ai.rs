@@ -15,6 +15,7 @@
 
 use crate::Reads;
 use content::Ai as AiConstants;
+use content::effects::StateFlag;
 use content::{CellPos, Grid, MonsterDef, SkillAffects, SkillDef, SkillHit, SkillTarget};
 use game_api::path::{Route, Search, neighbours, straight_step, walk};
 use game_api::{
@@ -183,10 +184,11 @@ fn grid<'c>(ctx: &Ctx<'c>, instance: MapInstanceId) -> Option<&'c Grid> {
     ctx.view::<Reads>().grid(map)
 }
 
-/// The cell of a target a monster may keep: a visible player on the same instance, on a cell where monsters aggro.
-/// Other entities are no targets yet (pets, other monsters: later phases).
+/// The cell of a target a monster may keep: a living, visible player on the same instance, on a cell where monsters
+/// aggro. Other entities are no targets yet (pets, other monsters: later phases).
 ///
-/// Source: reference server, a monster's target checks (on its map, not hidden, not on a cell without monster aggro).
+/// Source: reference server, a monster's target checks (alive, on its map, not hidden, not on a cell without monster
+/// aggro).
 fn target_cell(ctx: &Ctx<'_>, instance: MapInstanceId, target: Entity, grid: &Grid) -> Option<CellPos> {
     let Entity::Player(key) = target else {
         return None;
@@ -194,6 +196,7 @@ fn target_cell(ctx: &Ctx<'_>, instance: MapInstanceId, target: Entity, grid: &Gr
     let player = ctx.player(key)?;
     let at = player.location()?;
     let allowed = at.instance == instance
+        && !player.fight.is_dead()
         && !player.flags.invisible
         && grid.cell(at.cell).is_some_and(|flags| flags.allows_monster_aggro());
     allowed.then_some(at.cell)
@@ -283,7 +286,7 @@ fn walk_toward(
     if let Some(monster) = ctx.monster_mut(key) {
         monster.route = route;
     }
-    if to == from || ctx.move_monster(key, to).is_err() {
+    if to == from || held(ctx, key, StateFlag::CannotMove) || ctx.move_monster(key, to).is_err() {
         return Walked::Stayed;
     }
     let packet = Moved {
@@ -337,6 +340,13 @@ fn think(ctx: &mut Ctx<'_>, key: MonsterKey, ai: &AiConstants) {
     let Some(monster) = ctx.monster(key).copied() else {
         return;
     };
+    let now = ctx.now();
+    // A monster casting stands still until its cast lands (combat lands it and clears it): a hit during the cast (which
+    // brings the think forward) neither moves it nor starts another attack (`ai.md` §4).
+    if let Some(cast) = monster.cast {
+        set(ctx, key, |m| m.next_think = cast.ends().max(now.plus_millis(100)));
+        return;
+    }
     let Some(grid) = grid(ctx, instance) else {
         return;
     };
@@ -344,7 +354,6 @@ fn think(ctx: &mut Ctx<'_>, key: MonsterKey, ai: &AiConstants) {
         return;
     };
     let kind = Kind::of(def);
-    let now = ctx.now();
     let mut state = monster.ai;
 
     // An engaged monster follows the nearest attacker it may still keep; with none left, its attention ended and it
@@ -545,7 +554,7 @@ fn engage(
     let Some(at) = target_cell(ctx, instance, target, grid) else {
         return Some(u64::from(ai.reposition_ms));
     };
-    let chosen = choose_skill(ctx, def);
+    let chosen = choose_skill(ctx, def, &monster);
     let basic = Reach::Cells(u16::from(kind.range));
     let (skill, reach) = chosen.map_or((None, basic), |(skill, reach)| (Some(skill), reach));
     let speed = chase_speed(kind.speed, ai);
@@ -566,6 +575,9 @@ fn engage(
         return Some(wait.min(u64::from(ai.reposition_ms)));
     }
     if kind.hit_chance == 0 || ctx.rng().below(100) >= kind.hit_chance * 20 {
+        return Some(u64::from(ai.reposition_ms));
+    }
+    if held(ctx, key, StateFlag::CannotAttack) {
         return Some(u64::from(ai.reposition_ms));
     }
     let mut shared = false;
@@ -654,20 +666,38 @@ pub fn reach_of(target: SkillTarget, hit: SkillHit, affects: SkillAffects, range
     }
 }
 
-/// The skill a monster attacks with, and its reach: one of its own drawn evenly, used when a draw falls under its
-/// chance; `None` (its basic attack) otherwise or when it has none.
+/// The skill a monster attacks with, and its reach: one of the skills it can use now drawn evenly, used when a draw
+/// falls under its chance; `None` (its basic attack) otherwise or when it can use none. A skill it can use is in the
+/// version, costs at most the monster's MP, and its skills' cooldown is over (`skills_ready`): the AI reads that
+/// readiness, combat owns the cooldown and the MP (`ai.md` question 4). So a monster whose skills wait chases to its
+/// basic attack's reach, not to a skill's it cannot use.
 ///
-/// Source: reference server, monster fight (`monsterSkills[RandomNumber(0, count)]`, then `RandomNumber() < Rate`).
-fn choose_skill(ctx: &mut Ctx<'_>, def: &MonsterDef) -> Option<(SkillVnum, Reach)> {
-    if def.skills.is_empty() {
+/// Source: reference server, monster fight (`monsterSkills[RandomNumber(0, count)]`, then `RandomNumber() < Rate`);
+/// the draw among usable skills is ours (`ai.md` §4: the reference server's draw falls back to the basic attack after
+/// the range check, which here would leave the monster standing out of its basic attack's reach).
+fn choose_skill(ctx: &mut Ctx<'_>, def: &MonsterDef, monster: &game_api::Monster) -> Option<(SkillVnum, Reach)> {
+    if def.skills.is_empty() || monster.skills_ready > ctx.now() {
         return None;
     }
-    let index = usize::try_from(ctx.rng().below(def.skills.len() as u64)).unwrap_or(0);
-    let drawn = def.skills.get(index)?;
-    // Its reach, read at use. A skill the version no longer has is not used.
-    let reach = ctx.view::<Reads>().skill(drawn.skill).map(skill_reach);
+    let view = ctx.view::<Reads>();
+    let usable = |skill: SkillVnum| -> Option<Reach> {
+        view.skill(skill)
+            .filter(|found| monster.mp >= u32::from(found.mp_cost))
+            .map(skill_reach)
+    };
+    let count = def.skills.iter().filter(|drawn| usable(drawn.skill).is_some()).count();
+    if count == 0 {
+        return None;
+    }
+    let index = usize::try_from(ctx.rng().below(count as u64)).unwrap_or(0);
+    let drawn = def
+        .skills
+        .iter()
+        .filter(|drawn| usable(drawn.skill).is_some())
+        .nth(index)?;
+    let reach = usable(drawn.skill)?;
     let used = ctx.rng().below(100) < u64::from(drawn.chance);
-    reach.filter(|_| used).map(|reach| (drawn.skill, reach))
+    used.then_some((drawn.skill, reach))
 }
 
 /// On [`Event::Damaged`] of a monster by a player it may target: the player joins its attackers (or is seen again
@@ -681,6 +711,7 @@ pub fn damaged(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Damaged {
         target: Entity::Monster(key),
         attacker,
+        ..
     } = *event
     else {
         return;
@@ -823,4 +854,13 @@ pub fn first_think(ctx: &mut Ctx<'_>, entity: Entity) {
         }
         Entity::Player(_) | Entity::Ground(_) => {}
     }
+}
+
+/// Whether a state of a monster's buffs holds (`docs/spec/combat/buffs.md` §3): one that cannot move stays where it
+/// is, one that cannot attack waits.
+///
+/// Source: reference server, a monster's AI checks that it can move and attack (its effects' states).
+fn held(ctx: &Ctx<'_>, key: MonsterKey, flag: StateFlag) -> bool {
+    ctx.effects(Entity::Monster(key))
+        .is_some_and(|effects| effects.states().contains(flag))
 }

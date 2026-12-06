@@ -26,6 +26,86 @@ pub struct WorldDoc {
     pub maps: MapsDoc,
     /// `[saves]`: periodic saves.
     pub saves: SavesDoc,
+    /// `[[respawn]]`: where the dead of some maps revive, and how (`docs/spec/combat/death.md` §2); the dead of a map
+    /// none lists revive at the start point.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub respawn: Vec<RespawnDoc>,
+}
+
+/// `[[respawn]]`: the save point of the maps it lists.
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct RespawnDoc {
+    /// The maps whose dead revive here.
+    pub maps: Vec<u16>,
+    /// The map revived on.
+    pub map: u16,
+    /// Its column.
+    pub x: u16,
+    /// Its row.
+    pub y: u16,
+    /// How far from the cell, on each axis, a revived player may stand.
+    #[serde(default)]
+    pub radius: u8,
+    /// Whether the dead of these maps are offered the revival dialog; without it they revive here after the dialog's
+    /// delay.
+    #[serde(default = "yes")]
+    pub ask: bool,
+    /// The HP and MP a player revived here gets, in percent of its maxima; 0 for 1 of each.
+    #[serde(default)]
+    pub percent: u8,
+}
+
+const fn yes() -> bool {
+    true
+}
+
+/// `[start.skills]`: the skills new characters of each class start with (D89), by skill number.
+#[derive(Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct StartSkillsDoc {
+    /// An adventurer's.
+    #[serde(default)]
+    pub adventurer: Vec<u16>,
+    /// A swordsman's.
+    #[serde(default)]
+    pub swordsman: Vec<u16>,
+    /// An archer's.
+    #[serde(default)]
+    pub archer: Vec<u16>,
+    /// A mage's.
+    #[serde(default)]
+    pub mage: Vec<u16>,
+    /// A martial artist's.
+    #[serde(default)]
+    pub martial_artist: Vec<u16>,
+}
+
+impl StartSkillsDoc {
+    /// A class's list.
+    #[must_use]
+    pub fn of(&self, class: Class) -> &[u16] {
+        match class {
+            Class::Adventurer => &self.adventurer,
+            Class::Swordsman => &self.swordsman,
+            Class::Archer => &self.archer,
+            Class::Mage => &self.mage,
+            Class::MartialArtist => &self.martial_artist,
+        }
+    }
+}
+
+/// A save point: where the dead of the maps it is listed for revive, and how.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Respawn {
+    /// The map and cell revived on.
+    pub place: Place,
+    /// How far from the cell, on each axis.
+    pub radius: u8,
+    /// Whether the revival dialog is offered.
+    pub ask: bool,
+    /// The HP and MP given, in percent of the maxima; 0 for 1 of each.
+    pub percent: u8,
 }
 
 /// `[start]`.
@@ -43,6 +123,9 @@ pub struct StartDoc {
     /// `[[start.items]]`: what new characters get, per class (decision D77); none when absent.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub items: Vec<StartItemDoc>,
+    /// `[start.skills]`: the skills new characters get, per class; none when absent.
+    #[serde(default)]
+    pub skills: StartSkillsDoc,
 }
 
 /// `[[start.items]]`: an item a new character of a class gets.
@@ -197,6 +280,8 @@ pub struct WorldSettings {
     portal_reach: u8,
     map_idle_seconds: u32,
     save_interval_seconds: u32,
+    start_skills: Box<[(Class, ids::SkillVnum)]>,
+    respawns: Box<[(MapId, Respawn)]>,
 }
 
 impl core::fmt::Debug for WorldSettings {
@@ -211,6 +296,8 @@ impl core::fmt::Debug for WorldSettings {
             .field("portal_reach", &self.portal_reach)
             .field("map_idle_seconds", &self.map_idle_seconds)
             .field("save_interval_seconds", &self.save_interval_seconds)
+            .field("start_skills", &self.start_skills)
+            .field("respawns", &self.respawns)
             .finish_non_exhaustive()
     }
 }
@@ -278,6 +365,17 @@ impl<'c> WorldSettingsRef<'c> {
     pub const fn save_interval_seconds(self) -> u32 {
         self.0.save_interval_seconds
     }
+
+    /// The skills new characters of a class start with, in the file's order.
+    pub fn start_skills(self, class: Class) -> impl Iterator<Item = ids::SkillVnum> + 'c {
+        self.0.start_skills(class)
+    }
+
+    /// The save point of `map`'s dead ([`WorldSettings::respawn`]).
+    #[must_use]
+    pub fn respawn(self, map: MapId) -> Respawn {
+        self.0.respawn(map)
+    }
 }
 
 impl PartialEq for WorldSettingsRef<'_> {
@@ -311,6 +409,8 @@ impl core::fmt::Debug for AllSettings<'_> {
             .field("portal_reach", &world.portal_reach)
             .field("map_idle_seconds", &world.map_idle_seconds)
             .field("save_interval_seconds", &world.save_interval_seconds)
+            .field("start_skills", &world.start_skills)
+            .field("respawns", &world.respawns)
             .finish()
     }
 }
@@ -357,6 +457,44 @@ impl WorldSettings {
             portal_reach: doc.portals.reach,
             map_idle_seconds: doc.maps.idle_seconds,
             save_interval_seconds: doc.saves.interval_seconds,
+            start_skills: [
+                Class::Adventurer,
+                Class::Swordsman,
+                Class::Archer,
+                Class::Mage,
+                Class::MartialArtist,
+            ]
+            .iter()
+            .flat_map(|&class| {
+                doc.start
+                    .skills
+                    .of(class)
+                    .iter()
+                    .map(move |&skill| (class, ids::SkillVnum::new(skill)))
+            })
+            .collect(),
+            respawns: {
+                let mut respawns: Vec<(MapId, Respawn)> = doc
+                    .respawn
+                    .iter()
+                    .flat_map(|respawn| {
+                        let point = Respawn {
+                            place: Place {
+                                map: MapId::new(respawn.map),
+                                cell: CellPos::new(respawn.x, respawn.y),
+                            },
+                            radius: respawn.radius,
+                            ask: respawn.ask,
+                            percent: respawn.percent,
+                        };
+                        respawn.maps.iter().map(move |&map| (MapId::new(map), point))
+                    })
+                    .collect();
+                // A map listed twice is refused by the check; the first listed wins here.
+                respawns.sort_by_key(|(map, _)| *map);
+                respawns.dedup_by_key(|(map, _)| *map);
+                respawns.into()
+            },
         }
     }
 
@@ -375,6 +513,37 @@ impl WorldSettings {
     /// What new characters of a class get, in the file's order.
     pub fn start_items(&self, class: Class) -> impl Iterator<Item = StartItem> + '_ {
         self.start_items.iter().copied().filter(move |item| item.class == class)
+    }
+
+    /// The skills new characters of a class start with, in the file's order.
+    pub fn start_skills(&self, class: Class) -> impl Iterator<Item = ids::SkillVnum> + '_ {
+        self.start_skills
+            .iter()
+            .filter(move |(of, _)| *of == class)
+            .map(|(_, skill)| *skill)
+    }
+
+    /// The save point of `map`'s dead: the one a `[[respawn]]` lists it in, else the start point with the dialog and 1
+    /// HP and MP.
+    #[must_use]
+    pub fn respawn(&self, map: MapId) -> Respawn {
+        let listed = self
+            .respawns
+            .binary_search_by_key(&map, |(of, _)| *of)
+            .ok()
+            .and_then(|at| self.respawns.get(at));
+        match listed {
+            Some((_, respawn)) => *respawn,
+            None => Respawn {
+                place: Place {
+                    map: self.start.map,
+                    cell: self.start.cell,
+                },
+                radius: self.start.radius,
+                ask: true,
+                percent: 0,
+            },
+        }
     }
 
     /// A class's speed before items and buffs; above zero. Readers outside the crate reach it through a view
@@ -401,6 +570,8 @@ impl WorldSettings {
             && self.portal_reach == other.portal_reach
             && self.map_idle_seconds == other.map_idle_seconds
             && self.save_interval_seconds == other.save_interval_seconds
+            && self.start_skills == other.start_skills
+            && self.respawns == other.respawns
     }
 
     /// The walk tolerances.

@@ -159,7 +159,8 @@ impl CharacterStats {
 
 /// The part of a character that is never queried, stored as `jsonb` with a version (`extra_version`).
 ///
-/// Version 2 (version 1 had no tattoos; it reads as version 2 without any). Every change of the fields raises [`CharacterExtra::VERSION`]; the reader upgrades older versions (or a
+/// Version 3 (version 1 had no tattoos, version 2 no skills, quick bar or saved buffs; both read as version 3 without
+/// them). Every change of the fields raises [`CharacterExtra::VERSION`]; the reader upgrades older versions (or a
 /// migration rewrites the rows), and refuses a newer version as [`RepoError::Corrupt`](crate::RepoError::Corrupt), so
 /// an older server never reads a row and silently drops the fields it does not know.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -182,16 +183,26 @@ pub struct CharacterExtra {
     /// The two tattoos (version 2).
     #[serde(default)]
     pub tattoos: [Option<StoredTattoo>; 2],
+    /// The learned skills, by number (version 3; `ids::SkillVnum`).
+    #[serde(default)]
+    pub skills: Vec<u16>,
+    /// The quick bar slots that hold something, by bar then slot (version 3).
+    #[serde(default)]
+    pub quick_bar: Vec<StoredQuickSlot>,
+    /// The buffs that survive a logout, with the time each has left (version 3; filled from Phase 5's buffs).
+    #[serde(default)]
+    pub buffs: Vec<StoredBuff>,
 }
 
 impl CharacterExtra {
     /// The version written with these fields.
-    pub const VERSION: i16 = 2;
+    pub const VERSION: i16 = 3;
 
-    /// Whether a row of `version` reads as these fields: this version, and version 1 (no tattoos).
+    /// Whether a row of `version` reads as these fields: this version, version 2 (no skills, quick bar or buffs) and
+    /// version 1 (no tattoos either).
     #[must_use]
     pub const fn reads(version: i16) -> bool {
-        matches!(version, 1 | Self::VERSION)
+        matches!(version, 1 | 2 | Self::VERSION)
     }
 }
 
@@ -203,6 +214,35 @@ pub struct StoredTattoo {
     pub skill: u16,
     /// Its level.
     pub level: u8,
+}
+
+/// A quick bar slot as stored: the bar and slot, and the client's three numbers of what it holds
+/// (`docs/spec/combat/skills.md` §2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredQuickSlot {
+    /// The bar (0 or 1).
+    pub bar: u8,
+    /// The slot (0 to 29).
+    pub slot: u8,
+    /// `0`: an item; `1`: a skill.
+    pub kind: u8,
+    /// An item's pocket, a skill's tab.
+    pub group: i16,
+    /// An item's slot, a skill's cast ID, an emote's number.
+    pub value: i16,
+}
+
+/// A buff that survives a logout, as stored: its card, the level it was applied at and the time it has left.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredBuff {
+    /// The card (`ids::CardId`).
+    pub card: u16,
+    /// The level it was applied at.
+    pub level: u8,
+    /// Milliseconds left.
+    pub remaining_ms: u64,
 }
 
 /// Options of the game's option menu that the server keeps per character.

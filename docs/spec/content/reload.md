@@ -166,6 +166,7 @@ which choose the reconcile work:
 | `Cellons` | a cellon option is added, removed or changed | all | plan |
 | `Tattoos` | a design (by its item) is added, removed or changed | all | plan |
 | `BaseStats` | a class's constants (the diff lists the classes) | all | plan (D63) |
+| `Formula` | any constant or switch of `formula.toml` (`formula: changed`) | all | plan (phase 5 D91) |
 | `Texts` | a text of any language is added (in no language before), removed (from every language) or changed (the keys, `item:zts5e`); a BCard template is added, removed or changed (its sub-type) | all | plan (D59) |
 | `Spawns` | a placement is added, removed or changes (vnum, cell, direction, movement, respawn, an NPC's kept fields, or its map: one moved to another map's file is changed) | the maps of the placement files that changed, before and after | plan (phase 5, D80, "Reload") |
 | `Drops` | a monster's drop list (by vnum) or a map drop (by its number, `map drops`) is added, removed or changed | all | plan (phase 5) |
@@ -291,7 +292,8 @@ The server data's parts (format 3, task 5.1): `monsters` (task 5.2) reconciles `
 | `Monsters` (every open instance) | a living one whose definition is gone leaves (only a game master's can: validation keeps placed definitions); one whose definition changed keeps its client ID, cell and share of HP and MP, rescaled to the new maxima, rounded up; the shared sheets of the version before are dropped at their first use on the new one (D88) | `out` for one gone; nothing else (the client draws a monster by its vnum; `st` shows the new numbers at the next selection) | each living one's definition exists, HP and MP within its sheet's maxima |
 | `MapGrid` | a monster or NPC whose cell is no longer walkable is put on the nearest walkable cell (`world::landing_cell`), as the engine does for players; on a removed map they stay until the instance winds down | `tp` | each stands on a walkable cell, and the spatial index finds it there |
 
-`Drops` and `Progression` are ReadAtUse by `rewards`, `combat` and `monsters` (tasks 5.3, 5.6, 5.8), no reconciler.
+`Drops` and `Progression` are ReadAtUse by `rewards`, `combat` and `monsters` (tasks 5.3, 5.6, 5.8), and `Progression` by
+`inventory` (the ground's owner-only time and the gold item at a pickup, task 5.8), no reconciler.
 
 The engine reconciles the grid (it keeps the players' cells) and the links (the clients draw players across them,
 *council P3A*); the base speeds are the stat sheet's since task 4.7 (D70: a player's speed is its sheet's); `portals`
@@ -484,6 +486,7 @@ timers are. A commit never waits for pins: the pinned version lives as long as i
 | `WorldSettings` | none (`ReadAtUse`) | the start and safe places at their next use; reach and cooldown at the next `preq`; walk tolerances at the next `walk`; idle time and save interval: timers already scheduled keep their deadline, the next ones use the new value | none | plan |
 | `BaseSpeed`, `BaseStats` | `stats` | every player of a changed class: its sheet rebuilt, its speed the sheet's | what changed of its window: `stat`, `cond`, `sc` (`stats/api.md` §2); the others see the speed in its next `mv` | plan (D70: the sheet takes the engine's speed reconciler over) |
 | `ItemStats`, `Shells`, `Runes`, `Cellons`, `Skills`, `Tattoos` | `stats` | every player whose worn items, their lines or tattoos the change reaches: its sheet rebuilt (`stats/api.md` §7) | what changed of its window | plan, reload table |
+| `Formula` | none (`ReadAtUse`: combat reads the constants at each hit, phase 5 D91) | the next hit uses the new constants | none | plan (phase 5, reload table) |
 
 - **The rejoin keeps the portal cooldown** (brain, 2026-12-04): a reload is not the player's action, so neither the
   rejoin nor its fallback to the safe place starts the cooldown again; a teleport and a portal do.
@@ -643,6 +646,8 @@ exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and,
   - `Runes`: the first rune's first tier value;
   - `Tattoos`: the first design's skills turned by one;
   - `BaseStats`: the focus class's melee attack in `classes.toml`;
+  - `Formula`: `formula.toml` written whole from the current constants with the `+15` changed (the file need not
+    exist before);
   - `Texts`: ` (probe)` added to the `uk` text of the first BCard template.
 
   A version without a kind's data has no mutation for its part (`ProbeError::NotPossible`, "the content has no
@@ -762,7 +767,7 @@ the folder until they are cleared. It applies nothing: `content.apply` applies t
 | Rule | Source |
 |---|---|
 | `files` is a JSON object: a path of the content folder → the file's text, or `null` to remove the file (a removal hides the folder's file; one the folder does not have changes nothing) | plan |
-| Paths: `content.toml`, `world.toml`, `maps/<name>.toml`, `portals/<name>.toml` (`name` not empty, not starting with `.`, no `/`), and the game data: `items/`, `cards/`, `skills/`, `monsters/<name>.toml`, `upgrades/{shells,runes,cellons,tattoos}.toml`, `classes.toml`, `bcards.toml`, `texts/<lang>/<name>.txt` (a name against its folder's rule, `items/a.toml`, is then refused by the prepare); a grid is sent as a **drawing**, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row: [`format.md`](format.md), "Grid drawings"), which becomes `grids/<n>.bin`; `n` a client map number without leading zeros. Anything else is refused | plan; ours for the paths: the overlay holds content files only (a `README` would be ignored by prepare, silently) |
+| Paths: `content.toml`, `world.toml`, `maps/<name>.toml`, `portals/<name>.toml` (`name` not empty, not starting with `.`, no `/`), and the game data: `items/`, `cards/`, `skills/`, `monsters/<name>.toml`, `upgrades/{shells,runes,cellons,tattoos}.toml`, `classes.toml`, `formula.toml`, `bcards.toml`, `progression.toml`, `spawns/<map>.toml`, `drops/maps.toml`, `drops/monsters/<nn>.toml`, `texts/<lang>/<name>.txt` (a name against its folder's rule, `items/a.toml`, is then refused by the prepare); a grid is sent as a **drawing**, `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row: [`format.md`](format.md), "Grid drawings"), which becomes `grids/<n>.bin`; `n` a client map number without leading zeros. Anything else is refused | plan; ours for the paths: the overlay holds content files only (a `README` would be ignored by prepare, silently) |
 | A file laid over replaces the overlay's earlier change of its path | plan (`ChangeSet::layer`) |
 | `clear=yes` empties the overlay first (then the folder's files count again) | plan |
 | `drop_plan=yes` drops the staged plan too: the scenario runner's reset and the end of a script, so a plan a script staged is not the next one's to apply | ours (council P3B, U6) |

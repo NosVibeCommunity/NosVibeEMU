@@ -6,8 +6,9 @@ name = 1
 level = 3
 race = { race = 2, sub = 1 }
 hp = 40
-xp = 12
-job_xp = 4
+# Offsets on its level's base (180 and 120): it gives 12 experience and 4 job experience.
+xp = -168
+job_xp = -116
 speed = 10
 attack = { kind = "melee", level = 3, damage = [4, 8], hit_rate = 10, range = 1, cooldown = 10 }
 defence = { level = 3, added = { melee = 5, ranged = 5, magic = 2, dodge = 3 } }
@@ -15,10 +16,68 @@ skills = [{ skill = 1, chance = 10 }]
 basic_effects = [{ slot = 1, bcard = "25.1", first = 5, second = 1, cast = 1 }]
 ai = { notice_range = 5, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2 }
 
+# Council P5B (invented numbers, placed nowhere: `monster.spawn`): a caster whose debuff takes a second to cast and
+# that regenerates its MP, and one that buffs itself.
+
+[[monster]]
+id = 30
+name = 1
+level = 3
+race = { race = 2, sub = 1 }
+hp = 400
+mp = 200
+speed = 10
+attack = { kind = "magic", level = 3, damage = [4, 8], hit_rate = 10, range = 3, cooldown = 10 }
+defence = { level = 3 }
+skills = [{ skill = 207, chance = 100 }]
+ai = { notice_range = 5, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2, behaviour = 1024 }
+
+[[monster]]
+id = 31
+name = 1
+level = 3
+race = { race = 2, sub = 1 }
+hp = 400
+speed = 10
+attack = { kind = "melee", level = 3, damage = [4, 8], hit_rate = 10, range = 1, cooldown = 10 }
+defence = { level = 3 }
+skills = [{ skill = 208, chance = 100 }]
+ai = { notice_range = 5, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2 }
+
+# PR #14 fixes (invented numbers, placed nowhere: `monster.spawn`): one without MP whose long-range skill always
+# falls back to its basic attack of range 1, and one whose skill hits its target and the players around it.
+
+[[monster]]
+id = 32
+name = 1
+level = 3
+race = { race = 2, sub = 1 }
+hp = 400
+speed = 10
+attack = { kind = "melee", level = 3, damage = [4, 8], hit_rate = 10, range = 1, cooldown = 10 }
+defence = { level = 3 }
+skills = [{ skill = 210, chance = 100 }]
+ai = { notice_range = 6, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2 }
+
+[[monster]]
+id = 33
+name = 1
+level = 3
+race = { race = 2, sub = 1 }
+hp = 400
+speed = 10
+attack = { kind = "melee", level = 3, damage = [4, 8], hit_rate = 10, range = 1, cooldown = 10 }
+defence = { level = 3 }
+skills = [{ skill = 211, chance = 100 }]
+ai = { notice_range = 6, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2 }
+
 [[monster]]
 id = 2
 name = 2
 level = 1
 race = { race = 8 }
+# Offsets that cancel its level's base: it gives no experience.
+xp = -60
+job_xp = -120
 speed = 4
 ai = { notice_range = 0 }

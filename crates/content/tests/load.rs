@@ -391,6 +391,7 @@ fn a_folder_read_with_another_reader_asks_it_for_each_file_in_order() {
             "content.toml",
             "world.toml",
             "classes.toml",
+            "formula.toml",
             "bcards.toml",
             "progression.toml",
             "maps/one.toml",

@@ -45,6 +45,7 @@ pub fn hero(n: u64, level: u8, items: Vec<(ItemPlace, ItemInstance)>) -> Charact
             items,
             ..ItemsSnapshot::default()
         }),
+        progress: Default::default(),
         save_version: 1,
     }
 }

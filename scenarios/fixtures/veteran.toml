@@ -1,0 +1,17 @@
+# A game master of level 5 at the field's south-west corner (map 2), above the synthetic free revival (level 3), with
+# two of the revival's item (1003) in its main pocket and one more (scenarios/combat/revive).
+account = "scn_veteran"
+password = "secret"
+role = "gm"
+
+[[characters]]
+slot = 0
+name = "Veteran"
+level = 5
+map = 2
+x = 3
+y = 18
+
+[[characters.items]]
+vnum = 1003
+amount = 3

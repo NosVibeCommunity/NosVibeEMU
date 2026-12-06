@@ -159,7 +159,7 @@ const DRAWING_EXTENSION: &str = "txt";
 /// The change set of the files `content.overlay` is sent: a JSON object of path → the file's text, or `null` to
 /// remove it. Paths are those of the content folder (`content.toml`, `world.toml`, `maps/<name>.toml`,
 /// `portals/<name>.toml`, the game data: `items/`, `cards/`, `skills/` and `monsters/<nn>.toml`, the files of
-/// `upgrades/`, `classes.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`, the server data: `spawns/<map>.toml`,
+/// `upgrades/`, `classes.toml`, `formula.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`, the server data: `spawns/<map>.toml`,
 /// `drops/maps.toml`, `drops/monsters/<nn>.toml`, `progression.toml`); a grid is sent as a drawing,
 /// `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row:
 /// `docs/spec/content/format.md`, "Grid drawings"), which becomes the grid file `grids/<n>.bin`.
@@ -214,7 +214,7 @@ fn overlay_file(path: &str, value: &Value) -> Result<(String, Option<Vec<u8>>), 
     if !is_document_path(path) {
         return Err(
             "not a content file: content.toml, world.toml, maps/<name>.toml, portals/<name>.toml, grids/<n>.txt, \
-             items|cards|skills|monsters/<nn>.toml, upgrades/<file>.toml, classes.toml, bcards.toml, \
+             items|cards|skills|monsters/<nn>.toml, upgrades/<file>.toml, classes.toml, formula.toml, bcards.toml, \
              texts/<lang>/<table>.txt, spawns/<map>.toml, drops/maps.toml, drops/monsters/<nn>.toml or \
              progression.toml"
                 .to_owned(),
@@ -230,6 +230,7 @@ fn is_document_path(path: &str) -> bool {
         content::FORMAT_FILE,
         content::WORLD_FILE,
         CLASSES_FILE,
+        content::FORMULA_FILE,
         TEMPLATES_FILE,
         SHELLS_FILE,
         RUNES_FILE,

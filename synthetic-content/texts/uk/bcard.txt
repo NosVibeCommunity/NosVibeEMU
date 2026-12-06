@@ -6,3 +6,19 @@
 6	Critical chance is decreased by %s%%.
 7	With a %s%% chance, causes [%s].
 8	With a %s%% chance, removes [%s].
+9	Recovers %s HP.
+10	Loses %s HP.
+11	Cannot move.
+12	Cannot move.
+13	Maximum HP is increased by %s.
+14	Maximum HP is decreased by %s.
+15	Cannot attack.
+16	Cannot attack.
+17	Critical damage is increased by %s%%.
+18	Critical damage is decreased by %s%%.
+19	The fairy's element rises by %s.
+20	The fairy's element falls by %s.
+21	Cannot die.
+22	Cannot die.
+23	Morale is increased by %s.
+24	Morale is decreased by %s.

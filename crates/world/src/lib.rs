@@ -13,7 +13,9 @@
 
 mod attackers;
 mod cells;
+mod effects;
 mod entity;
+mod fight;
 mod ground;
 mod instance;
 pub mod items;
@@ -23,6 +25,7 @@ mod output;
 pub mod path;
 mod player;
 mod population;
+mod progress;
 mod rng;
 mod sheets;
 mod slab;
@@ -35,10 +38,12 @@ pub use attackers::{ATTACKERS, Attacker, Attackers};
 pub use cells::{
     LANDING_RADIUS, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
+pub use effects::{Buff, BuffEffect, Effects, MS_PER_INTERVAL};
 pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MonsterKey, NpcKey};
+pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
-pub use monsters::{Ai, AiState, Monster, NewMonster};
+pub use monsters::{Ai, AiState, Monster, MonsterCast, NewMonster};
 pub use npcs::{NewNpc, Npc};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
 pub use player::{
@@ -46,6 +51,7 @@ pub use player::{
     SaveState, SessionId, Walk,
 };
 pub use population::{PopulationLayout, Respawn};
+pub use progress::{BuffRecord, Earned, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, SavedBuff};
 pub use rng::Rng;
 pub use rules::stats::MonsterSheet;
 pub use sheets::MonsterSheets;

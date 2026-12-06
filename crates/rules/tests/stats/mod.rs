@@ -6,5 +6,5 @@ mod explain;
 mod monster;
 mod sources;
 mod stacking;
-mod support;
+pub mod support;
 mod window;

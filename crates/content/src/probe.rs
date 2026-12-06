@@ -13,9 +13,9 @@ use crate::kinds::spawn::MapSpawns;
 use crate::kinds::text::Lang;
 use crate::reload::ContentPart;
 use crate::source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER,
-    MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER,
-    Source, TATTOOS_FILE, WORLD_FILE, grid_path, spawns_path, text_path,
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, FORMULA_FILE, GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE,
+    MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE, SHELLS_FILE,
+    SKILLS_FOLDER, Source, TATTOOS_FILE, WORLD_FILE, grid_path, spawns_path, text_path,
 };
 use crate::version::Content;
 use core::fmt;
@@ -194,6 +194,14 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
             let key = class_key(focus.class);
             let speed = speeds.get(key).and_then(toml::Value::as_integer).unwrap_or(1);
             speeds.insert(key.into(), toml::Value::Integer(other_value(speed, i64::from(u8::MAX))));
+        }
+        ContentPart::Formula => {
+            // The whole document, written from the current constants (the content may have no `formula.toml`), with
+            // the +15 changed.
+            let mut doc = content.formula().to_doc();
+            doc.base.bonus = i32::try_from(other_value(i64::from(doc.base.bonus), 1000)).unwrap_or(0);
+            let text = toml::to_string(&doc).map_err(|_| ProbeError::BadFile(FORMULA_FILE.to_owned()))?;
+            edits.raw.write(FORMULA_FILE, text.into_bytes());
         }
         ContentPart::ItemStats
         | ContentPart::ItemAttributes
@@ -449,7 +457,8 @@ fn game_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus:
         | ContentPart::BaseSpeed
         | ContentPart::Spawns
         | ContentPart::Drops
-        | ContentPart::Progression => return Err(none("not a game-data part")),
+        | ContentPart::Progression
+        | ContentPart::Formula => return Err(none("not a game-data part")),
     }
     Ok(())
 }
@@ -678,6 +687,37 @@ pub fn remove_map(content: &Content, map: MapId) -> Result<ChangeSet, ProbeError
     }
     let mut edits = Edits::new(content.source());
     edits.remove_entry(MAPS_FOLDER, "map", u32::from(map.get()))?;
+    // The save points: none may stand on the map; the map leaves the lists of those that name it.
+    let number = i64::from(map.get());
+    let respawns = edits
+        .document(WORLD_FILE)?
+        .get_mut("respawn")
+        .and_then(toml::Value::as_array_mut);
+    if let Some(respawns) = respawns {
+        if respawns
+            .iter()
+            .any(|respawn| respawn.get("map").and_then(toml::Value::as_integer) == Some(number))
+        {
+            return Err(ProbeError::NotPossible("a save point is on the map"));
+        }
+        let mut edited = false;
+        for respawn in respawns.iter_mut() {
+            if let Some(maps) = respawn.get_mut("maps").and_then(toml::Value::as_array_mut) {
+                let before = maps.len();
+                maps.retain(|listed| listed.as_integer() != Some(number));
+                edited |= maps.len() != before;
+            }
+        }
+        respawns.retain(|respawn| {
+            respawn
+                .get("maps")
+                .and_then(toml::Value::as_array)
+                .is_some_and(|maps| !maps.is_empty())
+        });
+        if edited {
+            edits.edited.insert(WORLD_FILE.to_owned());
+        }
+    }
     for other in content.maps().iter().filter(|other| other.linked() == Some(map)) {
         edits
             .entry(MAPS_FOLDER, "map", u32::from(other.id().get()))?
@@ -786,6 +826,13 @@ fn pinned_on_map(content: &Content, map: MapId) -> BTreeSet<CellPos> {
     ] {
         if on == map {
             cells.insert(cell);
+        }
+    }
+    // The save points on it (each map's: the start point's when none is listed).
+    for listed in content.maps().iter() {
+        let place = world.respawn(listed.id()).place;
+        if place.map == map {
+            cells.insert(place.cell);
         }
     }
     if let Some(spawns) = content.spawns().on(map) {

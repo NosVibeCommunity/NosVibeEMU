@@ -20,3 +20,124 @@ on_expiry = { card = 1, chance = 50 }
 effects = [{ bcard = "3.1", first = 10 }]
 side_effects = [{ bcard = "3.2", first = 4 }]
 side_effects_delay = 20
+
+# Task 5.7's buffs (`docs/spec/combat/buffs.md`): a bleeding (3 HP every 2 s for 10 s), a stronger card of card 1's
+# group, a hold (cannot move for 3 s) and a saved hour of +100 maximum HP.
+
+[[card]]
+id = 3
+name = 4
+level = 1
+group = 3
+duration = 100
+disposition = "bad"
+category = "disease"
+effects = [{ bcard = "22.1", first = -3, interval = 1 }]
+
+[[card]]
+id = 4
+name = 5
+level = 2
+group = 1
+duration = 50
+effects = [{ bcard = "3.1", first = 10 }]
+
+[[card]]
+id = 5
+name = 6
+level = 1
+group = 5
+duration = 30
+disposition = "bad"
+effects = [{ bcard = "19.1" }]
+
+[[card]]
+id = 6
+name = 7
+level = 1
+group = 6
+duration = 36000
+saved = true
+effects = [{ bcard = "33.1", first = 100 }]
+
+# Council P5B: a stun (cannot attack for 3 s).
+
+[[card]]
+id = 7
+name = 8
+level = 1
+group = 7
+duration = 30
+disposition = "bad"
+effects = [{ bcard = "1.1" }]
+
+# Council P5B: a fury (critical damage +50 %, the fairy's element +30, 5 s).
+
+[[card]]
+id = 8
+name = 9
+level = 1
+group = 8
+duration = 50
+effects = [{ bcard = "5.2", first = 50 }, { bcard = "96.1", first = 30 }]
+
+# Council P5B: a last stand (cannot die, 5 s).
+
+[[card]]
+id = 20
+name = 10
+level = 1
+group = 9
+duration = 50
+effects = [{ bcard = "39.1" }]
+
+# Council P5B: courage (morale +5, 5 s).
+
+[[card]]
+id = 21
+name = 11
+level = 1
+group = 21
+duration = 50
+effects = [{ bcard = "17.1", first = 5 }]
+
+# Council P5B: a gamble (on landing, card 1 with a 10 % chance), and two poisons whose side effect takes 30 HP once,
+# a second after they land or at once.
+
+[[card]]
+id = 22
+name = 12
+level = 1
+group = 22
+duration = 50
+effects = [{ bcard = "25.1", first = 10, second = 1 }]
+
+[[card]]
+id = 23
+name = 13
+level = 1
+group = 23
+duration = 50
+disposition = "bad"
+side_effects = [{ bcard = "22.1", first = -30 }]
+side_effects_delay = 10
+
+[[card]]
+id = 24
+name = 14
+level = 1
+group = 24
+duration = 50
+disposition = "bad"
+side_effects = [{ bcard = "22.1", first = -30 }]
+
+# Council P5B: another saved hour of card 6's group (+50 maximum HP).
+
+[[card]]
+id = 25
+name = 15
+level = 1
+group = 6
+duration = 36000
+saved = true
+effects = [{ bcard = "33.1", first = 50 }]

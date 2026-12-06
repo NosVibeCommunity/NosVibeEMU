@@ -408,7 +408,8 @@ inspection aid, not part of the API's contract.
 
 A reconciler rebuilds the sheets the change reaches (a binary search of each changed ID list per worn item, line and
 tattoo; no allocation) and sends what changed of their windows (§2). One checker (registered with `ItemStats`) compares
-every placed player's sheet, speed and shown window with a sheet rebuilt from the version the shard runs on. Details:
+every placed player's sheet, speed and shown window with a sheet rebuilt from the version the shard runs on, from
+all the live rebuild reads (items, tattoos, learned passive skills, running buffs: `Player::rebuild_into`; council P5B). Details:
 `docs/spec/content/reload.md` §5.
 
 ## 8. Cost
@@ -446,10 +447,12 @@ client's `sc`, `stat` maxima and `cond` speed are its sheet's, and the activity 
    ...), except in the first five seconds after the character entered; here every rebuild once the client was shown
    a window cuts them, and the world entry's join shows the stored values (a new character's MP 221 above its level-1
    maximum of 60 is shown at entry and cut at the next rebuild, as the reference server does after its five seconds).
-   The cut values are not saved (the world saves no HP or MP until Phase 5).
+   The cut values are saved from Phase 5 with the rest of HP and MP (task 5.6: `characters/data.md`).
 2. **The player's client language.** The world keeps the client's code page, not its language (code page 1252 is
    English, German, French, Spanish and Italian alike), so `stats.get` and `$stats` default to `uk`. The lobby knows the
    client's region at login; carrying it to the world is a small change when the owner wants it.
 3. **Units.** Derived from the names (§5); the catalogue lists each stat's unit, but not in the code. Wrong units
    change only the widget's labels.
-4. **The proc's action** in `stats.get` is the effect's debug text until Phase 5 gives actions stable names.
+4. *Settled (task 5.7).* **The proc's action** in `stats.get` is its stable name, `effects::Action`'s text:
+   `apply_card(opponent)`, `restore(hp, flat, holder)`, `modify_hit(dmg.base.soft)` ([`../combat/buffs.md`](../combat/buffs.md)
+   §6 lists the actions carried out).

@@ -3,8 +3,9 @@
 use content::{AttackKind, Element};
 use effects::{
     Activation, Bucket, Condition, Effect, EffectKind, Inert, Op, RawBCard, SpecialId, Stacking, StatId, StateFlag,
+    Verification,
 };
-use ids::{Class, EquipSlot, ItemInstanceId, ItemVnum, SkillVnum, TextKey};
+use ids::{CardId, Class, EquipSlot, ItemInstanceId, ItemVnum, SkillVnum, TextKey};
 
 use super::base::{ClassKinds, HitKind, class_kinds};
 use super::caps::{bucket_bounds, stat_bounds};
@@ -45,16 +46,34 @@ pub enum Source {
         /// Which of the skill's effect slots (from 0).
         effect: u8,
     },
+    /// A learned passive skill (task 5.6, `docs/spec/stats/sheet.md` §3).
+    Passive {
+        /// The skill.
+        skill: SkillVnum,
+        /// Which of the skill's effect slots (from 0).
+        effect: u8,
+    },
+    /// A running buff (task 5.7, `docs/spec/combat/buffs.md` §3).
+    Buff {
+        /// The card.
+        card: CardId,
+        /// The level its values resolve with: its caster's.
+        level: u8,
+        /// Which of the card's slots (the effects, then the side effects; from 0).
+        effect: u8,
+    },
 }
 
 impl Source {
-    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`.
+    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`, `passive`, `buff`.
     #[must_use]
     pub const fn kind_name(self) -> &'static str {
         match self {
             Self::Base { .. } => "base",
             Self::Item { .. } => "item",
             Self::Tattoo { .. } => "tattoo",
+            Self::Passive { .. } => "passive",
+            Self::Buff { .. } => "buff",
         }
     }
 
@@ -63,7 +82,7 @@ impl Source {
     pub const fn slot(self) -> Option<EquipSlot> {
         match self {
             Self::Item { slot, .. } => Some(slot),
-            Self::Base { .. } | Self::Tattoo { .. } => None,
+            Self::Base { .. } | Self::Tattoo { .. } | Self::Passive { .. } | Self::Buff { .. } => None,
         }
     }
 }
@@ -266,6 +285,8 @@ pub struct Contribution {
     pub condition: Condition,
     /// Its text.
     pub text: TextRef,
+    /// Its decode row's verification, for an effect; `None` for our own numbers (a base value, an item's own number).
+    pub status: Option<Verification>,
 }
 
 /// A stat or bucket effect kept apart from the totals: conditional ([`StatSheet::conditional`]), or always on but
@@ -339,6 +360,12 @@ impl StateSet {
     /// Its flags, in declaration order.
     pub fn iter(self) -> impl Iterator<Item = StateFlag> {
         StateFlag::ALL.iter().copied().filter(move |&flag| self.contains(flag))
+    }
+
+    /// The set with `flag` added.
+    #[must_use]
+    pub const fn with(self, flag: StateFlag) -> Self {
+        Self(self.0 | 1 << flag.index())
     }
 
     const fn insert(&mut self, flag: StateFlag) {
@@ -460,6 +487,23 @@ pub struct FairyProfile {
 /// chance, critical damage.
 type Local = [[i32; 3]; 2];
 
+/// The weapon (0 main, 1 secondary) a source is a shell line of, if it is one.
+const fn shell_weapon(source: Source) -> Option<u8> {
+    match source {
+        Source::Item {
+            slot: EquipSlot::MainWeapon,
+            part: ItemPart::Shell { .. },
+            ..
+        } => Some(0),
+        Source::Item {
+            slot: EquipSlot::SecondaryWeapon,
+            part: ItemPart::Shell { .. },
+            ..
+        } => Some(1),
+        _ => None,
+    }
+}
+
 /// A character's stat sheet. [`StatSheet::rebuild`] fills it; the accessors read it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StatSheet {
@@ -470,6 +514,9 @@ pub struct StatSheet {
     /// Which `Max` stats have a value yet.
     maxed: [bool; StatId::COUNT],
     local: Local,
+    /// The always-on values of each weapon's shell lines, by weapon (0 main, 1 secondary): what a hit made with the
+    /// other weapon leaves out ([`StatSheet::weapon_share`]).
+    shells: Vec<(u8, Target, i32)>,
     contributions: Vec<Contribution>,
     conditional: Vec<Entry>,
     apart: Vec<Entry>,
@@ -523,6 +570,7 @@ impl StatSheet {
             profile: [0; ProfileField::COUNT],
             maxed: [false; StatId::COUNT],
             local: [[0; 3]; 2],
+            shells: Vec::new(),
             contributions: Vec::new(),
             conditional: Vec::new(),
             apart: Vec::new(),
@@ -681,6 +729,7 @@ impl StatSheet {
         self.profile = [0; ProfileField::COUNT];
         self.maxed = [false; StatId::COUNT];
         self.local = [[0; 3]; 2];
+        self.shells.clear();
         self.contributions.clear();
         self.conditional.clear();
         self.apart.clear();
@@ -715,6 +764,7 @@ impl StatSheet {
             value,
             condition: Condition::None,
             text: TextRef::Ours,
+            status: None,
         });
         match target {
             Target::Stat(stat) => self.add_stat(stat, value),
@@ -731,7 +781,12 @@ impl StatSheet {
     /// A decoded effect from `source`, resolved with the holder's level, sorted into the totals, the lists apart, the
     /// procs, the states, the specials or the unknown (`docs/spec/stats/sheet.md` §3).
     pub(super) fn effect(&mut self, source: Source, effect: &Effect, text: TextRef) {
-        let level = u16::from(self.holder.level);
+        self.effect_at(source, effect, text, self.holder.level);
+    }
+
+    /// [`StatSheet::effect`], its values resolved with `level` (a buff's: its caster's level, plan §8.4).
+    pub(super) fn effect_at(&mut self, source: Source, effect: &Effect, text: TextRef, level: u8) {
+        let level = u16::from(level);
         let passive = matches!(effect.when, Activation::Passive);
         let amount = effect.args.amount().map_or(0, |value| value.resolve(level));
         let (target, value) = match effect.what {
@@ -757,6 +812,7 @@ impl StatSheet {
             value,
             condition: effect.condition,
             text,
+            status: Some(effect.status),
         });
         let entry = Entry {
             target,
@@ -765,16 +821,18 @@ impl StatSheet {
             contribution,
         };
         match effect.what {
-            EffectKind::Stat { .. } | EffectKind::Damage { .. } if !passive => self.proc(effect, value, contribution),
+            EffectKind::Stat { .. } | EffectKind::Damage { .. } if !passive => {
+                self.proc(effect, value, contribution, level);
+            }
             EffectKind::Stat { stat, op, .. } => {
                 let highest = effect.stacking == Stacking::Max;
                 self.fold(entry, op, |sheet| sheet.stat(stat, value, highest, source));
             }
             EffectKind::Damage { bucket, op, .. } => self.fold(entry, op, |sheet| sheet.damage(bucket, value, source)),
-            EffectKind::Proc { .. } => self.proc(effect, amount, contribution),
+            EffectKind::Proc { .. } => self.proc(effect, amount, contribution, level),
             EffectKind::State(flag) => {
                 if !passive {
-                    self.proc(effect, 0, contribution);
+                    self.proc(effect, 0, contribution, level);
                 } else if effect.condition == Condition::None {
                     self.states.insert(flag);
                 } else {
@@ -815,6 +873,7 @@ impl StatSheet {
             }
         } else {
             self.add_stat(stat, value);
+            self.add_shell(source, Target::Stat(stat), value);
         }
         let which = match stat {
             StatId::AttackFlatWeapon => 0,
@@ -826,6 +885,7 @@ impl StatSheet {
 
     fn damage(&mut self, bucket: Bucket, value: i32, source: Source) {
         self.add_bucket(bucket, value);
+        self.add_shell(source, Target::Bucket(bucket), value);
         if bucket == Bucket::PhysicalCritDamage {
             self.add_local(source, 2, value);
         }
@@ -834,22 +894,39 @@ impl StatSheet {
     /// Shell lines on a weapon count for that weapon only (reference server: the window reads each weapon's own shell
     /// values).
     fn add_local(&mut self, source: Source, which: usize, value: i32) {
-        let weapon = match source {
-            Source::Item {
-                slot: EquipSlot::MainWeapon,
-                part: ItemPart::Shell { .. },
-                ..
-            } => 0,
-            Source::Item {
-                slot: EquipSlot::SecondaryWeapon,
-                part: ItemPart::Shell { .. },
-                ..
-            } => 1,
-            _ => return,
+        let Some(weapon) = shell_weapon(source) else {
+            return;
         };
-        if let Some(sum) = self.local.get_mut(weapon).and_then(|local| local.get_mut(which)) {
+        if let Some(sum) = self
+            .local
+            .get_mut(usize::from(weapon))
+            .and_then(|local| local.get_mut(which))
+        {
             *sum = sum.saturating_add(value);
         }
+    }
+
+    /// An always-on value of a weapon's shell line, kept by weapon.
+    fn add_shell(&mut self, source: Source, target: Target, value: i32) {
+        if let Some(weapon) = shell_weapon(source) {
+            self.shells.push((weapon, target, value));
+        }
+    }
+
+    /// The part of `target`'s always-on total that comes from the shell lines of `weapon` (0 main, 1 secondary): what
+    /// a hit made with the other weapon leaves out (Phase 4: each weapon's shell counts for that weapon only).
+    #[must_use]
+    pub fn weapon_share(&self, target: Target, weapon: u8) -> i32 {
+        self.shells
+            .iter()
+            .filter(|&&(of, at, _)| of == weapon && at == target)
+            .fold(0, |sum, &(_, _, value)| sum.saturating_add(value))
+    }
+
+    /// The weapon (0 main, 1 secondary) whose shell line contribution `index` is, if it is one.
+    #[must_use]
+    pub fn contribution_weapon(&self, index: u16) -> Option<u8> {
+        shell_weapon(self.contributions.get(usize::from(index))?.source)
     }
 
     fn add_stat(&mut self, stat: StatId, value: i32) {
@@ -864,8 +941,7 @@ impl StatSheet {
         }
     }
 
-    fn proc(&mut self, effect: &Effect, amount: i32, contribution: u16) {
-        let level = u16::from(self.holder.level);
+    fn proc(&mut self, effect: &Effect, amount: i32, contribution: u16, level: u16) {
         let chance = match effect.what {
             EffectKind::Proc { chance, .. } => chance.resolve(level),
             _ => 100,

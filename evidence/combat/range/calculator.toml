@@ -1,0 +1,65 @@
+# The range penalty (damage.md 2.11): which distances, its value, its rounding, and morale inside type B.
+
+source = "calculator"
+reference = "The community PvE damage calculator (NosApki, French site), scripted with `damage-lab calc` on 2026-12-05; answers cached outside the repositories by request hash."
+
+[[observation]]
+name = "range_distance_1"
+note = "Research 4.4 rows 5 and 6. At 1 cell: 1332 - floor(1332 x 0.3) = 933: the penalty on N + M, the decrease rounded up."
+attacker = { kind = "player", class = 2, level = 99, own = [216, 216], weapon = [1000, 1000] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 240, kind = "ranged", effects = [{ bcard = "3.31", first = 20, cast = 1 }] }
+distance = 1
+observed = { min = 933, max = 933 }
+
+[[observation]]
+name = "range_distance_2"
+note = "At 2 cells there is no penalty."
+attacker = { kind = "player", class = 2, level = 99, own = [216, 216], weapon = [1000, 1000] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 240, kind = "ranged", effects = [{ bcard = "3.31", first = 20, cast = 1 }] }
+distance = 2
+observed = { min = 1332, max = 1332 }
+
+[[observation]]
+name = "range_distance_3"
+note = "An archer of level 99 (ranged attack 216: the class formula) with a weapon of 1000 on the chicken: 1000 + 216 + 20 + 15 - 17 + 98 = 1332. Skill 240 (bow shot) adds 20 ranged attack (3.31; cast 0 in the client data, written cast 1: see element/self_cast_skill_effects_count)."
+attacker = { kind = "player", class = 2, level = 99, own = [216, 216], weapon = [1000, 1000] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 240, kind = "ranged", effects = [{ bcard = "3.31", first = 20, cast = 1 }] }
+distance = 3
+observed = { min = 1332, max = 1332 }
+
+[[observation]]
+name = "range_distance_4"
+attacker = { kind = "player", class = 2, level = 99, own = [216, 216], weapon = [1000, 1000] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 240, kind = "ranged", effects = [{ bcard = "3.31", first = 20, cast = 1 }] }
+distance = 4
+observed = { min = 1332, max = 1332 }
+
+[[observation]]
+name = "range_distance_1_weapon_1003"
+note = "1335 x 0.7 = 934.5: 935, rounded up."
+attacker = { kind = "player", class = 2, level = 99, own = [216, 216], weapon = [1003, 1003] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 240, kind = "ranged", effects = [{ bcard = "3.31", first = 20, cast = 1 }] }
+distance = 1
+observed = { min = 935, max = 935 }
+
+[[observation]]
+name = "range_distance_1_level_50"
+note = "Level 50 (ranged attack 138, morale 49): 1205 at 3 cells; 1205 x 0.7 = 843.5 -> 844. Morale outside the bracket would give 859."
+attacker = { kind = "player", class = 2, level = 50, own = [138, 138], weapon = [1000, 1000] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 240, kind = "ranged", effects = [{ bcard = "3.31", first = 20, cast = 1 }] }
+distance = 1
+observed = { min = 844, max = 844 }
+
+[[observation]]
+name = "range_distance_3_level_50"
+attacker = { kind = "player", class = 2, level = 50, own = [138, 138], weapon = [1000, 1000] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 240, kind = "ranged", effects = [{ bcard = "3.31", first = 20, cast = 1 }] }
+distance = 3
+observed = { min = 1205, max = 1205 }

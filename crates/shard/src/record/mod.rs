@@ -23,7 +23,7 @@ mod snapshot;
 pub use format::{FORMAT_VERSION, FormatError, FormatErrorKind, MAGIC, event_text};
 pub use replay::{Divergence, ReplayError, Replayed, replay};
 pub use snapshot::{
-    InstanceState, PinState, PlayerState, PopulationState, RestoreError, Snapshot, SnapshotError, TimerState,
+    BuffState, InstanceState, PinState, PlayerState, PopulationState, RestoreError, Snapshot, SnapshotError, TimerState,
 };
 
 use crate::message::{Inbound, Outbound};

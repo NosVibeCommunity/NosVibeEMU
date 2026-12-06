@@ -13,12 +13,13 @@ use packets::movement::{Rest, RestState};
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not a `rest`; [`PacketError::NotNow`] when the player stands on no
-/// map.
+/// map or is dead (`docs/spec/combat/death.md` §2).
 pub fn rest(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let request: Rest = game_api::decode(line)?;
     let now = ctx.now();
     let instance = ctx
         .player(player)
+        .filter(|p| !p.fight.is_dead())
         .and_then(game_api::Player::instance)
         .ok_or(PacketError::NotNow)?;
     for entity in request.entities.iter() {

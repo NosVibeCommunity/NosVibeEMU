@@ -1,14 +1,18 @@
 //! [`Player`]: a character in the world, one row of the players table.
 
+use crate::effects::Effects;
+use crate::fight::Fight;
 use crate::instance::MapInstanceId;
 use crate::items::Inventory;
+use crate::progress::Progress;
 use crate::slab::SlabKey;
 use crate::time::GameTime;
 use content::CellPos;
 use core::fmt;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use ids::{CellonOptionId, EquipSlot, RuneId, ShellOptionId, SkillVnum};
 use proto::Codepage;
-use rules::stats::{Holder, StatSheet, StatsContent, Window, window};
+use rules::stats::{BuffSlot, Gear, Holder, StatSheet, StatsContent, Window, WornItem, window};
 
 /// A player of a shard: its row in the players table. Shard-local and never reused: a key kept after the player left
 /// misses.
@@ -143,6 +147,9 @@ pub struct SaveState {
     /// The place the newest snapshot sent holds, else the stored one at entry: a save off a base map keeps it, since
     /// only a base map's place is saved (`docs/spec/world/saves.md`).
     pub saved_at: Option<(MapId, CellPos)>,
+    /// The HP and MP the newest snapshot sent holds, else the stored ones at entry: a save writes when they differ
+    /// from the player's (`docs/spec/world/saves.md`).
+    pub vitals: (u32, u32),
 }
 
 impl SaveState {
@@ -231,6 +238,8 @@ pub struct NewPlayer {
     pub speed: u8,
     /// What it carries and wears, and its tattoos.
     pub items: Inventory,
+    /// Its learned skills, quick bar and saved buffs.
+    pub progress: Progress,
     /// The stored save version.
     pub save_version: u64,
 }
@@ -277,6 +286,14 @@ pub struct Player {
     pub(crate) items: Box<Inventory>,
     /// Its stat sheet and what its client was shown of it: the stats system's (boxed: rare to change, read often).
     pub stats: Box<CharacterStats>,
+    /// Its learned skills, quick bar and saved buffs (boxed: rare to change).
+    pub(crate) progress: Box<Progress>,
+    /// Whether its progress changed since the last snapshot (or that snapshot failed).
+    pub(crate) progress_changed: bool,
+    /// Its state in combat: the combat system's (boxed: a fighting player's lists stay off the row).
+    pub fight: Box<Fight>,
+    /// Its running buffs: the buffs system's (`docs/spec/combat/buffs.md`); `None` while none runs.
+    pub effects: Option<Box<Effects>>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -300,6 +317,7 @@ impl Player {
             mp,
             speed,
             items,
+            progress,
             save_version,
         } = new;
         Self {
@@ -321,6 +339,10 @@ impl Player {
             rested_at: None,
             items: Box::new(items),
             stats: Box::default(),
+            progress: Box::new(progress),
+            progress_changed: false,
+            fight: Box::default(),
+            effects: None,
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -329,6 +351,7 @@ impl Player {
                 confirmed: save_version,
                 dirty: false,
                 saved_at: None,
+                vitals: (hp, mp),
             },
             location: None,
         }
@@ -406,7 +429,31 @@ impl Player {
         &mut self.items
     }
 
-    /// Rebuilds its stat sheet from its class, level, worn items and tattoos and `content` (the stats system's view, or
+    /// Its learned skills, quick bar and saved buffs.
+    #[must_use]
+    pub fn progress(&self) -> &Progress {
+        &self.progress
+    }
+
+    /// Its learned skills, quick bar and saved buffs, to change (the combat system's skills and quick bar, the buffs
+    /// system's saved buffs): marks them for the next save.
+    pub fn progress_mut(&mut self) -> &mut Progress {
+        self.progress_changed = true;
+        &mut self.progress
+    }
+
+    /// Whether its progress changed since the last snapshot.
+    #[must_use]
+    pub const fn progress_changed(&self) -> bool {
+        self.progress_changed
+    }
+
+    /// Marks its progress changed (the engine's, after a failed save, or a restored recording).
+    pub fn mark_progress_changed(&mut self) {
+        self.progress_changed = true;
+    }
+
+    /// Rebuilds its stat sheet from its class, level, worn items, tattoos, learned skills and running buffs and `content` (the stats system's view, or
     /// a whole version), and answers the window the sheet gives. Sends nothing and changes nothing else: what the
     /// client is told, and the speed, are the stats system's.
     pub fn rebuild_stats(&mut self, content: &dyn StatsContent) -> Window {
@@ -414,14 +461,45 @@ impl Player {
             class: self.appearance.class,
             level: self.levels.level,
         };
-        self.stats.sheet.rebuild(holder, &*self.items, content);
+        let held = Held {
+            items: &self.items,
+            skills: self.progress.skills(),
+            buffs: self.effects.as_deref(),
+        };
+        self.stats.sheet.rebuild(holder, &held, content);
         window(&self.stats.sheet)
+    }
+
+    /// Rebuilds `sheet` from what the player holds (its items, learned skills and running buffs), as
+    /// [`Player::rebuild_stats`] does its own: what a checker compares its sheet with.
+    pub fn rebuild_into(&self, sheet: &mut StatSheet, content: &dyn StatsContent) {
+        let holder = Holder {
+            class: self.appearance.class,
+            level: self.levels.level,
+        };
+        let held = Held {
+            items: &self.items,
+            skills: self.progress.skills(),
+            buffs: self.effects.as_deref(),
+        };
+        sheet.rebuild(holder, &held, content);
     }
 
     /// The bytes it holds on the heap: its name, its inventory and its stat sheet.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        self.name.len() + size_of::<Inventory>() + self.items.heap_bytes() + self.sheet_bytes()
+        self.name.len()
+            + size_of::<Inventory>()
+            + self.items.heap_bytes()
+            + self.sheet_bytes()
+            + size_of::<Progress>()
+            + self.progress.heap_bytes()
+            + size_of::<Fight>()
+            + self.fight.heap_bytes()
+            + self
+                .effects
+                .as_ref()
+                .map_or(0, |effects| size_of::<Effects>() + effects.heap_bytes())
     }
 
     /// The bytes its stat sheet takes (its box and the sheet's lists): measured on its own (`stat_sheet_bytes`,
@@ -429,5 +507,43 @@ impl Player {
     #[must_use]
     pub fn sheet_bytes(&self) -> usize {
         size_of::<CharacterStats>() + self.stats.heap_bytes()
+    }
+}
+
+/// What the sheet reads of a player: its worn items and tattoos, its learned skills (the passive ones count) and its
+/// running buffs.
+struct Held<'a> {
+    items: &'a Inventory,
+    skills: &'a [SkillVnum],
+    buffs: Option<&'a Effects>,
+}
+
+impl Gear for Held<'_> {
+    fn worn(&self, slot: EquipSlot) -> Option<WornItem> {
+        Gear::worn(self.items, slot)
+    }
+
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+        Gear::shell_line(self.items, slot, index)
+    }
+
+    fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)> {
+        Gear::rune_line(self.items, slot, index)
+    }
+
+    fn cellon_line(&self, slot: EquipSlot, index: usize) -> Option<(CellonOptionId, i32)> {
+        Gear::cellon_line(self.items, slot, index)
+    }
+
+    fn tattoo(&self, index: usize) -> Option<(SkillVnum, u8)> {
+        Gear::tattoo(self.items, index)
+    }
+
+    fn skill(&self, index: usize) -> Option<SkillVnum> {
+        self.skills.get(index).copied()
+    }
+
+    fn buff(&self, index: usize) -> Option<BuffSlot> {
+        self.buffs.and_then(|buffs| buffs.buff(index))
     }
 }

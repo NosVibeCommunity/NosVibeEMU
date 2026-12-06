@@ -14,7 +14,7 @@ use content::reload::ContentPart;
 use content::{Changes, Diff, View};
 use game_api::{Ctx, MapInstanceId, Player, Reconciler};
 use ids::{EquipSlot, SkillVnum};
-use rules::stats::{Gear, Holder, StatSheet, window};
+use rules::stats::{Gear, StatSheet, window};
 
 /// Every part the sheet derives from, with its reconciler (the registry asks one per part declared `Reconcile`).
 pub const RECONCILERS: [(ContentPart, Reconciler); 8] = [
@@ -75,7 +75,7 @@ fn run(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId, part: ContentPar
 ///
 /// - `ItemStats`: an item it wears was added (an inert item comes back), removed or changed;
 /// - `Shells`, `Runes`, `Cellons`: a shell option, rune or cellon option on a line of an item it wears;
-/// - `Skills`: a skill of one of its tattoos; `Tattoos`: the design of one of its tattoo skills, before or after;
+/// - `Skills`: a skill of one of its tattoos, or one it learned (a passive one's effects are on its sheet); `Tattoos`: the design of one of its tattoo skills, before or after;
 /// - `BaseStats`, `BaseSpeed`: its class.
 #[must_use]
 pub fn reaches(
@@ -110,7 +110,14 @@ pub fn reaches(
                 .map_while(|line| Gear::cellon_line(items, slot, line))
                 .any(|(option, _)| touches(diff.cellons(), option))
         }),
-        ContentPart::Skills => tattoos().any(|(skill, _)| touches(diff.skills(), skill)),
+        ContentPart::Skills => {
+            tattoos().any(|(skill, _)| touches(diff.skills(), skill))
+                || player
+                    .progress()
+                    .skills()
+                    .iter()
+                    .any(|&skill| touches(diff.skills(), skill))
+        }
         ContentPart::Tattoos => tattoos().any(|(skill, _)| {
             let design = |view: View<'_, Reads>, skill: SkillVnum| view.tattoo_of_skill(skill).map(|d| d.item);
             [Some(now), before]
@@ -142,11 +149,7 @@ pub fn check(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
         if player.location().is_none() {
             continue;
         }
-        let holder = Holder {
-            class: player.appearance.class,
-            level: player.levels.level,
-        };
-        fresh.rebuild(holder, player.items(), &view);
+        player.rebuild_into(&mut fresh, &view);
         let expected = window(&fresh);
         let character = player.character();
         if player.stats.sheet != fresh {

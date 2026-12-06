@@ -73,6 +73,12 @@ fn read_pinned(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     Ok(())
 }
 
+/// The client ID of the first monster a `monster.spawn` answer lists (`{"spawned":[{"id":3,...`).
+fn first_id(answer: &str) -> Option<u32> {
+    let rest = answer.split_once("\"id\":")?.1;
+    rest.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
+}
+
 /// The registry of the probe world: the server's systems and commands, the pin system, then `extra` (a probe test's
 /// systems).
 ///
@@ -286,6 +292,7 @@ impl ProbeWorld {
             map,
             cell,
             items: Box::new(gear(&self.current, n)),
+            progress: Default::default(),
             save_version: u64::from(place.is_some()),
         });
         let login = Login {
@@ -452,7 +459,8 @@ impl ProbeWorld {
         }
 
         // A monster engages the first client: one of the first hostile kind with skills is put next to it and time
-        // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`).
+        // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`) and
+        // combat answers its attacks; then the client dies and revives at its save point.
         if let Some(&index) = open.first() {
             self.encounter(index)?;
         }
@@ -621,9 +629,85 @@ impl ProbeWorld {
         };
         let (channel, name) = (client.channel, client.name.clone());
         let args = format!("vnum={} player={name}", monster.id.get());
-        self.command(channel, "monster.spawn", &args)
+        let spawned = self
+            .command(channel, "monster.spawn", &args)
             .map_err(|e| ProbeFailure::setup(format!("monster.spawn {args}: {e}")))?;
-        self.advance(3_000)
+        // A card on the client and on the monster (the buffs system's reads of the cards and the monsters).
+        if let Some(card) = content.cards().iter().next() {
+            let mut calls = vec![format!("card={} player={name}", card.id.get())];
+            if let Some(id) = first_id(&spawned) {
+                calls.push(format!("card={} monster={id} player={name}", card.id.get()));
+            }
+            for args in calls {
+                self.command(channel, "buff.apply", &args)
+                    .map_err(|e| ProbeFailure::setup(format!("buff.apply {args}: {e}")))?;
+            }
+        }
+        self.advance(3_000)?;
+        // The client learns a skill (combat's read of the skills, whatever the monster did) ...
+        if let Some(skill) = content.skills().iter().next() {
+            let args = format!("skill={} player={name}", skill.id.get());
+            self.command(channel, "skill.learn", &args)
+                .map_err(|e| ProbeFailure::setup(format!("skill.learn {args}: {e}")))?;
+            // ... and explains a hit of it on the monster, every modifier with its source and text (combat's reads of
+            // the texts and of the card names in them) ...
+            if let Some(id) = first_id(&spawned) {
+                let args = format!("attacker={name} target={id} skill={}", skill.id.get());
+                self.command(channel, "combat.explain", &args)
+                    .map_err(|e| ProbeFailure::setup(format!("combat.explain {args}: {e}")))?;
+            }
+        }
+        // ... kills monsters of that kind until an item lies on the ground (the rewards' reads of the monsters, the
+        // drop lists, the maps and the grids), and picks it up (the inventory's reads of the ground's rules and the
+        // item's name) ...
+        self.loot(index, monster.id.get())?;
+        // ... then dies and, without an answer, revives at its map's save point (combat's reads of the save points
+        // and the grids).
+        let args = format!("player={name}");
+        self.command(channel, "player.kill", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.kill {args}: {e}")))?;
+        let forced = content.progression().revive().forced_delay_ms;
+        self.advance(u64::from(forced) + 500)
+    }
+
+    /// Client `index` kills monsters of `vnum` spawned next to it (at most [`LOOT_KILLS`]) until an item other than
+    /// gold lies within its reach, then picks it up (`get`). Nothing more when none dropped.
+    fn loot(&mut self, index: usize, vnum: u32) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let gold = content.progression().gold().item;
+        let Some(client) = self.clients.get(index) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        for _ in 0..LOOT_KILLS {
+            // The hero is healed when alive (a dead one is refused, and picks nothing up anyway).
+            let _ = self.command(channel, "player.heal", &format!("player={name}"));
+            let spawn = format!("vnum={vnum} moves=no player={name}");
+            self.command(channel, "monster.spawn", &spawn)
+                .map_err(|e| ProbeFailure::setup(format!("monster.spawn {spawn}: {e}")))?;
+            let kill = format!("radius=3 player={name}");
+            self.command(channel, "monster.kill", &kill)
+                .map_err(|e| ProbeFailure::setup(format!("monster.kill {kill}: {e}")))?;
+            self.pump()?;
+            let found = self.shard_of(index).and_then(|shard| {
+                let world = shard.world();
+                let player = world.player(world.player_by_session(self.clients.get(index)?.session)?)?;
+                let at = player.location()?;
+                world
+                    .ground_items(at.instance)
+                    .find(|(_, item)| {
+                        item.vnum.get() != gold
+                            && item.cell().x.abs_diff(at.cell.x) <= 2
+                            && item.cell().y.abs_diff(at.cell.y) <= 2
+                    })
+                    .map(|(_, item)| (player.character(), item.client_id().get()))
+            });
+            if let Some((character, id)) = found {
+                self.send(index, &[&format!("get 1 {} {id}", character.get())])?;
+                return self.pump().map(drop);
+            }
+        }
+        Ok(())
     }
 
     /// Moves the clock, then reads what the clients got.
@@ -666,6 +750,9 @@ impl ProbeFailure {
         Self::setup(format!("{what}: {error}"))
     }
 }
+
+/// The most monsters [`ProbeWorld::loot`] kills waiting for a drop.
+pub const LOOT_KILLS: usize = 40;
 
 /// The slot the probe players wear the probe item in (`content::probe::probe_item`), if it is worn at all.
 fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {

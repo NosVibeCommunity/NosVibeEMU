@@ -1,0 +1,22 @@
+# The worked numbers of V1, a video walkthrough of the damage order read from the game (the owner's damage research,
+# its label V1; timestamps m:ss). The video gives intermediate values; each observation is the hit they make on a
+# target we choose (0 defence, the attacker's level: no morale), so the pipeline's least and most hit must equal them.
+
+source = "video"
+reference = "V1 (the owner's damage research): a walkthrough of the damage order with worked numbers from the game"
+
+[[observation]]
+name = "upgrade_plus_7_range"
+note = "V1 2:26-4:29: a weapon of 398-443 at +7 deals 656-730 (each end floored); the +15 after (V1 13:00): 671-745."
+attacker = { kind = "player", level = 30, weapon = [398, 443], upgrade = 7 }
+target = { kind = "monster", level = 30, race = [0, 0] }
+skill = { kind = "melee", basic = true }
+observed = { min = 671, max = 745 }
+
+[[observation]]
+name = "hidden_defence_level_57"
+note = "V1 5:19, 7:58: a level-57 monster's hidden defence is 114 (57 x 2). A base of 500 (485 + 15) on 0 defence: 386."
+attacker = { kind = "player", level = 57, weapon = [485, 485] }
+target = { kind = "monster", level = 57, race = [0, 0] }
+skill = { kind = "melee", basic = true }
+observed = { min = 386, max = 386 }

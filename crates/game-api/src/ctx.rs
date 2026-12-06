@@ -349,6 +349,23 @@ impl<'s> Ctx<'s> {
         self.world.move_player(key, cell).map_err(|_| MoveError::NotPlaced)
     }
 
+    /// An entity's running buffs (`docs/spec/combat/buffs.md`): read by every system (the pipeline's overlay and
+    /// counts, `st`), changed by the buffs system.
+    #[must_use]
+    pub fn effects(&self, entity: Entity) -> Option<&world::Effects> {
+        self.world.effects(entity)
+    }
+
+    /// An entity's running buffs to change, made empty when it has none (the buffs system's).
+    pub fn effects_mut(&mut self, entity: Entity) -> Option<&mut world::Effects> {
+        self.world.effects_mut(entity)
+    }
+
+    /// Takes an entity's running buffs away (the buffs system's).
+    pub fn take_effects(&mut self, entity: Entity) -> Option<Box<world::Effects>> {
+        self.world.take_effects(entity)
+    }
+
     // Monsters, NPCs and ground items (`docs/spec/monsters/entities.md`): their rows are the systems' to change, their
     // cells change only through the moves here, so the spatial index stays right.
 
@@ -378,6 +395,18 @@ impl<'s> Ctx<'s> {
     pub fn note_attacker(&mut self, key: MonsterKey, entity: Entity) -> Result<(), EntityError> {
         self.world
             .note_attacker(key, entity, self.now)
+            .map_err(|_| EntityError::NoEntity)
+    }
+
+    /// Notes that `entity` dealt a monster `damage` now: its attackers list as [`Ctx::note_attacker`], and the damage
+    /// added to what it dealt while listed (the combat system's damage path; experience and drop ownership read it:
+    /// `docs/spec/combat/hits.md` §5).
+    ///
+    /// # Errors
+    /// [`EntityError::NoEntity`] when the monster is gone.
+    pub fn note_damage(&mut self, key: MonsterKey, entity: Entity, damage: u64) -> Result<(), EntityError> {
+        self.world
+            .note_damage(key, entity, self.now, damage)
             .map_err(|_| EntityError::NoEntity)
     }
 

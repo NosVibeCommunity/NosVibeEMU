@@ -48,17 +48,17 @@ fn refused(
 #[test]
 fn the_synthetic_content_holds_every_kind() {
     let content = synthetic();
-    assert_eq!(content.items().len(), 27);
+    assert_eq!(content.items().len(), 28);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
-    assert_eq!(content.cards().len(), 2);
-    assert_eq!(content.skills().len(), 5);
-    assert_eq!(content.monsters().len(), 2);
+    assert_eq!(content.cards().len(), 14);
+    assert_eq!(content.skills().len(), 17);
+    assert_eq!(content.monsters().len(), 6);
     assert_eq!(content.shells().options().len(), 3);
     assert_eq!(content.runes().runes().len(), 4);
     assert_eq!(content.cellons().options().len(), 3);
     assert_eq!(content.tattoos().designs().len(), 2);
     assert_eq!(content.classes().all().len(), 5);
-    assert_eq!(content.texts().templates().all().len(), 4);
+    assert_eq!(content.texts().templates().all().len(), 12);
     let sword = content.item(ItemVnum::new(1)).unwrap();
     assert_eq!(sword.stats().kind, ItemKind::Weapon);
     assert_eq!(sword.stats().damage, Some([14, 23]));
@@ -95,7 +95,7 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
             .flat_map(|monster| monster.effects.iter().map(|effect| &effect.effect)),
     );
     slots.extend(content.runes().runes().iter().flat_map(|rune| rune.tiers.iter()));
-    assert_eq!(slots.len(), 23);
+    assert_eq!(slots.len(), 42);
     for slot in &slots {
         assert_ne!(slot.decoded.status(), Verification::Unknown, "{slot:?}");
     }
@@ -111,9 +111,9 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
     // The coverage report counts each slot once per server id; a rune counts once, whatever its tiers.
     let coverage = content.coverage();
     let proc = content::effects::ServerId::new(BCardId::new(25, 1).unwrap(), Sign::X1);
-    assert_eq!(coverage.uses(proc), 2);
-    // 15 slots, and the three tattoo skills' slots again as tattoos.
-    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 18);
+    assert_eq!(coverage.uses(proc), 7);
+    // 34 slots, and the three tattoo skills' slots again as tattoos.
+    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 37);
     // A tattoo skill's slots as a tattoo are passive while held, not the skill's per-cast effects (effects.md §3.2).
     let skill = content.skill(SkillVnum::new(700)).unwrap();
     assert_eq!(
@@ -590,12 +590,12 @@ fn monsters_and_skills_name_what_exists() {
         "kind = \"player\"\n",
     );
     assert_eq!(not_upgrade[0].3, Reason::NotForSkill);
-    let expiry = refused(&content, "cards/00.toml", "card = 1, chance", "card = 7, chance");
+    let expiry = refused(&content, "cards/00.toml", "card = 1, chance", "card = 70, chance");
     assert_eq!(
         expiry[0].3,
         Reason::Unknown {
             kind: ContentKind::Card,
-            id: 7
+            id: 70
         }
     );
     // A card a definition names cannot be removed: validation refuses the removal.
@@ -982,4 +982,47 @@ fn removing_a_starting_items_definition_is_refused() {
         )],
         "{problems:?}"
     );
+}
+
+/// `format.md` §2, `formula.toml`: without the file the pipeline's defaults; a file sets what it names and keeps the
+/// defaults for the rest; its own part in the diff; tables bounded and ordered.
+#[test]
+fn the_formula_has_defaults_and_its_file_changes_them() {
+    let content = synthetic();
+    assert_eq!(*content.formula(), content::Formula::default());
+    assert_eq!(content.formula().base.bonus, 15);
+    assert_eq!(content.formula().upgrade_pct(7), 65);
+    let written = "[base]\nbonus = 16\n\n[switches]\nplus15 = \"inside_s_pct\"\n";
+    let changed = with(&content, &[("formula.toml", written)]).unwrap();
+    assert_eq!(changed.diff().parts().collect::<Vec<_>>(), [ContentPart::Formula]);
+    assert!(changed.diff().formula());
+    let formula = changed.content().formula();
+    assert_eq!(formula.base.bonus, 16);
+    assert_eq!(formula.switches.plus15, content::Plus15::InsideSPct);
+    assert_eq!(
+        formula.hidden_defence,
+        content::Formula::default().hidden_defence,
+        "the rest stays"
+    );
+    assert!(changed.content().shares_table_with(&content, ContentKind::Item));
+    // The defaults written out read back the same: no change.
+    let defaults = content::Formula::default().to_text();
+    let same = with(&content, &[("formula.toml", &defaults)]).unwrap();
+    assert!(!same.diff().formula());
+    assert!(same.content().shares_table_with(&content, ContentKind::Formula));
+
+    let refused = |text: &str| match with(&content, &[("formula.toml", text)]) {
+        Ok(_) => panic!("{text:?} is accepted"),
+        Err(refused) => problems(&refused),
+    };
+    // A higher upgrade lead never gives less.
+    let falling = refused("[upgrade]\npct = [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 225, 245, 240]\n");
+    assert_eq!(falling[0].2, Some("upgrade.pct"));
+    // Bands rise strictly.
+    let bands = refused("[[hidden_defence]]\nfrom = 56\nfactor = 2\n\n[[hidden_defence]]\nfrom = 45\nfactor = 1\n");
+    assert_eq!(bands[0].2, Some("hidden_defence.from"));
+    let low = refused("[low_damage]\nmin = 5\nmax = 1\n");
+    assert_eq!(low[0].3, Reason::Inverted { min: 5, max: 1 });
+    let unknown = refused("[switches]\nplus15 = \"somewhere\"\n");
+    assert!(matches!(unknown[0].3, Reason::Syntax(_)), "{unknown:?}");
 }
