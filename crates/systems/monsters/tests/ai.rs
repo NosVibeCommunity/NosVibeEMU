@@ -7,7 +7,7 @@
 //! chasing, batches of 5 and 6 cells), notice range 5, hostile, melee range 1, cooldown 10 and cast 2 tenths (an
 //! attack every 2.4 s), `basic_hit_chance` 5 (always), skill 1 at 10 %.
 
-use crate::support::{CH1, FIELD, blocked_grid, commit, commit_files, content, enter, game, with, world};
+use crate::support::{CH1, FIELD, blocked_grid, commit, commit_files, content, edit, enter, game, with, world};
 use content::CellPos;
 use game_api::{AiState, Entity, MapInstanceId, Monster, MonsterKey};
 use system_monsters::ai::{Reach, attack_times, batch, distance, in_zone, reach_of};
@@ -458,4 +458,42 @@ fn the_ai_is_deterministic() {
         run(&mut sim, hero, 15_000)
     };
     assert_eq!(play(), play());
+}
+
+/// `ai.md` §4 (PR #14, D1): a monster draws only among the skills it can use now. Monster 1 made to hold skill 210
+/// (range 5, no MP cost, a 60 s cooldown): it casts it from up to 5 cells, then, the skill cooling down, walks in and
+/// basic-attacks instead of standing at the skill's reach.
+#[test]
+fn a_monster_whose_skill_cools_down_walks_in_and_basic_attacks() {
+    let mut sim = game();
+    let current = content();
+    let files = vec![
+        edit(
+            &current,
+            "monsters/00.toml",
+            "skills = [{ skill = 1, chance = 10 }]",
+            "skills = [{ skill = 210, chance = 100 }]",
+        ),
+        edit(
+            &current,
+            "skills/00.toml",
+            "range = 5\ncooldown = 10\nmp_cost = 10000",
+            "range = 5\ncooldown = 600\nmp_cost = 0",
+        ),
+    ];
+    commit_files(&mut sim, &current, files);
+    let (hero, _) = enter(&mut sim, 1, FIELD, (10, 9));
+    let lines = run(&mut sim, hero, 12_000);
+    let attacks = with(&lines, "attacked 1 ");
+    assert_eq!(
+        attacks.iter().filter(|a| *a == "attacked 1 210").count(),
+        1,
+        "the skill once, then its cooldown: {attacks:?}"
+    );
+    assert!(
+        attacks.iter().any(|a| a == "attacked 1 0"),
+        "then the basic attack: {attacks:?}"
+    );
+    let (_, m) = monster(&sim, 1);
+    assert!(distance(m.cell(), at(10, 9)) <= 1, "it walked in: {}", m.cell());
 }

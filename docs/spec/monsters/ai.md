@@ -79,14 +79,14 @@ monster has no state: it leaves its table (task 5.2's despawn). `until` is when 
 
 | Rule | Source |
 |---|---|
-| Each engaged think draws one of the monster's skills evenly, then uses it when a second draw (0–99) falls under its chance; else the basic attack. A skill the version no longer has is not used | reference server: fight (`skills[Random(0, count)]`, `Random() < Rate`) |
+| Each engaged think draws evenly among the skills the monster can use now, then uses the drawn one when a second draw (0–99) falls under its chance; else the basic attack. A skill it can use is in the version, costs at most the monster's MP, and its skills' cooldown is over (`skills_ready`); with none, no draw and the basic attack. So a monster whose skills wait chases to its basic attack's reach (`ai::choose_skill`) | reference server: fight (`skills[Random(0, count)]`, `Random() < Rate`); the draw among usable skills is ours (PR #14, D1): the reference server replaces an unusable skill after the range check, which with the basic attack's own reach checked (combat, `hits.md` §4) left the monster standing at the skill's reach |
 | Reach of a drawn skill, by its target, hit and affected kinds: its area when its range is 0 or it is aimed at the monster itself (an area around it: the client's 464, 465, 620, 622, 1201, 1309, range 50 and area 4–5, reach 4–5), else its range; from anywhere, cast in place without a step, when it is aimed at the monster and hits only it (a buff on itself: 407–409, 430, 436, 481, 556), or hits enemies in an area of range 0 around it, or buffs allies. The basic attack's reach is `attack.range`. In reach when the reference distance is at most the reach (`ai::skill_reach`) | reference server: monster fight's effective range (`range == 0 \|\| target == self ? area : range`; aimed at itself with hit "target only", or "enemies in area" with range 0, the largest range; a buff for allies never walks), `IsInRange` |
 | The reference distance between two cells: the octile distance rounded down, `⌊min(dx, dy) × √2⌋ + max − min` | reference server: position distance |
 | In reach: its next attack waits for its rhythm (`next_attack`); it thinks again at the rhythm's end or after `reposition_ms`, whichever comes first | reference server: `NextAttackReady` |
 | Then a draw (0–99) under `ai.basic_hit_chance × 20` decides whether it attacks now; else it thinks again after `reposition_ms`. A monster without `basic_hit_chance` never attacks | reference server: fight (`BasicHitChance == 0 || Random() >= BasicHitChance × 20`) |
 | A monster sharing its cell with another monster steps toward its target instead, 60 % of the time (a step batch, never onto the target's cell), and thinks again after `chase_think_ms` | reference server: fight (another monster on its cell, `Random() < 60`) |
 | An attack raises `Event::MonsterAttacks { monster, target, skill }` (`None`: the basic attack). Its rhythm: the next attack no sooner than `max(800, (2 + basic_cast_time + 2 × attack.cooldown) × 100)` ms; it thinks again after `max(200, (2 + basic_cast_time) × 100) + basic_cast_time × 100` ms. Times in tenths of a second (`monster.dat`) | reference server: fight (`tickToAdd`, `castTick`, the next tick after the cast) |
-| A skill's own cooldown and MP cost are combat's to check when it answers the event: a skill that cannot be used now is replaced by the basic attack in the same attack ([`../combat/hits.md`](../combat/hits.md) §4); the AI does not track skill cooldowns. Question 4, settled | reference server: fight (`replacedBasic`); combat owns skills |
+| A skill's cooldown and MP cost are combat's: it starts the cooldown and takes the MP when it answers the event, and replaces a skill that cannot be used now by the basic attack in the same attack, within the basic attack's reach ([`../combat/hits.md`](../combat/hits.md) §4). The AI does not track cooldowns; it only reads the readiness (`skills_ready`, MP) to draw. Question 4, settled | reference server: fight (`replacedBasic`); combat owns skills |
 
 ## 5. Movement and paths
 
@@ -135,10 +135,10 @@ Measured 2026-12-06 on the agent machine (release, [`../toolkit/budgets.md`](../
    a whole cap fits, so a tick never expands more; the others wait for the next tick, counted (§5).
 3. **One target.** *Settled* (council P5A): the reference server's behaviour is kept, a list of attackers with the
    nearest followed at each think (§3), bounded to eight (ours) so it allocates nothing; combat reads it.
-4. **Monster skill cooldowns.** *Settled* (task 5.6): `MonsterAttacks` falls back. The AI draws a skill by its
-   chance every engaged think and leaves cooldowns and MP to combat, which uses the basic attack in the same attack
-   when the skill is cooling down or costs more MP than the monster has, as the reference server does
-   ([`../combat/hits.md`](../combat/hits.md) §4). The skills' cooldown is one per monster there (`hits.md` question
-   3).
+4. **Monster skill cooldowns.** *Settled* (task 5.6, PR #14 D1): combat owns cooldowns and MP: it starts the
+   skills' cooldown (one per monster, `hits.md` question 3), takes the MP, and uses the basic attack in the same
+   attack when the skill cannot be used now ([`../combat/hits.md`](../combat/hits.md) §4). The AI reads readiness
+   without owning it: every engaged think it draws by chance among the skills usable now (`skills_ready` past, MP
+   enough), so it chooses its distance from an attack it can use and never stands at an unusable skill's reach.
 5. **Hostility 7 and the amulet (100).** Two monster kinds of the client hold hostility 7, which the reference
    server does not name; none holds 100. Both are passive here.

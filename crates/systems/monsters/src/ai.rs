@@ -548,7 +548,7 @@ fn engage(
     let Some(at) = target_cell(ctx, instance, target, grid) else {
         return Some(u64::from(ai.reposition_ms));
     };
-    let chosen = choose_skill(ctx, def);
+    let chosen = choose_skill(ctx, def, &monster);
     let basic = Reach::Cells(u16::from(kind.range));
     let (skill, reach) = chosen.map_or((None, basic), |(skill, reach)| (Some(skill), reach));
     let speed = chase_speed(kind.speed, ai);
@@ -660,20 +660,38 @@ pub fn reach_of(target: SkillTarget, hit: SkillHit, affects: SkillAffects, range
     }
 }
 
-/// The skill a monster attacks with, and its reach: one of its own drawn evenly, used when a draw falls under its
-/// chance; `None` (its basic attack) otherwise or when it has none.
+/// The skill a monster attacks with, and its reach: one of the skills it can use now drawn evenly, used when a draw
+/// falls under its chance; `None` (its basic attack) otherwise or when it can use none. A skill it can use is in the
+/// version, costs at most the monster's MP, and its skills' cooldown is over (`skills_ready`): the AI reads that
+/// readiness, combat owns the cooldown and the MP (`ai.md` question 4). So a monster whose skills wait chases to its
+/// basic attack's reach, not to a skill's it cannot use.
 ///
-/// Source: reference server, monster fight (`monsterSkills[RandomNumber(0, count)]`, then `RandomNumber() < Rate`).
-fn choose_skill(ctx: &mut Ctx<'_>, def: &MonsterDef) -> Option<(SkillVnum, Reach)> {
-    if def.skills.is_empty() {
+/// Source: reference server, monster fight (`monsterSkills[RandomNumber(0, count)]`, then `RandomNumber() < Rate`);
+/// the draw among usable skills is ours (`ai.md` §4: the reference server's draw falls back to the basic attack after
+/// the range check, which here would leave the monster standing out of its basic attack's reach).
+fn choose_skill(ctx: &mut Ctx<'_>, def: &MonsterDef, monster: &game_api::Monster) -> Option<(SkillVnum, Reach)> {
+    if def.skills.is_empty() || monster.skills_ready > ctx.now() {
         return None;
     }
-    let index = usize::try_from(ctx.rng().below(def.skills.len() as u64)).unwrap_or(0);
-    let drawn = def.skills.get(index)?;
-    // Its reach, read at use. A skill the version no longer has is not used.
-    let reach = ctx.view::<Reads>().skill(drawn.skill).map(skill_reach);
+    let view = ctx.view::<Reads>();
+    let usable = |skill: SkillVnum| -> Option<Reach> {
+        view.skill(skill)
+            .filter(|found| monster.mp >= u32::from(found.mp_cost))
+            .map(skill_reach)
+    };
+    let count = def.skills.iter().filter(|drawn| usable(drawn.skill).is_some()).count();
+    if count == 0 {
+        return None;
+    }
+    let index = usize::try_from(ctx.rng().below(count as u64)).unwrap_or(0);
+    let drawn = def
+        .skills
+        .iter()
+        .filter(|drawn| usable(drawn.skill).is_some())
+        .nth(index)?;
+    let reach = usable(drawn.skill)?;
     let used = ctx.rng().below(100) < u64::from(drawn.chance);
-    reach.filter(|_| used).map(|reach| (drawn.skill, reach))
+    used.then_some((drawn.skill, reach))
 }
 
 /// On [`Event::Damaged`] of a monster by a player it may target: the player joins its attackers (or is seen again
