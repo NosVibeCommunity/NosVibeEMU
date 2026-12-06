@@ -76,6 +76,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_upgrades::NAME, "UpgradeRules", "ReadAtUse"),
         (system_upgrades::NAME, "Cellons", "ReadAtUse"),
         (system_upgrades::NAME, "Texts", "ReadAtUse"),
+        (system_upgrades::NAME, "Shells", "ReadAtUse"),
         (system_combat::NAME, "Skills", "Reconcile"),
         (system_combat::NAME, "ItemAttributes", "Reconcile"),
         (system_combat::NAME, "Monsters", "ReadAtUse"),
