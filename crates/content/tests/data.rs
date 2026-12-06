@@ -50,7 +50,7 @@ fn the_synthetic_content_holds_every_kind() {
     let content = synthetic();
     assert_eq!(content.items().len(), 28);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
-    assert_eq!(content.cards().len(), 10);
+    assert_eq!(content.cards().len(), 13);
     assert_eq!(content.skills().len(), 15);
     assert_eq!(content.monsters().len(), 4);
     assert_eq!(content.shells().options().len(), 3);
@@ -95,7 +95,7 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
             .flat_map(|monster| monster.effects.iter().map(|effect| &effect.effect)),
     );
     slots.extend(content.runes().runes().iter().flat_map(|rune| rune.tiers.iter()));
-    assert_eq!(slots.len(), 38);
+    assert_eq!(slots.len(), 41);
     for slot in &slots {
         assert_ne!(slot.decoded.status(), Verification::Unknown, "{slot:?}");
     }
@@ -111,9 +111,9 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
     // The coverage report counts each slot once per server id; a rune counts once, whatever its tiers.
     let coverage = content.coverage();
     let proc = content::effects::ServerId::new(BCardId::new(25, 1).unwrap(), Sign::X1);
-    assert_eq!(coverage.uses(proc), 6);
-    // 30 slots, and the three tattoo skills' slots again as tattoos.
-    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 33);
+    assert_eq!(coverage.uses(proc), 7);
+    // 33 slots, and the three tattoo skills' slots again as tattoos.
+    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 36);
     // A tattoo skill's slots as a tattoo are passive while held, not the skill's per-cast effects (effects.md §3.2).
     let skill = content.skill(SkillVnum::new(700)).unwrap();
     assert_eq!(

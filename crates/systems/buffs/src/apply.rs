@@ -1,8 +1,8 @@
 //! A card put on an entity (`docs/spec/combat/buffs.md` §2): `CardApplied` answered.
 
 use crate::{Reads, actions, alive, changed, end, show};
-use content::{CardDef, Category, Element};
-use effects::{Activation, StatId};
+use content::{CardDef, CardSlot, Category, Element};
+use effects::{Activation, EffectKind, StatId};
 use game_api::{Buff, Ctx, Entity, Event};
 use ids::CardId;
 use packets::buffs::BuffEffectShown;
@@ -106,22 +106,46 @@ pub fn land_until(
         return Landing::Refused;
     };
     effects.insert(buff, def);
+    let side_now = effects.get(card).is_some_and(|buff| buff.side_at.is_none());
     show(ctx, target, card, buff.tenths_left(now), level);
     if def.constant {
         constant_effect(ctx, target, def);
     }
-    for slot in def.effects.iter() {
+    start_effects(ctx, target, caster, level, &def.effects);
+    if side_now {
+        start_effects(ctx, target, caster, level, &def.side_effects);
+    }
+    changed(ctx, target);
+    landing
+}
+
+/// Carries out, once, the effects of `slots` that act when they start (`Activation::OnApply`): a card's effects when
+/// it lands, its side effects when their delay is over (at once without one). Each rolls its slot's chance (when not
+/// 0) and its proc's chance (when under 100), as a roll under 100 below it.
+///
+/// Source: reference server, the buff add handler (its first BCards executed when the buff is added) and the BCard
+/// tick system (the second BCards executed once when their delay is over); a BCard's handler rolls its own chance
+/// (25.1: a card "with a chance").
+pub fn start_effects(ctx: &mut Ctx<'_>, target: Entity, caster: Option<Entity>, level: u8, slots: &[CardSlot]) {
+    for slot in slots {
         for effect in slot
             .effect
             .decoded
             .effects()
             .filter(|effect| effect.when == Activation::OnApply)
         {
+            if slot.chance != 0 && crate::roll(ctx) >= i64::from(slot.chance) {
+                continue;
+            }
+            if let EffectKind::Proc { chance, .. } = effect.what {
+                let chance = chance.resolve(u16::from(level));
+                if chance < 100 && crate::roll(ctx) >= i64::from(chance) {
+                    continue;
+                }
+            }
             actions::carry_out(ctx, target, caster, effect, level);
         }
     }
-    changed(ctx, target);
-    landing
 }
 
 /// Whether a card of `element` may land on `target`: a card without one on anyone, else only on a holder of that

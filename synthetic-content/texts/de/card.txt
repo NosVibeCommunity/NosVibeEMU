@@ -9,3 +9,6 @@
 9	Wut
 10	Letztes Gefecht
 11	Mut
+12	Glücksspiel
+13	Langsames Gift
+14	Schnelles Gift

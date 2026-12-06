@@ -174,3 +174,44 @@ fn a_monster_buff_makes_its_overlay_and_shows_in_st() {
             .is_some_and(game_api::Effects::is_empty)
     );
 }
+
+/// A card's start effect rolls its chance (card 22: card 1 with a 10 % chance when it lands): over 40 landings it
+/// fires some times, not every time.
+///
+/// Source: reference server, a BCard's handler rolls its chance (25.1: "with a chance, causes").
+#[test]
+fn a_start_effect_rolls_its_chance() {
+    let mut sim = game();
+    let hero = enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    let mut fired = 0;
+    for _ in 0..40 {
+        command(&mut sim, "buff.apply", "card=22 player=Hero1");
+        let lines = sim.received(hero).unwrap();
+        if !with(&lines, "bf 1 1 0.1.").is_empty() {
+            fired += 1;
+            command(&mut sim, "buff.apply", "card=clear player=Hero1");
+            sim.received(hero).unwrap();
+        }
+    }
+    assert!((1..40).contains(&fired), "{fired} of 40");
+}
+
+/// A side effect that acts once (a loss of HP) acts when its delay is over (card 23: 1 s), or at once without a delay
+/// (card 24): 30 HP each time, once.
+///
+/// Source: reference server, the BCard tick system (the second BCards executed once when their delay is over) and the
+/// buff add handler.
+#[test]
+fn a_side_effect_acts_once_when_it_starts() {
+    let mut sim = game();
+    enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    command(&mut sim, "buff.apply", "card=23 player=Hero1");
+    sim.advance(900).unwrap();
+    assert_eq!(player(&sim, 1).hp, 100, "not before its delay");
+    sim.advance(200).unwrap();
+    assert_eq!(player(&sim, 1).hp, 70);
+    sim.advance(500).unwrap();
+    assert_eq!(player(&sim, 1).hp, 70, "once");
+    command(&mut sim, "buff.apply", "card=24 player=Hero1");
+    assert_eq!(player(&sim, 1).hp, 40);
+}

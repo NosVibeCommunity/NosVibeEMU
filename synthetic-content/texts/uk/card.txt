@@ -9,3 +9,6 @@
 9	Fury
 10	Last Stand
 11	Courage
+12	Gamble
+13	Slow Poison
+14	Quick Poison

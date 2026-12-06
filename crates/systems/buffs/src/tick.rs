@@ -4,7 +4,8 @@
 //! them and nothing is left to cancel when a buff or its holder goes. A deadline acts on the first tick at or after it.
 
 use crate::actions::carry_out;
-use crate::changed;
+use crate::apply::start_effects;
+use crate::{Reads, changed};
 use crate::end::{Why, end};
 use game_api::{BuffEffect, Ctx, Entity, MapInstanceId, MonsterKey, PlayerKey};
 
@@ -65,15 +66,19 @@ fn one(ctx: &mut Ctx<'_>, entity: Entity) {
         end(ctx, entity, card, Why::Expired);
     }
     let mut started = false;
-    while let Some(card) = ctx.effects(entity).and_then(|effects| {
+    while let Some((card, caster, level)) = ctx.effects(entity).and_then(|effects| {
         effects
             .buffs()
             .iter()
             .find(|buff| buff.side_at.is_some_and(|at| at <= now))
-            .map(|buff| buff.card)
+            .map(|buff| (buff.card, buff.caster, buff.level))
     }) {
         if let Some(effects) = ctx.effects_mut(entity) {
             effects.start_side_effects(card, now);
+        }
+        // Its side effects that act once when they start (a delayed loss of HP) act now.
+        if let Some(def) = ctx.view::<Reads>().card(card) {
+            start_effects(ctx, entity, caster, level, &def.side_effects);
         }
         started = true;
     }
