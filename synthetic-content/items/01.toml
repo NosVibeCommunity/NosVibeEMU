@@ -23,7 +23,7 @@ kind = "material"
 price = 1
 
 # Phase 6 (task 6.1): a fire card that needs a fire fairy or none (1051, its skill is 302; card 50's are 300 and
-# 301), a partner's card (1055) whose three partner skills are 310–312, the partner's weapon and armour (1080, 1081:
+# 301: a card's skills are those whose `upgrade_type` is its item `morph`), a partner's card (1055) whose three partner skills are 310–312, the partner's weapon and armour (1080, 1081:
 # `companions.toml` `[partner_gear]`).
 
 [[item]]
@@ -37,6 +37,7 @@ level = 20
 job_level = 10
 resistances = { fire = 10 }
 specialist = { morph = 3, points = 4, speed = 1, element = "fire" }
+morph = 3
 
 [[item]]
 id = 1055

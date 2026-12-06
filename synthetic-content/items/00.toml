@@ -81,6 +81,7 @@ level = 20
 job_level = 10
 resistances = { fire = 5, water = 0, light = 0, dark = 3 }
 specialist = { morph = 1, points = 5, speed = 2 }
+morph = 1
 
 [[item]]
 id = 60

@@ -270,7 +270,7 @@ removed on specialist change" and its "big" buffs), which the client does not ho
 | `class_levels` | table | none | the level each class needs |
 | `secondary_weapon` | bool | false | used with the secondary weapon |
 | `upgrade_of` | u16 | none | required for `kind = "upgrade"`, refused otherwise: the skill it upgrades |
-| `upgrade_type`, `passive_bonus`, `dash_speed` | | 0 | a specialist skill's `upgrade_type` is its card's `specialist.morph` (player and partner cards) |
+| `upgrade_type`, `passive_bonus`, `dash_speed` | | 0 | a player specialist skill's `upgrade_type` is its card's item `morph` (task 6.3: card 900, item morph 1, skills 800–810), a partner skill's its partner card's `specialist.morph` |
 | `specialist_level` | u8 | 0 | format 4, server data (D111): the card level a player specialist skill opens at, written once by the importer ([`import.md`](import.md) §6) |
 | `special_cost` | u32 | 0 | its cost in gold beyond `price` |
 | `icon`, `cast_effect`, `cast_animation`, `hit_effect`, `hit_animation` | i32 | 0 | its icon; the effect and animation shown when it is cast and when it hits (-1, the client's none, on some) |
@@ -649,7 +649,7 @@ A refusal names the file, the line of the entry (placements and monster drop lis
 | `progression.toml`: each table 1–255 values above 0 and at least its highest level − 1; the highest levels above 0; the penalty steps falling from 100, `beyond` not above the last; `not_owner_divisor` above 0; gold's least not above its most; percents 0–100 (`paid_percent` 1–100); rates, intervals, `per_instance`, the AI timings (`attention_ms` too) and percents above 0, the thinks at most 60,000 ms, `attention_ms` at most 600,000, `chase_speed_percent` at most 1,000, `step_batch_percent` at most 100; `owner_ms` not above `lifetime_ms`; the standing bands rising and present; each class's regeneration once, none missing; the revive item exists | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `MissingClass`, `Unknown` | ours: values the rules divide by, index with or compare |
 | `specialists.toml`: the timings and the drain's 1–600,000 ms; both pools above 0; `by_upgrade` 16–21 values never falling; the cap bands present, rising, each above 0; every cost and effect table a row at least, `up_to` rising, `from` not above `up_to`, `base` never falling, a cost table's `step` above 0; each kind's bonuses by rising level; `max_level` 2–99 and each experience table at least `max_level − 1` values above 0; the low-level bands rising with multipliers above 0; `character_job_percent` 0–100; wings designs above 0, each once, each with a card; the wings' and the no-drain cards exist | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `Unknown` | ours: values the rules divide by, index with or compare |
 | `companions.toml`: `max_level` 2–110; loyalty above 0, the level-up loyalty not above it; the distances above 0; the level table at least `max_level − 1` values above 0; factors, multipliers and shares 0–2; the timings 1–3,600,000 ms; the revival percents 1–100 and amounts above 0; `learn_level` 1 to `max_level`; `max_agility` above 0; the agility rows by rising `within`; the ranks 1–7, each once and none missing, each chance above 0, each scale 0–10; each race, partner card morph and pet once, each pet with a card; the savers, gear items, partner card buffs, pets and pet buff cards exist | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `Unknown` | plan D125 (ranks 1–7, shares 0–2, references); ours for the rest |
-| A player specialist skill (`specialist_level` above 0) whose `upgrade_type` is no player card's `specialist.morph`, or a partner skill whose non-zero `upgrade_type` is no partner card's: a gap ("Gaps", listed by `importer check` as `specialist skills of no card`) while the version the candidate is made from has it, as the client's own data does (30 skills of morphs 29, 35, 42, 49, 58), refused when a change makes a new one | `NoCard` | plan D125; ours for the gap (D67's rule) |
+| A player specialist skill (`specialist_level` above 0) whose `upgrade_type` is no player card's item `morph`, or a partner skill whose non-zero `upgrade_type` is no partner card's `specialist.morph`: a gap ("Gaps", listed by `importer check` as `specialist skills of no card`) while the version the candidate is made from has it, refused when a change makes a new one (the full content has none: question 22) | `NoCard` | plan D125; ours for the gap (D67's rule) |
 
 Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
 inert effect marked `unknown` in the coverage report: plan §8.1); a key a language lacks (it falls back to `uk`); a
@@ -868,7 +868,7 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 21. **Values Phase 6 converts but no task reads yet.** `[free_points]` `by_upgrade` and `level_cap` up to +20, the
     cost and effect rows above level 100 (Phase 7's upgrades); `revival.delayed_saver` amounts as the reference
     configures them (5 Seeds of Power).
-22. **Skills tied by the item morph.** 30 player specialist skills (`upgrade_type` 29, 35, 42, 49, 58) are no card's
-    `specialist.morph` but a card's item `morph` (the angler 4562 and 8429, the chef 4580, 4486, 8569, 8580, 8892):
-    reported as gaps (§3). Whether the client lists them for those cards, and so whether a card's skills are those of
-    either morph, is for task 6.2 against the client ([`import.md`](import.md) §17).
+22. **Skills tied by the item morph.** *Settled (task 6.3):* a player card's skills are tied by its item `morph`, not
+    `specialist.morph` (card 900: item morph 1, skills 800–810 of `upgrade_type` 1; the reference server's rule). Keyed
+    so, the full content has no specialist skill of no card (6.1's key by `specialist.morph` reported 30, `upgrade_type`
+    29, 35, 42, 49, 58: the angler's and the chef's) ([`import.md`](import.md) §17).
