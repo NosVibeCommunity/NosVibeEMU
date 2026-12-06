@@ -71,7 +71,8 @@ pub enum Refusal {
     Held,
     /// A dash's cell is refused: the skill is not a dash, the cell is not walkable or out of its reach.
     Dash,
-    /// The caster transformed or turned back while casting: the cast belonged to the other skill set.
+    /// The caster transformed or turned back while casting, or a reload took the skill out of its card's set: the cast
+    /// belonged to the other skill set.
     SpecialistChange,
 }
 

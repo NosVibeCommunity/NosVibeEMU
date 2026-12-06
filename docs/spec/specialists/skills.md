@@ -23,7 +23,7 @@ A transformed player's skills (task 6.3, D111), its bar (D115) and its card's ex
 | The class's passive skills stay on the sheet while transformed | ref (passives kept) |
 | Quick bars per morph (D111): the bars of the card's item morph while transformed (`Player::quick_morph`, task 6.2's `extra` v4); `qslot` for both bars on transforming and turning back | ref: the quick list sent with the form |
 | **Cooldowns**: every cooldown is reset on transforming; turning back forgets the running ones (they are the card's: only its skills are usable transformed); each reset cooldown is told with `sr <cast>` (after `ski` and the quick bars) so the client unlocks its slot | ref: the transform handler (every skill's cooldown reset, `sr` for each); plan D111 |
-| **A cast in progress** when the player transforms or turns back (by any path: `sl 0`, both pools empty, the card taken off by a game master or a reload, the abort action) is cancelled: `cancel 0 0 1`, no hit, no cooldown (it belonged to the other skill set) | ref: a cast cancelled (`cancel 0 0 1`) |
+| **A cast in progress** when the player transforms or turns back (by any path: `sl 0`, both pools empty, the card taken off by a game master or a reload, the abort action) is cancelled: `cancel 0 0 1`, no hit, no cooldown (it belonged to the other skill set); so is one of a card skill a reload takes out of the set (its `upgrade_type`, cast ID, or the card's `morph` changed) | ref: a cast cancelled (`cancel 0 0 1`); the reload case ours (council PR #16) |
 
 ## 3. Dashes and combos (`../combat/skills.md` question 2)
 

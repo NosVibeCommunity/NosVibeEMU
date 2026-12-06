@@ -178,3 +178,37 @@ fn turning_back_resets_the_cooldowns_with_sr() {
     assert_eq!(with(&lines, "sr "), ["sr 1"]);
     assert!(player(&sim, 1).fight.cooldowns.is_empty());
 }
+
+/// A reload that takes a skill out of the card's set while it is being cast cancels the cast: it never lands nor
+/// starts a cooldown (as a transformation or a turn-back does).
+#[test]
+fn a_reload_that_removes_the_skill_being_cast_cancels_it() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (12, 8)));
+    transform(&mut sim, one);
+    // 994 at monster 1 (3 cells away), a 0.5 s cast.
+    send(&mut sim, one, &["u_s 2 3 1"]);
+    assert!(player(&sim, 1).fight.cast.is_some(), "casting");
+    sim.received(one).unwrap();
+    // 994 moves to another card's morph: no longer in this card's set.
+    let current = crate::support::content();
+    let skills = std::str::from_utf8(current.source().file("skills/00.toml").unwrap()).unwrap();
+    let moved = skills.replacen(
+        "cast_time = 5\ncooldown = 30\nupgrade_type = 2",
+        "cast_time = 5\ncooldown = 30\nupgrade_type = 3",
+        1,
+    );
+    assert_ne!(moved, skills);
+    let mut changes = content::ChangeSet::new();
+    changes.write("skills/00.toml", moved.into_bytes());
+    let (next, diff, _) = content::prepare(&current, changes).unwrap().into_parts();
+    sim.commit_content(std::sync::Arc::new(next), std::sync::Arc::new(diff))
+        .unwrap();
+    let lines = sim.received(one).unwrap();
+    assert!(lines.contains(&"cancel 0 0 1".to_owned()), "{lines:?}");
+    assert!(player(&sim, 1).fight.cast.is_none());
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert!(with(&lines, "su ").is_empty(), "the cast never lands: {lines:?}");
+    assert!(player(&sim, 1).fight.cooldowns.is_empty(), "no cooldown");
+}
