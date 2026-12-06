@@ -86,7 +86,11 @@ pub fn pack_client(text: &[u8], out: &mut Vec<u8>) {
 fn push_literal(chunk: &[u8], out: &mut Vec<u8>) {
     // At most `MAX_CHUNK` (126) bytes, so the length fits in the header's seven bits.
     out.push(chunk.len() as u8);
-    out.extend(chunk.iter().map(|&b| !b));
+    let start = out.len();
+    out.extend_from_slice(chunk);
+    for byte in &mut out[start..] {
+        *byte = !*byte;
+    }
 }
 
 /// A nibble chunk; `chunk` holds at most [`MAX_CHUNK`] packable characters.

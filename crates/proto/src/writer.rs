@@ -27,9 +27,14 @@ impl<'b> Writer<'b> {
 
     /// Appends an unsigned number in decimal.
     pub fn push_u64(&mut self, value: u64) {
+        if value < 10 {
+            self.out.push((b'0' + value as u8) as char);
+            return;
+        }
         let mut digits = [0_u8; 20];
-        self.out
-            .extend(decimal(value, &mut digits).iter().map(|&d| char::from(d)));
+        if let Ok(text) = core::str::from_utf8(decimal(value, &mut digits)) {
+            self.out.push_str(text);
+        }
     }
 
     /// Appends a signed number in decimal.
@@ -58,20 +63,32 @@ impl<'b> Writer<'b> {
     }
 }
 
+/// Two ASCII decimal digits for each value `0..100`.
+const DIGIT_PAIRS: &[u8; 200] = b"\
+    0001020304050607080910111213141516171819\
+    2021222324252627282930313233343536373839\
+    4041424344454647484950515253545556575859\
+    6061626364656667686970717273747576777879\
+    8081828384858687888990919293949596979899";
+
 /// The decimal digits of `value`, written at the end of `digits`.
 pub(crate) fn decimal(mut value: u64, digits: &mut [u8; 20]) -> &[u8] {
     let mut start = digits.len();
-    loop {
+    while value >= 100 {
+        let pair = ((value % 100) as usize) * 2;
+        value /= 100;
+        start -= 2;
+        digits[start] = DIGIT_PAIRS[pair];
+        digits[start + 1] = DIGIT_PAIRS[pair + 1];
+    }
+    if value >= 10 {
+        let pair = (value as usize) * 2;
+        start -= 2;
+        digits[start] = DIGIT_PAIRS[pair];
+        digits[start + 1] = DIGIT_PAIRS[pair + 1];
+    } else {
         start -= 1;
-        // `value % 10` is a single digit, so the cast is exact.
-        let digit = (value % 10) as u8;
-        if let Some(slot) = digits.get_mut(start) {
-            *slot = b'0' + digit;
-        }
-        value /= 10;
-        if value == 0 {
-            break;
-        }
+        digits[start] = b'0' + value as u8;
     }
     digits.get(start..).unwrap_or(&[])
 }
