@@ -284,7 +284,8 @@ pub const SHAPES: &[PacketShape] = &[
         header: "in",
         layout: Some("2"),
         type_name: "InNpcPacket",
-        summary: "An NPC is on the map (`in 2`): its definition, client ID, cell, HP and MP in percent and dialog.",
+        summary: "An NPC is on the map (`in 2`): its definition, client ID, cell, HP and MP in percent and dialog; a mate \
+                  too, a transformed partner in its card's form (its look, the card's name, then its skills in `tail`).",
         fields: &[
             int("kind"),
             int("vnum"),
@@ -305,18 +306,13 @@ pub const SHAPES: &[PacketShape] = &[
             int("unknown_16"),
             int("unknown_17"),
             int("unknown_18"),
-            int("unknown_19"),
-            int("unknown_20"),
-            int("unknown_21"),
-            int("unknown_22"),
-            int("unknown_23"),
-            int("unknown_24"),
-            int("unknown_25"),
-            int("unknown_26"),
-            word("time_space_owner"),
-            int("unknown_28"),
+            rest("tail"),
         ],
-        check: |line| decode_line::<packets::monsters::NpcIn<'_>>(line).map(drop),
+        check: |line| {
+            decode_line::<packets::monsters::NpcIn<'_>>(line)
+                .map(drop)
+                .or_else(|_| decode_line::<packets::companions::PartnerCardIn<'_>>(line).map(drop))
+        },
     },
     PacketShape {
         header: "out",
