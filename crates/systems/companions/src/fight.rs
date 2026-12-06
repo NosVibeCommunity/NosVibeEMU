@@ -128,9 +128,11 @@ pub fn attack(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
 }
 
 /// The basic attack effect of a transformed partner's card (`companions.toml` `[[partner_card]] attack_effect`, by
-/// the card's `specialist.morph`); `None` for a pet or a partner not transformed.
+/// the card's look: its item `morph`, as the owner's buff, not `specialist.morph`, its skills' upgrade type); `None`
+/// for a pet or a partner not transformed.
 ///
-/// Source: reference server, the `suctl` handler (a transformed partner's basic attack effect from its card's morph).
+/// Source: reference server, the `suctl` handler (a transformed partner's basic attack effect from its card item's
+/// morph).
 fn card_attack_effect(ctx: &Ctx<'_>, player: PlayerKey, mate: MateKey) -> Option<i32> {
     let (_, record) = ctx.world().mate_record(mate)?;
     if !record.is_partner() || !record.live.transformed {
@@ -144,7 +146,7 @@ fn card_attack_effect(ctx: &Ctx<'_>, player: PlayerKey, mate: MateKey) -> Option
         .partner(slot)
         .find(|(part, _)| *part == PartnerPart::Specialist)?
         .1;
-    let morph = view.item(card.vnum)?.specialist?.morph;
+    let morph = u16::try_from(view.item_attributes(card.vnum)?.morph).ok()?;
     view.companions().partner_card(morph)?.attack_effect.map(i32::from)
 }
 

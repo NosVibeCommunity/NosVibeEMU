@@ -9,7 +9,7 @@ use ids::{CardId, ItemInstanceId, ItemVnum, MonsterVnum, PartnerPart, SkillVnum}
 use system_companions::cards::{rank_of_roll, ranked_card};
 use testkit::sim::{Role, SessionId, Simulator};
 
-/// The synthetic partner card (morph 5: skills 310, 311, 312; owner buff 21).
+/// The synthetic partner card (look 7, skills of upgrade type 5: 310, 311, 312; owner buff 21).
 const CARD: u32 = 1055;
 /// The synthetic pet with a skill (320) and an owner buff (21).
 const SKILLED_PET: MonsterVnum = MonsterVnum::new(40);
@@ -55,12 +55,12 @@ fn psl_waits_for_its_bar_transforms_and_turns_back_with_a_cooldown() {
     sim.advance(1000).unwrap();
     let lines = send(&mut sim, session, &["psl 1"]);
     assert!(transformed(&sim));
-    assert_eq!(with(&lines, "c_mode 2"), [format!("c_mode 2 {id} 5 0 0")]);
+    assert_eq!(with(&lines, "c_mode 2"), [format!("c_mode 2 {id} 7 0 0")]);
     assert_eq!(with(&lines, "pski"), ["pski"]);
     assert_eq!(with(&lines, "sc_n").len(), 1);
     let ins = with(&lines, "in 2");
     assert_eq!(ins.len(), 1);
-    assert!(ins[0].contains(" 5 "), "the card's form: {}", ins[0]);
+    assert!(ins[0].contains(" 7 "), "the card's form: {}", ins[0]);
     // The card's owner buff (card 21, the average rank at least 1).
     assert!(
         lines
@@ -274,4 +274,32 @@ fn stats_get_and_show_answer_with_a_partners_own_sheet() {
     let lines = command(&mut sim, "stats.show", "player=Hero1 mate=partner");
     assert!(lines.contains("Hero1's partner (monster 1, level 5): HP "), "{lines}");
     assert!(crate::support::try_command(&mut sim, "stats.get", "player=Hero1 mate=pet").is_err());
+}
+
+/// Transforms the carded partner of `session` (its bar over).
+fn transform(sim: &mut Simulator, session: SessionId) -> Vec<String> {
+    send(sim, session, &["psl 0"]);
+    sim.advance(5000).unwrap();
+    send(sim, session, &["psl 1"])
+}
+
+/// A transformed partner's basic attack shows its card's attack effect, found by the card's look (item `morph` 7), not
+/// its skills' upgrade type (`specialist.morph` 5): `su`'s effect is 4000.
+///
+/// Source: reference server, the `suctl` handler (the effect by the card item's morph).
+#[test]
+fn a_transformed_partners_basic_attack_shows_the_effect_of_its_cards_look() {
+    let (mut sim, session, id) = carded(None, Role::GameMaster);
+    let lines = transform(&mut sim, session);
+    assert_eq!(with(&lines, "c_mode 2"), [format!("c_mode 2 {id} 7 0 0")]);
+    let answer = command(&mut sim, "monster.spawn", "vnum=31 moves=no player=Hero1");
+    let monster: String = answer
+        .split_once("\"id\":")
+        .map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect())
+        .unwrap();
+    sim.received(session).unwrap();
+    let lines = send(&mut sim, session, &[&format!("suctl 0 1 {id} 3 {monster}")]);
+    let hits = with(&lines, &format!("su 2 {id} 3 {monster} 0 "));
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_eq!(hits[0].split(' ').nth(8), Some("4000"), "{}", hits[0]);
 }

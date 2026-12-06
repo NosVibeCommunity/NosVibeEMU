@@ -409,7 +409,7 @@ pub struct Rank {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct PartnerCard {
-    /// The card's morph (`specialist.morph`).
+    /// The card's look: its item `morph` (not `specialist.morph`, its skills' upgrade type).
     pub morph: u16,
     /// The owner's buff while the partner is transformed: this card plus the average rank − 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]

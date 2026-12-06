@@ -78,8 +78,9 @@ ranks = [
 ]
 ranked_buffs_from = 2000
 
+# Keyed by the card's look (item `morph`, 7), not its skills' upgrade type (`specialist.morph`, 5).
 [[partner_card]]
-morph = 5
+morph = 7
 buff = 21
 attack_effect = 4000
 
