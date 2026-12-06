@@ -18,6 +18,18 @@ pub struct Wear {
     pub bind: Option<bool>,
 }
 
+/// `wear_pc`, client to server: a partner puts on the specialist card of a slot of the specialist pocket.
+///
+/// Source: reference server, the partner card wear packet (the slot, then the partner's slot plus one).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "wear_pc")]
+pub struct WearCard {
+    /// The specialist pocket's slot.
+    pub slot: u8,
+    /// The partner's slot plus one.
+    pub pet: u8,
+}
+
 /// `remove`, client to server: take off the item of a worn slot.
 #[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
 #[packet(header = "remove")]
