@@ -38,7 +38,7 @@ pub use kinds::monster::{
 pub use kinds::names::{Name, class_name};
 pub use kinds::portal::{Destination, PortalDef, PortalDoc};
 pub use kinds::progression::{
-    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GoldDoc, Ground, LevelBand, Penalty, Progression,
+    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GOLD_ITEM, GoldDoc, Ground, LevelBand, LevelTimes, Penalty, Progression,
     ProgressionDoc, Rates, RegenerationDoc, Revive,
 };
 pub use kinds::skill::{

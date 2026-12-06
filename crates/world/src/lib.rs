@@ -49,7 +49,7 @@ pub use player::{
     SaveState, SessionId, Walk,
 };
 pub use population::{PopulationLayout, Respawn};
-pub use progress::{BuffRecord, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, SavedBuff};
+pub use progress::{BuffRecord, Earned, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, SavedBuff};
 pub use rng::Rng;
 pub use rules::stats::MonsterSheet;
 pub use sheets::MonsterSheets;

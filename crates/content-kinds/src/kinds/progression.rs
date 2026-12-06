@@ -57,6 +57,12 @@ pub struct ExperienceDoc {
     pub hero: Vec<u64>,
     /// The penalty by level difference.
     pub penalty: Penalty,
+    /// A low-level character's experience multiplier, by its level (`up_to_level`, rising; above the last band, 1).
+    #[serde(default)]
+    pub low_level: Vec<LevelTimes>,
+    /// A low-level character's job experience multiplier, by its level, as `low_level`.
+    #[serde(default)]
+    pub low_job: Vec<LevelTimes>,
 }
 
 /// `[experience.penalty]`: experience in percent by how many levels the player is above the monster.
@@ -79,6 +85,9 @@ pub struct Penalty {
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct GoldDoc {
+    /// The item gold lies on the ground as (the client's gold item).
+    #[serde(default = "gold_item")]
+    pub item: u32,
     /// The least gold per monster level.
     pub min_per_level: u32,
     /// The most gold per monster level.
@@ -125,6 +134,13 @@ pub struct Rates {
     pub gold: u16,
 }
 
+/// The client's gold item (reference server: its item numbers, `GOLD`).
+pub const GOLD_ITEM: u32 = 1046;
+
+const fn gold_item() -> u32 {
+    GOLD_ITEM
+}
+
 const fn one() -> u16 {
     1
 }
@@ -167,6 +183,16 @@ pub struct LevelBand {
     pub up_to_level: u8,
     /// Its percent.
     pub percent: u8,
+}
+
+/// A multiplier by level band: up to `up_to_level`, `times`.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct LevelTimes {
+    /// The highest level of the band.
+    pub up_to_level: u8,
+    /// Its multiplier (at least 1).
+    pub times: u8,
 }
 
 /// A class's regeneration as written.
@@ -322,6 +348,18 @@ impl Progression {
         }
     }
 
+    /// The experience multiplier of a character of `level` (`[experience]` `low_level`; 1 above its bands).
+    #[must_use]
+    pub fn low_level_times(&self, level: u8) -> u8 {
+        band_times(&self.experience.low_level, level)
+    }
+
+    /// The job experience multiplier of a character of `level` (`[experience]` `low_job`; 1 above its bands).
+    #[must_use]
+    pub fn low_job_times(&self, level: u8) -> u8 {
+        band_times(&self.experience.low_job, level)
+    }
+
     /// `[gold]`.
     #[must_use]
     pub const fn gold(&self) -> &GoldDoc {
@@ -392,6 +430,7 @@ impl Progression {
             + experience.hero.capacity())
             * size_of::<u64>()
             + experience.penalty.steps.capacity()
+            + (experience.low_level.capacity() + experience.low_job.capacity()) * size_of::<LevelTimes>()
             + self.gold.no_gold_races.capacity()
             + self.regeneration.standing.capacity() * size_of::<LevelBand>()
             + self.regeneration.class.capacity() * size_of::<ClassRegenDoc>()
@@ -532,6 +571,12 @@ impl Progression {
             1,
             100,
         );
+        for (field, bands) in [
+            ("experience.low_level", &experience.low_level),
+            ("experience.low_job", &experience.low_job),
+        ] {
+            rising(problems, location, field, bands);
+        }
         if regeneration.standing.is_empty() {
             problems.push(Problem::new(location.field("regeneration.standing"), Reason::Missing));
         }
@@ -584,6 +629,40 @@ impl Progression {
             ground: doc.ground,
             ai: doc.ai,
         })
+    }
+}
+
+/// The multiplier of the band holding `level`, 1 above the last.
+fn band_times(bands: &[LevelTimes], level: u8) -> u8 {
+    bands
+        .iter()
+        .find(|band| level <= band.up_to_level)
+        .map_or(1, |band| band.times)
+}
+
+/// Bands whose levels do not rise, or with a multiplier of 0, are refused (`OutOfRange`).
+fn rising(problems: &mut Vec<Problem>, location: &Location, field: &'static str, bands: &[LevelTimes]) {
+    let mut below: Option<u8> = None;
+    for band in bands {
+        if band.times == 0 {
+            let reason = Reason::OutOfRange {
+                value: 0,
+                least: 1,
+                most: i64::from(u8::MAX),
+            };
+            problems.push(Problem::new(location.field(field), reason));
+        }
+        if let Some(below) = below
+            && band.up_to_level <= below
+        {
+            let reason = Reason::OutOfRange {
+                value: i64::from(band.up_to_level),
+                least: i64::from(below) + 1,
+                most: i64::from(u8::MAX),
+            };
+            problems.push(Problem::new(location.field(field), reason));
+        }
+        below = Some(band.up_to_level);
     }
 }
 

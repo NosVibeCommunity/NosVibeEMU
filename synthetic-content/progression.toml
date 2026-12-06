@@ -13,6 +13,8 @@ job = [60, 150, 300, 520, 800, 1150, 1600, 2200, 3000]
 adventurer_job = [40, 90, 160, 250]
 hero = [10000, 15000]
 penalty = { free = 3, steps = [80, 50, 20], beyond = 5, job_free_from_monster_level = 8, not_owner_divisor = 2 }
+low_level = [{ up_to_level = 2, times = 2 }]
+low_job = [{ up_to_level = 3, times = 2 }]
 
 [gold]
 min_per_level = 4

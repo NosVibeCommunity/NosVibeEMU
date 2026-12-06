@@ -2,8 +2,12 @@
 //! buffs that survive a logout — and [`ProgressRecord`], the same as a save writes it and an entry reads it
 //! (`docs/spec/combat/skills.md` §1, `docs/spec/characters/data.md`, D89, D97).
 //!
-//! The combat system changes the skills and the quick bar, the buffs system the saved buffs, through
-//! [`crate::Player::progress_mut`], which marks the progress for the engine's next save. A saved buff is kept with the
+//! It also holds what a character earns ([`Earned`]: its experience towards each level and its gold, task 5.8,
+//! `docs/spec/rewards/experience.md`).
+//!
+//! The combat system changes the skills and the quick bar, the buffs system the saved buffs, the rewards and inventory
+//! systems the experience and gold, through [`crate::Player::progress_mut`], which marks the progress for the engine's
+//! next save. A saved buff is kept with the
 //! time it ends; a save writes the time left, an entry starts it again from there.
 
 use crate::time::GameTime;
@@ -59,9 +63,26 @@ pub struct BuffRecord {
     pub remaining_ms: u64,
 }
 
-/// A character's progress as a save writes it and an entry reads it (`characters.extra` version 3).
+/// What a character earned: its experience towards its next level, job level and hero level, and the gold it carries
+/// (the `characters` columns `level_xp`, `job_level_xp`, `hero_xp`, `gold`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Earned {
+    /// Experience towards the next level.
+    pub level_xp: u64,
+    /// Experience towards the next job level.
+    pub job_xp: u64,
+    /// Experience towards the next hero level.
+    pub hero_xp: u64,
+    /// Gold carried.
+    pub gold: u64,
+}
+
+/// A character's progress as a save writes it and an entry reads it (`characters.extra` version 3, and the experience
+/// and gold columns).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ProgressRecord {
+    /// Its experience and gold.
+    pub earned: Earned,
     /// The learned skills, by number.
     pub skills: Vec<SkillVnum>,
     /// The quick bar slots that hold something, by bar then slot.
@@ -74,6 +95,8 @@ pub struct ProgressRecord {
 /// sorted, so a walk over it is in a fixed order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Progress {
+    /// Its experience and gold.
+    pub earned: Earned,
     skills: Vec<SkillVnum>,
     quick: Vec<QuickEntry>,
     /// The buffs that survive a logout, kept by the buffs system: the card and caster level of each, and when it ends.
@@ -85,7 +108,10 @@ impl Progress {
     /// are sorted and kept once; quick bar slots outside the bars are dropped.
     #[must_use]
     pub fn restore(record: &ProgressRecord, now: GameTime) -> Self {
-        let mut progress = Self::default();
+        let mut progress = Self {
+            earned: record.earned,
+            ..Self::default()
+        };
         for &skill in &record.skills {
             progress.learn(skill);
         }
@@ -108,6 +134,7 @@ impl Progress {
     #[must_use]
     pub fn record(&self, now: GameTime) -> ProgressRecord {
         ProgressRecord {
+            earned: self.earned,
             skills: self.skills.clone(),
             quick: self.quick.clone(),
             buffs: self
