@@ -3,10 +3,12 @@
 //! Source of every rule: reference server, walk handler, unless a rule names another.
 
 use content::CellPos;
+use content::effects::StateFlag;
 use game_api::{Audience, Ctx, GameTime, Location, PacketError, Player, PlayerKey, Walk};
 use packets::entity::EntityRef;
 use packets::movement::{Condition, Moved, Teleported, Walk as WalkRequest};
 use rules::position::{WalkTolerance, expected_cell, walk_duration_ms};
+use rules::stats::StateSet;
 
 /// How long after sitting down or standing up the server measures a walk from where it expects the client along the
 /// last accepted walk; at any other time it measures from the last accepted target (the player's cell).
@@ -34,22 +36,24 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
         .ok_or(PacketError::NotNow)?;
     let at = walker.location().ok_or(PacketError::NotNow)?;
     let (character, speed, invisible) = (walker.character(), walker.speed, walker.flags.invisible);
+    let states = walker.stats.sheet.states();
     let from = expected_start(walker, at.cell, now);
     // The check value of the line is not read (`movement.md` §2.1): the reference server ignores it.
 
     let me = EntityRef::player(character);
     if request.speed != speed {
-        ctx.send(player, &condition(me, speed));
+        ctx.send(player, &condition(me, speed, states));
     }
 
     let target = CellPos::new(request.x, request.y);
     let view = ctx.view::<crate::Reads>();
     let walkable = view.grid(at.map).is_some_and(|grid| grid.is_walkable(target));
     let rules = view.world().walk();
-    // Nothing in this phase keeps a player from moving (a stun, a frozen battle); the reference server's check for
-    // it comes with the systems that set it (`movement.md`, open question 2).
-    if !walkable || !WalkTolerance::new(rules, speed, false).allows(from, target) {
-        refuse(ctx, player, me, at, speed, invisible);
+    // A buff's "cannot move" state holds the player where it is (reference server: refused, the client put back;
+    // `movement.md` §2.4). Shops, exchanges and the other holds come with their systems (open question 2).
+    let held = states.contains(StateFlag::CannotMove);
+    if held || !walkable || !WalkTolerance::new(rules, speed, false).allows(from, target) {
+        refuse(ctx, player, me, at, speed, invisible, states);
         return Ok(());
     }
 
@@ -72,7 +76,7 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
         };
         ctx.broadcast(Audience::MapExcept(at.instance, player), &moved);
     }
-    ctx.send(player, &condition(me, speed));
+    ctx.send(player, &condition(me, speed, states));
     Ok(())
 }
 
@@ -98,8 +102,16 @@ pub fn expected_start(player: &Player, cell: CellPos, now: GameTime) -> CellPos 
 /// The answer to a refused walk: `cond` to the walker, then `tp` on the cell it stands on to the whole map, the
 /// walker included (reference server: walk handler, its refusal; the `tp` is a map broadcast). An invisible game
 /// master's `tp` goes to itself only (`movement.md` §2.6: nobody else may learn it is there).
-fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, me: EntityRef, at: Location, speed: u8, invisible: bool) {
-    ctx.send(player, &condition(me, speed));
+fn refuse(
+    ctx: &mut Ctx<'_>,
+    player: PlayerKey,
+    me: EntityRef,
+    at: Location,
+    speed: u8,
+    invisible: bool,
+    states: StateSet,
+) {
+    ctx.send(player, &condition(me, speed, states));
     let back = Teleported {
         entity: me,
         x: at.cell.x,
@@ -114,15 +126,15 @@ fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, me: EntityRef, at: Location, spe
     ctx.broadcast(audience, &back);
 }
 
-/// A player's `cond`: nothing in this phase keeps a player from attacking or moving, and its speed.
+/// A player's `cond`: whether its states keep it from attacking or moving, and its speed.
 ///
 /// Source: reference server, `cond` generation.
 #[must_use]
-pub const fn condition(entity: EntityRef, speed: u8) -> Condition {
+pub const fn condition(entity: EntityRef, speed: u8, states: StateSet) -> Condition {
     Condition {
         entity,
-        cannot_attack: false,
-        cannot_move: false,
+        cannot_attack: states.contains(StateFlag::CannotAttack),
+        cannot_move: states.contains(StateFlag::CannotMove),
         speed,
     }
 }

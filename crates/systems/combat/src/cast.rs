@@ -2,9 +2,9 @@
 //! the MP paid, `ct`, a cast time, then the landing: the targets, one hit each (`su`), the cooldown.
 
 use crate::hit::{self, Draw, Weapon};
-use crate::{Reads, entity_ref, trace};
-use content::{CellPos, MonsterDef, SkillDef, SkillHit, SkillKind, SkillTarget};
-use effects::StatId;
+use crate::{Reads, entity_ref, procs, trace};
+use content::{CellPos, MonsterDef, SkillAttack, SkillDef, SkillHit, SkillKind, SkillTarget};
+use effects::{StatId, StateFlag};
 use game_api::{
     Aim, Audience, Cast, Cooldown, Ctx, Entity, EntityKind, EntityKinds, Event, MapInstanceId, PacketError, PlayerKey,
 };
@@ -57,6 +57,8 @@ pub enum Refusal {
     Fixed,
     /// The target is not an enemy (another player: no map allows fighting players; an NPC).
     NotEnemy,
+    /// A state of its buffs keeps it from attacking (`docs/spec/combat/buffs.md` §3).
+    Held,
 }
 
 impl Refusal {
@@ -75,6 +77,7 @@ impl Refusal {
             Self::OutOfReach => "out_of_reach",
             Self::Fixed => "fixed_race",
             Self::NotEnemy => "not_enemy",
+            Self::Held => "held",
         }
     }
 }
@@ -147,6 +150,12 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
     if p.fight.is_dead() {
         return Err(Refusal::Dead);
     }
+    // Source: reference server, the skill handler's first check (a character that cannot attack does not use a
+    // skill); the state is a running buff's (`buffs.md` §3).
+    let states = p.stats.sheet.states();
+    if states.contains(StateFlag::CannotAttack) {
+        return Err(Refusal::Held);
+    }
     if p.flags.invisible {
         return Err(Refusal::Invisible);
     }
@@ -166,6 +175,16 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
             usable.then_some((skill, def))
         })
         .ok_or(Refusal::Unknown)?;
+    // Ours: a state that forbids one kind of attack refuses the skills of that kind (`buffs.md` question 5).
+    let forbidden = match def.attack {
+        SkillAttack::Melee => Some(StateFlag::CannotAttackMelee),
+        SkillAttack::Ranged => Some(StateFlag::CannotAttackRanged),
+        SkillAttack::Magic => Some(StateFlag::CannotAttackMagic),
+        SkillAttack::Other | SkillAttack::Charge | SkillAttack::Dash => None,
+    };
+    if forbidden.is_some_and(|flag| states.contains(flag)) {
+        return Err(Refusal::Held);
+    }
     let mp = mp_cost(def, &p.stats.sheet);
     if p.mp < mp {
         return Err(Refusal::NoMana);
@@ -377,6 +396,9 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
     if hits == 0 && def.target == SkillTarget::User {
         show_on_self(ctx, player, at.instance, shown);
     }
+    let ally = def.target == SkillTarget::User
+        || matches!(def.hit, SkillHit::AlliesInArea | SkillHit::PlayerAndMates);
+    procs::on_cast(ctx, attacker, def, ally);
 }
 
 /// What `su` shows of the skill: its number, cooldown, hit animation and effect.
@@ -464,6 +486,7 @@ pub fn deliver(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, weapon: Weap
     if taken.lost > 0 || taken.killed {
         hit::after_damage(ctx, target, Some(attacker), taken);
     }
+    procs::after_hit(ctx, attacker, target, &outcome);
     true
 }
 

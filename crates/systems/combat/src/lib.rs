@@ -17,7 +17,9 @@
 //! - [`tick`]: the map tick runs every deadline of [`game_api::Fight`] (a cast landing, a cooldown's `sr`, a
 //!   regeneration, a dead player's dialog and forced revival): combat schedules no timer, so its state is plain data a
 //!   recording writes down.
-//! - [`target`]: `ncif` answered with `st`.
+//! - [`procs`]: what a hit's procs and a skill's per-cast effects ask for (task 5.7): cards, heals and damage, as
+//!   events.
+//! - [`target`]: `ncif` answered with `st`, with the running buffs.
 //! - [`trace`] and [`commands`]: `combat.trace` (`$trace`), `combat.explain`, `skill.learn` (`$skill`),
 //!   `player.heal` (`$heal`), `monster.kill` (`$kill`).
 //!
@@ -30,6 +32,7 @@ pub mod commands;
 pub mod death;
 pub mod hit;
 pub mod monster;
+pub mod procs;
 pub mod regen;
 pub mod skills;
 pub mod target;
@@ -79,6 +82,7 @@ pub fn register(r: &mut Registrar<'_>) {
         EventKind::ItemChanged,
         EventKind::LevelChanged,
         EventKind::SkillsChanged,
+        EventKind::BuffsChanged,
     ] {
         r.on(kind, regen::on_maxima_changed);
     }

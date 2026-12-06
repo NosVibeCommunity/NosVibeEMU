@@ -6,7 +6,7 @@
 
 use crate::{Reads, hit};
 use effects::StatId;
-use game_api::{Ctx, Event, PlayerKey};
+use game_api::{Ctx, Entity, Event, PlayerKey};
 
 /// Sets the next regeneration of a living player below a maximum, one interval from now, unless one is due already.
 pub fn arm(ctx: &mut Ctx<'_>, player: PlayerKey) {
@@ -117,7 +117,7 @@ pub fn on_joined(ctx: &mut Ctx<'_>, event: &Event) {
     }
 }
 
-/// On a change of what makes the maxima (an item put on, taken off or changed, a level, a skill): a player now
+/// On a change of what makes the maxima (an item put on, taken off or changed, a level, a skill, a buff): a player now
 /// below a maximum regenerates.
 pub fn on_maxima_changed(ctx: &mut Ctx<'_>, event: &Event) {
     let player = match *event {
@@ -125,7 +125,10 @@ pub fn on_maxima_changed(ctx: &mut Ctx<'_>, event: &Event) {
         | Event::TakenOff { player, .. }
         | Event::ItemChanged { player, .. }
         | Event::LevelChanged { player }
-        | Event::SkillsChanged { player } => player,
+        | Event::SkillsChanged { player }
+        | Event::BuffsChanged {
+            entity: Entity::Player(player),
+        } => player,
         _ => return,
     };
     arm(ctx, player);
