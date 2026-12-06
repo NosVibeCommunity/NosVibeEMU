@@ -13,13 +13,13 @@ use crate::route::place;
 use crate::shells::busy;
 use crate::{Reads, messages};
 use content::{ItemStats, RATE_UNIT, RuneScrolls, View};
+use core::fmt::Write as _;
 use game_api::items::{ItemPlace, RuneLine, RuneLines};
 use game_api::{Ctx, Event, ForcedOutcome, ItemUseCall, ItemUsed, PacketError, PlayerKey};
 use ids::{Class, EquipSlot, ItemVnum, Pocket};
 use packets::chat::ChatColor;
 use packets::items::RuneEntry;
 use packets::upgrades::{OpenScrollWindow, RuneCarved, ShopEnd, UpgradeRequest, upgrade_type};
-use core::fmt::Write as _;
 
 /// The source of a carving's events.
 pub const SOURCE: &str = "upgrade runes";
@@ -303,7 +303,10 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         let who = ctx.player(player).map_or("", |p| &*p.name);
         messages::upgraded(who, name, after)
     });
-    let left = scroll.is_some_and(|scroll| ctx.player(player).is_some_and(|p| attempt::carried(p.items(), scroll) > 0));
+    let left = scroll.is_some_and(|scroll| {
+        ctx.player(player)
+            .is_some_and(|p| attempt::carried(p.items(), scroll) > 0)
+    });
     let mut answer = Answer::new(ctx, player);
     match outcome {
         Outcome::Success => {
@@ -360,7 +363,12 @@ fn remove(ctx: &mut Ctx<'_>, player: PlayerKey, at: ItemPlace, used: bool) -> Re
     let Some(item) = ctx.player(player).and_then(|p| p.items().get(at)) else {
         return removal_refused(ctx, player, used);
     };
-    let Some(level) = item.lines.as_deref().and_then(|lines| lines.runes.as_ref()).map(|runes| runes.level) else {
+    let Some(level) = item
+        .lines
+        .as_deref()
+        .and_then(|lines| lines.runes.as_ref())
+        .map(|runes| runes.level)
+    else {
         return removal_refused(ctx, player, used);
     };
     if level < 1 || view.item(item.vnum).and_then(side).is_none() || hammer.get() == 0 {
@@ -503,7 +511,12 @@ pub fn use_solvent(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) 
     let Some(item) = ctx.player(player).and_then(|p| p.items().get(at)) else {
         return Err(PacketError::NotNow);
     };
-    let Some(runes) = item.lines.as_deref().and_then(|lines| lines.runes.as_ref()).filter(|r| r.level > 0) else {
+    let Some(runes) = item
+        .lines
+        .as_deref()
+        .and_then(|lines| lines.runes.as_ref())
+        .filter(|r| r.level > 0)
+    else {
         refuse::say(ctx, player, ChatColor::YELLOW, text::NO_RUNE);
         return Err(PacketError::NotNow);
     };

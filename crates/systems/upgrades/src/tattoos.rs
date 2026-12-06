@@ -201,6 +201,12 @@ pub fn learn(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) -> R
     let Some(design) = view.tattoo(book) else {
         return refused(ctx, player);
     };
+    // A skill the content no longer has is not drawn (inert, D67); a book with none left teaches nothing.
+    let known = design
+        .skills
+        .iter()
+        .filter(|&&skill| view.skill(skill).is_some())
+        .count();
     let Some((held, transformed)) = tattoos(ctx, player) else {
         return refused(ctx, player);
     };
@@ -214,7 +220,12 @@ pub fn learn(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) -> R
         refuse::middle(ctx, player, text::FULL);
         return refused(ctx, player);
     };
-    if held.iter().flatten().any(|tattoo| design.skills.contains(&tattoo.skill)) || design.skills.is_empty() {
+    if held
+        .iter()
+        .flatten()
+        .any(|tattoo| design.skills.contains(&tattoo.skill))
+        || known == 0
+    {
         return refused(ctx, player);
     }
     let mut cost = Cost::gold(u64::from(costs.learn.gold));
@@ -226,13 +237,25 @@ pub fn learn(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) -> R
     }
 
     cost.spend(ctx, player, LEARN_SOURCE);
-    let pick = attempt::draw(ctx, player, u32::try_from(design.skills.len()).unwrap_or(1));
-    let Some(&skill) = design.skills.get(pick as usize) else {
+    let pick = attempt::draw(ctx, player, u32::try_from(known).unwrap_or(1));
+    let Some(&skill) = design
+        .skills
+        .iter()
+        .filter(|&&skill| view.skill(skill).is_some())
+        .nth(pick as usize)
+    else {
         return Ok(());
     };
     let mut extra = String::new();
     let _ = write!(extra, ",\"book\":{},\"pick\":{pick}", book.get());
-    set(ctx, player, index, Some(Tattoo { skill, level: 0 }), LEARN_SOURCE, &extra);
+    set(
+        ctx,
+        player,
+        index,
+        Some(Tattoo { skill, level: 0 }),
+        LEARN_SOURCE,
+        &extra,
+    );
     let line = text::added(skill_name(view, skill));
     let mut answer = Answer::new(ctx, player);
     answer.effect(SUCCESS_EFFECT);
@@ -273,7 +296,11 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
     let view = ctx.view::<Reads>();
     let costs = view.tattoos().costs();
     let scroll = ItemVnum::new(if protected { costs.change.protection } else { 0 });
-    if protected && (scroll.get() == 0 || ctx.player(player).is_none_or(|p| attempt::carried(p.items(), scroll) == 0))
+    if protected
+        && (scroll.get() == 0
+            || ctx
+                .player(player)
+                .is_none_or(|p| attempt::carried(p.items(), scroll) == 0))
     {
         return refused(ctx, player);
     }
@@ -330,7 +357,11 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
             let dropped = !protected && tattoo.level > 0;
             answer.both(
                 ChatColor::RED,
-                if dropped { text::DOWNGRADE } else { text::DOWNGRADE_PROTECTED },
+                if dropped {
+                    text::DOWNGRADE
+                } else {
+                    text::DOWNGRADE_PROTECTED
+                },
             );
         }
     }

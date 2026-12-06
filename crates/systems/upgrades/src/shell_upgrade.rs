@@ -7,12 +7,13 @@
 //! upgrade event handler, its upgrade item handler (the scrolls, solvent, purifier), its information request type 14
 //! and its `su_suc` generator, its shell upgrade configuration (`shells.toml` `[[upgrade]]`, `[upgrade_modes]`).
 
+use crate::Reads;
 use crate::attempt::{self, Answer, Cost, Roll, refuse};
 use crate::cellons::target;
 use crate::route::place;
 use crate::shells::{busy, shell_json};
-use crate::Reads;
 use content::{RATE_UNIT, ShellGrade, ShellUpgradeMode};
+use core::fmt::Write as _;
 use game_api::items::{ItemInstance, ItemPlace, ShellLines};
 use game_api::{Ctx, Event, ForcedOutcome, ItemUseCall, ItemUsed, PacketError, PlayerKey};
 use ids::{EquipSlot, ItemKind, ItemVnum, Pocket};
@@ -23,7 +24,6 @@ use packets::upgrades::{
 };
 use rules::items::shells::{self as shell_rules, MAX_LINE_WEIGHT};
 use std::borrow::Cow;
-use core::fmt::Write as _;
 
 /// The source of an attempt's events.
 pub const SOURCE: &str = "upgrade shell";
@@ -295,7 +295,11 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         ctx.emit(Event::ItemChanged { player, instance });
     }
     let window = (outcome == Outcome::Success)
-        .then(|| ctx.player(player).and_then(|p| p.items().get(at)).map(|item| upgrade_window(view, item)))
+        .then(|| {
+            ctx.player(player)
+                .and_then(|p| p.items().get(at))
+                .map(|item| upgrade_window(view, item))
+        })
         .flatten();
     let left = ctx.player(player).map_or(0, |p| attempt::carried(p.items(), scroll));
     let mut answer = Answer::new(ctx, player);
@@ -312,7 +316,10 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         }
         Outcome::Downgrade => {
             answer.effect(FAIL_EFFECT);
-            answer.both(ChatColor::RED, if protects { text::PROTECTED } else { text::DOWNGRADED });
+            answer.both(
+                ChatColor::RED,
+                if protects { text::PROTECTED } else { text::DOWNGRADED },
+            );
         }
     }
     if let Some((lines, count, side, weight)) = window {
@@ -363,7 +370,11 @@ fn upgrade_window(view: content::View<'_, Reads>, item: &ItemInstance) -> Window
 
 /// An option's code as the client numbers it: an armour option's less 50 (`docs/spec/items/packets.md` §3.1).
 const fn option_code(code: u8) -> u8 {
-    if code >= content::FIRST_ARMOR_SHELL_OPTION { code - 50 } else { code }
+    if code >= content::FIRST_ARMOR_SHELL_OPTION {
+        code - 50
+    } else {
+        code
+    }
 }
 
 /// A line's rank as `e_info` shows it: C 1, B 2, A 3, S 4, PvP 9 (`docs/spec/items/packets.md` §3.1).

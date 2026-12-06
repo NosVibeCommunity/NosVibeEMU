@@ -803,7 +803,8 @@ impl ProbeWorld {
     /// with nothing to point at (the upgrade items' table: the perfume and the eraser). Then, when the dialog opens the
     /// rarity window (`rarity`) and the content has a shell amulet, it wears one and gambles a new weapon of rarity −1
     /// of the amulet's kind with the rarity table's materials: a rarity below 0 always succeeds, so the amulet's shell is
-    /// drawn (the shell tables). Nothing for what the content has not.
+    /// drawn (the shell tables). It tries rune carving and learning a tattoo without their materials (task 7.6).
+    /// Nothing for what the content has not.
     fn upgrade(&mut self, index: usize, open: &str, rarity: Option<&str>) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
         let Some(client) = self.clients.get(index) else {
@@ -830,6 +831,19 @@ impl ProbeWorld {
             && let Some(slot) = self.create(channel, &format!("vnum={eraser} player={name}"))?
         {
             lines.push(format!("u_i 1 {character} 1 {slot}"));
+        }
+        // Rune carving on a new main weapon and learning a tattoo from the first design's book, both without their
+        // materials (task 7.6: the carving table, the designs and their skills are read before the refusal).
+        if let Some(weapon) = weapon(None)
+            && let Some(slot) = self.create(channel, &format!("vnum={} player={name}", weapon.id().get()))?
+        {
+            lines.push(format!("up_gr 83 1 0 {slot}"));
+        }
+        if let Some(design) = content.tattoos().designs().first()
+            && let Some(book) = content.item(design.item)
+            && let Some(slot) = self.create(channel, &format!("vnum={} player={name}", design.item.get()))?
+        {
+            lines.push(format!("up_gr 81 {} {slot}", book.attributes().pocket.code()));
         }
         let amulet = rules.rarity().amulet.iter().find(|row| row.shell);
         if let (Some(rarity), Some(amulet)) = (rarity, amulet)

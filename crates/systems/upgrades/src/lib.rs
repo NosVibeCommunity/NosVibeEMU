@@ -50,11 +50,11 @@ content::declare_reads!(
         ItemAttributes: ReadAtUse, // an amulet's uses; an item's name
         UpgradeRules: ReadAtUse, // the equipment upgrade, rarity, sum, partner conversion, perfume
         Cellons: ReadAtUse,   // the cellon costs, chances, options and the eraser
-        Shells: ReadAtUse,    // identification, application, the shell upgrade, the shell items, the shell amulets' draws
-        Runes: ReadAtUse,     // the carving steps, scrolls and tools, the rune lines drawn
-        Tattoos: ReadAtUse,   // the designs, learning, the upgrade steps, the change scrolls
-        Skills: ReadAtUse,    // a tattoo skill's name
-        Texts: ReadAtUse,     // an item's name in the messages
+        Shells: ReadAtUse, // identification, application, the shell upgrade, the shell items, the shell amulets' draws
+        Runes: ReadAtUse,  // the carving steps, scrolls and tools, the rune lines drawn
+        Tattoos: ReadAtUse, // the designs, learning, the upgrade steps, the change scrolls
+        Skills: ReadAtUse, // a tattoo skill's name
+        Texts: ReadAtUse,  // an item's name in the messages
     }
 );
 

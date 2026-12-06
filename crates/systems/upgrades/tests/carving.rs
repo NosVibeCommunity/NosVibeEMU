@@ -75,13 +75,22 @@ fn a_pearl_identifies_a_shell_and_spends_level_over_ten_plus_rarity_pearls() {
     let lines = exchange(&mut sim, session, "guri 204 0 1 0");
     assert!(has(&lines, "msg 0 Shell identified!"), "{lines:?}");
     assert_eq!(amount(&sim, MAIN(5)), 3, "10 / 10 + rarity 1 = 2 pearls");
-    let shell = at(&sim, SHELL).and_then(|item| item.lines.as_deref()).and_then(|l| l.shell.clone());
+    let shell = at(&sim, SHELL)
+        .and_then(|item| item.lines.as_deref())
+        .and_then(|l| l.shell.clone());
     let shell = shell.expect("identified");
     assert_eq!((shell.level, shell.lines.len()), (10, 1));
-    assert_eq!((shell.lines[0].option.get(), shell.lines[0].value), (1, 1), "11 × 10 / 100 = 1");
+    assert_eq!(
+        (shell.lines[0].option.get(), shell.lines[0].value),
+        (1, 1),
+        "11 × 10 / 100 = 1"
+    );
     // Identified already: refused, nothing spent; an item that is no shell: nothing (not the reference's any item).
     let lines = exchange(&mut sim, session, "guri 204 0 1 0");
-    assert!(has(&lines, "msg 0 Options of this shell are already identified."), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 Options of this shell are already identified."),
+        "{lines:?}"
+    );
     assert!(exchange(&mut sim, session, "guri 204 0 5 1").is_empty());
     assert_eq!(amount(&sim, MAIN(5)), 3);
     audit_clean(&sim);
@@ -107,7 +116,14 @@ fn a_shell_goes_on_after_the_question_and_binds_the_item() {
     assert!(at(&sim, SHELL).is_none(), "the shell is spent");
     let weapon = at(&sim, WEAPON).expect("the weapon");
     assert_eq!(weapon.bound, Some(ME));
-    assert_eq!(weapon.lines.as_deref().and_then(|l| l.shell.as_ref()).map(|s| s.lines.len()), Some(2));
+    assert_eq!(
+        weapon
+            .lines
+            .as_deref()
+            .and_then(|l| l.shell.as_ref())
+            .map(|s| s.lines.len()),
+        Some(2)
+    );
     audit_clean(&sim);
 }
 
@@ -123,7 +139,10 @@ fn a_second_shell_is_lost_one_time_in_two_and_the_eraser_clears_the_shell() {
     );
     force(&mut sim, &["fail"]);
     let lines = exchange(&mut sim, session, "u_i 1 1 0 1 1 1 0 0");
-    assert!(has(&lines, "msg 0 The shell was destroyed because you failed to insert it."), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 The shell was destroyed because you failed to insert it."),
+        "{lines:?}"
+    );
     assert!(at(&sim, SHELL).is_none(), "the shell is lost");
     // The magic eraser.
     let lines = exchange(&mut sim, session, &use_on(1, 5, 0));
@@ -150,7 +169,10 @@ fn the_shell_upgrade_raises_one_eligible_line_and_shows_su_suc() {
     let mut items = upgrade_materials();
     items.push((WEAPON, shelled(item(1, 65, 1), [0, 0])));
     let (mut sim, session) = entered(10_000, items);
-    assert_eq!(exchange(&mut sim, session, "req_info 14 0"), ["su_suc 1 0 0 2 1.1.12.0 1.9.4.0 100"]);
+    assert_eq!(
+        exchange(&mut sim, session, "req_info 14 0"),
+        ["su_suc 1 0 0 2 1.1.12.0 1.9.4.0 100"]
+    );
     assert_eq!(exchange(&mut sim, session, "u_i 1 1 1 6"), ["guri 12 1 1 118 151"]);
     // Success, the second eligible line.
     force(&mut sim, &["success", "1"]);
@@ -166,7 +188,10 @@ fn the_shell_upgrade_raises_one_eligible_line_and_shows_su_suc() {
     exchange(&mut sim, session, "up_gr 104 0 0 0");
     assert_eq!(weights(&sim, WEAPON), [0, 2]);
     let lines = exchange(&mut sim, session, "up_gr 104 0 0 0");
-    assert!(has(&lines, "say 1 1 10 The shell is already at maximum upgrade level."), "{lines:?}");
+    assert!(
+        has(&lines, "say 1 1 10 The shell is already at maximum upgrade level."),
+        "{lines:?}"
+    );
     audit_clean(&sim);
 }
 
@@ -182,12 +207,18 @@ fn a_shell_downgrade_lowers_the_last_raised_line_unless_a_scroll_protects() {
     // Premium protects: the scroll spent, the weight kept.
     force(&mut sim, &["downgrade"]);
     let lines = exchange(&mut sim, session, "up_gr 104 0 0 150");
-    assert!(has(&lines, "msg 0 Shell upgrade failed, but protection prevented ruin."), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 Shell upgrade failed, but protection prevented ruin."),
+        "{lines:?}"
+    );
     assert_eq!((weights(&sim, WEAPON), amount(&sim, MAIN(5))), (vec![1, 0], 1));
     // Unprotected: the last raised line loses its weight.
     force(&mut sim, &["downgrade"]);
     let lines = exchange(&mut sim, session, "up_gr 104 0 0 0");
-    assert!(has(&lines, "msg 0 Shell upgrade failed and the item was ruined."), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 Shell upgrade failed and the item was ruined."),
+        "{lines:?}"
+    );
     assert_eq!(weights(&sim, WEAPON), [0, 0]);
     // Divine always succeeds, nothing drawn for the outcome: the line pick only.
     force(&mut sim, &["0"]);
@@ -198,7 +229,10 @@ fn a_shell_downgrade_lowers_the_last_raised_line_unless_a_scroll_protects() {
     assert!(has(&lines, "msg 0 Shell option downgraded."), "{lines:?}");
     assert_eq!(weights(&sim, WEAPON), [0, 0]);
     let lines = exchange(&mut sim, session, &use_on(1, 9, 0));
-    assert!(has(&lines, "msg 0 There are no shell options that can be upgraded."), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 There are no shell options that can be upgraded."),
+        "{lines:?}"
+    );
     assert_eq!(amount(&sim, MAIN(9)), 1, "the purifier is kept");
     audit_clean(&sim);
 }
@@ -240,7 +274,9 @@ fn rune_items() -> Vec<(ItemPlace, ItemInstance)> {
 }
 
 fn runes_of(sim: &Simulator) -> Option<RuneLines> {
-    at(sim, WEAPON).and_then(|item| item.lines.as_deref()).and_then(|l| l.runes.clone())
+    at(sim, WEAPON)
+        .and_then(|item| item.lines.as_deref())
+        .and_then(|l| l.runes.clone())
 }
 
 #[test]
@@ -250,7 +286,10 @@ fn a_carving_success_draws_a_rune_and_answers_ru_suc() {
     let (mut sim, session) = entered(50_000, items);
     force(&mut sim, &["success", "0"]);
     let lines = exchange(&mut sim, session, "up_gr 83 1 0 0");
-    assert!(has(&lines, "ru_suc 0 3.0.28.0.1 2448 1 1"), "rune 1 at tier 1: {lines:?}");
+    assert!(
+        has(&lines, "ru_suc 0 3.0.28.0.1 2448 1 1"),
+        "rune 1 at tier 1: {lines:?}"
+    );
     assert!(has(&lines, "gold 47000 0"), "{lines:?}");
     assert!(has(&lines, "shop_end 2"), "{lines:?}");
     let runes = runes_of(&sim).expect("carved");
@@ -259,7 +298,10 @@ fn a_carving_success_draws_a_rune_and_answers_ru_suc() {
     // A fortune-scroll ruin is protected: the scroll spent, the item not ruined.
     force(&mut sim, &["ruin"]);
     let lines = exchange(&mut sim, session, "up_gr 86 1 0 0");
-    assert!(has(&lines, "say 1 1 11 The rune upgrade failed, but the scroll kept"), "{lines:?}");
+    assert!(
+        has(&lines, "say 1 1 11 The rune upgrade failed, but the scroll kept"),
+        "{lines:?}"
+    );
     assert_eq!(amount(&sim, MAIN(5)), 1);
     assert!(!runes_of(&sim).expect("runes").ruined);
     // Unprotected: ruined; then refused until the anvil repairs it.
@@ -269,7 +311,10 @@ fn a_carving_success_draws_a_rune_and_answers_ru_suc() {
     let lines = exchange(&mut sim, session, "up_gr 83 1 0 0");
     assert!(has(&lines, "say 1 1 10 The equipment is damaged."), "{lines:?}");
     let lines = exchange(&mut sim, session, &use_on(1, 7, 0));
-    assert!(has(&lines, "say 1 1 10 The damaged equipment has been repaired."), "{lines:?}");
+    assert!(
+        has(&lines, "say 1 1 10 The damaged equipment has been repaired."),
+        "{lines:?}"
+    );
     assert!(!runes_of(&sim).expect("runes").ruined);
     audit_clean(&sim);
 }
@@ -281,7 +326,16 @@ fn the_solvent_takes_a_level_off_once_and_the_hammer_removes_the_runes() {
     weapon.lines = Some(Box::new(Lines {
         runes: Some(RuneLines::new(
             2,
-            Box::new([RuneLine { rune: RuneId::new(1), tier: 1 }, RuneLine { rune: RuneId::new(2), tier: 1 }]),
+            Box::new([
+                RuneLine {
+                    rune: RuneId::new(1),
+                    tier: 1,
+                },
+                RuneLine {
+                    rune: RuneId::new(2),
+                    tier: 1,
+                },
+            ]),
         )),
         ..Lines::default()
     }));
@@ -306,7 +360,16 @@ fn carving_stops_when_every_rune_is_at_its_top() {
     weapon.lines = Some(Box::new(Lines {
         runes: Some(RuneLines::new(
             2,
-            Box::new([RuneLine { rune: RuneId::new(1), tier: 3 }, RuneLine { rune: RuneId::new(2), tier: 3 }]),
+            Box::new([
+                RuneLine {
+                    rune: RuneId::new(1),
+                    tier: 3,
+                },
+                RuneLine {
+                    rune: RuneId::new(2),
+                    tier: 3,
+                },
+            ]),
         )),
         ..Lines::default()
     }));
@@ -348,7 +411,10 @@ fn a_tattoo_is_learned_upgraded_downgraded_and_removed() {
     // A protected downgrade keeps the level; an unprotected one lowers it.
     force(&mut sim, &["downgrade"]);
     let lines = exchange(&mut sim, session, "up_gr 85 1 701");
-    assert!(has(&lines, "say 1 1 11 Major failure! However the Tattoo Safeguard Scroll"), "{lines:?}");
+    assert!(
+        has(&lines, "say 1 1 11 Major failure! However the Tattoo Safeguard Scroll"),
+        "{lines:?}"
+    );
     assert_eq!(tattoo(&sim).map(|t| t.level), Some(1));
     force(&mut sim, &["downgrade"]);
     exchange(&mut sim, session, "up_gr 82 1 701");

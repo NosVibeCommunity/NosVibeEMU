@@ -8,8 +8,9 @@ use crate::attempt::{self, Answer, Cost, Roll, refuse};
 use crate::cellons::{answer, target};
 use crate::route::{Gate, gate_open, place};
 use crate::{Reads, messages};
-use content::{RATE_UNIT, ShellDraw};
 use content::effects::ShellOption;
+use content::{RATE_UNIT, ShellDraw};
+use core::fmt::Write as _;
 use game_api::items::{ItemPlace, ShellLine, ShellLines};
 use game_api::{Ctx, Event, ForcedOutcome, ItemUseCall, ItemUsed, PacketError, PlayerKey};
 use ids::{EquipSlot, ItemKind, ItemVnum};
@@ -17,7 +18,6 @@ use packets::chat::{ChatColor, ChatText, Guri};
 use packets::ui::{DialogAnswer, Info, Question};
 use packets::upgrades::{LinesEffect, PickItem};
 use std::borrow::Cow;
-use core::fmt::Write as _;
 
 /// The source of an identification's events.
 pub const IDENTIFY_SOURCE: &str = "upgrade shell identify";
@@ -233,7 +233,10 @@ pub fn use_shell(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) ->
         refuse::middle(ctx, player, text::MUST_BE_IDENTIFIED);
         return Err(PacketError::NotNow);
     };
-    let shell_armor = view.item(call.vnum).and_then(|stats| stats.shell).is_some_and(|s| s.armor);
+    let shell_armor = view
+        .item(call.vnum)
+        .and_then(|stats| stats.shell)
+        .is_some_and(|s| s.armor);
     let Some(at @ ItemPlace::Pocket(target_pocket, target_slot)) = target(call.line) else {
         return Err(PacketError::NotNow);
     };
@@ -378,7 +381,12 @@ pub fn erase(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Res
     {
         return Err(PacketError::NotNow);
     }
-    let Some(lines) = item.lines.as_deref().and_then(|lines| lines.shell.as_ref()).map(|s| s.lines.len()) else {
+    let Some(lines) = item
+        .lines
+        .as_deref()
+        .and_then(|lines| lines.shell.as_ref())
+        .map(|s| s.lines.len())
+    else {
         refuse::say(ctx, player, ChatColor::RED, text::NO_SHELL);
         refuse::middle(ctx, player, text::NO_SHELL);
         return Err(PacketError::NotNow);
