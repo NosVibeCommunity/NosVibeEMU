@@ -374,8 +374,8 @@ fn a_weapon_shell_of_conditional_lines_only_counts_for_its_own_weapon_only() {
     let content = synthetic();
     let sword = || Worn::new(EquipSlot::MainWeapon, 1);
     let crossbow = Worn::new(EquipSlot::SecondaryWeapon, 74).shell(9, 500);
-    let alone = sheet_on(&content, Class::Swordsman, 30, &TestGear::wearing([sword()]));
-    let both = sheet_on(&content, Class::Swordsman, 30, &TestGear::wearing([sword(), crossbow]));
+    let alone = sheet_on(content, Class::Swordsman, 30, &TestGear::wearing([sword()]));
+    let both = sheet_on(content, Class::Swordsman, 30, &TestGear::wearing([sword(), crossbow]));
     let hit_with = |sheet: &rules::stats::StatSheet, secondary: bool| {
         let profile = if secondary { sheet.secondary() } else { sheet.main() };
         let mut attacker = rules::combat::Fighter::player(sheet, profile, 1000);
