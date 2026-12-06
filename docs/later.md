@@ -26,9 +26,17 @@ remove it here and settle its spec question.
 4. **Step spikes with about 100 fighting players on one map.** *Found:* the first fight-swarm run (owner's request,
    2026-12-06; `docs/spec/toolkit/swarm.md`): 99 geared bots hitting one boss on map 1 (125 hits/s, 37,000 packets/s to
    the bots). The shard step's p50 stayed at 0.3-0.5 ms and its p99 mostly at about 1.2 ms (CPU 7-10 %), but 23 of 252
-   seconds had a single step of 3-16 ms. *Known:* not CPU-bound; the cause is not measured yet (candidates: the
-   periodic saves of 100 players, the boss's area hits on many bots at once, revival bursts: the boss killed about 4
-   bots per second). *Spec:* `docs/spec/toolkit/budgets.md`. *When:* before the showcase video (profile one spike).
+   seconds had a single step of 3-16 ms. *Measured* (Phase 5 performance pass, `perf/plan.md` §1.A: every step of
+   1 ms or more timed by phase, 200 bots on map 1 and 100 on maps 2 and 20): not timers, saves, reconcile or the
+   inbox. A single-map spike had two halves: the flush (0.3-2 ms: after a boss area hit grew 200 output buffers, the
+   next quiet step shrank them all at once, plus two hash lookups, a mutex and a writer wake-up per session) and the
+   map tick (0.6-2.3 ms: one boss hit on up to 50 bots, each hit's modifier sums, broadcasts copying 200-300
+   recipients, and stat rebuilds as buffs clear on death). *Removed by the pass:* shrinks spread over steps (at most 8
+   buffers per flush), coalesced writer wake-ups, zero-copy broadcast recipients, faster hit sums and stat rebuilds:
+   the single-map worst step went from 3.9 to 2.5 ms. *Remains:* peaks of about 7-12 ms from mass enter and revive
+   bursts (about 50 bots at once) and from a map's activation (a new map with hundreds of placements: spawning, A*
+   searches and the pathfinder's first page faults in one tick). *Spec:* `docs/spec/toolkit/budgets.md`. *When:*
+   before the showcase video (spread the enter, revive and activation work over steps).
 
 ## Decided to leave as they are
 

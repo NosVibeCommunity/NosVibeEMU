@@ -381,3 +381,107 @@ fn a_version_after_a_small_change_shares_nearly_everything() {
     assert!(unshared < portal_file + files + 1536, "{unshared} of {heap}");
     assert!(heap > base.grid_bytes());
 }
+
+/// The data kinds whose tables a version shares with `other` (every one of them, when the data was reused).
+fn shares_all_data(next: &Content, base: &Content) -> bool {
+    [
+        ContentKind::Item,
+        ContentKind::Card,
+        ContentKind::Skill,
+        ContentKind::Monster,
+        ContentKind::ShellOption,
+        ContentKind::Rune,
+        ContentKind::CellonOption,
+        ContentKind::Tattoo,
+        ContentKind::ClassStats,
+        ContentKind::Formula,
+        ContentKind::Text,
+        ContentKind::Spawn,
+        ContentKind::Drop,
+        ContentKind::Progression,
+    ]
+    .into_iter()
+    .all(|kind| next.shares_table_with(base, kind))
+}
+
+/// A change to portals, maps or grids alone reuses the base's game data as it is: not rebuilt, its reference checks
+/// not run again; every data table and the gaps are the base's own allocations.
+#[test]
+fn a_portal_map_or_grid_change_reuses_the_data() {
+    let base = synthetic();
+    let portal = edit(&base, "portals/portals.toml", "x = 22\ny = 6", "x = 21\ny = 6");
+    let map = edit(&base, "maps/maps.toml", "music = 3\n", "music = 33\n");
+    let mut bytes = base.source().file("grids/1.bin").unwrap().to_vec();
+    bytes[Grid::HEADER_LEN + 2 * 24 + 2] ^= 1;
+    let mut changes = ChangeSet::new();
+    changes.write("grids/1.bin", bytes);
+    let grid = content::prepare(&base, changes).unwrap();
+    for (name, prepared) in [("portal", &portal), ("map", &map), ("grid", &grid)] {
+        let next = prepared.content();
+        assert!(prepared.data_reused(), "{name}: the data was rebuilt");
+        assert!(std::ptr::eq(next.gaps(), base.gaps()), "{name}");
+        assert!(shares_all_data(next, &base), "{name}");
+    }
+}
+
+/// Any write or removal of a data file rebuilds the data and runs the reference checks again, even beside a portal
+/// change and even when the data comes out equal.
+#[test]
+fn a_data_write_or_removal_rebuilds_the_data_and_checks_its_references() {
+    let base = synthetic();
+    // Equal items in other words: the data is rebuilt and checked, then its tables are shared again (equality
+    // decides).
+    let mut changes = ChangeSet::new();
+    changes
+        .write(
+            "portals/portals.toml",
+            text(&base, "portals/portals.toml")
+                .replace("x = 22\ny = 6", "x = 21\ny = 6")
+                .into_bytes(),
+        )
+        .write(
+            "items/01.toml",
+            text(&base, "items/01.toml")
+                .replacen("price = 25\n", "price = 25 # the same\n", 1)
+                .into_bytes(),
+        );
+    let reworded = content::prepare(&base, changes).unwrap();
+    assert!(!reworded.data_reused());
+    assert!(shares_all_data(reworded.content(), &base));
+    // A dangling reference written beside a portal change is refused.
+    let mut changes = ChangeSet::new();
+    changes
+        .write(
+            "portals/portals.toml",
+            text(&base, "portals/portals.toml")
+                .replace("x = 22\ny = 6", "x = 21\ny = 6")
+                .into_bytes(),
+        )
+        .write(
+            "items/00.toml",
+            text(&base, "items/00.toml")
+                .replacen("second = 1, cast = 1", "second = 9, cast = 1", 1)
+                .into_bytes(),
+        );
+    let refused = content::prepare(&base, changes).expect_err("a dangling card is refused");
+    assert!(
+        refused.problems().iter().any(|problem| problem.reason
+            == Reason::Unknown {
+                kind: ContentKind::Card,
+                id: 9
+            }),
+        "{refused}"
+    );
+    // A removal of a data file is a data change too: removing the cards the items name is refused.
+    let mut changes = ChangeSet::new();
+    changes.remove("cards/00.toml");
+    let refused = content::prepare(&base, changes).expect_err("removing named cards is refused");
+    assert!(
+        refused.problems().iter().any(|problem| problem.reason
+            == Reason::Unknown {
+                kind: ContentKind::Card,
+                id: 1
+            }),
+        "{refused}"
+    );
+}

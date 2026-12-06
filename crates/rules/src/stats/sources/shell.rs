@@ -3,21 +3,20 @@
 //! ... shell option").
 
 use effects::decode::shell;
-use ids::{EquipSlot, TextKey, TextTable};
+use ids::{TextKey, TextTable};
 
-use crate::stats::input::{Gear, StatsContent};
+use crate::stats::input::{StatsContent, WornLines};
 use crate::stats::sheet::{ItemPart, Source, StatSheet, TextRef};
 
-/// Adds the shell lines of the item worn in `slot`.
+/// Adds the shell lines of a worn item.
 pub(super) fn add(
     sheet: &mut StatSheet,
-    slot: EquipSlot,
     source: &dyn Fn(ItemPart) -> Source,
-    gear: &dyn Gear,
+    lines: &dyn WornLines,
     content: &dyn StatsContent,
 ) {
     for line in 0..=u8::MAX {
-        let Some((option, value)) = gear.shell_line(slot, usize::from(line)) else {
+        let Some((option, value)) = lines.shell_line(usize::from(line)) else {
             break;
         };
         let Some(def) = content.shell_option(option) else {

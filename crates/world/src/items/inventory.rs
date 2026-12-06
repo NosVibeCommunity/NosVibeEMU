@@ -252,10 +252,17 @@ impl Inventory {
 
     /// The worn items, by slot.
     pub fn worn(&self) -> impl Iterator<Item = (EquipSlot, &ItemInstance)> {
-        self.items.iter().filter_map(|(place, item)| match *place {
-            ItemPlace::Worn(slot) => Some((slot, item)),
-            ItemPlace::Pocket(..) => None,
-        })
+        let start = self
+            .items
+            .partition_point(|(place, _)| matches!(place, ItemPlace::Pocket(..)));
+        self.items
+            .get(start..)
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|(place, item)| match *place {
+                ItemPlace::Worn(slot) => Some((slot, item)),
+                ItemPlace::Pocket(..) => None,
+            })
     }
 
     /// How many items it holds.

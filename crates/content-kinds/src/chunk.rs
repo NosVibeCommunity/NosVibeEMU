@@ -84,7 +84,16 @@ impl<D: Definition> Chunk<D> {
     }
 
     /// The definition with this ID.
-    pub fn get(&self, id: D::Id) -> Option<&D> {
+    pub fn get(&self, id: D::Id) -> Option<&D>
+    where
+        D::Id: NumberedId,
+    {
+        let offset = (id.number() % IDS_PER_FILE) as usize;
+        if let Some(row) = self.rows.get(offset)
+            && row.id() == id
+        {
+            return Some(row);
+        }
         self.rows
             .binary_search_by(|row| row.id().cmp(&id))
             .ok()
@@ -199,6 +208,11 @@ where
 
     /// The chunk of a thousands.
     pub fn chunk(&self, thousand: u32) -> Option<&Arc<Chunk<D>>> {
+        if let Some(chunk) = self.chunks.get(thousand as usize)
+            && chunk.thousand == thousand
+        {
+            return Some(chunk);
+        }
         self.chunks
             .binary_search_by_key(&thousand, |chunk| chunk.thousand)
             .ok()

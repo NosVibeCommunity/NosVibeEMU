@@ -31,7 +31,7 @@ mod window;
 pub use base::{BaseStats, ClassKinds, HitKind, base, base_hp, base_mp, class_kinds};
 pub use caps::{bucket_bounds, stat_bounds};
 pub use explain::{Explained, StatsTexts, explain};
-pub use input::{Bonus, BuffSlot, Gear, Holder, StatsContent, WornItem};
+pub use input::{Bonus, BuffSlot, Gear, Holder, StatsContent, WornItem, WornLines};
 pub use monster::{
     FIXED_RACE, MonsterSheet, base_attack, base_defence, base_dodge, base_hit_rate, base_hp as monster_base_hp,
     base_mp as monster_base_mp,

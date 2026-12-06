@@ -7,9 +7,12 @@
 //!   that does not install it pays nothing.
 //! - [`Histogram`]: durations in fixed log-linear buckets, recorded without allocation; percentiles, merge.
 //! - [`resident_bytes`]: the process's resident set size, from `/proc`.
+//! - [`trim_heap`]: gives the allocator's free pages back to the system after a bulk load.
 //!
-//! The only crate besides `proto` where `unsafe` is allowed (`AGENTS.md` §1.5): a global allocator is an `unsafe`
-//! trait. The `unsafe` is confined to [`alloc`]'s four forwarding functions.
+//! The only crate besides `proto` where `unsafe` is allowed (`AGENTS.md` §1.5). The `unsafe` is confined to two
+//! places: [`alloc`]'s four forwarding functions (a global allocator is an `unsafe` trait), and [`trim_heap`]'s one
+//! FFI call to glibc's `malloc_trim`, compiled on `linux` with the `gnu` environment only (a no-op on Windows and
+//! musl).
 
 mod alloc;
 mod histogram;
@@ -20,4 +23,4 @@ pub use alloc::{
     thread_counters, thread_role,
 };
 pub use histogram::{BUCKETS, Histogram, Percentiles};
-pub use process::{resident_bytes, vm_rss_bytes};
+pub use process::{resident_bytes, trim_heap, vm_rss_bytes};

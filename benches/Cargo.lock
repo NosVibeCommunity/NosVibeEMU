@@ -1556,6 +1556,7 @@ name = "testkit"
 version = "0.0.0"
 dependencies = [
  "content",
+ "control",
  "game",
  "game-api",
  "ids",

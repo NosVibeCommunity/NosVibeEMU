@@ -8,12 +8,18 @@
 use effects::StatId;
 use ids::{EquipSlot, ItemKind};
 
-use crate::stats::input::{Gear, StatsContent, WornItem};
+use crate::stats::input::{StatsContent, WornItem, WornLines};
 use crate::stats::sheet::{ItemPart, ProfileField as P, Source, StatSheet, Target, TextRef};
 
 /// Adds the item worn in `slot`. An item whose definition the content no longer has is inert (D67), a specialist
 /// card adds nothing until Phase 7 (D76).
-pub(super) fn add(sheet: &mut StatSheet, slot: EquipSlot, worn: WornItem, gear: &dyn Gear, content: &dyn StatsContent) {
+pub(super) fn add(
+    sheet: &mut StatSheet,
+    slot: EquipSlot,
+    worn: WornItem,
+    lines: &dyn WornLines,
+    content: &dyn StatsContent,
+) {
     let Some(def) = content.item(worn.vnum) else {
         return;
     };
@@ -128,9 +134,11 @@ pub(super) fn add(sheet: &mut StatSheet, slot: EquipSlot, worn: WornItem, gear: 
             sheet.effect(source(ItemPart::Effect { index }), effect, text);
         }
     }
-    super::shell::add(sheet, slot, &source, gear, content);
-    super::rune::add(sheet, slot, &source, gear, content);
-    super::cellon::add(sheet, slot, &source, gear, content);
+    if lines.has_lines() {
+        super::shell::add(sheet, &source, lines, content);
+        super::rune::add(sheet, &source, lines, content);
+        super::cellon::add(sheet, &source, lines, content);
+    }
     if slot == EquipSlot::Fairy {
         super::fairy::add(sheet, def, worn, &source);
     }

@@ -158,7 +158,9 @@ written (or allocated) when they would not fit. Only encoders whose output is bo
 the public pushes take encoded bytes (`Outbox::push`) or one channel packet's text (`Outbox::push_channel_packet`), never
 a callback with the raw buffer. The queue has two buffers (the one filled, the one being written), each
 with a capacity of at most `output_limit`, so a connection holds at most twice `output_limit` of buffers during a
-burst; once idle, each shrinks back to 4 KiB (`net::OUTPUT_KEEP`).
+burst. Between batches each keeps up to 4 KiB (`net::OUTPUT_WARM`), so steady traffic reuses them; a buffer grown past
+that is given back at the first idle moment, and after 1 s without output (`net::OUTPUT_IDLE_RECLAIM`) each shrinks to
+1 KiB (`net::OUTPUT_KEEP`).
 
 The inbound queue (`lobby::inbound`, decision D30) is its mirror: once the world took the character (`WorldGate::enter`
 answered a `WorldLink`), the connection appends every packet line it reads (the text after the packet number,

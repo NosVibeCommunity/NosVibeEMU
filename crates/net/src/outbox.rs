@@ -2,7 +2,9 @@
 //!
 //! Encoded packets are appended to one byte buffer; a writer task swaps it with its own buffer and writes the whole
 //! batch at once. Both buffers keep their capacity while the connection is busy, so a warm connection allocates
-//! nothing to send; once it is idle, a buffer grown by a burst shrinks back to [`OUTPUT_KEEP`].
+//! nothing to send. Between batches each buffer keeps up to [`OUTPUT_WARM`], so ordinary traffic reuses them; a
+//! buffer a burst grew past it is given back as soon as the writer is idle, and after [`OUTPUT_IDLE_RECLAIM`] without
+//! output both shrink to [`OUTPUT_KEEP`].
 //!
 //! The bound: the bytes queued plus the batch being written never exceed the limit, and neither buffer's capacity
 //! exceeds it. A push says how many bytes it writes at most and is refused before writing when they would not fit.
@@ -53,7 +55,14 @@ pub enum OutputEnd {
 }
 
 /// The capacity an idle queue keeps of each of its two buffers: enough for the packets of a quiet moment.
-pub const OUTPUT_KEEP: usize = 4 * 1024;
+pub const OUTPUT_KEEP: usize = 1024;
+
+/// The capacity each buffer keeps across the short gaps between batches of a busy connection (a combat step's
+/// packets), so steady traffic allocates nothing; a buffer grown past it is given back at the first idle moment.
+pub const OUTPUT_WARM: usize = 4 * 1024;
+
+/// How long a queue stays without output before its buffers shrink from [`OUTPUT_WARM`] to [`OUTPUT_KEEP`].
+pub const OUTPUT_IDLE_RECLAIM: Duration = Duration::from_secs(1);
 
 #[derive(Debug)]
 struct Shared {
@@ -76,6 +85,8 @@ struct State {
     in_flight: usize,
     /// The capacity of the writer's buffer.
     batch_capacity: usize,
+    /// Whether the writer is awake or has already been notified, so further pushes skip `work.notify_one()`.
+    notified: bool,
     status: Status,
 }
 
@@ -99,6 +110,7 @@ impl Outbox {
                     pending: Vec::new(),
                     in_flight: 0,
                     batch_capacity: 0,
+                    notified: true,
                     status: Status::Open,
                 }),
                 work: Notify::new(),
@@ -146,8 +158,12 @@ impl Outbox {
             self.abort_with(OutputEnd::Overflow);
             return Err(Closed);
         }
+        let wake = !state.notified;
+        state.notified = true;
         drop(state);
-        self.shared.work.notify_one();
+        if wake {
+            self.shared.work.notify_one();
+        }
         Ok(())
     }
 
@@ -194,8 +210,12 @@ impl Outbox {
         if state.status == Status::Open {
             state.status = Status::Closing;
         }
+        let wake = !state.notified;
+        state.notified = true;
         drop(state);
-        self.shared.work.notify_one();
+        if wake {
+            self.shared.work.notify_one();
+        }
     }
 
     /// Closes the queue at once: what is queued is dropped.
@@ -208,8 +228,12 @@ impl Outbox {
         if matches!(state.status, Status::Open | Status::Closing) {
             state.status = Status::Aborting(reason);
         }
+        let wake = !state.notified;
+        state.notified = true;
         drop(state);
-        self.shared.work.notify_one();
+        if wake {
+            self.shared.work.notify_one();
+        }
         // A writer waiting on the socket registered before it read the status, so it hears this.
         self.shared.aborted.notify_waiters();
     }
@@ -246,6 +270,8 @@ impl Outbox {
     /// Writes the queue to `socket` until it is closed or the connection fails. Run as the connection's writer task.
     pub(crate) async fn write_to(self, mut socket: OwnedWriteHalf, write_timeout: Duration) {
         let mut batch = Vec::new();
+        // Whether the last idle wait lasted `OUTPUT_IDLE_RECLAIM` without output: the buffers shrink to the idle size.
+        let mut sustained = false;
         let reason = loop {
             // Registered before the status is read, so an abort from here on wakes the write below.
             let aborted = self.shared.aborted.notified();
@@ -267,6 +293,7 @@ impl Outbox {
                     Either::Left(Ok(Ok(()))) => {
                         batch.clear();
                         self.state().in_flight = 0;
+                        sustained = false;
                     }
                     Either::Left(Ok(Err(_))) => break OutputEnd::WriteFailed,
                     Either::Left(Err(_)) => break OutputEnd::WriteTimeout,
@@ -280,16 +307,39 @@ impl Outbox {
             }
             match status {
                 Status::Open => {
-                    // Idle: give back what a burst grew.
-                    shrink(&mut batch);
-                    {
+                    // Idle: give back what a burst grew (past the warm size, or past the idle size once idle for
+                    // long), outside the mutex so producers never block on deallocation.
+                    let keep = if sustained { OUTPUT_KEEP } else { OUTPUT_WARM };
+                    shrink(&mut batch, keep);
+                    // Registered before `notified` is cleared under the lock, so no push from then on is missed.
+                    let work = self.shared.work.notified();
+                    let mut work = std::pin::pin!(work);
+                    work.as_mut().enable();
+                    let mut oversized = Vec::new();
+                    let (wait, reclaim) = {
                         let mut state = self.state();
-                        if state.pending.is_empty() {
-                            shrink(&mut state.pending);
+                        // Only an empty buffer is swapped out: queued bytes are never lost.
+                        if state.pending.is_empty() && state.pending.capacity() > keep {
+                            std::mem::swap(&mut state.pending, &mut oversized);
                         }
                         state.batch_capacity = batch.capacity();
+                        let idle = state.pending.is_empty() && state.status == Status::Open;
+                        if idle {
+                            state.notified = false;
+                        }
+                        let reclaim = state.pending.capacity() > OUTPUT_KEEP || batch.capacity() > OUTPUT_KEEP;
+                        (idle, reclaim)
+                    };
+                    drop(oversized);
+                    if wait {
+                        if reclaim {
+                            // A timed-out wait drops `work`; a notification it had taken passes to the next waiter
+                            // (or stays as a permit), and the loop rereads the state before waiting again.
+                            sustained = tokio::time::timeout(OUTPUT_IDLE_RECLAIM, work).await.is_err();
+                        } else {
+                            work.await;
+                        }
                     }
-                    self.shared.work.notified().await;
                 }
                 _ => {
                     // Closing with nothing left: tell the peer we are done.
@@ -319,10 +369,10 @@ fn reserve(pending: &mut Vec<u8>, extra: usize, limit: usize) {
     }
 }
 
-/// Shrinks an empty buffer grown past [`OUTPUT_KEEP`].
-fn shrink(buffer: &mut Vec<u8>) {
-    if buffer.capacity() > OUTPUT_KEEP {
-        buffer.shrink_to(OUTPUT_KEEP);
+/// Shrinks an empty buffer grown past `keep`.
+fn shrink(buffer: &mut Vec<u8>, keep: usize) {
+    if buffer.capacity() > keep {
+        buffer.shrink_to(keep);
     }
 }
 

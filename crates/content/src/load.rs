@@ -21,7 +21,7 @@
 //! Loading a folder is [`crate::prepare`] from nothing with every file of the folder it reads.
 
 use crate::kinds::map::MapDoc;
-use crate::prepare::prepare_as;
+use crate::prepare::load_content;
 use crate::problem::Located;
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::source::{
@@ -54,7 +54,7 @@ pub fn load(root: &Path) -> Result<Content, Refused> {
 /// As [`load`].
 pub fn load_version(root: &Path, version: ContentVersion) -> Result<Content, Refused> {
     let files = read_folder(root)?;
-    Ok(prepare_as(None, files, version)?.into_content())
+    load_content(files, version)
 }
 
 /// Every file of a content folder but the grids no map uses, as a change set of writes (the folder's whole content):

@@ -190,6 +190,52 @@ fn a_buffer_grown_by_a_burst_shrinks_once_its_session_goes_quiet() {
     );
 }
 
+/// After a burst grew many buffers, a quiet step must not shrink them all at once: idle and quiet buffers share one
+/// budget of [`world::OUTPUT_SHRINKS_PER_FLUSH`] shrinks per flush, and the rest shrink in the next flushes.
+#[test]
+fn grown_buffers_shrink_a_few_per_flush_idle_and_quiet_alike() {
+    const PLAYERS: usize = 40;
+    let mut world = World::new();
+    let (town, _) = world.open_base_instance(CHANNEL, MapId::new(1), GameTime::ZERO);
+    let keys: Vec<PlayerKey> = (1..=PLAYERS as u64)
+        .map(|n| {
+            let key = world.insert_player(player(n, Codepage::Windows1252)).unwrap();
+            world.attach(key, town, CellPos::new(1, 1)).unwrap();
+            key
+        })
+        .collect();
+    let big = "x".repeat(OUTPUT_LIMIT / 8);
+    world.broadcast(&content(), Audience::Map(town), &big);
+    flushed(&mut world);
+    // Grown, and listed (a busy step keeps the capacity).
+    world.broadcast(&content(), Audience::Map(town), &big);
+    flushed(&mut world);
+    let grown = |world: &World| world.heap_bytes();
+    let per_buffer = OUTPUT_LIMIT / 8 - world::OUTPUT_KEEP;
+    let mut before = grown(&world);
+    // Half the players send a little (quiet), half nothing (idle): together at most the budget shrinks per flush.
+    let mut flushes = 0;
+    loop {
+        for key in keys.iter().step_by(2) {
+            world.send(*key, "q");
+        }
+        flushed(&mut world);
+        flushes += 1;
+        let after = grown(&world);
+        let shrunk = before.saturating_sub(after) / per_buffer;
+        assert!(
+            shrunk <= world::OUTPUT_SHRINKS_PER_FLUSH,
+            "flush {flushes} shrank {shrunk} buffers"
+        );
+        if after == before && flushes > 1 {
+            break;
+        }
+        before = after;
+        assert!(flushes < 100, "the buffers never shrink");
+    }
+    assert_eq!(flushes - 1, PLAYERS.div_ceil(world::OUTPUT_SHRINKS_PER_FLUSH));
+}
+
 /// Linked maps (`visibility.md` §1): a map broadcast on the town's base instance also reaches the base instance of
 /// its linked map on the same channel, and the other way round; not another channel's, not a staging instance's. An
 /// instance audience stays on its instance. The link is the content's, read at each broadcast: content without it

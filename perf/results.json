@@ -1,0 +1,354 @@
+[
+  {
+    "name": "packet_dispatch_ns",
+    "group": "packets and dispatch",
+    "unit": "ns",
+    "before": 438.0,
+    "after": 372.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "packet_dispatch_instructions",
+    "group": "packets and dispatch",
+    "unit": "instructions",
+    "before": 5462,
+    "after": 5201,
+    "lower_is_better": true
+  },
+  {
+    "name": "walk_dispatch_ns",
+    "group": "packets and dispatch",
+    "unit": "ns",
+    "before": 489.0,
+    "after": 486.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "walk_dispatch_instructions",
+    "group": "packets and dispatch",
+    "unit": "instructions",
+    "before": 6718,
+    "after": 6349,
+    "lower_is_better": true
+  },
+  {
+    "name": "equip_dispatch_ns",
+    "group": "packets and dispatch",
+    "unit": "ns",
+    "before": 2065.0,
+    "after": 1966.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "equip_dispatch_instructions",
+    "group": "packets and dispatch",
+    "unit": "instructions",
+    "before": 32392,
+    "after": 24676,
+    "lower_is_better": true
+  },
+  {
+    "name": "path_search_ns",
+    "group": "shard tick and monsters",
+    "unit": "ns",
+    "before": 386335.0,
+    "after": 147776.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "ai_tick_ns",
+    "group": "shard tick and monsters",
+    "unit": "ns",
+    "before": 88089.0,
+    "after": 99029.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "ai_tick_full_content_ns",
+    "group": "shard tick and monsters",
+    "unit": "ns",
+    "before": 120918.0,
+    "after": 113119.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "step_p50_ns",
+    "group": "shard tick and monsters",
+    "unit": "ns",
+    "before": 53247.0,
+    "after": 53247.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "step_p99_ns",
+    "group": "shard tick and monsters",
+    "unit": "ns",
+    "before": 147455.0,
+    "after": 147455.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "reload_step_p99_ns",
+    "group": "shard tick and monsters",
+    "unit": "ns",
+    "before": 147455.0,
+    "after": 163839.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "busy_map_tick_p99_ns",
+    "group": "shard tick and monsters",
+    "unit": "ns",
+    "before": 294911.0,
+    "after": 327679.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "content_commit_step_ns",
+    "group": "shard tick and monsters",
+    "unit": "ns",
+    "before": 4000.0,
+    "after": 6000.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "hit_pipeline_instructions",
+    "group": "combat",
+    "unit": "instructions",
+    "before": 3955,
+    "after": 3029,
+    "lower_is_better": true
+  },
+  {
+    "name": "skill_dispatch_ns",
+    "group": "combat",
+    "unit": "ns",
+    "before": 1996.0,
+    "after": 1817.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "stat_recompute_ns",
+    "group": "combat",
+    "unit": "ns",
+    "before": 1041.0,
+    "after": 856.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "buff_cycle_ns",
+    "group": "combat",
+    "unit": "ns",
+    "before": 653.0,
+    "after": 628.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "idle_session_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 31832.0,
+    "after": 20869.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "full_content_idle_server_rss_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 98869248.0,
+    "after": 79757312.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "idle_server_rss_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 15626240.0,
+    "after": 15908864.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "extra_channel_rss_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 94208.0,
+    "after": 0.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "stat_sheet_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 6592.0,
+    "after": 6464.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "player_entity_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 568.0,
+    "after": 568.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "monster_entity_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 128.0,
+    "after": 128.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "active_map_50_monsters_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 11336.0,
+    "after": 11336.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "map_instance_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 3904.0,
+    "after": 3904.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "content_text_bytes",
+    "group": "memory",
+    "unit": "bytes",
+    "before": 18244163.0,
+    "after": 18244163.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "content_load_full_ms",
+    "group": "startup and content",
+    "unit": "ms",
+    "before": 397.453,
+    "after": 185.183,
+    "lower_is_better": true
+  },
+  {
+    "name": "full_content_start_ms",
+    "group": "startup and content",
+    "unit": "ms",
+    "before": 513.0,
+    "after": 257.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "start_ms",
+    "group": "startup and content",
+    "unit": "ms",
+    "before": 51.0,
+    "after": 51.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "content_reload_one_ms",
+    "group": "startup and content",
+    "unit": "ms",
+    "before": 13.638,
+    "after": 13.243,
+    "lower_is_better": true
+  },
+  {
+    "name": "item_reload_one_ms",
+    "group": "startup and content",
+    "unit": "ms",
+    "before": 28.224,
+    "after": 31.025,
+    "lower_is_better": true
+  },
+  {
+    "name": "swarm_single_300_rss_mb",
+    "group": "swarm",
+    "unit": "MB",
+    "before": 144.75,
+    "after": 127.5,
+    "lower_is_better": true
+  },
+  {
+    "name": "swarm_single_300_heap_mb",
+    "group": "swarm",
+    "unit": "MB",
+    "before": 59.7,
+    "after": 55.4,
+    "lower_is_better": true
+  },
+  {
+    "name": "swarm_single_300_cpu_pct",
+    "group": "swarm",
+    "unit": "%",
+    "before": 32.05,
+    "after": 32.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "swarm_single_300_step_p99_us",
+    "group": "swarm",
+    "unit": "us",
+    "before": 1361.2,
+    "after": 1441.8,
+    "lower_is_better": true
+  },
+  {
+    "name": "swarm_single_300_step_max_us",
+    "group": "swarm",
+    "unit": "us",
+    "before": 3942.2,
+    "after": 2503.7,
+    "lower_is_better": true
+  },
+  {
+    "name": "swarm_single_300_hits_ps",
+    "group": "swarm",
+    "unit": "hits/s",
+    "before": 360.0,
+    "after": 359.5,
+    "lower_is_better": false
+  },
+  {
+    "name": "swarm_single_300_packets_ps",
+    "group": "swarm",
+    "unit": "pkts/s",
+    "before": 256538.5,
+    "after": 258832.0,
+    "lower_is_better": false
+  },
+  {
+    "name": "swarm_multi_300_rss_mb",
+    "group": "swarm",
+    "unit": "MB",
+    "before": 148.2,
+    "after": 131.45,
+    "lower_is_better": true
+  },
+  {
+    "name": "swarm_multi_300_step_p99_us",
+    "group": "swarm",
+    "unit": "us",
+    "before": 542.75,
+    "after": 681.0,
+    "lower_is_better": true
+  },
+  {
+    "name": "swarm_multi_300_step_max_us",
+    "group": "swarm",
+    "unit": "us",
+    "before": 8279.7,
+    "after": 3844.6,
+    "lower_is_better": true
+  },
+  {
+    "name": "swarm_multi_overall_step_max_us",
+    "group": "swarm",
+    "unit": "us",
+    "before": 11886.7,
+    "after": 12205.1,
+    "lower_is_better": true
+  }
+]

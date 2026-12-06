@@ -7,7 +7,7 @@ use crate::kinds::format::FormatDoc;
 use crate::kinds::map::MapDoc;
 use crate::kinds::portal::PortalDoc;
 use crate::kinds::world::WorldDoc;
-use crate::prepare::prepare_as;
+use crate::prepare::load_content;
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::source::{ChangeSet, FORMAT_FILE, MAPS_FOLDER, PORTALS_FOLDER, WORLD_FILE, grid_path};
 use crate::version::{Content, ContentVersion};
@@ -144,7 +144,7 @@ impl ContentBuilder {
     /// [`Refused`] with every problem, as loading a folder of [`ContentBuilder::files`] would list them.
     pub fn build(self) -> Result<Content, Refused> {
         let files = self.files()?;
-        Ok(prepare_as(None, files, self.version)?.into_content())
+        load_content(files, self.version)
     }
 }
 

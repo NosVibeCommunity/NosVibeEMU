@@ -931,6 +931,15 @@ pub struct TattooEffects {
 }
 
 impl TattooEffects {
+    /// Counts every decoded tattoo slot's server ID into `coverage`.
+    pub fn count_into(&self, coverage: &mut Coverage) {
+        for (_, slots) in &self.skills {
+            for slot in slots {
+                coverage.count(slot.raw.server_id());
+            }
+        }
+    }
+
     /// The slots of every skill of `tattoos` that `skill` finds, decoded as a tattoo and counted in `coverage`.
     pub fn build<'s>(
         tattoos: &Tattoos,

@@ -9,7 +9,7 @@ use crate::instance::{MapInstance, MapInstanceId};
 use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
-use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
+use crate::output::{Audience, CODEPAGES, Flushed, OUTPUT_SHRINKS_PER_FLUSH, Output, codepage_index};
 use crate::path::{PathFinder, PathStats, Search};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::population::{PopulationLayout, Respawn};
@@ -393,14 +393,21 @@ impl World {
         instance: MapInstanceId,
         linked: impl FnOnce(MapId) -> Option<MapId>,
     ) -> Option<MapInstanceId> {
-        let found = self.instances.get(instance.0)?;
-        let (channel, map) = (found.channel(), found.map());
-        if self.base.get(&(channel, map)) != Some(&instance) {
+        if self.base.len() < 2 {
             return None;
         }
-        let linked = match self.held_links.binary_search_by_key(&map, |&(held, _)| held) {
-            Ok(index) => self.held_links.get(index).and_then(|&(_, before)| before),
-            Err(_) => linked(map),
+        let found = self.instances.get(instance.0)?;
+        if !found.is_base() {
+            return None;
+        }
+        let (channel, map) = (found.channel(), found.map());
+        let linked = if self.held_links.is_empty() {
+            linked(map)
+        } else {
+            match self.held_links.binary_search_by_key(&map, |&(held, _)| held) {
+                Ok(index) => self.held_links.get(index).and_then(|&(_, before)| before),
+                Err(_) => linked(map),
+            }
         }?;
         self.base.get(&(channel, linked)).copied()
     }
@@ -445,7 +452,7 @@ impl World {
         if let Some(&id) = self.base.get(&(channel, map)) {
             return (id, false);
         }
-        let id = MapInstanceId(self.instances.insert(MapInstance::new(map, channel, now)));
+        let id = MapInstanceId(self.instances.insert(MapInstance::new_base(map, channel, now)));
         self.base.insert((channel, map), id);
         (id, true)
     }
@@ -1120,6 +1127,68 @@ impl World {
     /// audience (once in all when it is ASCII), and the bytes appended to each recipient's buffer. `content` says
     /// which maps are linked ([`World::linked_instance`]).
     pub fn broadcast(&mut self, content: &Content, audience: Audience, text: &str) {
+        if text.is_ascii() {
+            match audience {
+                Audience::Player(key) => {
+                    let Some(entry) = self.players.get_mut(key.0) else {
+                        return;
+                    };
+                    self.packed.clear();
+                    encode_server_packet(text.as_bytes(), &mut self.packed);
+                    self.packed_packets += 1;
+                    append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
+                    return;
+                }
+                Audience::Map(instance)
+                | Audience::MapExcept(instance, _)
+                | Audience::Instance(instance)
+                | Audience::InstanceExcept(instance, _) => {
+                    let (except, linked) = match audience {
+                        Audience::Map(_) => (None, self.linked_instance(content, instance)),
+                        Audience::MapExcept(_, except) => (Some(except), self.linked_instance(content, instance)),
+                        Audience::Instance(_) => (None, None),
+                        Audience::InstanceExcept(_, except) => (Some(except), None),
+                        _ => unreachable!(),
+                    };
+                    let Self {
+                        instances,
+                        players,
+                        packed,
+                        packed_packets,
+                        stage,
+                        pending,
+                        ..
+                    } = self;
+                    let primary = instances.get(instance.0).map(MapInstance::players).unwrap_or(&[]);
+                    let secondary = linked
+                        .and_then(|id| instances.get(id.0))
+                        .map(MapInstance::players)
+                        .unwrap_or(&[]);
+                    let has_recipient = |slice: &[PlayerKey]| match except {
+                        None => !slice.is_empty(),
+                        Some(ex) => slice.len() > 1 || (slice.len() == 1 && slice[0] != ex),
+                    };
+                    if !has_recipient(primary) && !has_recipient(secondary) {
+                        return;
+                    }
+                    packed.clear();
+                    encode_server_packet(text.as_bytes(), packed);
+                    *packed_packets += 1;
+                    for slice in [primary, secondary] {
+                        for &key in slice {
+                            if Some(key) == except {
+                                continue;
+                            }
+                            if let Some(entry) = players.get_mut(key.0) {
+                                append(entry, key, packed, stage, pending);
+                            }
+                        }
+                    }
+                    return;
+                }
+                Audience::Shard => {}
+            }
+        }
         self.recipients.clear();
         let (instance, except, linked) = match audience {
             Audience::Player(key) => {
@@ -1222,7 +1291,9 @@ impl World {
     /// the buffers (they keep their capacity).
     pub fn flush(&mut self, flush: &mut dyn FnMut(Flushed<'_>)) {
         // A grown buffer that got nothing in this step shrinks back; one still in use keeps its capacity. A key whose
-        // player left (or whose slot a new player took) just leaves the list.
+        // player left (or whose slot a new player took) just leaves the list. Idle and quiet buffers share one budget
+        // of shrinks per flush; those past it stay listed for the next flushes.
+        let mut shrink_budget = OUTPUT_SHRINKS_PER_FLUSH;
         let players = &mut self.players;
         self.oversized.retain(|key| {
             let Some(entry) = players.get_mut(key.0) else {
@@ -1231,7 +1302,8 @@ impl World {
             if !entry.output.listed {
                 return false;
             }
-            if entry.output.is_idle() {
+            if entry.output.is_idle() && shrink_budget > 0 {
+                shrink_budget -= 1;
                 entry.output.shrink();
                 return false;
             }
@@ -1247,7 +1319,7 @@ impl World {
                 bytes: &entry.output.bytes,
                 overflowed: entry.output.overflowed,
             });
-            if entry.output.clear() {
+            if entry.output.clear(&mut shrink_budget) {
                 self.oversized.push(key);
             }
         }

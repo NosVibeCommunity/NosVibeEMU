@@ -523,6 +523,10 @@ impl Gear for Held<'_> {
         Gear::worn(self.items, slot)
     }
 
+    fn visit_worn(&self, visit: &mut dyn FnMut(EquipSlot, WornItem, &dyn rules::stats::WornLines)) {
+        Gear::visit_worn(self.items, visit);
+    }
+
     fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
         Gear::shell_line(self.items, slot, index)
     }
