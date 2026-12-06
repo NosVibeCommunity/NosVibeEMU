@@ -629,3 +629,44 @@ fn a_basic_attack_replacing_a_skill_needs_its_own_reach() {
     }
     assert!(hit, "in reach, the basic attack lands");
 }
+
+/// A monster's skill aimed at a player that hits the enemies in an area (211: area 2) hits its target, then the other
+/// players around it, each once.
+///
+/// Source: reference server, the skill's execution (the targets of "enemies in area": every enemy within its area of
+/// the target, the target among them).
+#[test]
+fn a_monster_area_skill_aimed_at_a_player_hits_it_and_those_around() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let (id, _) = spawn_still(&mut sim, 33);
+    sim.received(hero).unwrap();
+    let mut hits = Vec::new();
+    for _ in 0..30 {
+        sim.advance(100).unwrap();
+        hits = with(&sim.received(hero).unwrap(), &format!("su 3 {id} 1 1 211 "));
+        if !hits.is_empty() {
+            break;
+        }
+    }
+    assert_eq!(hits.len(), 1, "a lone target is hit: {hits:?}");
+    let (second, _) = enter(&mut sim, crate::support::hero(2, 1, 1_000_000, TOWN, (12, 6)));
+    sim.received(hero).unwrap();
+    sim.received(second).unwrap();
+    let mut lines = Vec::new();
+    for _ in 0..30 {
+        sim.advance(100).unwrap();
+        lines = sim.received(hero).unwrap();
+        if !with(&lines, &format!("su 3 {id} 1 ")).is_empty() {
+            break;
+        }
+    }
+    let skill = with(&lines, &format!("su 3 {id} 1 "));
+    let targets: Vec<&str> = skill.iter().filter_map(|line| line.split(' ').nth(4)).collect();
+    assert_eq!(skill.len(), 2, "{lines:?}");
+    assert!(
+        skill.iter().all(|line| line.split(' ').nth(5) == Some("211")),
+        "{skill:?}"
+    );
+    assert!(targets.contains(&"1") && targets.contains(&"2"), "{skill:?}");
+}

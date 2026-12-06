@@ -177,7 +177,7 @@ hit_effect = 4014
 effects = [{ bcard = "25.1", first = 100, second = 4 }]
 
 # PR #14 fixes, monster skills (invented numbers): a long-range hit that costs more MP than its monster ever has (its
-# basic attack replaces it).
+# basic attack replaces it), and a hit aimed at its target that reaches the enemies around it.
 
 [[skill]]
 id = 210
@@ -188,3 +188,14 @@ cooldown = 10
 mp_cost = 10000
 hit_animation = 19
 hit_effect = 4016
+
+[[skill]]
+id = 211
+name = 1
+kind = "monster"
+hit = "enemies_in_area"
+range = 5
+area = 2
+cooldown = 10
+hit_animation = 20
+hit_effect = 4017

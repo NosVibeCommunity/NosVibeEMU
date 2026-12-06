@@ -231,7 +231,14 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
                         None => false,
                     }
                 }
-                (SkillHit::EnemiesInArea, _) | (SkillHit::SpecialArea, None) => true,
+                // Aimed at a player: the area is around it and takes it in, as a player's area skill does (`cast.rs`).
+                (SkillHit::EnemiesInArea, Some(first)) => {
+                    if cast::deliver(ctx, me, first, weapon, shown, true).is_some() {
+                        hits += 1;
+                    }
+                    true
+                }
+                (SkillHit::EnemiesInArea | SkillHit::SpecialArea, None) => true,
                 _ => false,
             };
             if go_on && def.area > 0 {
