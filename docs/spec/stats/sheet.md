@@ -200,6 +200,12 @@ A shell line on a weapon adds its flat weapon attack (`attack.flat.weapon`), cri
 attacks. The totals list every source. *Ref: the window reads each weapon's own shell values; BCards for both.* Test
 `shell_crits_stay_on_their_weapon`.
 
+Every other always-on value of a weapon's shell lines (S-%, damage against a race, ...) is also kept by weapon
+(`StatSheet::weapon_share`), and each contribution knows the weapon whose shell it comes from
+(`contribution_weapon`): a hit leaves out the totals, the conditional and apart entries and the procs of the shell of
+the weapon it is not made with (`Fighter::weapon`, the pipeline's attacker sums: [`../combat/damage.md`](../combat/damage.md)).
+*Council P5B (W11); same rule as above.* Test `a_weapon_shell_counts_for_its_own_weapon_only`.
+
 ## 4. Profiles: what the window shows and the pipeline reads
 
 ### 4.1 Attacks

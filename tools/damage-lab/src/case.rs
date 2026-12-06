@@ -525,5 +525,6 @@ fn fighter<'a>(side: &SideSpec, layer: &'a Plain) -> Fighter<'a> {
         debuffs: 0,
         states: StateSet::default(),
         layers: [Some(layer), None],
+        weapon: None,
     }
 }

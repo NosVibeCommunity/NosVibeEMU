@@ -484,6 +484,23 @@ pub struct FairyProfile {
 /// chance, critical damage.
 type Local = [[i32; 3]; 2];
 
+/// The weapon (0 main, 1 secondary) a source is a shell line of, if it is one.
+const fn shell_weapon(source: Source) -> Option<u8> {
+    match source {
+        Source::Item {
+            slot: EquipSlot::MainWeapon,
+            part: ItemPart::Shell { .. },
+            ..
+        } => Some(0),
+        Source::Item {
+            slot: EquipSlot::SecondaryWeapon,
+            part: ItemPart::Shell { .. },
+            ..
+        } => Some(1),
+        _ => None,
+    }
+}
+
 /// A character's stat sheet. [`StatSheet::rebuild`] fills it; the accessors read it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StatSheet {
@@ -494,6 +511,9 @@ pub struct StatSheet {
     /// Which `Max` stats have a value yet.
     maxed: [bool; StatId::COUNT],
     local: Local,
+    /// The always-on values of each weapon's shell lines, by weapon (0 main, 1 secondary): what a hit made with the
+    /// other weapon leaves out ([`StatSheet::weapon_share`]).
+    shells: Vec<(u8, Target, i32)>,
     contributions: Vec<Contribution>,
     conditional: Vec<Entry>,
     apart: Vec<Entry>,
@@ -547,6 +567,7 @@ impl StatSheet {
             profile: [0; ProfileField::COUNT],
             maxed: [false; StatId::COUNT],
             local: [[0; 3]; 2],
+            shells: Vec::new(),
             contributions: Vec::new(),
             conditional: Vec::new(),
             apart: Vec::new(),
@@ -705,6 +726,7 @@ impl StatSheet {
         self.profile = [0; ProfileField::COUNT];
         self.maxed = [false; StatId::COUNT];
         self.local = [[0; 3]; 2];
+        self.shells.clear();
         self.contributions.clear();
         self.conditional.clear();
         self.apart.clear();
@@ -846,6 +868,7 @@ impl StatSheet {
             }
         } else {
             self.add_stat(stat, value);
+            self.add_shell(source, Target::Stat(stat), value);
         }
         let which = match stat {
             StatId::AttackFlatWeapon => 0,
@@ -857,6 +880,7 @@ impl StatSheet {
 
     fn damage(&mut self, bucket: Bucket, value: i32, source: Source) {
         self.add_bucket(bucket, value);
+        self.add_shell(source, Target::Bucket(bucket), value);
         if bucket == Bucket::PhysicalCritDamage {
             self.add_local(source, 2, value);
         }
@@ -865,22 +889,39 @@ impl StatSheet {
     /// Shell lines on a weapon count for that weapon only (reference server: the window reads each weapon's own shell
     /// values).
     fn add_local(&mut self, source: Source, which: usize, value: i32) {
-        let weapon = match source {
-            Source::Item {
-                slot: EquipSlot::MainWeapon,
-                part: ItemPart::Shell { .. },
-                ..
-            } => 0,
-            Source::Item {
-                slot: EquipSlot::SecondaryWeapon,
-                part: ItemPart::Shell { .. },
-                ..
-            } => 1,
-            _ => return,
+        let Some(weapon) = shell_weapon(source) else {
+            return;
         };
-        if let Some(sum) = self.local.get_mut(weapon).and_then(|local| local.get_mut(which)) {
+        if let Some(sum) = self
+            .local
+            .get_mut(usize::from(weapon))
+            .and_then(|local| local.get_mut(which))
+        {
             *sum = sum.saturating_add(value);
         }
+    }
+
+    /// An always-on value of a weapon's shell line, kept by weapon.
+    fn add_shell(&mut self, source: Source, target: Target, value: i32) {
+        if let Some(weapon) = shell_weapon(source) {
+            self.shells.push((weapon, target, value));
+        }
+    }
+
+    /// The part of `target`'s always-on total that comes from the shell lines of `weapon` (0 main, 1 secondary): what
+    /// a hit made with the other weapon leaves out (Phase 4: each weapon's shell counts for that weapon only).
+    #[must_use]
+    pub fn weapon_share(&self, target: Target, weapon: u8) -> i32 {
+        self.shells
+            .iter()
+            .filter(|&&(of, at, _)| of == weapon && at == target)
+            .fold(0, |sum, &(_, _, value)| sum.saturating_add(value))
+    }
+
+    /// The weapon (0 main, 1 secondary) whose shell line contribution `index` is, if it is one.
+    #[must_use]
+    pub fn contribution_weapon(&self, index: u16) -> Option<u8> {
+        shell_weapon(self.contributions.get(usize::from(index))?.source)
     }
 
     fn add_stat(&mut self, stat: StatId, value: i32) {

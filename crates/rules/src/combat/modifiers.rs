@@ -108,6 +108,15 @@ impl Sums<'_, '_> {
         }
     }
 
+    /// The weapon whose shell a side's attack leaves out: the attacker's other weapon (Phase 4: each weapon's shell
+    /// counts for that weapon only); none on the target's side.
+    fn other_weapon(&self, side: Side) -> Option<u8> {
+        match side {
+            Side::Target => None,
+            Side::Attacker | Side::Skill => self.ctx.attacker.weapon.map(|weapon| 1 - weapon.min(1)),
+        }
+    }
+
     /// A stat's value: totals, conditional entries, procs, the skill.
     pub fn stat(&self, side: Side, stat: StatId, step: Step, t: &mut Sink<'_>) -> i32 {
         self.add_up(side, Target::Stat(stat), true, step, t)
@@ -133,21 +142,30 @@ impl Sums<'_, '_> {
         let ctx = self.ctx;
         let mut sum: i64 = 0;
         let side = if side == Side::Skill { Side::Attacker } else { side };
+        let other = self.other_weapon(side);
+        let excluded = |layer: &dyn Layer, contribution: u16| {
+            other.is_some() && layer.contribution_weapon(contribution) == other
+        };
         for (index, layer) in (0u8..).zip(self.layers(side)) {
             let Some(layer) = layer else { continue };
             if totals {
-                let total = match target {
+                let all = match target {
                     Target::Stat(stat) => layer.stat(stat),
                     Target::Bucket(bucket) => layer.bucket(bucket),
                     _ => 0,
                 };
+                let total = other.map_or(all, |other| all.saturating_sub(layer.weapon_share(target, other)));
                 sum += i64::from(total);
                 if t.on && total != 0 {
-                    trace_totals(layer, side, index, target, step, t);
+                    trace_totals(layer, side, index, target, other, step, t);
                 }
             }
             for entry in layer.conditional() {
-                if entry.target != target || entry.op() != Op::Add || !holds(&entry.effect, side, ctx) {
+                if entry.target != target
+                    || entry.op() != Op::Add
+                    || excluded(layer, entry.contribution)
+                    || !holds(&entry.effect, side, ctx)
+                {
                     continue;
                 }
                 let value = entry.value.saturating_mul(scale(&entry.effect, side, ctx));
@@ -218,12 +236,14 @@ impl Sums<'_, '_> {
     /// setter, a cap), in layer order, and traces it.
     pub fn apart(&self, side: Side, target: Target, op: Op, step: Step, t: &mut Sink<'_>, mut each: impl FnMut(i32)) {
         let ctx = self.ctx;
+        let other = self.other_weapon(side);
         for (index, layer) in (0u8..).zip(self.layers(side)) {
             let Some(layer) = layer else { continue };
             let lists = [(layer.apart(), Via::Apart), (layer.conditional(), Via::Conditional)];
             for (list, via) in lists {
                 for entry in list {
-                    if entry.target != target || entry.op() != op || !holds(&entry.effect, side, ctx) {
+                    let excluded = other.is_some() && layer.contribution_weapon(entry.contribution) == other;
+                    if entry.target != target || entry.op() != op || excluded || !holds(&entry.effect, side, ctx) {
                         continue;
                     }
                     each(entry.value);
@@ -248,10 +268,21 @@ impl Sums<'_, '_> {
 }
 
 /// Traces the contributions that make a layer's always-on total of a target: those with no condition that are
-/// neither a proc nor apart.
-fn trace_totals(layer: &dyn Layer, side: Side, index: u8, target: Target, step: Step, t: &mut Sink<'_>) {
+/// neither a proc nor apart, nor a shell line of the weapon the hit does not use (`other`).
+fn trace_totals(
+    layer: &dyn Layer,
+    side: Side,
+    index: u8,
+    target: Target,
+    other: Option<u8>,
+    step: Step,
+    t: &mut Sink<'_>,
+) {
     for (at, contribution) in (0u16..).zip(layer.contributions()) {
         if contribution.target != target || contribution.condition != effects::Condition::None {
+            continue;
+        }
+        if other.is_some() && layer.contribution_weapon(at) == other {
             continue;
         }
         let elsewhere = layer.procs().iter().any(|proc| proc.contribution == at)

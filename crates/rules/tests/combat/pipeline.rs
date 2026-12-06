@@ -339,3 +339,28 @@ fn trace_off_records_nothing() {
     let _ = hit(&ctx, &Constants::default(), &mut { Forced::MIN }, &mut off);
     assert_eq!(off, Off);
 }
+
+/// Each weapon's shell counts for that weapon only (Phase 4's sheet keeps them apart): a swordsman's crossbow shell
+/// (S-% +500 always, +500 against plants) leaves his sword hits as they are, and counts for a hit with the crossbow.
+#[test]
+fn a_weapon_shell_counts_for_its_own_weapon_only() {
+    use crate::stats::support::{TestGear, Worn, sheet_on, synthetic, with};
+    use ids::{Class, EquipSlot};
+    let shells = String::from_utf8(synthetic().source().file("upgrades/shells.toml").unwrap().to_vec()).unwrap();
+    let content = with(&[(
+        "upgrades/shells.toml",
+        &format!("{shells}\n[[option]]\nid = 2\ntext = 1\nranges = {{ c = [1, 600] }}\n"),
+    )]);
+    let sword = || Worn::new(EquipSlot::MainWeapon, 1).shell(2, 10).shell(9, 10);
+    let crossbow = Worn::new(EquipSlot::SecondaryWeapon, 74).shell(2, 500).shell(9, 500);
+    let alone = sheet_on(&content, Class::Swordsman, 30, &TestGear::wearing([sword()]));
+    let both = sheet_on(&content, Class::Swordsman, 30, &TestGear::wearing([sword(), crossbow]));
+    let hit_with = |sheet: &rules::stats::StatSheet, secondary: bool| {
+        let profile = if secondary { sheet.secondary() } else { sheet.main() };
+        let mut attacker = rules::combat::Fighter::player(sheet, profile, 1000);
+        attacker.weapon = Some(u8::from(secondary));
+        forced(&context(attacker, monster(30, 0), melee()), MIN)
+    };
+    assert_eq!(hit_with(&both, false).values, hit_with(&alone, false).values);
+    assert!(hit_with(&both, true).values.base > hit_with(&alone, true).values.base);
+}

@@ -84,11 +84,19 @@ pub(super) fn roll_side(
         Side::Target => &ctx.target,
         Side::Attacker | Side::Skill => &ctx.attacker,
     };
+    // The attacker's other weapon's shell procs are not this hit's (Phase 4: each weapon's shell for that weapon only).
+    let other = match side {
+        Side::Target => None,
+        Side::Attacker | Side::Skill => fighter.weapon.map(|weapon| 1 - weapon.min(1)),
+    };
     for (layer_index, layer) in fighter.layers() {
         for entry in layer.procs() {
             let Activation::Trigger(event) = entry.effect.when else {
                 continue;
             };
+            if other.is_some() && layer.contribution_weapon(entry.contribution) == other {
+                continue;
+            }
             if !events.contains(&event) || !holds(&entry.effect, side, ctx) {
                 continue;
             }

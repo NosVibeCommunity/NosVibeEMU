@@ -35,6 +35,7 @@ pub fn player(level: u8, own: i32, weapon: Range, upgrade: u8) -> Fighter<'stati
         debuffs: 0,
         states: StateSet::default(),
         layers: [None, None],
+        weapon: None,
     }
 }
 
@@ -66,6 +67,7 @@ pub fn monster(level: u8, defence: i32) -> Fighter<'static> {
         debuffs: 0,
         states: StateSet::default(),
         layers: [None, None],
+        weapon: None,
     }
 }
 

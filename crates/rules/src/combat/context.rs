@@ -8,7 +8,7 @@ use content::{AttackKind, Element};
 use effects::{Bucket, Effect, StatId};
 use ids::SkillVnum;
 
-use crate::stats::{AttackProfile, Contribution, DefenceProfile, Entry, ProcEntry, StatSheet, StateSet};
+use crate::stats::{AttackProfile, Contribution, DefenceProfile, Entry, ProcEntry, StatSheet, StateSet, Target};
 
 /// One layer of a side's modifiers: a player's whole sheet, a monster's shared sheet, its buff overlay.
 ///
@@ -29,6 +29,14 @@ pub trait Layer {
     fn contributions(&self) -> &[Contribution];
     /// The always-on states.
     fn states(&self) -> StateSet;
+    /// The part of `target`'s always-on total that comes from the shell of `weapon` (0 main, 1 secondary).
+    fn weapon_share(&self, _target: Target, _weapon: u8) -> i32 {
+        0
+    }
+    /// The weapon whose shell contribution `index` comes from, if it does.
+    fn contribution_weapon(&self, _index: u16) -> Option<u8> {
+        None
+    }
 }
 
 impl Layer for StatSheet {
@@ -58,6 +66,14 @@ impl Layer for StatSheet {
 
     fn states(&self) -> StateSet {
         StatSheet::states(self)
+    }
+
+    fn weapon_share(&self, target: Target, weapon: u8) -> i32 {
+        StatSheet::weapon_share(self, target, weapon)
+    }
+
+    fn contribution_weapon(&self, index: u16) -> Option<u8> {
+        StatSheet::contribution_weapon(self, index)
     }
 }
 
@@ -340,11 +356,15 @@ pub struct Fighter<'a> {
     pub states: StateSet,
     /// Its modifiers: up to two layers that add.
     pub layers: [Option<&'a dyn Layer>; 2],
+    /// The weapon a player hits with (0 main, 1 secondary): its layers' values from the other weapon's shell are left
+    /// out of its attacks. `None`: nothing is left out (a monster).
+    pub weapon: Option<u8>,
 }
 
 impl<'a> Fighter<'a> {
     /// A player from its sheet, attacking with `attack` (the sheet's main or secondary profile), at `hp` of `hp_max`.
-    /// Element and rate are the worn fairy's; counts of effects and running states are left empty.
+    /// Element and rate are the worn fairy's; counts of effects and running states are left empty. It hits with its
+    /// main weapon (`weapon`: set 1 for the secondary profile).
     #[must_use]
     pub fn player(sheet: &'a StatSheet, attack: &AttackProfile, hp: i32) -> Self {
         let fairy = sheet.fairy();
@@ -363,6 +383,7 @@ impl<'a> Fighter<'a> {
             debuffs: 0,
             states: StateSet::default(),
             layers: [Some(sheet), None],
+            weapon: Some(0),
         }
     }
 

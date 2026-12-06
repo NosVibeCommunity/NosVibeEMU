@@ -166,13 +166,11 @@ fn fighter<'w>(
         Entity::Player(key) => {
             let p = world.player(key)?;
             let stats = &p.stats.sheet;
-            let profile = if skill.is_some_and(|def| def.secondary_weapon) {
-                stats.secondary()
-            } else {
-                stats.main()
-            };
+            let secondary = skill.is_some_and(|def| def.secondary_weapon);
+            let profile = if secondary { stats.secondary() } else { stats.main() };
             let hp = i32::try_from(p.hp).unwrap_or(i32::MAX);
             let mut fighter = Fighter::player(stats, profile, hp);
+            fighter.weapon = Some(u8::from(secondary));
             if let Some(effects) = p.effects.as_deref() {
                 (fighter.buffs, fighter.debuffs) = effects.counts();
             }
@@ -238,6 +236,7 @@ pub fn monster_fighter(sheet: &MonsterSheet, hp: u32) -> Fighter<'static> {
         debuffs: 0,
         states: rules::stats::StateSet::default(),
         layers: [None, None],
+        weapon: None,
     }
 }
 

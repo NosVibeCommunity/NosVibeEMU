@@ -602,6 +602,7 @@ impl HitBench {
             debuffs: 2,
             states: rules::stats::StateSet::default(),
             layers: [Some(&self.overlay), None],
+            weapon: None,
         };
         let ctx = HitContext {
             attacker,
