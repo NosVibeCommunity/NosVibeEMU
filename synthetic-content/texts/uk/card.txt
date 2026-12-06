@@ -7,3 +7,4 @@
 7	Vigour
 8	Stunned
 9	Fury
+10	Last Stand

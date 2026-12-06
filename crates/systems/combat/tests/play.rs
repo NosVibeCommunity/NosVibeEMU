@@ -470,3 +470,27 @@ fn a_buffed_monster_fights_with_its_critical_damage_and_fairy_element() {
     assert_eq!(buffed.attack.crit_damage, plain.attack.crit_damage + 50);
     assert_eq!(buffed.element_rate, plain.element_rate + 30);
 }
+
+/// Under `cannot_die` (card 20, BCard 39.1) damage stops at 1 HP: a hero and a monster outlive their kill commands,
+/// which go through the damage path.
+///
+/// Source: BCard 39.1 (cannot die; verified, `docs/spec/combat/effects.md`).
+#[test]
+fn cannot_die_stops_the_damage_at_one_hp() {
+    let mut sim = game();
+    fighter(&mut sim);
+    command(&mut sim, "buff.apply", "card=20 player=Hero1");
+    command(&mut sim, "player.kill", "player=Hero1");
+    let p = player(&sim, 1);
+    assert_eq!(p.hp, 1);
+    assert!(!p.fight.is_dead());
+    command(&mut sim, "buff.apply", "card=20 monster=1 player=Hero1");
+    assert_eq!(command(&mut sim, "monster.kill", "radius=1 player=Hero1"), "{\"killed\":[]}");
+    let world = sim.shard(0).expect("one shard").world();
+    let hp = world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == 1)
+        .map(|(_, m)| m.hp);
+    assert_eq!(hp, Some(1));
+}

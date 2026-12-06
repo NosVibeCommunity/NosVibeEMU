@@ -18,3 +18,5 @@
 18	Critical damage is decreased by %s%%.
 19	The fairy's element rises by %s.
 20	The fairy's element falls by %s.
+21	Cannot die.
+22	Cannot die.

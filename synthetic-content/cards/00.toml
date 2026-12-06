@@ -80,3 +80,13 @@ level = 1
 group = 8
 duration = 50
 effects = [{ bcard = "5.2", first = 50 }, { bcard = "96.1", first = 30 }]
+
+# Council P5B: a last stand (cannot die, 5 s).
+
+[[card]]
+id = 20
+name = 10
+level = 1
+group = 9
+duration = 50
+effects = [{ bcard = "39.1" }]

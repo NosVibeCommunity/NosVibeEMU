@@ -7,3 +7,4 @@
 7	Kraft
 8	Betäubt
 9	Wut
+10	Letztes Gefecht

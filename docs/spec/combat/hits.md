@@ -24,6 +24,7 @@ world.
 | Rule | Source |
 |---|---|
 | A hit that lands takes its `hp_loss` from the target, at most what it has; a miss takes nothing and raises nothing | plan D90 |
+| A target under `cannot_die` (its sheet's states for a player, its buffs' overlay for a monster) loses at most all but 1 HP, whatever the damage (a hit, a periodic effect, `player.kill`, `monster.kill`) | BCard 39.1 (verified: [`effects.md`](effects.md)); council P5B |
 | `Damaged { target, attacker, amount }` follows for damage with a dealer (the monsters system's attention reads it) | plan D90 |
 | A monster's attacker record adds the damage of the player who dealt it (§5) | reference server: damage per player |
 | A player is told its `stat`; it regenerates again later (§6) | reference server: "refresh stat" |

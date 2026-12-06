@@ -59,3 +59,9 @@ id = "96.1"
 text = 19
 negative = 20
 format = 1
+
+[[bcard]]
+id = "39.1"
+text = 21
+negative = 22
+format = 1

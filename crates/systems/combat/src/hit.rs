@@ -351,7 +351,7 @@ pub fn take_hp(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>, amou
             if p.fight.is_dead() || p.location().is_none() {
                 return None;
             }
-            let lost = amount.min(p.hp);
+            let lost = amount.min(most_lost(p.hp, p.stats.sheet.states()));
             p.hp -= lost;
             p.fight.last_damage = Some(now);
             Taken {
@@ -364,11 +364,12 @@ pub fn take_hp(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>, amou
         Entity::Monster(key) => {
             let vnum = ctx.monster(key)?.vnum;
             let hp_max = ctx.monster_sheet::<Reads>(vnum).map_or(1, |sheet| sheet.max_hp);
+            let states = ctx.effects(target).map(game_api::Effects::states).unwrap_or_default();
             let m = ctx.monster_mut(key)?;
             if m.hp == 0 {
                 return None;
             }
-            let lost = amount.min(m.hp);
+            let lost = amount.min(most_lost(m.hp, states));
             m.hp -= lost;
             let taken = Taken {
                 lost,
@@ -391,6 +392,17 @@ pub fn take_hp(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>, amou
         });
     }
     Some(taken)
+}
+
+/// The most HP an entity with `hp` and running `states` can lose: all of it, or all but one under `cannot_die`.
+///
+/// Source: BCard 39.1 (cannot die: the damage stops at 1 HP; verified, `docs/spec/combat/effects.md`).
+fn most_lost(hp: u32, states: rules::stats::StateSet) -> u32 {
+    if states.contains(effects::StateFlag::CannotDie) {
+        hp.saturating_sub(1)
+    } else {
+        hp
+    }
 }
 
 /// The damage path, second half: a player is told its `stat` and regenerates again later; at 0 HP the entity dies.

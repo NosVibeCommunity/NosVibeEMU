@@ -18,3 +18,5 @@
 18	Kritischer Schaden um %s%% verringert.
 19	Das Element der Fee steigt um %s.
 20	Das Element der Fee sinkt um %s.
+21	Kann nicht sterben.
+22	Kann nicht sterben.
