@@ -504,6 +504,9 @@ const fn shell_weapon(source: Source) -> Option<u8> {
     }
 }
 
+/// Words in the bitset marking which `Max` stats have seen a value.
+const MAXED_WORDS: usize = StatId::COUNT.div_ceil(64);
+
 /// A character's stat sheet. [`StatSheet::rebuild`] fills it; the accessors read it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StatSheet {
@@ -511,8 +514,8 @@ pub struct StatSheet {
     totals: [i32; StatId::COUNT],
     buckets: [i32; Bucket::COUNT],
     profile: [i32; ProfileField::COUNT],
-    /// Which `Max` stats have a value yet.
-    maxed: [bool; StatId::COUNT],
+    /// Which `Max` stats have a value yet (one bit per [`StatId`]).
+    maxed: [u64; MAXED_WORDS],
     local: Local,
     /// The always-on values of each weapon's shell lines, by weapon (0 main, 1 secondary): what a hit made with the
     /// other weapon leaves out ([`StatSheet::weapon_share`]).
@@ -568,7 +571,7 @@ impl StatSheet {
             totals: [0; StatId::COUNT],
             buckets: [0; Bucket::COUNT],
             profile: [0; ProfileField::COUNT],
-            maxed: [false; StatId::COUNT],
+            maxed: [0; MAXED_WORDS],
             local: [[0; 3]; 2],
             shells: Vec::new(),
             contributions: Vec::new(),
@@ -741,7 +744,7 @@ impl StatSheet {
         self.totals = [0; StatId::COUNT];
         self.buckets = [0; Bucket::COUNT];
         self.profile = [0; ProfileField::COUNT];
-        self.maxed = [false; StatId::COUNT];
+        self.maxed = [0; MAXED_WORDS];
         self.local = [[0; 3]; 2];
         self.shells.clear();
         self.contributions.clear();
@@ -878,12 +881,14 @@ impl StatSheet {
     fn stat(&mut self, stat: StatId, value: i32, highest: bool, source: Source) {
         let index = stat.index();
         if highest {
-            let seen = self.maxed.get(index).copied().unwrap_or(false);
+            let word = index / 64;
+            let bit = 1u64 << (index % 64);
+            let seen = self.maxed.get(word).is_some_and(|w| w & bit != 0);
             if let Some(total) = self.totals.get_mut(index) {
                 *total = if seen { (*total).max(value) } else { value };
             }
-            if let Some(seen) = self.maxed.get_mut(index) {
-                *seen = true;
+            if let Some(w) = self.maxed.get_mut(word) {
+                *w |= bit;
             }
         } else {
             self.add_stat(stat, value);

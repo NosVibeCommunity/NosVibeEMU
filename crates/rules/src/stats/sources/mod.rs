@@ -14,8 +14,6 @@ mod rune;
 mod shell;
 mod tattoo;
 
-use ids::EquipSlot;
-
 use super::input::{Gear, Holder, StatsContent};
 use super::sheet::StatSheet;
 
@@ -32,11 +30,9 @@ impl StatSheet {
     pub fn rebuild(&mut self, holder: Holder, gear: &dyn Gear, content: &dyn StatsContent) {
         self.clear(holder);
         base::add(self, content);
-        for &slot in EquipSlot::ALL {
-            if let Some(worn) = gear.worn(slot) {
-                item::add(self, slot, worn, gear, content);
-            }
-        }
+        gear.visit_worn(&mut |slot, worn, lines| {
+            item::add(self, slot, worn, lines, content);
+        });
         for index in 0..TATTOOS {
             tattoo::add(self, index, gear, content);
         }
