@@ -148,8 +148,13 @@ pub fn usable<'c>(
         .find_map(|&skill| fits(skill))
 }
 
-/// The most skills `ski` lists (learned and a card's).
-pub const SKI_ENTRIES: usize = 128;
+/// The most skills `ski` lists (the active ones, learned or a card's, then the learned passive ones). The full content
+/// has 132 passive skills and a card at most 24 (`CARD_SKILLS`): a character knowing every passive skill and its
+/// class's active ones stays far below it.
+///
+/// Source: the owner's play test 6 (2026-12-06): a game master knowing 129 passive skills lost its card's skills (and
+/// untransformed its active ones) to the former cap of 128.
+pub const SKI_ENTRIES: usize = 512;
 
 /// World entry slot "skill list", and after every change of skills or tattoos: `ski`.
 ///
@@ -167,36 +172,51 @@ pub fn send_skill_list(ctx: &mut Ctx<'_>, player: PlayerKey) {
         Some(first) => (first.get(), first.get()),
         None => base_skills(p.appearance.class),
     };
-    // On the stack: `ski` is sent at every transformation and turning back (`transform_allocations`); a character
-    // with more skills than [`SKI_ENTRIES`] gets the rest left out (none comes near it).
+    // On the stack: `ski` is sent at every transformation and turning back (`transform_allocations`). The active
+    // skills are written first, so a list longer than [`SKI_ENTRIES`] could only lose passive ones.
     let mut tattoos = [(0u16, 0u8); TATTOO_SLOTS];
     let mut tattoo_count = 0;
     for (slot, tattoo) in tattoos.iter_mut().zip(p.items().tattoos().iter().flatten()) {
         *slot = (tattoo.skill.get(), tattoo.level);
         tattoo_count += 1;
     }
-    // (passive, cast ID, number): the active ones by cast ID, then the passive ones by number.
-    let mut learned = [(false, 0u16, 0u16); SKI_ENTRIES];
-    let mut count = 0;
-    let own = p.progress().skills().iter().filter_map(|&skill| {
-        let def = view.skill(skill)?;
-        let passive = def.kind == SkillKind::Passive;
-        // Transformed, only the passive ones stay: the card's skills take the active ones' place.
-        (passive || card.is_none()).then_some((passive, if passive { 0 } else { def.cast_id }, skill.get()))
-    });
-    let carded = card.iter().flat_map(|set| set.iter()).filter_map(|skill| {
-        let def = view.skill(skill)?;
-        Some((false, def.cast_id, skill.get()))
-    });
-    for (slot, entry) in learned.iter_mut().zip(own.chain(carded)) {
-        *slot = entry;
-        count += 1;
-    }
-    let learned = learned.get_mut(..count).unwrap_or_default();
-    learned.sort_unstable();
-    let mut skills = [0u16; SKI_ENTRIES];
-    for (slot, &(_, _, skill)) in skills.iter_mut().zip(learned.iter()) {
+    let passive = |skill: SkillVnum| view.skill(skill).map(|def| def.kind == SkillKind::Passive);
+    // The active ones, (cast ID, number): transformed the card's, else the learned ones.
+    let mut actives = [(0u16, 0u16); SKI_ENTRIES];
+    let mut active_count = 0;
+    let own = p
+        .progress()
+        .skills()
+        .iter()
+        .copied()
+        .filter(|_| card.is_none())
+        .filter(|&skill| passive(skill) == Some(false));
+    let listed = card.iter().flat_map(|set| set.iter()).chain(own);
+    for (slot, skill) in actives
+        .iter_mut()
+        .zip(listed.filter_map(|skill| Some((view.skill(skill)?.cast_id, skill.get()))))
+    {
         *slot = skill;
+        active_count += 1;
+    }
+    let actives = actives.get_mut(..active_count).unwrap_or_default();
+    actives.sort_unstable();
+    // Then the learned passive ones, by number (the learned skills are kept sorted).
+    let passives = p
+        .progress()
+        .skills()
+        .iter()
+        .copied()
+        .filter(|&skill| passive(skill) == Some(true));
+    let mut skills = [0u16; SKI_ENTRIES];
+    let mut count = 0;
+    let all = actives
+        .iter()
+        .map(|&(_, skill)| skill)
+        .chain(passives.map(SkillVnum::get));
+    for (slot, skill) in skills.iter_mut().zip(all) {
+        *slot = skill;
+        count += 1;
     }
     let tattoos = tattoos.get(..tattoo_count).unwrap_or_default();
     let skills = skills.get(..count).unwrap_or_default();
