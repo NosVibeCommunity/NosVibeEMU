@@ -7,17 +7,93 @@
 //! shows no element, rate or look.
 
 use crate::Reads;
+use crate::character::DEFAULT_SIZE;
 use crate::visibility::is_seen;
 use content::View;
 use game_api::items::Inventory;
 use game_api::{Audience, Ctx, Event, Player, PlayerKey};
 use ids::EquipSlot;
-use packets::world::{Appearance, FairyLook, PaddedUpgradeRarity, UpgradeRarity, WornItems};
+use packets::entity::EntityRef;
+use packets::world::{Appearance, CharacterMode, FairyLook, PaddedUpgradeRarity, UpgradeRarity, WornItems};
 
 /// What `in` and `pairy` show of a fairy: `4` when one is worn.
 ///
 /// Source: reference server, fairy packet and player `in` (fairy flag `4`).
 pub const FAIRY_FLAG: u8 = 4;
+
+/// The form a transformed character is drawn as (D108): its card's item `morph`, the card's upgrade and its wings'
+/// design; all `0` untransformed.
+///
+/// Source: reference server, `c_mode`, `c_info` and player `in` generation (the morph, `MorphUpgrade` = the card's
+/// upgrade, `MorphUpgrade2` = its wings' design, all while the card is used); the morph is the one the transformation
+/// took, not the reference's constant (its defect, `docs/spec/specialists/transformation.md` §4).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Form {
+    /// The card's item morph.
+    pub morph: u16,
+    /// The card's upgrade.
+    pub upgrade: u8,
+    /// The card's wings' design.
+    pub wings: u8,
+}
+
+/// The form `player` is drawn as: its transformation's, read from the worn card; nothing untransformed (or when the
+/// card it transformed with is no longer worn: the specialists system turns it back).
+#[must_use]
+pub fn form(player: &Player) -> Form {
+    let Some(transformation) = player.specialist.as_deref() else {
+        return Form::default();
+    };
+    let Some(card) = player
+        .items()
+        .worn_in(EquipSlot::Specialist)
+        .filter(|card| card.id == transformation.card)
+    else {
+        return Form::default();
+    };
+    Form {
+        morph: transformation.morph,
+        upgrade: card.upgrade,
+        wings: card.specialist().wings,
+    }
+}
+
+/// `c_mode` of a player: the form it is drawn as.
+///
+/// Source: reference server, `c_mode` generation (the size and the wings costume's morph are not kept yet: 100 and
+/// 0).
+#[must_use]
+pub fn mode(player: &Player) -> CharacterMode {
+    let form = form(player);
+    CharacterMode {
+        entity: EntityRef::player(player.character()),
+        morph: u32::from(form.morph),
+        morph_upgrade: form.upgrade,
+        morph_upgrade_2: form.wings,
+        arena_winner: 0,
+        size: DEFAULT_SIZE,
+        wings_morph: 0,
+    }
+}
+
+/// On [`Event::Transformed`] and [`Event::TurnedBack`]: the player's `c_mode` to its map (and the linked map), to
+/// the player alone when the others do not see it.
+///
+/// Source: reference server, the transform and untransform handlers (`c_mode` to the map).
+pub fn show_form(ctx: &mut Ctx<'_>, event: &Event) {
+    let (Event::Transformed { player } | Event::TurnedBack { player }) = *event else {
+        return;
+    };
+    let Some(p) = ctx.player(player) else {
+        return;
+    };
+    let audience = match p.instance() {
+        Some(instance) if is_seen(p) => Audience::Map(instance),
+        _ => Audience::Player(player),
+    };
+    let packet = mode(p);
+    ctx.broadcast(audience, &packet);
+}
 
 /// The fairy a character shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
