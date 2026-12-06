@@ -2,7 +2,7 @@
 
 use crate::{Reads, actions, alive, changed, end, show};
 use content::{CardDef, CardSlot, Category, Element};
-use effects::{Activation, EffectKind, StatId};
+use effects::{Activation, Effect, EffectKind, StatId};
 use game_api::{Buff, Ctx, Entity, Event};
 use ids::CardId;
 use packets::buffs::BuffEffectShown;
@@ -145,24 +145,27 @@ pub fn land_until(
 /// (25.1: a card "with a chance").
 pub fn start_effects(ctx: &mut Ctx<'_>, target: Entity, caster: Option<Entity>, level: u8, slots: &[CardSlot]) {
     for slot in slots {
-        for effect in slot
-            .effect
-            .decoded
-            .effects()
-            .filter(|effect| effect.when == Activation::OnApply)
-        {
-            if slot.chance != 0 && crate::roll(ctx) >= i64::from(slot.chance) {
-                continue;
-            }
-            if let EffectKind::Proc { chance, .. } = effect.what {
-                let chance = chance.resolve(u16::from(level));
-                if chance < 100 && crate::roll(ctx) >= i64::from(chance) {
-                    continue;
-                }
-            }
-            actions::carry_out(ctx, target, caster, effect, level);
+        for effect in slot.effect.decoded.effects() {
+            start_one(ctx, target, caster, level, slot.chance, effect);
         }
     }
+}
+
+/// [`start_effects`] for one effect of a slot of `chance`: nothing unless it acts when it starts.
+pub fn start_one(ctx: &mut Ctx<'_>, target: Entity, caster: Option<Entity>, level: u8, chance: i32, effect: &Effect) {
+    if effect.when != Activation::OnApply {
+        return;
+    }
+    if chance != 0 && crate::roll(ctx) >= i64::from(chance) {
+        return;
+    }
+    if let EffectKind::Proc { chance, .. } = effect.what {
+        let chance = chance.resolve(u16::from(level));
+        if chance < 100 && crate::roll(ctx) >= i64::from(chance) {
+            return;
+        }
+    }
+    actions::carry_out(ctx, target, caster, effect, level);
 }
 
 /// Whether `target` is a player standing on a map, dead or alive.

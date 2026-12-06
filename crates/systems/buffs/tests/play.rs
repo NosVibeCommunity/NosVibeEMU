@@ -216,6 +216,34 @@ fn a_side_effect_acts_once_when_it_starts() {
     assert_eq!(player(&sim, 1).hp, 40);
 }
 
+/// A running buff keeps its copy of its card (§1): card 23's delayed loss of 30 HP stays 30 when a reload makes it 80
+/// before the delay is over.
+///
+/// Source: `docs/spec/combat/buffs.md` §1 (a running buff keeps a copy of its card's effects).
+#[test]
+fn a_delayed_side_effect_acts_as_its_buff_landed_after_a_reload() {
+    let mut sim = game();
+    enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    command(&mut sim, "buff.apply", "card=23 player=Hero1");
+    let current = crate::support::content();
+    let path = "cards/00.toml";
+    let text = String::from_utf8(current.source().file(path).expect("the cards").to_vec()).unwrap();
+    let (from, to) = (
+        "id = 23\nname = 13\nlevel = 1\ngroup = 23\nduration = 50\ndisposition = \"bad\"\nside_effects = [{ bcard = \"22.1\", first = -30 }]",
+        "id = 23\nname = 13\nlevel = 1\ngroup = 23\nduration = 50\ndisposition = \"bad\"\nside_effects = [{ bcard = \"22.1\", first = -80 }]",
+    );
+    assert!(text.contains(from), "card 23 as the test knows it");
+    let mut changes = content::ChangeSet::new();
+    changes.write(path, text.replacen(from, to, 1).into_bytes());
+    let (content, diff, _) = content::prepare(&current, changes)
+        .expect("the change set is valid")
+        .into_parts();
+    sim.commit_content(std::sync::Arc::new(content), std::sync::Arc::new(diff))
+        .unwrap();
+    sim.advance(1_100).unwrap();
+    assert_eq!(player(&sim, 1).hp, 70);
+}
+
 /// Saved cards (the one-hour item buffs) are out of the group rule: cards 6 and 25 of one group run side by side, and
 /// the same card starts over.
 ///

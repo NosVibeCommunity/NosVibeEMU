@@ -4,9 +4,9 @@
 //! them and nothing is left to cancel when a buff or its holder goes. A deadline acts on the first tick at or after it.
 
 use crate::actions::carry_out;
-use crate::apply::start_effects;
+use crate::apply::start_one;
+use crate::changed;
 use crate::end::{Why, end};
-use crate::{Reads, changed};
 use game_api::{BuffEffect, Ctx, Entity, MapInstanceId, MonsterKey, PlayerKey};
 
 /// The most entities of one instance a tick visits without a buffer (any past it wait for the next tick).
@@ -17,6 +17,9 @@ pub const ENDS_PER_TICK: usize = 16;
 
 /// The most periodic effects of one entity that act on one tick (the rest act on the next).
 pub const TICKS_PER_ENTITY: usize = 16;
+
+/// The most side effects of one card: its side effect slots, each decoded into at most two effects.
+const SIDE_EFFECTS: usize = content::CARD_EFFECTS[1] * 2;
 
 /// On every tick of an active instance: each of its players and buffed monsters whose next buff deadline fell due.
 pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
@@ -73,12 +76,21 @@ fn one(ctx: &mut Ctx<'_>, entity: Entity) {
             .find(|buff| buff.side_at.is_some_and(|at| at <= now))
             .map(|buff| (buff.card, buff.caster, buff.level))
     }) {
+        // Its side effects that act once when they start (a delayed loss of HP) act now: the buff's copy of them, as
+        // it landed (`docs/spec/combat/buffs.md` §1), taken before they turn active.
+        let mut once = [None::<BuffEffect>; SIDE_EFFECTS];
         if let Some(effects) = ctx.effects_mut(entity) {
+            let waiting = effects
+                .effects()
+                .iter()
+                .filter(|effect| effect.card == card && !effect.active);
+            for (slot, effect) in once.iter_mut().zip(waiting) {
+                *slot = Some(*effect);
+            }
             effects.start_side_effects(card, now);
         }
-        // Its side effects that act once when they start (a delayed loss of HP) act now.
-        if let Some(def) = ctx.view::<Reads>().card(card) {
-            start_effects(ctx, entity, caster, level, &def.side_effects);
+        for effect in once.into_iter().flatten() {
+            start_one(ctx, entity, caster, level, effect.chance, &effect.effect);
         }
         started = true;
     }
