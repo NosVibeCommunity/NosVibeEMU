@@ -2,7 +2,7 @@
 
 use crate::support::{Harness, TOWN, cell};
 use ids::CharacterId;
-use shard::{Inbound, Outbound, SaveFailed, SaveSnapshot};
+use shard::{Inbound, Outbound, SaveFailed, SaveSnapshot, Saved};
 use world::SessionId;
 
 fn saves(outbound: &[Outbound]) -> Vec<(u64, u16, (u16, u16), u64)> {
@@ -13,6 +13,7 @@ fn saves(outbound: &[Outbound]) -> Vec<(u64, u16, (u16, u16), u64)> {
                 character,
                 snapshot: SaveSnapshot { map, cell, .. },
                 version,
+                ..
             } => Some((character.get(), map.get(), (cell.x, cell.y), *version)),
             _ => None,
         })
@@ -90,6 +91,7 @@ fn a_failed_save_is_sent_again_at_the_next_periodic_save() {
     assert_eq!(saves(&h.take_outbound()), [(1, 2, (1, 1), 4)]);
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 4,
         result: Err(SaveFailed),
     });
@@ -97,8 +99,9 @@ fn a_failed_save_is_sent_again_at_the_next_periodic_save() {
     assert_eq!(saves(&h.take_outbound()), [(1, 2, (1, 1), 5)]);
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 5,
-        result: Ok(5),
+        result: Ok(Saved::Stored(5)),
     });
     let player = h.shard.world().players().next().unwrap().1;
     assert_eq!((player.save().confirmed, player.save().dirty), (5, false));
@@ -116,6 +119,7 @@ fn a_channel_move_saves_first_and_names_the_save_to_wait_for() {
         [
             Outbound::Save {
                 character: CharacterId::new(1),
+                session: SessionId::new(1),
                 snapshot: SaveSnapshot {
                     map: TOWN,
                     cell: cell(1, 1),
@@ -143,8 +147,9 @@ fn a_channel_move_saves_first_and_names_the_save_to_wait_for() {
     // Nothing changed since and the save is answered: the next move has no save to wait for.
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 4,
-        result: Ok(4),
+        result: Ok(Saved::Stored(4)),
     });
     h.send(1, &["hop 3"]);
     assert_eq!(
@@ -184,11 +189,13 @@ fn an_answered_save_leaves_nothing_to_wait_for_and_a_failed_one_is_sent_again() 
     h.send(2, &["go 2 2 1"]);
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 4,
-        result: Ok(4),
+        result: Ok(Saved::Stored(4)),
     });
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(2),
+        session: SessionId::new(2),
         version: 4,
         result: Err(SaveFailed),
     });
@@ -240,8 +247,9 @@ fn a_save_stored_under_a_higher_version_moves_the_numbering_past_it() {
     // The worker found an older session's save stored at 6 and wrote version 4's state as 7.
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 4,
-        result: Ok(7),
+        result: Ok(Saved::Stored(7)),
     });
     h.send(1, &["go 1 0 0"]);
     assert_eq!(saves(&h.take_outbound()), [(1, 1, (0, 0), 8)]);
@@ -300,6 +308,7 @@ fn a_failed_save_off_a_base_map_is_retried_there() {
     );
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 5,
         result: Err(SaveFailed),
     });

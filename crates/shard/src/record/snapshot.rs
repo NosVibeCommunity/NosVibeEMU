@@ -21,9 +21,10 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
-    Appearance, Attackers, Companion, Companions, Fight, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Mate,
-    Monster, NewPlayer, Npc, Player, PlayerFlags, PlayerKey, PopulationLayout, Progress, Respawn, Rng, Role, SaveState,
-    SessionId, SlabKey, SlabLayoutError, TeamDelay, Transformation, Walk, WorldError,
+    Appearance, Attackers, Companion, Companions, Fight, ForcedOutcome, GameTime, GroundItem, HeldAnswer, Levels,
+    Lifecycle, MapInstanceId, Mate, Monster, NewPlayer, Npc, Player, PlayerFlags, PlayerKey, PopulationLayout,
+    Progress, Respawn, Rng, Role, SaveState, SessionId, SlabKey, SlabLayoutError, TeamDelay, Transformation, Walk,
+    WorldError,
 };
 
 /// A shard between two messages (see the module documentation).
@@ -255,6 +256,10 @@ pub struct PlayerState {
     pub team_delay: Option<TeamDelay>,
     /// Its cell, on the instance that lists it; `None` when it stands on no map.
     pub cell: Option<CellPos>,
+    /// The answer of a durable action held for it, with the save it waits for (format 13, D141).
+    pub held: Option<HeldAnswer>,
+    /// The outcomes forced for its next attempts, with their counts (format 13, D143).
+    pub forced: Vec<(ForcedOutcome, u16)>,
 }
 
 /// An engine timer of a [`Snapshot`].
@@ -262,6 +267,13 @@ pub struct PlayerState {
 pub enum TimerState {
     /// A player's periodic save.
     Save {
+        /// The player, by index in [`Snapshot::players`].
+        player: usize,
+        /// When.
+        at: GameTime,
+    },
+    /// The next save of a player's held answer whose save failed (format 13, D141).
+    DurableRetry {
         /// The player, by index in [`Snapshot::players`].
         player: usize,
         /// When.
@@ -489,6 +501,8 @@ impl Shard {
                 save: player.save(),
                 items: player.items().clone(),
                 cell: player.location().map(|at| at.cell),
+                held: player.interaction().and_then(|i| i.held().cloned()),
+                forced: player.interaction().map(|i| i.forced().collect()).unwrap_or_default(),
             })
             .collect();
         // Timers that would fire as no-ops (a player gone, an instance woken since) are left out.
@@ -500,6 +514,9 @@ impl Shard {
                 EngineTimer::Save { player } => {
                     player_index.get(&player).map(|&player| TimerState::Save { player, at })
                 }
+                EngineTimer::DurableRetry { player } => player_index
+                    .get(&player)
+                    .map(|&player| TimerState::DurableRetry { player, at }),
                 EngineTimer::WindDown { instance, epoch } => world
                     .instance(instance)
                     .filter(|map| map.warm_epoch() == epoch && map.players().is_empty())
@@ -605,6 +622,9 @@ impl Shard {
             // player's window is its sheet's after every change; a player between maps gets it at its next join).
             let shown = player.rebuild_stats(&*shard.env.content);
             player.stats.shown = saved.cell.is_some().then_some(shown);
+            for &(outcome, count) in &saved.forced {
+                player.force(outcome, count);
+            }
             player.last_walk = saved.last_walk;
             player.set_rested_at(saved.rested_at);
             *player.fight = saved.fight.clone();
@@ -613,6 +633,9 @@ impl Shard {
                 return Err(RestoreError::Inconsistent("a player did not get its recorded slot"));
             }
             state.world.entered_map(key, saved.map_changed_at);
+            if let Some(held) = saved.held.clone() {
+                state.world.restore_held(key, held);
+            }
             players.push(key);
         }
         let mut placed = vec![false; players.len()];
@@ -662,6 +685,13 @@ impl Shard {
                         .ok_or(RestoreError::Inconsistent("a save timer names no player"))?;
                     let timer = state.timers.schedule(at, EngineTimer::Save { player: key });
                     state.save_timers.insert(key, timer);
+                }
+                TimerState::DurableRetry { player, at } => {
+                    let &key = players
+                        .get(player)
+                        .ok_or(RestoreError::Inconsistent("a held answer's retry names no player"))?;
+                    let timer = state.timers.schedule(at, EngineTimer::DurableRetry { player: key });
+                    state.durable_retries.insert(key, timer);
                 }
                 TimerState::WindDown { instance, at } => {
                     let &id = instances

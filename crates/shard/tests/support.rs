@@ -248,6 +248,31 @@ pub fn probe(r: &mut Registrar<'_>) {
         ctx.request(Request::RefreshEntities { instance });
         Ok(())
     });
+    // A durable action (D141): `attempt <delta>` changes the gold and holds its answer; busy while one is held.
+    r.packet("attempt", |ctx, player, line| {
+        let delta: i64 = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        if ctx.durable(player).is_err() {
+            ctx.send_text(player, "busy");
+            return Ok(());
+        }
+        let Ok(gold) = ctx.change_gold(player, delta, "test attempt", Some("{\"roll\":1}")) else {
+            ctx.send_text(player, "refused");
+            return Ok(());
+        };
+        ctx.hold(player).send_text(&format!("gold {gold} 0"));
+        ctx.hold(player).send_text("msg 0 done");
+        ctx.send_text(player, "map sees it");
+        Ok(())
+    });
+    // Holds an answer, then fails: nothing of it may remain.
+    r.packet("attempt-boom", |ctx, player, _| {
+        ctx.hold(player).send_text("never");
+        panic!("the attempt broke");
+    });
     r.packet("hop", |ctx, player, line| {
         let channel = line
             .split(' ')

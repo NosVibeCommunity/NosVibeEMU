@@ -171,7 +171,9 @@ impl Shard {
         Ok(())
     }
 
-    /// Runs what the handlers of a message queued — events, then requests, in order — until nothing is left.
+    /// Runs what the handlers of a message queued — events, then requests, in order — until nothing is left; then
+    /// sends the save of every answer held meanwhile (D141): it holds every change the action and what followed it
+    /// made.
     pub(crate) fn settle(&mut self) {
         for _ in 0..SETTLE_BUDGET {
             if let Some(event) = self.state.queue.pop_event() {
@@ -179,11 +181,14 @@ impl Shard {
             } else if let Some(request) = self.state.queue.pop_request() {
                 self.perform(request);
             } else {
+                self.save_holds();
                 return;
             }
         }
         if self.state.queue.is_empty() {
-            return; // The last of the budget settled the last of the work: no overrun.
+            // The last of the budget settled the last of the work: no overrun.
+            self.save_holds();
+            return;
         }
         self.state.queue.clear();
         self.state.stats.faults += 1;
@@ -194,6 +199,7 @@ impl Shard {
             instance: None,
             players: 0,
         }));
+        self.save_holds();
     }
 
     /// Contains a fault: reports it and, when it had a map instance, drops the instance and moves its players to a

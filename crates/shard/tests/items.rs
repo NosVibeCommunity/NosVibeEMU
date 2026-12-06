@@ -4,12 +4,12 @@
 use crate::support::{Harness, SAFE, TOWN, TOWN_GRID, cell, content_with, record};
 use ids::{CharacterId, EquipSlot, ItemInstanceId, ItemVnum, Pocket, Rarity, ShellOptionId, SkillVnum};
 use shard::record::{Recording, replay};
-use shard::{Inbound, Outbound, SaveFailed};
+use shard::{Inbound, Outbound, SaveFailed, Saved};
 use world::items::{
     IdRun, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PendingEvent, RarityBonus,
     ShellLine, ShellLines, Tattoo, WallTime,
 };
-use world::{GameTime, Role};
+use world::{GameTime, Role, SessionId};
 
 fn grant(h: &mut Harness, first: u64, count: u32) {
     h.handle(Inbound::ItemIds {
@@ -111,13 +111,15 @@ fn every_save_carries_every_item_and_the_events_until_the_newest_save_is_stored(
     // Version 4 stored (or replaced by 5): 5 carries its events again, so they wait for 5.
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 4,
-        result: Ok(4),
+        result: Ok(Saved::Stored(4)),
     });
     assert_eq!(events(&h), [Some((4, 0)), Some((5, 0))]);
     // Version 5 failed: the events wait, the next save carries them again.
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 5,
         result: Err(SaveFailed),
     });
@@ -128,8 +130,9 @@ fn every_save_carries_every_item_and_the_events_until_the_newest_save_is_stored(
     );
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 6,
-        result: Ok(6),
+        result: Ok(Saved::Stored(6)),
     });
     assert_eq!(events(&h), []);
     // Nothing changed since: no save.

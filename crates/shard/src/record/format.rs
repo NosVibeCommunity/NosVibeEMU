@@ -2,7 +2,7 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 12
+//! nosvibe-recording 13
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:- day=20430
@@ -11,9 +11,10 @@
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! mate key=0#0 owner=1#2 at=pet:0 id=3 cell=13,7 dir=2 sitting=0 effects=- fight=-,-,0,0,0
 //! respawn due=31200 spawn=monster:3
-//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 auto_revive=1,1 team_delay=- companions=1 tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 auto_revive=1,1 team_delay=- companions=1 gold_events=1 held=- forced=- tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! companion at=pet:0 vnum=1 level=6 xp=7 loyalty=1000 hp=100 mp=50 name= team=1 skin=0 live=- revival=-
+//! gold_event key=- at=1100 delta=20 balance=20 source=pickup detail=-
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
 //! events
@@ -37,7 +38,7 @@ use super::{
     BuffState, ContentStamp, Event, InstanceState, PinState, PlayerState, PopulationState, Recording, RecordingHeader,
     Snapshot, TimerState,
 };
-use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed};
+use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed, Saved};
 use content::ShellGrade;
 use content::{CellPos, ChangeSet, ContentVersion};
 use core::fmt::{self, Write as _};
@@ -56,11 +57,11 @@ use world::items::{
 };
 use world::{
     Ai, AiState, Aim, Appearance, Attackers, AutoRevive, BuffRecord, Cast, ClientId, Companion, CompanionBar,
-    CompanionKind, CompanionLive, CompanionRef, Cooldown, Earned, Entity, Fight, GameTime, GroundItem, GroundKey,
-    Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival, Monster, MonsterCast, MonsterKey,
-    NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, PointPool, Progress,
-    ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId, SlabKey, TeamDelay, Transformation,
-    Walk, path::Route,
+    CompanionKind, CompanionLive, CompanionRef, Cooldown, Earned, Entity, Fight, ForcedOutcome, GameTime, GoldEvent,
+    GroundItem, GroundKey, HeldAnswer, Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival,
+    Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PendingGoldEvent,
+    PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff,
+    SessionId, SlabKey, TeamDelay, Transformation, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -99,7 +100,12 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// player's team order waiting for its bar (`team_delay`); each map instance's mates (`mate` lines, the table's free
 /// slots `free_mates`). Those companion fields came after the format's first writer (batch A of phase 6, released):
 /// absent, they read as none and a new character's limits and options.
-pub const FORMAT_VERSION: u32 = 12;
+/// 13: each player's and each entering character's gold events waiting to be stored (`gold_event` lines after its
+/// companions, counted by `gold_events`); each player's held answer (`held`: `-`, or `<version>:<delayed>:<hex bytes>`,
+/// the version `-` while its save is not sent) and forced outcomes (`forced`: `<outcome>x<count>` words); the timer of
+/// a held answer's next save (`timer durable_retry`); `save_done`'s session and its result `stored:<version>`,
+/// `superseded` or `failed` (D140, D141, D143).
+pub const FORMAT_VERSION: u32 = 13;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -234,6 +240,9 @@ impl Recording {
         for timer in &snapshot.timers {
             match *timer {
                 TimerState::Save { player, at } => writeln!(out, "timer save player={player} at={}", at.as_millis())?,
+                TimerState::DurableRetry { player, at } => {
+                    writeln!(out, "timer durable_retry player={player} at={}", at.as_millis())?;
+                }
                 TimerState::WindDown { instance, at } => {
                     writeln!(out, "timer wind_down instance={instance} at={}", at.as_millis())?;
                 }
@@ -367,12 +376,29 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " effects={} mate_limits={} auto_revive={} team_delay={} companions={}",
+        " effects={} mate_limits={} auto_revive={} team_delay={} companions={} gold_events={} held=",
         effects_text(&p.effects),
         mate_limits_text(p.progress.mate_limits),
         auto_revive_text(p.progress.auto_revive),
         p.team_delay.map_or_else(|| "-".to_owned(), team_delay_text),
-        p.companions.len()
+        p.companions.len(),
+        p.progress.gold_events().len(),
+    )?;
+    match &p.held {
+        Some(held) => {
+            write!(out, "{}:{}:", optional(held.version()), u8::from(held.is_delayed()))?;
+            hex_into(out, held.bytes());
+        }
+        None => out.push('-'),
+    }
+    write!(
+        out,
+        " forced={}",
+        dashed(
+            p.forced
+                .iter()
+                .map(|(outcome, count)| format!("{}x{count}", outcome.name()))
+        )
     )?;
     let items = &p.items;
     write!(
@@ -388,7 +414,96 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         None => writeln!(out, "-")?,
     }
     write_items(out, items.items(), items.events())?;
-    write_companions(out, &p.companions)
+    write_companions(out, &p.companions)?;
+    write_gold_events(out, p.progress.gold_events())
+}
+
+/// The `gold_event` lines of a player or an entering character, after its companions (format 13).
+fn write_gold_events(out: &mut String, events: &[PendingGoldEvent]) -> fmt::Result {
+    for pending in events {
+        let event = &pending.event;
+        write!(
+            out,
+            "gold_event key={} at={} delta={} balance={} source=",
+            pending
+                .key
+                .map_or_else(|| "-".to_owned(), |(version, seq)| format!("{version}:{seq}")),
+            event.at.as_millis(),
+            event.delta,
+            event.balance,
+        )?;
+        escape_into(out, &event.source, true);
+        out.push_str(" detail=");
+        match &event.detail {
+            Some(detail) => escape_into(out, detail, true),
+            None => out.push('-'),
+        }
+        out.push('\n');
+    }
+    Ok(())
+}
+
+/// The `gold_event` lines counted by `f`'s `gold_events`.
+fn read_gold_events(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<Vec<PendingGoldEvent>, FormatError> {
+    let mut events = Vec::new();
+    for _ in 0..f.num::<usize>("gold_events")? {
+        let (n, rest) = lines.expect("gold_event")?;
+        let g = Fields::new(n, rest);
+        let key = g.mapped("key", |v| match v {
+            "-" => Some(None),
+            v => {
+                let (version, seq) = v.split_once(':')?;
+                Some(Some((version.parse().ok()?, seq.parse().ok()?)))
+            }
+        })?;
+        let detail = match g.raw("detail")? {
+            "-" => None,
+            _ => Some(g.text("detail")?.into_boxed_str()),
+        };
+        events.push(PendingGoldEvent {
+            event: GoldEvent {
+                at: g.time("at")?,
+                delta: g.num("delta")?,
+                balance: g.num("balance")?,
+                source: g.text("source")?.into_boxed_str(),
+                detail,
+            },
+            key,
+        });
+    }
+    Ok(events)
+}
+
+/// A held answer as [`write_player`] writes it (`-`, or `<version>:<delayed>:<hex bytes>`).
+fn held_of(text: &str) -> Option<Option<HeldAnswer>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.splitn(3, ':');
+    let version = match parts.next()? {
+        "-" => None,
+        v => Some(v.parse().ok()?),
+    };
+    let delayed = match parts.next()? {
+        "0" => false,
+        "1" => true,
+        _ => return None,
+    };
+    let bytes = hex_bytes(parts.next()?)?;
+    Some(Some(HeldAnswer::restore(bytes, version, delayed)))
+}
+
+/// Forced outcomes as [`write_player`] writes them (`-`, or `<outcome>x<count>` words separated by `,`).
+fn forced_of(text: &str) -> Option<Vec<(ForcedOutcome, u16)>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|word| {
+            let (outcome, count) = word.rsplit_once('x')?;
+            Some((ForcedOutcome::parse(outcome)?, count.parse().ok()?))
+        })
+        .collect()
 }
 
 /// The `companion` lines of a player or an entering character, after its items and events.
@@ -1206,7 +1321,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
                  save_version={} earned={} points={} skills={} quick={} buffs={} mate_limits={} auto_revive={} \
-                 companions={} tattoos={} items={} events={}",
+                 companions={} gold_events={} tattoos={} items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -1233,6 +1348,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 mate_limits_text(character.progress.mate_limits),
                 auto_revive_text(character.progress.auto_revive),
                 character.progress.companions.len(),
+                character.progress.gold_events.len(),
                 tattoos_text(&character.items.tattoos),
                 character.items.items.len(),
                 character.items.events.len(),
@@ -1243,7 +1359,8 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 items.items.iter().map(|(place, item)| (*place, item)),
                 &items.events,
             )?;
-            write_companions(out, &character.progress.companions)
+            write_companions(out, &character.progress.companions)?;
+            write_gold_events(out, &character.progress.gold_events)
         }
         Inbound::ItemIds { runs } => writeln!(out, "item_ids runs={}", runs_text(runs.iter())),
         Inbound::ItemBlock { generation, vnums } => {
@@ -1275,17 +1392,20 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
         }
         Inbound::SaveDone {
             character,
+            session,
             version,
             result,
         } => {
             let result = match result {
-                Ok(stored) => format!("ok:{stored}"),
+                Ok(Saved::Stored(stored)) => format!("stored:{stored}"),
+                Ok(Saved::Superseded) => "superseded".to_owned(),
                 Err(SaveFailed) => "failed".to_owned(),
             };
             writeln!(
                 out,
-                "save_done character={} version={version} result={result}",
-                character.get()
+                "save_done character={} session={} version={version} result={result}",
+                character.get(),
+                session.get()
             )
         }
         Inbound::Shutdown => writeln!(out, "shutdown"),
@@ -2230,6 +2350,10 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
                 player: f.num("player")?,
                 at: f.time("at")?,
             },
+            "durable_retry" => TimerState::DurableRetry {
+                player: f.num("player")?,
+                at: f.time("at")?,
+            },
             "wind_down" => TimerState::WindDown {
                 instance: f.num("instance")?,
                 at: f.time("at")?,
@@ -2465,6 +2589,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         items
     };
     let companions = read_companions(lines, f)?;
+    let gold_events = read_gold_events(lines, f)?;
     Ok(PlayerState {
         key: f.key("key")?,
         session: SessionId::new(f.num("session")?),
@@ -2495,6 +2620,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                 &ProgressRecord {
                     earned,
                     gold,
+                    gold_events,
                     points: f.mapped("points", points_of)?,
                     skills: f.mapped("skills", skills_of)?,
                     quick: f.mapped("quick", quick_of)?,
@@ -2550,6 +2676,8 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                 }
             }
         },
+        held: f.mapped("held", held_of)?,
+        forced: f.mapped("forced", forced_of)?,
     })
 }
 
@@ -2640,12 +2768,13 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                     cell: CellPos::new(f.num("x")?, f.num("y")?),
                     items: Box::new(read_items(lines, &f)?),
                     progress: Box::new(ProgressRecord {
+                        // The lines in their order: companions, then gold events.
                         companions: read_companions(lines, &f)?,
+                        gold_events: read_gold_events(lines, &f)?,
                         mate_limits: mate_limits(&f)?,
                         auto_revive: auto_revive(&f)?,
                         earned: f.mapped("earned", earned_of)?.0,
                         gold: f.mapped("earned", earned_of)?.1,
-                        gold_events: Vec::new(),
                         points: f.mapped("points", points_of)?,
                         skills: f.mapped("skills", skills_of)?,
                         quick: f.mapped("quick", quick_of)?,
@@ -2700,10 +2829,12 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
         },
         "save_done" => Inbound::SaveDone {
             character: CharacterId::new(f.num("character")?),
+            session: SessionId::new(f.num("session")?),
             version: f.num("version")?,
             result: f.mapped("result", |v| match v {
                 "failed" => Some(Err(SaveFailed)),
-                other => Some(Ok(other.strip_prefix("ok:")?.parse().ok()?)),
+                "superseded" => Some(Ok(Saved::Superseded)),
+                other => Some(Ok(Saved::Stored(other.strip_prefix("stored:")?.parse().ok()?))),
             })?,
         },
         "shutdown" => Inbound::Shutdown,

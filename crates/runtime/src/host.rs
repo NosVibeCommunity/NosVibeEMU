@@ -1438,13 +1438,17 @@ impl ShardHost {
     fn saved(&mut self, answer: SaveAnswer, now: GameTime) {
         if self.in_world.get(&answer.character) == Some(&answer.session) {
             let result = match answer.outcome {
-                SaveOutcome::Durable | SaveOutcome::Superseded => Ok(answer.stored),
+                SaveOutcome::Durable => Ok(shard::Saved::Stored(answer.stored)),
+                // Not written: the newer snapshot holds its state and is answered itself (only a stored version
+                // releases a held answer, D141).
+                SaveOutcome::Superseded => Ok(shard::Saved::Superseded),
                 // Not written: the player is dirty again (its next save is dropped too, and its exit follows).
                 SaveOutcome::TakenOver | SaveOutcome::Failed => Err(shard::SaveFailed),
             };
             self.handle(
                 Inbound::SaveDone {
                     character: answer.character,
+                    session: answer.session,
                     version: answer.version,
                     result,
                 },
@@ -1539,6 +1543,7 @@ impl ShardHost {
         match message {
             Outbound::Save {
                 character,
+                session: _,
                 snapshot,
                 version,
             } => {
