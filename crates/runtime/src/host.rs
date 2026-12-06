@@ -1382,6 +1382,10 @@ impl ShardHost {
             tracing::info!(%character, %session, read = stored.save_version, newer = newer.version,
                 stored = claimed.newer_stored, "the character was saved after it was read: it enters as saved");
             stored.stats = newer.snapshot.stats;
+            if let Some(looks) = newer.snapshot.looks {
+                stored.class = looks.class;
+                stored.hair_style = looks.hair_style;
+            }
             // The world's snapshots carry every item (`docs/spec/world/saves.md` §4): the state handed over is whole.
             if let Some(items) = newer.snapshot.items {
                 stored.items = items;

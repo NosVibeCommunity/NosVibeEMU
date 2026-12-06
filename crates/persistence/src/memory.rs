@@ -391,6 +391,7 @@ impl CharacterRepository for MemoryStore {
             items,
             events,
             mates,
+            looks,
             ..
         } = snapshot;
         if let Some(mut mates) = mates {
@@ -400,6 +401,10 @@ impl CharacterRepository for MemoryStore {
         if let Some(stored) = state.live_character_mut(id) {
             stored.stats = stats;
             stored.save_version = version;
+            if let Some(looks) = looks {
+                stored.class = looks.class;
+                stored.hair_style = looks.hair_style;
+            }
         }
         if let Some(items) = items {
             state.items.retain(|_, (owner, _)| *owner != id);

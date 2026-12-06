@@ -106,6 +106,10 @@ level and the gold (`Earned` on the player's progress) are written to their colu
 `Player::progress_mut` (a level change goes with an experience change), so they are saved like the rest of the
 progress. *Plan D97 ("experience and gold columns written").*
 
+**Class and hair style in saves** (`player.class`). Every snapshot carries the player's class and hair style
+(`SaveSnapshot::class`, `hair_style`), written with the core columns; a takeover enters with the handed-over
+snapshot's. The class change also changes the progress (the skills it resets), so it is saved as progress is. *Ours.*
+
 **Items in saves** (task 4.4, [`../items/instances.md`](../items/instances.md) §6). *Ours.*
 
 - The shard saves a player when its position, items, tattoos or item events changed. **Only the position is gated

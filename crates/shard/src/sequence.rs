@@ -442,6 +442,7 @@ impl Shard {
         // Items, tattoos, skills, the quick bar, saved buffs, HP and MP are saved wherever the player stands.
         let vitals = (saving.hp, saving.mp);
         let levels = saving.levels;
+        let looks = (saving.appearance.class, saving.appearance.hair_style);
         // A running saved buff's time left shrinks: every save writes it (council P5B, W19).
         let saved_buffs = saving.progress().buffs.iter().any(|buff| buff.ends > self.state.now);
         let items_changed =
@@ -510,6 +511,8 @@ impl Shard {
                 levels,
                 items,
                 progress,
+                class: looks.0,
+                hair_style: looks.1,
             },
             version,
         });

@@ -5,7 +5,7 @@ use content::{CellPos, ShellGrade};
 use ids::{CardId, CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
     Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines, ItemPlace as StoredPlace,
-    ItemValues, MateKind, NewItemEvent, Position, StoredBonus, StoredBuff, StoredItem, StoredMate, StoredOptionLine,
+    ItemValues, MateKind, NewItemEvent, Position, SavedLooks, StoredBonus, StoredBuff, StoredItem, StoredMate, StoredOptionLine,
     StoredPartner, StoredPartnerSkill, StoredQuickSlot, StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade,
     StoredShellLine, StoredSpecialist, StoredTattoo, Timestamp,
 };
@@ -244,6 +244,10 @@ pub(crate) fn snapshot(
         .collect();
     let mates = saved.progress.companions.iter().map(stored_mate).collect();
     CharacterSnapshot {
+        looks: Some(SavedLooks {
+            class: saved.class,
+            hair_style: saved.hair_style,
+        }),
         id: character,
         stats,
         items: Some(items.iter().map(|(place, item)| row_of_item(*place, item)).collect()),

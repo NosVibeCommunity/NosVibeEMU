@@ -289,7 +289,8 @@ impl CharacterRepository for Database {
                 "FROM characters WHERE id = $1 FOR UPDATE), ",
                 "saved AS (UPDATE characters SET level = $2, level_xp = $3, job_level = $4, job_level_xp = $5, ",
                 "hero_level = $6, hero_xp = $7, hp = $8, mp = $9, gold = $10, reputation = $11, map_id = $12, ",
-                "map_x = $13, map_y = $14, extra = $15::jsonb, extra_version = $16, save_version = $17 ",
+                "map_x = $13, map_y = $14, extra = $15::jsonb, extra_version = $16, save_version = $17, ",
+                "class = COALESCE($18, characters.class), hair_style = COALESCE($19, characters.hair_style) ",
                 "FROM target WHERE characters.id = target.id AND target.live AND target.newer ",
                 "RETURNING characters.id) ",
                 "SELECT EXISTS (SELECT 1 FROM saved) AS saved, ",
@@ -327,6 +328,8 @@ impl CharacterRepository for Database {
                 .bind(extra)
                 .bind(CharacterExtra::VERSION)
                 .bind(version)
+                .bind(snapshot.looks.map(|looks| i16::from(looks.class.code())))
+                .bind(snapshot.looks.map(|looks| i16::from(looks.hair_style.code())))
                 .fetch_one(&mut *tx)
                 .await
                 .map_err(database("saving a character"))?;

@@ -205,6 +205,10 @@ pub struct SaveSnapshot {
     pub items: ItemsSnapshot,
     /// The learned skills, the quick bar, the saved buffs with the time each has left.
     pub progress: ProgressRecord,
+    /// Its class (a game master may change it: `player.class`).
+    pub class: Class,
+    /// Its hair style (a change to adventurer resets it).
+    pub hair_style: HairStyle,
 }
 
 /// A fault contained by the shard: a handler (or the engine) panicked (`docs/spec/world/runtime.md`, "Faults").
