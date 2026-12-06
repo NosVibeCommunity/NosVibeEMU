@@ -45,6 +45,7 @@ const SIM: Run = Run {
         "ai_tick_allocations",
         "hit_pipeline_allocations",
         "skill_dispatch_allocations",
+        "transform_allocations",
         "buff_cycle_allocations",
         "player_entity_bytes",
         "stat_sheet_bytes",

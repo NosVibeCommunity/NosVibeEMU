@@ -145,6 +145,10 @@ pub const BENCH_TARGET: &str = "bench_target";
 /// monster's of its instance set to [`BENCH_HP`], so the next `u_s` is used and hits.
 pub const BENCH_REARM: &str = "bench_rearm";
 
+/// The header of [`bench_system`]'s specialist rearm: `bench_sp_rearm`: the sender's cooldown after turning back dropped
+/// and its bar started at time 0, so the next `sl 1` transforms (the transform bench, `transform_allocations`).
+pub const BENCH_SP_REARM: &str = "bench_sp_rearm";
+
 /// The header of [`bench_system`]'s buff: `bench_buff <card>`: the card put on the sender, cast by itself at its
 /// level (`CardApplied`, as a skill's or a proc's card): the buffs bench (`buff_cycle_*`).
 pub const BENCH_BUFF: &str = "bench_buff";
@@ -180,6 +184,14 @@ pub fn bench_system(r: &mut Registrar<'_>) {
     r.packet(BENCH_TARGET, bench_target);
     r.packet(BENCH_REARM, bench_rearm);
     r.packet(BENCH_BUFF, bench_buff);
+    r.packet(BENCH_SP_REARM, bench_sp_rearm);
+}
+
+fn bench_sp_rearm(ctx: &mut Ctx<'_>, player: PlayerKey, _line: &str) -> Result<(), PacketError> {
+    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
+    p.fight.specialist_ready = None;
+    p.fight.specialist_bar = Some(GameTime::ZERO);
+    Ok(())
 }
 
 fn bench_buff(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
@@ -366,6 +378,29 @@ impl StepBench {
                 ..world::ProgressRecord::default()
             }),
             ..bench_character(n, map, cell)
+        })
+    }
+
+    /// [`StepBench::new`] with every player wearing a specialist card of `card` (the transform bench).
+    ///
+    /// # Errors
+    /// [`RegistryErrors`] when the systems' registrations conflict.
+    pub fn transformers(
+        content: Arc<Content>,
+        players: usize,
+        map: MapId,
+        cell: CellPos,
+        card: ids::ItemVnum,
+    ) -> Result<Self, RegistryErrors> {
+        Self::with(content, players, |n| {
+            let worn = world::items::ItemInstance::new(ids::ItemInstanceId::new(n), card, 1);
+            CharacterRecord {
+                items: Box::new(world::items::ItemsSnapshot {
+                    items: vec![(world::items::ItemPlace::Worn(ids::EquipSlot::Specialist), worn)],
+                    ..world::items::ItemsSnapshot::default()
+                }),
+                ..bench_character(n, map, cell)
+            }
         })
     }
 

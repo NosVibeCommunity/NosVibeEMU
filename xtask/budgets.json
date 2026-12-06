@@ -13,6 +13,7 @@
     "stat_recompute_allocations": 0,
     "hit_pipeline_allocations": 0,
     "skill_dispatch_allocations": 0,
+    "transform_allocations": 0,
     "buff_cycle_allocations": 0,
     "player_entity_bytes": 640,
     "stat_sheet_bytes": 7560,
