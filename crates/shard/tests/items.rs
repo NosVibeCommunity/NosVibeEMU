@@ -207,10 +207,30 @@ fn a_recording_with_items_reads_back_and_replays() {
                 grade: content::ShellGrade::Pvp,
                 option: ShellOptionId::new(1),
                 value: 180,
+                weight: 2,
             }]
             .into_boxed_slice(),
+            last: Some(0),
+            solvent_used: true,
+        }),
+        runes: Some(world::items::RuneLines {
+            ruined: true,
+            ..world::items::RuneLines::new(3, Box::default())
         }),
         fairy_rate: Some(3),
+        // Lines version 3 (D145): every value, so the recording carries them.
+        specialist: Some(world::items::SpecialistProgress {
+            destroyed: true,
+            perfection: world::items::Perfection {
+                count: 9,
+                values: [1, 2, 3, 4, 5, 6, 7, 50],
+            },
+            gem_element: Some(content::Element::Light),
+            wings_look: 4,
+            ..world::items::SpecialistProgress::NEW
+        }),
+        fixed: true,
+        charges: Some(2),
         ..Lines::default()
     }));
     character.items.items = vec![(ItemPlace::Worn(EquipSlot::MainWeapon), shelled)];

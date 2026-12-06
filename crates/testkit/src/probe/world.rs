@@ -1031,21 +1031,19 @@ pub fn gear(content: &Content, character: u64) -> ItemsSnapshot {
         let option = content.shells().options().iter().find(|option| option.armor == armor)?;
         let (grade, [least, _]) = *option.ranges.first()?;
         // Ranges are a level-100 shell's (`docs/spec/content/format.md` §2): at level 100 the least value is drawn as is.
-        Some(ShellLines {
-            level: 100,
-            lines: Box::new([ShellLine {
+        Some(ShellLines::new(
+            100,
+            Box::new([ShellLine {
                 grade,
                 option: option.id,
                 value: least.max(1),
+                weight: 0,
             }]),
-        })
+        ))
     };
     let rune = |armor: bool| -> Option<RuneLines> {
         let rune = content.runes().runes().iter().find(|rune| rune.armor == armor)?;
-        Some(RuneLines {
-            level: 1,
-            lines: Box::new([RuneLine { rune: rune.id, tier: 1 }]),
-        })
+        Some(RuneLines::new(1, Box::new([RuneLine { rune: rune.id, tier: 1 }])))
     };
     let mut items: Vec<(ItemPlace, ItemInstance)> = Vec::new();
     let mut put = |slot: EquipSlot, vnum: ItemVnum, lines: Lines| {
@@ -1063,10 +1061,11 @@ pub fn gear(content: &Content, character: u64) -> ItemsSnapshot {
         let lines = Lines {
             shell: shell(false).filter(|_| weapon),
             runes: rune(false).or_else(|| {
-                content.runes().runes().first().map(|r| RuneLines {
-                    level: 1,
-                    lines: Box::new([RuneLine { rune: r.id, tier: 1 }]),
-                })
+                content
+                    .runes()
+                    .runes()
+                    .first()
+                    .map(|r| RuneLines::new(1, Box::new([RuneLine { rune: r.id, tier: 1 }])))
             }),
             ..Lines::default()
         };

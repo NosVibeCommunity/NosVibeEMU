@@ -170,8 +170,15 @@ fn lines(spec: &ItemSpec) -> Result<ItemLines, &'static str> {
                 level: *level,
                 lines: lines
                     .iter()
-                    .map(|&(option, value)| StoredShellLine { grade, option, value })
+                    .map(|&(option, value)| StoredShellLine {
+                        grade,
+                        option,
+                        value,
+                        weight: 0,
+                    })
                     .collect(),
+                last: None,
+                solvent_used: false,
             })
         }
     };
@@ -183,6 +190,8 @@ fn lines(spec: &ItemSpec) -> Result<ItemLines, &'static str> {
                 .iter()
                 .map(|&(rune, tier)| StoredRuneLine { rune, tier })
                 .collect(),
+            ruined: false,
+            solvent_used: false,
         }),
         cellons: spec
             .cellons

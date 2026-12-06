@@ -335,13 +335,17 @@ fn eqinfo_answers_the_form_of_each_kind() {
                     grade: content::ShellGrade::B,
                     option: ShellOptionId::new(1),
                     value: 130,
+                    weight: 0,
                 },
                 ShellLine {
                     grade: content::ShellGrade::S,
                     option: ShellOptionId::new(9),
                     value: 15,
+                    weight: 0,
                 },
             ]),
+            last: None,
+            solvent_used: false,
         }),
         runes: Some(RuneLines {
             level: 2,
@@ -349,6 +353,8 @@ fn eqinfo_answers_the_form_of_each_kind() {
                 rune: RuneId::new(1),
                 tier: 2,
             }]),
+            ruined: false,
+            solvent_used: false,
         }),
         ..Lines::default()
     }));

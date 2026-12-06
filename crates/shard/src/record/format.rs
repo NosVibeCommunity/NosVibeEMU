@@ -39,8 +39,8 @@ use super::{
     Snapshot, TimerState, WindowState,
 };
 use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed, Saved};
-use content::ShellGrade;
 use content::{CellPos, ChangeSet, ContentVersion};
+use content::{Element, ShellGrade};
 use core::fmt::{self, Write as _};
 use core::str::FromStr;
 use game_api::PinKey;
@@ -53,8 +53,8 @@ use proto::{Codepage, Region};
 use world::WindowKind;
 use world::items::{
     CellonLine, IdRun, Inventory, ItemBlock, ItemEvent, ItemEventKind, ItemIds, ItemInstance, ItemPlace, ItemsSnapshot,
-    Lines as ItemLines, PartnerProgress, PartnerSkill, PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine,
-    ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo, WallTime,
+    Lines as ItemLines, PartnerProgress, PartnerSkill, PendingEvent, Perfection, RarityBonus, RuneLine, RuneLines,
+    ShellLine, ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo, WallTime,
 };
 use world::{
     Ai, AiState, Aim, Appearance, Attackers, AutoRevive, BuffRecord, Cast, ClientId, Companion, CompanionBar,
@@ -105,7 +105,9 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// companions, counted by `gold_events`); each player's held answer (`held`: `-`, or `<version>:<delayed>:<hex bytes>`,
 /// the version `-` while its save is not sent) and forced outcomes (`forced`: `<outcome>x<count>` words); the timer of
 /// a held answer's next save (`timer durable_retry`); `save_done`'s session and its result `stored:<version>`,
-/// `superseded` or `failed` (D140, D141, D143).
+/// `superseded` or `failed` (D140, D141, D143). Each item's lines version 3 values (D145, task 7.5): a shell line's
+/// weight (`:<weight>` after its value, absent when 0), `fixed`, `charges`, `shell_marks`, `rune_marks`, `sp_v3`;
+/// absent from a recording of the format's first writer (batch A of phase 7), they read as none.
 pub const FORMAT_VERSION: u32 = 13;
 
 /// Why a recording file does not read.
@@ -858,6 +860,9 @@ fn write_item(out: &mut String, place: ItemPlace, item: &ItemInstance) -> fmt::R
             write!(out, "{}", shell.level)?;
             for line in &shell.lines {
                 write!(out, ",{}:{}:{}", grade_name(line.grade), line.option.get(), line.value)?;
+                if line.weight > 0 {
+                    write!(out, ":{}", line.weight)?;
+                }
             }
         }
         None => out.push('-'),
@@ -900,6 +905,42 @@ fn write_item(out: &mut String, place: ItemPlace, item: &ItemInstance) -> fmt::R
                     None => out.push_str(",-"),
                 }
             }
+        }
+        None => out.push('-'),
+    }
+    // Lines version 3 (D145): absent from a recording of format 13's first writer, read as none.
+    write!(
+        out,
+        " fixed={} charges={} shell_marks={} rune_marks={} sp_v3=",
+        u8::from(lines.fixed),
+        optional(lines.charges.map(u64::from)),
+        lines.shell.as_ref().map_or_else(
+            || "-".to_owned(),
+            |shell| format!(
+                "{},{}",
+                shell.last.map_or_else(|| "-".to_owned(), |last| last.to_string()),
+                u8::from(shell.solvent_used)
+            )
+        ),
+        lines.runes.as_ref().map_or_else(
+            || "-".to_owned(),
+            |runes| format!("{},{}", u8::from(runes.ruined), u8::from(runes.solvent_used))
+        ),
+    )?;
+    match lines.specialist {
+        Some(card) => {
+            write!(
+                out,
+                "{},{},{}",
+                u8::from(card.destroyed),
+                card.perfection.count,
+                card.gem_element
+                    .map_or_else(|| "-".to_owned(), |e| (e as u8).to_string()),
+            )?;
+            for value in card.perfection.values {
+                write!(out, ",{value}")?;
+            }
+            write!(out, ",{}", card.wings_look)?;
         }
         None => out.push('-'),
     }
@@ -974,6 +1015,7 @@ fn specialist_of(text: &str) -> Option<Option<SpecialistProgress>> {
             n.next()?.parse().ok()?,
         ],
         wings: n.next()?.parse().ok()?,
+        ..SpecialistProgress::NEW
     };
     n.next().is_none().then_some(Some(card))
 }
@@ -2467,9 +2509,25 @@ fn read_item(f: &Fields<'_>) -> Result<(ItemPlace, ItemInstance), FormatError> {
                 .map_err(|_| f.error(FormatErrorKind::BadValue("fairy")))?,
             specialist: f.mapped("sp", specialist_of)?,
             partner: f.mapped("partner", partner_of)?,
+            fixed: f.has("fixed") && f.flag("fixed")?,
+            charges: if f.has("charges") {
+                f.optional("charges")?
+                    .map(u16::try_from)
+                    .transpose()
+                    .map_err(|_| f.error(FormatErrorKind::BadValue("charges")))?
+            } else {
+                None
+            },
         }))
     } else {
         None
+    };
+    let lines = match lines {
+        Some(mut lines) => {
+            read_marks(f, &mut lines)?;
+            Some(lines)
+        }
+        None => None,
     };
     let item = ItemInstance {
         id: ItemInstanceId::new(f.num("id")?),
@@ -2496,7 +2554,78 @@ fn read_item(f: &Fields<'_>) -> Result<(ItemPlace, ItemInstance), FormatError> {
     Ok((f.mapped("place", place_of)?, item))
 }
 
-/// A shell as [`write_item`] writes it: `<level>[,<grade>:<option>:<value>]…`, or `-`.
+/// The marks of lines version 3 as [`write_item`] writes them (`shell_marks=<last|->,<solvent>`,
+/// `rune_marks=<ruined>,<solvent>`, `sp_v3=<destroyed>,<perfections>,<gem|->,<eight values>,<wings look>`), each `-`
+/// for none; absent from a recording of format 13's first writer, read as none.
+fn read_marks(f: &Fields<'_>, lines: &mut ItemLines) -> Result<(), FormatError> {
+    if f.has("shell_marks")
+        && let Some((last, solvent)) = f.mapped_optional("shell_marks", |v| {
+            let (last, solvent) = v.split_once(',')?;
+            let last = match last {
+                "-" => None,
+                last => Some(last.parse().ok()?),
+            };
+            Some((last, flag_of(solvent)?))
+        })?
+    {
+        let shell = lines
+            .shell
+            .as_mut()
+            .ok_or_else(|| f.error(FormatErrorKind::BadValue("shell_marks")))?;
+        shell.last = last;
+        shell.solvent_used = solvent;
+    }
+    if f.has("rune_marks")
+        && let Some((ruined, solvent)) = f.mapped_optional("rune_marks", |v| {
+            let (ruined, solvent) = v.split_once(',')?;
+            Some((flag_of(ruined)?, flag_of(solvent)?))
+        })?
+    {
+        let runes = lines
+            .runes
+            .as_mut()
+            .ok_or_else(|| f.error(FormatErrorKind::BadValue("rune_marks")))?;
+        runes.ruined = ruined;
+        runes.solvent_used = solvent;
+    }
+    if f.has("sp_v3")
+        && let Some(marks) = f.mapped_optional("sp_v3", |v| {
+            let mut n = v.split(',');
+            let destroyed = flag_of(n.next()?)?;
+            let count = n.next()?.parse().ok()?;
+            let gem_element = match n.next()? {
+                "-" => None,
+                code => Some(*Element::ALL.get(code.parse::<usize>().ok()?)?),
+            };
+            let mut values = [0; 8];
+            for value in &mut values {
+                *value = n.next()?.parse().ok()?;
+            }
+            let wings_look = n.next()?.parse().ok()?;
+            n.next()
+                .is_none()
+                .then_some((destroyed, Perfection { count, values }, gem_element, wings_look))
+        })?
+    {
+        let card = lines
+            .specialist
+            .as_mut()
+            .ok_or_else(|| f.error(FormatErrorKind::BadValue("sp_v3")))?;
+        (card.destroyed, card.perfection, card.gem_element, card.wings_look) = marks;
+    }
+    Ok(())
+}
+
+fn flag_of(text: &str) -> Option<bool> {
+    match text {
+        "0" => Some(false),
+        "1" => Some(true),
+        _ => None,
+    }
+}
+
+/// A shell as [`write_item`] writes it: `<level>[,<grade>:<option>:<value>[:<weight>]]…`, or `-` (the weight absent
+/// when 0).
 fn shell_of(text: &str) -> Option<Option<ShellLines>> {
     if text == "-" {
         return Some(None);
@@ -2510,11 +2639,15 @@ fn shell_of(text: &str) -> Option<Option<ShellLines>> {
                 grade: grade_of(parts.next()?)?,
                 option: ShellOptionId::new(parts.next()?.parse().ok()?),
                 value: parts.next()?.parse().ok()?,
+                weight: match parts.next() {
+                    Some(weight) => weight.parse().ok()?,
+                    None => 0,
+                },
             };
             parts.next().is_none().then_some(line)
         })
         .collect::<Option<Box<[_]>>>()?;
-    Some(Some(ShellLines { level, lines }))
+    Some(Some(ShellLines::new(level, lines)))
 }
 
 /// Runes as `<level>[,<rune>:<tier>]…`, or `-`.
@@ -2533,7 +2666,7 @@ fn runes_of_text(text: &str) -> Option<Option<RuneLines>> {
             })
         })
         .collect::<Option<Box<[_]>>>()?;
-    Some(Some(RuneLines { level, lines }))
+    Some(Some(RuneLines::new(level, lines)))
 }
 
 /// Cellon lines as `<option>:<value>,…`, or `-` for none.

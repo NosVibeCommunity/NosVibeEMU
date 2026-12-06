@@ -1,7 +1,7 @@
 //! [`ItemInstance`]: one item a character owns, and the values it carries beyond its definition
 //! (`docs/spec/items/instances.md`).
 
-use content::ShellGrade;
+use content::{Element, ShellGrade};
 use ids::{CellonOptionId, CharacterId, ItemInstanceId, ItemVnum, Rarity, RuneId, ShellOptionId, SkillVnum};
 
 /// The highest upgrade of equipment (weapons and armour): +13, as the official game has it since Act 10.
@@ -173,6 +173,12 @@ pub struct Lines {
     pub specialist: Option<SpecialistProgress>,
     /// A partner's specialist card's progress; `None` reads as [`PartnerProgress::NEW`] (D106).
     pub partner: Option<PartnerProgress>,
+    /// Equipment that rolled "fixed" in an upgrade: it is upgraded again only with the reinforcement amulet worn
+    /// (D145, D146; `items.lines` version 3).
+    pub fixed: bool,
+    /// The uses left of an item with uses (the rarity amulets: D145, version 3); `None` reads as a new one's, the
+    /// content's.
+    pub charges: Option<u16>,
 }
 
 impl Lines {
@@ -185,6 +191,8 @@ impl Lines {
             && self.fairy_rate.is_none()
             && self.specialist.is_none()
             && self.partner.is_none()
+            && !self.fixed
+            && self.charges.is_none()
     }
 
     /// The bytes it holds on the heap.
@@ -196,13 +204,31 @@ impl Lines {
     }
 }
 
-/// A shell's lines: the shell's level, and each line's grade, option and value.
+/// A shell's lines: the shell's level, and each line's grade, option, value and upgrade weight; with the shell
+/// upgrade's marks (D145, D148; `items.lines` version 3).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ShellLines {
     /// The shell's level.
     pub level: u16,
     /// Its lines, in order.
     pub lines: Box<[ShellLine]>,
+    /// The line the shell upgrade last raised (its index in `lines`): what a downgrade and the solvent lower.
+    pub last: Option<u8>,
+    /// Whether the solvent was used since the last upgrade (once until the next one: client text 12747).
+    pub solvent_used: bool,
+}
+
+impl ShellLines {
+    /// A shell with these lines, never upgraded.
+    #[must_use]
+    pub const fn new(level: u16, lines: Box<[ShellLine]>) -> Self {
+        Self {
+            level,
+            lines,
+            last: None,
+            solvent_used: false,
+        }
+    }
 }
 
 /// One shell line: each has its own grade (category), drawn per line (a shell mixes grades: a draw table names a
@@ -215,15 +241,35 @@ pub struct ShellLine {
     pub option: ShellOptionId,
     /// Its value.
     pub value: i32,
+    /// Its shell upgrade weight, 0 to 2: the sheet reads `value + weight × the option's upgrade bonus` (D148).
+    pub weight: u8,
 }
 
-/// Carved runes: the carving level and the lines it gave.
+/// Carved runes: the carving level and the lines it gave, with the carving's marks (D145, D149; `items.lines`
+/// version 3).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RuneLines {
     /// The carved rune level, from 1.
     pub level: u8,
     /// Its lines, in order.
     pub lines: Box<[RuneLine]>,
+    /// Whether a failed carving ruined the item (the anvil repairs it).
+    pub ruined: bool,
+    /// Whether the solvent was used (once).
+    pub solvent_used: bool,
+}
+
+impl RuneLines {
+    /// Runes at `level` with these lines, neither ruined nor dissolved.
+    #[must_use]
+    pub const fn new(level: u8, lines: Box<[RuneLine]>) -> Self {
+        Self {
+            level,
+            lines,
+            ruined: false,
+            solvent_used: false,
+        }
+    }
 }
 
 /// One carved rune line.
@@ -276,7 +322,8 @@ impl PointKind {
 }
 
 /// A player's specialist card's progress (D106): its level and experience, the points spent on each kind and its
-/// wings. Phase 7 adds stones and perfection here.
+/// wings; and Phase 7's values (D145, `items.lines` version 3): destroyed, perfection, the dragon gem's element and
+/// the wings' look.
 ///
 /// The points are `u16`, not `u8`: one kind may take every free point a card has (up to 79 × 3 for the level and 173
 /// for +15, 410 in all: `docs/spec/specialists/cards.md` §1).
@@ -290,15 +337,28 @@ pub struct SpecialistProgress {
     pub points: [u16; 4],
     /// Its wings' design; 0 for none.
     pub wings: u8,
+    /// Whether a failed upgrade destroyed it: it stays in its pocket, cannot be worn, transformed into or upgraded,
+    /// and is shown destroyed (D138: not the reference's rarity −2).
+    pub destroyed: bool,
+    /// Its perfection (D139).
+    pub perfection: Perfection,
+    /// The element the dragon gem gave a card at +20 (D139); `None` before.
+    pub gem_element: Option<Element>,
+    /// The look its wings are drawn with (the random, retro and mecha wings items: D139); 0 for its design's own.
+    pub wings_look: u8,
 }
 
 impl SpecialistProgress {
-    /// A new card: level 1, nothing spent, no wings.
+    /// A new card: level 1, nothing spent, no wings, not destroyed, never perfected.
     pub const NEW: Self = Self {
         level: MIN_SPECIALIST_LEVEL,
         xp: 0,
         points: [0; 4],
         wings: 0,
+        destroyed: false,
+        perfection: Perfection::NONE,
+        gem_element: None,
+        wings_look: 0,
     };
 
     /// The points spent on `kind`.
@@ -317,6 +377,72 @@ impl SpecialistProgress {
 impl Default for SpecialistProgress {
     fn default() -> Self {
         Self::NEW
+    }
+}
+
+/// The kinds of perfection values, in the order `slinfo` sends them (fields 36 to 43).
+///
+/// Source: reference server, specialist perfection (attack, defence, element, HP and MP, then the four resistances).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum PerfectionKind {
+    /// Attack.
+    Attack = 0,
+    /// Defence.
+    Defence = 1,
+    /// Element.
+    Element = 2,
+    /// HP and MP.
+    HpMp = 3,
+    /// Fire resistance.
+    Fire = 4,
+    /// Water resistance.
+    Water = 5,
+    /// Light resistance.
+    Light = 6,
+    /// Shadow resistance.
+    Shadow = 7,
+}
+
+impl PerfectionKind {
+    /// Every kind, in order.
+    pub const ALL: [Self; 8] = [
+        Self::Attack,
+        Self::Defence,
+        Self::Element,
+        Self::HpMp,
+        Self::Fire,
+        Self::Water,
+        Self::Light,
+        Self::Shadow,
+    ];
+}
+
+/// A card's perfection (D139): how many perfections succeeded and the value of each kind.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Perfection {
+    /// The perfections that succeeded (fewer than 100).
+    pub count: u8,
+    /// The value of each kind, by [`PerfectionKind`] (none past 50).
+    pub values: [u8; 8],
+}
+
+impl Perfection {
+    /// Never perfected.
+    pub const NONE: Self = Self {
+        count: 0,
+        values: [0; 8],
+    };
+
+    /// The value of `kind`.
+    #[must_use]
+    pub const fn of(&self, kind: PerfectionKind) -> u8 {
+        self.values[kind as usize]
+    }
+
+    /// Whether it holds nothing.
+    #[must_use]
+    pub fn is_none(&self) -> bool {
+        *self == Self::NONE
     }
 }
 

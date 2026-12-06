@@ -553,6 +553,7 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                     grade: at,
                     option: option.id,
                     value,
+                    weight: 0,
                 });
             }
         }
@@ -592,6 +593,7 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                     grade: at,
                     option: option.id,
                     value,
+                    weight: 0,
                 });
             }
             if drawn.len() > most_lines {
@@ -600,10 +602,7 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
         }
         _ => return Err(CommandError::Usage(SHELL_USAGE)),
     }
-    let shell = (!drawn.is_empty()).then(|| ShellLines {
-        level,
-        lines: drawn.clone().into_boxed_slice(),
-    });
+    let shell = (!drawn.is_empty()).then(|| ShellLines::new(level, drawn.clone().into_boxed_slice()));
     let mut detail = String::from("{\"shell\":");
     match &shell {
         None => detail.push_str("null"),
@@ -671,10 +670,7 @@ fn runes(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
         ));
     }
     let lines = carve(table, armor, is_wand(stats), level, ctx.rng());
-    let carved = (level > 0).then(|| RuneLines {
-        level,
-        lines: lines.clone().into_boxed_slice(),
-    });
+    let carved = (level > 0).then(|| RuneLines::new(level, lines.clone().into_boxed_slice()));
     let mut detail = format!("{{\"runes\":{{\"level\":{level},\"lines\":[");
     for (index, line) in lines.iter().enumerate() {
         let comma = if index > 0 { "," } else { "" };

@@ -145,9 +145,11 @@ pub struct NewItem {
 /// The `lines` column: an item's values that are never queried, versioned (`lines_version`). Empty for most items,
 /// then stored as `NULL`.
 ///
-/// Version 2 (version 1 had no specialist card progress: it reads as a card at level 1 with nothing spent, D106). As
-/// for `characters.extra`, every change of the fields raises [`ItemLines::VERSION`], and a row with a newer version is
-/// refused as [`RepoError::Corrupt`], never read without what it does not know.
+/// Version 3 (D145: the fixed mark, charges, the shell weights and marks, the rune marks, a card's destroyed mark,
+/// perfection, gem element and wings look; version 2 reads with none of them, version 1 also without card progress:
+/// a card at level 1 with nothing spent, D106). As for `characters.extra`, every change of the fields raises
+/// [`ItemLines::VERSION`], and a row with a newer version is refused as [`RepoError::Corrupt`], never read without
+/// what it does not know.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ItemLines {
@@ -172,16 +174,24 @@ pub struct ItemLines {
     /// A partner's specialist card's progress (version 2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partner: Option<StoredPartner>,
+    /// Equipment that rolled "fixed" in an upgrade (version 3).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub fixed: bool,
+    /// The uses left of an item with uses (version 3); absent: a new one's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charges: Option<u16>,
 }
 
 impl ItemLines {
     /// The version written with these fields.
-    pub const VERSION: i16 = 2;
+    pub const VERSION: i16 = 3;
 
-    /// Whether a row of `version` reads as these fields: this version and version 1 (no card progress).
+    /// Whether a row of `version` reads as these fields: this version, version 2 (none of version 3's values) and
+    /// version 1 (no card progress either). Every field a later version added is optional, so an older row reads as
+    /// one without it.
     #[must_use]
     pub const fn reads(version: i16) -> bool {
-        matches!(version, 1 | Self::VERSION)
+        matches!(version, 1 | 2 | Self::VERSION)
     }
 
     /// Whether it holds nothing (stored as `NULL`).
@@ -206,6 +216,21 @@ pub struct StoredSpecialist {
     /// Its wings' design; 0 for none.
     #[serde(default)]
     pub wings: u8,
+    /// Destroyed by a failed upgrade (version 3).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub destroyed: bool,
+    /// The perfections that succeeded (version 3).
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub perfections: u8,
+    /// The perfection values: attack, defence, element, HP and MP, fire, water, light, shadow (version 3).
+    #[serde(default, skip_serializing_if = "is_zeros")]
+    pub perfection: [u8; 8],
+    /// The dragon gem's element, 0 neutral to 4 shadow (version 3); absent before the gem.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gem_element: Option<u8>,
+    /// The look its wings are drawn with; 0 for its design's (version 3).
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub wings_look: u8,
 }
 
 /// A partner's specialist card's progress.
@@ -265,6 +290,26 @@ const fn is_zero(value: &i32) -> bool {
     *value == 0
 }
 
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's `skip_serializing_if` passes a reference"
+)]
+const fn is_zero_u8(value: &u8) -> bool {
+    *value == 0
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's `skip_serializing_if` passes a reference"
+)]
+const fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+fn is_zeros(values: &[u8; 8]) -> bool {
+    values.iter().all(|value| *value == 0)
+}
+
 impl StoredBonus {
     /// Whether it adds nothing.
     #[must_use]
@@ -297,9 +342,15 @@ pub struct StoredShell {
     pub level: u16,
     /// Its lines, in order.
     pub lines: Vec<StoredShellLine>,
+    /// The index of the line the shell upgrade last raised (version 3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last: Option<u8>,
+    /// The solvent used since the last upgrade (version 3).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub solvent_used: bool,
 }
 
-/// A shell line: its grade, the option's code and its value.
+/// A shell line: its grade, the option's code, its value and its upgrade weight.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StoredShellLine {
@@ -309,6 +360,9 @@ pub struct StoredShellLine {
     pub option: u8,
     /// Its value.
     pub value: i32,
+    /// Its shell upgrade weight, 0 to 2 (version 3).
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub weight: u8,
 }
 
 /// A cellon line: the option's code and its value.
@@ -329,6 +383,12 @@ pub struct StoredRunes {
     pub level: u8,
     /// Its lines, in order.
     pub lines: Vec<StoredRuneLine>,
+    /// Ruined by a failed carving (version 3).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ruined: bool,
+    /// The solvent used (version 3).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub solvent_used: bool,
 }
 
 /// A carved rune line.
@@ -506,5 +566,37 @@ pub(crate) fn lines_of(text: Option<&str>, version: Option<i16>) -> Result<ItemL
             serde_json::from_str(text).map_err(|_| RepoError::Corrupt { column: "items.lines" })
         }
         _ => Err(RepoError::Corrupt { column: "items.lines" }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A version 2 row (written before D145) reads with none of version 3's values; a version 3 row with them; a row
+    /// of a newer version is refused.
+    #[test]
+    fn version_2_reads_without_the_new_values_and_a_newer_version_is_refused() {
+        let v2 = r#"{"shell":{"level":80,"lines":[{"grade":"a","option":3,"value":9}]},"specialist":{"level":40}}"#;
+        let lines = lines_of(Some(v2), Some(2)).unwrap();
+        let shell = lines.shell.as_ref().unwrap();
+        assert_eq!(
+            (shell.last, shell.solvent_used, shell.lines[0].weight),
+            (None, false, 0)
+        );
+        let card = lines.specialist.unwrap();
+        assert_eq!((card.destroyed, card.perfections, card.gem_element), (false, 0, None));
+        assert!(!lines.fixed && lines.charges.is_none());
+
+        let mut v3 = lines.clone();
+        v3.fixed = true;
+        v3.charges = Some(2);
+        if let Some(shell) = v3.shell.as_mut() {
+            shell.lines[0].weight = 1;
+            shell.last = Some(0);
+        }
+        let text = lines_column(&v3).unwrap().unwrap();
+        assert_eq!(lines_of(Some(&text), Some(ItemLines::VERSION)).unwrap(), v3);
+        assert!(lines_of(Some(&text), Some(ItemLines::VERSION + 1)).is_err());
     }
 }
