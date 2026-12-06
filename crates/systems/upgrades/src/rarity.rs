@@ -4,18 +4,25 @@
 use crate::attempt::{self, Answer, Cost, Detail, Roll, refuse};
 use crate::route::place;
 use crate::{Reads, amulet, equipment, messages};
-use content::{AmuletEffect, MAX_RARITY, RATE_UNIT, RarityAmulet};
-use game_api::items::ItemPlace;
+use content::{AmuletEffect, MAX_RARITY, RATE_UNIT, RarityAmulet, ShellKind};
+use game_api::items::{ItemPlace, ShellLine, ShellLines};
 use game_api::{Ctx, Event, ForcedOutcome, PacketError, PlayerKey};
 use ids::{EquipSlot, ItemVnum, Pocket, Rarity};
 use packets::chat::{ChatColor, ChatText};
 use packets::ui::{DialogAnswer, Question};
 use packets::upgrades::{ShopEnd, UpgradeRequest, upgrade_type};
+use rules::items::shells as shell_rules;
 use std::borrow::Cow;
 use std::fmt::Write as _;
 
 /// The source of its events.
 pub const SOURCE: &str = "upgrade rarity";
+
+/// The shell kinds a shell amulet's success draws from, with even odds (reference: a PvP or a perfect shell).
+pub const AMULET_SHELLS: [ShellKind; 2] = [ShellKind::Pvp, ShellKind::Perfect];
+
+/// The level of a shell amulet's shell (reference: 99).
+pub const AMULET_SHELL_LEVEL: u16 = 99;
 
 /// What protects an attempt from destroying the item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -148,15 +155,15 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
     if let Some(drawn) = drawn {
         let _ = write!(detail, ",\"drawn\":{drawn}");
     }
-    detail.push('}');
 
     match (applied, success, protection) {
         (Some(new), _, _) => {
             set_rarity(ctx, player, at, new);
-            attempt::changed(ctx, player, at, SOURCE, &detail);
             if worn.is_some_and(|row| row.shell) {
-                amulet_shell(ctx, player, at);
+                amulet_shell(ctx, player, at, &mut detail);
             }
+            detail.push('}');
+            attempt::changed(ctx, player, at, SOURCE, &detail);
             let line = messages::gambled(new);
             let mut answer = Answer::new(ctx, player);
             answer.slot(at);
@@ -164,17 +171,20 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
             answer.both(ChatColor::GREEN, &line);
         }
         (None, true, _) | (None, false, Protection::Scroll) => {
+            detail.push('}');
             attempt::changed(ctx, player, at, SOURCE, &detail);
             let mut answer = Answer::new(ctx, player);
             answer.effect(equipment::FAIL_EFFECT);
             answer.both(ChatColor::RED, messages::GAMBLE_SAVED);
         }
         (None, false, Protection::Amulet) => {
+            detail.push('}');
             attempt::changed(ctx, player, at, SOURCE, &detail);
             amulet::spend_charge(ctx, player, SOURCE);
             Answer::new(ctx, player).both(ChatColor::RED, messages::GAMBLE_AMULET_SAVED);
         }
         (None, false, Protection::None) => {
+            detail.push('}');
             attempt::destroyed(ctx, player, at, SOURCE, &detail);
             Answer::new(ctx, player).both(ChatColor::RED, messages::GAMBLE_FAILED);
         }
@@ -191,13 +201,14 @@ fn increase(ctx: &mut Ctx<'_>, player: PlayerKey, at: ItemPlace, row: RarityAmul
     let mut detail = Detail::new();
     let _ = write!(
         detail,
-        "{{\"outcome\":\"increase\",\"amulet\":{},\"rarity\":[{before},{new}]}}",
+        "{{\"outcome\":\"increase\",\"amulet\":{},\"rarity\":[{before},{new}]",
         row.item
     );
-    attempt::changed(ctx, player, at, SOURCE, &detail);
     if row.shell {
-        amulet_shell(ctx, player, at);
+        amulet_shell(ctx, player, at, &mut detail);
     }
+    detail.push('}');
+    attempt::changed(ctx, player, at, SOURCE, &detail);
     amulet::spend_charge(ctx, player, SOURCE);
     let line = messages::gambled(new);
     let mut answer = Answer::new(ctx, player);
@@ -243,11 +254,63 @@ fn set_rarity(ctx: &mut Ctx<'_>, player: PlayerKey, at: ItemPlace, rarity: i8) {
     ctx.emit(Event::ItemChanged { player, instance: id });
 }
 
-/// A success with an amulet that also gives a shell (the reference's random and first increase champion amulets):
-/// the shell is drawn by the shells' rules, task 7.6's (`docs/spec/upgrades/shells.md`); until that draw is part of
-/// `rules`, the success gives the rarity alone.
-fn amulet_shell(ctx: &mut Ctx<'_>, player: PlayerKey, at: ItemPlace) {
-    let _ = (ctx, player, at);
+/// A success with an amulet that also gives a shell (the reference's random and first increase champion amulets), after
+/// the new rarity is set: a shell kind drawn among [`AMULET_SHELLS`] with a table for the item's side and new rarity
+/// whose lines can draw something, then its lines by the shells' rules (`rules::items::shells::draw`, task 7.6) at
+/// [`AMULET_SHELL_LEVEL`]. It replaces the item's shell (no line drawn: none left). No such table: the shell is
+/// unchanged. Appends `,"shell":{"kind":…,"lines":n}` to `detail` when a shell was drawn.
+fn amulet_shell(ctx: &mut Ctx<'_>, player: PlayerKey, at: ItemPlace, detail: &mut Detail) {
+    let view = ctx.view::<Reads>();
+    let Some(item) = ctx.player(player).and_then(|p| p.items().get(at)) else {
+        return;
+    };
+    let rarity = item.rarity.get();
+    let armor = view
+        .item(item.vnum)
+        .is_some_and(|stats| stats.slot == Some(EquipSlot::Armor));
+    let shells = view.shells();
+    let mut kinds = AMULET_SHELLS;
+    let mut count = 0;
+    for kind in AMULET_SHELLS {
+        if shells
+            .draw(kind, armor, rarity)
+            .is_some_and(|draw| shell_rules::drawable(shells, draw, armor, None))
+            && let Some(slot) = kinds.get_mut(count)
+        {
+            *slot = kind;
+            count += 1;
+        }
+    }
+    if count == 0 {
+        return;
+    }
+    let pick = attempt::draw(ctx, player, u32::try_from(count).unwrap_or(1));
+    let kind = kinds.get(pick as usize).copied().unwrap_or(kinds[0]);
+    let Some(draw) = shells.draw(kind, armor, rarity) else {
+        return;
+    };
+    let rng = ctx.rng();
+    let lines: Box<[ShellLine]> =
+        shell_rules::draw(shells, draw, armor, AMULET_SHELL_LEVEL, None, &mut |n| rng.below(n))
+            .into_iter()
+            .map(|line| ShellLine {
+                grade: line.grade,
+                option: line.option,
+                value: line.value,
+                weight: 0,
+            })
+            .collect();
+    let drawn = lines.len();
+    let Some(item) = ctx.player_mut(player).and_then(|p| p.items_mut().get_mut(at)) else {
+        return;
+    };
+    let item_lines = item.lines.get_or_insert_with(Box::default);
+    item_lines.shell = (drawn > 0).then(|| ShellLines::new(AMULET_SHELL_LEVEL, lines));
+    if item_lines.is_empty() {
+        item.lines = None;
+    }
+    let name = if kind == ShellKind::Pvp { "pvp" } else { "perfect" };
+    let _ = write!(detail, ",\"shell\":{{\"kind\":\"{name}\",\"lines\":{drawn}}}");
 }
 
 /// The question before an unprotected gamble (`qna #up_gr^7^0^<slot>^1`), at once; nothing is spent.

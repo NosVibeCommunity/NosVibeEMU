@@ -48,9 +48,15 @@ fn candidates<'s>(
 pub fn drawable(shells: &Shells, draw: &ShellDraw, armor: bool, grade: Option<ShellGrade>) -> bool {
     draw.lines.iter().any(|&category| {
         shells.categories().get(usize::from(category)).is_some_and(|category| {
-            candidates(shells, category, armor, grade.unwrap_or(category.grade), grade.is_some())
-                .next()
-                .is_some()
+            candidates(
+                shells,
+                category,
+                armor,
+                grade.unwrap_or(category.grade),
+                grade.is_some(),
+            )
+            .next()
+            .is_some()
         })
     })
 }

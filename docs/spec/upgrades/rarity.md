@@ -36,13 +36,12 @@ Content: `upgrades/equipment.toml` `[rarity]` (gold, materials, the scroll, the 
 | **Failed with an amulet:** a charge spent; "The item was not destroyed, thanks to the amulet!" | reference |
 | **Failed unprotected:** the item destroyed; "Gambling failed! The item was destroyed." | reference |
 | Detail: `{"roll":…,"of":10000,"outcome":"success|kept|fail","rarity":[before,after],"drawn":…}`; the increase amulet's `{"outcome":"increase","amulet":<item>,"rarity":[before,after]}` | plan D142 |
-| **Shell amulets** (`shell = true`: the reference's random and first increase champion amulets): a success also gives the item a shell. The shell draw is task 7.6's (a pure function in `rules`); until it lands, `rarity::amulet_shell` is the seam it fills and the success gives the rarity alone | plan; task 7.6 |
+| **Shell amulets** (`shell = true`: the reference's random champion amulet on a gamble's success, its first increase champion amulet on an increase), after the new rarity is set and the bonus rolled: a shell kind drawn, with even odds, among PvP and perfect (`rarity::AMULET_SHELLS`) of those whose table for the item's side (armour or weapon) and new rarity can draw a line (`rules::items::shells::drawable`), then its lines by the shells' rules (`rules::items::shells::draw`, task 7.6) at level 99 (`AMULET_SHELL_LEVEL`). The new shell replaces the item's; a draw with no line leaves none. No drawable table: the shell is unchanged. The event's detail adds `"shell":{"kind":"pvp|perfect","lines":n}` | reference (gambling event handler: a PvP or a perfect shell, even odds, the item's rarity, level 99, the old shell removed); *ours*: only kinds the content can draw (the reference draws a kind with no table and leaves the item without a shell) |
 
 ## 3. Open questions
 
-1. **The shell amulets' shell** waits on task 7.6's draw (§2, last row).
-2. **The scroll on heroic items.** The reference refuses it; whether a heroic scroll exists in the official game is for
+1. **The scroll on heroic items.** The reference refuses it; whether a heroic scroll exists in the official game is for
    the content.
-3. **The confirmation's `1`.** It rides in the packet's fourth field, which the client fills from the question's
+2. **The confirmation's `1`.** It rides in the packet's fourth field, which the client fills from the question's
    arguments; a client that sends it without asking skips the question (the cost and the risk are the same, the
    question only warns).

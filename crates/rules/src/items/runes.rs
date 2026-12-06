@@ -46,7 +46,12 @@ pub fn step(
             && (!full || tier_held(rune.id).is_some())
             && tier_held(rune.id).is_none_or(|tier| tier < tiers(rune))
     };
-    let total: u64 = table.runes().iter().filter(open).map(|rune| u64::from(rune.weight)).sum();
+    let total: u64 = table
+        .runes()
+        .iter()
+        .filter(open)
+        .map(|rune| u64::from(rune.weight))
+        .sum();
     if total == 0 {
         return None;
     }

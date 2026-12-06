@@ -43,6 +43,7 @@ content::declare_reads!(
         UpgradeRules: ReadAtUse, // the equipment upgrade, rarity, sum, partner conversion, perfume
         Cellons: ReadAtUse,   // the cellon costs, chances, options and the eraser
         Texts: ReadAtUse,     // an item's name in the messages
+        Shells: ReadAtUse,    // the shell amulets' draw tables and options
     }
 );
 

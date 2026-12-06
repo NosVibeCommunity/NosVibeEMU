@@ -51,6 +51,12 @@ armor = true
 rarity = 1
 lines = ["c_armor"]
 
+# A perfect weapon shell of rarity 1: what a shell amulet's success draws (no PvP options: PvP draws nothing here).
+[[draw]]
+shell = "perfect"
+rarity = 1
+lines = ["c_weapon", "b_weapon"]
+
 # Format 5: identification, application and the shell upgrade (invented values of the second reference server's
 # shape; parts of 10,000).
 [identify]

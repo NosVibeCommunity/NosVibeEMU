@@ -523,3 +523,81 @@ fn amulets_protect_raise_and_refuse_the_other_kind() {
     );
     assert_eq!(me(&sim).progress().gold(), 10_000);
 }
+
+#[test]
+fn a_shell_amulets_success_gives_the_item_a_drawn_shell() {
+    // The heroic shell amulet on a heroic sword with an old shell: success, the new rarity 1 (the draw's first
+    // number), then the shell kind among those the content can draw for rarity 1 (perfect alone: no PvP table).
+    let mut sword = item(1, 65, 1);
+    sword.lines = Some(Box::new(Lines {
+        shell: Some(game_api::items::ShellLines::new(
+            10,
+            vec![game_api::items::ShellLine {
+                grade: content::ShellGrade::C,
+                option: ids::ShellOptionId::new(51),
+                value: 1,
+                weight: 0,
+            }]
+            .into_boxed_slice(),
+        )),
+        ..Lines::default()
+    }));
+    let amulet = (ItemPlace::Worn(EquipSlot::Amulet), item(50, 1208, 1));
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, sword), amulet]);
+    open(&mut sim, session, "n_run 12 7 2 1");
+    force(&mut sim, &["success", "0"]);
+    let lines = exchange(&mut sim, session, "up_gr 7 0 0");
+    assert!(
+        has(&lines, "msg 0 Gambling succeeded! New rarity level: 1"),
+        "{lines:?}"
+    );
+    let shell = at(&sim, WEAPON)
+        .and_then(|item| item.lines.as_deref())
+        .and_then(|lines| lines.shell.clone())
+        .expect("a shell drawn");
+    assert_eq!(shell.level, rarity_shell_level());
+    assert!(
+        shell.lines.iter().all(|line| [1, 9].contains(&line.option.get())),
+        "the old line replaced by the weapon table's: {shell:?}"
+    );
+    assert!(!shell.lines.is_empty());
+    let event = sim
+        .store()
+        .item_events(ME)
+        .map(|(_, event)| event)
+        .filter(|event| &*event.source == "upgrade rarity")
+        .filter_map(|event| event.detail.clone())
+        .find(|detail| detail.contains("\"rarity\""))
+        .expect("the attempt's event");
+    assert!(event.contains("\"shell\":{\"kind\":\"perfect\""), "{event}");
+    audit_clean(&sim);
+}
+
+fn rarity_shell_level() -> u16 {
+    system_upgrades::rarity::AMULET_SHELL_LEVEL
+}
+
+/// The eraser in the client's real layout, `u_i 1 <character> <pocket> <slot> 1 1 <jewel pocket> <jewel slot>`: the
+/// jewel's place is the seventh and eighth fields after the header. Task 7.6 fixes `cellons::target` (it reads the
+/// eighth and ninth, a layout with a keep-alive number); this test runs once that fix is merged.
+#[test]
+#[ignore = "waits for task 7.6's fix of cellons::target (the u_i layout without a keep-alive number)"]
+fn the_eraser_reads_the_jewel_from_the_clients_u_i_layout() {
+    let ring = ItemPlace::Pocket(Pocket::Equipment, 3);
+    let (mut sim, session) = entered(10_000, vec![(ring, item(1, 30, 1))]);
+    open(&mut sim, session, "n_run 10 0 2 1");
+    force(&mut sim, &["success", "0", "0"]);
+    let lines = exchange(&mut sim, session, "up_gr 3 0 0 3 0 1 3");
+    assert!(has(&lines, "msg 0 Option added."), "{lines:?}");
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 4 1 1 0 3");
+    assert!(has(&lines, "msg 0 The cellon option has been erased."), "{lines:?}");
+    assert!(
+        at(&sim, ring).and_then(|item| item.lines.as_deref()).is_none(),
+        "no line left"
+    );
+    assert!(
+        at(&sim, ItemPlace::Pocket(Pocket::Main, 4)).is_none(),
+        "the eraser spent"
+    );
+    audit_clean(&sim);
+}

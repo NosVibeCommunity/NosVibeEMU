@@ -747,8 +747,10 @@ rollback to the version before (the files back: a new version with the first one
      `ptctl`, casts its card's ranked debuff with `u_ps`: combat's read of `CompanionRules`; its mates attack with
      `suctl`; its pet falls with `mate.kill`); the first client talks to an NPC (`npc_req`, its dialog's buttons, its
      shop's tabs and a purchase, its crafting list, `npc.inspect`) and, when the dialog's first button opens the upgrade
-     window, tries an upgrade on a new weapon without its materials (`up_gr 1`) and uses the cellon eraser with
-     nothing to point at (the upgrades system's reads, task 7.5); every client is
+     window, tries an upgrade on a new weapon without its materials (`up_gr 1`), uses the cellon eraser with nothing
+     to point at, and, wearing the content's shell amulet, gambles a new weapon of rarity −1 in the rarity window (`n_run
+     12 7`, `up_gr 7`: it always succeeds, so the amulet's shell is drawn) (the upgrades system's reads, task 7.5);
+     every client is
      teleported (`player.teleport`) onto an open portal of the focus map and takes it (`preq`) once the cooldown is
      over; moves to the other channel (`channel.move`, entering there); then a character never saved enters (at the
      start), and time advances past the save interval and the idle time;
