@@ -730,6 +730,13 @@ impl World {
             .map(move |(slot, effects)| (MonsterKey { instance, slot: *slot }, &**effects))
     }
 
+    /// The mates of an instance with running buffs, in table order (the buffs system's tick visits them): no list kept,
+    /// the instance's mates are few (at most two per player).
+    pub fn buffed_mates(&self, instance: MapInstanceId) -> impl Iterator<Item = (MateKey, &Effects)> {
+        self.mates(instance)
+            .filter_map(|(key, mate)| mate.effects.as_deref().filter(|e| !e.is_empty()).map(|e| (key, e)))
+    }
+
     /// Takes a monster off its instance.
     pub fn remove_monster(&mut self, key: MonsterKey) -> Option<Monster> {
         self.instances
