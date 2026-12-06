@@ -120,8 +120,8 @@ pub fn open_with_item(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_
     Ok(ItemUsed::Kept)
 }
 
-/// The producer of the crafting window `player` has open: an NPC's (still within reach) or a producer item's (still
-/// at its place); whether it is an item's.
+/// The producer of the crafting window `player` has open: an NPC's (still within reach, the player alive) or a
+/// producer item's (still at its place, the player alive and on a map); whether it is an item's.
 fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Option<(Producer, bool)> {
     let window = *ctx.player(player)?.window()?;
     match window.window {
@@ -137,10 +137,12 @@ fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Opt
             pocket,
             slot,
         } => {
-            let item = ctx
-                .player(player)?
-                .items()
-                .get(game_api::items::ItemPlace::Pocket(pocket, slot))?;
+            // As at its use (`u_i`): alive and on a map (council P7A N11; an NPC's window checks it with the reach).
+            let p = ctx.player(player)?;
+            if p.location().is_none() || p.hp == 0 || p.fight.is_dead() {
+                return None;
+            }
+            let item = p.items().get(game_api::items::ItemPlace::Pocket(pocket, slot))?;
             Some((Producer::Item(item.vnum), true))
         }
         _ => None,
