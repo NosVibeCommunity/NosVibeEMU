@@ -5,11 +5,13 @@
 pub mod archive;
 pub mod cli;
 pub mod dat;
+pub mod economy;
 pub mod gamedata;
 pub mod maps;
 pub mod portals;
 pub mod publish;
 pub mod reference;
+pub mod shops;
 pub mod tables;
 pub mod text_archive;
 pub mod upgrades;
