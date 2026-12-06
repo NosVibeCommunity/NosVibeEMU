@@ -1,3 +1,7 @@
 1	Sore Arm
 2	The arm aches after the hit.
 3	Second Wind
+4	Bleeding
+5	Strong Arm
+6	Rooted
+7	Vigour

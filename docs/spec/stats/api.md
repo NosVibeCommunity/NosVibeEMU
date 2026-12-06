@@ -452,4 +452,6 @@ client's `sc`, `stat` maxima and `cond` speed are its sheet's, and the activity 
    client's region at login; carrying it to the world is a small change when the owner wants it.
 3. **Units.** Derived from the names (§5); the catalogue lists each stat's unit, but not in the code. Wrong units
    change only the widget's labels.
-4. **The proc's action** in `stats.get` is the effect's debug text until Phase 5 gives actions stable names.
+4. *Settled (task 5.7).* **The proc's action** in `stats.get` is its stable name, `effects::Action`'s text:
+   `apply_card(opponent)`, `restore(hp, flat, holder)`, `modify_hit(dmg.base.soft)` ([`../combat/buffs.md`](../combat/buffs.md)
+   §6 lists the actions carried out).

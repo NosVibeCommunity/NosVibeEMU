@@ -28,7 +28,8 @@ movement (task 2.13).
 | `stat_recompute_allocations` (per rebuild of full gear, warm) | 0 | 0 | 0 | counting allocator around `StatSheet::rebuild` (§3) | every pull request |
 | `hit_pipeline_allocations` (per hit, player → monster, full gear, trace off) | 0 (phase 5 D102) | 0 | 0 | counting allocator around `rules::combat::hit` (§3) | every pull request |
 | `skill_dispatch_allocations` (per `u_s` on a monster) | 0 (phase 5 D102) | 0 | 0 | counting allocator around shard steps: `bench_rearm`, then `u_s` (§3) | every pull request |
-| `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7); 528 with the progress and fight boxes (task 5.6: learned skills, quick bar, saved buffs; the combat state) | 640 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
+| `buff_cycle_allocations` (per card landing over itself: its end and its start) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_buff 4` (§3) | every pull request |
+| `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7); 528 with the progress and fight boxes (task 5.6: learned skills, quick bar, saved buffs; the combat state); 536 with the running buffs' option (task 5.7: `None` until a buff lands) | 640 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
 | `stat_sheet_bytes` (the sheet on a player, full gear) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128; 3648 at task 5.2 (the spatial index holds each player: 16 B, and the entity tables' rows) | 5472 (re-based at 5.2) | `World::instance_bytes` | every pull request |
 | `monster_entity_bytes` | 128 (phase 5, D81) | 72; 104 with the AI's attention, attack rhythm and route (task 5.3); 112 with the version of its maxima (council P5A; its attackers live in the instance's pool) | 128 (the plan's, D102: room for the fields tasks 5.6 and 5.7 add) | `size_of::<Monster>()` (`World::monster_bytes`: it owns nothing on the heap) | every pull request |
@@ -48,6 +49,7 @@ movement (task 2.13).
 | `equip_dispatch_ns` | — (§4) | 2814 (2344 again) | 4221 | wall time of one `wear` with a swap through the shard (§4) | nightly (`xtask bench`) |
 | `equip_dispatch_instructions` | — (§4) | 31246 | 46869 | callgrind's instruction count of the same `wear` (§4) | nightly (`xtask bench`) |
 | `skill_dispatch_ns` (one `u_s` on a monster) | — (phase 5 D102) | 2329 (2311 again) | 3494 | wall time of one `bench_rearm` and `u_s` through the shard (§4) | nightly (`xtask bench`) |
+| `buff_cycle_ns` (one card landing over itself) | — | 699 (697 again) | 1049 | wall time of one `bench_buff 4` through the shard (§4) | nightly (`xtask bench`) |
 | `hit_pipeline_instructions` (player → monster, full gear, trace off) | — (phase 5 D102) | 3700 | 5550 | callgrind's instruction count of one `rules::combat::hit` (§4) | nightly (`xtask bench`) |
 | `stat_recompute_ns` (full gear, warm) | — | 1189 (1117 again) | 1784 | wall time of one `StatSheet::rebuild` (§4) | nightly (`xtask bench`) |
 | `ai_tick_allocations` (per map tick, 200 monsters chasing 100 players) | 0 | 0 | 0 | counting allocator around `StepBench::tick` after a minute's warm-up (task 5.3) | every pull request |
@@ -190,6 +192,12 @@ the stats system rebuilds the 100 sheets and sends their windows before the shar
   100; the test checks the last use landed and no line was refused. Measured 0 at once: the skill's effects go into
   a stack array, the area's targets into one, the packets through the engine's buffers (`docs/spec/combat/hits.md`
   §1).
+- `buff_cycle_allocations` (phase 5, task 5.7): `StepBench::fighters`: one player on the town with card 4 of the
+  synthetic content running (attack +10 for 5 s); each step `bench_buff 4` (`CardApplied` from the bench system, as a
+  skill's or a proc's card): the card's group checked, the running card ended and started again (its slots copied into
+  the player's running buffs), `bf`, `BuffsChanged`, the sheet rebuilt with its `buff` source and what changed of the
+  window sent. 1000 steps after 100; the test checks the card runs and no line was refused. Measured 0 at once: the
+  running buffs' lists keep their capacity, the sheet refills its own buffers (`docs/spec/combat/buffs.md` §8).
 - `walk_allocations`: movement's own `walk` (`testkit::budgets::WALK_EAST`, `WALK_BACK`, `WALK_TOO_FAR`): ten
   players walk one cell and back, each accepted walk checked (speed, cell, distance), answered with `cond` and shown
   to the nine others as `mv`; one walk in fifty goes 11 cells, refused with `cond` and `tp` to the map. The test
@@ -204,7 +212,9 @@ with movement's own `walk` (`walk_dispatch_ns`): its checks and the walker's `co
 (task 4.7): 100 000 `wear` swaps of [`equip_allocations`](#3-allocations-on-the-hot-paths)'s geared players
 (`equip_dispatch_ns`); `bench_stat_recompute`: 200 000 rebuilds of full gear (`stat_recompute_ns`);
 `bench_skill_dispatch` (task 5.6): 100 000 steps of [`skill_dispatch_allocations`](#3-allocations-on-the-hot-paths)'s
-`bench_rearm` and `u_s` after 10 000 (`skill_dispatch_ns`; budget × 1.5).
+`bench_rearm` and `u_s` after 10 000 (`skill_dispatch_ns`; budget × 1.5); `bench_buff_cycle` (task 5.7): 100 000
+steps of [`buff_cycle_allocations`](#3-allocations-on-the-hot-paths)'s `bench_buff 4` after 10 000 (`buff_cycle_ns`;
+budget × 1.5).
 
 `hit_pipeline_instructions` (phase 5, task 5.4; `xtask bench`): `hit_pipeline` in the same file, one hit of
 [`hit_pipeline_allocations`](#3-allocations-on-the-hot-paths)'s bench after 200 warm ones: 3700 instructions, budget

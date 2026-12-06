@@ -45,6 +45,7 @@ const SIM: Run = Run {
         "ai_tick_allocations",
         "hit_pipeline_allocations",
         "skill_dispatch_allocations",
+        "buff_cycle_allocations",
         "player_entity_bytes",
         "stat_sheet_bytes",
         "map_instance_bytes",
@@ -108,7 +109,7 @@ const DISPATCH: Run = Run {
         "test(=cases::budgets::bench_packet_dispatch) | test(=cases::budgets::bench_walk_dispatch) \
          | test(=cases::budgets::bench_equip_dispatch) | test(=cases::budgets::bench_stat_recompute) \
          | test(=cases::budgets::bench_ai_tick) | test(=cases::budgets::bench_path_search) \
-         | test(=cases::budgets::bench_skill_dispatch)",
+         | test(=cases::budgets::bench_skill_dispatch) | test(=cases::budgets::bench_buff_cycle)",
     ],
     budgeted: &[
         "packet_dispatch_ns",
@@ -118,6 +119,7 @@ const DISPATCH: Run = Run {
         "ai_tick_ns",
         "path_search_ns",
         "skill_dispatch_ns",
+        "buff_cycle_ns",
     ],
 };
 

@@ -1,3 +1,7 @@
 1	Lahmer Arm
 2	Der Arm schmerzt nach dem Treffer.
 3	Zweiter Atem
+4	Blutung
+5	Starker Arm
+6	Verwurzelt
+7	Kraft

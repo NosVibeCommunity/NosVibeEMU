@@ -4,7 +4,7 @@ use content::{AttackKind, Element};
 use effects::{
     Activation, Bucket, Condition, Effect, EffectKind, Inert, Op, RawBCard, SpecialId, Stacking, StatId, StateFlag,
 };
-use ids::{Class, EquipSlot, ItemInstanceId, ItemVnum, SkillVnum, TextKey};
+use ids::{CardId, Class, EquipSlot, ItemInstanceId, ItemVnum, SkillVnum, TextKey};
 
 use super::base::{ClassKinds, HitKind, class_kinds};
 use super::caps::{bucket_bounds, stat_bounds};
@@ -52,10 +52,19 @@ pub enum Source {
         /// Which of the skill's effect slots (from 0).
         effect: u8,
     },
+    /// A running buff (task 5.7, `docs/spec/combat/buffs.md` §3).
+    Buff {
+        /// The card.
+        card: CardId,
+        /// The level its values resolve with: its caster's.
+        level: u8,
+        /// Which of the card's slots (the effects, then the side effects; from 0).
+        effect: u8,
+    },
 }
 
 impl Source {
-    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`, `passive`.
+    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`, `passive`, `buff`.
     #[must_use]
     pub const fn kind_name(self) -> &'static str {
         match self {
@@ -63,6 +72,7 @@ impl Source {
             Self::Item { .. } => "item",
             Self::Tattoo { .. } => "tattoo",
             Self::Passive { .. } => "passive",
+            Self::Buff { .. } => "buff",
         }
     }
 
@@ -71,7 +81,7 @@ impl Source {
     pub const fn slot(self) -> Option<EquipSlot> {
         match self {
             Self::Item { slot, .. } => Some(slot),
-            Self::Base { .. } | Self::Tattoo { .. } | Self::Passive { .. } => None,
+            Self::Base { .. } | Self::Tattoo { .. } | Self::Passive { .. } | Self::Buff { .. } => None,
         }
     }
 }
@@ -745,7 +755,12 @@ impl StatSheet {
     /// A decoded effect from `source`, resolved with the holder's level, sorted into the totals, the lists apart, the
     /// procs, the states, the specials or the unknown (`docs/spec/stats/sheet.md` §3).
     pub(super) fn effect(&mut self, source: Source, effect: &Effect, text: TextRef) {
-        let level = u16::from(self.holder.level);
+        self.effect_at(source, effect, text, self.holder.level);
+    }
+
+    /// [`StatSheet::effect`], its values resolved with `level` (a buff's: its caster's level, plan §8.4).
+    pub(super) fn effect_at(&mut self, source: Source, effect: &Effect, text: TextRef, level: u8) {
+        let level = u16::from(level);
         let passive = matches!(effect.when, Activation::Passive);
         let amount = effect.args.amount().map_or(0, |value| value.resolve(level));
         let (target, value) = match effect.what {
@@ -779,16 +794,18 @@ impl StatSheet {
             contribution,
         };
         match effect.what {
-            EffectKind::Stat { .. } | EffectKind::Damage { .. } if !passive => self.proc(effect, value, contribution),
+            EffectKind::Stat { .. } | EffectKind::Damage { .. } if !passive => {
+                self.proc(effect, value, contribution, level);
+            }
             EffectKind::Stat { stat, op, .. } => {
                 let highest = effect.stacking == Stacking::Max;
                 self.fold(entry, op, |sheet| sheet.stat(stat, value, highest, source));
             }
             EffectKind::Damage { bucket, op, .. } => self.fold(entry, op, |sheet| sheet.damage(bucket, value, source)),
-            EffectKind::Proc { .. } => self.proc(effect, amount, contribution),
+            EffectKind::Proc { .. } => self.proc(effect, amount, contribution, level),
             EffectKind::State(flag) => {
                 if !passive {
-                    self.proc(effect, 0, contribution);
+                    self.proc(effect, 0, contribution, level);
                 } else if effect.condition == Condition::None {
                     self.states.insert(flag);
                 } else {
@@ -878,8 +895,7 @@ impl StatSheet {
         }
     }
 
-    fn proc(&mut self, effect: &Effect, amount: i32, contribution: u16) {
-        let level = u16::from(self.holder.level);
+    fn proc(&mut self, effect: &Effect, amount: i32, contribution: u16, level: u16) {
         let chance = match effect.what {
             EffectKind::Proc { chance, .. } => chance.resolve(level),
             _ => 100,

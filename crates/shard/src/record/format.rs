@@ -10,7 +10,7 @@
 //! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! respawn due=31200 spawn=monster:3
-//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
@@ -32,8 +32,8 @@
 //! others alike.
 
 use super::{
-    ContentStamp, Event, InstanceState, PinState, PlayerState, PopulationState, Recording, RecordingHeader, Snapshot,
-    TimerState,
+    BuffState, ContentStamp, Event, InstanceState, PinState, PlayerState, PopulationState, Recording, RecordingHeader,
+    Snapshot, TimerState,
 };
 use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed};
 use content::ShellGrade;
@@ -81,7 +81,9 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// `skilled`, `regen`, `cast`, `cooldowns`; a game master's trace is not recorded) and each monster's skill cooldown
 /// (`skills_ready`).
 /// 10: each player's and each entering character's experience and gold (`earned`), and the monster that dropped a
-/// ground item (`by`).
+/// ground item (`by`); each player's and each monster's running buffs (`effects`: card, caster level, caster, start,
+/// end, side effects' start, version, each effect's next tick; the rest comes from the card in the recording's
+/// content).
 pub const FORMAT_VERSION: u32 = 10;
 
 /// Why a recording file does not read.
@@ -335,6 +337,7 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
                 .map(|c| format!("{}.{}.{}", c.skill.get(), c.cast_id, c.ready.as_millis()))
         ),
     )?;
+    write!(out, " effects={}", effects_text(&p.effects))?;
     let items = &p.items;
     write!(
         out,
@@ -856,7 +859,7 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
         writeln!(
             out,
             "monster key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} ai={} \
-             next_think={} next_attack={} route={} attackers={} maxima={} skills_ready={}",
+             next_think={} next_attack={} route={} attackers={} maxima={} skills_ready={} effects={}",
             m.vnum.get(),
             spawn_text(m.spawn()),
             m.client_id(),
@@ -872,7 +875,13 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             route_text(m.route),
             attackers_text(p.attackers.iter().find(|(slot, _)| slot == key).map(|(_, list)| list)),
             m.maxima_version,
-            m.skills_ready.as_millis()
+            m.skills_ready.as_millis(),
+            effects_text(
+                p.effects
+                    .iter()
+                    .find(|(slot, _)| slot == key)
+                    .map_or(&[][..], |(_, list)| list.as_slice())
+            )
         )?;
     }
     for (key, n) in &p.npcs {
@@ -989,6 +998,82 @@ fn cast_of(text: &str) -> Option<Cast> {
         },
     };
     Some(Cast { skill, aim, ends })
+}
+
+/// Running buffs as `<card>/<level>/<caster>/<started>/<ends>/<side effects>/<version>/<next ticks>` joined by `,`
+/// (each time `-` when none, the next ticks joined by `+`, `~` for a buff without effects); `-` for none.
+fn effects_text(states: &[BuffState]) -> String {
+    let words: Vec<String> = states
+        .iter()
+        .map(|state| {
+            let next: Vec<String> = state
+                .next
+                .iter()
+                .map(|time| optional(time.map(GameTime::as_millis)))
+                .collect();
+            format!(
+                "{}/{}/{}/{}/{}/{}/{}/{}",
+                state.card.get(),
+                state.level,
+                state.caster.map_or_else(|| "-".to_owned(), entity_text),
+                state.started.as_millis(),
+                optional(state.ends.map(GameTime::as_millis)),
+                optional(state.side_at.map(GameTime::as_millis)),
+                state.version,
+                if next.is_empty() {
+                    "~".to_owned()
+                } else {
+                    next.join("+")
+                },
+            )
+        })
+        .collect();
+    if words.is_empty() {
+        "-".to_owned()
+    } else {
+        words.join(",")
+    }
+}
+
+fn effects_of(text: &str) -> Option<Vec<BuffState>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    let time = |word: &str| -> Option<Option<GameTime>> {
+        if word == "-" {
+            return Some(None);
+        }
+        Some(Some(GameTime::from_millis(word.parse().ok()?)))
+    };
+    text.split(',')
+        .map(|word| {
+            let mut parts = word.split('/');
+            let card = CardId::new(parts.next()?.parse().ok()?);
+            let level = parts.next()?.parse().ok()?;
+            let caster = match parts.next()? {
+                "-" => None,
+                entity => Some(entity_of(entity)?),
+            };
+            let started = GameTime::from_millis(parts.next()?.parse().ok()?);
+            let ends = time(parts.next()?)?;
+            let side_at = time(parts.next()?)?;
+            let version = ContentVersion::new(parts.next()?.parse().ok()?);
+            let next = match parts.next()? {
+                "~" => Vec::new(),
+                ticks => ticks.split('+').map(time).collect::<Option<Vec<_>>>()?,
+            };
+            parts.next().is_none().then_some(BuffState {
+                card,
+                level,
+                caster,
+                started,
+                ends,
+                side_at,
+                version,
+                next,
+            })
+        })
+        .collect()
 }
 
 /// Cooldowns as `<skill>.<cast id>.<ready>` joined by `,`; `-` for none.
@@ -1143,6 +1228,10 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
         let attackers = f.mapped("attackers", attackers_of)?;
         if !attackers.is_empty() {
             population.attackers.push((key, attackers));
+        }
+        let effects = f.mapped("effects", effects_of)?;
+        if !effects.is_empty() {
+            population.effects.push((key, effects));
         }
         population.monsters.push((key, monster));
     }
@@ -1879,6 +1968,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             cooldowns: f.mapped("cooldowns", cooldowns_of)?,
             trace: None,
         },
+        effects: f.mapped("effects", effects_of)?,
         cell: match f.raw("cell")? {
             "-" => None,
             _ => {

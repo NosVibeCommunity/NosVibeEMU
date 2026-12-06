@@ -1,0 +1,184 @@
+//! The actions a hit or a cast fires, carried out (`docs/spec/combat/buffs.md` §6; plan §8.4, D96): the procs of a
+//! hit's outcome (`HitOutcome::actions`) and a skill's per-cast effects on its caster, each turned by `rules::procs`
+//! into orders, which become events: a card put on someone (`CardApplied`, the buffs system's), HP or MP given
+//! (`HealRequested`) or taken (`DamageRequested`). One level of chaining: what an order causes runs as its own event,
+//! never inside the hit (catalogue §6.4.2).
+
+use crate::{Reads, hit};
+use effects::{Activation, CastTarget, EffectKind, Pool};
+use game_api::{Ctx, Entity, Event};
+use rules::combat::{HitOutcome, Side};
+use rules::procs::{Order, Pools, Whom, order, points, tattoo_card};
+use rules::stats::Source;
+
+/// Carries out the actions of a hit of `attacker` on `target`: each fired effect's holder is the attacker (its own
+/// effects and the skill's) or the target (its defence effects), the other side its opponent.
+pub fn after_hit(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, outcome: &HitOutcome) {
+    for fired in outcome.actions.iter() {
+        let (holder, opponent) = match fired.source.side {
+            Side::Attacker | Side::Skill => (attacker, target),
+            Side::Target => (target, attacker),
+        };
+        let tattoo = tattoo_level(ctx, holder, fired.source);
+        for order in order(fired.action, &fired.effect, fired.amount).into_iter().flatten() {
+            let order = match (order, tattoo) {
+                (Order::Apply { to, card }, Some(level)) => Order::Apply {
+                    to,
+                    card: tattoo_card(card, level),
+                },
+                (order, _) => order,
+            };
+            carry(ctx, holder, Some(opponent), order);
+        }
+    }
+}
+
+/// The level of the tattoo a fired effect of a player's sheet comes from, if it does (its card is offset by it).
+fn tattoo_level(ctx: &Ctx<'_>, holder: Entity, source: rules::combat::SourceRef) -> Option<u8> {
+    let Entity::Player(key) = holder else {
+        return None;
+    };
+    if source.side == Side::Skill || source.layer != 0 {
+        return None;
+    }
+    let p = ctx.player(key)?;
+    match p.stats.sheet.contributions().get(usize::from(source.index))?.source {
+        Source::Tattoo { level, .. } => Some(level),
+        _ => None,
+    }
+}
+
+/// A skill's per-cast effects on its caster, once per use (catalogue §6.4.2: one use, one pass): the procs cast on
+/// the caster itself and, for a skill aimed at allies or at its user (no groups yet: the caster is its only ally),
+/// those cast on its target. Each rolls its chance.
+///
+/// Source: reference server, a skill's BCards on its caster run once when it is cast (self buffs: "causes a card").
+pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally: bool) {
+    let level = level_of(ctx, caster);
+    for effect in def.effects.iter().flat_map(|slot| slot.decoded.effects()) {
+        let Activation::Cast(on) = effect.when else {
+            continue;
+        };
+        let mine = match on {
+            CastTarget::Caster => true,
+            CastTarget::Target | CastTarget::AllAround | CastTarget::TargetAndCaster => ally,
+            CastTarget::Defence | CastTarget::Unknown => false,
+        };
+        let EffectKind::Proc { chance, action } = effect.what else {
+            continue;
+        };
+        if !mine {
+            continue;
+        }
+        let chance = chance.resolve(u16::from(level));
+        if chance < 100 && i64::try_from(ctx.rng().below(100)).unwrap_or(i64::MAX) >= i64::from(chance) {
+            continue;
+        }
+        let amount = effect.args.amount().map_or(0, |value| value.resolve(u16::from(level)));
+        for order in order(action, effect, amount).into_iter().flatten() {
+            carry(ctx, caster, Some(caster), order);
+        }
+    }
+}
+
+/// One order of `holder`'s effect: on itself or its opponent.
+fn carry(ctx: &mut Ctx<'_>, holder: Entity, opponent: Option<Entity>, order: Order) {
+    let whom = |to: Whom| match to {
+        Whom::Holder => Some(holder),
+        Whom::Opponent => opponent,
+    };
+    match order {
+        Order::Apply { to, card } => {
+            let Some(target) = whom(to) else {
+                return;
+            };
+            let level = level_of(ctx, holder);
+            ctx.emit(Event::CardApplied {
+                target,
+                card,
+                caster: Some(holder),
+                level,
+            });
+        }
+        Order::Restore {
+            to,
+            pool,
+            basis,
+            amount,
+        } => {
+            let Some(target) = whom(to) else {
+                return;
+            };
+            let Some(points) = points(pool, basis, amount, pools(ctx, target)) else {
+                return;
+            };
+            let size = u32::try_from(points.unsigned_abs()).unwrap_or(u32::MAX);
+            if size == 0 {
+                return;
+            }
+            let event = match (pool, points > 0) {
+                (Pool::Hp, true) => Event::HealRequested {
+                    target,
+                    hp: size,
+                    mp: 0,
+                    healer: Some(holder),
+                },
+                (Pool::Mp, true) => Event::HealRequested {
+                    target,
+                    hp: 0,
+                    mp: size,
+                    healer: Some(holder),
+                },
+                (Pool::Hp, false) => Event::DamageRequested {
+                    target,
+                    attacker: Some(holder).filter(|&holder| holder != target),
+                    amount: size,
+                },
+                // No MP path takes MP outside a skill's cost yet (`buffs.md` question 4).
+                (Pool::Mp, false) => return,
+            };
+            ctx.emit(event);
+        }
+    }
+}
+
+/// An entity's level: a player's, a monster's kind's.
+fn level_of(ctx: &mut Ctx<'_>, entity: Entity) -> u8 {
+    match entity {
+        Entity::Player(key) => ctx.player(key).map_or(1, |p| p.levels.level),
+        Entity::Monster(key) => {
+            let Some(vnum) = ctx.monster(key).map(|m| m.vnum) else {
+                return 1;
+            };
+            ctx.monster_sheet::<Reads>(vnum).map_or(1, |sheet| sheet.level)
+        }
+        Entity::Npc(_) | Entity::Ground(_) => 1,
+    }
+}
+
+/// An entity's points and maxima.
+fn pools(ctx: &mut Ctx<'_>, entity: Entity) -> Pools {
+    match entity {
+        Entity::Player(key) => {
+            let (hp_max, mp_max) = hit::maxima_of_player(ctx, key);
+            ctx.player(key).map_or_else(Pools::default, |p| Pools {
+                hp: p.hp,
+                hp_max,
+                mp: p.mp,
+                mp_max,
+            })
+        }
+        Entity::Monster(key) => {
+            let Some((hp_max, mp_max)) = hit::maxima_of_monster(ctx, key) else {
+                return Pools::default();
+            };
+            ctx.monster(key).map_or_else(Pools::default, |m| Pools {
+                hp: m.hp,
+                hp_max,
+                mp: m.mp,
+                mp_max,
+            })
+        }
+        Entity::Npc(_) | Entity::Ground(_) => Pools::default(),
+    }
+}

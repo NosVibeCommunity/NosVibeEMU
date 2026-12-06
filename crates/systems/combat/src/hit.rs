@@ -172,17 +172,26 @@ fn fighter<'w>(
                 stats.main()
             };
             let hp = i32::try_from(p.hp).unwrap_or(i32::MAX);
+            let mut fighter = Fighter::player(stats, profile, hp);
+            if let Some(effects) = p.effects.as_deref() {
+                (fighter.buffs, fighter.debuffs) = effects.counts();
+            }
             Some(Side {
-                fighter: Fighter::player(stats, profile, hp),
+                fighter,
                 kind_of_main: profile.kind,
             })
         }
         Entity::Monster(key) => {
             let m = world.monster(key)?;
             let sheet = sheet?;
+            let kind = sheet.attack.unwrap_or(AttackKind::Melee);
+            let mut fighter = monster_fighter(sheet, m.hp);
+            if let Some(effects) = world.effects(entity) {
+                with_buffs(&mut fighter, effects, kind);
+            }
             Some(Side {
-                fighter: monster_fighter(sheet, m.hp),
-                kind_of_main: sheet.attack.unwrap_or(AttackKind::Melee),
+                fighter,
+                kind_of_main: kind,
             })
         }
         Entity::Npc(_) | Entity::Ground(_) => None,
@@ -190,8 +199,8 @@ fn fighter<'w>(
 }
 
 /// A monster's fighter from its kind's sheet: its level, race, element, attack and defence numbers and its HP. Its
-/// defence counts as its armour too (it wears none: the lab's default, `damage.md` §2). No modifier layer yet: a
-/// monster's own effects and its buffs join with task 5.7 (`hits.md` question 2).
+/// defence counts as its armour too (it wears none: the lab's default, `damage.md` §2). Its buffs join through
+/// [`with_buffs`]; its definition's own effects are not a layer yet (`hits.md` question 2).
 #[must_use]
 pub fn monster_fighter(sheet: &MonsterSheet, hp: u32) -> Fighter<'static> {
     let r = sheet.resistances;
@@ -230,6 +239,54 @@ pub fn monster_fighter(sheet: &MonsterSheet, hp: u32) -> Fighter<'static> {
         states: rules::stats::StateSet::default(),
         layers: [None, None],
     }
+}
+
+/// A buffed monster's fighter, attacking with `kind` (`docs/spec/combat/buffs.md` §3): its overlay is its first layer (D88: the pipeline
+/// adds it to the kind's numbers), whose always-on flat values join the numbers the pipeline starts from, as a player's
+/// sheet's join its profiles (attack, hit rate, critical chance by its attack kind; defences, dodge, resistances); its
+/// good and bad buffs are counted.
+pub fn with_buffs<'w>(fighter: &mut Fighter<'w>, effects: &'w game_api::Effects, kind: AttackKind) {
+    use effects::StatId as S;
+    (fighter.buffs, fighter.debuffs) = effects.counts();
+    let Some(overlay) = effects.overlay.as_deref().filter(|_| !effects.is_empty()) else {
+        return;
+    };
+    let total = |stat| overlay.total(stat);
+    let (attack, hit) = match kind {
+        AttackKind::Melee => (total(S::AttackFlatMelee), total(S::HitFlatMelee)),
+        AttackKind::Ranged => (total(S::AttackFlatRanged), total(S::HitFlatRanged)),
+        AttackKind::Magic => (total(S::AttackFlatMagic), 0),
+    };
+    let attack = attack.saturating_add(total(S::AttackFlatAll));
+    let a = &mut fighter.attack;
+    a.own.min = a.own.min.saturating_add(attack);
+    a.own.max = a.own.max.saturating_add(attack);
+    a.hit = a.hit.saturating_add(hit).saturating_add(total(S::HitFlatAll));
+    a.crit_chance = a.crit_chance.saturating_add(total(S::CritChance));
+    let d = &mut fighter.defence;
+    let all = total(S::DefenceFlatAll);
+    for (value, stat) in d
+        .total
+        .iter_mut()
+        .zip([S::DefenceFlatMelee, S::DefenceFlatRanged, S::DefenceFlatMagic])
+    {
+        *value = value.saturating_add(all).saturating_add(total(stat));
+    }
+    let dodge = total(S::DodgeFlatAll);
+    for (value, stat) in d.dodge.iter_mut().zip([S::DodgeFlatMelee, S::DodgeFlatRanged]) {
+        *value = value.saturating_add(dodge).saturating_add(total(stat));
+    }
+    let resist = total(S::ResistanceAll);
+    let stats = [
+        S::ResistanceFire,
+        S::ResistanceWater,
+        S::ResistanceLight,
+        S::ResistanceShadow,
+    ];
+    for (value, stat) in d.resistances.iter_mut().zip(stats) {
+        *value = value.saturating_add(resist).saturating_add(total(stat));
+    }
+    fighter.layers[0] = Some(overlay);
 }
 
 /// The kind of attack a skill makes: its own, or the attacker's main attack for "other", "charge" and "dash".

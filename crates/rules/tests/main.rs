@@ -2,4 +2,5 @@
 
 mod combat;
 mod position;
+mod procs;
 mod stats;

@@ -3,12 +3,13 @@
 use crate::cast::resolve;
 use crate::hit;
 use game_api::{Ctx, Entity, PacketError, PlayerKey};
-use packets::combat::{Status, TargetInfo};
+use packets::combat::{Status, StatusBuff, StatusBuffs, TargetInfo};
 use packets::entity::EntityRef;
 use rules::stats::MonsterSheet;
+use std::borrow::Cow;
 
-/// `ncif <type> <id>`: `st` for a living player or monster on the player's instance, other than itself (no running
-/// effects yet: task 5.7).
+/// `ncif <type> <id>`: `st` for a living player or monster on the player's instance, other than itself, with its
+/// running buffs (card and caster level, in the order they landed; `docs/spec/combat/buffs.md` §4).
 ///
 /// Source: reference server, the target information handler (nothing for the player itself, the dead, or an entity not
 /// there) and the status generator.
@@ -22,7 +23,7 @@ pub fn target_info(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(
         .and_then(game_api::Player::instance)
         .ok_or(PacketError::NotNow)?;
     let entity = resolve(ctx, instance, packet.target).ok_or(PacketError::NotNow)?;
-    let status = match entity {
+    let mut status = match entity {
         Entity::Player(key) if key != player => {
             let (hp_max, mp_max) = hit::maxima_of_player(ctx, key);
             let p = ctx
@@ -50,6 +51,22 @@ pub fn target_info(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(
         }
         Entity::Player(_) | Entity::Npc(_) | Entity::Ground(_) => return Err(PacketError::NotNow),
     };
+    let buffs: Vec<StatusBuff> = ctx
+        .effects(entity)
+        .map(|effects| {
+            effects
+                .buffs()
+                .iter()
+                .map(|buff| StatusBuff {
+                    card: buff.card.get(),
+                    level: buff.level,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if !buffs.is_empty() {
+        status.buffs = Some(StatusBuffs(Cow::Owned(buffs)));
+    }
     ctx.send(player, &status);
     Ok(())
 }

@@ -202,7 +202,9 @@ Each is decoded as written in its row (`assumed` unless stated) until a source s
 25. 17.4 `x2` and 81.3 `x2`: the 80 % cooldown cap combined or per sub-type, and the minimum cooldown.
 26. 71.4 `x1` and 128.1 `x2`: one shared 75 % cap.
 27. The card interval's unit: the reference server ticks every 2 × interval seconds; `Activation::Periodic` keeps the
-    stored interval.
+    stored interval. *Applied by task 5.7* (`world::MS_PER_INTERVAL`, [`buffs.md`](buffs.md) §3: the first tick on
+    the first map tick after the card landed, then every period); still to check in game with one bleeding card
+    (`buffs.md` question 7).
 28. A worn item's proc with cast type 0 (decoded passive while worn), and cast types 1 and 2 on slots the reference
     server runs no hit triggers for (jewellery, gloves, boots, mask, fairy: decoded by the cast type's side).
 29. Cast type 5 (one use in the data): no source; the target is unknown and the party the row's own.

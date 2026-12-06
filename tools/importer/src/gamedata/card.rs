@@ -11,6 +11,15 @@ use std::collections::BTreeMap;
 /// The file.
 pub const FILE: &str = "Card.dat";
 
+/// The cards that survive a logout with their time left (and a death): server-side data, the reference server's
+/// one-hour item buffs ("keep on logout": Ancelloan's blessing 121, the guardian angel 122, the fairy booster 131,
+/// the soulstone blessing 146, the ice flower 340, the fairy experience potion 393; `docs/spec/combat/buffs.md` §5).
+pub const SAVED: [u16; 6] = [121, 122, 131, 146, 340, 393];
+
+/// The cards that survive a death without being saved: server-side data, the reference server's "not removed on
+/// death" buffs (the Tart Harpdem level 684).
+pub const KEPT_ON_DEATH: [u16; 1] = [684];
+
 /// A card's document from its block.
 ///
 /// # Errors
@@ -95,6 +104,8 @@ pub fn card(mut block: Block<'_>, notes: &mut Notes) -> Result<CardDoc, DataErro
         element,
         partner_level: style.int(4),
         constant,
+        saved: SAVED.contains(&id),
+        kept_on_death: KEPT_ON_DEATH.contains(&id),
         side_effects_delay: time.int(1),
         on_expiry,
         effects: effects(&mut first, 3),

@@ -36,6 +36,7 @@ that fails answers `cancel 0 0 1` and nothing else happens.
 |---|---|---|---|
 | 1 | the player stands on a map | `no_map` | reference server: skill handler, basic checks |
 | 2 | it is alive | `dead` | same |
+| 2b | no state of its buffs keeps it from attacking (`cannot_attack`; after the skill is known, `cannot_attack.melee`, `.ranged`, `.magic` for a skill of that kind) | `held` | reference server: the skill handler's first check (able to fight); ours: the per-kind states ([`buffs.md`](buffs.md) question 5) |
 | 3 | it is not an invisible game master | `invisible` | same |
 | 4 | it is not casting a skill | `casting` | same |
 | 5 | it knows a skill of that cast ID that is not passive, aimed at no one for `u_as` and at someone for `u_s` | `unknown_skill` | same (the learned skill by cast ID) |
@@ -90,5 +91,6 @@ effects), an area's targets into another (50), the packets through the engine's 
 4. **The refusal's message.** Not enough MP: the reference server sends a sound and a yellow chat line besides
    `cancel`. Not sent.
 5. **A self skill that hits no one.** The `su` on the caster is ours; to check in the client that it draws the
-   skill as the reference server's buff path would (task 5.7 gives such skills their buffs).
+   skill as the reference server's buff path would. Its per-cast effects on the caster (its self buffs) run once per
+   use (task 5.7, [`buffs.md`](buffs.md) §6).
 6. **Specialist skills** and their bars (morph-dependent quick bars) are Phase 7.

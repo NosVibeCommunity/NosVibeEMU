@@ -1,0 +1,217 @@
+//! A card put on an entity (`docs/spec/combat/buffs.md` §2): `CardApplied` answered.
+
+use crate::{Reads, actions, alive, changed, end, show};
+use content::{CardDef, Category, Element};
+use effects::{Activation, StatId};
+use game_api::{Buff, Ctx, Entity, Event};
+use ids::CardId;
+use packets::buffs::BuffEffectShown;
+
+/// What became of a card put on an entity.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Landing {
+    /// It runs now.
+    Landed,
+    /// The same card ran: it starts over (its time, its periodic effects, the new caster and level).
+    Renewed,
+    /// It took the place of another card of its group.
+    Replaced(CardId),
+    /// A card of its group with a higher level runs: it did not land.
+    Outranked(CardId),
+    /// The holder resisted it (a bad card).
+    Resisted,
+    /// It cannot land: no such card, a holder that is gone or dead, or of another element than the card's.
+    Refused,
+}
+
+impl Landing {
+    /// The stable name (`buff.apply`'s answer).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Landed => "landed",
+            Self::Renewed => "renewed",
+            Self::Replaced(_) => "replaced",
+            Self::Outranked(_) => "outranked",
+            Self::Resisted => "resisted",
+            Self::Refused => "refused",
+        }
+    }
+}
+
+/// On `CardApplied`.
+pub fn on_card_applied(ctx: &mut Ctx<'_>, event: &Event) {
+    if let Event::CardApplied {
+        target,
+        card,
+        caster,
+        level,
+    } = *event
+    {
+        land(ctx, target, card, caster, level);
+    }
+}
+
+/// Puts `card` on `target`, cast by `caster` at `level`. In order: the card exists and the holder lives; a card of an
+/// element lands only on a holder of that element; a bad card may be resisted; then its group decides (R1): the same
+/// card starts over, a card of the group with a higher level stays (this one does not land), any other card of the
+/// group is replaced; cards of other groups stack. A card that lands: `bf` to a player holder, `bf_e` for a constant
+/// card, its start effects run once, `BuffsChanged`.
+///
+/// Source: reference server, the buff add handler (element check; the same card removed first; by group: a higher
+/// level stays, the same level and card refreshes, anything else replaces); catalogue §2.1 R1; catalogue §6.4.8 (every
+/// bad card through the resistance check).
+pub fn land(ctx: &mut Ctx<'_>, target: Entity, card: CardId, caster: Option<Entity>, level: u8) -> Landing {
+    land_until(ctx, target, card, caster, level, None)
+}
+
+/// [`land`], ending at `ends` rather than after the card's duration (a saved buff started again at an entry).
+pub fn land_until(
+    ctx: &mut Ctx<'_>,
+    target: Entity,
+    card: CardId,
+    caster: Option<Entity>,
+    level: u8,
+    ends: Option<game_api::GameTime>,
+) -> Landing {
+    let now = ctx.now();
+    let view = ctx.view::<Reads>();
+    let version = view.version();
+    let Some(def) = view.card(card) else {
+        return Landing::Refused;
+    };
+    if !alive(ctx, target) || !same_element(ctx, target, def.element) {
+        return Landing::Refused;
+    }
+    if def.disposition == content::Disposition::Bad && resisted(ctx, target, def) {
+        return Landing::Resisted;
+    }
+    let Some(effects) = ctx.effects_mut(target) else {
+        return Landing::Refused;
+    };
+    let landing = match effects.in_group(def.group) {
+        Some(same) if same.card == card => Landing::Renewed,
+        Some(other) if other.card_level > def.level => return Landing::Outranked(other.card),
+        Some(other) => Landing::Replaced(other.card),
+        None => Landing::Landed,
+    };
+    let mut buff = Buff::new(def, level, caster, now, version);
+    if ends.is_some() {
+        buff.ends = ends;
+    }
+    if let Landing::Replaced(other) = landing {
+        end::end_quietly(ctx, target, other);
+    }
+    let Some(effects) = ctx.effects_mut(target) else {
+        return Landing::Refused;
+    };
+    effects.insert(buff, def);
+    show(ctx, target, card, buff.tenths_left(now), level);
+    if def.constant {
+        constant_effect(ctx, target, def);
+    }
+    for slot in def.effects.iter() {
+        for effect in slot
+            .effect
+            .decoded
+            .effects()
+            .filter(|effect| effect.when == Activation::OnApply)
+        {
+            actions::carry_out(ctx, target, caster, effect, level);
+        }
+    }
+    changed(ctx, target);
+    landing
+}
+
+/// Whether a card of `element` may land on `target`: a card without one on anyone, else only on a holder of that
+/// element (a player's fairy's, a monster's own).
+///
+/// Source: reference server, the buff add handler (a card whose element is not neutral is skipped unless the entity's
+/// element is the card's).
+fn same_element(ctx: &mut Ctx<'_>, target: Entity, element: Option<Element>) -> bool {
+    let Some(element) = element.filter(|element| *element != Element::Neutral) else {
+        return true;
+    };
+    let own = match target {
+        Entity::Player(key) => ctx
+            .player(key)
+            .and_then(|p| p.stats.sheet.fairy())
+            .map(|fairy| fairy.element),
+        Entity::Monster(key) => {
+            let Some(vnum) = ctx.monster(key).map(|m| m.vnum) else {
+                return false;
+            };
+            ctx.monster_sheet::<Reads>(vnum).map(|sheet| sheet.element)
+        }
+        Entity::Npc(_) | Entity::Ground(_) => None,
+    };
+    own == Some(element)
+}
+
+/// Whether `target` resists a bad card: its debuff resistance against the card's category (`debuff_resist.all` plus
+/// the category's), counting only the effects whose level limit reaches the card's level, as a chance in percent.
+///
+/// Source: reference server, the resistance check (the "never bad effect" chances by category, each up to a card
+/// level); catalogue §6.4.8. Ours: the chances add (`buffs.md` question 3).
+fn resisted(ctx: &mut Ctx<'_>, target: Entity, def: &CardDef) -> bool {
+    let category = match def.category {
+        Category::None => StatId::DebuffResistGeneral,
+        Category::Magic => StatId::DebuffResistMagic,
+        Category::Poison => StatId::DebuffResistPoison,
+        Category::Disease => StatId::DebuffResistDisease,
+    };
+    let (sheet, level) = match target {
+        Entity::Player(key) => match ctx.player(key) {
+            Some(p) => (Some(&p.stats.sheet), p.levels.level),
+            None => return false,
+        },
+        Entity::Monster(_) => (ctx.effects(target).and_then(|effects| effects.overlay.as_deref()), 1),
+        Entity::Npc(_) | Entity::Ground(_) => return false,
+    };
+    let Some(sheet) = sheet else {
+        return false;
+    };
+    let chance = rules::procs::debuff_resistance(sheet, category, def.level, level);
+    chance > 0 && crate::roll(ctx) < i64::from(chance)
+}
+
+/// `bf_e` to the holder's instance for a constant card: with time 0, then with its duration in milliseconds.
+///
+/// Source: reference server, a constant card's effect broadcast twice when it lands.
+fn constant_effect(ctx: &mut Ctx<'_>, target: Entity, def: &CardDef) {
+    let (Some(entity), Some(instance)) = (entity_ref(ctx, target), instance_of(ctx, target)) else {
+        return;
+    };
+    let duration = u64::try_from(def.duration).unwrap_or(0) * 100;
+    for time in [0, duration] {
+        ctx.broadcast(
+            game_api::Audience::Instance(instance),
+            &BuffEffectShown {
+                entity,
+                card: def.id.get(),
+                time,
+            },
+        );
+    }
+}
+
+/// How packets name an entity.
+pub fn entity_ref(ctx: &Ctx<'_>, entity: Entity) -> Option<packets::entity::EntityRef> {
+    use packets::entity::EntityRef;
+    match entity {
+        Entity::Player(key) => ctx.player(key).map(|p| EntityRef::player(p.character())),
+        Entity::Monster(key) => ctx.monster(key).map(|m| EntityRef::monster(m.client_id().get())),
+        Entity::Npc(_) | Entity::Ground(_) => None,
+    }
+}
+
+/// The instance an entity stands on.
+pub fn instance_of(ctx: &Ctx<'_>, entity: Entity) -> Option<game_api::MapInstanceId> {
+    match entity {
+        Entity::Player(key) => ctx.player(key).and_then(game_api::Player::instance),
+        Entity::Monster(key) => Some(key.instance()),
+        Entity::Npc(key) => Some(key.instance()),
+        Entity::Ground(key) => Some(key.instance()),
+    }
+}

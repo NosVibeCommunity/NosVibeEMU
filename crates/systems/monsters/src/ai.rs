@@ -15,6 +15,7 @@
 
 use crate::Reads;
 use content::Ai as AiConstants;
+use content::effects::StateFlag;
 use content::{CellPos, Grid, MonsterDef, SkillAffects, SkillDef, SkillHit, SkillTarget};
 use game_api::path::{Route, Search, neighbours, straight_step, walk};
 use game_api::{
@@ -285,7 +286,7 @@ fn walk_toward(
     if let Some(monster) = ctx.monster_mut(key) {
         monster.route = route;
     }
-    if to == from || ctx.move_monster(key, to).is_err() {
+    if to == from || held(ctx, key, StateFlag::CannotMove) || ctx.move_monster(key, to).is_err() {
         return Walked::Stayed;
     }
     let packet = Moved {
@@ -570,6 +571,9 @@ fn engage(
     if kind.hit_chance == 0 || ctx.rng().below(100) >= kind.hit_chance * 20 {
         return Some(u64::from(ai.reposition_ms));
     }
+    if held(ctx, key, StateFlag::CannotAttack) {
+        return Some(u64::from(ai.reposition_ms));
+    }
     let mut shared = false;
     ctx.for_each_within(instance, monster.cell(), 0, EntityKinds::MONSTERS, |entity, _| {
         shared |= entity != Entity::Monster(key);
@@ -826,4 +830,13 @@ pub fn first_think(ctx: &mut Ctx<'_>, entity: Entity) {
         }
         Entity::Player(_) | Entity::Ground(_) => {}
     }
+}
+
+/// Whether a state of a monster's buffs holds (`docs/spec/combat/buffs.md` §3): one that cannot move stays where it
+/// is, one that cannot attack waits.
+///
+/// Source: reference server, a monster's AI checks that it can move and attack (its effects' states).
+fn held(ctx: &Ctx<'_>, key: MonsterKey, flag: StateFlag) -> bool {
+    ctx.effects(Entity::Monster(key))
+        .is_some_and(|effects| effects.states().contains(flag))
 }

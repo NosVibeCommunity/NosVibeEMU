@@ -438,6 +438,7 @@ name = "game"
 version = "0.0.0"
 dependencies = [
  "game-api",
+ "system-buffs",
  "system-combat",
  "system-inventory",
  "system-monsters",
@@ -1544,6 +1545,20 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "system-buffs"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "effects",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
+ "testkit",
+ "workspace-hack",
 ]
 
 [[package]]

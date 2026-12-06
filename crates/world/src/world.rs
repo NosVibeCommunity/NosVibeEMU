@@ -2,6 +2,7 @@
 //! keep them in step. Data and operations only: what happens when is the shard's (`shard`), what it means the systems'.
 
 use crate::attackers::Attacker;
+use crate::effects::Effects;
 use crate::entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, Local, MonsterKey, NpcKey};
 use crate::ground::{GroundItem, NewGroundItem};
 use crate::instance::{MapInstance, MapInstanceId};
@@ -650,6 +651,50 @@ impl World {
         if let Some(map) = self.instances.get_mut(key.instance.0) {
             map.population.forget_attackers(key.slot);
         }
+    }
+
+    /// An entity's running buffs (`docs/spec/combat/buffs.md`): a player's on its row, a monster's in its instance's
+    /// pool. `None` when it has none or is gone.
+    #[must_use]
+    pub fn effects(&self, entity: Entity) -> Option<&Effects> {
+        match entity {
+            Entity::Player(key) => self.player(key)?.effects.as_deref(),
+            Entity::Monster(key) => self.instances.get(key.instance.0)?.population.effects(key.slot),
+            Entity::Npc(_) | Entity::Ground(_) => None,
+        }
+    }
+
+    /// An entity's running buffs to change, made empty when it has none; `None` for one that is gone or runs no buffs
+    /// (an NPC, a ground item).
+    pub fn effects_mut(&mut self, entity: Entity) -> Option<&mut Effects> {
+        match entity {
+            Entity::Player(key) => Some(&mut **self.player_mut(key)?.effects.get_or_insert_with(Box::default)),
+            Entity::Monster(key) => self.instances.get_mut(key.instance.0)?.population.effects_mut(key.slot),
+            Entity::Npc(_) | Entity::Ground(_) => None,
+        }
+    }
+
+    /// Takes an entity's running buffs away; what it had.
+    pub fn take_effects(&mut self, entity: Entity) -> Option<Box<Effects>> {
+        match entity {
+            Entity::Player(key) => self.player_mut(key)?.effects.take(),
+            Entity::Monster(key) => self
+                .instances
+                .get_mut(key.instance.0)?
+                .population
+                .take_effects(key.slot),
+            Entity::Npc(_) | Entity::Ground(_) => None,
+        }
+    }
+
+    /// The monsters of an instance with running buffs, by slot (a recording writes them down).
+    pub fn buffed_monsters(&self, instance: MapInstanceId) -> impl Iterator<Item = (MonsterKey, &Effects)> {
+        self.instances
+            .get(instance.0)
+            .map(|map| map.population.buffed())
+            .unwrap_or_default()
+            .iter()
+            .map(move |(slot, effects)| (MonsterKey { instance, slot: *slot }, &**effects))
     }
 
     /// Takes a monster off its instance.

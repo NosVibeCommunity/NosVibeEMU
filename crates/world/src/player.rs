@@ -1,5 +1,6 @@
 //! [`Player`]: a character in the world, one row of the players table.
 
+use crate::effects::Effects;
 use crate::fight::Fight;
 use crate::instance::MapInstanceId;
 use crate::items::Inventory;
@@ -11,7 +12,7 @@ use core::fmt;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use ids::{CellonOptionId, EquipSlot, RuneId, ShellOptionId, SkillVnum};
 use proto::Codepage;
-use rules::stats::{Gear, Holder, StatSheet, StatsContent, Window, WornItem, window};
+use rules::stats::{BuffSlot, Gear, Holder, StatSheet, StatsContent, Window, WornItem, window};
 
 /// A player of a shard: its row in the players table. Shard-local and never reused: a key kept after the player left
 /// misses.
@@ -291,6 +292,8 @@ pub struct Player {
     pub(crate) progress_changed: bool,
     /// Its state in combat: the combat system's (boxed: a fighting player's lists stay off the row).
     pub fight: Box<Fight>,
+    /// Its running buffs: the buffs system's (`docs/spec/combat/buffs.md`); `None` while none runs.
+    pub effects: Option<Box<Effects>>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -339,6 +342,7 @@ impl Player {
             progress: Box::new(progress),
             progress_changed: false,
             fight: Box::default(),
+            effects: None,
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -460,6 +464,7 @@ impl Player {
         let held = Held {
             items: &self.items,
             skills: self.progress.skills(),
+            buffs: self.effects.as_deref(),
         };
         self.stats.sheet.rebuild(holder, &held, content);
         window(&self.stats.sheet)
@@ -476,6 +481,10 @@ impl Player {
             + self.progress.heap_bytes()
             + size_of::<Fight>()
             + self.fight.heap_bytes()
+            + self
+                .effects
+                .as_ref()
+                .map_or(0, |effects| size_of::<Effects>() + effects.heap_bytes())
     }
 
     /// The bytes its stat sheet takes (its box and the sheet's lists): measured on its own (`stat_sheet_bytes`,
@@ -486,10 +495,12 @@ impl Player {
     }
 }
 
-/// What the sheet reads of a player: its worn items and tattoos, and its learned skills (the passive ones count).
+/// What the sheet reads of a player: its worn items and tattoos, its learned skills (the passive ones count) and its
+/// running buffs.
 struct Held<'a> {
     items: &'a Inventory,
     skills: &'a [SkillVnum],
+    buffs: Option<&'a Effects>,
 }
 
 impl Gear for Held<'_> {
@@ -515,5 +526,9 @@ impl Gear for Held<'_> {
 
     fn skill(&self, index: usize) -> Option<SkillVnum> {
         self.skills.get(index).copied()
+    }
+
+    fn buff(&self, index: usize) -> Option<BuffSlot> {
+        self.buffs.and_then(|buffs| buffs.buff(index))
     }
 }

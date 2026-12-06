@@ -16,6 +16,8 @@
 //!   the equip rules, the move, the item events, the sheet's rebuild and the packets (task 4.7, D71).
 //! - [`HitBench`]: one hit of the damage pipeline, player → monster, full gear, trace off (`hit_pipeline_*`, phase 5
 //!   D102).
+//! - `bench_buff` ([`BENCH_BUFF`], [`BUFF_AGAIN`]): a card put on the sender, as a skill's or a proc's card is
+//!   (`buff_cycle_*`, task 5.7).
 //! - [`StepBench::fighters`], `bench_target` and `bench_rearm` ([`BENCH_TARGET`], [`BENCH_REARM`]): players who know
 //!   the synthetic skills, a monster next to the sender that never dies, and a line that makes the sender's skills
 //!   ready again (and the fighters' HP full): one `u_s` on a monster after it, with its checks, the pipeline and
@@ -143,6 +145,14 @@ pub const BENCH_TARGET: &str = "bench_target";
 /// monster's of its instance set to [`BENCH_HP`], so the next `u_s` is used and hits.
 pub const BENCH_REARM: &str = "bench_rearm";
 
+/// The header of [`bench_system`]'s buff: `bench_buff <card>`: the card put on the sender, cast by itself at its
+/// level (`CardApplied`, as a skill's or a proc's card): the buffs bench (`buff_cycle_*`).
+pub const BENCH_BUFF: &str = "bench_buff";
+
+/// The buffs bench's line: card 4 of the synthetic content (attack +10 for 5 s) again on the sender. Once it runs,
+/// each one ends the running card and starts it over: its end and its start, `bf`, the sheet rebuilt.
+pub const BUFF_AGAIN: &str = "bench_buff 4";
+
 /// The HP of the skill bench's fighters: no hit kills them.
 pub const BENCH_HP: u32 = 1_000_000_000;
 
@@ -169,6 +179,25 @@ pub fn bench_system(r: &mut Registrar<'_>) {
     r.packet(BENCH_HORDE, bench_horde);
     r.packet(BENCH_TARGET, bench_target);
     r.packet(BENCH_REARM, bench_rearm);
+    r.packet(BENCH_BUFF, bench_buff);
+}
+
+fn bench_buff(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let card = line
+        .split(' ')
+        .nth(1)
+        .and_then(|word| word.parse::<u16>().ok())
+        .map(ids::CardId::new)
+        .ok_or(PacketError::NotNow)?;
+    let level = ctx.player(player).map(|p| p.levels.level).ok_or(PacketError::NotNow)?;
+    let holder = world::Entity::Player(player);
+    ctx.emit(game_api::Event::CardApplied {
+        target: holder,
+        card,
+        caster: Some(holder),
+        level,
+    });
+    Ok(())
 }
 
 fn bench_target(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {

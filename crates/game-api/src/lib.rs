@@ -67,11 +67,12 @@ pub use timer::{Scheduled, SystemTimer, TimerEdits, TimerHandler, TimerTarget};
 /// The `world` types a system names. Systems depend on `game-api`, not on `world` (`docs/architecture/crate-graph.md`),
 /// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.
 pub use world::{
-    ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, BuffRecord, Cast, CharacterStats, ClientId,
-    Cooldown, Earned, Entity, EntityKind, EntityKinds, Fight, GameTime, GroundItem, GroundKey, HitLog, Levels,
-    Location, MapInstance, MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player,
-    PlayerFlags, PlayerKey, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role,
-    SavedBuff, TRACE_HITS, TimerKey, Walk, World, landing_cell, random_open_cell, random_walkable_cell,
+    ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, Buff, BuffEffect, BuffRecord, Cast,
+    CharacterStats, ClientId, Cooldown, Earned, Effects, Entity, EntityKind, EntityKinds, Fight, GameTime, GroundItem,
+    GroundKey, HitLog, Levels, Location, MS_PER_INTERVAL, MapInstance, MapInstanceId, Monster, MonsterKey,
+    NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerFlags, PlayerKey, Progress, ProgressRecord,
+    QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, TRACE_HITS, TimerKey, Walk, World,
+    landing_cell, random_open_cell, random_walkable_cell,
 };
 
 /// Paths on a map's grid (`docs/spec/monsters/ai.md` §5): what [`Ctx::search_path`] answers and the route a walker

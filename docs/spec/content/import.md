@@ -121,8 +121,12 @@ What the reference server derives or overrides by item number is not imported (�
 | `TIME` | 0 `duration` (tenths of a second: question 7 of format.md), 1 `side_effects_delay` |
 | `1ST`, `2ST` | 3 and 2 slots of (type, sub-type, chance, interval, first, second) → `effects`, `side_effects` |
 | `LAST` | 0 the card on expiry, 1 its chance → `on_expiry` |
+| (server data) | `saved` for cards 121, 122, 131, 146, 340, 393; `kept_on_death` for card 684 (`importer::gamedata::card::SAVED`, `KEPT_ON_DEATH`) |
 
-*Source:* reference server (its card codec and adapter). The category and disposition codes are the client's own: the
+*Source:* reference server (its card codec and adapter; the two marks: the buffs its item handlers give with the
+flags "keep on logout" (one-hour item buffs: Ancelloan's blessing, guardian angel, fairy booster, soulstone blessing,
+ice flower, fairy experience potion) and "not removed on death" (Tart Harpdem)). Its NPC buffers also give card 27
+with "keep on logout", a card that is a freeze in the client: left out (`../combat/buffs.md` question 6). The category and disposition codes are the client's own: the
 `KIT` tables of `Card.dat`'s header name them (general, magic, poison, disease; good, neutral, bad, in code order).
 
 ## 6. `Skill.dat` → `skills/<nn>.toml`

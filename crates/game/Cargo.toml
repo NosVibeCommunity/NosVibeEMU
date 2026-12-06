@@ -22,6 +22,7 @@ workspace-hack.workspace = true
 # Systems. This is the only crate that lists every system (decision D17 in docs/plan/phase-2.md); `server` and
 # `testkit` reach them through `game::registry`.
 system-presence.workspace = true
+system-buffs.workspace = true
 system-rewards.workspace = true
 system-combat.workspace = true
 system-inventory.workspace = true
