@@ -138,7 +138,7 @@ impl Shard {
             | Event::CompanionChanged { player, .. } => self.state.world.player(player).and_then(Player::instance),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
-            Event::MateJoined { mate } => Some(mate.instance()),
+            Event::MateJoined { mate } | Event::MateAttacks { mate, .. } => Some(mate.instance()),
             Event::Damaged { target, .. }
             | Event::Died { entity: target, .. }
             | Event::HealRequested { target, .. }

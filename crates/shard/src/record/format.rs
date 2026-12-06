@@ -9,11 +9,11 @@
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=- free_mates=-
 //! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1 skills_ready=0 cast=- mp_regen=0 effects=-
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
-//! mate key=0#0 owner=1#2 at=pet:0 id=3 cell=13,7 dir=2 sitting=0 effects=-
+//! mate key=0#0 owner=1#2 at=pet:0 id=3 cell=13,7 dir=2 sitting=0 effects=- fight=-,-,0,0,0
 //! respawn due=31200 spawn=monster:3
 //! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 team_delay=- companions=1 tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
-//! companion at=pet:0 vnum=1 level=6 xp=7 loyalty=1000 hp=100 mp=50 name= team=1 skin=0
+//! companion at=pet:0 vnum=1 level=6 xp=7 loyalty=1000 hp=100 mp=50 name= team=1 skin=0 revival=-
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
 //! events
@@ -56,7 +56,8 @@ use world::items::{
 };
 use world::{
     Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Companion, CompanionKind, CompanionRef,
-    Cooldown, Earned, Entity, Fight, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Mate, MateKey, MateLimits,
+    Cooldown, Earned, Entity, Fight, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Mate, MateFight, MateKey,
+    MateLimits, MateRevival,
     Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey,
     PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId, SlabKey,
     TeamDelay, Transformation, Walk, path::Route,
@@ -404,7 +405,16 @@ fn write_companions(out: &mut String, companions: &[Companion]) -> fmt::Result {
         )?;
         // No name is written empty: a companion's name has 1 to 30 characters.
         escape_into(out, c.name.as_deref().unwrap_or(""), true);
-        writeln!(out, " team={} skin={}", u8::from(c.in_team), c.skin)?;
+        writeln!(
+            out,
+            " team={} skin={} revival={}",
+            u8::from(c.in_team),
+            c.skin,
+            c.live.revival.map_or_else(
+                || "-".to_owned(),
+                |r| format!("{}:{}", r.at.as_millis(), r.percent)
+            )
+        )?;
     }
     Ok(())
 }
@@ -416,7 +426,7 @@ fn read_companions(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<Vec<Companio
         let (n, rest) = lines.expect("companion")?;
         let c = Fields::new(n, rest);
         let name = c.text("name")?;
-        companions.push(Companion::new(
+        let mut companion = Companion::new(
             c.mapped("at", companion_ref_of)?,
             MonsterVnum::new(c.num("vnum")?),
             c.num("level")?,
@@ -426,9 +436,53 @@ fn read_companions(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<Vec<Companio
             (!name.is_empty()).then(|| name.into_boxed_str()),
             c.flag("team")?,
             c.num("skin")?,
-        ));
+        );
+        companion.live.revival = c.mapped_optional("revival", revival_of)?;
+        companions.push(companion);
     }
     Ok(companions)
+}
+
+/// A pending revival, `<at>:<percent>`.
+fn revival_of(text: &str) -> Option<MateRevival> {
+    let (at, percent) = text.split_once(':')?;
+    Some(MateRevival {
+        at: GameTime::from_millis(at.parse().ok()?),
+        percent: percent.parse().ok()?,
+    })
+}
+
+/// A mate's fighting times, `<hurt>,<attacked>,<basic ready>,<skill ready>,<regenerates>` (`-` for none).
+fn fight_text(f: &MateFight) -> String {
+    let time = |at: Option<GameTime>| optional(at.map(|at| at.as_millis()));
+    format!(
+        "{},{},{},{},{}",
+        time(f.hurt_at),
+        time(f.attacked_at),
+        f.basic_ready.as_millis(),
+        f.skill_ready.as_millis(),
+        f.regen_at.as_millis()
+    )
+}
+
+fn fight_of(text: &str) -> Option<MateFight> {
+    let mut parts = text.split(',');
+    let mut next = || parts.next();
+    let time = |word: &str| -> Option<Option<GameTime>> {
+        if word == "-" {
+            Some(None)
+        } else {
+            word.parse().ok().map(|ms| Some(GameTime::from_millis(ms)))
+        }
+    };
+    let fight = MateFight {
+        hurt_at: time(next()?)?,
+        attacked_at: time(next()?)?,
+        basic_ready: GameTime::from_millis(next()?.parse().ok()?),
+        skill_ready: GameTime::from_millis(next()?.parse().ok()?),
+        regen_at: GameTime::from_millis(next()?.parse().ok()?),
+    };
+    next().is_none().then_some(fight)
 }
 
 /// A companion's kind and slot as `<kind>:<slot>`.
@@ -1196,7 +1250,7 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
     for (key, m) in &p.mates {
         writeln!(
             out,
-            "mate key={key} owner={} at={} id={} cell={} dir={} sitting={} effects={}",
+            "mate key={key} owner={} at={} id={} cell={} dir={} sitting={} effects={} fight={}",
             m.owner().slab_key(),
             companion_ref_text(m.companion()),
             m.client_id(),
@@ -1208,7 +1262,8 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
                     .iter()
                     .find(|(slot, _)| slot == key)
                     .map_or(&[][..], |(_, list)| list.as_slice())
-            )
+            ),
+            fight_text(&m.fight)
         )?;
     }
     for respawn in &p.respawns {
@@ -1611,7 +1666,13 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
             cell: f.mapped("cell", cell_of)?,
             direction: f.num("dir")?,
         };
-        let mate = Mate::restored(new, ClientId::new(f.num("id")?), f.flag("sitting")?, None);
+        let mate = Mate::restored(
+            new,
+            ClientId::new(f.num("id")?),
+            f.flag("sitting")?,
+            None,
+            f.mapped("fight", fight_of)?,
+        );
         let key = f.key("key")?;
         let effects = f.mapped("effects", effects_of)?;
         if !effects.is_empty() {
@@ -1838,6 +1899,18 @@ impl<'a> Fields<'a> {
 
     fn mapped<T>(&self, key: &'static str, map: impl FnOnce(&str) -> Option<T>) -> Result<T, FormatError> {
         map(self.raw(key)?).ok_or_else(|| self.error(FormatErrorKind::BadValue(key)))
+    }
+
+    /// A value `map` reads, or `-` for none.
+    fn mapped_optional<T>(
+        &self,
+        key: &'static str,
+        map: impl FnOnce(&str) -> Option<T>,
+    ) -> Result<Option<T>, FormatError> {
+        match self.raw(key)? {
+            "-" => Ok(None),
+            raw => map(raw).map(Some).ok_or_else(|| self.error(FormatErrorKind::BadValue(key))),
+        }
     }
 
     fn character(&self, id: &'static str) -> Result<(CharacterId, Box<str>, Appearance, Levels), FormatError> {
