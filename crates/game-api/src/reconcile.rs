@@ -36,6 +36,8 @@ content::declare_reads!(
     /// places, the idle time, the save interval: `ReadAtUse`) and the base speeds (the speed a character enters the
     /// world with, until its first map join gives it its sheet's: `ReadAtUse`; the stats system reconciles speeds,
     /// D70).
+    /// An NPC's placement and its dialog (`Ctx::npc_dialog`: every system that checks a request against an NPC's dialog
+    /// reads it through the engine, so the choice is made in one place: D131) at use.
     /// The engine's reconcilers are the shard's own; `world` functions that take the content (`linked_instance`,
     /// `broadcast`) are called by the engine only and count as its reads.
     pub struct EngineReads {
@@ -43,5 +45,7 @@ content::declare_reads!(
         MapAttributes: Reconcile,
         WorldSettings: ReadAtUse,
         BaseSpeed: ReadAtUse,
+        Spawns: ReadAtUse,  // an NPC's dialog (`Ctx::npc_dialog`, D131)
+        Dialogs: ReadAtUse, // what that dialog offers, checked at each request
     }
 );

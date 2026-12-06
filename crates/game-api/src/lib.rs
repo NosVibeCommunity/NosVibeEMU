@@ -52,13 +52,14 @@ pub use command::{
     Access, Args, BadArg, Caller, CommandCall, CommandError, CommandHandler, CommandSpec, Param, ParamKind, Reach,
     SettledAnswer, is_command_name,
 };
-pub use ctx::{Busy, Ctx, CtxParts, EntityError, Hold, MoveError, Outgoing, Queue, QueueMark};
+pub use ctx::{Busy, Ctx, CtxParts, EntityError, Hold, MoveError, NpcRefused, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
 pub use pin::{Pin, PinKey, Pins};
 pub use reconcile::{Checker, EngineReads, Reconciler, ReconcilerEntry};
 pub use registry::{
-    Arrival, ENGINE, EventHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register, Registered,
-    Registrar, Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor, TickHandler,
+    Arrival, ENGINE, EventHandler, GuriHandler, ItemUseCall, ItemUseHandler, ItemUseKey, ItemUsed, NpcRun, NpcRunCall,
+    NpcRunHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register, Registered, Registrar,
+    Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor, TickHandler,
 };
 pub use request::{DisconnectReason, Request};
 pub use slot::{MapJoinSlot, WorldEntrySlot};
@@ -73,9 +74,10 @@ pub use world::{
     Fight, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey, HeldAnswer, HitLog, Interaction, Levels,
     Location, MAX_ADDITIONAL_POINTS, MAX_FORCED, MAX_GOLD, MAX_NORMAL_POINTS, MS_PER_INTERVAL, MapInstance,
     MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Monster, MonsterCast, MonsterKey,
-    NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerFlags, PlayerKey, PointPool, Progress,
-    ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, TRACE_HITS, TeamDelay,
-    TimerKey, Transformation, Walk, World, landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
+    NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags, PlayerKey, PointPool,
+    Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, TRACE_HITS,
+    TeamDelay, TimerKey, Transformation, Walk, WindowKind, World, landing_cell, nearest_walkable_cell,
+    random_open_cell, random_walkable_cell,
 };
 
 /// Paths on a map's grid (`docs/spec/monsters/ai.md` §5): what [`Ctx::search_path`] answers and the route a walker

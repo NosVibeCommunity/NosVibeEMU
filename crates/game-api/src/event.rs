@@ -1,7 +1,7 @@
 //! [`Event`]: what happened, for the systems that subscribed to it.
 
 use ids::{CardId, EquipSlot, ItemInstanceId, SkillVnum};
-use world::{CompanionRef, Entity, Location, MapInstanceId, MateKey, MonsterKey, PlayerKey};
+use world::{CompanionRef, Entity, Location, MapInstanceId, MateKey, MonsterKey, NpcKey, PlayerKey};
 
 /// Something that happened in a shard. The engine raises the lifecycle events at fixed points of its sequences
 /// (`docs/spec/world/runtime.md`, "Sequences") and runs their subscribers there and then; an event a system emits
@@ -286,6 +286,14 @@ pub enum Event {
         /// The player.
         player: PlayerKey,
     },
+    /// A player talked to an NPC: the npcs system answered its `npc_req` with the NPC's dialog (D131). For the talk
+    /// objectives of quests (Phase 9).
+    NpcTalked {
+        /// The player.
+        player: PlayerKey,
+        /// The NPC.
+        npc: NpcKey,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -334,6 +342,7 @@ impl Event {
             Self::PartnerGearChanged { .. } => EventKind::PartnerGearChanged,
             Self::VisibilityChanged { .. } => EventKind::VisibilityChanged,
             Self::ClassChanged { .. } => EventKind::ClassChanged,
+            Self::NpcTalked { .. } => EventKind::NpcTalked,
         }
     }
 }
@@ -405,11 +414,13 @@ pub enum EventKind {
     VisibilityChanged,
     /// [`Event::ClassChanged`].
     ClassChanged,
+    /// [`Event::NpcTalked`].
+    NpcTalked,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 32] = [
+    pub const ALL: [Self; 33] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -442,6 +453,7 @@ impl EventKind {
         Self::PartnerGearChanged,
         Self::VisibilityChanged,
         Self::ClassChanged,
+        Self::NpcTalked,
     ];
 
     /// Its position in [`EventKind::ALL`].

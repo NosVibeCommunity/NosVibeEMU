@@ -4,7 +4,7 @@ use crate::companions::Companions;
 use crate::effects::Effects;
 use crate::fight::Fight;
 use crate::instance::MapInstanceId;
-use crate::interaction::{ForcedOutcome, Interaction, MAX_FORCED};
+use crate::interaction::{ForcedOutcome, Interaction, MAX_FORCED, OpenWindow};
 use crate::items::Inventory;
 use crate::progress::{GoldRefused, Progress};
 use crate::slab::SlabKey;
@@ -307,8 +307,7 @@ pub struct Player {
     /// [`Player::companions_mut`], which marks them for the next save.
     pub(crate) companions: Option<Box<Companions>>,
     /// What it is in the middle of with the server: the held answer of a durable action (the engine's, D141), the
-    /// forced outcomes of its next attempts (D143); task 7.3 adds the open window. `None` while empty (8 bytes on the
-    /// row).
+    /// forced outcomes of its next attempts (D143), the window open (D133). `None` while empty (8 bytes on the row).
     pub(crate) interaction: Option<Box<Interaction>>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
@@ -540,6 +539,27 @@ impl Player {
         let count = interaction.forced.drain(..).map(|(_, n)| u32::from(n)).sum();
         self.drop_empty_interaction();
         count
+    }
+
+    /// The window the server last opened for it (D133), if one is open.
+    #[must_use]
+    pub fn window(&self) -> Option<&OpenWindow> {
+        self.interaction.as_deref().and_then(|i| i.window.as_ref())
+    }
+
+    /// Opens `window`: it replaces the one open before (one window at a time, D133).
+    pub fn open_window(&mut self, window: OpenWindow) {
+        self.interaction.get_or_insert_with(Box::default).window = Some(window);
+    }
+
+    /// Closes the window open, if any; whether one was.
+    pub fn close_window(&mut self) -> bool {
+        let Some(interaction) = self.interaction.as_deref_mut() else {
+            return false;
+        };
+        let was = interaction.window.take().is_some();
+        self.drop_empty_interaction();
+        was
     }
 
     /// Puts back an interaction as a recording holds it (the replay's snapshot).

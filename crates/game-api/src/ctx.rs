@@ -1,13 +1,14 @@
 //! [`Ctx`]: what a handler sees while it runs.
 
+use crate::PacketError;
 use crate::command::SettledAnswer;
 use crate::event::Event;
 use crate::pin::{PinKey, Pins};
 use crate::reconcile::EngineReads;
-use crate::registry::ENGINE;
+use crate::registry::{ENGINE, ItemUseCall, ItemUseKey, NpcRunCall, Registry};
 use crate::request::Request;
 use crate::timer::{Scheduled, SystemTimer, TimerEdits};
-use content::{CellPos, Content, Declared, MapAttributesRef, PinnedView, ReadLog, ReadsNow, View, parts};
+use content::{CellPos, Content, Declared, DialogDef, MapAttributesRef, PinnedView, ReadLog, ReadsNow, View, parts};
 use core::any::TypeId;
 use core::fmt;
 use ids::{MonsterVnum, SpawnId};
@@ -50,6 +51,7 @@ pub struct Ctx<'s> {
     text: &'s mut String,
     settled: &'s mut Option<SettledAnswer>,
     listing: Option<MapInstanceId>,
+    registry: &'s Registry,
 }
 
 impl fmt::Debug for Ctx<'_> {
@@ -97,6 +99,9 @@ pub struct CtxParts<'s> {
     pub settled: &'s mut Option<SettledAnswer>,
     /// The instance whose shared entity listing a redraw sends once ([`Ctx::send_listing`]); none otherwise.
     pub listing: Option<MapInstanceId>,
+    /// The registry, for the second level of dispatch ([`Ctx::dispatch_npc_run`], [`Ctx::dispatch_guri`],
+    /// [`Ctx::dispatch_item_use`]).
+    pub registry: &'s Registry,
 }
 
 /// Why [`Ctx::move_player`] did not move a player.
@@ -157,6 +162,33 @@ impl fmt::Display for EntityError {
 
 impl std::error::Error for EntityError {}
 
+/// Why an NPC is not at hand for a request ([`Ctx::npc_at_hand`], D132). Each is a request the client should not have
+/// sent (or sent from too far): nothing is answered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NpcRefused {
+    /// The player is not on a map.
+    NotHere,
+    /// The player is dead.
+    Dead,
+    /// No such NPC on the player's map instance.
+    NoNpc,
+    /// The NPC is farther than the reach.
+    OutOfReach,
+}
+
+impl fmt::Display for NpcRefused {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NotHere => "the player is on no map",
+            Self::Dead => "the player is dead",
+            Self::NoNpc => "no such NPC on the player's map",
+            Self::OutOfReach => "the NPC is out of reach",
+        })
+    }
+}
+
+impl std::error::Error for NpcRefused {}
+
 /// Why [`Ctx::durable`] refused an action: the answer of an earlier durable action is still held (its save is not
 /// stored yet, or failed and is sent again). The caller answers with its "busy" message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -212,6 +244,7 @@ impl<'s> Ctx<'s> {
             text,
             settled,
             listing,
+            registry,
         } = parts;
         Self {
             system,
@@ -229,6 +262,7 @@ impl<'s> Ctx<'s> {
             text,
             settled,
             listing,
+            registry,
         }
     }
 
@@ -409,6 +443,116 @@ impl<'s> Ctx<'s> {
     /// attempt draws from the generator.
     pub fn take_forced(&mut self, player: PlayerKey) -> Option<ForcedOutcome> {
         self.world.player_mut(player)?.take_forced()
+    }
+
+    /// Whether an `n_run` kind is registered, and if so whether it comes from an NPC's dialog
+    /// ([`crate::NpcRun::needs_npc`]).
+    #[must_use]
+    pub fn npc_run_needs_npc(&self, kind: u16) -> Option<bool> {
+        self.registry.npc_run(kind).map(|run| run.function.needs_npc)
+    }
+
+    /// Runs the handler registered for `call.kind` ([`crate::Registrar::npc_run`]) as its own system: its views,
+    /// timers and pins are that system's. `None` when no system handles the kind. For the npcs system, after its
+    /// checks.
+    pub fn dispatch_npc_run(&mut self, player: PlayerKey, call: NpcRunCall) -> Option<Result<(), PacketError>> {
+        let run = self.registry.npc_run(call.kind)?;
+        Some(self.as_system(run.system, |ctx| (run.function.handler)(ctx, player, call)))
+    }
+
+    /// Runs the handler registered for `guri <kind>` ([`crate::Registrar::guri`]) with the line, as its own system.
+    /// `None` when no system handles the kind. For presence, which owns the header.
+    pub fn dispatch_guri(&mut self, kind: u16, player: PlayerKey, line: &str) -> Option<Result<(), PacketError>> {
+        let guri = self.registry.guri(kind)?;
+        Some(self.as_system(guri.system, |ctx| (guri.function)(ctx, player, line)))
+    }
+
+    /// Runs the handler registered for the use of an item of `key` ([`crate::Registrar::item_use`]), as its own
+    /// system. `None` when no system handles it. For the inventory system, which owns `u_i`.
+    pub fn dispatch_item_use(
+        &mut self,
+        key: ItemUseKey,
+        player: PlayerKey,
+        call: ItemUseCall<'_>,
+    ) -> Option<Result<crate::registry::ItemUsed, PacketError>> {
+        let handler = self.registry.item_use(key.kind, key.effect)?;
+        Some(self.as_system(handler.system, |ctx| (handler.function)(ctx, player, call)))
+    }
+
+    /// Runs `f` as `system`: [`Ctx::view`] accepts that system's declaration, and its timers and pins carry its name.
+    /// A panic in `f` is the dispatching call's fault (its scope), as any panic of the code it runs.
+    fn as_system<T>(&mut self, system: &'static str, f: impl FnOnce(&mut Self) -> T) -> T {
+        let saved = (self.system, self.reader);
+        self.system = system;
+        self.reader = self.registry.reader(system);
+        let out = f(self);
+        (self.system, self.reader) = saved;
+        out
+    }
+
+    /// The NPC `player` names by its client ID, at hand (D132, `docs/spec/npcs/dialogs.md`): the player in the world,
+    /// alive, on a map, and the NPC on the same instance within reach (`world.toml` `[economy] npc_reach`, the octile
+    /// distance truncated). Checked at every request that names an NPC: moving away closes nothing on the client.
+    ///
+    /// # Errors
+    /// [`NpcRefused`].
+    pub fn npc_at_hand(&self, player: PlayerKey, npc: i64) -> Result<NpcKey, NpcRefused> {
+        let p = self.world.player(player).ok_or(NpcRefused::NotHere)?;
+        let at = p.location().ok_or(NpcRefused::NotHere)?;
+        if p.hp == 0 {
+            return Err(NpcRefused::Dead);
+        }
+        let id = u32::try_from(npc).map_err(|_| NpcRefused::NoNpc)?;
+        let Some(Entity::Npc(key)) =
+            self.world
+                .entity_by_client_id(at.instance, world::EntityKind::Npc, world::ClientId::new(id))
+        else {
+            return Err(NpcRefused::NoNpc);
+        };
+        self.npc_in_reach(player, key).map(|()| key)
+    }
+
+    /// Whether the NPC `key` is within reach of `player` (as [`Ctx::npc_at_hand`]): for a window kept open, checked
+    /// again at each request it allows.
+    ///
+    /// # Errors
+    /// [`NpcRefused`].
+    pub fn npc_in_reach(&self, player: PlayerKey, key: NpcKey) -> Result<(), NpcRefused> {
+        let p = self.world.player(player).ok_or(NpcRefused::NotHere)?;
+        let at = p.location().ok_or(NpcRefused::NotHere)?;
+        if p.hp == 0 {
+            return Err(NpcRefused::Dead);
+        }
+        let npc = self
+            .world
+            .npc(key)
+            .filter(|_| key.instance() == at.instance)
+            .ok_or(NpcRefused::NoNpc)?;
+        let reach = u32::from(self.engine_view().world().economy().npc_reach);
+        if rules::position::octile_distance(at.cell, npc.cell()) > reach {
+            return Err(NpcRefused::OutOfReach);
+        }
+        Ok(())
+    }
+
+    /// The dialog `npc` shows `player` (D131): its placement's (`spawns/<map>.toml` `dialog`), as `dialogs.toml`
+    /// has it; `None` for an NPC without one (placed by hand, or its placement names none or one the content lacks).
+    /// The one place the choice is made: Phase 9's quests choose another dialog here.
+    #[must_use]
+    pub fn npc_dialog(&self, player: PlayerKey, npc: NpcKey) -> Option<&'s DialogDef> {
+        let _ = player;
+        let view = self.engine_view();
+        let spawn = self.world.npc(npc)?.spawn()?;
+        let id = view.spawn(spawn)?.1.npc.dialog?;
+        view.dialogs().get(id)
+    }
+
+    /// The dialog number `npc`'s placement names (what `npc_req` answers), whether or not `dialogs.toml` has it.
+    #[must_use]
+    pub fn npc_dialog_id(&self, player: PlayerKey, npc: NpcKey) -> Option<u32> {
+        let _ = player;
+        let spawn = self.world.npc(npc)?.spawn()?;
+        self.engine_view().spawn(spawn)?.1.npc.dialog
     }
 
     /// A player.

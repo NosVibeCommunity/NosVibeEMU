@@ -95,6 +95,7 @@ impl Shard {
                 settled,
                 // For this call only: what its fault recovery runs lists to each joiner again.
                 listing: listing.take(),
+                registry: &env.registry,
             });
             f(&mut ctx)
         }));
@@ -140,6 +141,7 @@ impl Shard {
             | Event::PartnerGearChanged { player, .. }
             | Event::VisibilityChanged { player, .. }
             | Event::ClassChanged { player } => self.state.world.player(player).and_then(Player::instance),
+            Event::NpcTalked { npc, .. } => Some(npc.instance()),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
             Event::MateJoined { mate } | Event::MateAttacks { mate, .. } => Some(mate.instance()),

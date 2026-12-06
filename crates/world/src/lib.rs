@@ -55,7 +55,7 @@ pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MateKey, 
 pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
-pub use interaction::{ForcedOutcome, HeldAnswer, Interaction, MAX_FORCED};
+pub use interaction::{ForcedOutcome, HeldAnswer, Interaction, MAX_FORCED, OpenWindow, WindowKind};
 pub use mate_content::MateContent;
 pub use mates::{Mate, MateFight, NewMate};
 pub use monsters::{Ai, AiState, Monster, MonsterCast, NewMonster};

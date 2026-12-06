@@ -11,9 +11,9 @@ use content::reload::{ContentPart, ReadDeclaration, ReloadPolicy};
 use content::{CellPos, Declared, Place};
 use core::any::TypeId;
 use core::fmt;
-use ids::MapId;
+use ids::{ItemKind, MapId, Pocket};
 use proto::DecodeError;
-use world::{MapInstanceId, PlayerKey};
+use world::{MapInstanceId, NpcKey, PlayerKey};
 
 /// Why a packet handler did nothing. The engine counts these and moves on: the reference server ignores packets it
 /// cannot read or that make no sense in the player's state, and so does the world.
@@ -43,6 +43,81 @@ pub type SlotContributor = for<'s> fn(&mut Ctx<'s>, PlayerKey);
 pub type EventHandler = for<'s> fn(&mut Ctx<'s>, &Event);
 /// Runs on every tick of an active map instance.
 pub type TickHandler = for<'s> fn(&mut Ctx<'s>, MapInstanceId);
+/// Handles one kind of `n_run` (D134): the npcs system decodes the line, checks the NPC and its dialog, then calls the
+/// handler registered for the kind ([`Registrar::npc_run`]).
+pub type NpcRunHandler = for<'s> fn(&mut Ctx<'s>, PlayerKey, NpcRunCall) -> Result<(), PacketError>;
+/// Handles one kind of `guri` (D134): presence owns the header and calls the handler registered for the line's kind
+/// ([`Registrar::guri`]) with the whole line.
+pub type GuriHandler = for<'s> fn(&mut Ctx<'s>, PlayerKey, &str) -> Result<(), PacketError>;
+/// Handles the use of an item (D134): the inventory system finds the item `u_i` names, then calls the handler
+/// registered for its kind and use effect ([`Registrar::item_use`]); what the handler answers says whether the
+/// inventory spends one of the item.
+pub type ItemUseHandler = for<'s, 'l> fn(&mut Ctx<'s>, PlayerKey, ItemUseCall<'l>) -> Result<ItemUsed, PacketError>;
+
+/// What became of an item its use handler ran for: the inventory system spends it (one of the stack, a `changed` or
+/// `destroyed` event of source `use <vnum>`, the slot's `ivn`), or the handler kept it (a refusal, a question asked,
+/// or a use that changes the item itself, as the upgrades' items do through their own events).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ItemUsed {
+    /// Nothing is spent.
+    Kept,
+    /// One is spent.
+    One,
+}
+
+/// An `n_run` kind's registration ([`Registrar::npc_run`]).
+#[derive(Clone, Copy, Debug)]
+pub struct NpcRun {
+    /// Whether the kind comes from an NPC's dialog: then the npcs system runs it only for an NPC of the player's
+    /// instance within reach whose dialog has the button (`n_run <kind> <arg>`), and the call names the NPC. A kind
+    /// the client sends from elsewhere (a mate's window, a question's answer) says `false` and skips those checks.
+    pub needs_npc: bool,
+    /// The handler.
+    pub handler: NpcRunHandler,
+}
+
+/// An `n_run <kind> <arg> [<entity kind> <id> [<confirmation>]]` as its handler gets it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NpcRunCall {
+    /// The run kind.
+    pub kind: u16,
+    /// Its argument.
+    pub arg: i32,
+    /// The entity kind the client wrote (2 an NPC; the mate window writes 3).
+    pub entity_kind: Option<u8>,
+    /// The entity's client ID (the NPC's, or a mate's for kind 4).
+    pub id: Option<i64>,
+    /// The confirmation field some answers carry.
+    pub confirmation: Option<u8>,
+    /// The NPC, checked (in reach, its dialog has the button) when the kind [`NpcRun::needs_npc`]; `None` otherwise.
+    pub npc: Option<NpcKey>,
+}
+
+/// A `u_i` as the handler of the item's use gets it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ItemUseCall<'l> {
+    /// The pocket of the item used.
+    pub pocket: Pocket,
+    /// Its slot.
+    pub slot: u8,
+    /// Its definition.
+    pub vnum: ids::ItemVnum,
+    /// Its use effect's value (the content's `usage.value`; 0 when it has none).
+    pub value: i32,
+    /// The whole line, for the fields some uses add (a question's answer, a target).
+    pub line: &'l str,
+}
+
+/// What a [`Registrar::item_use`] handler is registered for: an item kind and its use effect (the content's
+/// `usage.effect`, 0 when it has none). Source: reference server, its item handlers by item type and effect.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ItemUseKey {
+    /// The item kind.
+    pub kind: ItemKind,
+    /// The use effect.
+    pub effect: i32,
+}
+
 /// Chooses where a player entering the world stands; the engine falls back to the safe place when the answer is not
 /// a walkable cell of an existing map.
 pub type PlacementHandler = for<'s> fn(&mut Ctx<'s>, PlayerKey, Arrival) -> Place;
@@ -126,6 +201,33 @@ pub enum RegistryError {
         /// The system.
         system: &'static str,
     },
+    /// Two handlers for one `n_run` kind.
+    DuplicateNpcRun {
+        /// The kind.
+        kind: u16,
+        /// The system that registered it first.
+        first: &'static str,
+        /// The system that registered it again.
+        second: &'static str,
+    },
+    /// Two handlers for one `guri` kind.
+    DuplicateGuri {
+        /// The kind.
+        kind: u16,
+        /// The system that registered it first.
+        first: &'static str,
+        /// The system that registered it again.
+        second: &'static str,
+    },
+    /// Two handlers for one item use.
+    DuplicateItemUse {
+        /// The item kind and effect.
+        key: ItemUseKey,
+        /// The system that registered it first.
+        first: &'static str,
+        /// The system that registered it again.
+        second: &'static str,
+    },
     /// A system declares a part `Reconcile` and registers no reconciler for it.
     MissingReconciler {
         /// The system.
@@ -155,6 +257,17 @@ impl fmt::Display for RegistryError {
             Self::DuplicatePacket { header, first, second } => {
                 write!(f, "packet `{header}` is handled by `{first}` and `{second}`")
             }
+            Self::DuplicateNpcRun { kind, first, second } => {
+                write!(f, "`n_run {kind}` is handled by `{first}` and `{second}`")
+            }
+            Self::DuplicateGuri { kind, first, second } => {
+                write!(f, "`guri {kind}` is handled by `{first}` and `{second}`")
+            }
+            Self::DuplicateItemUse { key, first, second } => write!(
+                f,
+                "the use of {:?} items with effect {} is handled by `{first}` and `{second}`",
+                key.kind, key.effect
+            ),
             Self::DuplicateWorldEntrySlot { slot, first, second } => {
                 write!(f, "world entry slot {slot:?} is filled by `{first}` and `{second}`")
             }
@@ -292,6 +405,52 @@ impl Registrar<'_> {
             return;
         }
         self.builder.packets.push((header, PacketEntry { system, handler }));
+    }
+
+    /// Handles `n_run <kind> …` (D134): the npcs system, which owns the header, calls `run.handler` after its checks.
+    /// One handler per kind, refused like a packet header taken twice.
+    pub fn npc_run(&mut self, kind: u16, run: NpcRun) {
+        let system = self.system;
+        if let Some((_, first)) = self.builder.npc_runs.iter().find(|(k, _)| *k == kind) {
+            self.builder.errors.push(RegistryError::DuplicateNpcRun {
+                kind,
+                first: first.system,
+                second: system,
+            });
+            return;
+        }
+        self.builder.npc_runs.push((kind, registered(system, run)));
+    }
+
+    /// Handles `guri <kind> …` (D134): presence, which owns the header, calls `handler` with the line. One handler per
+    /// kind.
+    pub fn guri(&mut self, kind: u16, handler: GuriHandler) {
+        let system = self.system;
+        if let Some((_, first)) = self.builder.guris.iter().find(|(k, _)| *k == kind) {
+            self.builder.errors.push(RegistryError::DuplicateGuri {
+                kind,
+                first: first.system,
+                second: system,
+            });
+            return;
+        }
+        self.builder.guris.push((kind, registered(system, handler)));
+    }
+
+    /// Handles the use (`u_i`) of items of `kind` whose use effect is `effect` (D134): the inventory system, which owns
+    /// `u_i`, calls `handler` with the item found. One handler per kind and effect.
+    pub fn item_use(&mut self, kind: ItemKind, effect: i32, handler: ItemUseHandler) {
+        let system = self.system;
+        let key = ItemUseKey { kind, effect };
+        if let Some((_, first)) = self.builder.item_uses.iter().find(|(k, _)| *k == key) {
+            self.builder.errors.push(RegistryError::DuplicateItemUse {
+                key,
+                first: first.system,
+                second: system,
+            });
+            return;
+        }
+        self.builder.item_uses.push((key, registered(system, handler)));
     }
 
     /// Fills a slot of the world entry.
@@ -444,6 +603,9 @@ pub struct RegistryBuilder {
     declarations: Vec<Declaration>,
     reconcilers: Vec<ReconcilerEntry>,
     packets: Vec<(&'static str, PacketEntry)>,
+    npc_runs: Vec<(u16, Registered<NpcRun>)>,
+    guris: Vec<(u16, Registered<GuriHandler>)>,
+    item_uses: Vec<(ItemUseKey, Registered<ItemUseHandler>)>,
     world_entry: Vec<(WorldEntrySlot, Registered<SlotContributor>)>,
     map_join: Vec<(MapJoinSlot, Registered<SlotContributor>)>,
     events: [Vec<Registered<EventHandler>>; EventKind::ALL.len()],
@@ -471,9 +633,12 @@ impl RegistryBuilder {
             declarations: vec![Declaration::of::<EngineReads>(ENGINE)],
             reconcilers: Vec::new(),
             packets: Vec::new(),
+            npc_runs: Vec::new(),
+            guris: Vec::new(),
+            item_uses: Vec::new(),
             world_entry: Vec::new(),
             map_join: Vec::new(),
-            events: Default::default(),
+            events: core::array::from_fn(|_| Vec::new()),
             ticks: Vec::new(),
             commands: Vec::new(),
             development: Vec::new(),
@@ -510,6 +675,12 @@ impl RegistryBuilder {
         }
         let mut packets = self.packets;
         packets.sort_unstable_by_key(|(header, _)| *header);
+        let mut npc_runs = self.npc_runs;
+        npc_runs.sort_unstable_by_key(|(kind, _)| *kind);
+        let mut guris = self.guris;
+        guris.sort_unstable_by_key(|(kind, _)| *kind);
+        let mut item_uses = self.item_uses;
+        item_uses.sort_unstable_by_key(|(key, _)| *key);
         let mut world_entry = self.world_entry;
         world_entry.sort_unstable_by_key(|(slot, _)| *slot);
         let mut map_join = self.map_join;
@@ -527,6 +698,9 @@ impl RegistryBuilder {
             reads,
             reconcilers: self.reconcilers.into_boxed_slice(),
             packets: packets.into_boxed_slice(),
+            npc_runs: npc_runs.into_boxed_slice(),
+            guris: guris.into_boxed_slice(),
+            item_uses: item_uses.into_boxed_slice(),
             world_entry: world_entry.into_boxed_slice(),
             map_join: map_join.into_boxed_slice(),
             events: self.events.map(Vec::into_boxed_slice),
@@ -587,6 +761,9 @@ pub struct Registry {
     reads: Box<[(&'static str, ReadDeclaration)]>,
     reconcilers: Box<[ReconcilerEntry]>,
     packets: Box<[(&'static str, PacketEntry)]>,
+    npc_runs: Box<[(u16, Registered<NpcRun>)]>,
+    guris: Box<[(u16, Registered<GuriHandler>)]>,
+    item_uses: Box<[(ItemUseKey, Registered<ItemUseHandler>)]>,
     world_entry: Box<[(WorldEntrySlot, Registered<SlotContributor>)]>,
     map_join: Box<[(MapJoinSlot, Registered<SlotContributor>)]>,
     events: [Box<[Registered<EventHandler>]>; EventKind::ALL.len()],
@@ -647,6 +824,33 @@ impl Registry {
     /// Every handled header, in order.
     pub fn headers(&self) -> impl Iterator<Item = &'static str> + '_ {
         self.packets.iter().map(|(header, _)| *header)
+    }
+
+    /// The handler of an `n_run` kind, with its system.
+    #[must_use]
+    pub fn npc_run(&self, kind: u16) -> Option<Registered<NpcRun>> {
+        let index = self.npc_runs.binary_search_by_key(&kind, |(k, _)| *k).ok()?;
+        self.npc_runs.get(index).map(|(_, entry)| *entry)
+    }
+
+    /// Every `n_run` kind handled, in order, with its registration.
+    pub fn npc_runs(&self) -> impl Iterator<Item = (u16, Registered<NpcRun>)> + '_ {
+        self.npc_runs.iter().copied()
+    }
+
+    /// The handler of a `guri` kind, with its system.
+    #[must_use]
+    pub fn guri(&self, kind: u16) -> Option<Registered<GuriHandler>> {
+        let index = self.guris.binary_search_by_key(&kind, |(k, _)| *k).ok()?;
+        self.guris.get(index).map(|(_, entry)| *entry)
+    }
+
+    /// The handler of the use of an item of `kind` with use effect `effect`, with its system.
+    #[must_use]
+    pub fn item_use(&self, kind: ItemKind, effect: i32) -> Option<Registered<ItemUseHandler>> {
+        let key = ItemUseKey { kind, effect };
+        let index = self.item_uses.binary_search_by_key(&key, |(k, _)| *k).ok()?;
+        self.item_uses.get(index).map(|(_, entry)| *entry)
     }
 
     /// The world entry contributors, in the order sent.

@@ -444,6 +444,7 @@ dependencies = [
  "system-inventory",
  "system-monsters",
  "system-movement",
+ "system-npcs",
  "system-portals",
  "system-presence",
  "system-rewards",
@@ -459,6 +460,7 @@ dependencies = [
  "content",
  "ids",
  "proto",
+ "rules",
  "workspace-hack",
  "world",
 ]
@@ -1625,6 +1627,18 @@ dependencies = [
  "ids",
  "packets",
  "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-npcs"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "testkit",
  "workspace-hack",
 ]

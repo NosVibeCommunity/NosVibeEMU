@@ -1,8 +1,12 @@
 //! [`Interaction`]: what a player is in the middle of with the server, boxed on its row (`Player::interaction`, D133,
 //! D141): the answer of a durable action held until the save that holds its outcome is stored, and the outcomes a
-//! game master forced for its next attempts (D143). Task 7.3 adds the open window here. Never saved: a held answer's
-//! state is in the snapshot it waits for (`docs/spec/economy/durability.md`).
+//! game master forced for its next attempts (D143), and the window the server last opened for it (D133,
+//! `docs/spec/npcs/windows.md`). Never saved: a held answer's state is in the snapshot it waits for
+//! (`docs/spec/economy/durability.md`); a window is the client's and closes with the session.
 
+use crate::NpcKey;
+use content::ContentVersion;
+use ids::Pocket;
 use std::collections::VecDeque;
 
 /// The answer of a durable action (D141): the packets a handler wrote through `Ctx::hold`, packed for the player's
@@ -100,6 +104,46 @@ impl ForcedOutcome {
 /// The most attempts one `upgrade.force` call forces.
 pub const MAX_FORCED: u16 = 1000;
 
+/// What a window the server opened lets the player do next (D133): the request that opens one sets it, the next
+/// replaces it, leaving the map clears it. Each request it allows checks it at use, with the NPC still in reach.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WindowKind {
+    /// An NPC's shop, listed at `tab` (`shopping`, `n_inv`).
+    Shop {
+        /// The tab listed.
+        tab: u8,
+    },
+    /// A window an NPC's dialog opened with `wopen <code>`: 1 the upgrade window (`n_run 2`), 3 the jewellery window
+    /// (`n_run 10`), 27 the crafting list (`n_run 14`), or the code an `n_run 12` button names (7 rarity, 8 sum, 9
+    /// specialist upgrade, 41 perfection, ...).
+    Npc {
+        /// The window's `wopen` code.
+        code: u8,
+    },
+    /// A window an item opened (a producer item's crafting list, `wopen 28`; a scroll's window): the item must still be
+    /// at its place when the window is used.
+    Item {
+        /// The window's `wopen` code.
+        code: u8,
+        /// The item's pocket.
+        pocket: Pocket,
+        /// The item's slot.
+        slot: u8,
+    },
+}
+
+/// The window open for a player (D133): what it is, the NPC whose dialog opened it (`None` for an item's window), and
+/// the content version it was opened under (a shop listing older than the shop's content is listed again).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct OpenWindow {
+    /// The window.
+    pub window: WindowKind,
+    /// The NPC it belongs to.
+    pub npc: Option<NpcKey>,
+    /// The content version it was opened (or listed) under.
+    pub version: ContentVersion,
+}
+
 /// What a player is in the middle of with the server (see the module documentation). The row keeps it boxed and only
 /// while something is in it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -108,13 +152,21 @@ pub struct Interaction {
     pub(crate) held: Option<HeldAnswer>,
     /// The forced outcomes of its next attempts, in order, each with how many attempts take it.
     pub(crate) forced: VecDeque<(ForcedOutcome, u16)>,
+    /// The window open, if any.
+    pub(crate) window: Option<OpenWindow>,
 }
 
 impl Interaction {
     /// Whether nothing is in it (the row drops the box then).
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.held.is_none() && self.forced.is_empty()
+        self.held.is_none() && self.forced.is_empty() && self.window.is_none()
+    }
+
+    /// The window open, if any.
+    #[must_use]
+    pub const fn window(&self) -> Option<&OpenWindow> {
+        self.window.as_ref()
     }
 
     /// The held answer, if any.
