@@ -33,7 +33,6 @@ Each rule names its source:
 | Players keep their character IDs. The client tells the kinds apart by the visual type of each packet (`1` player, `2` NPC, `3` monster, `9` ground item), so a monster and a player may share a number | plan (D81); reference server: every entity packet carries the type |
 | A dropped instance takes its counter with it. A new instance of the same map starts again at 1 | ours: the IDs mean nothing outside their instance |
 | `World::entity_by_client_id(instance, kind, id)` finds the entity of that kind with that ID. A known ID asked as another kind finds nothing. A sorted index per instance does the lookup by binary search | ours: what `ncif`, `u_s` and pickups name (tasks 5.6, 5.8) |
-| At `u32::MAX` the counter saturates: the last number is given again. An instance would have to spawn four billion entities to get there | ours |
 
 ## 2. Tables and rows
 
