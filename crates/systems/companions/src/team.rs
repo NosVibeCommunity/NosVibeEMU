@@ -117,6 +117,8 @@ fn place_team(ctx: &mut Ctx<'_>, player: PlayerKey, at: Location) -> bool {
         };
         if let Ok(key) = ctx.spawn_mate(new) {
             placed = true;
+            // Its sheet before anything shows it (`in 2`'s gauges, the windows).
+            crate::sheet::rebuild(ctx, key);
             ctx.emit(Event::MateJoined { mate: key });
         }
     }
@@ -154,14 +156,14 @@ pub fn join_with_owner(ctx: &mut Ctx<'_>, player: PlayerKey) {
 /// Source: reference server, the mate control packet (`ctl 2 <id> 3 0`) and the mate's `cond` (free to attack and
 /// move, its speed).
 pub fn send_control(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
-    let Some((id, vnum)) = ctx
+    let Some((id, at)) = ctx
         .world()
         .mate_record(mate)
-        .map(|(m, record)| (m.client_id().get(), record.vnum))
+        .map(|(m, record)| (m.client_id().get(), record.at()))
     else {
         return;
     };
-    let speed = ctx.view::<Reads>().monster(vnum).map_or(0, |def| def.speed);
+    let speed = crate::sheet::numbers(ctx, player, at).speed;
     ctx.send(player, &Control::of(id));
     ctx.send(
         player,

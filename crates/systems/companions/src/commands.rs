@@ -101,9 +101,7 @@ fn add(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError>
     if view.monster(vnum).is_none() {
         return Err(CommandError::NotFound("monster"));
     }
-    let (hp, mp) = ctx
-        .monster_sheet::<Reads>(vnum)
-        .map_or((1, 0), |sheet| (sheet.max_hp.max(1), sheet.max_mp));
+    let (hp, mp) = crate::sheet::starting_vitals(ctx, vnum, kind == CompanionKind::Partner, level);
     let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
     let mate_limits = p.progress().mate_limits;
     let owner_level = p.levels.level;
@@ -230,6 +228,7 @@ fn level(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
     record.level = level;
     record.xp = 0;
     let on_map = record.mate().is_some();
+    crate::sheet::rebuild_companion(ctx, player, at);
     ctx.emit(Event::CompanionChanged { player, companion: at });
     look::send_window(ctx, player, at);
     if on_map {

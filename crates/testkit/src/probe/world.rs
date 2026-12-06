@@ -291,7 +291,11 @@ impl ProbeWorld {
             mp: 60,
             map,
             cell,
-            items: Box::new(gear(&self.current, n)),
+            items: Box::new(if role == "standing" {
+                partner_gear(gear(&self.current, n), n)
+            } else {
+                gear(&self.current, n)
+            }),
             progress: Box::new(game_api::ProgressRecord {
                 companions: if role == "standing" {
                     team(&self.current)
@@ -795,6 +799,26 @@ fn team(content: &Content) -> Vec<game_api::Companion> {
         .into_iter()
         .map(|at| game_api::Companion::new(at, monster.id, 1, 0, 1000, (1, 1), None, true, 0))
         .collect()
+}
+
+/// The standing player's partner wears a copy of its owner's armour with the same shell and rune lines, so a partner's
+/// sheet reads the item, shell and rune parts (`docs/spec/companions/stats.md`); its number is the armour's plus 15.
+fn partner_gear(mut items: ItemsSnapshot, character: u64) -> ItemsSnapshot {
+    let armour = items
+        .items
+        .iter()
+        .find(|(place, _)| *place == ItemPlace::Worn(EquipSlot::Armor))
+        .map(|(_, item)| item.clone());
+    if let Some(mut armour) = armour {
+        armour.id = ItemInstanceId::new(1_000_000 + character * 16 + 15);
+        let place = ItemPlace::Partner {
+            mate: 0,
+            part: ids::PartnerPart::Armor,
+        };
+        items.items.push((place, armour));
+        items.items.sort_by_key(|(place, _)| *place);
+    }
+    items
 }
 
 fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {

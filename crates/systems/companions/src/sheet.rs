@@ -1,0 +1,150 @@
+//! A companion's stat sheet (task 6.5, D119, `docs/spec/companions/stats.md`).
+//!
+//! A team member standing on a map has its own sheet on its [`game_api::Mate`] (`rules::stats::StatSheet::
+//! rebuild_companion`: its monster's numbers at its level, a partner's equipment and card, its buffs). It is built
+//! when the mate is placed, before anything shows it, and rebuilt when a source changes: its level, a partner's
+//! equipment or card transformation, its buffs, a reload ([`crate::reconcile`]); never per hit. Combat reads it
+//! (`World::mate_sheet`). A companion in the kennel has no sheet: its window is shown from one built for the
+//! occasion ([`numbers`]).
+//!
+//! The windows and gauges show the sheet's values ([`Shown`]).
+
+use crate::Reads;
+use game_api::items::MateGear;
+use game_api::{CompanionRef, Ctx, MateKey, Player, PlayerKey};
+use packets::companions::MateNumbers;
+use rules::stats::{CompanionHolder, StatSheet};
+
+/// What a companion's windows, gauges and `cond` show of its sheet.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Shown {
+    /// Most HP.
+    pub hp_max: u32,
+    /// Most MP.
+    pub mp_max: u32,
+    /// The attack kind's code.
+    pub attack_kind: u8,
+    /// Its speed.
+    pub speed: u8,
+    /// The window's fighting numbers.
+    pub numbers: MateNumbers,
+}
+
+impl Shown {
+    /// The values of a sheet.
+    #[must_use]
+    pub fn of(sheet: &StatSheet) -> Self {
+        let main = sheet.main();
+        let defence = sheet.defence();
+        let vitals = sheet.vitals();
+        let [fire, water, light, dark] = defence.resistances;
+        Self {
+            hp_max: u32::try_from(vitals.hp_max).unwrap_or(0),
+            mp_max: u32::try_from(vitals.mp_max).unwrap_or(0),
+            attack_kind: main.code,
+            speed: vitals.speed,
+            numbers: MateNumbers {
+                attack_upgrade: main.upgrade,
+                damage_min: main.min,
+                damage_max: main.max,
+                hit_rate: main.hit,
+                crit_chance: main.crit_chance,
+                crit_damage: main.crit_damage,
+                defence_upgrade: defence.upgrade,
+                melee_defence: defence.melee,
+                melee_dodge: defence.melee_dodge,
+                ranged_defence: defence.ranged,
+                ranged_dodge: defence.ranged_dodge,
+                magic_defence: defence.magic,
+                element: sheet.fairy().map_or(0, |fairy| fairy.element as u8),
+                fire,
+                water,
+                light,
+                dark,
+            },
+        }
+    }
+}
+
+/// Rebuilds a mate's sheet from the version the system reads. Whether it was built (not for a mate that is gone, or
+/// whose monster the version lacks).
+pub fn rebuild(ctx: &mut Ctx<'_>, mate: MateKey) -> bool {
+    ctx.rebuild_mate_sheet::<Reads>(mate)
+}
+
+/// Rebuilds the sheet of `player`'s companion `at` when it stands on a map. Whether it does.
+pub fn rebuild_companion(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) -> bool {
+    let mate = ctx
+        .player(player)
+        .and_then(Player::companions)
+        .and_then(|c| c.get(at))
+        .and_then(game_api::Companion::mate);
+    mate.is_some_and(|mate| rebuild(ctx, mate))
+}
+
+/// What `player`'s companion `at` shows: its mate's sheet when it stands on a map, else a sheet built now from its
+/// record (a companion in the kennel: untransformed, without buffs); nothing for a companion whose monster the
+/// version lacks.
+#[must_use]
+pub fn numbers(ctx: &Ctx<'_>, player: PlayerKey, at: CompanionRef) -> Shown {
+    let world = ctx.world();
+    let Some(p) = world.player(player) else {
+        return Shown::default();
+    };
+    let Some(record) = p.companions().and_then(|c| c.get(at)) else {
+        return Shown::default();
+    };
+    if let Some(sheet) = record
+        .mate()
+        .and_then(|mate| world.mate(mate))
+        .and_then(|mate| mate.sheet.as_deref())
+    {
+        return Shown::of(sheet);
+    }
+    let view = ctx.view::<Reads>();
+    let Some(def) = view.monster(record.vnum) else {
+        return Shown::default();
+    };
+    let partner = record.is_partner();
+    let holder = CompanionHolder {
+        vnum: record.vnum,
+        def,
+        rules: view.companions(),
+        partner,
+        level: record.level,
+        transformed: record.live.transformed,
+    };
+    let gear = MateGear {
+        partner: partner.then(|| (p.items(), at.slot)),
+        buffs: None,
+    };
+    let mut sheet = StatSheet::new();
+    sheet.rebuild_companion(&holder, &gear, &game_api::MateContent(view));
+    Shown::of(&sheet)
+}
+
+/// The most HP and MP a new companion of `vnum` at `level` has (a sheet without equipment): what it starts with.
+/// `(1, 0)` for a monster the version lacks.
+#[must_use]
+pub fn starting_vitals(ctx: &Ctx<'_>, vnum: ids::MonsterVnum, partner: bool, level: u8) -> (u32, u32) {
+    let view = ctx.view::<Reads>();
+    let Some(def) = view.monster(vnum) else {
+        return (1, 0);
+    };
+    let holder = CompanionHolder {
+        vnum,
+        def,
+        rules: view.companions(),
+        partner,
+        level,
+        transformed: false,
+    };
+    let gear = MateGear {
+        partner: None,
+        buffs: None,
+    };
+    let mut sheet = StatSheet::new();
+    sheet.rebuild_companion(&holder, &gear, &game_api::MateContent(view));
+    let shown = Shown::of(&sheet);
+    (shown.hp_max.max(1), shown.mp_max)
+}

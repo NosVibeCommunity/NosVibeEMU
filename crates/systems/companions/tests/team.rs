@@ -45,8 +45,8 @@ fn the_team_joins_its_owner_at_entry() {
         format!("in 2 {vnum} {id} {x} {y} 2 {hp} {mp} 0 0 3 1 1 0 -1 @ {kind} -1 0 0 0 0 0 0 0 0 0 0 0")
     };
     let ins = mates_in(&lines);
-    assert_eq!(ins[0], mate_in(partner, 30, 4, 6, 17, 18, 1));
-    assert_eq!(ins[1], mate_in(pet, 1, 6, 6, 46, 72, 2));
+    assert_eq!(ins[0], mate_in(partner, 30, 4, 6, 17, 20, 1));
+    assert_eq!(ins[1], mate_in(pet, 1, 6, 6, 66, 100, 2));
     assert_eq!(
         with(&lines, "ctl "),
         [format!("ctl 2 {partner} 3 0"), format!("ctl 2 {pet} 3 0")]
@@ -70,8 +70,8 @@ fn the_team_joins_its_owner_at_entry() {
     assert_eq!(
         with(&lines, "pst "),
         [
-            format!("pst 2 {partner} 0 17 18 100 50 0 0 0 "),
-            format!("pst 2 {pet} 1 46 72 100 50 0 0 0 ")
+            format!("pst 2 {partner} 0 17 20 100 50 0 0 0 "),
+            format!("pst 2 {pet} 1 66 100 100 50 0 0 0 ")
         ]
     );
     assert!(at(&lines, "pinit") < at(&lines, "pst "));

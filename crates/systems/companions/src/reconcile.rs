@@ -35,6 +35,7 @@ pub fn reconcile(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId) {
         if changes.changed().binary_search(&vnum).is_err() {
             continue;
         }
+        crate::sheet::rebuild(ctx, key);
         if let Some(audience) = ctx.player(owner).and_then(|p| team::owner_audience(p, owner)) {
             ctx.broadcast(
                 audience,
@@ -50,6 +51,68 @@ pub fn reconcile(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId) {
             player: owner,
             companion,
         });
+    }
+}
+
+/// After a commit that changed a part a companion's sheet derives from (its tables, a partner's items and their
+/// lines): every mate of `instance` gets its sheet rebuilt from the new version, and its owner its window and gauges
+/// again when what they show changed. Rebuilding every mate of the instance is cheap (at most two per player) and
+/// needs no lookup of what each wears.
+///
+/// Source: plan, the reload table (`CompanionRules`: companions' sheets dirty, `pst`, `sc_n`, `sc_p`); D126.
+pub fn sheets(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId) {
+    let mut after = None;
+    while let Some((key, mate)) = ctx.world().next_mate(instance, after) {
+        after = Some(key);
+        let (owner, companion) = (mate.owner(), mate.companion());
+        let before = crate::sheet::numbers(ctx, owner, companion);
+        if !crate::sheet::rebuild(ctx, key) {
+            continue;
+        }
+        if crate::sheet::numbers(ctx, owner, companion) != before {
+            look::send_window(ctx, owner, companion);
+            look::send_gauges(ctx, owner, key);
+        }
+    }
+}
+
+/// The checker of the sheets: every mate's sheet is the one a rebuild from the version the shard runs on gives.
+pub fn check_sheets(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
+    let view = ctx.view::<Reads>();
+    let mut fresh = rules::stats::StatSheet::new();
+    for (_, player) in ctx.world().players() {
+        let Some(companions) = player.companions() else {
+            continue;
+        };
+        for record in companions.all() {
+            let Some(mate) = record.mate().and_then(|mate| ctx.world().mate(mate)) else {
+                continue;
+            };
+            let Some(def) = view.monster(record.vnum) else {
+                continue;
+            };
+            let partner = record.is_partner();
+            let holder = rules::stats::CompanionHolder {
+                vnum: record.vnum,
+                def,
+                rules: view.companions(),
+                partner,
+                level: record.level,
+                transformed: record.live.transformed,
+            };
+            let gear = game_api::items::MateGear {
+                partner: partner.then(|| (player.items(), record.at().slot)),
+                buffs: mate.effects.as_deref(),
+            };
+            fresh.rebuild_companion(&holder, &gear, &game_api::MateContent(view));
+            if mate.sheet.as_deref() != Some(&fresh) {
+                violations.push(format!(
+                    "{}'s {}'s stat sheet is not the one the version gives",
+                    player.name,
+                    record.at()
+                ));
+            }
+        }
     }
 }
 

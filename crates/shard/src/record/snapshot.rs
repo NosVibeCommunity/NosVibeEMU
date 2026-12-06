@@ -767,7 +767,7 @@ fn restore_population(
 }
 
 /// Puts an instance's mates back in their recorded slots (laid out by [`restore_population`]), after their owners,
-/// with their buffs (the overlay rebuilt at their record's level).
+/// with their buffs (the overlay rebuilt at their record's level) and their stat sheets rebuilt.
 fn restore_mates(
     world: &mut world::World,
     content: &Content,
@@ -801,6 +801,16 @@ fn restore_mates(
             .effects_mut(world::Entity::Mate(mate))
             .ok_or(RestoreError::Inconsistent("a buffed mate is not on its instance"))?;
         *slot = *restored;
+    }
+    // Their sheets, derived and never recorded, rebuilt from their records, gear and buffs (task 6.5).
+    for (key, _) in &population.mates {
+        let mate = world::MateKey::from_parts(id, *key);
+        let def = world
+            .mate_record(mate)
+            .and_then(|(_, record)| content.monster(record.vnum));
+        if let Some(def) = def {
+            world.rebuild_mate_sheet(mate, def, content.companions(), content);
+        }
     }
     Ok(())
 }

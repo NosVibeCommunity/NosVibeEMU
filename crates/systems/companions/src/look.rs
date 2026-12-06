@@ -6,16 +6,16 @@
 //! [`kennel_id`], that `n_run 4` reads back (the reference server numbers every mate from one counter for its life;
 //! open question 1).
 
-use crate::Reads;
+use crate::{Reads, sheet};
 use content::{Lang, View};
 use game_api::{
     Audience, Companion, CompanionKind, CompanionRef, Ctx, MapInstanceId, Mate, MateKey, PacketError, Player,
     PlayerKey, World,
 };
-use ids::{EquipSlot, MonsterVnum, PartnerPart, TextKey, TextTable};
+use ids::{EquipSlot, PartnerPart, TextKey, TextTable};
 use packets::companions::{
-    ClearMates, MateGauges, MateNumbers, MateSlots, MateWindowRequest, Nullable, PartnerCardMark, PartnerGear,
-    PartnerSkillMarks, PartnerWindow, PartyList, PartyMate, PartyMates, PetWindow, PstBuffs, Zeros, mate_in,
+    ClearMates, MateGauges, MateSlots, MateWindowRequest, Nullable, PartnerCardMark, PartnerGear, PartnerSkillMarks,
+    PartnerWindow, PartyList, PartyMate, PartyMates, PetWindow, PstBuffs, Zeros, mate_in,
 };
 use packets::monsters::NpcTag;
 
@@ -72,64 +72,6 @@ pub fn name(view: View<'_, Reads>, record: &Companion) -> String {
     text.map_or_else(|| "@".to_owned(), |text| text.replace(' ', "^"))
 }
 
-/// What a companion's numbers are shown from until its own sheet exists (task 6.5): its monster's shared sheet.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Shown {
-    /// Most HP.
-    pub hp_max: u32,
-    /// Most MP.
-    pub mp_max: u32,
-    /// The attack kind's code.
-    pub attack_kind: u8,
-    /// Its speed.
-    pub speed: u8,
-    /// The window's fighting numbers.
-    pub numbers: MateNumbers,
-}
-
-/// A companion's shown numbers: its mate's sheet's maxima once the stats system built it (task 6.5), else its
-/// monster's own (the shared sheet of its kind); nothing for a monster that is gone.
-pub fn shown(ctx: &mut Ctx<'_>, vnum: MonsterVnum, mate: Option<MateKey>) -> Shown {
-    let speed = ctx.view::<Reads>().monster(vnum).map_or(0, |def| def.speed);
-    let Some(sheet) = ctx.monster_sheet::<Reads>(vnum) else {
-        return Shown::default();
-    };
-    let mut shown = Shown {
-        hp_max: sheet.max_hp,
-        mp_max: sheet.max_mp,
-        attack_kind: sheet.attack.map_or(0, |kind| kind as u8),
-        speed,
-        numbers: MateNumbers {
-            attack_upgrade: sheet.attack_upgrade,
-            damage_min: sheet.damage[0],
-            damage_max: sheet.damage[1],
-            hit_rate: sheet.hit_rate,
-            crit_chance: sheet.crit_chance,
-            crit_damage: sheet.crit_damage,
-            defence_upgrade: 0,
-            melee_defence: sheet.defence[0],
-            melee_dodge: sheet.dodge,
-            ranged_defence: sheet.defence[1],
-            ranged_dodge: sheet.dodge,
-            magic_defence: sheet.defence[2],
-            element: sheet.element as u8,
-            fire: i32::from(sheet.resistances.fire),
-            water: i32::from(sheet.resistances.water),
-            light: i32::from(sheet.resistances.light),
-            dark: i32::from(sheet.resistances.dark),
-        },
-    };
-    if let Some(vitals) = mate
-        .and_then(|mate| ctx.mate(mate))
-        .and_then(|mate| mate.sheet.as_deref())
-        .map(rules::stats::StatSheet::vitals)
-    {
-        shown.hp_max = u32::try_from(vitals.hp_max).unwrap_or(shown.hp_max);
-        shown.mp_max = u32::try_from(vitals.mp_max).unwrap_or(shown.mp_max);
-    }
-    shown
-}
-
 /// HP or MP in percent of `maximum`, rounded down: `0` at none, at least `1` while any is left, at most `100`; `100`
 /// with no maximum known.
 ///
@@ -155,10 +97,10 @@ pub fn morph(record: &Companion) -> i32 {
 
 /// Sends `audience` the `in 2` of `mate`.
 pub fn send_in(ctx: &mut Ctx<'_>, audience: Audience, mate: MateKey) {
-    let Some(vnum) = ctx.world().mate_record(mate).map(|(_, record)| record.vnum) else {
+    let Some((owner, at)) = owner_of(ctx.world(), mate) else {
         return;
     };
-    let shown = shown(ctx, vnum, Some(mate));
+    let shown = sheet::numbers(ctx, owner, at);
     ctx.broadcast_with(audience, |world, out| {
         if let Some(packet) = in_packet(world, mate, shown) {
             out.packet(&packet);
@@ -167,7 +109,7 @@ pub fn send_in(ctx: &mut Ctx<'_>, audience: Audience, mate: MateKey) {
 }
 
 /// A mate's `in 2`, borrowing its name from its record.
-fn in_packet(world: &World, key: MateKey, shown: Shown) -> Option<packets::monsters::NpcIn<'_>> {
+fn in_packet(world: &World, key: MateKey, shown: sheet::Shown) -> Option<packets::monsters::NpcIn<'_>> {
     let (mate, record) = world.mate_record(key)?;
     let owner = world.player(mate.owner())?;
     let cell = mate.cell();
@@ -196,14 +138,15 @@ pub fn send_all_in(ctx: &mut Ctx<'_>, player: PlayerKey, instance: MapInstanceId
 
 /// `pst 2` of a team member on the map, to its owner.
 pub fn send_gauges(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
-    let Some((client_id, kind, hp, mp, vnum)) = ctx
+    let Some((client_id, at, hp, mp)) = ctx
         .world()
         .mate_record(mate)
-        .map(|(m, r)| (m.client_id().get(), r.at().kind.code(), r.hp, r.mp, r.vnum))
+        .map(|(m, r)| (m.client_id().get(), r.at(), r.hp, r.mp))
     else {
         return;
     };
-    let shown = shown(ctx, vnum, Some(mate));
+    let kind = at.kind.code();
+    let shown = sheet::numbers(ctx, player, at);
     ctx.send(
         player,
         &MateGauges {
@@ -327,15 +270,15 @@ fn send_lists(ctx: &mut Ctx<'_>, player: PlayerKey, page: Option<u8>) {
 /// One companion's window: `sc_p` for a pet, `sc_n` for a partner.
 pub fn send_window(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
     let view = ctx.view::<Reads>();
-    let Some((vnum, mate, label)) = ctx
+    let Some(label) = ctx
         .player(player)
         .and_then(Player::companions)
         .and_then(|c| c.get(at))
-        .map(|record| (record.vnum, record.mate(), name(view, record)))
+        .map(|record| name(view, record))
     else {
         return;
     };
-    let shown = shown(ctx, vnum, mate);
+    let shown = sheet::numbers(ctx, player, at);
     ctx.send_with(player, |world, out| {
         let Some(record) = world
             .player(player)

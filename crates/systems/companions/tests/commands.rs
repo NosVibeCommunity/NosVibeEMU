@@ -10,7 +10,8 @@ use ids::{ItemInstanceId, ItemVnum, PartnerPart};
 
 /// `mate.add` puts a companion in the lowest free slot of its kind, in the team when it may join (drawn next to its
 /// owner), else in the kennel; past the limit it is refused. `mate.level` sets the level; `mate.remove` takes it away
-/// (`out 2` when it stood on the map).
+/// (`out 2` when it stood on the map). A new companion starts with its sheet's maxima: monster 1 is of race 2, which the
+/// synthetic tables lack (every constant 0), so `⌊9 / 2 + 15.5 × 3 + 40⌋` HP and `⌊5.25 × 3⌋` MP.
 #[test]
 fn the_commands_give_level_and_take_companions() {
     let mut sim = game();
@@ -20,7 +21,7 @@ fn the_commands_give_level_and_take_companions() {
     assert_eq!(
         answer,
         format!(
-            "{{\"kind\":\"pet\",\"slot\":0,\"vnum\":1,\"level\":3,\"xp\":0,\"loyalty\":1000,\"hp\":215,\"mp\":69,\
+            "{{\"kind\":\"pet\",\"slot\":0,\"vnum\":1,\"level\":3,\"xp\":0,\"loyalty\":1000,\"hp\":91,\"mp\":15,\
              \"in_team\":true,\"mate\":{pet}}}"
         )
     );

@@ -18,6 +18,7 @@ pub mod commands;
 pub mod look;
 pub mod orders;
 pub mod reconcile;
+pub mod sheet;
 pub mod team;
 
 use game_api::{EventKind, MapJoinSlot, Registrar, WorldEntrySlot};
@@ -27,10 +28,14 @@ pub const NAME: &str = "companions";
 
 content::declare_reads!(
     /// What the companions system reads (`docs/plan/phase-6.md`, the reload table): a mate shows its companion's
-    /// monster, so `Monsters` is reconciled; the rest at use.
+    /// monster and keeps a stat sheet from it, the companion tables and a partner's items and their lines (task 6.5,
+    /// [`game_api::MateContent`]), so those are reconciled; the rest at use.
     pub struct Reads {
-        Monsters: Reconcile,       // a mate's look and speed, its record's definition
-        CompanionRules: ReadAtUse, // limits, distances, the experience tables
+        Monsters: Reconcile,       // a mate's look, its record's definition, its sheet's base
+        CompanionRules: Reconcile, // the sheet's formula tables; limits, distances at use
+        ItemStats: Reconcile,      // a partner's worn items and card on its sheet
+        Shells: Reconcile,         // a partner's item's shell lines
+        Runes: Reconcile,          // a partner's item's rune lines
         MapGrid: ReadAtUse,        // the cells mates stand on and are ordered to
         Texts: ReadAtUse,          // a companion's monster name in its windows
     }
@@ -44,6 +49,18 @@ pub fn register(r: &mut Registrar<'_>) {
         reconcile::reconcile,
         Some(reconcile::check),
     );
+    r.reconcile(
+        content::reload::ContentPart::CompanionRules,
+        reconcile::sheets,
+        Some(reconcile::check_sheets),
+    );
+    for part in [
+        content::reload::ContentPart::ItemStats,
+        content::reload::ContentPart::Shells,
+        content::reload::ContentPart::Runes,
+    ] {
+        r.reconcile(part, reconcile::sheets, None);
+    }
 
     r.world_entry(WorldEntrySlot::Companions, look::send_windows_on_entry);
     r.map_join(MapJoinSlot::Mates, team::join_with_owner);
