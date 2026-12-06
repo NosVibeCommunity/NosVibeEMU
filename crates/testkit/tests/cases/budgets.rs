@@ -124,14 +124,25 @@ fn a_buy_allocates_only_its_logs_once_warm() {
     }
     let per_buy = per_round(100, 1000, |n| {
         let session = 1 + u64::from(n % 10);
-        bench.send(session, &[if (n / 10) % 2 == 0 { "buy 2 1 1 1" } else { "sell 2 1 2 0 1" }]);
+        bench.send(
+            session,
+            &[if (n / 10) % 2 == 0 {
+                "buy 2 1 1 1"
+            } else {
+                "sell 2 1 2 0 1"
+            }],
+        );
     });
     let stats = bench.shard().stats();
     assert_eq!((stats.packets, stats.refused_packets), (1110, 0), "{stats:?}");
     let world = bench.shard().world();
     let gold: u64 = world.players().map(|(_, player)| player.progress().gold()).sum();
     // 55 buys and 55 sales each: 10 each, 1 each.
-    assert_eq!(gold, 10 * (testkit::budgets::SHOPPER_GOLD - 55 * 9), "every buy and sale went through");
+    assert_eq!(
+        gold,
+        10 * (testkit::budgets::SHOPPER_GOLD - 55 * 9),
+        "every buy and sale went through"
+    );
     check("buy_allocations", per_buy).unwrap();
 }
 
