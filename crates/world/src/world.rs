@@ -1087,6 +1087,57 @@ impl World {
         (record.mate() == Some(key)).then_some((mate, record))
     }
 
+    /// Rebuilds a mate's stat sheet (task 6.5, D119): its monster `def` at its record's level with `rules`' tables, a
+    /// partner's worn items and card (when transformed), its running buffs; `content` reads the items. The sheet is
+    /// boxed on its first build and keeps its buffers after. Whether the mate (and its record) exists.
+    pub fn rebuild_mate_sheet(
+        &mut self,
+        key: MateKey,
+        def: &content::MonsterDef,
+        rules: &content::Companions,
+        content: &dyn rules::stats::StatsContent,
+    ) -> bool {
+        let Some(mate) = self
+            .instances
+            .get_mut(key.instance.0)
+            .and_then(|map| map.population.mates.get_mut(key.slot))
+        else {
+            return false;
+        };
+        let Some(owner) = self.players.get(mate.owner().0).map(|entry| &entry.player) else {
+            return false;
+        };
+        let Some(record) = owner
+            .companions()
+            .and_then(|c| c.get(mate.companion()))
+            .filter(|record| record.mate() == Some(key))
+        else {
+            return false;
+        };
+        let partner = record.is_partner();
+        let holder = rules::stats::CompanionHolder {
+            vnum: record.vnum,
+            def,
+            rules,
+            partner,
+            level: record.level,
+            transformed: record.live.transformed,
+        };
+        let gear = crate::items::MateGear {
+            partner: partner.then(|| (owner.items(), record.at().slot)),
+            buffs: mate.effects.as_deref(),
+        };
+        let sheet = mate.sheet.get_or_insert_with(Box::default);
+        sheet.rebuild_companion(&holder, &gear, content);
+        true
+    }
+
+    /// A mate's stat sheet, once built ([`World::rebuild_mate_sheet`]): what combat reads of a mate.
+    #[must_use]
+    pub fn mate_sheet(&self, key: MateKey) -> Option<&rules::stats::StatSheet> {
+        self.mate(key)?.sheet.as_deref()
+    }
+
     /// Moves a mate to another cell of its instance. The caller checks the cell against the grid.
     ///
     /// # Errors

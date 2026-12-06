@@ -23,6 +23,7 @@ mod fight;
 mod ground;
 mod instance;
 pub mod items;
+mod mate_content;
 mod mates;
 mod monsters;
 mod npcs;
@@ -44,12 +45,16 @@ pub use attackers::{ATTACKERS, Attacker, Attackers};
 pub use cells::{
     LANDING_RADIUS, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
-pub use companions::{Companion, CompanionError, CompanionKind, CompanionRef, Companions, MateLimits, TeamDelay};
+pub use companions::{
+    COMPANION_SKILLS, Companion, CompanionBar, CompanionError, CompanionKind, CompanionLive, CompanionRef, Companions,
+    MateLimits, TeamDelay,
+};
 pub use effects::{Buff, BuffEffect, Effects, MS_PER_INTERVAL};
 pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MateKey, MonsterKey, NpcKey};
 pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
+pub use mate_content::MateContent;
 pub use mates::{Mate, NewMate};
 pub use monsters::{Ai, AiState, Monster, MonsterCast, NewMonster};
 pub use npcs::{NewNpc, Npc};

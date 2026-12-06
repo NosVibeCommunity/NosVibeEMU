@@ -168,6 +168,9 @@ pub struct Companion {
     pub in_team: bool,
     /// The look it wears instead of its own (a skin's morph), 0 for none.
     pub skin: u16,
+    /// What it has only while its owner plays: a partner's card state, its skills' cooldowns (never saved; the
+    /// recorder keeps it).
+    pub live: CompanionLive,
     /// The entity it stands as on its owner's map; `None` in the kennel, while its owner is between maps, or dead and
     /// gone from the map. Never saved: kept by [`crate::World::spawn_mate`] and [`crate::World::remove_mate`].
     pub(crate) mate: Option<MateKey>,
@@ -199,6 +202,7 @@ impl Companion {
             name,
             in_team,
             skin,
+            live: CompanionLive::NEW,
             mate: None,
         }
     }
@@ -232,6 +236,61 @@ impl Companion {
     pub fn heap_bytes(&self) -> usize {
         self.name.as_ref().map_or(0, |name| name.len())
     }
+}
+
+/// How many skills a companion uses by slot: a partner card's three (a pet's one skill is slot 0).
+pub const COMPANION_SKILLS: usize = 3;
+
+/// A bar a companion's owner waits through (`pdelay`), then confirms: transforming with the partner's card, or
+/// learning a card skill.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CompanionBar {
+    /// `psl 0`: the partner transforms (or turns back) when the client confirms after the bar.
+    Transform {
+        /// When the bar is over.
+        ready_at: crate::GameTime,
+    },
+    /// `ps_op`: the partner learns the card skill of `slot` when the client confirms after the bar.
+    Learn {
+        /// The card skill slot (0 to 2).
+        slot: u8,
+        /// When the bar is over.
+        ready_at: crate::GameTime,
+    },
+}
+
+impl CompanionBar {
+    /// When the bar is over.
+    #[must_use]
+    pub const fn ready_at(self) -> crate::GameTime {
+        match self {
+            Self::Transform { ready_at } | Self::Learn { ready_at, .. } => ready_at,
+        }
+    }
+}
+
+/// What a companion has only while its owner plays (task 6.5): never saved (a login starts untransformed, D107's rule
+/// for partners), kept across its owner's map changes, held by the recorder.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct CompanionLive {
+    /// A partner transformed with its card (`psl`).
+    pub transformed: bool,
+    /// The bar its owner waits through, if any.
+    pub bar: Option<CompanionBar>,
+    /// After turning back, its card may not be used again before this.
+    pub card_ready_at: Option<crate::GameTime>,
+    /// When each skill slot may be used again (a partner's card skills; a pet's skill in slot 0).
+    pub skill_ready_at: [Option<crate::GameTime>; COMPANION_SKILLS],
+}
+
+impl CompanionLive {
+    /// A companion as it is loaded: untransformed, nothing waiting.
+    pub const NEW: Self = Self {
+        transformed: false,
+        bar: None,
+        card_ready_at: None,
+        skill_ready_at: [None; COMPANION_SKILLS],
+    };
 }
 
 /// Why a companion cannot be added.

@@ -658,6 +658,34 @@ impl<'s> Ctx<'s> {
         )
     }
 
+    /// Rebuilds a mate's stat sheet from the step's version through the system's view (task 6.5, D119,
+    /// [`World::rebuild_mate_sheet`]): its monster at its record's level, a partner's gear and card, its buffs. `R`
+    /// declares the companion tables, the monsters and the item parts a companion's sheet reads
+    /// ([`world::MateContent`]). Whether it was built: not for a mate that is gone or whose monster the version lacks
+    /// (inert, D67). Sends nothing.
+    ///
+    /// # Panics
+    /// As [`Ctx::view`].
+    pub fn rebuild_mate_sheet<R>(&mut self, key: MateKey) -> bool
+    where
+        R: Declared
+            + ReadsNow<parts::Monsters>
+            + ReadsNow<parts::CompanionRules>
+            + ReadsNow<parts::ItemStats>
+            + ReadsNow<parts::Shells>
+            + ReadsNow<parts::Runes>,
+    {
+        let view = self.view::<R>();
+        let Some(vnum) = self.world.mate_record(key).map(|(_, record)| record.vnum) else {
+            return false;
+        };
+        let Some(def) = view.monster(vnum) else {
+            return false;
+        };
+        self.world
+            .rebuild_mate_sheet(key, def, view.companions(), &world::MateContent(view))
+    }
+
     /// Whether `cell` is walkable on `instance`'s map.
     fn check_cell(&self, instance: MapInstanceId, cell: CellPos) -> Result<(), EntityError> {
         let map = self.world.instance(instance).ok_or(EntityError::NoInstance)?.map();

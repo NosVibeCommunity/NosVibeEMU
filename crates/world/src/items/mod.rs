@@ -5,6 +5,7 @@
 
 mod events;
 mod gear;
+pub use gear::MateGear;
 mod ids;
 mod instance;
 mod inventory;
