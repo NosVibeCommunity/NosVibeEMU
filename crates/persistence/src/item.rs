@@ -118,8 +118,9 @@ pub struct NewItem {
 /// The `lines` column: an item's values that are never queried, versioned (`lines_version`). Empty for most items,
 /// then stored as `NULL`.
 ///
-/// Version 1. As for `characters.extra`, every change of the fields raises [`ItemLines::VERSION`], and a row with a
-/// newer version is refused as [`RepoError::Corrupt`], never read without what it does not know.
+/// Version 2 (version 1 had no specialist card progress: it reads as a card at level 1 with nothing spent, D106). As
+/// for `characters.extra`, every change of the fields raises [`ItemLines::VERSION`], and a row with a newer version is
+/// refused as [`RepoError::Corrupt`], never read without what it does not know.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ItemLines {
@@ -138,17 +139,68 @@ pub struct ItemLines {
     /// A fairy's element rate beyond its definition's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fairy_rate: Option<u16>,
+    /// A player's specialist card's progress (version 2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub specialist: Option<StoredSpecialist>,
+    /// A partner's specialist card's progress (version 2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partner: Option<StoredPartner>,
 }
 
 impl ItemLines {
     /// The version written with these fields.
-    pub const VERSION: i16 = 1;
+    pub const VERSION: i16 = 2;
+
+    /// Whether a row of `version` reads as these fields: this version and version 1 (no card progress).
+    #[must_use]
+    pub const fn reads(version: i16) -> bool {
+        matches!(version, 1 | Self::VERSION)
+    }
 
     /// Whether it holds nothing (stored as `NULL`).
     #[must_use]
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
+}
+
+/// A player's specialist card's progress (`docs/spec/specialists/cards.md` §1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredSpecialist {
+    /// Its level, 1 to 99.
+    pub level: u8,
+    /// Its experience towards the next level.
+    #[serde(default)]
+    pub xp: u64,
+    /// The points spent on attack, defence, element and HP and MP.
+    #[serde(default)]
+    pub points: [u16; 4],
+    /// Its wings' design; 0 for none.
+    #[serde(default)]
+    pub wings: u8,
+}
+
+/// A partner's specialist card's progress.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredPartner {
+    /// Its agility, 0 to 100.
+    #[serde(default)]
+    pub agility: u8,
+    /// The skill learned in each of its three slots: the skill's number and its rank, 1 to 7.
+    #[serde(default)]
+    pub skills: [Option<StoredPartnerSkill>; 3],
+}
+
+/// A skill a partner card learned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredPartnerSkill {
+    /// The skill (`ids::SkillVnum`).
+    pub skill: u16,
+    /// Its rank, 1 to 7.
+    pub rank: u8,
 }
 
 /// What an item's rarity added (`ItemLines::bonus`).
@@ -423,7 +475,7 @@ pub(crate) fn lines_column(lines: &ItemLines) -> Result<Option<String>, RepoErro
 pub(crate) fn lines_of(text: Option<&str>, version: Option<i16>) -> Result<ItemLines, RepoError> {
     match (text, version) {
         (None, None) => Ok(ItemLines::default()),
-        (Some(text), Some(ItemLines::VERSION)) => {
+        (Some(text), Some(version)) if ItemLines::reads(version) => {
             serde_json::from_str(text).map_err(|_| RepoError::Corrupt { column: "items.lines" })
         }
         _ => Err(RepoError::Corrupt { column: "items.lines" }),
