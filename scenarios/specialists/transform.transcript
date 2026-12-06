@@ -1,6 +1,6 @@
 # specialists/transform: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
 [    0.000] content.overlay {"overlay":[{"bytes":174,"path":"items/09.toml"}]}
-[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[9001],"changed":[],"maps":"all","removed":[]}},"text":"item stats: added 9001; removed none; changed none"},"digest":"c721f3fc93fa53cd","files":[{"bytes":174,"path":"items/09.toml"}],"impact":[{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"},{"policy":"reconcile","system":"specialists"},{"policy":"reconcile","system":"stats"}],"reconcilers":["specialists","stats"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"item_stats","queued":0,"ran":0,"system":"specialists"},{"part":"item_stats","queued":0,"ran":0,"system":"stats"}],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[9001],"changed":[],"maps":"all","removed":[]}},"text":"item stats: added 9001; removed none; changed none"},"digest":"996a71b3b56a332a","files":[{"bytes":174,"path":"items/09.toml"}],"impact":[{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"},{"policy":"reconcile","system":"stats"},{"policy":"read_at_use","system":"rewards"},{"policy":"reconcile","system":"specialists"}],"reconcilers":["stats","specialists"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"item_stats","queued":0,"ran":0,"system":"stats"},{"part":"item_stats","queued":0,"ran":0,"system":"specialists"}],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
 [    0.000] #1 < ski 0 200 201
 [    0.000] #1 < exts 0 48 48 48 0
 [    0.000] #1 < inv 0
@@ -71,6 +71,11 @@
 [    2.000] #1 > sl 1
 [    2.000] #1 < sp 0 5000 10000 1000
 [    2.000] #1 < c_mode 1 1 2 0 0 0 100 0
+[    2.000] #1 < cond 1 1 0 0 16
+[    2.000] #1 < ski 0 200 201
+[    2.000] #1 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    2.000] #1 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    2.000] #1 < lev 10 0 1 0 0 100 0 0 0 0 10000 0
 [    2.000] #1 < guri 6 1 1 0 0
 [    2.000] #1 < eff 1 1 196
 [    2.000] #2 < c_mode 1 1 2 0 0 0 100 0
@@ -108,6 +113,11 @@
 [    2.000] #2 < in 1 Bo - 3 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 83 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
 [    2.000] #1 > sl 0
 [    2.000] #1 < c_mode 1 1 0 0 0 0 100 0
+[    2.000] #1 < cond 1 1 0 0 14
+[    2.000] #1 < ski 0 200 201
+[    2.000] #1 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    2.000] #1 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    2.000] #1 < lev 10 0 1 0 0 40 0 0 0 0 10000 0
 [    2.000] #1 < guri 6 1 1 0 0
 [    2.000] #1 < say 1 1 11 Specialist transformation in cooldown: 10 sec.
 [    2.000] #1 < sd 10
@@ -119,9 +129,9 @@
 [    5.500] #3 < stat 9812 11713 3306 2722 0 0
 [    5.500] #1 > sl 0
 [    5.500] #1 < msg 0 Specialist Card is in cooldown - 6 second(s).
+[   12.100] #1 < stat 236 410 155 155 0 0
 [   12.100] #1 < say 1 1 10 Specialist transformation cooldown finished.
 [   12.100] #1 < sd 0
-[   12.100] #1 < stat 236 410 155 155 0 0
 [   12.100] #3 < stat 9823 11713 3306 2722 0 0
 [   12.100] #2 > sl 0
 [   12.100] #2 < msg 0 You are not wearing a Specialist Card!

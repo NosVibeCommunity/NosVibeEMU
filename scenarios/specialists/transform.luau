@@ -41,7 +41,8 @@ s:send("sl 1")
 assert_eq(s:expect_next("sp").line, "sp 0 5000 10000 1000", "the pool")
 local mode = s:expect_next("c_mode")
 assert_eq({ mode.words[3], mode.words[4], mode.words[5] }, { "2", "0", "0" }, "the card's morph, upgrade and wings")
-s:expect_next("guri")
+-- The sheet, the card's skills and `lev` come between (task 6.3), then the end of the dancing and the effect.
+s:expect("guri")
 assert_eq(s:expect_next("eff").words[3], "196", "the transform effect")
 assert_eq(a:expect_next("c_mode").line, mode.line, "the map sees the form")
 
@@ -60,7 +61,7 @@ a:received()
 -- Turning back: `c_mode` with no form, the cooldown's chat line and `sd 10`.
 s:send("sl 0")
 assert_eq(s:expect_next("c_mode").words[3], "0", "no form")
-s:expect_next("guri")
+s:expect("guri")
 assert_eq(s:expect_next("say").message, "Specialist transformation in cooldown: 10 sec.", "the cooldown")
 assert_eq(s:expect_next("sd").line, "sd 10", "its seconds")
 

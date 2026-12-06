@@ -718,23 +718,14 @@ fn a_skill_use_allocates_nothing_once_warm() {
     check("skill_dispatch_allocations", per_use).unwrap();
 }
 
-/// One `sl 1` (phase 6 D128): the refusals, the transformation, `sp`, `c_mode` to the map, the end of the dancing and
-/// the effect, the sheet rebuilt; then `sl 0` turns back (its cooldown dropped by `bench_sp_rearm` before the next
-/// round). The transformation's box is the one allocation a round may make (`transform_allocations`: what a round
-/// allocates beyond it). The synthetic card 50 is given an item morph here (its definition has none: a test value).
+/// One `sl 1` (phase 6 D128): the refusals, the transformation, `sp`, `c_mode` to the map, the sheet rebuilt with the
+/// card, the card's skill set taken, `ski` and the quick bars, `lev`, the end of the dancing and the effect; then `sl 0`
+/// turns back (its cooldown dropped by `bench_sp_rearm` before the next round). The transformation's box is the one
+/// allocation a round may make (`transform_allocations`: what a round allocates beyond it). The synthetic card 50 (item
+/// morph 1) has three skills.
 #[test]
 fn a_transform_allocates_nothing_beyond_its_box() {
-    let synthetic = synthetic_content();
-    let items = std::str::from_utf8(synthetic.source().file("items/00.toml").unwrap()).unwrap();
-    let edited = items.replacen(
-        "specialist = { morph = 1, points = 5, speed = 2 }",
-        "morph = 2\nspecialist = { morph = 1, points = 5, speed = 2 }",
-        1,
-    );
-    assert_ne!(edited, items, "card 50 found");
-    let mut changes = content::ChangeSet::new();
-    changes.write("items/00.toml", edited.into_bytes());
-    let content = Arc::new(content::prepare(&synthetic, changes).unwrap().into_content());
+    let content = synthetic_content();
     let card = ids::ItemVnum::new(50);
     let mut bench = StepBench::transformers(content, 1, TOWN, SQUARE, card).unwrap();
     let transformed = |bench: &StepBench| bench.shard().world().players().any(|(_, p)| p.specialist.is_some());

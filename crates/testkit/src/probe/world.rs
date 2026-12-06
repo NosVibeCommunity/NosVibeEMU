@@ -452,6 +452,14 @@ impl ProbeWorld {
             // The worn specialist card: its window (its skills) and its bar (its definition and look).
             self.send(index, &[&format!("eqinfo 0 {}", EquipSlot::Specialist.code()), "sl 0"])?;
         }
+        // The bar over, every client transforms (task 6.3): the sheet reads the card's tables, combat its skills, the
+        // rewards its level (`lev`); the rest of the activity runs transformed, and the channel change ends it.
+        if view.specialists().is_present() {
+            self.advance(u64::from(view.specialists().transform().bar_ms) + 100)?;
+            for &index in &open {
+                self.send(index, &["sl 1"])?;
+            }
+        }
 
         // The game masters' commands and the stats API on the first client: what the item commands read (shells,
         // cellons, tattoos: each line set again as it is), and what `stats.get`, `stats.show` and `monster.inspect`
