@@ -121,7 +121,7 @@ pub fn transform_checks(
     if reputation_icon(player).is_some_and(|icon| icon < card.stats.reputation_level) {
         return Err(Refusal::Middle(messages::LOW_REPUTATION, true));
     }
-    if !rules::specialist::fairy_fits(specialist.element, fairy, &[]) {
+    if fairy.is_some_and(|fairy| !specialist.accepts_fairy(fairy)) {
         return Err(Refusal::Middle(messages::FAIRY_ELEMENT, true));
     }
     if let Some(seconds) = cooldown_left(player, now) {
@@ -153,6 +153,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     let packet: SpecialistRequest = game_api::decode(line)?;
     let now = ctx.now();
     let view = ctx.view::<Reads>();
+    let times = *view.specialists().transform();
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
     let instance = p.instance().ok_or(PacketError::NotNow)?;
     let Some((card, def)) = worn_card(view, p) else {
@@ -177,7 +178,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     let since_skill = p.fight.last_skill.map(|at| now.millis_since(at));
     let within = |ms: u64| since_skill.is_some_and(|since| since < ms);
     if p.specialist.is_some() {
-        if p.fight.cast.is_some() || within(timing::AFTER_SKILL_TO_TURN_BACK_MS) {
+        if p.fight.cast.is_some() || within(u64::from(times.turn_back_after_skill_ms)) {
             return Err(PacketError::NotNow);
         }
         turn_back(ctx, player, Why::Asked);
@@ -187,14 +188,14 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         refuse(ctx, player, &Refusal::Cooldown(seconds, false));
         return Err(PacketError::NotNow);
     }
-    if since_skill.is_some_and(|since| since <= timing::AFTER_SKILL_TO_TRANSFORM_MS) {
+    if since_skill.is_some_and(|since| since <= u64::from(times.after_skill_ms)) {
         return Err(PacketError::NotNow);
     }
     if packet.kind == SpecialistRequest::TRANSFORM {
         let over = p
             .fight
             .specialist_bar
-            .is_some_and(|started| now.millis_since(started) >= timing::BAR_MS);
+            .is_some_and(|started| now.millis_since(started) >= u64::from(times.bar_ms));
         if !over {
             return Err(PacketError::NotNow);
         }
@@ -218,12 +219,12 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     if packet.kind != SpecialistRequest::BAR {
         return Err(PacketError::NotNow);
     }
-    start_bar(ctx, player, instance);
+    start_bar(ctx, player, instance, times.bar_ms);
     Ok(())
 }
 
-/// The bar starts: `delay 2000 3 #sl^1` to the player, `guri 2 1 <id> 0` to the map.
-fn start_bar(ctx: &mut Ctx<'_>, player: PlayerKey, instance: game_api::MapInstanceId) {
+/// The bar starts: `delay <ms> 3 #sl^1` to the player, `guri 2 1 <id> 0` to the map.
+fn start_bar(ctx: &mut Ctx<'_>, player: PlayerKey, instance: game_api::MapInstanceId, ms: u32) {
     let now = ctx.now();
     let Some(p) = ctx.player_mut(player) else {
         return;
@@ -234,7 +235,7 @@ fn start_bar(ctx: &mut Ctx<'_>, player: PlayerKey, instance: game_api::MapInstan
     ctx.send(
         player,
         &Delay {
-            ms: u32::try_from(timing::BAR_MS).unwrap_or(u32::MAX),
+            ms,
             kind: Delay::TRANSFORMING,
             argument: Delay::TRANSFORM_ARGUMENT,
         },
@@ -338,13 +339,14 @@ pub fn transform(ctx: &mut Ctx<'_>, player: PlayerKey, card: ids::ItemInstanceId
 /// `c_mode` and the animation to the map).
 pub fn turn_back(ctx: &mut Ctx<'_>, player: PlayerKey, why: Why) {
     let now = ctx.now();
+    let cooldown = u64::from(ctx.view::<Reads>().specialists().transform().cooldown_ms);
     let Some(p) = ctx.player_mut(player) else {
         return;
     };
     let Some(transformation) = p.specialist.take() else {
         return;
     };
-    p.fight.specialist_ready = Some(now.plus_millis(timing::COOLDOWN_MS));
+    p.fight.specialist_ready = Some(now.plus_millis(cooldown));
     if transformation.drain_at.is_some() {
         ctx.send(player, &DrainMark { draining: false });
         points::send(ctx, player);
@@ -355,12 +357,17 @@ pub fn turn_back(ctx: &mut Ctx<'_>, player: PlayerKey, why: Why) {
     ctx.emit(Event::TurnedBack { player });
 }
 
-/// On [`Event::Transformed`]: the end of the dancing and the transform effect to the map.
+/// On [`Event::Transformed`]: the end of the dancing and the transform effect to the map, then the buffs of the
+/// card's wings design (D114: `specialists.toml` `[wings]`), cast by the player at its level; they land after the
+/// buffs a specialist change ends ([`Event::CardApplied`] follows every subscriber of this event).
+///
+/// Source: reference server, the transform handler (the end of the dancing, the effect, then the wings' buffs last).
 pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Transformed { player } = *event else {
         return;
     };
     broadcast_end_dancing(ctx, player);
+    let view = ctx.view::<Reads>();
     let Some(p) = ctx.player(player) else {
         return;
     };
@@ -368,8 +375,26 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
         entity: EntityRef::player(p.character()),
         effect: timing::TRANSFORM_EFFECT,
     };
+    let level = p.levels.level;
+    let wings = p
+        .specialist
+        .as_deref()
+        .and_then(|t| {
+            p.items()
+                .worn_in(EquipSlot::Specialist)
+                .filter(|card| card.id == t.card)
+        })
+        .map_or(0, |card| card.specialist().wings);
     if let Some(audience) = crate::points::audience(p, player) {
         ctx.broadcast(audience, &effect);
+    }
+    for card in view.specialists().wings(wings) {
+        ctx.emit(Event::CardApplied {
+            target: Entity::Player(player),
+            card,
+            caster: Some(Entity::Player(player)),
+            level,
+        });
     }
 }
 
@@ -382,7 +407,7 @@ pub fn on_turned_back(ctx: &mut Ctx<'_>, event: &Event) {
         return;
     };
     broadcast_end_dancing(ctx, player);
-    let seconds = timing::COOLDOWN_MS / 1000;
+    let seconds = u64::from(ctx.view::<Reads>().specialists().transform().cooldown_ms) / 1000;
     messages::say(ctx, player, ChatColor::RED, &messages::stay_time(seconds));
     ctx.send(
         player,

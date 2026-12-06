@@ -2,7 +2,8 @@
 //! game's systems (`docs/spec/specialists/transformation.md`, `points.md`).
 
 use crate::support::{
-    CARD, FIELD, FIRE_CARD, FIRE_FAIRY, TOWN, WATER_FAIRY, command, enter, game, hero, player, send, transform, with,
+    CARD, FIELD, FIRE_CARD, FIRE_FAIRY, MAX_NORMAL, TOWN, WATER_FAIRY, command, enter, game, hero, player, send,
+    transform, with,
 };
 
 #[test]
@@ -27,7 +28,7 @@ fn the_bar_then_sl_1_transforms_and_the_map_sees_the_look() {
     sim.received(one).unwrap();
     let lines = send(&mut sim, one, &["sl 1"]);
     let at = |prefix: &str| lines.iter().position(|line| line.starts_with(prefix)).unwrap();
-    assert_eq!(with(&lines, "sp "), ["sp 0 1000000 10000 10000"]);
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 1000 1000"]);
     assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 2 0 0 0 100 0"]);
     assert_eq!(with(&lines, "guri"), ["guri 6 1 1 0 0"]);
     assert_eq!(with(&lines, "eff"), ["eff 1 1 196"]);
@@ -208,11 +209,11 @@ fn the_drain_takes_the_cards_points_each_second_while_fighting() {
     let lines = sim.received(one).unwrap();
     assert_eq!(with(&lines, "scp"), ["scp 1"]);
     let after_first = player(&sim, 1).progress().points.normal;
-    assert_eq!(after_first, 10_000 - 5);
+    assert_eq!(after_first, MAX_NORMAL - 5);
     sim.advance(4_000).unwrap();
-    assert_eq!(player(&sim, 1).progress().points.normal, 10_000 - 5 * 5);
+    assert_eq!(player(&sim, 1).progress().points.normal, MAX_NORMAL - 5 * 5);
     let lines = sim.received(one).unwrap();
-    assert_eq!(with(&lines, "sp "), ["sp 0 1000000 9975 10000"]);
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 975 1000"]);
     // 15 s after the skill the drain stops.
     sim.advance(11_000).unwrap();
     let lines = sim.received(one).unwrap();
@@ -255,7 +256,7 @@ fn a_new_day_refills_the_daily_points_online_and_at_entry() {
     sim.received(one).unwrap();
     sim.change_day(testkit::sim::FIRST_DAY + 1);
     sim.advance(100).unwrap();
-    assert_eq!(with(&sim.received(one).unwrap(), "sp "), ["sp 0 1000000 10000 10000"]);
+    assert_eq!(with(&sim.received(one).unwrap(), "sp "), ["sp 0 5000 1000 1000"]);
     assert_eq!(
         player(&sim, 1).progress().points.refilled_day,
         testkit::sim::FIRST_DAY + 1
@@ -266,7 +267,7 @@ fn a_new_day_refills_the_daily_points_online_and_at_entry() {
     record.progress.points.normal = 7;
     record.progress.points.refilled_day = 0;
     let (_, lines) = enter(&mut sim, record);
-    assert_eq!(with(&lines, "sp "), ["sp 0 1000000 10000 10000"]);
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 1000 1000"]);
 }
 
 #[test]
@@ -300,4 +301,36 @@ fn sp_set_changes_the_worn_cards_progress() {
         .unwrap()
         .specialist();
     assert_eq!((card.level, card.wings), (45, 4));
+}
+
+/// The buffs of a hero, by card.
+fn cards(sim: &testkit::sim::Simulator, n: u64) -> Vec<u16> {
+    player(sim, n)
+        .effects
+        .as_deref()
+        .map(|effects| effects.buffs().iter().map(|buff| buff.card.get()).collect())
+        .unwrap_or_default()
+}
+
+/// D114: a specialist change ends every buff but those kept on it (card 6 is `saved`, so kept); the wings' design
+/// gives its buffs while transformed (synthetic `[wings]`: design 1 is card 21), ended on turning back.
+#[test]
+fn a_specialist_change_ends_the_buffs_not_kept_and_the_wings_give_theirs() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    command(&mut sim, "sp.set", "what=wings value=1 player=Hero1");
+    command(&mut sim, "buff.apply", "card=2 player=Hero1");
+    command(&mut sim, "buff.apply", "card=6 player=Hero1");
+    sim.received(one).unwrap();
+    let mut before = cards(&sim, 1);
+    before.sort_unstable();
+    assert_eq!(before, [2, 6]);
+
+    transform(&mut sim, one);
+    let mut during = cards(&sim, 1);
+    during.sort_unstable();
+    assert_eq!(during, [6, 21]);
+
+    send(&mut sim, one, &["sl 0"]);
+    assert_eq!(cards(&sim, 1), [6]);
 }

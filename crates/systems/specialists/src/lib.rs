@@ -35,6 +35,7 @@ content::declare_reads!(
     pub struct Reads {
         ItemStats: ReadAtUse, // the worn card (kind, partner, points, element, reputation level), the fairy's element
         ItemAttributes: ReadAtUse, // the card's item `morph`
+        SpecialistRules: ReadAtUse, // the bar, the cooldown, the pools' maxima, the drain, the wings' buffs
     }
 );
 

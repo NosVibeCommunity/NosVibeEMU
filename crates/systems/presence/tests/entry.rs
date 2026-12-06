@@ -8,7 +8,7 @@ use ids::Class;
 
 /// What a level-1 swordsman `Hero1` without items on (11, 6) of the town receives on entering, line by line: the
 /// world entry's skill list (the combat system), pockets (the inventory system), gold (the rewards system), specialist
-/// points (the specialists system: a new character's pool, refilled on the simulator's first day) and quick bars
+/// points (the specialists system: a new character's pool, 10,000, above the synthetic table's 1,000 and kept) and quick bars
 /// (combat), the map join of presence with the equipment window (the inventory system) and the levels (rewards), then the town's portals (the portals system) and its
 /// NPC (the monsters system).
 const HERO1_IN_TOWN: [&str; 26] = [
@@ -21,7 +21,7 @@ const HERO1_IN_TOWN: [&str; 26] = [
     "inv 6",
     "inv 7",
     "gold 0 0",
-    "sp 0 1000000 10000 10000",
+    "sp 0 5000 10000 1000",
     QUICK_BAR_0,
     QUICK_BAR_1,
     "c_info Hero1 - -1 -1 - 1 0 0 0 0 1 0 0 0 0 0 0 0 0",

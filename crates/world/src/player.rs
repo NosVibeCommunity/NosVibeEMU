@@ -452,12 +452,13 @@ impl Player {
         self.progress_changed
     }
 
-    /// Refills its daily specialist points on `day` when they were last refilled before it ([`crate::PointPool::refill`]);
+    /// Refills its daily specialist points to `max` on `day` when they were last refilled before it
+    /// ([`crate::PointPool::refill`]);
     /// whether the points changed. Only a change of the points marks the progress for the next save: a pool already
     /// full keeps its old refill day until then, and is refilled (to the same) again at the next entry.
-    pub fn refill_points(&mut self, day: u32) -> bool {
+    pub fn refill_points(&mut self, day: u32, max: u32) -> bool {
         let mut pool = self.progress.points;
-        if !pool.refill(day) {
+        if !pool.refill(day, max) {
             return false;
         }
         if pool.normal == self.progress.points.normal {

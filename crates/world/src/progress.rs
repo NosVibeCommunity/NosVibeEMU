@@ -118,13 +118,14 @@ impl PointPool {
         true
     }
 
-    /// Refills the daily pool on `day` when it was last refilled before it; whether it did.
-    pub fn refill(&mut self, day: u32) -> bool {
+    /// Refills the daily pool to `max` on `day` when it was last refilled before it (a pool above `max`, set by a game
+    /// master or a smaller table, keeps its points); whether it was due.
+    pub fn refill(&mut self, day: u32, max: u32) -> bool {
         if day <= self.refilled_day {
             return false;
         }
         self.refilled_day = day;
-        self.normal = MAX_NORMAL_POINTS;
+        self.normal = self.normal.max(max);
         true
     }
 }

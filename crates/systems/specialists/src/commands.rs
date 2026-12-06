@@ -6,8 +6,8 @@ use game_api::items::{
     ItemEvent, ItemEventKind, ItemPlace, MAX_SPECIALIST_LEVEL, MIN_SPECIALIST_LEVEL, PointKind, SpecialistProgress,
 };
 use game_api::{
-    Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Event, MAX_ADDITIONAL_POINTS, MAX_NORMAL_POINTS,
-    Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar,
+    Role,
 };
 use ids::{EquipSlot, ItemKind};
 
@@ -142,11 +142,15 @@ pub const POINTS: CommandSpec = CommandSpec {
     summary: "Sets a player's specialist point pools.",
     params: const {
         &[
-            Param::required("normal", ParamKind::Integer, "the daily points, 0 to 10000"),
+            Param::required(
+                "normal",
+                ParamKind::Integer,
+                "the daily points, 0 to the content's most",
+            ),
             Param::optional(
                 "additional",
                 ParamKind::Integer,
-                "the additional points, 0 to 1000000 (default: unchanged)",
+                "the additional points, 0 to the content's most (default: unchanged)",
             ),
             Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
         ]
@@ -165,7 +169,8 @@ fn set_points(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comman
     let player = by_name(ctx, args.required("player").map_err(usage)?).ok_or(CommandError::NotFound("player"))?;
     let normal: u32 = args.required_number("normal").map_err(usage)?;
     let additional: Option<u32> = args.number("additional").map_err(usage)?;
-    if normal > MAX_NORMAL_POINTS || additional.is_some_and(|a| a > MAX_ADDITIONAL_POINTS) {
+    let limits = ctx.view::<Reads>().specialists().points();
+    if normal > limits.max_normal || additional.is_some_and(|a| a > limits.max_additional) {
         return Err(CommandError::Usage(POINTS_USAGE));
     }
     let p = ctx.player_mut(player).ok_or(CommandError::NotFound("player"))?;

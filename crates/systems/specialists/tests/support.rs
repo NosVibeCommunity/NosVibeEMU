@@ -17,6 +17,9 @@ pub const TOWN: MapId = MapId::new(1);
 pub const FIELD: MapId = MapId::new(2);
 pub const CH1: ChannelId = ChannelId::new(1);
 
+/// The synthetic content's most daily points (`specialists.toml`).
+pub const MAX_NORMAL: u32 = 1_000;
+
 /// The neutral card: item morph 2, 5 points a drain tick.
 pub const CARD: ItemVnum = ItemVnum::new(990);
 /// The fire card: item morph 3, 1 point a drain tick.
@@ -113,7 +116,7 @@ pub fn hero(n: u64, card: Option<ItemVnum>, fairy: Option<ItemVnum>, map: MapId,
         progress: Box::new(ProgressRecord {
             skills: (200..=204).map(SkillVnum::new).collect(),
             points: game_api::PointPool {
-                normal: 10_000,
+                normal: MAX_NORMAL,
                 additional: 0,
                 refilled_day: testkit::sim::FIRST_DAY,
             },
