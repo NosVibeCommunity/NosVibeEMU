@@ -812,3 +812,11 @@ fn bench_buff_cycle() {
     assert!(buffed(&bench));
     check("buff_cycle_ns", per_cycle.round()).unwrap();
 }
+
+/// A mate on its owner's map (plan D128): its row, which holds its record's key and points to it (no copy of the
+/// saved values), its buffs and its sheet boxed (the sheet measured apart, `mate_sheet_bytes`, task 6.5).
+#[test]
+fn a_mate_fits_its_budget() {
+    let mate = size_of::<world::Mate>();
+    check("mate_entity_bytes", mate as f64).unwrap();
+}

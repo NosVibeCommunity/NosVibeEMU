@@ -51,6 +51,7 @@ const SIM: Run = Run {
         "stat_sheet_bytes",
         "map_instance_bytes",
         "monster_entity_bytes",
+        "mate_entity_bytes",
         "active_map_50_monsters_bytes",
         "cold_map_bytes",
         "idle_out_residue_bytes",
