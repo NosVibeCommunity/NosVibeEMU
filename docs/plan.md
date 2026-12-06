@@ -188,7 +188,10 @@ Dependency rules, enforced by `xtask deps-check`:
   visitor; empty maps wind down. Map grids are shared by every instance and channel. Pathfinding scratch memory belongs
   to the shard thread.
 - **Entities:** typed tables per kind (players, monsters, NPCs, companions, ground items), small structs, rare state in
-  `Option<Box<_>>`, small lists in `SmallVec`. Entities store IDs of definitions, never copies.
+  `Option<Box<_>>`, small lists in `SmallVec`. Entities store IDs of definitions, never copies. A companion's record
+  (level, experience, loyalty, HP) belongs to its owner; while in the team it stands on the owner's map instance as an
+  entity that follows the owner between maps and is moved by the client's orders ([phase 6](plan/phase-6.md) D116,
+  D117).
 - **Output:** a broadcast is encoded and encrypted once and shared; per-session queues are bounded; slow readers are
   disconnected.
 - **Faults:** a panic is contained to its map; its players are moved to safety; the shard keeps running.
@@ -304,8 +307,11 @@ pub enum EffectKind {
   replaces `stats.explain`.
 - Phase 4 builds sheets from class, level and equipment ([phase 4](plan/phase-4.md) D62–D64); Phase 5 adds buffs,
   passive skills and procs at run time ([phase 5](plan/phase-5.md) D88, D96: monsters share one sheet per kind, with a
-  buff overlay); Phase 7 specialists and companions. Effects of systems never built (fishing,
-  cooking, pet trainer) are stats on the sheet too, marked dormant.
+  buff overlay); Phase 6 specialists and companions ([phase 6](plan/phase-6.md) D110, D119): while transformed, the
+  worn card is a source (its definition and effects, the effect of each kind of spent specialist points, the free
+  points its level and upgrade give, the `sp_points.*` stats), and each companion on a map has its own sheet from a
+  companion base source (its monster definition, level and growth factors), a partner's equipment and card, and its
+  buffs. Effects of systems never built (fishing, cooking, pet trainer) are stats on the sheet too, marked dormant.
 
 ### 8.3 The damage pipeline
 
@@ -396,8 +402,9 @@ own numbers.
 
 - PostgreSQL + `sqlx`, migrations run by the server binary, a schema designed for this model. Every player starts
   fresh; there is no import of old data.
-- Character: core columns, child tables where queried (items with unique IDs for audits), versioned `jsonb` for the
-  rest.
+- Character: core columns, child tables where queried (items with unique IDs for audits; companions in `mates`, their
+  equipment as items: [phase 6](plan/phase-6.md) D117, D118), versioned `jsonb` for the rest (a specialist card's
+  progress in the item's `lines`).
 - Write-behind for ordinary progress (periodic, on logout, on map change). **Economic events are durable before the
   client sees success:** trade (one transaction for both sides), bazaar, mail, warehouse, upgrades that can destroy
   items. A save version stops a late periodic save from overwriting a newer transactional one.
@@ -561,12 +568,20 @@ Every phase ends with a system the owner reviews as a whole.
    specialist transformation. Two batches ([phase 5](plan/phase-5.md) D79): monsters on maps (placements converted
    from the reference data, entities, AI and pathfinding), then combat (the pipeline and the calculator evidence,
    skills and the skill list with tattoos, buffs, death and revive, experience, drops and pickup).
-6. **The full item systems:** real upgrading (upgrade, rarity, specialist upgrades with rates and materials), shops,
-   crafting, the full rune, tattoo and cellon systems.
-7. **Specialists and companions:** transformation, specialist points, partners, pets (right after combat).
+6. **Specialists and companions** (owner, 2026-12-06: swapped with the item systems, because most real fighting
+   happens transformed and the owner's damage checks need specialists; [phase 6](plan/phase-6.md)): wearing a card
+   and transforming, the look, specialist skills and quick bars, specialist points and their effect, the card on the
+   stat sheet, card experience and job levels, the fairy-element rules; partners and pets following their owner,
+   ordered by the client, fighting through the damage pipeline, partner equipment and partner cards, their sheets,
+   experience share, death and revival, persistence. Specialist upgrading and perfection are Phase 7. Two batches
+   (D105): specialists, then companions.
+7. **The full item systems with NPC dialogs and shops** (owner, 2026-12-06): real upgrading (upgrade, rarity,
+   specialist upgrades and perfection with rates and materials), shells, runes, tattoos and cellons the real way, NPC
+   shops, crafting, and the NPC dialogs these need (the dialog basics, moved here from the quests phase: talking to an
+   NPC, its dialog and its shop or upgrade window).
 8. **Social and economy:** chat (as the official servers behave: say, shout, whisper), groups, friends, families,
    mail, trade, bazaar.
-9. **Quests and dialogs.**
+9. **Quests:** quests and the quest dialogs, on the NPC dialog basics of Phase 7.
 10. **Instances and activities:** time-spaces, raids, minigames, personal areas, arenas, scheduled events.
 11. **World assembly:** the acts, faction systems, world events.
 12. **Production hardening** (far future): the connection-keeping proxy with snapshot restore; going public.
