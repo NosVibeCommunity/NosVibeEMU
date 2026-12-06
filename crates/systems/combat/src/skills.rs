@@ -111,7 +111,12 @@ pub fn send_quick_bars(ctx: &mut Ctx<'_>, player: PlayerKey) {
             return;
         };
         let mut cells = QuickCells::default();
-        for entry in p.progress().quick().iter().filter(|entry| entry.bar == bar) {
+        for entry in p
+            .progress()
+            .quick_of(p.quick_morph())
+            .iter()
+            .filter(|entry| entry.bar == bar)
+        {
             if let Some(cell) = cells.0.get_mut(usize::from(entry.slot)) {
                 *cell = QuickCell {
                     kind: entry.kind,
@@ -141,12 +146,15 @@ pub fn quick_set(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(),
         return Err(PacketError::NotNow);
     }
     let (bar, slot) = (packet.bar, packet.slot);
+    // The bars of the card it is transformed with, or its own (D111).
+    let morph = ctx.player(player).ok_or(PacketError::NotNow)?.quick_morph();
     match packet.kind {
         QuickSetKind::Item | QuickSetKind::Skill => {
             let (Some(group), Some(value)) = (packet.group, packet.value) else {
                 return Err(PacketError::NotNow);
             };
             let entry = QuickEntry {
+                morph,
                 bar,
                 slot,
                 kind: u8::from(packet.kind == QuickSetKind::Skill),
@@ -166,8 +174,8 @@ pub fn quick_set(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(),
                 .filter(|&from| in_range(bar, from))
                 .ok_or(PacketError::NotNow)?;
             let progress = ctx.player_mut(player).ok_or(PacketError::NotNow)?.progress_mut();
-            let moved = progress.clear_quick(bar, from).ok_or(PacketError::NotNow)?;
-            let there = progress.clear_quick(bar, slot);
+            let moved = progress.clear_quick(morph, bar, from).ok_or(PacketError::NotNow)?;
+            let there = progress.clear_quick(morph, bar, slot);
             progress.set_quick(QuickEntry { slot, ..moved });
             let back = there.map(|entry| QuickEntry { slot: from, ..entry });
             if let Some(back) = back {
@@ -180,7 +188,7 @@ pub fn quick_set(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(),
             ctx.player_mut(player)
                 .ok_or(PacketError::NotNow)?
                 .progress_mut()
-                .clear_quick(bar, slot)
+                .clear_quick(morph, bar, slot)
                 .ok_or(PacketError::NotNow)?;
             send_slot(ctx, player, bar, slot, None);
         }

@@ -30,6 +30,7 @@ mod rng;
 mod sheets;
 mod slab;
 mod spatial;
+mod specialist;
 mod time;
 mod timers;
 mod world;
@@ -51,12 +52,16 @@ pub use player::{
     SaveState, SessionId, Walk,
 };
 pub use population::{PopulationLayout, Respawn};
-pub use progress::{BuffRecord, Earned, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, SavedBuff};
+pub use progress::{
+    BuffRecord, Earned, MAX_ADDITIONAL_POINTS, MAX_NORMAL_POINTS, PointPool, Progress, ProgressRecord, QUICK_BARS,
+    QUICK_SLOTS, QuickEntry, SavedBuff,
+};
 pub use rng::Rng;
 pub use rules::stats::MonsterSheet;
 pub use sheets::MonsterSheets;
 pub use slab::{Slab, SlabKey, SlabLayoutError};
 pub use spatial::BUCKET;
+pub use specialist::{CARD_SKILLS, CardSkills, Transformation};
 pub use time::GameTime;
 pub use timers::{TimerKey, Timers};
 pub use world::{Joined, Left, World, WorldError};

@@ -105,6 +105,11 @@ pub struct Fight {
     pub regen_at: Option<GameTime>,
     /// A game master's trace of its hits, while tracing (`combat.trace`).
     pub trace: Option<Box<HitLog>>,
+    /// When its specialist bar started (`sl 0`), while it runs: `sl 1` transforms once it is over (the specialists
+    /// system's, `docs/spec/specialists/transformation.md`).
+    pub specialist_bar: Option<GameTime>,
+    /// When its specialist card may be used again after turning back, while that wait runs (`sd 0` when it ends).
+    pub specialist_ready: Option<GameTime>,
 }
 
 impl Fight {

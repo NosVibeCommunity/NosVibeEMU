@@ -26,9 +26,12 @@ pub const QUICK_SLOTS: u8 = 30;
 /// What a quick bar slot holds: the client's three numbers, as `qset` gives them and `qslot` sends them back.
 ///
 /// Source: reference server, quick list entry (type: 0 an item, 1 a skill; then the inventory pocket or the skill tab,
-/// then the inventory slot, the skill's cast ID or an emote's number).
+/// then the inventory slot, the skill's cast ID or an emote's number; its morph: one set of bars per specialist card,
+/// 0 untransformed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct QuickEntry {
+    /// The morph whose bars it belongs to: a specialist card's item `morph`, 0 untransformed (D111).
+    pub morph: u16,
     /// The bar (0 or 1).
     pub bar: u8,
     /// The slot (0 to 29).
@@ -63,6 +66,58 @@ pub struct BuffRecord {
     pub remaining_ms: u64,
 }
 
+/// The most specialist points of the daily pool.
+///
+/// Source: reference server, its minimum and maximum configuration (basic specialist points 10,000).
+pub const MAX_NORMAL_POINTS: u32 = 10_000;
+
+/// The most additional specialist points.
+///
+/// Source: reference server, its minimum and maximum configuration (additional specialist points 1,000,000).
+pub const MAX_ADDITIONAL_POINTS: u32 = 1_000_000;
+
+/// A character's specialist point pool (D109): the daily points, the additional ones, and the day the daily ones were
+/// last refilled (`docs/spec/specialists/points.md`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct PointPool {
+    /// The daily points, 0 to [`MAX_NORMAL_POINTS`].
+    pub normal: u32,
+    /// The additional points, 0 to [`MAX_ADDITIONAL_POINTS`].
+    pub additional: u32,
+    /// The day the daily points were last refilled (the runtime's day number, `DayChanged`); 0 for never.
+    pub refilled_day: u32,
+}
+
+impl PointPool {
+    /// Whether both pools are empty.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.normal == 0 && self.additional == 0
+    }
+
+    /// Takes `cost` points, from the daily pool first, then from the additional one (owner question 4); whether any
+    /// was left to take.
+    pub fn drain(&mut self, cost: u32) -> bool {
+        if self.is_empty() {
+            return false;
+        }
+        let from_normal = cost.min(self.normal);
+        self.normal -= from_normal;
+        self.additional = self.additional.saturating_sub(cost - from_normal);
+        true
+    }
+
+    /// Refills the daily pool on `day` when it was last refilled before it; whether it did.
+    pub fn refill(&mut self, day: u32) -> bool {
+        if day <= self.refilled_day {
+            return false;
+        }
+        self.refilled_day = day;
+        self.normal = MAX_NORMAL_POINTS;
+        true
+    }
+}
+
 /// What a character earned: its experience towards its next level, job level and hero level, and the gold it carries
 /// (the `characters` columns `level_xp`, `job_level_xp`, `hero_xp`, `gold`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -77,12 +132,14 @@ pub struct Earned {
     pub gold: u64,
 }
 
-/// A character's progress as a save writes it and an entry reads it (`characters.extra` version 3, and the experience
+/// A character's progress as a save writes it and an entry reads it (`characters.extra` version 4, and the experience
 /// and gold columns).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ProgressRecord {
     /// Its experience and gold.
     pub earned: Earned,
+    /// Its specialist point pool.
+    pub points: PointPool,
     /// The learned skills, by number.
     pub skills: Vec<SkillVnum>,
     /// The quick bar slots that hold something, by bar then slot.
@@ -97,6 +154,8 @@ pub struct ProgressRecord {
 pub struct Progress {
     /// Its experience and gold.
     pub earned: Earned,
+    /// Its specialist point pool (the specialists system's).
+    pub points: PointPool,
     skills: Vec<SkillVnum>,
     quick: Vec<QuickEntry>,
     /// The buffs that survive a logout, kept by the buffs system: the card and caster level of each, and when it ends.
@@ -110,6 +169,7 @@ impl Progress {
     pub fn restore(record: &ProgressRecord, now: GameTime) -> Self {
         let mut progress = Self {
             earned: record.earned,
+            points: record.points,
             ..Self::default()
         };
         for &skill in &record.skills {
@@ -135,6 +195,7 @@ impl Progress {
     pub fn record(&self, now: GameTime) -> ProgressRecord {
         ProgressRecord {
             earned: self.earned,
+            points: self.points,
             skills: self.skills.clone(),
             quick: self.quick.clone(),
             buffs: self
@@ -184,16 +245,24 @@ impl Progress {
         }
     }
 
-    /// The quick bar slots that hold something, by bar then slot.
+    /// The quick bar slots that hold something, by morph, bar then slot.
     #[must_use]
     pub fn quick(&self) -> &[QuickEntry] {
         &self.quick
     }
 
-    /// What a quick bar slot holds.
+    /// The quick bar slots of `morph`'s bars that hold something, by bar then slot.
     #[must_use]
-    pub fn quick_slot(&self, bar: u8, slot: u8) -> Option<QuickEntry> {
-        self.quick_index(bar, slot)
+    pub fn quick_of(&self, morph: u16) -> &[QuickEntry] {
+        let start = self.quick.partition_point(|entry| entry.morph < morph);
+        let end = self.quick.partition_point(|entry| entry.morph <= morph);
+        &self.quick[start..end]
+    }
+
+    /// What a quick bar slot of `morph`'s bars holds.
+    #[must_use]
+    pub fn quick_slot(&self, morph: u16, bar: u8, slot: u8) -> Option<QuickEntry> {
+        self.quick_index(morph, bar, slot)
             .ok()
             .and_then(|at| self.quick.get(at).copied())
     }
@@ -203,7 +272,7 @@ impl Progress {
         if entry.bar >= QUICK_BARS || entry.slot >= QUICK_SLOTS {
             return false;
         }
-        match self.quick_index(entry.bar, entry.slot) {
+        match self.quick_index(entry.morph, entry.bar, entry.slot) {
             Ok(at) => {
                 if let Some(old) = self.quick.get_mut(at) {
                     *old = entry;
@@ -214,15 +283,15 @@ impl Progress {
         true
     }
 
-    /// Empties a quick bar slot; what it held.
-    pub fn clear_quick(&mut self, bar: u8, slot: u8) -> Option<QuickEntry> {
-        let at = self.quick_index(bar, slot).ok()?;
+    /// Empties a quick bar slot of `morph`'s bars; what it held.
+    pub fn clear_quick(&mut self, morph: u16, bar: u8, slot: u8) -> Option<QuickEntry> {
+        let at = self.quick_index(morph, bar, slot).ok()?;
         Some(self.quick.remove(at))
     }
 
-    fn quick_index(&self, bar: u8, slot: u8) -> Result<usize, usize> {
+    fn quick_index(&self, morph: u16, bar: u8, slot: u8) -> Result<usize, usize> {
         self.quick
-            .binary_search_by_key(&(bar, slot), |entry| (entry.bar, entry.slot))
+            .binary_search_by_key(&(morph, bar, slot), |entry| (entry.morph, entry.bar, entry.slot))
     }
 
     /// The bytes it holds on the heap.

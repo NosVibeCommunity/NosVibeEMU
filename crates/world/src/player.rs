@@ -6,6 +6,7 @@ use crate::instance::MapInstanceId;
 use crate::items::Inventory;
 use crate::progress::Progress;
 use crate::slab::SlabKey;
+use crate::specialist::Transformation;
 use crate::time::GameTime;
 use content::CellPos;
 use core::fmt;
@@ -294,6 +295,8 @@ pub struct Player {
     pub fight: Box<Fight>,
     /// Its running buffs: the buffs system's (`docs/spec/combat/buffs.md`); `None` while none runs.
     pub effects: Option<Box<Effects>>,
+    /// Its transformation by its worn specialist card: the specialists system's (D107); `None` while untransformed.
+    pub specialist: Option<Box<Transformation>>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -343,6 +346,7 @@ impl Player {
             progress_changed: false,
             fight: Box::default(),
             effects: None,
+            specialist: None,
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -448,6 +452,12 @@ impl Player {
         self.progress_changed
     }
 
+    /// The morph whose quick bar it uses: its transformation's, 0 untransformed (D111).
+    #[must_use]
+    pub fn quick_morph(&self) -> u16 {
+        self.specialist.as_ref().map_or(0, |t| t.morph)
+    }
+
     /// Marks its progress changed (the engine's, after a failed save, or a restored recording).
     pub fn mark_progress_changed(&mut self) {
         self.progress_changed = true;
@@ -500,6 +510,7 @@ impl Player {
                 .effects
                 .as_ref()
                 .map_or(0, |effects| size_of::<Effects>() + effects.heap_bytes())
+            + self.specialist.as_ref().map_or(0, |_| size_of::<Transformation>())
     }
 
     /// The bytes its stat sheet takes (its box and the sheet's lists): measured on its own (`stat_sheet_bytes`,
