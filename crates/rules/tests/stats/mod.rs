@@ -2,6 +2,7 @@
 //! the texts.
 
 mod base;
+mod companion;
 mod explain;
 mod monster;
 mod sources;

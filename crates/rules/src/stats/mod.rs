@@ -14,6 +14,8 @@
 //! - [`explain`]: a contribution in the client's own words (its BCard template, or its shell or cellon option text),
 //!   for the stats API and `$stats` only.
 //!
+//! - a companion's sheet ([`StatSheet::rebuild_companion`], [`CompanionHolder`]): its monster's numbers at its level
+//!   as the companion formulas give them (task 6.5), a partner's gear and card, its buffs.
 //! - [`MonsterSheet`]: a monster kind's numbers, shared by every monster of the kind (phase 5, D88).
 //!
 //! Deterministic: no I/O, no clock, no randomness.
@@ -40,6 +42,10 @@ pub use sheet::{
     ArmourNumbers, AttackProfile, Contribution, DefenceProfile, Entry, FairyProfile, ItemPart, ProcEntry, ProfileField,
     Source, SpecialEntry, SpecialistPart, SpecialistProfile, StatSheet, StateSet, Target, TextRef, Vitals,
     WeaponNumbers,
+};
+pub use sources::companion::{
+    CompanionBase, CompanionHolder, CompanionMonster, Growth, base as companion_base, companion_kinds, curve_growth,
+    fighting as companion_fighting, hp as companion_hp, mp as companion_mp,
 };
 pub use sources::specialist::{effective_levels, free_points};
 pub use upgrade::{MAX_UPGRADE_LEAD, UPGRADE_BONUS_PCT, upgrade_bonus_pct};

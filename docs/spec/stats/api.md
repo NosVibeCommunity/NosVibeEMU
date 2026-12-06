@@ -395,6 +395,11 @@ Schema version 1.
 | `mp.specialist_pct` |
 | `mp.specialist` |
 | `specialist.free_points` |
+| `companion.min` |
+| `companion.max` |
+| `companion.hit` |
+| `companion.crit_chance` |
+| `companion.crit_damage` |
 <!-- END GENERATED: stats.schema -->
 
 ## 6. `monster.inspect`
