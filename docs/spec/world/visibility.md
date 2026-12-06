@@ -92,7 +92,9 @@ A game master can be invisible (`PlayerFlags::invisible`), set by the command `p
 - Turning invisible, it is sent its `eq` (mode `6`) and everyone else on the map its `out`; turning visible again, its
   `eq` (mode `2`) and every session of the map, itself included, its `in` with the appearing effect (field `0`). Asked
   for the state it already has, nothing is sent. A player who is not a game master is refused. *Reference server: the
-  game master's `invisible` command (a toggle; here `on` and `off` too, so a script knows the outcome).*
+  game master's `invisible` command (a toggle; here `on` and `off` too, so a script knows the outcome).* Then
+  `VisibilityChanged`: what it brings with it is taken off or drawn again the same way (its mates, `out 2` and `in 2`
+  to the others of its map: `docs/spec/companions/entities.md` §3).
 
 **For every system:** a packet that shows what an invisible game master does (`mv`, `say`, `rest`, `dir`, ...) is not
 broadcast; the test is `!player.flags.invisible` (presence: `is_seen`). *Here: the reference server keeps its

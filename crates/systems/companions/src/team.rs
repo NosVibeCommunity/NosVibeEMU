@@ -220,6 +220,35 @@ pub fn show_to_others(ctx: &mut Ctx<'_>, event: &Event) {
     }
 }
 
+/// On [`Event::VisibilityChanged`]: a game master's mates on its map leave the others' view with it (`out 2`) when it
+/// turns invisible, or are drawn to them again (`in 2`) when it shows again; it keeps seeing them.
+///
+/// Source: reference server, the game master's `invisible` command (`out` to the others, or `in` again) applied to
+/// what an invisible game master brings: its mates are hidden as itself (`docs/spec/world/visibility.md` §4).
+pub fn on_visibility_changed(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::VisibilityChanged { player, invisible } = *event else {
+        return;
+    };
+    let Some(instance) = ctx.player(player).and_then(Player::instance) else {
+        return;
+    };
+    let others = Audience::InstanceExcept(instance, player);
+    for mate in look::team_on_map(ctx.world(), player).into_iter().flatten() {
+        if invisible {
+            if let Some(id) = ctx.mate(mate).map(|m| m.client_id().get()) {
+                ctx.broadcast(
+                    others,
+                    &EntityOut {
+                        entity: EntityRef::npc(id),
+                    },
+                );
+            }
+        } else {
+            look::send_in(ctx, others, mate);
+        }
+    }
+}
+
 /// On [`Event::LeftMap`]: the owner's mates leave its map with it; the players left there get their `out 2` (none
 /// for an invisible game master's).
 ///

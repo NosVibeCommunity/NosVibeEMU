@@ -85,6 +85,7 @@ pub fn register(r: &mut Registrar<'_>) {
 
     r.on(EventKind::JoinedMap, team::show_to_others);
     r.on(EventKind::LeftMap, team::leave_with_owner);
+    r.on(EventKind::VisibilityChanged, team::on_visibility_changed);
     r.on(EventKind::Died, fight::on_died);
     r.on(EventKind::CompanionProgressed, fight::on_progressed);
     r.on(EventKind::PartnerGearChanged, sheet::on_gear_changed);

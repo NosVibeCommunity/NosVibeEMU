@@ -42,6 +42,7 @@ player's pets and partners, the team that follows its owner across maps, the cli
 | The slot is idempotent: a `mapclear` redraw (`Request::RefreshEntities`) runs it per player (`MapJoinSlot::is_entity`, not shared) and places nobody twice | ours |
 | **The others** see the joiner's mates after its `in` (`Event::JoinedMap`, the companions system after presence): `in 2` to the instance but the joiner | ref: map join (the mates after the player) |
 | **Leaving** (`Event::LeftMap`): the owner's mates leave its map with it; the players left there get `out 2 <id>` (none for an invisible game master's) | ref: map leave event |
+| A game master turning invisible (`VisibilityChanged`): the others of its map get its mates' `out 2`; turning visible again, their `in 2` (it keeps seeing them). A map's redraw (`mapclear`) leaves an invisible game master's mates out for the others, as a join does | ref: the game master's `invisible` command (`out` to the others, `in` again); its map join (no invisible game master's entities to the others); council P6B |
 | A **portal or teleport to a map**, a **revival on another map**, a **rejoin** are map changes: leave then join | engine (`../world/entry.md`) |
 | A **teleport on the owner's own map** (`tp`) keeps the mates where they are; the follow rule below brings one back | engine; ours |
 | **Logout**: the final save carries the records (`mate` key dropped); `LeftMap` takes the mates off (`out 2`); `World::remove_player` removes any left | engine |

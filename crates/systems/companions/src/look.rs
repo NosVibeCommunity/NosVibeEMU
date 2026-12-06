@@ -220,11 +220,18 @@ fn in_packet(world: &World, key: MateKey, shown: sheet::Shown) -> Option<packets
     ))
 }
 
-/// Sends `player` the `in 2` of every mate on `instance`, in table order.
+/// Sends `player` the `in 2` of every mate on `instance` it may see, in table order: not those of an invisible game
+/// master but its own.
+///
+/// Source: reference server, map join (an invisible game master's mates are not sent to the others, as itself).
 pub fn send_all_in(ctx: &mut Ctx<'_>, player: PlayerKey, instance: MapInstanceId) {
     let mut after = None;
-    while let Some((key, _)) = ctx.world().next_mate(instance, after) {
+    while let Some((key, mate)) = ctx.world().next_mate(instance, after) {
         after = Some(key);
+        let owner = mate.owner();
+        if owner != player && ctx.player(owner).is_some_and(|p| p.flags.invisible) {
+            continue;
+        }
         send_in(ctx, Audience::Player(player), key);
     }
 }

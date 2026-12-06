@@ -1,7 +1,7 @@
 //! The team at entry, seen by the others, and `n_run 4` (send back, summon) (`entities.md` §3, §5).
 
 use crate::support::{
-    PET, TOWN, at, companion, enter, enter_as, game, hero, mate_of, mates_in, player, record, send, team, with,
+    PET, TOWN, at, command, companion, enter, enter_as, game, hero, mate_of, mates_in, player, record, send, team, with,
 };
 use game_api::CompanionRef;
 
@@ -226,4 +226,35 @@ fn an_idle_player_with_a_team_is_not_saved_again() {
     let before = (version(&sim, 1), version(&sim, 2));
     sim.advance(900_000).unwrap();
     assert_eq!((version(&sim, 1), version(&sim, 2)), before);
+}
+
+/// An invisible game master's mates are hidden as itself: turning invisible, the others get their `out 2`; a player
+/// joining its map then gets none of their `in 2`; turning visible again, the others get their `in 2`. It keeps seeing
+/// its own mates.
+#[test]
+fn an_invisible_game_masters_mates_are_hidden_with_it() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, TOWN, (5, 5), team()));
+    let (two, _) = enter(&mut sim, hero(2, TOWN, (8, 5), Vec::new()));
+    let (partner, _) = mate_of(&sim, 0, 1, CompanionRef::partner(0)).unwrap();
+    let (pet, _) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
+    sim.received(one).unwrap();
+    command(&mut sim, "player.invisible", "state=on player=Hero1");
+    let seen = sim.received(two).unwrap();
+    let mut outs = with(&seen, "out 2 ");
+    outs.sort();
+    let mut expected = vec![format!("out 2 {partner}"), format!("out 2 {pet}")];
+    expected.sort();
+    assert_eq!(outs, expected, "{seen:?}");
+    assert!(with(&sim.received(one).unwrap(), "out 2 ").is_empty());
+
+    let (three, lines) = enter(&mut sim, hero(3, TOWN, (9, 5), Vec::new()));
+    assert!(mates_in(&lines).is_empty(), "{lines:?}");
+
+    command(&mut sim, "player.invisible", "state=off player=Hero1");
+    for session in [two, three] {
+        let seen = sim.received(session).unwrap();
+        assert_eq!(mates_in(&seen).len(), 2, "{seen:?}");
+    }
+    assert!(mates_in(&sim.received(one).unwrap()).is_empty());
 }
