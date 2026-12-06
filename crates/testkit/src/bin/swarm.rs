@@ -582,7 +582,7 @@ async fn setup(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
         if team.iter().any(|k| k == kind) {
             continue;
         }
-        let call = json!({ "vnum": vnum, "kind": kind, "team": "team", "player": bot.name });
+        let call = json!({ "vnum": vnum, "kind": kind, "where": "team", "player": bot.name });
         if let Err(e) = shared.call("mate.add", call).await {
             warn(e);
         }
