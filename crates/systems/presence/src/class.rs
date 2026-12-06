@@ -2,9 +2,8 @@
 //!
 //! Presence sets the class and draws the new look; the other systems answer [`Event::ClassChanged`]: the stats
 //! system rebuilds the sheet (`stat`), combat resets the skills and the quick bar (`ski`, `qslot`), rewards sends
-//! `lev`.
+//! `lev`. No `c_info`: the client takes it for a map entry and drops its map (the owner's play test 6).
 
-use crate::character::send_info;
 use crate::look::{mode, send_look};
 use crate::visibility::{PRESENT_TO_JOINER, is_seen, mark_across_the_link, player_in};
 use game_api::{
@@ -12,8 +11,21 @@ use game_api::{
     Registrar, Role,
 };
 use ids::{Class, HairStyle};
+use packets::chat::{ChatText, MessageKind, ScreenMessage};
+use packets::entity::EntityRef;
+use packets::monsters::EntityEffect;
 
 const USAGE: &str = "player.class <0-4 | adventurer|swordsman|archer|mage|martial_artist> [<player>]";
+
+/// `INFORMATION_SHOUTMESSAGE_CLASS_CHANGED` (reference server, English): shown in the middle of the screen.
+pub const CLASS_CHANGED: &str = "Your class has been changed.";
+
+/// The effects a class change plays on the player, in order: the job level up's, the transformation's, then the level
+/// up's two.
+///
+/// Source: reference server, the class change (`JobLevelUp` 8, `Transform` 196, then `NormalLevelUp` 6 and its sub
+/// effect 198).
+pub const CLASS_EFFECTS: ([u32; 2], [u32; 2]) = ([8, 196], [6, 198]);
 
 /// The highest job level an adventurer reaches: a change to adventurer lowers a higher one to it.
 ///
@@ -70,13 +82,14 @@ pub fn parse_class(word: &str) -> Option<Class> {
 }
 
 /// `player.class <class> [<player>]`: sets the class (an adventurer's job level at most 20 and hair style at most 1),
-/// the job experience 0; `ClassChanged`, then full HP and MP. The player is sent `c_info`, `eq` and its `c_mode`, the
-/// others of its map its `in` again.
+/// the job experience 0; `ClassChanged`, then full HP and MP. The player is sent `eq`, the message and the effects,
+/// its map its `c_mode`, the others of its map its `in` again ([`show_class`]).
 ///
 /// Source: reference server, the game master's class command (no starting items, no faction, the job level kept) and
 /// the class change it runs: the job experience 0, an adventurer's job level and hair capped, the class, full HP and
-/// MP after the new maxima, `stat`, `lev`, `eq`, `c_mode` to the map, `in` to the others, the skills and quick bar.
-/// It refuses nothing; refusing a transformed player is ours (the card's skills and form are the card's, D111).
+/// MP after the new maxima, `stat`, `lev`, `eq`, the effects and the message, `c_mode` to the map, `in` to the others,
+/// the skills and quick bar; never `c_info`. It refuses nothing; refusing a transformed player is ours (the card's
+/// skills and form are the card's, D111).
 fn change_class(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
     let args = call.args();
     let usage = |_| CommandError::Usage(USAGE);
@@ -116,18 +129,43 @@ fn change_class(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comm
     ))
 }
 
-/// The new class drawn: `c_info` and `eq` to the player, its `c_mode` to the map, its `in` to the others of the map
-/// (and across a link, with its `cl`); to the player alone when the others do not see it.
+/// The new class drawn: `eq`, the job level up's and the transformation's effects with the message between them,
+/// `c_mode` to the map, `in` to the others of the map (and across a link, with its `cl`), the level up's effects; to the
+/// player alone when the others do not see it. Never `c_info`: the client reads it as a map entry and resets its map
+/// (its view at cell 1×1, the portals and monsters gone until the next map change).
+///
+/// Source: reference server, the class change (`eq`, effect 8 in range, the message in the middle, effect 196,
+/// `c_mode` to the map, `in` to the others, effects 6 and 198); the owner's play test 6 (2026-12-06: `c_info` reset
+/// the client's map).
 fn show_class(ctx: &mut Ctx<'_>, key: PlayerKey) {
-    send_info(ctx, key);
     send_look(ctx, key);
     let Some(p) = ctx.player(key) else {
         return;
     };
     let seen_on = p.instance().filter(|_| is_seen(p));
+    let me = EntityRef::player(p.character());
     let form = mode(p);
+    let (before, after) = CLASS_EFFECTS;
+    let effect = |effect| EntityEffect { entity: me, effect };
+    let play = |ctx: &mut Ctx<'_>, effect: &EntityEffect| match seen_on {
+        Some(instance) => ctx.broadcast(Audience::Map(instance), effect),
+        None => ctx.send(key, effect),
+    };
+    let [job, transform] = before;
+    play(ctx, &effect(job));
+    ctx.send(
+        key,
+        &ScreenMessage {
+            kind: MessageKind::Middle,
+            message: ChatText::new(CLASS_CHANGED),
+        },
+    );
+    play(ctx, &effect(transform));
     let Some(instance) = seen_on else {
         ctx.send(key, &form);
+        for id in after {
+            play(ctx, &effect(id));
+        }
         return;
     };
     ctx.broadcast(Audience::Map(instance), &form);
@@ -138,6 +176,9 @@ fn show_class(ctx: &mut Ctx<'_>, key: PlayerKey) {
         }
     });
     mark_across_the_link(ctx, instance, key);
+    for id in after {
+        play(ctx, &effect(id));
+    }
 }
 
 /// The player of the shard named `name` (names are unique without regard to case: `persistence`).

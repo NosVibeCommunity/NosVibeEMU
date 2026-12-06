@@ -693,9 +693,12 @@ fn the_target_window_hides_an_invisible_game_master() {
 
 /// `player.class 1` (`$class 1`): Hero1 becomes a swordsman. Its skills become the swordsman's three class change
 /// skills (220, 221 and 235; the passive 204 needs no level of the class and goes), its own quick bar is emptied; it
-/// gets `c_info`, `ski`, `qslot`, `stat` and `lev`, at full HP of the new sheet; Hero2 beside it sees its new `in`.
+/// gets `eq`, the effects and the message, `c_mode`, `ski`, `qslot`, `stat` and `lev`, never `c_info`, at full HP of
+/// the new sheet; Hero2 beside it sees its new `in` and the effects.
 ///
-/// Source: reference server, the class change (the skills, the quick list, the refreshes, `in` to the others).
+/// Source: reference server, the class change (`eq`, effects 8 and 196 around the message, `c_mode`, `in` to the
+/// others, effects 6 and 198, the skills and quick list, no `c_info`); the owner's play test 6 (2026-12-06: `c_info`
+/// put the view at cell 1×1 and emptied the map).
 #[test]
 fn a_game_master_changes_a_class() {
     let mut sim = game();
@@ -722,15 +725,29 @@ fn a_game_master_changes_a_class() {
     assert_eq!(i64::from(p.hp), i64::from(max), "full HP after the new maxima");
 
     let lines = sim.received(one).unwrap();
-    let info = with(&lines, "c_info ");
-    assert_eq!(info.len(), 1, "{lines:?}");
+    // No `c_info`: the client takes it for a map entry and resets its map (play test 6).
+    assert!(with(&lines, "c_info ").is_empty(), "{lines:?}");
+    assert_eq!(
+        with(&lines, "msg "),
+        ["msg 0 Your class has been changed."],
+        "{lines:?}"
+    );
+    assert_eq!(
+        with(&lines, "eff "),
+        ["eff 1 1 8", "eff 1 1 196", "eff 1 1 6", "eff 1 1 198"],
+        "{lines:?}"
+    );
+    let at = |prefix: &str| lines.iter().position(|line| line.starts_with(prefix)).unwrap();
+    assert!(at("eq ") < at("eff 1 1 8") && at("eff 1 1 196") < at("c_mode ") && at("c_mode ") < at("eff 1 1 6"));
     // The synthetic content has none of the swordsman's skills: `ski` names the base skills alone.
     assert_eq!(with(&lines, "ski "), ["ski 0 220 221"], "{lines:?}");
     assert_eq!(with(&lines, "qslot ").len(), 2, "{lines:?}");
     for prefix in ["stat ", "lev ", "eq ", "c_mode "] {
         assert!(!with(&lines, prefix).is_empty(), "{prefix}: {lines:?}");
     }
-    let seen = with(&sim.received(other).unwrap(), "in 1 Hero1 ");
+    let others = sim.received(other).unwrap();
+    assert_eq!(with(&others, "eff 1 1 ").len(), 4, "{others:?}");
+    let seen = with(&others, "in 1 Hero1 ");
     assert_eq!(seen.len(), 1, "{seen:?}");
     // `in 1 <name> - <id> <x> <y> <dir> <gm> <gender> <hair> <colour> <class> …`
     assert_eq!(seen[0].split(' ').nth(12), Some("1"), "{seen:?}");
