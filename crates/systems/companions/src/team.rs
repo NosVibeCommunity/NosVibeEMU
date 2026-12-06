@@ -92,7 +92,7 @@ fn team_of(ctx: &Ctx<'_>, player: PlayerKey) -> [Option<(CompanionRef, Option<Ma
 
 /// Puts `player`'s living team members on its map next to it, those not there yet: [`Event::MateJoined`] for each.
 /// Whether any was placed.
-fn place_team(ctx: &mut Ctx<'_>, player: PlayerKey, at: Location) -> bool {
+pub(crate) fn place_team(ctx: &mut Ctx<'_>, player: PlayerKey, at: Location) -> bool {
     let Some(grid) = ctx.view::<Reads>().grid(at.map) else {
         return false;
     };
@@ -214,7 +214,7 @@ pub fn leave_with_owner(ctx: &mut Ctx<'_>, event: &Event) {
 }
 
 /// Takes a mate off its map; `audience` gets its `out 2`.
-fn take_off(ctx: &mut Ctx<'_>, mate: MateKey, audience: Option<Audience>) {
+pub(crate) fn take_off(ctx: &mut Ctx<'_>, mate: MateKey, audience: Option<Audience>) {
     let Some(removed) = ctx.remove_mate(mate) else {
         return;
     };

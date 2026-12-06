@@ -9,12 +9,15 @@
 //!   `say_p` makes one speak.
 //! - [`reconcile`]: a reload that changes a companion's monster redraws its mate; one that removes it sends the
 //!   companion to the kennel (D67's rule).
+//! - [`fight`] (task 6.6): `suctl` checked and handed to combat (`Event::MateAttacks`), a fallen team member's fate
+//!   (a saver or the kennel), its revival and the regeneration on the map tick, its experience and level up shown.
 //! - [`commands`]: `mate.add`, `mate.remove`, `mate.level`.
 //!
 //! The records are on the owner ([`game_api::Player::companions`]), the only copy of what is saved; a mate names its
 //! record. Nothing here is scheduled: the team's delays are times on the records' owner ([`game_api::TeamDelay`]).
 
 pub mod commands;
+pub mod fight;
 pub mod look;
 pub mod orders;
 pub mod reconcile;
@@ -37,7 +40,9 @@ content::declare_reads!(
         Shells: Reconcile,         // a partner's item's shell lines
         Runes: Reconcile,          // a partner's item's rune lines
         MapGrid: ReadAtUse,        // the cells mates stand on and are ordered to
-        Texts: ReadAtUse,          // a companion's monster name in its windows
+        Texts: ReadAtUse,          // a companion's monster name in its windows, a saver's name
+        ItemAttributes: ReadAtUse, // a saver's name
+        Skills: ReadAtUse,         // a pet's monster skill (`suctl`): its kind, range, cooldown, MP
     }
 );
 
@@ -67,13 +72,17 @@ pub fn register(r: &mut Registrar<'_>) {
 
     r.packet("ptctl", orders::move_mates);
     r.packet("say_p", orders::say);
+    r.packet("suctl", fight::attack);
     r.packet("n_run", team::dialog);
     r.packet("npinfo", look::window_request);
 
     r.on(EventKind::JoinedMap, team::show_to_others);
     r.on(EventKind::LeftMap, team::leave_with_owner);
+    r.on(EventKind::Died, fight::on_died);
+    r.on(EventKind::CompanionProgressed, fight::on_progressed);
 
     r.tick(team::tick);
+    r.tick(fight::tick);
 
     commands::register(r);
 }
