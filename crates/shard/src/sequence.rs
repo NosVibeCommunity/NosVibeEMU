@@ -68,6 +68,7 @@ impl Shard {
         // its saves would then store.
         // Events an older session left to store (a takeover handed them over) make the player's first save write.
         let handed_over = !character.items.events.is_empty();
+        let gold_handed_over = !character.progress.gold_events.is_empty();
         let Ok(mut items) = Inventory::restore(*character.items) else {
             self.state.outbound.push(Outbound::Refused {
                 session,
@@ -105,7 +106,11 @@ impl Shard {
             companions: Companions::restore(character.progress.companions.iter().cloned()),
             save_version: character.save_version.max(save_floor),
         };
-        let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
+        let mut new = Player::new(new);
+        if gold_handed_over {
+            new.mark_progress_changed();
+        }
+        let Ok(player) = self.state.world.insert_player(new) else {
             self.state.outbound.push(Outbound::Refused {
                 session,
                 reason: DisconnectReason::Duplicate,

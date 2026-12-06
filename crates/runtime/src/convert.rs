@@ -5,9 +5,9 @@ use content::{CellPos, ShellGrade};
 use ids::{CardId, CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
     Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines, ItemPlace as StoredPlace,
-    ItemValues, MateKind, NewItemEvent, Position, SavedLooks, StoredBonus, StoredBuff, StoredItem, StoredMate,
-    StoredOptionLine, StoredPartner, StoredPartnerSkill, StoredQuickSlot, StoredRuneLine, StoredRunes, StoredShell,
-    StoredShellGrade, StoredShellLine, StoredSpecialist, StoredTattoo, Timestamp,
+    ItemValues, MateKind, NewGoldEvent, NewItemEvent, Position, SavedLooks, StoredBonus, StoredBuff, StoredItem,
+    StoredMate, StoredOptionLine, StoredPartner, StoredPartnerSkill, StoredQuickSlot, StoredRuneLine, StoredRunes,
+    StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist, StoredTattoo, Timestamp,
 };
 use shard::{CharacterRecord, SaveSnapshot};
 use world::items::{
@@ -16,13 +16,17 @@ use world::items::{
     WallTime,
 };
 use world::{
-    AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, MateLimits, PointPool, ProgressRecord,
-    QuickEntry,
+    AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, GoldEvent, MateLimits, PendingGoldEvent,
+    PointPool, ProgressRecord, QuickEntry,
 };
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
 /// takeover hands them over).
-pub(crate) fn record(character: &Character, handed_over: Vec<PendingEvent>) -> CharacterRecord {
+pub(crate) fn record(
+    character: &Character,
+    handed_over: Vec<PendingEvent>,
+    gold_handed_over: Vec<PendingGoldEvent>,
+) -> CharacterRecord {
     let stats = &character.stats;
     CharacterRecord {
         id: character.id,
@@ -53,6 +57,7 @@ pub(crate) fn record(character: &Character, handed_over: Vec<PendingEvent>) -> C
         }),
         progress: Box::new(ProgressRecord {
             companions: character.mates.iter().map(companion_of).collect(),
+            gold_events: gold_handed_over,
             ..progress_of(stats)
         }),
         save_version: character.save_version,
@@ -243,6 +248,24 @@ pub(crate) fn snapshot(
             })
         })
         .collect();
+    let gold_events = saved
+        .progress
+        .gold_events
+        .iter()
+        .filter_map(|pending| {
+            // Every gold event a snapshot carries has its key (`World::take_progress_snapshot`).
+            let key = pending.key?;
+            let event = &pending.event;
+            Some(NewGoldEvent {
+                key,
+                at: clock.wall_time(event.at),
+                delta: event.delta,
+                balance: event.balance,
+                source: event.source.as_ref().into(),
+                detail: event.detail.as_deref().map(Into::into),
+            })
+        })
+        .collect();
     let mates = saved.progress.companions.iter().map(stored_mate).collect();
     CharacterSnapshot {
         looks: Some(SavedLooks {
@@ -253,8 +276,27 @@ pub(crate) fn snapshot(
         stats,
         items: Some(items.iter().map(|(place, item)| row_of_item(*place, item)).collect()),
         events,
+        gold_events,
         mates: Some(mates),
     }
+}
+
+/// The gold events of a snapshot not known to be stored, back as the world keeps them (a takeover hands an older
+/// session's to the newer one, as its item events).
+pub(crate) fn pending_gold_events(events: &[NewGoldEvent], clock: &Clock) -> Vec<PendingGoldEvent> {
+    events
+        .iter()
+        .map(|event| PendingGoldEvent {
+            event: GoldEvent {
+                at: clock.game_time(event.at),
+                delta: event.delta,
+                balance: event.balance,
+                source: event.source.as_str().into(),
+                detail: event.detail.as_deref().map(Into::into),
+            },
+            key: Some(event.key),
+        })
+        .collect()
 }
 
 /// The item events of a snapshot not known to be stored, back as the world keeps them (a takeover hands an older

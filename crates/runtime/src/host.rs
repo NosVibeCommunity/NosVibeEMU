@@ -80,6 +80,9 @@ pub(crate) type FlushedAnswer = Box<dyn FnOnce() + Send>;
 /// it). Dropped uncompleted when the line was never answered (the player left, the shard failed).
 pub(crate) type LineDone = oneshot::Sender<bool>;
 
+/// The item and gold events of an older session's state a takeover hands to the new session (not known to be stored).
+type HandedOver = (Vec<world::items::PendingEvent>, Vec<world::PendingGoldEvent>);
+
 /// A `$` line read from a session's queue (or injected), for the command front end.
 #[derive(Debug)]
 struct GameLine {
@@ -1274,7 +1277,7 @@ impl ShardHost {
             inbound.close();
             return;
         };
-        let record = convert::record(&stored, handed_over);
+        let record = convert::record(&stored, handed_over.0, handed_over.1);
         let slot = stored.slot;
         let entered = stored.stats;
         let version = stored.save_version;
@@ -1330,12 +1333,7 @@ impl ShardHost {
     /// final state exists only there, and the entry is refused (`None`). Otherwise returns the save floor (this
     /// session's versions start above every version the worker took) and the item events of an older session's
     /// state the worker hands over unstored, which this session stores with its own.
-    fn take_over(
-        &mut self,
-        session: SessionId,
-        stored: &mut Character,
-        now: GameTime,
-    ) -> Option<(u64, Vec<world::items::PendingEvent>)> {
+    fn take_over(&mut self, session: SessionId, stored: &mut Character, now: GameTime) -> Option<(u64, HandedOver)> {
         let character = stored.id;
         match self.hub.take(character, session, self.index) {
             Take::Free => {}
@@ -1377,7 +1375,7 @@ impl ShardHost {
         // not as the row was read (`docs/spec/world/saves.md` §4). A save still being written, or the older
         // session's waiting snapshot the claim dropped, hands over its state but not its version: the session keeps
         // the version it read, so it is dirty and writes that state itself (the write in flight may fail).
-        let mut handed_over = Vec::new();
+        let mut handed_over = (Vec::new(), Vec::new());
         if let Some(newer) = claimed.newer {
             tracing::info!(%character, %session, read = stored.save_version, newer = newer.version,
                 stored = claimed.newer_stored, "the character was saved after it was read: it enters as saved");
@@ -1394,7 +1392,10 @@ impl ShardHost {
                 stored.save_version = newer.version;
             } else {
                 // Not stored (yet, or ever): its events go with the session that carries its state on.
-                handed_over = convert::pending_events(&newer.snapshot.events, &self.clock);
+                handed_over = (
+                    convert::pending_events(&newer.snapshot.events, &self.clock),
+                    convert::pending_gold_events(&newer.snapshot.gold_events, &self.clock),
+                );
             }
         }
         // The record keeps the stored version (0 tells the shard the character was never saved, whatever an older
