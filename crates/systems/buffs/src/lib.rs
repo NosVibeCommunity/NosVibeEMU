@@ -3,7 +3,8 @@
 //! - [`apply`]: `CardApplied` answered: the card's element and the debuff resistance first, then its group (R1): the
 //!   same card again starts over, a higher level of the group stays, any other card of the group is replaced, other
 //!   groups stack. Its start effects run once; `bf` to a player holder.
-//! - [`end`]: a buff ends (its time ran out, a death, a game master): `bf` with time 0, the card that may follow it.
+//! - [`end`]: a buff ends (its time ran out, a death, a specialist change, a game master): `bf` with time 0, the card
+//!   that may follow it.
 //! - [`tick`]: the map tick runs every buff deadline of the instance's players and monsters (an end, side effects that
 //!   start, a periodic effect's tick): deadlines are data on the entity ([`game_api::Effects`]), as combat's are, so a
 //!   recording keeps them.
@@ -47,6 +48,8 @@ pub fn register(r: &mut Registrar<'_>) {
     r.reads::<Reads>();
     r.on(EventKind::CardApplied, apply::on_card_applied);
     r.on(EventKind::Died, end::on_died);
+    r.on(EventKind::Transformed, end::on_specialist_change);
+    r.on(EventKind::TurnedBack, end::on_specialist_change);
     r.on(EventKind::EnteredWorld, saved::on_entered);
     r.tick(tick::tick);
     commands::register(r);

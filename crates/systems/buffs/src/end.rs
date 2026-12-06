@@ -63,3 +63,31 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
         changed(ctx, entity);
     }
 }
+
+/// On `Transformed` and `TurnedBack`: every buff of the player ends but the cards kept on a specialist change
+/// (`kept_on_specialist_change`, D114: the content's mark, every `kept_on_death` and `saved` card included). The
+/// wings' buffs of a transformation land after it (the specialists system's `CardApplied`).
+///
+/// Source: reference server, a specialist change removes the holder's buffs but those flagged "not disappearing on a
+/// specialist change".
+pub fn on_specialist_change(ctx: &mut Ctx<'_>, event: &Event) {
+    let (Event::Transformed { player } | Event::TurnedBack { player }) = *event else {
+        return;
+    };
+    let entity = Entity::Player(player);
+    let mut ended = false;
+    loop {
+        let next = ctx
+            .effects(entity)
+            .and_then(|effects| effects.buffs().iter().find(|buff| !buff.kept_on_specialist_change))
+            .map(|buff| buff.card);
+        let Some(card) = next else {
+            break;
+        };
+        end_quietly(ctx, entity, card);
+        ended = true;
+    }
+    if ended {
+        changed(ctx, entity);
+    }
+}
