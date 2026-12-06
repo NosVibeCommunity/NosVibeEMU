@@ -41,7 +41,7 @@ made here, with its reason.
   `{"added", "amount"}` as detail (council P4B, Y14).
 - `amount`: 1 to the definition's stack (1 for wearables). `rarity`: −2 to 8, only for wearables and shells (other
   kinds refuse anything but 0). `upgrade`: up to the highest: **+13 for weapons and armour** (the official game; the
-  sheet's +11/+12/+13 are 225/245/300 %, `sheet.md`), +15 for a specialist card (open question 2), a shell's
+  sheet's +11/+12/+13 are 220/245/300 %, `sheet.md`), +15 for a specialist card (open question 2), a shell's
   `max_level` for a shell, the definition's own for anything else.
 - **The rarity bonus** is rolled once, when the item is made, and kept for the item's life (`RarityBonus`,
   `instances.md`): *ref*, item instance extensions, "set rarity point", in integer arithmetic.

@@ -236,7 +236,7 @@ The sheet carries what the owner's decisions need (research, "Owner decisions"):
 `dmg.base.attack_pct.*` buckets, all **before defence** (the decode table places them; `Bucket::stage`); each type-A
 kind its own bucket (multiplied); the weapon's own numbers per attack and the armour's own numbers (upgrade lead);
 `attack.level` / `defence.level` (3.5, 9.5) for the lead; the upgrade table `upgrade_bonus_pct(lead)`: +1 to +13 =
-10, 15, 22, 32, 43, 54, 65, 90, 120, 200, **225, 245, 300** % (research §4.1 step 2; +11 to +13 official, Act 10). Hidden
+10, 15, 22, 32, 43, 54, 65, 90, 120, 200, **220, 245, 300** % (research §4.1 step 2; +11 to +13 official: +11 read in the official item window, owner 2026-12-06, +12 and +13 Act 10 patch notes). Hidden
 defence, morale and the range and boss cuts are pipeline constants, not sheet values.
 
 ## 5. The window (`window(&sheet) -> Window`)

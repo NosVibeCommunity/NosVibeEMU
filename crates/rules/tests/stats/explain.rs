@@ -122,6 +122,6 @@ fn values_without_a_client_text_get_ours() {
 fn the_upgrade_lead_goes_to_plus_13() {
     use rules::stats::upgrade_bonus_pct;
     let table: Vec<u16> = (0..=13).map(upgrade_bonus_pct).collect();
-    assert_eq!(table, [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 225, 245, 300]);
+    assert_eq!(table, [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300]);
     assert_eq!((upgrade_bonus_pct(-4), upgrade_bonus_pct(20)), (0, 300));
 }
