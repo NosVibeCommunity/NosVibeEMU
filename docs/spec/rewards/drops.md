@@ -33,7 +33,7 @@ GenericDropChance`); here a rate of 1 is the content's chance (question 1).
 | `drop <vnum> <id> <x> <y> <amount> 0 <owner character>` to the instance when it falls (`-1` for no owner) | reference server: the drop packet and its generator |
 | At a map join, after the monsters: `in 9 <vnum> <id> <x> <y> <amount> 0 0 -1` for each item of the instance (`MapJoinSlot::GroundItems`) | reference server: map join (portals, monsters, drops, NPCs), the dropped item's `in` |
 | At most `[ground] per_instance` (200) items: one more and the oldest goes (`out 9 <id>` to the instance) | reference server: the map's drop system (`MAX_DROPS`, the oldest by its creation) |
-| An item goes `lifetime_ms` (180 s) after it was dropped (`out 9`): checked on every map tick of an active instance. A warm instance's items wait for its next tick and go with it when it winds down | reference server: the map's drop system (180 s); plan D82's rule for warm maps |
+| An item goes `lifetime_ms` (180 s) after it was dropped (`out 9`): checked on every map tick of an active instance. A warm instance's items wait for its next tick and go with it when it winds down. A `get` of an item past its lifetime is refused, even before the tick took it off (council P5B) | reference server: the map's drop system (180 s); plan D82's rule for warm maps |
 | Only the owner may pick it up for `owner_ms` (30 s) after it was dropped; then anyone | reference server: the pickup handler (30 s) |
 | The deadlines are data (`dropped_at`) read by the map tick and the pickup, not timers: a recording replays them ([`../toolkit/recorder.md`](../toolkit/recorder.md), format 10) | brief (deadlines as data, like task 5.6's) |
 

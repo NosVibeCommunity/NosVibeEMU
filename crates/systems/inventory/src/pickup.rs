@@ -59,6 +59,10 @@ pub fn pick_up(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     }
     let view = ctx.view::<Reads>();
     let progression = view.progression();
+    // An item past its lifetime is gone, whether or not the rewards tick has taken it off yet.
+    if item.dropped_at.plus_millis(u64::from(progression.ground().lifetime_ms)) <= ctx.now() {
+        return Err(PacketError::NotNow);
+    }
     let mine = item.owner.is_none_or(|owner| owner == character)
         || item.dropped_at.plus_millis(u64::from(progression.ground().owner_ms)) <= ctx.now();
     if item.vnum == ItemVnum::new(progression.gold().item) {
