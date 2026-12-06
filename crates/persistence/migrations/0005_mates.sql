@@ -9,7 +9,7 @@ CREATE TABLE mates (
     -- The slot among the character's companions of its kind (the client's pet slot): partners 0 to 31, pets 0 to 89.
     slot          smallint    NOT NULL CHECK ((kind = 0 AND slot BETWEEN 0 AND 31) OR (kind = 1 AND slot BETWEEN 0 AND 89)),
     -- The monster it is.
-    vnum          integer     NOT NULL CHECK (vnum BETWEEN 0 AND 65535),
+    vnum          bigint      NOT NULL CHECK (vnum BETWEEN 0 AND 4294967295),
     level         smallint    NOT NULL CHECK (level BETWEEN 1 AND 255),
     xp            bigint      NOT NULL CHECK (xp >= 0),
     loyalty       integer     NOT NULL CHECK (loyalty BETWEEN 0 AND 65535),
