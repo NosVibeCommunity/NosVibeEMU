@@ -30,7 +30,7 @@ pub const OUTPUT_LIMIT: usize = 256 * 1024;
 /// The capacity a session's buffer keeps after a quiet step; a buffer a burst grew beyond it shrinks back at the first
 /// flush of less than a quarter of it (smoothed across steps on crowded maps), or at the first flush that finds it
 /// empty, so an idle session holds little and a busy one does not reallocate every step.
-pub const OUTPUT_KEEP: usize = 1024;
+pub const OUTPUT_KEEP: usize = 4 * 1024;
 
 /// One session's output for the host, after a step.
 #[derive(Debug)]
