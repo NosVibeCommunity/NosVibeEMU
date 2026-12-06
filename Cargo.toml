@@ -59,6 +59,7 @@ runtime = { path = "crates/runtime" }
 shard = { path = "crates/shard" }
 system-buffs = { path = "crates/systems/buffs" }
 system-combat = { path = "crates/systems/combat" }
+system-companions = { path = "crates/systems/companions" }
 system-inventory = { path = "crates/systems/inventory" }
 system-movement = { path = "crates/systems/movement" }
 system-monsters = { path = "crates/systems/monsters" }

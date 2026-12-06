@@ -1,0 +1,62 @@
+//! Companions: a player's pets and partners (task 6.4; `docs/spec/companions/entities.md`, D116, D117).
+//!
+//! - [`look`]: how a companion is shown: its `in 2`, its name, its gauges (`pst`), the party list (`pinit`), its
+//!   window (`sc_p`, `sc_n`, `sc_p_stc`, `p_clear`).
+//! - [`team`]: the team on the map: the team members stand next to their owner at each map join (the
+//!   [`game_api::MapJoinSlot::Mates`] slot) and leave with it ([`game_api::Event::LeftMap`]); one left far behind is
+//!   placed next to it again (the tick); joining and leaving the team (`n_run 4`).
+//! - [`orders`]: the client drives its mates (D116, no server AI): `ptctl` moves them after the server's checks,
+//!   `say_p` makes one speak.
+//! - [`reconcile`]: a reload that changes a companion's monster redraws its mate; one that removes it sends the
+//!   companion to the kennel (D67's rule).
+//! - [`commands`]: `mate.add`, `mate.remove`, `mate.level`.
+//!
+//! The records are on the owner ([`game_api::Player::companions`]), the only copy of what is saved; a mate names its
+//! record. Nothing here is scheduled: the team's delays are times on the records' owner ([`game_api::TeamDelay`]).
+
+pub mod commands;
+pub mod look;
+pub mod orders;
+pub mod reconcile;
+pub mod team;
+
+use game_api::{EventKind, MapJoinSlot, Registrar, WorldEntrySlot};
+
+/// The system's name in the registry.
+pub const NAME: &str = "companions";
+
+content::declare_reads!(
+    /// What the companions system reads (`docs/plan/phase-6.md`, the reload table): a mate shows its companion's
+    /// monster, so `Monsters` is reconciled; the rest at use.
+    pub struct Reads {
+        Monsters: Reconcile,       // a mate's look and speed, its record's definition
+        CompanionRules: ReadAtUse, // limits, distances, the experience tables
+        MapGrid: ReadAtUse,        // the cells mates stand on and are ordered to
+        Texts: ReadAtUse,          // a companion's monster name in its windows
+    }
+);
+
+/// Registers the companions system.
+pub fn register(r: &mut Registrar<'_>) {
+    r.reads::<Reads>();
+    r.reconcile(
+        content::reload::ContentPart::Monsters,
+        reconcile::reconcile,
+        Some(reconcile::check),
+    );
+
+    r.world_entry(WorldEntrySlot::Companions, look::send_windows_on_entry);
+    r.map_join(MapJoinSlot::Mates, team::join_with_owner);
+
+    r.packet("ptctl", orders::move_mates);
+    r.packet("say_p", orders::say);
+    r.packet("n_run", team::dialog);
+    r.packet("npinfo", look::window_request);
+
+    r.on(EventKind::JoinedMap, team::show_to_others);
+    r.on(EventKind::LeftMap, team::leave_with_owner);
+
+    r.tick(team::tick);
+
+    commands::register(r);
+}
