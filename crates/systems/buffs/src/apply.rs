@@ -47,10 +47,13 @@ pub fn on_card_applied(ctx: &mut Ctx<'_>, event: &Event) {
         caster,
         level,
         while_transformed,
+        while_companion,
     } = *event
     {
         if while_transformed {
             land_while_transformed(ctx, target, card, caster, level);
+        } else if while_companion {
+            land_while_companion(ctx, target, card, caster, level);
         } else {
             land(ctx, target, card, caster, level);
         }
@@ -92,6 +95,25 @@ pub fn land_while_transformed(
     land_as(ctx, target, card, caster, level, Lifetime::WhileTransformed)
 }
 
+/// [`land`] for as long as the companion that grants it stays (a team pet's owner buffs, a transformed partner's card
+/// buff, D123, D124): no end, kept on death and on a specialist change, never saved; the companions system ends it
+/// (`CardEndRequested`). Nothing for a holder that is not a player.
+///
+/// Source: reference server, the pet and partner buffs (`BuffFlag.PET`, `BuffFlag.PARTNER`: no duration, added while
+/// the pet is in the team or the partner uses its card, removed when it leaves or turns back).
+pub fn land_while_companion(
+    ctx: &mut Ctx<'_>,
+    target: Entity,
+    card: CardId,
+    caster: Option<Entity>,
+    level: u8,
+) -> Landing {
+    if !matches!(target, Entity::Player(_)) {
+        return Landing::Refused;
+    }
+    land_as(ctx, target, card, caster, level, Lifetime::WhileCompanion)
+}
+
 /// [`land`], ending at `ends` rather than after the card's duration (a saved buff started again at an entry).
 pub fn land_until(
     ctx: &mut Ctx<'_>,
@@ -114,6 +136,8 @@ enum Lifetime {
     Until(game_api::GameTime),
     /// While its holder stays transformed.
     WhileTransformed,
+    /// While a companion grants it.
+    WhileCompanion,
 }
 
 fn land_as(
@@ -126,7 +150,7 @@ fn land_as(
 ) -> Landing {
     let ends = match lifetime {
         Lifetime::Until(ends) => Some(ends),
-        Lifetime::Card | Lifetime::WhileTransformed => None,
+        Lifetime::Card | Lifetime::WhileTransformed | Lifetime::WhileCompanion => None,
     };
     let now = ctx.now();
     let view = ctx.view::<Reads>();
@@ -172,6 +196,10 @@ fn land_as(
     if lifetime == Lifetime::WhileTransformed {
         buff.ends = None;
         buff.while_transformed = true;
+    }
+    if lifetime == Lifetime::WhileCompanion {
+        buff.ends = None;
+        buff.while_companion = true;
     }
     if let Landing::Replaced(other) = landing {
         end::end_quietly(ctx, target, other);

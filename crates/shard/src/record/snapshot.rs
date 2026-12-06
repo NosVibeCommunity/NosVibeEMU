@@ -143,6 +143,8 @@ pub struct BuffState {
     pub next: Vec<Option<GameTime>>,
     /// It lasts while its holder stays transformed ([`world::Buff::while_transformed`]).
     pub while_transformed: bool,
+    /// It lasts while a companion grants it ([`world::Buff::while_companion`]).
+    pub while_companion: bool,
 }
 
 impl BuffState {
@@ -167,6 +169,7 @@ impl BuffState {
                         .map(|effect| effect.next)
                         .collect(),
                     while_transformed: buff.while_transformed,
+                    while_companion: buff.while_companion,
                 })
             })
             .collect()
@@ -187,6 +190,7 @@ fn restore_effects(content: &Content, states: &[BuffState]) -> Result<Option<Box
         buff.ends = state.ends;
         buff.side_at = state.side_at;
         buff.while_transformed = state.while_transformed;
+        buff.while_companion = state.while_companion;
         effects.restore(buff, def, &state.next);
     }
     Ok(Some(effects))

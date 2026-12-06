@@ -166,6 +166,10 @@ pub enum Event {
         /// It lasts while its target stays transformed, not for the card's duration: no end, kept on death, ended
         /// on turning back (a card's wings, D114). Only for a transformed player; `false` for every other card.
         while_transformed: bool,
+        /// It lasts while the companion that grants it stays (a team pet's owner buffs, a transformed partner's card
+        /// buff): no end, kept on death and on a specialist change, ended by the companions system. Only for a
+        /// player; `false` for every other card.
+        while_companion: bool,
     },
     /// Asks the buffs system to end a card's buff on an entity (a partner turning back ends its owner's card buff, a
     /// pet leaving the team ends its owner's buffs: task 6.5): `bf` with time 0, [`Event::BuffsChanged`]; nothing when

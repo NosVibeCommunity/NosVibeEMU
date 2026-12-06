@@ -94,7 +94,7 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// (`quick` words start with the morph); each player's specialist bar and cooldown (`sp_bar`, `sp_ready`) and its
 /// transformation (`transform`); each item's specialist and partner card progress (`sp`, `partner`); the
 /// `day_changed` message and the snapshot's day (`day`); a running buff that lasts while its holder
-/// stays transformed (`/t` after its next ticks); each player's and each entering character's companions
+/// stays transformed (`/t` after its next ticks) or while a companion grants it (`/c`, council P6B); each player's and each entering character's companions
 /// (`companion` lines after its items and events, counted by `companions`), their limits (`mate_limits`) and a
 /// player's team order waiting for its bar (`team_delay`); each map instance's mates (`mate` lines, the table's free
 /// slots `free_mates`). Those companion fields came after the format's first writer (batch A of phase 6, released):
@@ -1482,9 +1482,9 @@ fn monster_cast_of(text: &str) -> Option<Option<MonsterCast>> {
     Some(Some(MonsterCast::new(skill, on_self, ends)))
 }
 
-/// Running buffs as `<card>/<level>/<caster>/<started>/<ends>/<side effects>/<version>/<next ticks>[/t]` joined by `,`
-/// (each time `-` when none, the next ticks joined by `+`, `~` for a buff without effects, `/t` for one that lasts
-/// while its holder stays transformed); `-` for none.
+/// Running buffs as `<card>/<level>/<caster>/<started>/<ends>/<side effects>/<version>/<next ticks>[/t|/c]` joined by
+/// `,` (each time `-` when none, the next ticks joined by `+`, `~` for a buff without effects, `/t` for one that lasts
+/// while its holder stays transformed, `/c` for one that lasts while a companion grants it); `-` for none.
 fn effects_text(states: &[BuffState]) -> String {
     let words: Vec<String> = states
         .iter()
@@ -1508,7 +1508,11 @@ fn effects_text(states: &[BuffState]) -> String {
                 } else {
                     next.join("+")
                 },
-                if state.while_transformed { "/t" } else { "" },
+                match (state.while_transformed, state.while_companion) {
+                    (true, _) => "/t",
+                    (false, true) => "/c",
+                    (false, false) => "",
+                },
             )
         })
         .collect();
@@ -1546,9 +1550,10 @@ fn effects_of(text: &str) -> Option<Vec<BuffState>> {
                 "~" => Vec::new(),
                 ticks => ticks.split('+').map(time).collect::<Option<Vec<_>>>()?,
             };
-            let while_transformed = match parts.next() {
-                None => false,
-                Some("t") => true,
+            let (while_transformed, while_companion) = match parts.next() {
+                None => (false, false),
+                Some("t") => (true, false),
+                Some("c") => (false, true),
                 Some(_) => return None,
             };
             parts.next().is_none().then_some(BuffState {
@@ -1561,6 +1566,7 @@ fn effects_of(text: &str) -> Option<Vec<BuffState>> {
                 version,
                 next,
                 while_transformed,
+                while_companion,
             })
         })
         .collect()

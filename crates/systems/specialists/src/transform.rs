@@ -460,6 +460,7 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
             caster: Some(Entity::Player(player)),
             level,
             while_transformed: true,
+            while_companion: false,
         });
     }
 }
@@ -505,6 +506,7 @@ pub fn on_card_changed_progress(ctx: &mut Ctx<'_>, event: &Event) {
             caster: Some(me),
             level,
             while_transformed: true,
+            while_companion: false,
         });
     }
 }

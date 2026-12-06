@@ -38,6 +38,7 @@ fn one(ctx: &mut Ctx<'_>, holder: Entity, caster: Option<Entity>, order: Order, 
                 caster: Some(holder),
                 level,
                 while_transformed: false,
+                while_companion: false,
             });
             true
         }

@@ -205,6 +205,7 @@ fn transform(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, mate: MateK
             caster: Some(game_api::Entity::Player(player)),
             level,
             while_transformed: false,
+            while_companion: false,
         });
     }
 }

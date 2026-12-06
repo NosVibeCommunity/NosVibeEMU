@@ -113,7 +113,9 @@ What decides the shard's next outputs, captured between two steps:
   (`docs/spec/specialists/transformation.md` §1); each item's card progress (`sp=<level>,<xp>,<attack>,<defence>,
   <element>,<hp>,<wings>` and `partner=<agility>,<skill>:<rank>|-,…`, `-` for none); an entering character's pool
   too; the snapshot's `day` and the `day_changed day=<n>` message (`docs/spec/specialists/points.md` §3); a running
-  buff that lasts while its holder stays transformed ends with `/t` (the wings' buffs: no end, council P6A). Format 12
+  buff that lasts while its holder stays transformed ends with `/t` (the wings' buffs: no end, council P6A), one that
+  lasts while a companion grants it with `/c` (a team pet's owner buffs, a transformed partner's card buff: council
+  P6B). Format 12
   was released before tasks 6.4 to 6.6 (batch A of phase 6): their fields are additive, so a recording of that first
   writer still reads — without `free_mates`, `companions`, `mate_limits`, `auto_revive` or `team_delay` an instance
   has no free mate slots, a player or an entering character no companions, a new character's limits and options, no

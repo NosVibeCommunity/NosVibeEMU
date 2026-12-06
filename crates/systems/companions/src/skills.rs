@@ -331,6 +331,7 @@ pub fn give_owner_buffs(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) 
             caster: Some(Entity::Player(player)),
             level,
             while_transformed: false,
+            while_companion: false,
         });
     }
 }
