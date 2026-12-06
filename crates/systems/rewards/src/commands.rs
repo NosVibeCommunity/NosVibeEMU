@@ -80,20 +80,21 @@ fn set_level(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Command
     Ok(format!("{{\"level\":{level},\"job\":{job_level}}}"))
 }
 
-const XP_USAGE: &str = "player.xp <amount> [level|job|hero] [<player>]";
+const XP_USAGE: &str = "player.xp <amount> [level|job|hero|card] [<player>]";
 
-/// `player.xp <amount> [level|job|hero] [<player>]`: gives experience of one kind (level by default), with no rate,
-/// penalty or multiplier; levels up as a kill would.
+/// `player.xp <amount> [level|job|hero|card] [<player>]`: gives experience of one kind (level by default; `card`: to
+/// the specialist card it is transformed with, task 6.3), with no rate, penalty or multiplier; levels up as a kill
+/// would.
 ///
 /// Source: plan (`docs/plan/phase-5.md`, "GM commands").
 pub const XP: CommandSpec = CommandSpec {
     name: "player.xp",
     aliases: &["xp"],
-    summary: "Gives a player experience, job experience or hero experience.",
+    summary: "Gives a player experience, job, hero or specialist card experience.",
     params: const {
         &[
             Param::required("amount", ParamKind::Integer, "how much"),
-            Param::optional("kind", ParamKind::Word, "level (default), job or hero"),
+            Param::optional("kind", ParamKind::Word, "level (default), job, hero or card"),
             Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
         ]
     },
@@ -118,6 +119,10 @@ fn give_xp(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandEr
         },
         "hero" => Experience {
             hero: amount,
+            ..Experience::default()
+        },
+        "card" => Experience {
+            card: amount,
             ..Experience::default()
         },
         _ => return Err(CommandError::Usage(XP_USAGE)),

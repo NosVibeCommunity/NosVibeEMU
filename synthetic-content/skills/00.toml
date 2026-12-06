@@ -200,9 +200,9 @@ cooldown = 10
 hit_animation = 20
 hit_effect = 4017
 
-# Phase 6 (task 6.1): specialist skills, tied to their card by `upgrade_type` (the card's `specialist.morph`): card
-# 50's basic attack (300) and a skill opening at card level 4 (301), card 1051's basic attack (302); the partner card
-# 1055's three skills by slot (310–312); the pet 40's own skill (320).
+# Phase 6 (tasks 6.1, 6.3): specialist skills, tied to their card by `upgrade_type` (a player card's item `morph`):
+# card 50's basic attack (300), a skill opening at card level 4 (301) and a dash (303), card 1051's basic attack
+# (302); the partner card 1055's three skills by slot (310–312); the pet 40's own skill (320).
 
 [[skill]]
 id = 300
@@ -237,6 +237,17 @@ attack = "ranged"
 range = 6
 cooldown = 5
 upgrade_type = 3
+
+[[skill]]
+id = 303
+name = 1
+kind = "player"
+cast_id = 2
+class = 32
+attack = "dash"
+range = 3
+cooldown = 30
+upgrade_type = 1
 
 [[skill]]
 id = 310

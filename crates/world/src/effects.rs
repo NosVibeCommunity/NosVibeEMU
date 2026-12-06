@@ -55,6 +55,9 @@ pub struct Buff {
     pub kept_on_death: bool,
     /// Survives a specialist change: transforming or turning back (`kept_on_specialist_change`, D114).
     pub kept_on_specialist_change: bool,
+    /// Lasts while its holder stays transformed (a card's wings, D114): no end, kept on death, ended on turning back
+    /// whatever its card's marks; never saved.
+    pub while_transformed: bool,
     /// The card that may follow it when it runs out, and the chance in percent (`on_expiry`).
     pub on_expiry: Option<(CardId, u8)>,
     /// The content version its slots were copied from.
@@ -86,6 +89,7 @@ impl Buff {
             saved: def.saved,
             kept_on_death: def.kept_on_death,
             kept_on_specialist_change: def.kept_on_specialist_change,
+            while_transformed: false,
             on_expiry: def.on_expiry,
             version,
         }

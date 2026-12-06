@@ -57,7 +57,8 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_monsters::NAME, "MapGrid", "Reconcile"),
         (system_monsters::NAME, "Progression", "ReadAtUse"),
         (system_monsters::NAME, "Skills", "ReadAtUse"),
-        (system_combat::NAME, "Skills", "ReadAtUse"),
+        (system_combat::NAME, "Skills", "Reconcile"),
+        (system_combat::NAME, "ItemAttributes", "Reconcile"),
         (system_combat::NAME, "Monsters", "ReadAtUse"),
         (system_combat::NAME, "Formula", "ReadAtUse"),
         (system_combat::NAME, "Progression", "ReadAtUse"),
@@ -70,9 +71,13 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_rewards::NAME, "Drops", "ReadAtUse"),
         (system_rewards::NAME, "MapAttributes", "ReadAtUse"),
         (system_rewards::NAME, "MapGrid", "ReadAtUse"),
+        (system_rewards::NAME, "SpecialistRules", "ReadAtUse"),
+        (system_rewards::NAME, "ItemStats", "ReadAtUse"),
         (system_buffs::NAME, "Cards", "ReadAtUse"),
         (system_buffs::NAME, "Monsters", "ReadAtUse"),
+        (system_buffs::NAME, "SpecialistRules", "ReadAtUse"),
         (system_inventory::NAME, "Skills", "ReadAtUse"),
+        (system_inventory::NAME, "SpecialistRules", "ReadAtUse"),
         (system_specialists::NAME, "ItemStats", "Reconcile"),
         (system_specialists::NAME, "ItemAttributes", "Reconcile"),
         (system_specialists::NAME, "SpecialistRules", "ReadAtUse"),
@@ -80,6 +85,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_companions::NAME, "CompanionRules", "ReadAtUse"),
         (system_companions::NAME, "MapGrid", "ReadAtUse"),
         (system_companions::NAME, "Texts", "ReadAtUse"),
+        (system_stats::NAME, "SpecialistRules", "Reconcile"),
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))

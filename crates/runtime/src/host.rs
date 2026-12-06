@@ -1207,6 +1207,9 @@ impl ShardHost {
                 self.reading = reading;
                 self.sample();
                 self.settling.extend(done);
+                // A change into a new day tells it first: the work it made due runs on that day (the daily refill
+                // before a drain tick of the day).
+                self.check_day();
                 self.drain_due();
             }
             // The shard switches now; its reconcile work runs from this step's end on, within its budget per step, and

@@ -543,7 +543,7 @@ pub struct SpecialistCardInfo<'a> {
     pub transport: u64,
     /// Points not spent.
     pub free_points: i32,
-    /// Points spent on attack, defence, element, HP and MP.
+    /// The level the points spent on attack, defence, element, HP and MP buy (each kind's cost table).
     pub spent: Numbers<4>,
     /// Its upgrade.
     pub upgrade: u8,

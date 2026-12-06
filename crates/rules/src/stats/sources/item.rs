@@ -12,7 +12,7 @@ use crate::stats::input::{StatsContent, WornItem, WornLines};
 use crate::stats::sheet::{ItemPart, ProfileField as P, Source, StatSheet, Target, TextRef};
 
 /// Adds the item worn in `slot`. An item whose definition the content no longer has is inert (D67), a specialist
-/// card adds nothing until Phase 7 (D76).
+/// card adds nothing here: transformed, [`super::specialist`] adds it (D110); untransformed, nothing (D76).
 pub(super) fn add(
     sheet: &mut StatSheet,
     slot: EquipSlot,

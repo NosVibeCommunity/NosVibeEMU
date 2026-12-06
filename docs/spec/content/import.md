@@ -470,16 +470,16 @@ effects), 40 pets with buffs, the savers 10016, 2089 (pets) and 10050, 2329 (par
 (the angel, demon, fire and ice wings 1–4 among them: cards 4514–4521), 4 partner card buffs (4693, 4700, 4707,
 4714), 19 pet buff cards (their 19 pets then without a buff), 7 pets (10000–10006). Not converted: 37 partner card
 names, the loyalty lost at death (2 keys). `game-data` then wrote 227 specialist skills' card levels, 7 xp tables, 7
-kept-on-change cards and the renegade's fairy elements; `importer check` accepts the folder, with 30 specialist skills
-of no card as gaps (format.md §3).
+kept-on-change cards and the renegade's fairy elements; `importer check` accepts the folder. Keyed by the item `morph`
+(below) no specialist skill is of no card (0 gaps; 30 when 6.1 keyed them by `specialist.morph`).
 
-**Which morph ties a skill to its card.** Every one of the client's 627 player specialist skills has an
-`upgrade_type` that is a player card's `specialist.morph` (`Item.dat` `DATA` 12) or its item `morph` (`INDEX` 5); for
-the cards themselves it is `specialist.morph` (card 901: morph 1, skills 800–803 of class 32; the reference server's
-rule). A player card's item `morph` is its `specialist.morph` + 1, the next card's, so the two never tie a skill to
-two cards. The 30 skills of no card (`upgrade_type` 29, 35, 42, 49, 58: the angler's fishing skills, the chef's, the
-draconic fist's and others the reference server handles by code) equal only the item `morph` of a card: whether the
-client ties those by the item morph is task 6.2's question (format.md question 22).
+**Which morph ties a skill to its card: the item `morph`** (`INDEX` 5; task 6.3, checked on the full content
+2026-12-06). A player card's item `morph` is its `specialist.morph` (`DATA` 12) + 1, and a card's skills have the item
+morph as `upgrade_type` and 31 + it as class: card 900 (item morph 1, `specialist.morph` 0) has skills 800–810 of
+`upgrade_type` 1, class 32; card 901 (item morph 2) has 811–821 of `upgrade_type` 2, class 33 (the reference server
+picks a card's skills by its item `Morph`). Keyed so, every one of the client's player specialist skills (class above
+31) is a card's: the 30 skills of `upgrade_type` 29, 35, 42, 49, 58 that 6.1's key by `specialist.morph` left without
+a card (the angler's, the chef's) are the angler 4562 and 8429's and the chef 4580, 4486, 8569, 8580, 8892's.
 
 ### The new fields of `game-data` (format 4)
 

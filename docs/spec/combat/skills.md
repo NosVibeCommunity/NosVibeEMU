@@ -13,7 +13,7 @@ with their checks, the cast and its cooldown. A hit itself is [`hits.md`](hits.m
 | `ski 0 <base> <base 2> [<tattoo>|<level> …] [<skill> …]`: the class's two base skills (`200 + 20 × class`, `201 + 20 × class`; a martial artist 1525 and 1529), each tattoo as its skill and level, then the learned skills: the active ones by cast ID (then number), the passive ones after them by number. A learned skill the content no longer has is left out | reference server: skill list generator; owner's Phase 4 play test (the tattoos drawn from it) |
 | `ski` is the world entry's first slot and is sent again after every change of the skills (`skill.learn`) or of the tattoos (`TattooChanged`, `$tattoo`) | reference server (the skill list refreshed after a learn and a tattoo change); brief |
 | A change of the skills raises `SkillsChanged`: the stats system rebuilds the sheet, whose `passive` source holds the learned passive skills' slots ([`../stats/sheet.md`](../stats/sheet.md)) | reference server: passive skills' BCards join the permanent effects |
-| `skill.learn <vnum>\|all\|forget <vnum>` (`$skill`): a skill of the content, every player and passive skill whose class is the player's (no specialist skills: they come with their card, Phase 7), or one forgotten; `ski` again | plan ("GM commands") |
+| `skill.learn <vnum>\|all\|forget <vnum>` (`$skill`): a skill of the content, every player and passive skill whose class is the player's (no specialist skills: they come with their card: [`../specialists/skills.md`](../specialists/skills.md)), or one forgotten; `ski` again | plan ("GM commands") |
 
 ## 2. The quick bar
 
@@ -84,9 +84,10 @@ effects), an area's targets into another (50), the packets through the engine's 
 
 1. **Weapons and ammunition.** The reference server checks that the weapon is "loaded" (an archer's arrows, a
    gunner's bullets) between the MP and the cooldown. Ammunition is not modelled: nothing is checked.
-2. **Dashes and combos.** A dash's cell (`u_s` with `x y`) is kept with the cast but the player does not move; the
-   reference server checks the cell (walkable, within `range + 2`) and moves it. Combos (a skill's `combos`) are not
-   played. Both wait for the skills that use them (specialists, Phase 7).
+2. **Dashes and combos.** *Dashes settled (task 6.3):* a dash's cell is checked (a dash skill, walkable, within
+   `range + 2`) and the caster lands on it before the hit, its `su` naming the cell
+   ([`../specialists/skills.md`](../specialists/skills.md) §3). Combos (a skill's `combos`) are not played yet (there,
+   question 1).
 3. **`u_as`.** The reach of a cell aimed at is the skill's range (ours), and the ground packets of such a skill
    (`ct_n`, `bs`) are not sent: no skill of the synthetic content uses it; to settle with a ground skill in the
    real client.
@@ -95,7 +96,9 @@ effects), an area's targets into another (50), the packets through the engine's 
 5. **A self skill that hits no one.** Settled (council P5B): `su` on the caster with mode -1, as the reference
    server's buff path sends it. Its per-cast effects on the caster (its self buffs) run once per use (task 5.7,
    [`buffs.md`](buffs.md) §6).
-6. **Specialist skills** and their bars (morph-dependent quick bars) are Phase 7.
+6. **Specialist skills** and their bars. *Settled (task 6.3):* transformed, the skills are the card's (by its item
+   morph and level), `ski` and the quick bars of the card's morph, cooldowns reset; one lookup serves `u_s` in both
+   states; the rage bar's condition holds ([`../specialists/skills.md`](../specialists/skills.md)).
 7. **A special area's extra targets.** The client may send `mtlist <count> <type> <id> …` before a special area's
    `u_s`: the reference server adds those targets (enemies within the skill's cell width and height of the caster,
    or of the target for a "cell reverse" skill) to the ones above. `mtlist` is not handled: a special area hits its

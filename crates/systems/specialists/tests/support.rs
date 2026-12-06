@@ -22,6 +22,9 @@ pub const MAX_NORMAL: u32 = 1_000;
 
 /// The neutral card: item morph 2, 5 points a drain tick.
 pub const CARD: ItemVnum = ItemVnum::new(990);
+/// A character skill cooling down for 60 s, cast ID 9 (not known by [`hero`]: add it).
+pub const LONG_COOLDOWN: SkillVnum = SkillVnum::new(996);
+
 /// The fire card: item morph 3, 1 point a drain tick.
 pub const FIRE_CARD: ItemVnum = ItemVnum::new(991);
 /// A water fairy.
@@ -58,6 +61,67 @@ slot = "fairy"
 element = { element = "water", rate = 30, max_rate = 50 }
 "#;
 
+/// The test card 990's skills (its item morph 2 is their `upgrade_type`: task 6.3), appended to the synthetic
+/// content's skill file: its basic attack (990: a transformed hero casts it to drain), a dash aimed at its caster that
+/// hits the enemies around its cell (993), a dash at a target with a cast time (994), a skill on its caster that is not
+/// a dash (995); and a character skill cooling down for 60 s (996, cast ID 9: [`LONG_COOLDOWN`]).
+const SKILLS: &str = r#"
+[[skill]]
+id = 990
+name = 1
+kind = "player"
+cast_id = 0
+class = 33
+range = 1
+cooldown = 5
+upgrade_type = 2
+
+[[skill]]
+id = 993
+name = 1
+kind = "player"
+cast_id = 1
+class = 33
+attack = "dash"
+target = "self"
+hit = "enemies_in_area"
+range = 5
+area = 2
+cooldown = 30
+upgrade_type = 2
+
+[[skill]]
+id = 994
+name = 1
+kind = "player"
+cast_id = 2
+class = 33
+attack = "dash"
+range = 3
+cast_time = 5
+cooldown = 30
+upgrade_type = 2
+
+[[skill]]
+id = 995
+name = 1
+kind = "player"
+cast_id = 3
+class = 33
+target = "self"
+cooldown = 30
+upgrade_type = 2
+
+[[skill]]
+id = 996
+name = 1
+kind = "player"
+cast_id = 9
+class = 0
+range = 1
+cooldown = 600
+"#;
+
 /// The synthetic content with the test items, prepared once on top of it (a change set: no file is written).
 pub fn content() -> Arc<Content> {
     static CONTENT: OnceLock<Arc<Content>> = OnceLock::new();
@@ -66,8 +130,11 @@ pub fn content() -> Arc<Content> {
         let synthetic = content::load(&root).expect("the synthetic content loads");
         let items = synthetic.source().file("items/00.toml").expect("the first item file");
         let text = format!("{}{ITEMS}", std::str::from_utf8(items).expect("text"));
+        let skills = synthetic.source().file("skills/00.toml").expect("the skill file");
+        let skills = format!("{}{SKILLS}", std::str::from_utf8(skills).expect("text"));
         let mut changes = content::ChangeSet::new();
         changes.write("items/00.toml", text.into_bytes());
+        changes.write("skills/00.toml", skills.into_bytes());
         let prepared = content::prepare(&synthetic, changes).expect("the test items load");
         Arc::new(prepared.into_content())
     });

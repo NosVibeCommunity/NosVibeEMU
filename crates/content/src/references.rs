@@ -189,8 +189,9 @@ fn companions(refs: &mut Refs<'_>, companions: &crate::kinds::companion::Compani
     }
 }
 
-/// A player specialist skill (a `specialist_level` above 0) whose `upgrade_type` is no player card's
-/// `specialist.morph`, and a partner skill with an `upgrade_type` that is no partner card's (`format.md` §3, D111): the
+/// A player specialist skill (a `specialist_level` above 0) whose `upgrade_type` is no player card's item `morph` (the
+/// tie of a card's skills: card 900, item morph 1, has skills 800–810 of `upgrade_type` 1; task 6.3), and a partner
+/// skill with an `upgrade_type` that is no partner card's (`format.md` §3, D111): the
 /// client's own data has some, so, as the effect slots' missing definitions (D67), each is a gap while the version the
 /// candidate is made from had it, and refused when a change makes a new one. Returns the gaps, sorted.
 fn specialist_skills(refs: &mut Refs<'_>, base: Option<&Gaps>) -> Box<[ids::SkillVnum]> {
@@ -201,8 +202,8 @@ fn specialist_skills(refs: &mut Refs<'_>, base: Option<&Gaps>) -> Box<[ids::Skil
         if let Some(card) = item.stats().specialist {
             if card.partner {
                 partner.insert(card.morph);
-            } else {
-                player.insert(card.morph);
+            } else if let Ok(morph) = u16::try_from(item.attributes().morph) {
+                player.insert(morph);
             }
         }
     }

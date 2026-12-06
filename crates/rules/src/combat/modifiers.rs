@@ -249,6 +249,8 @@ impl<'h, 'a> Sums<'h, 'a> {
                 if t.on && total != 0 {
                     trace_totals(cached.layer, side, index, target, other, step, t);
                 }
+            } else if t.on {
+                trace_in_profile(cached.layer, side, index, target, step, t);
             }
             if !cached.conditional.is_empty() {
                 for entry in cached.conditional {
@@ -365,6 +367,40 @@ impl<'h, 'a> Sums<'h, 'a> {
                 }
             }
         }
+    }
+}
+
+/// Traces, for a stage that reads a profile number already holding a layer's always-on total of `target` (the attack's
+/// range, the defence, the hit and dodge rates, the element), the specialist card's always-on contributions to it
+/// (its points' effects and their fixed bonuses: `Source::Specialist`), as [`Via::Profile`]: shown where they act,
+/// not added again.
+fn trace_in_profile(layer: &dyn Layer, side: Side, index: u8, target: Target, step: Step, t: &mut Sink<'_>) {
+    for (at, contribution) in (0u16..).zip(layer.contributions()) {
+        let specialist = matches!(contribution.source, crate::stats::Source::Specialist { .. });
+        if !specialist
+            || contribution.target != target
+            || contribution.condition != effects::Condition::None
+            || contribution.value == 0
+        {
+            continue;
+        }
+        let elsewhere = layer.procs().iter().any(|proc| proc.contribution == at)
+            || layer.apart().iter().any(|entry| entry.contribution == at);
+        if elsewhere {
+            continue;
+        }
+        t.modifier(&ModifierRecord {
+            step,
+            source: SourceRef {
+                side,
+                layer: index,
+                index: at,
+            },
+            target,
+            value: contribution.value,
+            via: Via::Profile,
+            status: contribution.status,
+        });
     }
 }
 

@@ -40,15 +40,16 @@ content::declare_reads!(
     /// derived from content. A changed definition shows in the next packet that reads it (`e_info`, the next `inv`);
     /// what the stat sheet derives is the stats system's to reconcile.
     pub struct Reads {
-        ItemStats: ReadAtUse,      // the equip rules, the `e_info` values
-        ItemAttributes: ReadAtUse, // pockets, stack sizes, durations and uses, the price `e_info` shows
-        Runes: ReadAtUse,          // the BCard and values of a rune line in `e_info`; what `item.runes` carves
-        Shells: ReadAtUse,         // what `item.shell` draws and accepts
-        Cellons: ReadAtUse,        // what `item.cellon` accepts
-        Tattoos: ReadAtUse,        // which skills `player.tattoo` gives
-        Progression: ReadAtUse,    // the ground's owner-only time and the gold item (`get`)
-        Texts: ReadAtUse,          // an item's name in the "acquired" line of `get`
-        Skills: ReadAtUse,         // a specialist card's skills in `slinfo`
+        ItemStats: ReadAtUse,       // the equip rules, the `e_info` values
+        ItemAttributes: ReadAtUse,  // pockets, stack sizes, durations and uses, the price `e_info` shows
+        Runes: ReadAtUse,           // the BCard and values of a rune line in `e_info`; what `item.runes` carves
+        Shells: ReadAtUse,          // what `item.shell` draws and accepts
+        Cellons: ReadAtUse,         // what `item.cellon` accepts
+        Tattoos: ReadAtUse,         // which skills `player.tattoo` gives
+        Progression: ReadAtUse,     // the ground's owner-only time and the gold item (`get`)
+        Texts: ReadAtUse,           // an item's name in the "acquired" line of `get`
+        Skills: ReadAtUse,          // a specialist card's skills in `slinfo`
+        SpecialistRules: ReadAtUse, // a card's free points, levels and experience need in `slinfo`
     }
 );
 

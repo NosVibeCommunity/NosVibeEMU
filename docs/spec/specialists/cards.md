@@ -18,27 +18,34 @@ gives) is [`points.md`](points.md) §4 and task 6.3's.
 ## 2. `slinfo`
 
 `slinfo` (items packets §3.2) now sends the card's progress: its **item** `morph` (the look, not `specialist.morph`:
-§5), its level, its experience, its skills (the player skills whose `upgrade_type` is the item morph and whose level
-the card reached, by number, the first, the basic attack, left out, at most 10), the points spent as stored, its
-wings' design. A change of the worn card (`ItemChanged`: `sp.set`, the points spent) sends its `slinfo` again.
-*Source: reference server, `slinfo` generation (`UpgradeType == item Morph`, `LevelMinimum ≤ SpLevel`, entries 1 to
-10; sent again after the points are spent).*
+§5), its level, its experience and what the next level needs (its table: `specialist.xp_table`), its skills (the
+player skills whose `upgrade_type` is the item morph and whose `specialist_level` the card reached, by number, the
+first, the basic attack, left out, at most 10), its transport number (its instance number: `sl 10` names it), its
+free points (its level's and upgrade's less what it spent), the level each kind's spent points buy by its cost table
+(task 6.3), its wings' design. A change of the worn card (`ItemChanged`: `sp.set`, the points spent, a card level up)
+sends its `slinfo` again; when the player is transformed with it, also its look (`c_mode`: the upgrade and wings'
+design may have changed; presence), `lev` (its level in the job fields; rewards: after a card level up's `ski`), and
+the wings' buffs of its design (the specialists system lands the missing ones, the buffs system ends those of a
+design it no longer has; council P6A). *Source: reference server, `slinfo` generation (`UpgradeType == item Morph`, the level
+reached, entries 1 to 10; `SlPoint(spent, kind)` for each kind, `SpPointsBasic − spent`, the card's transport ID;
+sent again after the points are spent).*
 
-Left to task 6.3, which owns the tables: the experience the next level needs, the free points and the four spent
-values shown as effective levels (the reference sends `SlPoint(spent, kind)`, not the raw points); stones,
-perfection and the wings' look stay `0` (Phase 7).
+The weapon shell's points (`shell_points`), stones, perfection and the wings' look stay `0` (Phase 7;
+[`points.md`](points.md) question 4).
 
 ## 3. Game masters
 
 | Command | Does | Source |
 |---|---|---|
-| `sp.set <what> <value> [<defence> <element> <hp>] [<player>]` (`$sp`) | sets the worn card's `level` (1 to 99; its experience to 0), `xp`, `points` (attack in `value`, then defence, element, HP), or `wings`; not checked against the free points; logs the item event `changed`, emits `ItemChanged` (the sheet, `slinfo`); answers the progress as JSON. `agility` (a partner's card) comes with task 6.5 | plan D127 |
+| `sp.set <what> <value> [<defence> <element> <hp>] [<player>]` (`$sp`) | sets the worn card's `level` (1 to 99; its experience to 0), `xp`, `points` (attack in `value`, then defence, element, HP), or `wings`; not checked against the free points; logs the item event `changed`, emits `ItemChanged` (the sheet, `slinfo`; transformed with it: the look, `lev`, the wings' buffs); answers the progress as JSON. `agility` (a partner's card) comes with task 6.5 | plan D127 |
 | `sp.points <normal> [<additional>] [<player>]` (`$sppoints`) | sets the pools (each up to the content's maximum), `sp` | plan D127 |
 
 ## 4. Open questions
 
-1. **Effective levels in `slinfo`.** The reference sends the effective level of each kind where we send the raw
-   points until task 6.3's cost tables land there.
+1. **Effective levels in `slinfo`.** *Settled (task 6.3):* `slinfo` sends each kind's level by its cost table (the
+   reference's `SlPoint`), the free points, the experience the next level needs and the card's instance number as
+   its transport number (`sl 10` names it). The weapon shell's points (`shell_points`) stay 0
+   ([`points.md`](points.md) question 4).
 
 ## 5. The card's look: item `morph`, not `specialist.morph`
 
@@ -47,6 +54,5 @@ Checked on the full content (2026-12-06), all 60 player cards: the item `morph` 
 morph 1, skills 800–810 of class 32 with `upgrade_type` 1; warrior 901: morph 2, skills 811– with `upgrade_type` 2).
 The reference server sends the item `Morph` in `c_mode`, `in`, `c_info` and `slinfo`, and picks a card's skills by
 it. So every reader here uses the item `morph`; `specialist.morph` is kept as data and read by nothing.
-**The synthetic content's cards (50, 1051) have no item `morph`** (and their skills' `upgrade_type` follows
-`specialist.morph`): they cannot transform until task 6.1's synthetic content gives them one. The tests and the
-scenario add their own test cards.
+The synthetic content's cards have their item `morph` since task 6.3 (50: 1, its skills 300, 301, 303; 1051: 3, its
+skill 302), so they transform; 6.2's tests and scenario still add their own test card.

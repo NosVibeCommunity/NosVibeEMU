@@ -34,6 +34,9 @@ pub const NO_POINTS: &str = "You have no SP points left! You can't transform now
 /// `sl 10` untransformed (`SPECIALIST_SHOUTMESSAGE_USE_NEEDED`), in the middle of the screen.
 pub const USE_NEEDED: &str = "You need to be transformed into a Specialist to do this!";
 
+/// Points spent with `sl 10` (`INFORMATION_SHOUTMESSAGE_SP_POINTS_SET`), in the middle of the screen.
+pub const POINTS_SET: &str = "Points set.";
+
 /// A short text written on the stack: a message with a number, sent without allocating (turning back is on the
 /// transform bench's path).
 pub struct Text {

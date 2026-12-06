@@ -69,8 +69,8 @@ pub fn send_on_entry(ctx: &mut Ctx<'_>, player: PlayerKey) {
 /// The drain of a transformed player at `now` (D109): it runs while the player is alive and used a skill within the
 /// drain window (15 s), one tick per interval (1 s); each tick takes the card's `points` from the daily pool, then
 /// from the additional one; a tick that finds both empty turns the player back. A buff of the content's
-/// `no_drain_cards` held skips the ticks. `scp 1` when it starts, `scp 0` and `sp` when it stops, `sp` every show
-/// interval (5 s).
+/// `no_drain_cards` held skips the ticks. `scp 1` and `sp` when it starts, `scp 0` and `sp` when it stops, `sp` every
+/// show interval (5 s).
 ///
 /// Source: reference server, the drain (its order: a buff that stops it; dead; no skill in the window stops it; a
 /// tick with both pools empty turns back, else it takes the cost, the daily pool only: owner question 4 takes the
@@ -108,6 +108,10 @@ pub fn drain(ctx: &mut Ctx<'_>, player: PlayerKey, now: GameTime) {
             }
             ctx.send(player, &DrainMark { draining: true });
             tick_due(ctx, player, now, view);
+            // The start shows the pool its first tick left (a tick that turned the player back showed it already).
+            if ctx.player(player).is_some_and(|p| p.specialist.is_some()) {
+                send(ctx, player);
+            }
         }
         (Some(at), true) => {
             if at <= now {

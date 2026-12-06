@@ -155,6 +155,9 @@ pub enum Via {
     Apart,
     /// One of the skill's own effects.
     Skill,
+    /// Already in the profile number the stage starts from (the attack's range, the defence, a rate): shown where it
+    /// acts, not added again.
+    Profile,
 }
 
 impl Via {
@@ -167,6 +170,7 @@ impl Via {
             Self::Proc => "proc",
             Self::Apart => "apart",
             Self::Skill => "skill",
+            Self::Profile => "profile",
         }
     }
 }

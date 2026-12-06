@@ -29,13 +29,14 @@ movement (task 2.13).
 | `mv_broadcast_allocations` (per broadcast to 9) | 0 | 0 | 0 | the same, `mv` from the bench system (§3) | every pull request |
 | `walk_allocations` (per `walk`) | 0 | 0 | 0 | the same, movement's `walk`: accepted (`cond`, `mv` to 9) and refused (`cond`, `tp` to 10) (§3) | every pull request |
 | `equip_allocations` (per `wear` with a swap) | 0 | 0 | 0 | the same, a geared player's `wear 0 0` (§3) | every pull request |
-| `stat_recompute_allocations` (per rebuild of full gear, warm) | 0 | 0 | 0 | counting allocator around `StatSheet::rebuild` (§3) | every pull request |
+| `stat_recompute_allocations` (per rebuild of full gear, warm; and transformed since task 6.3) | 0 | 0 (0 transformed) | 0 | counting allocator around `StatSheet::rebuild` (§3) | every pull request |
 | `hit_pipeline_allocations` (per hit, player → monster, full gear, trace off) | 0 (phase 5 D102) | 0 | 0 | counting allocator around `rules::combat::hit` (§3) | every pull request |
 | `skill_dispatch_allocations` (per `u_s` on a monster) | 0 (phase 5 D102) | 0 | 0 | counting allocator around shard steps: `bench_rearm`, then `u_s` (§3) | every pull request |
 | `buff_cycle_allocations` (per card landing over itself: its end and its start) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_buff 4` (§3) | every pull request |
 | `transform_allocations` (per transformation and turning back, beyond the transformation's box) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_sp_rearm` and `sl 1`, then `sl 0` (§3) | every pull request |
 | `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7); 528 with the progress and fight boxes (task 5.6: learned skills, quick bar, saved buffs; the combat state); 536 with the running buffs' option (task 5.7: `None` until a buff lands); 624 at task 6.2 (the transformation's pointer, `None` untransformed; the bar's start and the cooldown's end in the fight box; the point pool in the progress box); 624 at task 6.4 (the companions' pointer, `None` without companions, paid for by the last rest's time shrunk from 16 to 8 bytes) | 640 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
-| `stat_sheet_bytes` (the sheet on a player, full gear) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
+| `stat_sheet_bytes` (the sheet on a player, full gear, untransformed) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
+| `stat_sheet_transformed_bytes` (the same sheet transformed with its card, points spent) | — | 10640 (council P6A, first reading) | 15960 | as `stat_sheet_bytes`, after a rebuild transformed (its contribution lists hold the card's definition, effects, levels and bonuses) | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128; 3648 at task 5.2 (the spatial index holds each player: 16 B, and the entity tables' rows) | 5472 (re-based at 5.2) | `World::instance_bytes` | every pull request |
 | `monster_entity_bytes` | 128 (phase 5, D81) | 72; 104 with the AI's attention, attack rhythm and route (task 5.3); 112 with the version of its maxima (council P5A; its attackers live in the instance's pool); 128 with the skill it casts and its MP regeneration's deadline (council P5B: both in tenths of a second, 8 and 4 bytes) | 128 (the plan's, D102: room for the fields tasks 5.6 and 5.7 add) | `size_of::<Monster>()` (`World::monster_bytes`: it owns nothing on the heap) | every pull request |
 | `mate_entity_bytes` | 128 (D128) | 40 at task 6.4 (owner, record key, client ID, cell, direction, sitting; its buffs and its sheet boxed, `None` until they exist) | 128 (the plan's) | `size_of::<Mate>()` (the sheet measured apart: `mate_sheet_bytes`, task 6.5) | every pull request |
@@ -57,7 +58,7 @@ movement (task 2.13).
 | `skill_dispatch_ns` (one `u_s` on a monster) | — (phase 5 D102) | 2329 (2311 again); 1817 after the Phase 5 performance pass | 3494 | wall time of one `bench_rearm` and `u_s` through the shard (§4) | nightly (`xtask bench`) |
 | `buff_cycle_ns` (one card landing over itself) | — | 699 (697 again); 628 after the Phase 5 performance pass | 1049 | wall time of one `bench_buff 4` through the shard (§4) | nightly (`xtask bench`) |
 | `hit_pipeline_instructions` (player → monster, full gear, trace off) | — (phase 5 D102) | 3700; 3029 after the Phase 5 performance pass | 5550 | callgrind's instruction count of one `rules::combat::hit` (§4) | nightly (`xtask bench`) |
-| `stat_recompute_ns` (full gear, warm) | — | 1189 (1117 again); 856 after the Phase 5 performance pass | 1784 | wall time of one `StatSheet::rebuild` (§4) | nightly (`xtask bench`) |
+| `stat_recompute_ns` (full gear, warm; transformed since task 6.3) | — | 1189 (1117 again); 856 after the Phase 5 performance pass; transformed with its card's points (task 6.3): 1122, 1154, 1509 | 1784 | wall time of one `StatSheet::rebuild` (§4) | nightly (`xtask bench`) |
 | `ai_tick_allocations` (per map tick, 200 monsters chasing 100 players) | 0 | 0 | 0 | counting allocator around `StepBench::tick` after a minute's warm-up (task 5.3) | every pull request |
 | `ai_tick_ns` (one instance's map tick, 200 monsters chasing 100 players who walk back and forth, p99) | 2000000 (plan §11) | 57329 (17000–57000 over eight runs); 90918 and 78779 at batch B's council fixes (monsters cast and fight; one at a time) | 136377 (re-based, brain) | `bench_ai_tick`, the tick alone (`StepBench::tick`), synthetic field (task 5.3, [`../monsters/ai.md`](../monsters/ai.md) §7) | nightly (`xtask bench`) |
 | `path_search_ns` (one A* search at its 4,096-cell cap, 350 × 401 grid) | — | 391635; 147776 after the Phase 5 performance pass (packed-`u64` 4-ary heap) | 587453 | `bench_path_search` (task 5.3) | nightly (`xtask bench`) |
@@ -223,7 +224,7 @@ the stats system rebuilds the 100 sheets and sends their windows before the shar
 each, mean wall time per step: queue, parse, dispatch, move, `mv` to nine, flush. `bench_walk_dispatch`: the same
 with movement's own `walk` (`walk_dispatch_ns`): its checks and the walker's `cond` besides. `bench_equip_dispatch`
 (task 4.7): 100 000 `wear` swaps of [`equip_allocations`](#3-allocations-on-the-hot-paths)'s geared players
-(`equip_dispatch_ns`); `bench_stat_recompute`: 200 000 rebuilds of full gear (`stat_recompute_ns`);
+(`equip_dispatch_ns`); `bench_stat_recompute`: 200 000 rebuilds of full gear, transformed with card 50 at level 10 and 5 points in each kind (`stat_recompute_ns`);
 `bench_skill_dispatch` (task 5.6): 100 000 steps of [`skill_dispatch_allocations`](#3-allocations-on-the-hot-paths)'s
 `bench_rearm` and `u_s` after 10 000 (`skill_dispatch_ns`; budget × 1.5); `bench_buff_cycle` (task 5.7): 100 000
 steps of [`buff_cycle_allocations`](#3-allocations-on-the-hot-paths)'s `bench_buff 4` after 10 000 (`buff_cycle_ns`;
@@ -375,3 +376,7 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
    bodies up to 256 KiB: an items file of the full content (one per thousand items, up to 430 KB) cannot be overlaid,
    only written to the folder. Phase 4 plans files of about 120 KB (D57); the client's dense thousands make them larger.
    Either the limit grows for `content.overlay` or the files split; not decided here.
+6. **The transformed sheet's size.** *Settled (council P6A, brain):* transformed with its card the full set's sheet
+   grows to 10640 bytes (its contribution lists hold the card's definition, effects, levels and bonuses); it has its
+   own gate, `stat_sheet_transformed_bytes`, at 1.5 × that first reading (15960, D33: never tightened later), and
+   `stat_sheet_bytes` stays the untransformed set's.

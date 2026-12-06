@@ -48,7 +48,7 @@ The timings are `specialists.toml` `[transform]` (owner question 3: the cooldown
 
 | | In order | Source |
 |---|---|---|
-| **Transform** | the bar dropped; the transformation set; `sp` to the player; `Event::Transformed` → presence: `c_mode` to the map (§4); specialists: dancing ends and `eff 1 <id> 196` to the map, then the wings' buffs (`CardApplied`, cast by the player at its level: `specialists.toml` `[wings]`); stats: `stat`, `sc`, `cond` when they change; combat: (task 6.3: `ski`, the quick bar); buffs: every buff not `kept_on_specialist_change` ends (`bf … 0`) | ref: transform event handler (`sp`, `c_mode`, the end of the dancing, `lev`, the effect, `stat`, `sc`, `cond`, `ski`, quick list, wings last); plan D114. Ours: the buffs end after the look, not before (subscribers run in the game's system order; the client is told the same) |
+| **Transform** | the bar dropped; the transformation set; `sp` to the player; `Event::Transformed` → presence: `c_mode` to the map (§4); specialists: dancing ends and `eff 1 <id> 196` to the map, then the wings' buffs (`CardApplied`, cast by the player at its level, lasting while transformed: `specialists.toml` `[wings]`, question 6); stats: `stat`, `sc`, `cond` when they change; combat: (task 6.3: `ski`, the quick bar); buffs: every buff not `kept_on_specialist_change` ends (`bf … 0`) | ref: transform event handler (`sp`, `c_mode`, the end of the dancing, `lev`, the effect, `stat`, `sc`, `cond`, `ski`, quick list, wings last); plan D114. Ours: the buffs end after the look, not before (subscribers run in the game's system order; the client is told the same) |
 | **Turn back** | the transformation dropped, the cooldown starts (`cooldown_ms`); while draining `scp 0` and `sp`; both pools empty: `msg 0 You have no SP points left! You can't transform now!`; `Event::TurnedBack` → presence `c_mode` with no form; specialists: dancing ends, `say … 11 Specialist transformation in cooldown: <s> sec.`, `sd <s>`; stats; buffs: the buffs not kept end (the wings' buffs with them) | ref: untransform handler (`scp 0`, the chat line and `sd 10`, `c_mode`, `guri 6`) |
 | **The cooldown ends** | on the tick: `say … 10 Specialist transformation cooldown finished.`, `sd 0` | ref: the character system's specialist cooldown |
 | **Turning back happens on** | `sl 0` transformed; both pools empty at a drain tick; the card it transformed with no longer worn (`TakenOff`/`Equipped` of the specialist slot: a game master's command); a reload (§6); `Event::TurnBackRequested` (an effect's `AbortTransformation`: the opponent of the attack it fires on; combat and buffs carry the order) | plan D107 |
@@ -86,13 +86,17 @@ transformation whose card does not give the morph it keeps. The timings, maxima 
 1. **Reputation.** Reputation ranks are game data of a later phase (presence sends icon 0); the check (row 14) has no
    icon to compare and lets every card through. With icon 0 it would refuse every card above level 0.
 2. **A late `sl 1`.** A bar not followed by `sl 1` stays until the next `sl 0`, a map change or a logout; `sl 1` any
-   time after it transforms (the reference's delayed action may expire: not checked).
+   time after it transforms (the reference's delayed action may expire: not checked). An `sl 1` after the bar spends
+   it whether it transforms or is refused (rows 11–16): a later `sl 1` needs a new bar (reference: the delayed action
+   completed before the transform event's checks; council P6A).
 3. **The `guri 6` of turning back.** The reference sends `guri 6 0 0 0 0` (entity 0 of kind 0); we send the player's
    end of the dancing. The owner's live test decides.
 4. **Taking the card off while transformed.** D107 refuses it; the reference's take-off handler turns the player back
    first (after its own checks). Kept as the plan says.
 5. **Vehicles, seals and other morphs** have no state yet; their checks come with them.
-6. **The wings' buffs' duration.** They land with their card's duration; the reference makes a "permanent" wing buff
-   last without end. A wing card should have a negative duration in the content, or a flag (task 6.1's table).
+6. **The wings' buffs' duration.** *Settled (council P6A, reference):* they last while transformed, whatever their
+   card's duration: `CardApplied { while_transformed: true }` lands them without an end (`bf … 0.<card>.0`), a death
+   keeps them (it does not turn back), turning back ends them whatever their card's marks, a logout never saves them;
+   a recording marks them (`/t`, `../toolkit/recorder.md`).
 7. **The refusal order of `sl 1`.** The packet handler's checks (§2 rows 1–9) run again before the event handler's
    (rows 11–16), as the reference does.

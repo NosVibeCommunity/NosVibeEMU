@@ -24,7 +24,7 @@ use serde_json::Value;
 use shard::CommandCaller;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use testkit::client;
@@ -81,6 +81,11 @@ mod host {
     #[test]
     fn a_clock_change_runs_all_it_made_due_before_the_next_message() {
         crate::support::on_memory(super::a_clock_change_runs_all_it_made_due_before_the_next_message);
+    }
+
+    #[test]
+    fn a_clock_change_across_a_day_tells_the_day_before_what_it_made_due() {
+        crate::support::on_memory(super::a_clock_change_across_a_day_tells_the_day_before_what_it_made_due);
     }
 
     #[test]
@@ -168,6 +173,9 @@ impl Drop for Held {
     }
 }
 
+/// The shard's day as the `day_timer` command's timer saw it when it ran (`u32::MAX`: it did not run yet).
+static DAY_SEEN: AtomicU32 = AtomicU32::new(u32::MAX);
+
 /// While set, a player leaving the world breaks the engine ([`Bomb`]).
 static POISON_ON_LEAVE: AtomicBool = AtomicBool::new(false);
 
@@ -225,6 +233,42 @@ fn probe(r: &mut Registrar<'_>) {
             }
             Ok(String::new())
         },
+    });
+    r.command(CommandSpec {
+        name: "day_timer",
+        summary: "schedules a timer due in `ms` that notes the shard's day when it runs",
+        aliases: &[],
+        params: const { &[Param::required("ms", ParamKind::Integer, "when")] },
+        reach: game_api::Reach::Every,
+        access: Access {
+            role: Role::Administrator,
+            changes_state: true,
+        },
+        handler: |ctx, call| {
+            let ms = call
+                .args()
+                .required_number::<u64>("ms")
+                .map_err(|_| CommandError::Usage("day_timer <ms>"))?;
+            let timer = SystemTimer {
+                handler: |ctx, _, _| DAY_SEEN.store(ctx.world().day(), Ordering::Release),
+                target: TimerTarget::Shard,
+                data: 0,
+            };
+            ctx.schedule(ms, timer);
+            Ok(String::new())
+        },
+    });
+    r.command(CommandSpec {
+        name: "day",
+        summary: "the shard's day",
+        aliases: &[],
+        params: &[],
+        reach: game_api::Reach::Every,
+        access: Access {
+            role: Role::Administrator,
+            changes_state: false,
+        },
+        handler: |ctx, _| Ok(ctx.world().day().to_string()),
     });
     r.placement(|ctx, _, arrival| {
         if arrival.never_saved {
@@ -1038,6 +1082,39 @@ async fn a_clock_change_runs_all_it_made_due_before_the_next_message(repos: Repo
     let second = second.await.unwrap();
     assert_eq!(second.now, before.now.plus_millis(2000));
     assert_eq!(second.stats.timers, first.stats.timers);
+    server.stop().await;
+}
+
+/// Council P6A (S8b): a manual clock change that crosses into a new day tells the shard the day before it runs the
+/// work the change made due: a timer due on the new day sees the new day (the daily refill comes before a drain tick
+/// of that day).
+async fn a_clock_change_across_a_day_tells_the_day_before_what_it_made_due(repos: Repositories) {
+    const DAY: u64 = 86_400_000;
+    let server = start(repos).await;
+    let day = || async {
+        let answer = server
+            .runtime
+            .command(ONE, "day", "", CommandCaller::Operator)
+            .await
+            .unwrap()
+            .unwrap();
+        answer.parse::<u32>().unwrap()
+    };
+    let before = server.runtime.inspect(ONE).await.unwrap();
+    let first = day().await;
+    let scheduled = server
+        .runtime
+        .command(ONE, "day_timer", &format!("ms={DAY}"), CommandCaller::Operator)
+        .await
+        .unwrap();
+    assert!(scheduled.is_ok(), "{scheduled:?}");
+    server.runtime.advance_clock(DAY).unwrap();
+    let after = server.runtime.inspect(ONE).await.unwrap();
+    assert_eq!(after.now, before.now.plus_millis(DAY));
+    let seen = DAY_SEEN.load(Ordering::Acquire);
+    assert_ne!(seen, u32::MAX, "the timer ran");
+    assert_eq!(day().await, first + 1);
+    assert_eq!(seen, first + 1, "the timer saw the new day");
     server.stop().await;
 }
 

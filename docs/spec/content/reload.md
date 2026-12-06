@@ -305,8 +305,8 @@ tasks 6.2–6.6'): a card's definition changes `ItemStats` as before; the new fi
 
 | Part | Readers and policies | Reconciler | Client packets |
 |---|---|---|---|
-| `SpecialistRules` | specialists: ReadAtUse (timings, drain); stats: Reconcile (point tables) | transformed players' sheets dirty | `stat`, `sc` |
-| `ItemStats` (a card's definition) | stats: Reconcile (as before, now while transformed); specialists: Reconcile | a transformed player whose card is no longer a specialist (or inert) turns back; a changed `morph` re-sends the look | `c_mode`, `ski`, `stat` |
+| `SpecialistRules` | specialists: ReadAtUse (timings, drain); stats: Reconcile (point tables); buffs: ReadAtUse (the wings' buffs of a design, when a transformed player's design changes) | transformed players' sheets dirty | `stat`, `sc` |
+| `ItemStats` (a card's definition) | stats: Reconcile (as before, now while transformed); specialists: Reconcile | a transformed player whose card is no longer a specialist (or inert) turns back; a changed `morph` re-sends the look and both quick bars of the new morph | `c_mode`, `ski`, `qslot`, `stat` |
 | `Skills` | specialists: Reconcile (the card's skill set) | a transformed player's skill list rebuilt, `ski` again | `ski` |
 | `CompanionRules` | companions: ReadAtUse (shares, revival); stats: Reconcile (formula tables) | companions' sheets dirty | `pst`, `sc_n`, `sc_p` |
 | `Monsters` (a companion's definition) | companions: Reconcile | a mate on a map rebuilds its sheet, `in 2` again for a changed look; a removed definition makes the record inert (D67): sent to the kennel, kept, listed with an `@` name | `out 2`, `in 2` |

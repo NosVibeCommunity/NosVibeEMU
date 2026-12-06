@@ -59,6 +59,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::LeavingWorld, transform::on_leaving);
     r.on(EventKind::LeftMap, transform::on_left_map);
     r.on(EventKind::TurnBackRequested, transform::on_turn_back_requested);
+    r.on(EventKind::ItemChanged, transform::on_card_changed_progress);
 
     r.tick(tick::tick);
 

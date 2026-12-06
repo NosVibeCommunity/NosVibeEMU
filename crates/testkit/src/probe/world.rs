@@ -459,6 +459,14 @@ impl ProbeWorld {
             // The worn specialist card: its window (its skills) and its bar (its definition and look).
             self.send(index, &[&format!("eqinfo 0 {}", EquipSlot::Specialist.code()), "sl 0"])?;
         }
+        // The bar over, every client transforms (task 6.3): the sheet reads the card's tables, combat its skills, the
+        // rewards its level (`lev`); the rest of the activity runs transformed, and the channel change ends it.
+        if view.specialists().is_present() {
+            self.advance(u64::from(view.specialists().transform().bar_ms) + 100)?;
+            for &index in &open {
+                self.send(index, &["sl 1"])?;
+            }
+        }
 
         // The game masters' commands and the stats API on the first client: what the item commands read (shells,
         // cellons, tattoos: each line set again as it is), and what `stats.get`, `stats.show` and `monster.inspect`
@@ -607,6 +615,19 @@ impl ProbeWorld {
             calls.push((
                 "player.tattoo",
                 format!("skill={} level={} player={name}", tattoo.skill.get(), tattoo.level),
+            ));
+        }
+        // The card the player is transformed with, its wings' design set again as it is: its `ItemChanged` (the
+        // buffs system reads the design's buffs, the look, `lev`).
+        if let Some(t) = player.specialist.as_deref()
+            && let Some(card) = player
+                .items()
+                .worn_in(ids::EquipSlot::Specialist)
+                .filter(|card| card.id == t.card)
+        {
+            calls.push((
+                "sp.set",
+                format!("what=wings value={} player={name}", card.specialist().wings),
             ));
         }
         calls.push(("stats.get", format!("player={name}")));

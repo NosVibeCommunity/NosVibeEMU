@@ -36,6 +36,12 @@ from a copy of the shard's generator).
                 {"kind":"proc","low":..,"high":..,"value":..,"source":"skill 209","text":"..."},..]}
 ```
 
+A modifier's `via`: `total` (part of its layer's always-on total), `conditional`, `proc`, `apart`, `skill`, or
+`profile`: already in the profile number the stage starts from (the attack's range, the defence, the hit and dodge
+rates, the element), shown where it acts and not added again. `profile` is traced for a transformed player's card
+(`Source::Specialist`: its points' effects and their fixed bonuses), so a check sees what the card gives each stage
+(council P6A); other always-on sources folded into a profile are explained by `stats.get`.
+
 `schema` changes when a field changes meaning. *Plan D93.*
 
 ## 3. Open questions

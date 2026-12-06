@@ -131,6 +131,7 @@ fn shown(def: &SkillDef) -> Shown {
         cooldown: def.cooldown,
         animation: def.hit_animation,
         effect: def.hit_effect,
+        dash: None,
     }
 }
 
@@ -147,6 +148,7 @@ fn basic(ctx: &Ctx<'_>, monster: MonsterKey) -> (Weapon, Shown) {
             cooldown: 0,
             animation: BASIC_ANIMATION,
             effect,
+            dash: None,
         },
     )
 }

@@ -2,8 +2,8 @@
 //! game's systems (`docs/spec/specialists/transformation.md`, `points.md`).
 
 use crate::support::{
-    CARD, FIELD, FIRE_CARD, FIRE_FAIRY, MAX_NORMAL, TOWN, WATER_FAIRY, command, enter, game, hero, player, send,
-    transform, with,
+    CARD, FIELD, FIRE_CARD, FIRE_FAIRY, LONG_COOLDOWN, MAX_NORMAL, TOWN, WATER_FAIRY, command, enter, game, hero,
+    player, send, transform, with,
 };
 
 #[test]
@@ -85,6 +85,15 @@ fn a_fairy_of_another_element_refuses_at_the_end_of_the_bar() {
     );
     assert!(player(&sim, 1).specialist.is_none());
 
+    // The refused `sl 1` spent the bar: without the fairy now, a later `sl 1` needs a new bar.
+    send(&mut sim, one, &["remove 10 0"]);
+    assert!(player(&sim, 1).fight.specialist_bar.is_none(), "the bar is spent");
+    assert!(send(&mut sim, one, &["sl 1"]).is_empty());
+    assert!(
+        player(&sim, 1).specialist.is_none(),
+        "no transformation without a new bar"
+    );
+
     // The fairy of the card's element, or none, fits.
     let (two, _) = enter(&mut sim, hero(2, Some(FIRE_CARD), Some(FIRE_FAIRY), TOWN, (6, 5)));
     transform(&mut sim, two);
@@ -149,20 +158,24 @@ fn a_skill_in_the_last_seconds_holds_the_bar_and_turning_back_silently() {
 #[test]
 fn a_skill_still_cooling_down_refuses_at_the_end_of_the_bar() {
     let mut sim = game();
-    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
-    send(&mut sim, one, &["u_s 0 3 1"]);
+    let mut record = hero(1, Some(CARD), None, FIELD, (14, 8));
+    record.progress.skills.push(LONG_COOLDOWN);
+    let (one, _) = enter(&mut sim, record);
+    // Skill 996 (cast 9) on monster 1 next to the hero: 60 s of cooldown, longer than both waits.
+    let lines = send(&mut sim, one, &["u_s 9 3 1"]);
+    assert_eq!(with(&lines, "su ").len(), 1, "it landed: {lines:?}");
     sim.advance(2_100).unwrap();
     sim.received(one).unwrap();
-    let cooling = player(&sim, 1).fight.cooldowns.iter().any(|c| c.ready > sim_now(&sim));
-    if !cooling {
-        // The synthetic basic skill cools down faster than the bar: nothing to check on this content.
-        return;
-    }
+    assert!(
+        player(&sim, 1).fight.cooldowns.iter().any(|c| c.ready > sim_now(&sim)),
+        "still cooling down"
+    );
     let lines = transform(&mut sim, one);
     assert_eq!(
         lines,
         ["msg 0 You need to wait until all cooldowns finish!", "guri 6 1 1 0 0"]
     );
+    assert!(player(&sim, 1).specialist.is_none());
 }
 
 fn sim_now(sim: &testkit::sim::Simulator) -> game_api::GameTime {
@@ -208,6 +221,8 @@ fn the_drain_takes_the_cards_points_each_second_while_fighting() {
     sim.advance(100).unwrap();
     let lines = sim.received(one).unwrap();
     assert_eq!(with(&lines, "scp"), ["scp 1"]);
+    // The start shows the pool its first tick left.
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 995 1000"]);
     let after_first = player(&sim, 1).progress().points.normal;
     assert_eq!(after_first, MAX_NORMAL - 5);
     sim.advance(4_000).unwrap();
@@ -218,6 +233,11 @@ fn the_drain_takes_the_cards_points_each_second_while_fighting() {
     sim.advance(11_000).unwrap();
     let lines = sim.received(one).unwrap();
     assert_eq!(with(&lines, "scp"), ["scp 0"]);
+    let stop = lines.iter().position(|line| line == "scp 0").unwrap();
+    assert!(
+        lines.get(stop + 1).is_some_and(|line| line.starts_with("sp ")),
+        "the stop shows the pool: {lines:?}"
+    );
     assert!(
         player(&sim, 1)
             .specialist
@@ -270,6 +290,53 @@ fn a_new_day_refills_the_daily_points_online_and_at_entry() {
     assert_eq!(with(&lines, "sp "), ["sp 0 5000 1000 1000"]);
 }
 
+/// Hero 1 draining with `normal` and `additional` points: its first tick takes 5 (the card's cost); then a new day
+/// starts on the tick its second drain tick is due. Its pool after that tick, and whether it is still transformed.
+fn drain_across_a_new_day(normal: u32, additional: u32) -> (u32, u32, bool) {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    transform(&mut sim, one);
+    command(
+        &mut sim,
+        "sp.points",
+        &format!("normal={normal} additional={additional} player=Hero1"),
+    );
+    send(&mut sim, one, &["u_s 0 3 1"]);
+    sim.advance(100).unwrap();
+    let due = player(&sim, 1)
+        .specialist
+        .as_deref()
+        .and_then(|t| t.drain_at)
+        .expect("draining");
+    // To the map tick before the second drain tick, then the day changes: the next map tick has both due.
+    // The simulator's map tick (the shard's default, 100 ms).
+    let tick = 100;
+    sim.advance(due.millis_since(sim_now(&sim)) - tick).unwrap();
+    sim.change_day(testkit::sim::FIRST_DAY + 1);
+    sim.advance(tick).unwrap();
+    let p = player(&sim, 1);
+    let pool = p.progress().points;
+    (pool.normal, pool.additional, p.specialist.is_some())
+}
+
+/// The first drain tick of a new day comes after the day's refill: it takes from the refilled daily points, not from
+/// the additional ones, and does not turn back a player whose pools were empty before the refill.
+///
+/// Source: reference server, the daily refill at the day's start (00:01), before any later drain tick.
+#[test]
+fn the_first_tick_of_a_new_day_refills_before_it_drains() {
+    assert_eq!(
+        drain_across_a_new_day(5, 10),
+        (MAX_NORMAL - 5, 10, true),
+        "the refilled daily points pay, not the additional ones"
+    );
+    assert_eq!(
+        drain_across_a_new_day(5, 0),
+        (MAX_NORMAL - 5, 0, true),
+        "both pools empty before the refill: no turning back"
+    );
+}
+
 #[test]
 fn a_logout_transformed_leaves_nothing_running() {
     let mut sim = game();
@@ -301,6 +368,38 @@ fn sp_set_changes_the_worn_cards_progress() {
         .unwrap()
         .specialist();
     assert_eq!((card.level, card.wings), (45, 4));
+}
+
+/// `sp.set` on a transformed player's card shows at once: `wings` redraws the look (`c_mode` with the new design) and
+/// swaps the wings' buffs (design 1: card 21; design 2: cards 4 and 21); `level` resends `lev` with the card's level.
+#[test]
+fn sp_set_on_a_transformed_card_refreshes_the_look_the_wings_and_lev() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    command(&mut sim, "sp.set", "what=wings value=1 player=Hero1");
+    transform(&mut sim, one);
+    assert_eq!(cards(&sim, 1), [21]);
+
+    command(&mut sim, "sp.set", "what=wings value=2 player=Hero1");
+    let lines = sim.received(one).unwrap();
+    assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 2 0 2 0 100 0"], "{lines:?}");
+    let mut during = cards(&sim, 1);
+    during.sort_unstable();
+    assert_eq!(during, [4, 21], "design 2's buffs");
+
+    command(&mut sim, "sp.set", "what=wings value=0 player=Hero1");
+    sim.received(one).unwrap();
+    assert!(cards(&sim, 1).is_empty(), "no wings, no buffs");
+
+    command(&mut sim, "sp.set", "what=level value=7 player=Hero1");
+    let lines = sim.received(one).unwrap();
+    let lev = with(&lines, "lev ");
+    assert_eq!(lev.len(), 1, "{lines:?}");
+    assert_eq!(
+        lev[0].split(' ').nth(3),
+        Some("7"),
+        "the card's level in the job fields"
+    );
 }
 
 /// The buffs of a hero, by card.
@@ -335,6 +434,46 @@ fn a_specialist_change_ends_the_buffs_not_kept_and_the_wings_give_theirs() {
     assert_eq!(cards(&sim, 1), [6]);
 }
 
+/// D114, `transformation.md` question 6 (settled): the wings' buffs last while transformed, not for their card's
+/// duration (card 21: 5 s), and a death does not end them (it does not turn back); turning back does. A recording
+/// carries the mark and replays.
+///
+/// Source: reference server, the wings' buffs (permanent, removed when the specialist is taken off).
+#[test]
+fn the_wings_buffs_last_while_transformed() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    command(&mut sim, "sp.set", "what=wings value=1 player=Hero1");
+    let lines = transform(&mut sim, one);
+    assert!(
+        lines.contains(&"bf 1 1 0.21.0 30".to_owned()),
+        "no end shown: {lines:?}"
+    );
+    sim.shard_mut(0).unwrap().start_recording().unwrap();
+    sim.advance(6_000).unwrap();
+    assert_eq!(cards(&sim, 1), [21], "past the card's 5 s");
+    let recording = sim.shard_mut(0).unwrap().stop_recording().unwrap();
+    let text = recording.to_text();
+    assert!(text.contains("/t"), "the mark recorded: {text}");
+    let read = testkit::replay::Recording::from_text(&text).unwrap_or_else(|e| panic!("{e}"));
+    testkit::replay::replay(&read, crate::support::content()).unwrap_or_else(|e| panic!("{e}"));
+
+    command(&mut sim, "player.kill", "player=Hero1");
+    assert_eq!(cards(&sim, 1), [21], "a death keeps them");
+    // The forced revival comes on its own.
+    for _ in 0..600 {
+        if !player(&sim, 1).fight.is_dead() {
+            break;
+        }
+        sim.advance(1_000).unwrap();
+    }
+    assert!(!player(&sim, 1).fight.is_dead(), "revived");
+    assert!(player(&sim, 1).specialist.is_some(), "still transformed");
+    sim.received(one).unwrap();
+    send(&mut sim, one, &["sl 0"]);
+    assert!(cards(&sim, 1).is_empty(), "turning back ends them");
+}
+
 /// D126: a reload that changes the worn card's look redraws the transformed player; one that makes it no longer a
 /// player's card turns the player back (and the cooldown runs).
 #[test]
@@ -342,6 +481,8 @@ fn a_reload_of_the_card_redraws_the_look_or_turns_back() {
     let mut sim = game();
     let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
     transform(&mut sim, one);
+    // A skill on the card's quick bar (morph 2): the bars of morph 7 are empty.
+    send(&mut sim, one, &["qset 1 0 2 1 0"]);
     let current = crate::support::content();
     let items = current.source().file("items/00.toml").unwrap();
     let text = std::str::from_utf8(items).unwrap();
@@ -359,9 +500,14 @@ fn a_reload_of_the_card_redraws_the_look_or_turns_back() {
     sim.commit_content(std::sync::Arc::clone(&current), std::sync::Arc::new(diff))
         .unwrap();
     assert_eq!(player(&sim, 1).specialist.as_deref().map(|t| t.morph), Some(7));
-    assert_eq!(
-        with(&sim.received(one).unwrap(), "c_mode"),
-        ["c_mode 1 1 7 0 0 0 100 0"]
+    let lines = sim.received(one).unwrap();
+    assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 7 0 0 0 100 0"]);
+    // Both quick bars again, those of the new morph.
+    let bars = with(&lines, "qslot ");
+    assert_eq!(bars.len(), 2, "{lines:?}");
+    assert!(
+        bars.iter().all(|bar| !bar.contains(" 1.1.0")),
+        "morph 7's bars: {bars:?}"
     );
     assert!(sim.check_content().is_empty());
 

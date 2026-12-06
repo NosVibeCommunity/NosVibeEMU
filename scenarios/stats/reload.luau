@@ -327,6 +327,17 @@ cooldown = 5
 upgrade_type = 3
 
 [[skill]]
+id = 303
+name = 1
+kind = "player"
+cast_id = 2
+class = 32
+attack = "dash"
+range = 3
+cooldown = 30
+upgrade_type = 1
+
+[[skill]]
 id = 310
 name = 1
 kind = "partner"

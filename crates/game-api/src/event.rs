@@ -163,6 +163,9 @@ pub enum Event {
         caster: Option<Entity>,
         /// The level its values resolve with: the caster's.
         level: u8,
+        /// It lasts while its target stays transformed, not for the card's duration: no end, kept on death, ended
+        /// on turning back (a card's wings, D114). Only for a transformed player; `false` for every other card.
+        while_transformed: bool,
     },
     /// An entity's running buffs changed (one applied, refreshed, replaced, ended or removed): a player's sheet has a
     /// new `buff` source (the stats system rebuilds it), a monster's overlay was rebuilt. Raised by the buffs system

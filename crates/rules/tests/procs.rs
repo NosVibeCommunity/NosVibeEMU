@@ -165,3 +165,36 @@ fn an_abort_transformation_orders_the_opponent_to_turn_back() {
         [Some(Order::TurnBack { to: Whom::Opponent }), None]
     );
 }
+
+/// D115: a bar action fills or spends its holder's bar (a transformed player's: the combat and buffs systems check);
+/// the specialist point pool is not a bar a hit fills. 60.21 is "the rage bar increased".
+#[test]
+fn a_bar_action_orders_its_holders_bar() {
+    use effects::{Action, Bar};
+    let rage = card_effect(60, 2, 5, 0, Scale::Flat, 0);
+    let EffectKind::Proc { action, .. } = rage.what else {
+        panic!("a proc: {rage:?}");
+    };
+    assert_eq!(action, Action::Resource(Bar::Rage));
+    assert_eq!(
+        order(action, &rage, 5),
+        [
+            Some(Order::Bar {
+                bar: Bar::Rage,
+                amount: 5
+            }),
+            None
+        ]
+    );
+    assert_eq!(
+        order(Action::Resource(Bar::Heat), &rage, -3),
+        [
+            Some(Order::Bar {
+                bar: Bar::Heat,
+                amount: -3
+            }),
+            None
+        ]
+    );
+    assert_eq!(order(Action::Resource(Bar::SpPoints), &rage, 5), [None, None]);
+}

@@ -141,6 +141,8 @@ pub struct BuffState {
     pub version: content::ContentVersion,
     /// Each effect's next periodic tick.
     pub next: Vec<Option<GameTime>>,
+    /// It lasts while its holder stays transformed ([`world::Buff::while_transformed`]).
+    pub while_transformed: bool,
 }
 
 impl BuffState {
@@ -164,6 +166,7 @@ impl BuffState {
                         .filter(|effect| effect.card == buff.card)
                         .map(|effect| effect.next)
                         .collect(),
+                    while_transformed: buff.while_transformed,
                 })
             })
             .collect()
@@ -183,6 +186,7 @@ fn restore_effects(content: &Content, states: &[BuffState]) -> Result<Option<Box
         let mut buff = world::Buff::new(def, state.level, state.caster, state.started, state.version);
         buff.ends = state.ends;
         buff.side_at = state.side_at;
+        buff.while_transformed = state.while_transformed;
         effects.restore(buff, def, &state.next);
     }
     Ok(Some(effects))

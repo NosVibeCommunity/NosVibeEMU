@@ -199,6 +199,15 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         if !over {
             return Err(PacketError::NotNow);
         }
+        // The bar is spent once `sl 1` comes after it, transformed or refused: a later `sl 1` needs a new bar.
+        //
+        // Source: reference server, the bar's delayed action (it runs once).
+        if let Some(p) = ctx.player_mut(player) {
+            p.fight.specialist_bar = None;
+        }
+        let Some(p) = ctx.player(player) else {
+            return Err(PacketError::NotNow);
+        };
         let Some(def) = def else {
             // An inert card (its definition removed, or no longer a player's card): nothing to transform into.
             refuse(ctx, player, &Refusal::EndDancing);
@@ -302,17 +311,71 @@ fn broadcast_end_dancing(ctx: &mut Ctx<'_>, player: PlayerKey) {
     }
 }
 
-/// `sl 10 0 0 <card> <attack> <defence> <element> <hp>`: spends points on the worn card. Refused untransformed (the
-/// reference's message); the rest is task 6.3's (the free points and their check, `docs/spec/specialists/points.md`
-/// §4).
+/// `sl 10 0 0 <card> <attack> <defence> <element> <hp>`: spends points on the worn card it is transformed with
+/// (`docs/spec/specialists/points.md` §4). Refused untransformed or for another card (the transport number `slinfo`
+/// sent: the card's instance number) with the reference's message; refused silently for a negative value or more
+/// points than the card has free (its level's and upgrade's, `specialists.toml` `[free_points]`, less what it spent).
+/// Spent: the card's progress, its item event `changed`, [`Event::ItemChanged`] (the sheet rebuilt with the new
+/// levels, `slinfo`), then "Points set." in the middle of the screen.
+///
+/// Source: reference server, the transform packet handler's type 10 (its checks in that order; the points added to
+/// what the card spent; the sheet, `slinfo` and the message).
 ///
 /// # Errors
-/// [`PacketError::NotNow`] untransformed, and until task 6.3 fills it.
-pub fn spend_points(ctx: &mut Ctx<'_>, player: PlayerKey, _packet: &SpecialistRequest) -> Result<(), PacketError> {
-    if ctx.player(player).is_some_and(|p| p.specialist.is_none()) {
+/// [`PacketError::NotNow`] for every refusal.
+pub fn spend_points(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &SpecialistRequest) -> Result<(), PacketError> {
+    let rules = ctx.view::<Reads>().specialists();
+    let now = ctx.now();
+    let p = ctx.player(player).ok_or(PacketError::NotNow)?;
+    let card = p.specialist.as_deref().and_then(|t| {
+        p.items()
+            .worn_in(EquipSlot::Specialist)
+            .filter(|card| card.id == t.card)
+    });
+    let card = card.filter(|card| packet.card.and_then(|n| u64::try_from(n).ok()) == Some(card.id.get()));
+    let Some(card) = card else {
         messages::middle(ctx, player, messages::USE_NEEDED);
+        return Err(PacketError::NotNow);
+    };
+    let wanted = [packet.attack, packet.defence, packet.element, packet.hp].map(|value| value.unwrap_or(0));
+    if wanted.iter().any(|&value| value < 0) {
+        return Err(PacketError::NotNow);
     }
-    Err(PacketError::NotNow)
+    let wanted = wanted.map(|value| u16::try_from(value).unwrap_or(0));
+    let mut progress = card.specialist();
+    let free = rules
+        .free_points(progress.level, card.upgrade)
+        .saturating_sub(progress.spent_total());
+    let asked: u32 = wanted.iter().map(|&value| u32::from(value)).sum();
+    if asked > free {
+        return Err(PacketError::NotNow);
+    }
+    for (spent, add) in progress.points.iter_mut().zip(wanted) {
+        *spent = spent.saturating_add(add);
+    }
+    let (instance, vnum, amount) = (card.id, card.vnum, card.amount);
+    let Some(p) = ctx.player_mut(player) else {
+        return Err(PacketError::NotNow);
+    };
+    if let Some(card) = p
+        .items_mut()
+        .get_mut(game_api::items::ItemPlace::Worn(EquipSlot::Specialist))
+    {
+        card.set_specialist(progress);
+    }
+    let [a, d, e, h] = progress.points;
+    p.items_mut().log(game_api::items::ItemEvent {
+        at: now,
+        kind: game_api::items::ItemEventKind::Changed,
+        item: Some(instance),
+        vnum,
+        amount,
+        source: "packet sl 10".into(),
+        detail: Some(format!("{{\"points\":[{a},{d},{e},{h}]}}").into()),
+    });
+    ctx.emit(Event::ItemChanged { player, instance });
+    messages::middle(ctx, player, messages::POINTS_SET);
+    Ok(())
 }
 
 /// Transforms `player` with its worn card `card` (definition `vnum`, look `morph`): the bar ends, the transformation
@@ -358,10 +421,12 @@ pub fn turn_back(ctx: &mut Ctx<'_>, player: PlayerKey, why: Why) {
 }
 
 /// On [`Event::Transformed`]: the end of the dancing and the transform effect to the map, then the buffs of the
-/// card's wings design (D114: `specialists.toml` `[wings]`), cast by the player at its level; they land after the
-/// buffs a specialist change ends ([`Event::CardApplied`] follows every subscriber of this event).
+/// card's wings design (D114: `specialists.toml` `[wings]`), cast by the player at its level, lasting while it stays
+/// transformed (no end, kept on death, ended on turning back); they land after the buffs a specialist change ends
+/// ([`Event::CardApplied`] follows every subscriber of this event).
 ///
-/// Source: reference server, the transform handler (the end of the dancing, the effect, then the wings' buffs last).
+/// Source: reference server, the transform handler (the end of the dancing, the effect, then the wings' buffs last,
+/// permanent: removed on turning back).
 pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Transformed { player } = *event else {
         return;
@@ -394,9 +459,58 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
             card,
             caster: Some(Entity::Player(player)),
             level,
+            while_transformed: true,
         });
     }
 }
+
+/// On [`Event::ItemChanged`] of the card a player is transformed with (`sp.set wings`): the buffs of its wings'
+/// design that do not run yet land, lasting while transformed; the buffs system ends those of a design it no longer
+/// has.
+pub fn on_card_changed_progress(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::ItemChanged { player, instance } = *event else {
+        return;
+    };
+    let view = ctx.view::<Reads>();
+    let Some(p) = ctx.player(player) else {
+        return;
+    };
+    if p.specialist.as_deref().is_none_or(|t| t.card != instance) {
+        return;
+    }
+    let Some(wings) = p
+        .items()
+        .worn_in(EquipSlot::Specialist)
+        .filter(|card| card.id == instance)
+        .map(|card| card.specialist().wings)
+    else {
+        return;
+    };
+    let level = p.levels.level;
+    let me = Entity::Player(player);
+    let running = |card| {
+        ctx.effects(me)
+            .is_some_and(|effects| effects.buffs().iter().any(|b| b.card == card && b.while_transformed))
+    };
+    let missing = view.specialists().wings(wings).filter(|&card| !running(card));
+    // At most a handful of cards per design: collected on the stack before emitting.
+    let mut cards = [None; WINGS_CARDS];
+    for (slot, card) in cards.iter_mut().zip(missing) {
+        *slot = Some(card);
+    }
+    for card in cards.into_iter().flatten() {
+        ctx.emit(Event::CardApplied {
+            target: me,
+            card,
+            caster: Some(me),
+            level,
+            while_transformed: true,
+        });
+    }
+}
+
+/// The most buffs one wings design gives that a change of design lands at once.
+const WINGS_CARDS: usize = 8;
 
 /// On [`Event::TurnedBack`]: the end of the dancing to the map, then the cooldown's chat line and `sd`.
 ///
