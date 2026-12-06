@@ -151,6 +151,34 @@ pub struct Earned {
     pub hero_xp: u64,
 }
 
+/// A character's reputation and dignity (the `characters` column `reputation` and `extra.dignity`): what the shops
+/// read (reputation prices, the dignity tax, D136) and `player.reputation` and `player.dignity` set. The dignity is kept
+/// whole (the game shows it whole; a stored fraction is cut toward zero when the character enters).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Standing {
+    /// The reputation; may be negative.
+    pub reputation: i64,
+    /// The dignity: 0 at best, lower after misdeeds.
+    pub dignity: i32,
+}
+
+impl Standing {
+    /// The dignity icon (1 to 6): 2 at −100 and below, 3 at −200, 4 at −400, 5 at −600, 6 at −800.
+    ///
+    /// Source: reference server, the player's dignity icon.
+    #[must_use]
+    pub const fn dignity_icon(&self) -> u8 {
+        match self.dignity {
+            ..=-800 => 6,
+            -799..=-600 => 5,
+            -599..=-400 => 4,
+            -399..=-200 => 3,
+            -199..=-100 => 2,
+            _ => 1,
+        }
+    }
+}
+
 /// The reference server's gold limit (1,000,000,000): the content's `world.toml` `[economy] max_gold` holds it, which
 /// the engine reads (`game_api::Ctx::gold_limit`); tests without content use this.
 ///
@@ -222,6 +250,8 @@ pub struct ProgressRecord {
     /// The gold events not known to be stored, in the order logged, each with its key once a snapshot carried it (an
     /// entry gets those of an older session a takeover hands over).
     pub gold_events: Vec<PendingGoldEvent>,
+    /// Its reputation and dignity.
+    pub standing: Standing,
     /// Its specialist point pool.
     pub points: PointPool,
     /// The learned skills, by number.
@@ -253,6 +283,8 @@ pub struct Progress {
         reason = "8 bytes on the progress box instead of a list's 24: the player's budget (`player_entity_bytes`)"
     )]
     gold_events: Option<Box<Vec<PendingGoldEvent>>>,
+    /// Its reputation and dignity (the shops system's; changed through `Player::progress_mut`).
+    pub standing: Standing,
     /// Its specialist point pool (the specialists system's).
     pub points: PointPool,
     skills: Vec<SkillVnum>,
@@ -274,6 +306,7 @@ impl Progress {
             earned: record.earned,
             gold: record.gold,
             gold_events: (!record.gold_events.is_empty()).then(|| Box::new(record.gold_events.clone())),
+            standing: record.standing,
             points: record.points,
             mate_limits: record.mate_limits,
             auto_revive: record.auto_revive,
@@ -306,6 +339,7 @@ impl Progress {
             earned: self.earned,
             gold: self.gold,
             gold_events: self.gold_events().to_vec(),
+            standing: self.standing,
             points: self.points,
             mate_limits: self.mate_limits,
             auto_revive: self.auto_revive,
