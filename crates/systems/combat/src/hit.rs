@@ -28,10 +28,30 @@ pub enum Weapon {
     /// A skill.
     Skill(SkillVnum),
     /// A partner card's skill at its rank: its effects' amounts scaled (D123, `companions.toml` `[partner_cards]
-    /// ranks`), rounded down.
-    Ranked(SkillVnum, content::Decimal),
+    /// ranks`), rounded down, its ranked buffs at the rank ([`content::Companions::ranked_card`]).
+    Ranked(SkillVnum, Ranked),
     /// A monster's basic attack (its sheet's kind and element).
     Basic,
+}
+
+/// A partner card skill's rank (1 to 7) and the scale of its effects' amounts at it (D123).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ranked {
+    /// The rank.
+    pub rank: u8,
+    /// Its amounts' scale.
+    pub scale: content::Decimal,
+}
+
+impl Weapon {
+    /// The rank of a ranked skill.
+    #[must_use]
+    pub const fn ranked(self) -> Option<Ranked> {
+        match self {
+            Self::Ranked(_, ranked) => Some(ranked),
+            Self::Skill(_) | Self::Basic => None,
+        }
+    }
 }
 
 /// How a hit's rolls are drawn.
@@ -75,7 +95,7 @@ pub fn strike(
     let view = ctx.view::<Reads>();
     let (skill, scale) = match weapon {
         Weapon::Skill(skill) => (Some(view.skill(skill)?), None),
-        Weapon::Ranked(skill, scale) => (Some(view.skill(skill)?), Some(scale)),
+        Weapon::Ranked(skill, ranked) => (Some(view.skill(skill)?), Some(ranked.scale)),
         Weapon::Basic => (None, None),
     };
     let mut buffer = [None::<Effect>; MAX_SKILL_EFFECTS];

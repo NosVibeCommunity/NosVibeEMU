@@ -266,7 +266,7 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
             let first = (!cast.on_self).then_some(aimed);
             if let Some(first) = first {
                 cast::show(ctx, me, first, shown, NO_DAMAGE);
-                procs::on_target(ctx, me, def, first);
+                procs::on_target(ctx, me, def, first, None);
                 hits += 1;
             }
             if def.hit == SkillHit::EnemiesInArea && def.area > 0 {
@@ -275,7 +275,7 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
                     .flatten()
                 {
                     cast::show(ctx, me, player, shown, AREA_HIT);
-                    procs::on_target(ctx, me, def, player);
+                    procs::on_target(ctx, me, def, player, None);
                     hits += 1;
                 }
             }
@@ -285,13 +285,13 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
     if hits == 0 && cast.on_self {
         cast::show(ctx, me, me, shown, NO_DAMAGE);
     }
-    procs::on_cast(ctx, me, def, def.affects == SkillAffects::BuffForAllies);
+    procs::on_cast(ctx, me, def, def.affects == SkillAffects::BuffForAllies, None);
 }
 
 /// The `su` hit mode of an entity reached in an area without damage.
 ///
 /// Source: reference server, `su` hit modes (`5`, attacked in an area).
-const AREA_HIT: i8 = 5;
+pub(crate) const AREA_HIT: i8 = 5;
 
 /// The living, visible players and companions within `area` cells of `centre`'s cell on the monster's instance, but
 /// `except`, [`MAX_TARGETS`] at most, in the spatial index's order.

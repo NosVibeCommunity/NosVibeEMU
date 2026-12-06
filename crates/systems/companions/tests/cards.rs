@@ -344,3 +344,163 @@ fn a_transformed_partner_sent_back_leaves_without_flashing_back() {
     assert_eq!(with(&lines, "dpski"), ["dpski 0"]);
     assert_eq!(with(&lines, "psd"), ["psd 30"]);
 }
+
+/// A card whose slots learned `skills` (each at its rank).
+fn learned(skills: [Option<(u16, u8)>; 3]) -> PartnerProgress {
+    PartnerProgress {
+        agility: 0,
+        skills: skills.map(|skill| {
+            skill.map(|(skill, rank)| PartnerSkill {
+                skill: SkillVnum::new(skill),
+                rank,
+            })
+        }),
+    }
+}
+
+/// Spawns a monster of `vnum` that stands still next to Hero1; its client ID and cell.
+fn still_monster(sim: &mut Simulator, vnum: u32) -> (u32, content::CellPos) {
+    let answer = command(sim, "monster.spawn", &format!("vnum={vnum} moves=no player=Hero1"));
+    let id: u32 = answer
+        .split_once("\"id\":")
+        .map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect::<String>())
+        .and_then(|digits| digits.parse().ok())
+        .unwrap_or_else(|| panic!("{answer}"));
+    let w = world(sim, 0);
+    let cell = w
+        .instances()
+        .flat_map(|(instance, _)| w.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == id)
+        .map(|(_, m)| m.cell())
+        .unwrap();
+    (id, cell)
+}
+
+/// The monster known by `id`: its HP and the cards it runs.
+fn monster_state(sim: &Simulator, id: u32) -> (u32, Vec<u16>) {
+    let w = world(sim, 0);
+    let (key, m) = w
+        .instances()
+        .flat_map(|(instance, _)| w.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == id)
+        .unwrap();
+    let cards = w
+        .effects(game_api::Entity::Monster(key))
+        .map(|effects| effects.buffs().iter().map(|buff| buff.card.get()).collect())
+        .unwrap_or_default();
+    (m.hp, cards)
+}
+
+/// A walkable cell next to `cell` in the town, other than `cell`.
+fn beside(cell: content::CellPos) -> content::CellPos {
+    let content = crate::support::content();
+    let grid = content.view::<system_companions::Reads>().grid(crate::support::TOWN).unwrap();
+    [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
+        .iter()
+        .filter_map(|&(dx, dy)| Some(content::CellPos::new(cell.x.checked_add_signed(dx)?, cell.y.checked_add_signed(dy)?)))
+        .find(|&to| grid.is_walkable(to))
+        .unwrap()
+}
+
+/// A target-only dash (skill 313, area 0) moves the partner to its cell, then hits the monster it was aimed at: `mv 2`
+/// to the cell, `su` from the partner to the monster naming the cell.
+///
+/// Source: reference server, `u_ps` (the dash's cell and its target checked together, the skill executed on the
+/// target from the new position).
+#[test]
+fn a_target_only_dash_lands_on_its_cell_and_hits_its_monster() {
+    let (mut sim, session, id) = carded(Some(learned([Some((313, 4)), None, None])), Role::GameMaster);
+    transform(&mut sim, session);
+    let (monster, at) = still_monster(&mut sim, 31);
+    let cell = beside(at);
+    sim.received(session).unwrap();
+    let lines = send(&mut sim, session, &[&format!("u_ps {id} 3 {monster} 0 {} {}", cell.x, cell.y)]);
+    assert_eq!(with(&lines, "mv 2 "), [format!("mv 2 {id} {} {} 12", cell.x, cell.y)], "{lines:?}");
+    let hits = with(&lines, &format!("su 2 {id} 3 {monster} 313 "));
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    let words: Vec<&str> = hits[0].split(' ').collect();
+    assert_eq!((words[9], words[10]), (&*cell.x.to_string(), &*cell.y.to_string()), "{}", hits[0]);
+    assert_eq!(mate_of(&sim, 0, 1, CompanionRef::partner(0)).unwrap().1, cell);
+}
+
+/// A debuff skill (314) deals no damage: `su` without damage (`-1`) on its monster, and its card lands there at the
+/// skill's rank (card 2000 at rank 7: 2006).
+///
+/// Source: reference server, a skill's execution by what it affects (a debuff for enemies: its BCards, no damage); a
+/// partner skill's buff BCard by its rank (the card + rank − 1 from 2000 on).
+#[test]
+fn a_debuff_skill_deals_no_damage_and_lands_its_card_at_its_rank() {
+    let (mut sim, session, id) = carded(Some(learned([None, Some((314, 7)), None])), Role::GameMaster);
+    transform(&mut sim, session);
+    let (monster, _) = still_monster(&mut sim, 31);
+    let (hp, _) = monster_state(&sim, monster);
+    sim.received(session).unwrap();
+    let lines = send(&mut sim, session, &[&format!("u_ps {id} 3 {monster} 1 0 0")]);
+    let hits = with(&lines, &format!("su 2 {id} 3 {monster} 314 "));
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    let words: Vec<&str> = hits[0].split(' ').collect();
+    assert_eq!((words[13], words[14]), ("0", "-1"), "damage 0, mode -1: {}", hits[0]);
+    assert_eq!(monster_state(&sim, monster), (hp, vec![2006]));
+}
+
+/// A skill that buffs allies (315) goes to the ally it was aimed at (its owner here): `su` without damage on it, its
+/// card on it; aimed at a monster, it is refused.
+///
+/// Source: reference server, `u_ps` (a skill that buffs a selected ally goes to a friendly player, pet or partner,
+/// never an enemy).
+#[test]
+fn an_ally_buff_skill_lands_on_its_owner() {
+    let (mut sim, session, id) = carded(Some(learned([None, None, Some((315, 4))])), Role::GameMaster);
+    transform(&mut sim, session);
+    let (monster, _) = still_monster(&mut sim, 31);
+    sim.received(session).unwrap();
+    send(&mut sim, session, &[&format!("u_ps {id} 3 {monster} 2 0 0")]);
+    let ready = |sim: &Simulator| record(sim, 0, 1, CompanionRef::partner(0)).unwrap().live.skill_ready_at[2];
+    assert!(ready(&sim).is_none(), "an enemy is refused");
+    let lines = send(&mut sim, session, &[&format!("u_ps {id} 1 1 2 0 0")]);
+    assert_eq!(with(&lines, &format!("su 2 {id} 1 1 315 ")).len(), 1, "{lines:?}");
+    assert!(
+        lines.iter().any(|line| line.starts_with("bf 1 1 ") && line.contains(".4.")),
+        "{lines:?}"
+    );
+    assert!(ready(&sim).is_some());
+}
+
+/// `u_ps` is refused before anything is paid (no cooldown, no MP) for a resting partner, a partner held from
+/// attacking (then its `cond 2`), or an invisible owner.
+///
+/// Source: reference server, `u_ps` (its checks before the MP is paid: sitting, `CanAttack`, the owner invisible).
+#[test]
+fn u_ps_refuses_before_paying() {
+    let (mut sim, session, id) = carded(Some(learned([Some((310, 4)), None, None])), Role::GameMaster);
+    transform(&mut sim, session);
+    let (monster, _) = still_monster(&mut sim, 31);
+    let order = format!("u_ps {id} 3 {monster} 0 0 0");
+    let state = |sim: &Simulator| {
+        let r = record(sim, 0, 1, CompanionRef::partner(0)).unwrap();
+        (r.live.skill_ready_at[0], r.mp)
+    };
+    let before = state(&sim);
+    assert!(before.0.is_none());
+
+    send(&mut sim, session, &[&format!("rest 1 2 {id}")]);
+    assert!(with(&send(&mut sim, session, &[order.as_str()]), "su ").is_empty());
+    assert_eq!(state(&sim), before, "resting");
+    send(&mut sim, session, &[&format!("rest 1 2 {id}")]);
+
+    command(&mut sim, "buff.apply", "card=7 mate=partner player=Hero1");
+    sim.received(session).unwrap();
+    // The buff's sheet cuts its MP to its maxima.
+    let before = state(&sim);
+    let lines = send(&mut sim, session, &[order.as_str()]);
+    assert!(with(&lines, "su ").is_empty(), "{lines:?}");
+    assert_eq!(with(&lines, &format!("cond 2 {id} 1 0 ")).len(), 1, "{lines:?}");
+    assert_eq!(state(&sim), before, "held");
+    command(&mut sim, "buff.apply", "card=clear mate=partner player=Hero1");
+
+    command(&mut sim, "player.invisible", "state=on player=Hero1");
+    assert!(with(&send(&mut sim, session, &[order.as_str()]), "su ").is_empty());
+    assert_eq!(state(&sim), before, "invisible");
+    command(&mut sim, "player.invisible", "state=off player=Hero1");
+    assert_eq!(with(&send(&mut sim, session, &[order.as_str()]), "su ").len(), 1);
+}

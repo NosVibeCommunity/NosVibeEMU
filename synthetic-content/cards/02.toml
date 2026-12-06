@@ -1,0 +1,22 @@
+# Synthetic buff cards (`[[card]]`) numbered from 2000.
+
+# Council P6B: a partner skill's ranked debuff (attack −5, 5 s): card 2000 at rank 1, card 2006 at rank 7
+# (`companions.toml` `ranked_buffs_from`).
+
+[[card]]
+id = 2000
+name = 1
+level = 1
+group = 2000
+duration = 50
+disposition = "bad"
+effects = [{ bcard = "3.1", first = -5 }]
+
+[[card]]
+id = 2006
+name = 1
+level = 1
+group = 2000
+duration = 50
+disposition = "bad"
+effects = [{ bcard = "3.1", first = -5 }]

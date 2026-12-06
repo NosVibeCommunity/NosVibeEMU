@@ -278,6 +278,49 @@ range = 1
 cooldown = 60
 upgrade_type = 5
 
+# Council P6B: partner card skills of other kinds, learned in tests by number (310–312 stay the slots' skills): a
+# dash at one monster (313), a debuff of a ranked card (314: card 2000, + rank − 1) and a buff for a chosen ally (315:
+# card 4).
+
+[[skill]]
+id = 313
+name = 1
+kind = "partner"
+cast_id = 0
+attack = "dash"
+range = 4
+cooldown = 30
+mp_cost = 5
+upgrade_type = 5
+hit_animation = 21
+hit_effect = 4018
+
+[[skill]]
+id = 314
+name = 1
+kind = "partner"
+cast_id = 1
+affects = "debuff_for_enemies"
+range = 3
+cooldown = 40
+upgrade_type = 5
+hit_animation = 22
+hit_effect = 4019
+effects = [{ bcard = "25.1", first = 100, second = 2000, cast = 1 }]
+
+[[skill]]
+id = 315
+name = 1
+kind = "partner"
+cast_id = 2
+affects = "buff_for_allies"
+range = 3
+cooldown = 40
+upgrade_type = 5
+hit_animation = 23
+hit_effect = 4020
+effects = [{ bcard = "25.1", first = 100, second = 4, cast = 1 }]
+
 [[skill]]
 id = 320
 name = 1

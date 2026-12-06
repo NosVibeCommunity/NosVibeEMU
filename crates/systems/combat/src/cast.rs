@@ -540,7 +540,7 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
         }
     }
     let ally = on_self || matches!(def.hit, SkillHit::AlliesInArea | SkillHit::PlayerAndMates);
-    procs::on_cast(ctx, attacker, def, ally);
+    procs::on_cast(ctx, attacker, def, ally, None);
 }
 
 /// What `su` shows of the skill: its number, cooldown, hit animation and effect.
@@ -662,7 +662,7 @@ pub fn deliver(
     if taken.lost > 0 || taken.killed {
         hit::after_damage(ctx, target, Some(attacker), taken);
     }
-    procs::after_hit(ctx, attacker, target, &outcome);
+    procs::after_hit(ctx, attacker, target, &outcome, weapon.ranked());
     Some(outcome.landing)
 }
 

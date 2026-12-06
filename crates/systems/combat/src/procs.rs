@@ -4,7 +4,8 @@
 //! (`HealRequested`) or taken (`DamageRequested`). One level of chaining: what an order causes runs as its own event,
 //! never inside the hit (catalogue §6.4.2).
 
-use crate::{Reads, hit};
+use crate::hit::{self, Ranked};
+use crate::Reads;
 use effects::{Action, Activation, CastTarget, EffectKind, Party, Pool};
 use game_api::{Ctx, Entity, Event};
 use rules::combat::{HitOutcome, Side};
@@ -13,7 +14,8 @@ use rules::stats::Source;
 
 /// Carries out the actions of a hit of `attacker` on `target`: each fired effect's holder is the attacker (its own
 /// effects and the skill's) or the target (its defence effects), the other side its opponent.
-pub fn after_hit(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, outcome: &HitOutcome) {
+/// A ranked partner card skill's ([`Ranked`]) buffs land at its rank.
+pub fn after_hit(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, outcome: &HitOutcome, ranked: Option<Ranked>) {
     for fired in outcome.actions.iter() {
         let (holder, opponent) = match fired.source.side {
             Side::Attacker | Side::Skill => (attacker, target),
@@ -32,11 +34,31 @@ pub fn after_hit(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, outcome: &
                     to,
                     card: tattoo_card(card, level),
                 },
+                (order, _) if fired.source.side == Side::Skill => rank_order(ctx, order, ranked),
                 (order, _) => order,
             };
             carry(ctx, holder, Some(opponent), order);
         }
     }
+}
+
+/// A ranked partner card skill's order: a buff it applies lands as its ranked card
+/// ([`content::Companions::ranked_card`]); any other order as it is.
+///
+/// Source: reference server, a partner skill's buff BCard (a card from 2000 on + the skill's rank − 1).
+fn rank_order(ctx: &Ctx<'_>, order: Order, ranked: Option<Ranked>) -> Order {
+    match (order, ranked) {
+        (Order::Apply { to, card }, Some(ranked)) => Order::Apply {
+            to,
+            card: ctx.view::<Reads>().companions().ranked_card(card, ranked.rank),
+        },
+        (order, _) => order,
+    }
+}
+
+/// A skill's effect as it acts: its amounts × a ranked skill's scale (rounded down, [`crate::hit::scaled`]).
+fn effect_at(effect: &effects::Effect, ranked: Option<Ranked>) -> effects::Effect {
+    ranked.map_or(*effect, |ranked| crate::hit::scaled(*effect, ranked.scale))
 }
 
 /// The level of the tattoo a fired effect of a player's sheet comes from, if it does (its card is offset by it).
@@ -58,10 +80,13 @@ fn tattoo_level(ctx: &Ctx<'_>, holder: Entity, source: rules::combat::SourceRef)
 /// the caster itself and, for a skill aimed at allies or at its user (no groups yet: the caster is its only ally),
 /// those cast on its target. Each rolls its chance.
 ///
+/// A ranked partner card skill's ([`Ranked`]) amounts are scaled and its buffs land at its rank.
+///
 /// Source: reference server, a skill's BCards on its caster run once when it is cast (self buffs: "causes a card").
-pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally: bool) {
+pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally: bool, ranked: Option<Ranked>) {
     let level = level_of(ctx, caster);
     for effect in def.effects.iter().flat_map(|slot| slot.decoded.effects()) {
+        let effect = &effect_at(effect, ranked);
         let Activation::Cast(on) = effect.when else {
             continue;
         };
@@ -82,18 +107,28 @@ pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally:
         }
         let amount = effect.args.amount().map_or(0, |value| value.resolve(u16::from(level)));
         for order in order(action, effect, amount).into_iter().flatten() {
+            let order = rank_order(ctx, order, ranked);
             carry(ctx, caster, Some(caster), order);
         }
     }
 }
 
 /// A skill's per-target effects (cast on its target, around, or on both) on `target`, for a skill that lands on it
-/// without a hit (a debuff): each rolls its chance; the target is the caster's opponent.
+/// without a hit (a debuff, or a buff on a chosen ally): each rolls its chance; the target is the caster's opponent. A
+/// ranked partner card skill's ([`Ranked`]) amounts are scaled and its buffs land at its rank.
 ///
-/// Source: reference server, a debuff skill's BCards on each of its targets ("after attack, all targets").
-pub fn on_target(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, target: Entity) {
+/// Source: reference server, a debuff skill's BCards on each of its targets ("after attack, all targets"); a partner
+/// skill's BCards by its rank.
+pub fn on_target(
+    ctx: &mut Ctx<'_>,
+    caster: Entity,
+    def: &content::SkillDef,
+    target: Entity,
+    ranked: Option<Ranked>,
+) {
     let level = level_of(ctx, caster);
     for effect in def.effects.iter().flat_map(|slot| slot.decoded.effects()) {
+        let effect = &effect_at(effect, ranked);
         let Activation::Cast(CastTarget::Target | CastTarget::AllAround | CastTarget::TargetAndCaster) = effect.when
         else {
             continue;
@@ -107,6 +142,7 @@ pub fn on_target(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, tar
         }
         let amount = effect.args.amount().map_or(0, |value| value.resolve(u16::from(level)));
         for order in order(at_target(action), effect, amount).into_iter().flatten() {
+            let order = rank_order(ctx, order, ranked);
             carry(ctx, caster, Some(target), order);
         }
     }

@@ -471,36 +471,38 @@ pub fn write_progress(ctx: &mut Ctx<'_>, player: PlayerKey, slot: u8, progress: 
 
 /// `u_ps <mate> <target kind> <target> <slot> <x> <y>`: a transformed partner uses its card skill of `slot`.
 ///
-/// Checked here (D116: the client's order, the server's state): the mate is the player's own partner on its map,
-/// alive and transformed; the slot holds a learned skill whose definition the content has; its cooldown is over; the
-/// partner has its MP; the target is a living monster of the instance within the skill's range + 3 cells, or for a
-/// dash a walkable cell within its range + 2. Accepted, the skill's cooldown starts and the hit goes to combat
-/// ([`skills::cast`]) with the rank's scale of its effect values.
+/// Checked here before anything is paid (D116: the client's order, the server's state), in the reference server's
+/// order: a slot of the card's three; the mate is the player's own partner on its map, transformed; its owner alive
+/// and visible, the partner alive, not resting, no state keeping it from attacking (then its `cond 2`:
+/// [`crate::fight::may_attack`]); the slot holds a learned skill whose definition the content has; its cooldown is
+/// over; the partner has its MP; the aim ([`skills::aim`]: a living monster not of the fixed race within reach, with a
+/// dash's walkable cell; an ally for a skill that buffs allies). Accepted, the skill's cooldown starts and the hit
+/// goes to combat ([`skills::cast`]) with the rank's scale of its effect values.
 ///
-/// Source: reference server, the `u_ps` handler and the skill handler's range slack (task 6.6 owns the hit).
+/// Source: reference server, the `u_ps` handler (its checks and their order; the MP paid once accepted).
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not a `u_ps`; [`PacketError::NotNow`] for every refusal.
 pub fn use_skill(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: PartnerSkillUse = game_api::decode(line)?;
-    let mate = look::own_mate(ctx.world(), player, packet.mate).ok_or(PacketError::NotNow)?;
-    let (at, alive, transformed, ready, mp) = ctx
-        .world()
-        .mate_record(mate)
-        .map(|(_, record)| {
-            (
-                record.at(),
-                record.is_alive(),
-                record.live.transformed,
-                record.live.skill_ready_at,
-                record.mp,
-            )
-        })
-        .ok_or(PacketError::NotNow)?;
-    if !at.kind.eq(&game_api::CompanionKind::Partner) || !alive || !transformed {
+    let slot = usize::from(packet.slot);
+    if slot >= game_api::COMPANION_SKILLS {
         return Err(PacketError::NotNow);
     }
-    let slot = usize::from(packet.slot);
+    let mate = look::own_mate(ctx.world(), player, packet.mate).ok_or(PacketError::NotNow)?;
+    let (at, transformed) = ctx
+        .world()
+        .mate_record(mate)
+        .map(|(_, record)| (record.at(), record.live.transformed))
+        .ok_or(PacketError::NotNow)?;
+    if at.kind != game_api::CompanionKind::Partner || !transformed || !crate::fight::may_attack(ctx, player, mate) {
+        return Err(PacketError::NotNow);
+    }
+    let (ready, mp) = ctx
+        .world()
+        .mate_record(mate)
+        .map(|(_, record)| (record.live.skill_ready_at, record.mp))
+        .ok_or(PacketError::NotNow)?;
     let learned = ctx
         .player(player)
         .and_then(|p| p.items().get(card_place(at.slot)))
