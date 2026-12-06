@@ -13,7 +13,7 @@ buffs, the hit's seam), `look.rs` (the card's form); the card's wearing is the i
 |---|---|
 | The transformation is the record's live state (`Companion::live: CompanionLive`): transformed, the running bar (`Transform { ready_at }` or `Learn { slot, ready_at }`), the card's cooldown end, the three skill cooldown ends. **Never saved**; kept across map changes; a recording carries it (`live=` of the companion line, recorder format 12) | ours (as the specialists' bar, timers are data) |
 | The card's progress (agility, three learned skills with their ranks) is the card's (`ItemInstance::partner`, D106), saved with it | plan D106, D123 |
-| A partner that leaves the map transformed (sent back, its owner leaves) turns back first: a kennel partner is never transformed | ours |
+| A partner that leaves the team transformed (sent back, removed, fallen to the kennel) turns back (its owner's buff ends, `dpski 0`, `psd`, the cooldown) without being drawn again: the leave sends its single `out 2`, the windows and the party list; a kennel partner is never transformed. A map change keeps the transformation | ref: the mate leave team event (the mate off the map, then its card taken off); council P6B |
 | A partner card is an item with `specialist.partner = true`; its item attribute `morph` is its **look** and the key of its `[[partner_card]]` row (owner buff, the transformed basic attack's effect); its `specialist.morph` is its skills' `upgrade_type` | ref: the card's morph; content (`companions.toml`) |
 
 ## 2. `psl`: transforming
@@ -51,7 +51,7 @@ buffs, the hit's seam), `look.rs` (the card's form); the card's wearing is the i
 
 | Rule | Source |
 |---|---|
-| On the owner's join, a team pet's skill: `petski <skill> -1 -1` (`petski -2` without one), then `pet_cool2  <tenths> 0 0` with its cooldown left | ref: the pet skill packets |
+| On the owner's join and when a pet joins the team, a team pet's skill: `petski <skill> -1 -1` (`petski -2` without one), then `pet_cool2  <tenths> 0 0` with its cooldown left; a pet leaving the team (sent back, removed, fallen to the kennel): `petski -2`, `pet_cool2  0 0 0` | ref: the pet skill packets, the mate join and leave team events |
 | A pet standing in the team gives its owner its `[[pet_buffs]]` cards at the owner's level; they end when it leaves the team | ref: the mate's owner buffs |
 
 ## 6. Open questions
