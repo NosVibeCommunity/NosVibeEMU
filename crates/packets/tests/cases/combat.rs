@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 
 use packets::combat::{
-    Cancel, CastOnCell, CastStart, Died, QUICK_CELLS, QuickBar, QuickCell, QuickCells, QuickSet, QuickSetCell,
+    Cancel, CastOnCell, CastStart, Died, Pushed, QUICK_CELLS, QuickBar, QuickCell, QuickCells, QuickSet, QuickSetCell,
     QuickSetKind, QuickSlot, Revival, Revive, SkillEntries, SkillHit, SkillList, SkillOnCell, SkillReady, Status,
     StatusBuff, StatusBuffs, TargetInfo, UseAreaSkill, UseSkill,
 };
@@ -68,6 +68,11 @@ fn the_server_lines() {
         CastStart::new(player(42), EntityRef::monster(17), 220, 0, 4006),
         "ct 1 42 3 17 -1 4006 220",
         CastStart
+    );
+    wire!(
+        Pushed::new(EntityRef::monster(17), 12, 4, 8),
+        "guri 3 3 17 12 4 3 8 2 -1 0",
+        Pushed
     );
     // A skill on a cell: its cast (stored values as they are), then where it lands.
     wire!(

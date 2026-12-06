@@ -350,6 +350,51 @@ pub struct SkillOnCell {
     pub unknown_10: u8,
 }
 
+/// `guri 3`, server to the map: an entity is pushed or pulled to a cell (the client slides it there).
+///
+/// Source: reference server, the push packet and its generator (`guri 3 <type> <id> <x> <y> 3 <speed> 2 -1 0`; the
+/// speed is the moving effect's second value).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "guri")]
+pub struct Pushed {
+    /// Always `3`.
+    pub kind: u8,
+    /// Who moves.
+    pub entity: EntityRef,
+    /// The column it ends on.
+    pub x: u16,
+    /// The row.
+    pub y: u16,
+    /// Always `3`.
+    pub unknown_5: u8,
+    /// How fast it slides.
+    pub speed: i32,
+    /// Always `2`.
+    pub unknown_7: u8,
+    /// Always `-1`.
+    pub unknown_8: i8,
+    /// Always `0`.
+    pub unknown_9: u8,
+}
+
+impl Pushed {
+    /// `entity` slid to `(x, y)` at `speed`.
+    #[must_use]
+    pub const fn new(entity: EntityRef, x: u16, y: u16, speed: i32) -> Self {
+        Self {
+            kind: 3,
+            entity,
+            x,
+            y,
+            unknown_5: 3,
+            speed,
+            unknown_7: 2,
+            unknown_8: -1,
+            unknown_9: 0,
+        }
+    }
+}
+
 /// `su`, server to the map: a skill hit an entity.
 ///
 /// Source: reference server, the skill hit packet and its generator (caster, target, the skill (`-1` for a reflection),
