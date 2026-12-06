@@ -49,6 +49,7 @@ const SIM: Run = Run {
         "buff_cycle_allocations",
         "player_entity_bytes",
         "stat_sheet_bytes",
+        "stat_sheet_transformed_bytes",
         "map_instance_bytes",
         "monster_entity_bytes",
         "active_map_50_monsters_bytes",

@@ -338,7 +338,8 @@ impl rules::stats::Gear for TransformedGear<'_> {
 
 /// The players' sheet, rebuilt (plan D62, D71): once its buffers have grown to the gear, a rebuild of a full set
 /// allocates nothing (`stat_recompute_allocations`); the sheet on a player, inline and on the heap with that gear
-/// (`stat_sheet_bytes`: measured apart from `player_entity_bytes`, `docs/spec/stats/api.md` §1).
+/// (`stat_sheet_bytes`: measured apart from `player_entity_bytes`, `docs/spec/stats/api.md` §1), and transformed with
+/// its card (`stat_sheet_transformed_bytes`).
 #[test]
 fn a_stat_recompute_allocates_nothing_once_warm() {
     let content = synthetic_content();
@@ -353,17 +354,15 @@ fn a_stat_recompute_allocates_nothing_once_warm() {
     check("stat_recompute_allocations", per_rebuild).unwrap();
     let bytes = size_of::<CharacterStats>() + stats.heap_bytes();
     check("stat_sheet_bytes", bytes as f64).unwrap();
-    // Transformed (task 6.3): the card's contributions grow the buffers once, then nothing allocates. The bytes
-    // gate stays the untransformed full set's; the transformed size is printed (`docs/spec/toolkit/budgets.md`).
+    // Transformed (task 6.3): the card's contributions grow the buffers once, then nothing allocates; the transformed
+    // sheet has its own gate (`stat_sheet_transformed_bytes`, council P6A: `docs/spec/toolkit/budgets.md` question 6).
     let transformed = TransformedGear(&inventory);
     stats.sheet.rebuild(holder, &transformed, &*content);
     assert!(stats.sheet.specialist().is_some(), "transformed");
     let per_rebuild = per_round(10, 1000, |_| stats.sheet.rebuild(holder, &transformed, &*content));
     check("stat_recompute_allocations", per_rebuild).unwrap();
-    println!(
-        "stat_sheet_bytes transformed: {}",
-        size_of::<CharacterStats>() + stats.heap_bytes()
-    );
+    let bytes = size_of::<CharacterStats>() + stats.heap_bytes();
+    check("stat_sheet_transformed_bytes", bytes as f64).unwrap();
 }
 
 /// One `wear` with a swap (D71): the equip rules, the move, the item events, the `Equipped` event, the sheet's rebuild

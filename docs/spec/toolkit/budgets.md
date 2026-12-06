@@ -35,7 +35,8 @@ movement (task 2.13).
 | `buff_cycle_allocations` (per card landing over itself: its end and its start) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_buff 4` (§3) | every pull request |
 | `transform_allocations` (per transformation and turning back, beyond the transformation's box) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_sp_rearm` and `sl 1`, then `sl 0` (§3) | every pull request |
 | `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7); 528 with the progress and fight boxes (task 5.6: learned skills, quick bar, saved buffs; the combat state); 536 with the running buffs' option (task 5.7: `None` until a buff lands); 624 at task 6.2 (the transformation's pointer, `None` untransformed; the bar's start and the cooldown's end in the fight box; the point pool in the progress box) | 640 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
-| `stat_sheet_bytes` (the sheet on a player, full gear, untransformed) | — | 5040; 10640 transformed with its card (task 6.3, printed, not gated: question below) | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
+| `stat_sheet_bytes` (the sheet on a player, full gear, untransformed) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
+| `stat_sheet_transformed_bytes` (the same sheet transformed with its card, points spent) | — | 10640 (council P6A, first reading) | 15960 | as `stat_sheet_bytes`, after a rebuild transformed (its contribution lists hold the card's definition, effects, levels and bonuses) | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128; 3648 at task 5.2 (the spatial index holds each player: 16 B, and the entity tables' rows) | 5472 (re-based at 5.2) | `World::instance_bytes` | every pull request |
 | `monster_entity_bytes` | 128 (phase 5, D81) | 72; 104 with the AI's attention, attack rhythm and route (task 5.3); 112 with the version of its maxima (council P5A; its attackers live in the instance's pool); 128 with the skill it casts and its MP regeneration's deadline (council P5B: both in tenths of a second, 8 and 4 bytes) | 128 (the plan's, D102: room for the fields tasks 5.6 and 5.7 add) | `size_of::<Monster>()` (`World::monster_bytes`: it owns nothing on the heap) | every pull request |
 | `active_map_50_monsters_bytes` (warm, no player, the kind's sheet included) | 256000 (plan §11) | 7656 | 11484 | `World::instance_bytes` of 50 monsters plus the shared sheet's bytes | every pull request |
@@ -374,7 +375,7 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
    bodies up to 256 KiB: an items file of the full content (one per thousand items, up to 430 KB) cannot be overlaid,
    only written to the folder. Phase 4 plans files of about 120 KB (D57); the client's dense thousands make them larger.
    Either the limit grows for `content.overlay` or the files split; not decided here.
-6. **The transformed sheet's size.** Transformed with its card (task 6.3), the full set's sheet grows to 10640 bytes
-   (its contribution lists hold the card's definition, effects, levels and bonuses): above `stat_sheet_bytes`' 7560,
-   which measures the untransformed set and stays its gate. Whether the gate moves to the transformed set (and its
-   budget to 10640 × 1.5) is the owner's call.
+6. **The transformed sheet's size.** *Settled (council P6A, brain):* transformed with its card the full set's sheet
+   grows to 10640 bytes (its contribution lists hold the card's definition, effects, levels and bonuses); it has its
+   own gate, `stat_sheet_transformed_bytes`, at 1.5 × that first reading (15960, D33: never tightened later), and
+   `stat_sheet_bytes` stays the untransformed set's.
