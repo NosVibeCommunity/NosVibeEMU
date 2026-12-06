@@ -1,11 +1,15 @@
 //! Companions (pets and partners, `docs/spec/companions/entities.md` §4): a mate on the map (`in 2` in its two forms,
 //! with `out`, `mv`, `cond`, `rest`, `say` of the entity modules), its control (`ctl`), the party list (`pinit`) and
 //! the mates' gauges (`pst 2`), the mate windows (`p_clear`, `sc_p`, `sc_n`, `sc_p_stc`), and the client's orders
-//! that 6.4 reads (`ptctl`, `say_p`, `n_run 4`, `npinfo`).
+//! that 6.4 reads (`ptctl`, `say_p`, `n_run 4`, `npinfo`) and the attack order 6.6 reads (`suctl`, [`attack`]).
 //!
 //! Sources: reference server, its mate packet classes and generators (`in` for a mate and for a partner wearing its
 //! card, `ctl`, `pst` of a mate, `pinit` entries, `sc_p`, `sc_n`, `sc_p_stc`, `p_clear`) and the client packets it
 //! reads (`ptctl`, `say_p`, `n_run`, `npinfo`).
+
+mod attack;
+
+pub use attack::MateAttack;
 
 use crate::chat::ChatText;
 use crate::monsters::{NpcIn, NpcTag};

@@ -263,3 +263,12 @@ fn the_clients_orders() {
     let window: MateWindowRequest = channel_packet("npinfo 0").unwrap();
     assert_eq!(window.page, Some(0));
 }
+
+/// `suctl`: cast ID, an unknown number, the mate's ID, the target's kind and ID (reference server's packet).
+#[test]
+fn the_attack_order() {
+    let order: packets::companions::MateAttack = channel_packet("suctl 0 1 3 3 9").unwrap();
+    assert_eq!(order.mate, 3);
+    assert_eq!(order.target, packets::entity::EntityRef::monster(9));
+    assert!(channel_packet::<packets::companions::MateAttack>("suctl 0 1 3").is_err());
+}
