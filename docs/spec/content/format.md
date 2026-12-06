@@ -750,7 +750,9 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
    the client stores them. A card's duration is in tenths of a second: the 14 cards whose description says how long
    they last ("for 10 minutes", "for 3200 seconds") store exactly ten times it (client, `Card.dat` and the uk card
    texts; the 5 others store 0 and are timed by their item). Intervals, skill cast times and cooldowns: no client text
-   states them; the reference server reads them as tenths too, which Phase 5 confirms in game.
+   states them; the reference server reads them as tenths too, which Phase 5 confirms in game. A card slot's
+   `interval` is read as the reference server does, `interval × 2` seconds between ticks (task 5.7,
+   [`../combat/buffs.md`](../combat/buffs.md) §3, question 7); a card's `side_effects_delay` in tenths of a second.
 8. *Settled* (no rule). **The plan's combo rule.** The plan refuses "a combo naming a missing skill", but a combo row (`hit`, `animation`,
    `effect`) names no skill in the client's `Skill.dat`: there is nothing to check. If the importer (4.3) finds a
    combo position that is a skill, it gets a field and the rule. It found none: `FCOMBO` is a flag and five steps of

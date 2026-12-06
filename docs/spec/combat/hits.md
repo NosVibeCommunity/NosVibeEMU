@@ -12,7 +12,7 @@ world.
 | Field | From | Source |
 |---|---|---|
 | a player side | `Fighter::player` over its stat sheet: the main attack profile, or the secondary for a skill of the secondary weapon; its HP | plan D62, D91 |
-| a monster side | its kind's shared sheet (D88): level, race, element and rate, damage range, hit rate, crits, defences (its armour the same: it wears none), dodge for melee and ranged, resistances, upgrades; its HP. No modifier layer yet: its own effects and buffs join with task 5.7 (question 2) | plan D88; `damage.md` §2 (the lab's default armour) |
+| a monster side | its kind's shared sheet (D88): level, race, element and rate, damage range, hit rate, crits, defences (its armour the same: it wears none), dodge for melee and ranged, resistances, upgrades; its HP. Its buffs' overlay is its first layer, its always-on flat values added to those numbers (task 5.7, [`buffs.md`](buffs.md) §3); its definition's own effects are not a layer yet (question 2) | plan D88; `damage.md` §2 (the lab's default armour) |
 | the skill | its kind (melee, ranged, magic; "other", "charge" and "dash" hit as the attacker's main attack), its element, basic (cast ID 0, or a monster's basic attack), secondary weapon, its decoded effects (every slot's, self-cast ones included: `damage.md` question 10) in a stack array | reference server: skill info; plan D91 |
 | a monster's basic attack | no skill: its sheet's attack kind (melee when it names none) and element | reference server: a monster's basic skill (`AttackType`, `BaseElement`) |
 | the distance | the octile distance of the two cells, truncated | reference server: distance (octile, truncated) |
@@ -82,16 +82,16 @@ owner (the first of its damagers); council P5A (the bounded list).*
 ## 7. The target window
 
 `ncif <type> <id>` is answered with `st <type> <id> <level> <hero level> <hp %> <mp %> <hp> <mp> <hp max> <mp max> 0`
-for a living player (not the player itself) or monster on the player's instance; nothing otherwise. The running
-effects follow when task 5.7 has them. *Reference server: target information handler, status generator.*
+for a living player (not the player itself) or monster on the player's instance; nothing otherwise. Its running buffs
+follow as `<card>.<caster level>`, in the order they landed (task 5.7, [`buffs.md`](buffs.md) §4). *Reference server: target information handler, status generator.*
 
 ## 8. Open questions
 
 1. **HP and MP above the maxima.** A player's stored MP can exceed its sheet's maximum at entry (the lobby's
    starting values; `../stats/api.md` question 1): the damage and regeneration paths keep the value and `stat`
    shows it until the stats system cuts it.
-2. **A monster's effects.** Its definition's effects (`basic_effects`, `card_effects`) and buffs are not a layer of
-   the hit yet: task 5.7 builds the overlay (D88) and passes it as `layers[0]`.
+2. **A monster's effects.** Its buffs' overlay is `layers[0]` (task 5.7, D88). Its definition's own effects
+   (`basic_effects`, `card_effects`) are not a layer of the hit yet: the shared sheet copies none of them.
 3. **A monster's skill cooldown** is one time shared by its skills (`Monster::skills_ready`: the monster's row has
    room for 16 bytes, D102); the reference server keeps one per skill. To settle if a monster with several skills
    needs it.

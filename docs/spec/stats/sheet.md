@@ -119,13 +119,14 @@ let line = rules::stats::explain(&sheet.contributions()[i], &view, lang);  // AP
 ### 3.1 The build
 
 `StatSheet::rebuild(holder, &gear, &content)` clears the sheet's own buffers and refills them in a fixed order: the
-base, then the worn slots by slot code (`EquipSlot::ALL`: main weapon 0 … mini pet 17), then the tattoos 0 and 1; then
-it computes the profiles (§4). Within an item: the definition's numbers, the rarity bonus, the upgrade, the
+base, then the worn slots by slot code (`EquipSlot::ALL`: main weapon 0 … mini pet 17), then the tattoos 0 and 1, the
+learned passive skills (task 5.6) and the running buffs (task 5.7); then it computes the profiles (§4). Within an item: the definition's numbers, the rarity bonus, the upgrade, the
 resistances, the effect slots in order, the shell lines, the rune lines, the cellon lines, the fairy. A rebuild is a
 pure function of its inputs (test `a_rebuild_is_deterministic_and_reuses_its_buffers`). *Plan D62.*
 
 **When to rebuild** (the stats system): entering the world, equipping or taking off, a command changing a worn item or
-a tattoo, a level change, a reconciler's call (a changed item, shell option, rune, cellon option, tattoo skill, class
+a tattoo, a level change, a learned or forgotten skill, a change of the running buffs (`BuffsChanged`), a reconciler's
+call (a changed item, shell option, rune, cellon option, tattoo skill, class
 constant or base speed). Never per hit or per packet. *Plan D62.*
 
 ### 3.2 The sources (`sources/`, one file each)
@@ -142,6 +143,7 @@ constant or base speed). Never per hit or per packet. *Plan D62.*
 | `cellon` | each line: its option decoded with its value by `effects::decode::cellon` | ref: cellon options |
 | `fairy` | the worn fairy's element; its definition's rate and its instance's extra rate to `element.fairy` (96.1 effects add to the same stat) | ref: element rate (fairy item rate + instance rate + fairy-element effects) |
 | `passive` | each slot of each learned passive skill (kind `passive`) as the content decoded it (`Container::Tattoo` with the slot's cast type: passive at cast 0, procs otherwise; the reader declares `Skills`). A skill the content no longer has adds nothing | reference server: passive skills' BCards join the permanent effects ("refresh passive BCards"); task 5.6 |
+| `buff` | each active effect of each running buff, in the order they landed (a side effect once its delay is over), resolved with its caster's level (`StatSheet::effect_at`); a monster's buffs make its overlay instead (`StatSheet::rebuild_overlay`: this source alone, D88) | reference server: a buff's BCards join its holder's effects with its caster's level; task 5.7 ([`../combat/buffs.md`](../combat/buffs.md) §3) |
 | `tattoo` | each of the tattoo skill's slots as the content decoded them for a tattoo (`View::tattoo_effects`: `Container::Tattoo` with the slot's cast type, passive at cast 0, procs otherwise; the reader declares `Skills` and `Tattoos`) | plan D57 (tattoos are skills); catalogue §4.2; `effects.md` §3.2 |
 
 - **Values resolve with the holder's level** (×L, L÷), for items, runes and tattoos alike. *Catalogue §0.*
@@ -324,8 +326,8 @@ No change to `effects`, `content`, `ids`, `game-api`, `packets` or migrations.
 7. **Hero level.** No source adds the hero level to base stats; the plan's `base(class, level, hero_level, ...)` takes
    no hero level until one does.
 8. **Tattoo level.** The reference server adds the tattoo's level to the card a 25.1 effect applies; whether the level
-   changes any passive value of a tattoo is unknown. The sheet keeps the level in the source; Phase 5 applies the card
-   offset when the proc fires.
+   changes any passive value of a tattoo is unknown. The sheet keeps the level in the source; task 5.7 applies the card
+   offset when the proc fires (`rules::procs::tattoo_card`, `Assumed`: [`../combat/buffs.md`](../combat/buffs.md) §6).
 9. **Fairy rate above its maximum.** The definition's `max_rate` is not applied to the total (the reference server
    does not either).
 10. **Level-scaled values in texts.** What the client shows for a ×L value is not known; the API writes the resolved

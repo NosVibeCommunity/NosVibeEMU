@@ -19,7 +19,8 @@ The combat system (`crates/systems/combat/src/death.rs`, task 5.6).
 | The dead do not walk (`walk`), sit (`rest`), use skills (`u_s`, `u_as`: `dead`), take damage or heals; monsters do not target them and the chase ends | reference server: alive checks |
 | A player that arrives on a map with 0 HP and not dead (saved dead: it left between its death and its revival) is dead from its arrival, and its revival follows | ours (the reference server revives the dead it saves; question 6) |
 | `player.kill [player]` (`$die`) kills a player through the damage path without a dealer: for testing deaths and revivals | ours |
-| The death penalty (dignity lost above level 20: the level, at most 50) and the buffs removed are not applied (questions 1 and 4) | reference server: base map death |
+| The death penalty (dignity lost above level 20: the level, at most 50) is not applied (question 1) | reference server: base map death |
+| Its buffs end, but those kept at death (the buffs system on `Died`: [`buffs.md`](buffs.md) §5) | reference server: base map death (buffs removed) |
 
 ## 3. Revival
 
@@ -52,7 +53,8 @@ The dead player's deadlines are data on its row (`Fight::dead_since`, `revive_as
 2. **MP at death.** The reference server sets MP to 0 a second after death; here at once.
 3. **The save point per character.** The reference server keeps a respawn per character (its home); here it is the
    map's (`[[respawn]]`). A character's own save point is Phase 9.
-4. **Buffs at death** are removed by the reference server; task 5.7 removes them on `Died`.
+4. *Settled (task 5.7).* **Buffs at death** end on `Died`, but the cards kept at death ([`buffs.md`](buffs.md) §5);
+   a monster's too (it leaves right after).
 5. **Other kinds of instance** (time-spaces and their lives in `revive`, arenas, raids, the miniland): later phases,
    each a policy.
 6. **Leaving while dead.** A player that leaves dead is saved with 0 HP and is dead again at its next arrival (the
