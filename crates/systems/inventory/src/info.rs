@@ -173,7 +173,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
     };
     let lines = item.lines.as_deref();
     let shell_count = shell_lines(lines, &mut shells);
-    let shell_display = shell_upgrade_display(lines);
+    let shell_display = if stats.heroic { shell_upgrade_display(lines) } else { 0 };
     let rune_count = rune_lines(view, lines, &mut runes);
     let cellon_count = cellon_lines(lines, stats, &mut cellons);
     let item = Values::of(item);
@@ -396,7 +396,8 @@ pub const fn shell_rank(grade: ShellGrade) -> u8 {
 }
 
 /// The shell part's leading value of `e_info`: the shell upgrade's most total weight × 10 plus its total weight, which
-/// the client shows as `(n % 10 / n / 10)`; 0 without lines (D148, `docs/spec/upgrades/shells.md` §4).
+/// the client shows as `(n % 10 / n / 10)`; 0 without lines (D148, `docs/spec/upgrades/shells.md` §4). Sent for heroic
+/// items only, the ones the shell upgrade takes (ours: the second reference server sends it for every item).
 ///
 /// Source: the reference server's client notes on the field (read only up to 3 characters, shown when positive); the
 /// second reference server's shell upgrade display (`max × 10 + current`).
