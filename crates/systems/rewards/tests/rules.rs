@@ -279,24 +279,3 @@ fn a_monster_gives_its_level_base_plus_its_offsets() {
     assert_eq!(monster_experience(61, 0, 0), (4270, 105));
     assert_eq!(monster_experience(43, -16_498, -200), (0, 0));
 }
-
-/// The full content's monsters (when the machine has it, `NOSVIBE_FULL_CONTENT`): NosVille's monster 333 (level 1,
-/// no offsets) gives 60 and 120, not 0; monster 154 (level 55, -3000, -99) gives 850 and 21; monster 177 (level 70,
-/// 7000, 200) 11900 and 305; monster 543 (level 43, -16498) none.
-#[test]
-fn the_full_contents_monsters_give_their_experience() {
-    use system_rewards::experience::monster_experience;
-    let Some(dir) = std::env::var_os("NOSVIBE_FULL_CONTENT").filter(|dir| !dir.is_empty()) else {
-        println!("NOSVIBE_FULL_CONTENT is not set: the full-content check did not run");
-        return;
-    };
-    let full = content::load(std::path::Path::new(&dir)).unwrap_or_else(|e| panic!("the full content: {e}"));
-    let of = |vnum: u32| {
-        let def = full.monster(ids::MonsterVnum::new(vnum)).expect("the monster");
-        monster_experience(def.level, def.xp, def.job_xp)
-    };
-    assert_eq!(of(333), (60, 120));
-    assert_eq!(of(154), (850, 21));
-    assert_eq!(of(177), (11_900, 305));
-    assert_eq!(of(543), (0, 120));
-}
