@@ -110,7 +110,7 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
     assert_eq!(
         lines.first().copied(),
         Some(
-            "items 34, cards 14, skills 25, monsters 8, shell options 3, runes 4, cellon options 3, tattoo designs 2, \
+            "items 37, cards 14, skills 25, monsters 8, shell options 3, runes 4, cellon options 3, tattoo designs 2, \
              classes 5, texts 156, bcard templates 12"
         )
     );
