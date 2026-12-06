@@ -63,7 +63,8 @@ pub const NOT_ENOUGH_ITEMS: &str = "Not enough items - {0}x {1}.";
 /// fixed race (no PvP: never a player or an NPC). The attack: a pet's first monster skill by its rate (its rate 0:
 /// always), when ready and its MP suffices, else the basic attack, which waits its own cooldown (at most 1 s); a
 /// partner always uses its basic attack. The target within the attack's range + 3 + its cell size. Then the skill's
-/// MP paid, the cooldown started, `eff 5005` and `pst` to the owner, and combat lands it (`Event::MateAttacks`).
+/// MP paid, the cooldown started, `eff 5005` and `pst` to the owner, and combat lands it (`Event::MateAttacks`): on
+/// the target, or on the mate itself for a skill aimed at its user (a self buff).
 ///
 /// Source: reference server, the `suctl` handler (its checks and their order, the skill drawn by its rate for a pet
 /// only, the basic attack's cooldown cut to 10 tenths, the reach, the MP paid once accepted, the effect and the
@@ -119,6 +120,8 @@ pub fn attack(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
     } else {
         None
     };
+    // A skill aimed at its user lands on the mate (the enemy only set its reach).
+    let target = if chosen.on_self { Entity::Mate(mate) } else { target };
     ctx.emit(Event::MateAttacks {
         mate,
         target,
@@ -161,6 +164,8 @@ struct Chosen {
     range: u8,
     cooldown: u16,
     mp: u32,
+    /// The skill is aimed at its user: checked for reach against the enemy, landed on the mate.
+    on_self: bool,
 }
 
 /// A living monster of `instance` a mate may attack, named by the client.
@@ -240,6 +245,7 @@ fn choose(ctx: &mut Ctx<'_>, mate: MateKey) -> Option<Chosen> {
                 },
                 cooldown: skill_def.cooldown,
                 mp: u32::from(skill_def.mp_cost),
+                on_self: skill_def.target == content::SkillTarget::User,
             });
         }
     }
@@ -248,6 +254,7 @@ fn choose(ctx: &mut Ctx<'_>, mate: MateKey) -> Option<Chosen> {
         range: def.attack.range,
         cooldown: def.attack.cooldown.min(10),
         mp: 0,
+        on_self: false,
     })
 }
 

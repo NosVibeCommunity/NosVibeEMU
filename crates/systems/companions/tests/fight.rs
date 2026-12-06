@@ -428,3 +428,38 @@ fn a_pet_revived_after_its_owners_entry_shows_its_skill() {
     assert!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().is_alive());
     assert_eq!(with(&lines, "petski"), ["petski 320 -1 -1"], "{lines:?}");
 }
+
+/// A pet whose monster skill buffs itself (synthetic monster 31, skill 208: card 4 on its user), ordered to attack a
+/// monster: the skill lands on the pet, not on the monster (combat would refuse an enemy as its ally, and the pet
+/// would have paid its cooldown for nothing).
+///
+/// Source: reference server, the `suctl` handler (the drawn skill executed by its own target kind).
+#[test]
+fn suctl_with_a_self_buff_skill_buffs_the_pet() {
+    let mut sim = game();
+    let buffer = Companion::new(
+        CompanionRef::pet(0),
+        ids::MonsterVnum::new(31),
+        3,
+        0,
+        500,
+        (100, 50),
+        None,
+        true,
+        0,
+    );
+    let (one, _) = enter(&mut sim, hero_at(1, 4, vec![buffer], Vec::new()));
+    let monster = spawn(&mut sim, 31);
+    sim.received(one).unwrap();
+    let (id, _) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
+    // Within the skill's reach (range 0 + 3) of the monster.
+    let near = monster_cell(&sim, monster);
+    send(&mut sim, one, &[&format!("ptctl 2 1 {id} {} {}", near.x + 1, near.y)]);
+    let lines = send(&mut sim, one, &[&format!("suctl 0 1 {id} 3 {monster}")]);
+    assert_eq!(with(&lines, &format!("su 2 {id} 2 {id} 208 ")).len(), 1, "{lines:?}");
+    let key = record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().mate().unwrap();
+    let buffed = world(&sim, 0)
+        .effects(Entity::Mate(key))
+        .is_some_and(|effects| effects.get(ids::CardId::new(4)).is_some());
+    assert!(buffed, "{lines:?}");
+}
