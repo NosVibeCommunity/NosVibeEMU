@@ -67,7 +67,9 @@ upgrade event bonuses).
 - **Reference data** (D69: converted once, then ours): NPC shops and skill shops (the placements' `item_shop`,
   `skill_shop`, `price`), recipes, the upgrade tables (`upgrade_normal_item`, `upgrade_phenomenal_item`, `gambling`,
   `item_sum`, `perfume`, `cellon`, `carve_rune/*_upgrade`, `tattoo/*`, `sp_upgrade`, `sp_perfection`,
-  `sp_upgrade_buff`), the gold limit. The shell upgrade's table is not on this machine (owner question 2).
+  `sp_upgrade_buff`), the gold limit. The shell upgrade's table comes from the second reference server's content
+  (`shell_upgrade_configuration.yaml`: premium scroll bonuses, per level fail, ruin, gold, materials; brain found it
+  on the owner's machine, 2026-12-06: owner question 2 settled).
 - **The client** (official: it wins where the references differ): `npctalk.dat` (each dialog's buttons and the packet
   each sends: `n_run <kind> <arg>`, `shopping <tab>`, `n_talk` pages the client turns itself), `shoptype.dat` (the
   shop signs), the item and client texts. The texts settle two points: "Dragon Card Protection Scroll … a specialist
@@ -329,7 +331,8 @@ value in its range; the cellon is spent either way. The cellon eraser clears eve
 | **Solvent**, **purifier** | `u_i` | solvent: the last raised line down one, once until the next upgrade (client text 12747); purifier: every weight to 0 |
 
 The shell upgrade's table (`shells.toml` `[[upgrade]]`: per total weight fail, downgrade, gold, materials;
-`[upgrade_modes]`) waits on owner question 2.
+`[upgrade_modes]`) is converted once from the second reference server's `shell_upgrade_configuration.yaml`
+(owner question 2, settled by the brain: the file was found).
 
 ### Runes and tattoos (D149)
 
@@ -684,9 +687,8 @@ Each is answered by the recommendation while the owner sleeps; the task that nee
 1. **Equipment +11 to +13.** The official game has them (Phase 4 allows them for `$item`), but no source gives their
    materials and rates. *Recommendation:* NPC upgrades stop at +10 as the reference data does; +11 to +13 stay
    `$item`-only until you give the official table, which is then content rows with no code change.
-2. **The shell upgrade's numbers.** The second reference server's code is here, but its rate and cost table is not
-   on this machine. *Recommendation:* task 7.6 writes a table marked `Assumed` with the official items (the
-   protection scrolls 13448, 13589, 13590, the solvent 13447, the purifier 13449); you replace it or send the file.
+2. **The shell upgrade's numbers.** *Settled (brain, 2026-12-06):* the second reference server's content with its
+   `shell_upgrade_configuration.yaml` is on the owner's machine; task 7.1 converts it once (D69's rule).
 3. **Partner card fusion** (`up_gr 93`). The reference builds it, but its eight stats have no place in Phase 6's
    partner card model, and its code crashes in four ways. *Recommendation:* out of Phase 7, kept for when the
    official behaviour is known.
