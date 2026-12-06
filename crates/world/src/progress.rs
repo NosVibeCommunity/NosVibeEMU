@@ -7,10 +7,10 @@
 //! each change is checked against the limit and logged as a [`GoldEvent`] that waits here until a save that carries
 //! it is stored, as item events do (D140, `docs/spec/economy/audit.md`).
 //!
-//! The combat system changes the skills and the quick bar, the buffs system the saved buffs, the rewards and inventory
-//! systems the experience and gold, through [`crate::Player::progress_mut`], which marks the progress for the engine's
-//! next save. A saved buff is kept with the
-//! time it ends; a save writes the time left, an entry starts it again from there.
+//! The combat system changes the skills and the quick bar, the buffs system the saved buffs, the rewards system the
+//! experience, through [`crate::Player::progress_mut`], which marks the progress for the engine's next save; the gold,
+//! through [`crate::Player::change_gold`] (systems: `game_api::Ctx::change_gold`). A saved buff is kept with the time
+//! it ends; a save writes the time left, an entry starts it again from there.
 
 use crate::companions::{AutoRevive, Companion, MateLimits};
 use crate::time::GameTime;
