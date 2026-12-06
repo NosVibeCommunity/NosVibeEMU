@@ -263,6 +263,18 @@ impl fmt::Display for CompanionError {
 
 impl std::error::Error for CompanionError {}
 
+/// A team order waiting for its bar (`n_run 4`'s send back and summon: the bar of `delay`, then the client's second
+/// `n_run`): which companion, which order, and when the bar is over. Never saved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TeamDelay {
+    /// The companion.
+    pub companion: CompanionRef,
+    /// `true`: it joins the team; `false`: it goes back to the kennel.
+    pub summon: bool,
+    /// When the bar is over.
+    pub ready_at: crate::GameTime,
+}
+
 /// A character's companions, sorted by kind then slot (a fixed order; the client's window lists them by slot).
 ///
 /// Invariants kept by its functions: one record per slot of a kind, at most one pet and one partner in the team.
@@ -270,6 +282,8 @@ impl std::error::Error for CompanionError {}
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Companions {
     list: Vec<Companion>,
+    /// A team order waiting for its bar (the companions system's); `None` without one.
+    pub delay: Option<TeamDelay>,
 }
 
 impl Companions {

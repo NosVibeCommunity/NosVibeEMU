@@ -73,7 +73,7 @@ pub use world::{
     Location, MAX_ADDITIONAL_POINTS, MAX_NORMAL_POINTS, MS_PER_INTERVAL, MapInstance, MapInstanceId, Mate, MateKey,
     MateLimits, Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, Player,
     PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng,
-    Role, SavedBuff, TRACE_HITS, TimerKey, Transformation, Walk, World, landing_cell, nearest_walkable_cell,
+    Role, SavedBuff, TRACE_HITS, TeamDelay, TimerKey, Transformation, Walk, World, landing_cell, nearest_walkable_cell,
     random_open_cell, random_walkable_cell,
 };
 
