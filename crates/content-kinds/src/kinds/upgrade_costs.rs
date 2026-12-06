@@ -335,8 +335,9 @@ impl RuneCarving {
             + size_of_val(&*scrolls.super_premium)
     }
 
-    /// Checked: each side's steps by rising level, `fail + ruin` at most 10,000, the gold never falling within a
-    /// side; the bonuses at most 10,000; the premium percent 0 to 100. Sorts the steps by side and level.
+    /// Checked: each side's steps by rising level, `fail + ruin` at most 10,000; the bonuses at most 10,000; the
+    /// premium percent 0 to 100. Sorts the steps by side and level. The gold is not checked for order: the reference
+    /// data's falls at five levels (99,000 at +2, 55,000 at +3; `docs/spec/content/format.md`, open question).
     pub(crate) fn check(&mut self, location: &Location, problems: &mut Vec<Problem>) {
         self.step.sort_by_key(|row| (row.armor, row.level));
         let at = location.field("step");

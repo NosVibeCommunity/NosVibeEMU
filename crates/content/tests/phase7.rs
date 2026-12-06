@@ -128,8 +128,8 @@ fn the_upgrade_rules_answer_at_their_boundaries() {
     assert_eq!(rules.rarity_weights(true).map(|row| row.rarity).max(), Some(8));
     let amulet = rules.amulet(ItemVnum::new(1208)).unwrap();
     assert_eq!(
-        (amulet.effect, amulet.heroic, amulet.charges),
-        (AmuletEffect::Random, true, 3)
+        (amulet.effect, amulet.heroic, amulet.bonus, amulet.shell, amulet.charges),
+        (AmuletEffect::Protection, true, 1000, true, 3)
     );
     assert_eq!(rules.amulet(ItemVnum::new(1207)).unwrap().charges, 1);
     assert_eq!(rules.sum(2).unwrap().success, 5000);
