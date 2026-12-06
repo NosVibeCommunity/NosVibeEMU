@@ -88,6 +88,7 @@ pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &Event) {
         .worn_in(ids::EquipSlot::Specialist)
         .filter(|card| card.id == instance)
         .map_or(0, |card| card.specialist().wings);
+    let rules = view.specialists();
     let entity = Entity::Player(player);
     let mut ended = false;
     loop {
@@ -97,7 +98,7 @@ pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &Event) {
                 effects
                     .buffs()
                     .iter()
-                    .find(|buff| buff.while_transformed && !view.specialists().wings(wings).any(|c| c == buff.card))
+                    .find(|buff| buff.while_transformed && !rules.wings(wings).any(|c| c == buff.card))
             })
             .map(|buff| buff.card);
         let Some(card) = stale else {

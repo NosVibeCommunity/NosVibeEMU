@@ -610,6 +610,19 @@ impl ProbeWorld {
                 format!("skill={} level={} player={name}", tattoo.skill.get(), tattoo.level),
             ));
         }
+        // The card the player is transformed with, its wings' design set again as it is: its `ItemChanged` (the
+        // buffs system reads the design's buffs, the look, `lev`).
+        if let Some(t) = player.specialist.as_deref()
+            && let Some(card) = player
+                .items()
+                .worn_in(ids::EquipSlot::Specialist)
+                .filter(|card| card.id == t.card)
+        {
+            calls.push((
+                "sp.set",
+                format!("what=wings value={} player={name}", card.specialist().wings),
+            ));
+        }
         calls.push(("stats.get", format!("player={name}")));
         calls.push(("stats.show", format!("player={name}")));
         if let Some(monster) = content.monsters().iter().next() {
