@@ -234,3 +234,28 @@ fn saved_cards_of_one_group_run_side_by_side() {
     running.sort_unstable();
     assert_eq!(running, [6, 25]);
 }
+
+/// A player that left while dead and comes back keeps its saved buffs: card 6 (saved, kept on death) is running
+/// again, and its progress still holds it.
+#[test]
+fn a_saved_buff_survives_a_relog_while_dead() {
+    let mut sim = game();
+    let hero = enter(&mut sim, hero(1, 1, 100, FIELD, (14, 8)));
+    command(&mut sim, "buff.apply", "card=6 player=Hero1");
+    command(&mut sim, "player.kill", "player=Hero1");
+    assert!(player(&sim, 1).fight.is_dead());
+    sim.disconnect(hero).unwrap();
+    let stored = sim.store().get(CharacterId::new(1)).expect("saved");
+    assert_eq!(stored.progress.buffs.len(), 1, "saved while dead");
+    sim.enter(Login {
+        account: AccountId::new(1),
+        role: Role::GameMaster,
+        character: CharacterId::new(1),
+        channel: CH1,
+        region: Region::English,
+    })
+    .unwrap();
+    assert!(player(&sim, 1).fight.is_dead(), "still dead");
+    assert_eq!(cards(&sim, 1), [6]);
+    assert_eq!(player(&sim, 1).progress().buffs.len(), 1);
+}

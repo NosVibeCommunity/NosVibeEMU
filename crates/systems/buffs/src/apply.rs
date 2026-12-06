@@ -81,7 +81,10 @@ pub fn land_until(
     let Some(def) = view.card(card) else {
         return Landing::Refused;
     };
-    if !alive(ctx, target) || !same_element(ctx, target, def.element) {
+    // A saved card started again at an entry lands on a holder who left dead too, when a death keeps it (every saved
+    // card): it would have run through the death.
+    let restored = ends.is_some() && def.kept_on_death && on_a_map(ctx, target);
+    if !(alive(ctx, target) || restored) || !same_element(ctx, target, def.element) {
         return Landing::Refused;
     }
     if def.disposition == content::Disposition::Bad && resisted(ctx, target, def) {
@@ -159,6 +162,14 @@ pub fn start_effects(ctx: &mut Ctx<'_>, target: Entity, caster: Option<Entity>, 
             }
             actions::carry_out(ctx, target, caster, effect, level);
         }
+    }
+}
+
+/// Whether `target` is a player standing on a map, dead or alive.
+fn on_a_map(ctx: &Ctx<'_>, target: Entity) -> bool {
+    match target {
+        Entity::Player(key) => ctx.player(key).is_some_and(|p| p.location().is_some()),
+        Entity::Monster(_) | Entity::Npc(_) | Entity::Ground(_) => false,
     }
 }
 
