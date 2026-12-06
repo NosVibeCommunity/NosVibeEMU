@@ -119,6 +119,7 @@ fn place_team(ctx: &mut Ctx<'_>, player: PlayerKey, at: Location) -> bool {
             placed = true;
             // Its sheet before anything shows it (`in 2`'s gauges, the windows).
             crate::sheet::rebuild(ctx, key);
+            crate::skills::give_owner_buffs(ctx, player, companion);
             ctx.emit(Event::MateJoined { mate: key });
         }
     }
@@ -148,6 +149,21 @@ pub fn join_with_owner(ctx: &mut Ctx<'_>, player: PlayerKey) {
     }
     if team.iter().any(Option::is_some) {
         look::send_party(ctx, player);
+    }
+    crate::skills::send_pet_skill(ctx, player);
+    if let Some(partner) = team
+        .first()
+        .copied()
+        .flatten()
+        .and_then(|mate| ctx.mate(mate).map(game_api::Mate::companion))
+        .filter(|&at| {
+            ctx.player(player)
+                .and_then(Player::companions)
+                .and_then(|c| c.get(at))
+                .is_some_and(|record| record.live.transformed)
+        })
+    {
+        crate::cards::send_card_skills(ctx, player, partner);
     }
 }
 
@@ -252,8 +268,12 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
         if ctx.player(player).and_then(Player::companions).is_none() {
             continue;
         }
+        let now = ctx.now();
         for mate in look::team_on_map(ctx.world(), player).into_iter().flatten() {
             bring_back(ctx, player, mate, follow);
+            if let Some(at) = ctx.mate(mate).map(game_api::Mate::companion) {
+                crate::cards::send_ready(ctx, player, at, now);
+            }
         }
     }
 }
@@ -407,6 +427,18 @@ fn already_in_team(ctx: &mut Ctx<'_>, player: PlayerKey, kind: CompanionKind) ->
     taken
 }
 
+/// `text` to `player` in the chat in red.
+pub fn tell_chat(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) {
+    if let Some(character) = ctx.player(player).map(Player::character) {
+        let line = Speech {
+            speaker: EntityRef::player(character),
+            color: ChatColor::RED,
+            message: ChatText::new(text),
+        };
+        ctx.send(player, &line);
+    }
+}
+
 /// `text` to `player`: in the middle of the screen, and in the chat in red when `chat`.
 pub fn tell(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str, chat: bool) {
     if chat && let Some(character) = ctx.player(player).map(Player::character) {
@@ -441,6 +473,8 @@ pub fn send_back(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef) 
 /// A team member out of the team, without a message: off the map (`out 2`), its window, the party list
 /// ([`Event::CompanionChanged`]).
 pub fn leave_team(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef) {
+    crate::cards::on_leave_team(ctx, player, companion);
+    crate::skills::end_owner_buffs(ctx, player, companion);
     let mate = ctx
         .player(player)
         .and_then(Player::companions)

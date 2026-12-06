@@ -173,3 +173,20 @@ pub fn on_gear_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
         crate::team::send_condition(ctx, player, mate);
     }
 }
+
+/// [`game_api::Event::ItemChanged`] of a partner's card (its agility set by `sp.set`): the partner's window again.
+pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
+    let game_api::Event::ItemChanged { player, instance } = *event else {
+        return;
+    };
+    let Some(place) = ctx.player(player).and_then(|p| p.items().find(instance)) else {
+        return;
+    };
+    if let game_api::items::ItemPlace::Partner {
+        mate,
+        part: ids::PartnerPart::Specialist,
+    } = place
+    {
+        crate::look::send_window(ctx, player, CompanionRef::partner(mate));
+    }
+}

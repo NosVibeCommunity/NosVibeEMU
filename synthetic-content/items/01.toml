@@ -48,6 +48,7 @@ sub_kind = 4
 slot = "specialist"
 level = 1
 specialist = { partner = true, morph = 5, element = "water", element_rate = 20 }
+morph = 5
 
 [[item]]
 id = 1080
