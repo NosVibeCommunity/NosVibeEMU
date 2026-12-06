@@ -68,7 +68,7 @@ pub use player::{
 pub use population::{PopulationLayout, Respawn};
 pub use progress::{
     BuffRecord, Earned, GoldEvent, GoldRefused, MAX_ADDITIONAL_POINTS, MAX_GOLD, MAX_NORMAL_POINTS, PendingGoldEvent,
-    PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, SavedBuff,
+    PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, SavedBuff, Standing,
 };
 pub use rng::Rng;
 pub use rules::stats::MonsterSheet;

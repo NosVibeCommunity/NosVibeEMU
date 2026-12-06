@@ -2,7 +2,7 @@
 //! upgrade and the rarity amulets spend one a use.
 
 use crate::Reads;
-use crate::attempt::Answer;
+use crate::attempt::{self, Answer};
 use game_api::items::{ItemEvent, ItemEventKind, ItemPlace};
 use game_api::{Ctx, Event, PlayerKey};
 use ids::{EquipSlot, ItemVnum};
@@ -63,7 +63,7 @@ pub fn spend_charge(ctx: &mut Ctx<'_>, player: PlayerKey, source: &str) -> u16 {
     let items = p.items_mut();
     let Some(amulet) = items.get_mut(place) else { return 0 };
     let (id, vnum) = (amulet.id, amulet.vnum);
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(detail, "{{\"charges\":[{before},{after}]}}");
     if after > 0 {
         amulet.lines.get_or_insert_with(Box::default).charges = Some(after);
@@ -81,7 +81,7 @@ pub fn spend_charge(ctx: &mut Ctx<'_>, player: PlayerKey, source: &str) -> u16 {
         vnum,
         amount: 1,
         source: source.into(),
-        detail: Some(detail.into_boxed_str()),
+        detail: Some(detail.as_str().into()),
     });
     let uses = ctx
         .view::<Reads>()

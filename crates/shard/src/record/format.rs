@@ -11,7 +11,7 @@
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! mate key=0#0 owner=1#2 at=pet:0 id=3 cell=13,7 dir=2 sitting=0 effects=- fight=-,-,0,0,0
 //! respawn due=31200 spawn=monster:3
-//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 auto_revive=1,1 team_delay=- companions=1 gold_events=1 held=- forced=- tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 auto_revive=1,1 team_delay=- companions=1 gold_events=1 held=- forced=- tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! companion at=pet:0 vnum=1 level=6 xp=7 loyalty=1000 hp=100 mp=50 name= team=1 skin=0 live=- revival=-
 //! gold_event key=- at=1100 delta=20 balance=20 source=pickup detail=-
@@ -62,7 +62,7 @@ use world::{
     GroundItem, GroundKey, HeldAnswer, Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival,
     Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PendingGoldEvent,
     PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff,
-    SessionId, SlabKey, TeamDelay, Transformation, Walk, path::Route,
+    SessionId, SlabKey, Standing, TeamDelay, Transformation, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -105,9 +105,11 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// companions, counted by `gold_events`); each player's held answer (`held`: `-`, or `<version>:<delayed>:<hex bytes>`,
 /// the version `-` while its save is not sent) and forced outcomes (`forced`: `<outcome>x<count>` words); the timer of
 /// a held answer's next save (`timer durable_retry`); `save_done`'s session and its result `stored:<version>`,
-/// `superseded` or `failed` (D140, D141, D143). Each item's lines version 3 values (D145, task 7.5): a shell line's
-/// weight (`:<weight>` after its value, absent when 0), `fixed`, `charges`, `res`, `shell_marks`, `rune_marks`, `sp_v3`;
-/// absent from a recording of the format's first writer (batch A of phase 7), they read as none.
+/// `superseded` or `failed` (D140, D141, D143); each player's and each entering character's reputation and dignity
+/// after its gold (`earned`: `<level xp>,<job xp>,<hero xp>,<gold>,<reputation>,<dignity>`, task 7.4). Each item's
+/// lines version 3 values (D145, task 7.5): a shell line's weight (`:<weight>` after its value, absent when 0),
+/// `fixed`, `charges`, `res`, `shell_marks`, `rune_marks`, `sp_v3`; absent from a recording of the format's first
+/// writer (batch A of phase 7), they read as none.
 pub const FORMAT_VERSION: u32 = 13;
 
 /// Why a recording file does not read.
@@ -339,7 +341,7 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         " vitals={},{} earned={} points={} skills={} quick={} buffs={} progress_changed={}",
         s.vitals.0,
         s.vitals.1,
-        earned_text(progress.earned, progress.gold()),
+        earned_text(progress.earned, progress.gold(), progress.standing()),
         points_text(progress.points),
         skills_text(progress.skills()),
         quick_text(progress.quick()),
@@ -1163,12 +1165,15 @@ fn points_of(text: &str) -> Option<PointPool> {
     n.next().is_none().then_some(pool)
 }
 
-/// What a character earned as `<level xp>,<job xp>,<hero xp>,<gold>`.
-fn earned_text(e: Earned, gold: u64) -> String {
-    format!("{},{},{},{gold}", e.level_xp, e.job_xp, e.hero_xp)
+/// What a character earned and its standing as `<level xp>,<job xp>,<hero xp>,<gold>,<reputation>,<dignity>`.
+fn earned_text(e: Earned, gold: u64, standing: Standing) -> String {
+    format!(
+        "{},{},{},{gold},{},{}",
+        e.level_xp, e.job_xp, e.hero_xp, standing.reputation, standing.dignity
+    )
 }
 
-fn earned_of(text: &str) -> Option<(Earned, u64)> {
+fn earned_of(text: &str) -> Option<(Earned, u64, Standing)> {
     let mut n = text.split(',');
     let earned = Earned {
         level_xp: n.next()?.parse().ok()?,
@@ -1176,7 +1181,11 @@ fn earned_of(text: &str) -> Option<(Earned, u64)> {
         hero_xp: n.next()?.parse().ok()?,
     };
     let gold = n.next()?.parse().ok()?;
-    n.next().is_none().then_some((earned, gold))
+    let standing = Standing {
+        reputation: n.next()?.parse().ok()?,
+        dignity: n.next()?.parse().ok()?,
+    };
+    n.next().is_none().then_some((earned, gold, standing))
 }
 
 fn quick_of(text: &str) -> Option<Vec<QuickEntry>> {
@@ -1432,7 +1441,11 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 character.cell.x,
                 character.cell.y,
                 character.save_version,
-                earned_text(character.progress.earned, character.progress.gold),
+                earned_text(
+                    character.progress.earned,
+                    character.progress.gold,
+                    character.progress.standing
+                ),
                 points_text(character.progress.points),
                 skills_text(&character.progress.skills),
                 quick_text(&character.progress.quick),
@@ -2809,11 +2822,12 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         save,
         items,
         progress: {
-            let (earned, gold) = f.mapped("earned", earned_of)?;
+            let (earned, gold, standing) = f.mapped("earned", earned_of)?;
             let mut progress = Progress::restore(
                 &ProgressRecord {
                     earned,
                     gold,
+                    standing,
                     gold_events,
                     points: f.mapped("points", points_of)?,
                     skills: f.mapped("skills", skills_of)?,
@@ -2971,6 +2985,7 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                         auto_revive: auto_revive(&f)?,
                         earned: f.mapped("earned", earned_of)?.0,
                         gold: f.mapped("earned", earned_of)?.1,
+                        standing: f.mapped("earned", earned_of)?.2,
                         points: f.mapped("points", points_of)?,
                         skills: f.mapped("skills", skills_of)?,
                         quick: f.mapped("quick", quick_of)?,

@@ -412,6 +412,7 @@ id = 1242
 name = 12
 pocket = "main"
 kind = "production"
+usage = { effect = 100 }
 
 [[item]]
 id = 1243
@@ -420,3 +421,20 @@ pocket = "main"
 kind = "special"
 price = 100
 flags = ["price_in_reputation"]
+
+# Shops (task 7.4): an item of the sell kind (sold at its full price) and one no shop buys.
+
+[[item]]
+id = 1244
+name = 12
+pocket = "etc"
+kind = "sell"
+price = 40
+
+[[item]]
+id = 1245
+name = 12
+pocket = "etc"
+kind = "material"
+price = 60
+flags = ["cannot_sell"]

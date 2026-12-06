@@ -1,5 +1,5 @@
 # Synthetic shops of the town (map 1, format 5): NPC 1 sells a weapon with a rarity and an upgrade, a stacked
-# material and an armour at its own price on tab 1, and an item priced in reputation on tab 2.
+# material and an armour at its own price on tab 1, and two items priced in reputation (a stack, a weapon) on tab 2.
 
 [[shop]]
 npc = 1
@@ -16,4 +16,4 @@ items = [
 
 [[shop.tab]]
 tab = 2
-items = [{ item = 1243 }]
+items = [{ item = 1243 }, { item = 75 }]

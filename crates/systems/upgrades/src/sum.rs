@@ -83,7 +83,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
     } else {
         a_upgrade
     };
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(
         detail,
         "{{\"roll\":{},\"of\":{RATE_UNIT},\"outcome\":\"{}\",\"upgrade\":[{a_upgrade},{after}]",
@@ -105,15 +105,15 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
             ",\"resistances\":[{},{},{},{}]}}",
             fused[0], fused[1], fused[2], fused[3]
         );
-        let mut right_detail = String::new();
+        let mut right_detail = attempt::Detail::new();
         let _ = write!(
             right_detail,
             "{{\"roll\":{},\"outcome\":\"success\",\"into\":{}}}",
             roll.value(),
             left_slot
         );
-        attempt::destroyed(ctx, player, right, SOURCE, right_detail);
-        attempt::changed(ctx, player, left, SOURCE, detail);
+        attempt::destroyed(ctx, player, right, SOURCE, &right_detail);
+        attempt::changed(ctx, player, left, SOURCE, &detail);
         if let Some(id) = ctx.player(player).and_then(|p| p.items().get(left)).map(|item| item.id) {
             ctx.emit(Event::ItemChanged { player, instance: id });
         }
@@ -131,8 +131,8 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         answer.effect(equipment::SUCCESS_EFFECT);
     } else {
         detail.push('}');
-        attempt::destroyed(ctx, player, right, SOURCE, detail.clone());
-        attempt::destroyed(ctx, player, left, SOURCE, detail);
+        attempt::destroyed(ctx, player, right, SOURCE, &detail);
+        attempt::destroyed(ctx, player, left, SOURCE, &detail);
         Answer::new(ctx, player).both(ChatColor::RED, messages::SUM_FAILED);
     }
     Answer::new(ctx, player).end(ShopEnd::NPC);

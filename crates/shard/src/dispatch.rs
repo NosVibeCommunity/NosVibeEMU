@@ -140,7 +140,9 @@ impl Shard {
             | Event::CompanionProgressed { player, .. }
             | Event::PartnerGearChanged { player, .. }
             | Event::VisibilityChanged { player, .. }
-            | Event::ClassChanged { player } => self.state.world.player(player).and_then(Player::instance),
+            | Event::ClassChanged { player }
+            | Event::PocketSlotChanged { player, .. }
+            | Event::SkillsTaught { player } => self.state.world.player(player).and_then(Player::instance),
             Event::NpcTalked { npc, .. } => Some(npc.instance()),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),

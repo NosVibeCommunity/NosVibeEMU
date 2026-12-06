@@ -103,9 +103,9 @@ pub fn apply(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pac
         item.bound = Some(me);
         id = Some(item.id);
     }
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(detail, "{{\"bound\":[{},{}]}}", other.get(), me.get());
-    attempt::changed(ctx, player, at, SOURCE, detail);
+    attempt::changed(ctx, player, at, SOURCE, &detail);
     if let Some(instance) = id {
         ctx.emit(Event::ItemChanged { player, instance });
     }

@@ -1,0 +1,118 @@
+# NPC shops
+
+Task 7.4 (`docs/plan/phase-7.md`, D135, D136): what an NPC's shop lists, sells, teaches and takes back. Code:
+`crates/systems/shops` (`listing`, `buy`, `sell`, `price`, `items`, `commands`), `crates/packets/src/shops`,
+`crates/world/src/progress.rs` (`Standing`). The shop sign over the NPC is the monsters system's
+([`../npcs/dialogs.md`](../npcs/dialogs.md) §1); the window record is [`../npcs/windows.md`](../npcs/windows.md)'s;
+crafting is [`crafting.md`](crafting.md).
+
+Sources are named per rule: **plan** (the decision), **reference** (the reference server), **client** (what the
+client's packet readers read: the reference's dump of the client's handlers), **ours** (a choice made here, with its
+reason).
+
+## 1. Packets
+
+Every field checked against the reference's packet classes and generators, and the field count against the client's
+reader of each server packet.
+
+| Packet | Direction | Fields | Source |
+|---|---|---|---|
+| `shopping <tab> 0 <entity kind> <npc>` | C→S | the tab a dialog's button opens, `0`, `2` an NPC, its client ID | reference (`shopping`: type at 0, NPC at 3); client (its senders `shopping <n> 0 {kind} {id}`) |
+| `n_inv 2 <npc> 0 <tax> [<rows>]` | S→C | an item shop's tab: the tax percent (100, 110, 120, 150), then each row: equipment `0.<slot>.<item>.<rarity>.<upgrade>.<price>.0.0`, any other pocket `<pocket>.<slot>.<item>.-1.<price>`; none: the line ends after the tax | reference (NPC shop item listing and its two entry forms); client (reads fields 0, 1, 3 and the rest) |
+| `n_inv 2 <npc> 0 <class tab> [<skills>]` | S→C | a skill shop's tab: `1` for a class's tab, the skills' numbers | reference (NPC shop skill listing) |
+| `buy 2 <npc> <slot> <amount>` | C→S | an NPC's shop (`1`: a player's, Phase 8), the row's slot (a skill shop: the skill), how many | reference (`buy`: type, owner, slot, amount); client (`buy {int} {long}…`) |
+| `sell 2 <npc> <pocket> <slot> <amount>`, `sell 2 <npc> <skill>` | C→S | an item (both slot and amount present) or a skill | reference (`sell`: data at 2, slot at 3, amount at 4); client (`sell {int} {long}…`) |
+| `s_memo <kind> <text>` | S→C | the shop window's log: `1` done, `3` refused | reference (memo packet and its type enum); client (reads three fields, the text to the end) |
+| `fd <reputation> <icon> <dignity> <dignity icon>` | S→C | after the reputation or dignity changed | reference (`fd` and its generator) |
+| `qna #buy^2^<npc>^<skill>^1 <text>` | S→C | the question before an upgrade skill replaces another | reference (the skill shop's confirmation) |
+| `guri 19 1 <character> 1326 0` | S→C | the sound of a skill learned | reference (sound packet, its sound enum) |
+| `gold <gold> 0`, `ivn`, `ski`, `msg 0`, `say` | S→C | as elsewhere ([`../items/packets.md`](../items/packets.md), [`../combat/skills.md`](../combat/skills.md)) | reference |
+
+## 2. Listing (`shopping`)
+
+| Rule | Source |
+|---|---|
+| Only an NPC **at hand** (the player alive on its map instance within `[economy] npc_reach`, 5) whose **dialog has the button** `shopping <tab>`, and whose placement has a shop with tabs. Anything else answers nothing | plan D131, D132; reference: neither the reach nor the dialog is checked (defects not copied) |
+| The listing records the **shop window** on the player (`Shop { tab }`, the NPC, the content version listed), replacing any window open | plan D133, D135 |
+| An item shop lists the rows of the tab in file order; a row's **slot** is its number across the shop's tabs (`ShopItem.slot`). The price is the row's own `price`, else the item's, with the **dignity tax**; an item priced in reputation shows its reputation price, untaxed. A row whose item the content lacks is left out | reference (the listing; its rows' slots); plan D135 |
+| Equipment rows carry the row's rarity and its upgrade (a dyeable item's design instead); other rows `-1` and the pocket's code | reference |
+| A skill shop lists the tab's skills; any tab but 0 is a class's tab (`class tab` 1) and lists only the skills of the player's class | reference (the skill listing) |
+| Prices are whole numbers: the taxed unit price is rounded down (`price::taxed`) | ours: the reference shows `price × 1.1` with its fraction and charges `⌊price × amount × 1.1⌋`; ours shows and charges the same unit (plan D136: "shown and charged alike") |
+
+## 3. Tax (`[economy] tax`)
+
+The first row whose `dignity` the character's dignity is at or below sets the percent paid: −200 110 %, −400 120 %,
+−600 and −800 150 % (dignity icons 3 to 6); none, 100 %. *Reference: the dignity icon's factors outside Act 4; Act 4's
+higher ones are later.* The dignity icon: 1, 2 at −100 and below, 3 at −200, 4 at −400, 5 at −600, 6 at −800
+(`Standing::dignity_icon`; reference: the player's dignity icon).
+
+## 4. Buying an item (`buy`)
+
+| Rule | Source |
+|---|---|
+| The shop window must be open **at that NPC**, which is at hand now (moving away closes nothing on the client: the next buy is refused) | plan D132, D133; reference: the buy checks the reach only (5) |
+| **A listing older than the content** the step reads (a reload since `shopping`) is listed again and **nothing is bought**: the player pays only for what it was shown. The whole content version is compared (there is no version per part): any reload re-lists | plan D135; ours (whole version); the reference keeps a per-player memory of the prices shown |
+| Refused, with `s_memo 3`, while a durable answer is held (`Ctx::busy`): "Your last action is still being saved. Try again in a moment." | plan D141; ours (the text: the reference has no such state) |
+| The row at `slot` **of the listed tab** (another tab's slot: nothing) | ours (the reference sells any row of the shop) |
+| `amount` from 1 to the item's stack size; an item that does not stack (every wearable) is **one item, charged once** whatever the amount sent; an amount above the stack size, 0 or below: nothing | plan D136; reference: equipment's amount forced to 1 but its price × the amount sent (a defect not copied); the reference refuses above 9,999 |
+| Cost: `taxed unit × amount` in gold (`price::taxed`, `price::total`, saturating); for an item **priced in reputation** (`flags` `price_in_reputation`): `unit × amount` in reputation, untaxed | reference; plan D136 |
+| Every check **before anything changes**, in order: the gold (`s_memo 3` "Not enough gold.") or the reputation (`s_memo 3` "Not enough reputation!", also for a price of 0), then the room for the whole amount (`s_memo 3` "Not enough space in inventory!") | reference (the order and texts); ours: the reference checks the room after the money but nothing changed before either |
+| Room: onto the first equal stack with room for all of it or into the first free slot, whichever comes first in slot order (the inventory's `add`). Only a new slot takes an item number | reference (its check for room); ours (no number spent on a stack) |
+| The item: the row's rarity and upgrade, its **rarity bonus** rolled for a weapon or armour (`rules::items::rarity::roll`, `$item`'s) | reference (the item factory) |
+| A reputation item: its rarity **rolled** (one draw in 0..100: 1 at 30 %, 2 and 3 at 20 %, 4 at 15 %, 5 at 10 %, 6 at 4 %, 7 at 1 %; `rules::items::rarity::reputation_rarity`) for a wearable item, and **bound** to the buyer; the reputation spent: `fd` and a red line "Reputation decreased: -<n>!" | reference (its rarity table `{100, 100, 70, 50, 30, 15, 5, 1}`, the binding); plan owner question 4 (`Assumed`); ours: no rarity on an item that does not take one (a stack) |
+| Then gold and item change together: the gold through the gold path (`npc shop <placement> buy`, detail `{"slot","item","amount","tax"}`), the item `created` (or `changed` onto a stack) with the same source and `{"rarity","upgrade","price","reputation"}`; `s_memo 1 You bought <n>x <name>.`, `gold`, the slot's `ivn` (the inventory sends it: `Event::PocketSlotChanged`) | plan D140, D142; reference (the purchase line) |
+| Write-behind: a save lost loses the gold and the item together | plan D137 (§9) |
+
+## 5. Selling an item (`sell`)
+
+| Rule | Source |
+|---|---|
+| Only with the shop window open at that NPC, at hand, and an **item shop** (a skill shop takes skills); refused while busy (`s_memo 3`) | plan D135; reference: sells anywhere (a defect not copied) |
+| The item at the pocket and slot; `amount` from 1 to what the slot holds (more: nothing). Worn items are not in a pocket and cannot be named | reference |
+| An item priced in reputation: nothing; one marked `cannot_sell`: `s_memo 3` "You can only sell tradable items in a private shop." | reference (its checks and text) |
+| Unit price: the item's price for an item of the **sell** kind, else `max(1, price / sell_divisor)` (20) (`price::sale`) | reference; plan D136 |
+| Past the gold limit (`[economy] max_gold`, 1,000,000,000): `s_memo 3` "Maximum amount of gold reached!", nothing sold | reference; plan D136 |
+| The gold through the gold path (`npc shop <placement> sell`, `{"item","amount","unit"}`), the item `destroyed` (the whole slot) or `changed` (`{"sold","amount":[before,after]}`); `s_memo 1 Transaction successful`, `gold`, the slot's `ivn` | reference; plan D140 |
+| No buy-back | plan D135 (none in the sources) |
+
+## 6. The skill shop
+
+| Rule | Source |
+|---|---|
+| `buy 2 <npc> <skill> <amount>` at a skill shop's open window, the skill on the listed tab. The checks in the reference's order, each refusal before anything changes: transformed ("If you want to learn a skill, you need to remove your Specialist card.", middle); a skill cooling down ("You need to wait for skill cooldowns to finish before learning new ones.", middle); known already, the class's basic skills included ("You have already learnt this skill.", yellow chat); the gold (middle); the **class points** (not for a passive skill; "Not enough CP.", middle) | reference (the skill shop's purchase) |
+| Class points: `40` for a class other than the adventurer, plus 2 per job level, less the `cp_cost` of every learned skill that is not passive (`price::class_points`) | reference (the player's class points) |
+| A passive skill: the level its class needs (its adventurer level when no other class has one; a martial artist reads the swordsman's) — 0: "You can't learn this skill."; above the level: "Your level is too low!"; a higher passive of its cast ID known: "You can't learn this skill."; the lower ones of its cast ID are forgotten | reference |
+| Another skill: of the player's class ("You can't learn this skill."), the job level at least its `level` ("Your job level is too low!"); an upgrade (`upgrade_of`) needs its base ("You need to learn the basic skill first.", yellow chat); an upgrade of the same base and `upgrade_type` known: the question `qna #buy^2^<npc>^<skill>^1`; its Yes (amount 1) replaces it | reference (its check, the confirmation when the amount is not 1) |
+| Then the gold (`npc shop <placement> skill`, `{"skill"}`), the skills forgotten and learned (`Event::SkillsTaught`: combat sends `ski` and raises `SkillsChanged`), "You learned a new skill!" (middle), the sound 1326, `gold` | reference |
+| `sell 2 <npc> <skill>` at a skill shop's open window: transformed or a skill cooling down refused with their texts; a skill not known: nothing; a basic skill (200, 201, 220, 221, 240, 241, 260, 261, 1525, 1529), a capture skill (209, 235, 236, 237, 1565) or a passive skill: "You can't refund this skill!" (yellow chat). Otherwise it is forgotten with its upgrades, **no refund**; `ski` | reference (the sell handler's skills); plan D135 |
+
+## 7. Reputation and dignity
+
+The character's reputation and dignity are in the world (`world::Standing` on the progress), stored in the
+`characters.reputation` column and `extra.dignity` (a stored fraction is cut toward zero at entry: the game shows it
+whole), and recorded (`earned=`, format 13). `player.reputation` and `player.dignity` (−1000 to 200, the reference's
+limits) set them and send `fd`.
+
+## 8. Tests
+
+`crates/systems/shops/tests` (prices; the simulator: the listing and its tax, out of reach, equipment charged once,
+stacks and their limits, a buy without a listing or gold, the reputation item, selling only at an open shop, the gold
+limit and unsellable items, the skill shop's checks and replacement, selling skills), `crates/packets/tests/cases/
+shops.rs` (every packet's layout), `crates/rules/tests/items.rs` (the reputation rarity), `scenarios/shops/`
+(`buy_sell`, `reputation`, `reload`, `skills`, `busy`; `crafting`), the budget `buy_allocations`
+([`../toolkit/budgets.md`](../toolkit/budgets.md)).
+
+## 9. Open questions
+
+1. **The amount of a skill purchase.** The reference takes amount 1 as the confirmation of a replacement and asks
+   otherwise; what the client sends for a plain skill purchase is not in the sources. If it sends 1, the question is
+   never asked (the replacement happens at once). The live rung settles it.
+2. **Reputation items that do not take a rarity.** The reference rolls a rarity for every reputation item; ours only
+   for wearables (a stack with a rarity would not stack with its kin). The official shop may differ (owner question
+   4: correct it in the play test).
+3. **The reputation rarity table** is a constant of `rules::items` (`REPUTATION_RARITY`), not content: no content
+   kind holds it yet (7.1 is closed); it moves to `[economy]` if it ever needs tuning.
+4. **The reputation icon** in `fd` is 0 until the reputation ranks are content (as `c_info`'s,
+   [`../world/entry.md`](../world/entry.md)); `lev` still shows reputation 0 and class points 0.
+5. **Act 4's tax** (150 % to 200 % by dignity icon) waits for Act 4.
+6. **Family and miniland shops** (menu kinds 5 and 4 of the reference) list nothing: no source system exists.

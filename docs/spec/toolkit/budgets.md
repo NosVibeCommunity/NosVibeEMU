@@ -36,6 +36,8 @@ movement (task 2.13).
 | `buff_cycle_allocations` (per card landing over itself: its end and its start) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_buff 4` (§3) | every pull request |
 | `transform_allocations` (per transformation and turning back, beyond the transformation's box) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_sp_rearm` and `sl 1`, then `sl 0` (§3) | every pull request |
 | `npc_request_allocations` (per `npc_req` or `n_run` at an NPC, warm) | 0 (plan: a warm NPC request allocates nothing) | 0 | 0 | counting allocator around shard steps: `npc_req 2 1` and `n_run 2 0 2 1` (§3) | every pull request |
+| `buy_allocations` (per `buy` or `sell` of a stack at an NPC's shop, warm) | 0 beyond the logs (plan: 0 beyond the listing's output) | 8.56 | 13 | counting allocator around shard steps: `buy 2 1 1 1` and `sell 2 1 2 0 1` (§3) | every pull request |
+| `upgrade_attempt_allocations` (per `up_gr` attempt at an NPC's window, warm, its answer released) | the held answer and the snapshot only (plan) | 28 | 42 | counting allocator around shard steps: `bench_force` and `up_gr 20 0 0`, each save answered as stored (§3) | every pull request |
 | `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7); 528 with the progress and fight boxes (task 5.6: learned skills, quick bar, saved buffs; the combat state); 536 with the running buffs' option (task 5.7: `None` until a buff lands); 624 at task 6.2 (the transformation's pointer, `None` untransformed; the bar's start and the cooldown's end in the fight box; the point pool in the progress box); 624 at task 6.4 (the companions' pointer, `None` without companions, paid for by the last rest's time shrunk from 16 to 8 bytes); 640 at task 7.2 (the interaction box's pointer, `None` while the player holds no answer, no forced outcome, no window and no recent potion (task 7.3); the gold log waiting to be stored, a boxed list in the progress box, `None` while empty: the plan's 632 did not count it) | 640 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
 | `stat_sheet_bytes` (the sheet on a player, full gear, untransformed) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
 | `stat_sheet_transformed_bytes` (the same sheet transformed with its card, points spent) | — | 10640 (council P6A, first reading) | 15960 | as `stat_sheet_bytes`, after a rebuild transformed (its contribution lists hold the card's definition, effects, levels and bonuses) | every pull request |
@@ -223,6 +225,28 @@ the stats system rebuilds the 100 sheets and sends their windows before the shar
   `NpcTalked`) or `n_run 2 0 2 1` (the button checked against dialog 100, the kind's handler run as its system, the
   window recorded in the interaction box, `wopen 1 0`). The test checks no line was refused and every player's window
   is open. Measured 0 at once: the box is allocated by the first window and kept.
+- `buy_allocations` (phase 7, task 7.4): `StepBench::shoppers`: ten players on (18, 3) of the town with 100,000,000
+  gold and one of the material 1200 in their etc pocket, tab 1 of the NPC's shop listed once; each round one sends
+  `buy 2 1 1 1` (the window, the reach, the version, the row, the tax, room on the stack, the gold path, the item
+  stacked and logged, `s_memo`, `gold`, the slot's `ivn`) or `sell 2 1 2 0 1` (the same back). The test checks no
+  line was refused and every buy and sale changed the gold. Measured 8.56: the handlers allocate nothing of their own
+  but the texts the save carries and the client reads, which no warm buffer can hold: the gold event's and the item
+  event's source and detail (`npc shop 1 buy`, the JSON detail; each formatted, then boxed by the log) and the shop
+  log's line (`You bought 1x …`). A stacked item takes no item number. The plan's "0 beyond the listing's output"
+  did not count the logs (D140, D142): every economic change carries them.
+- `upgrade_attempt_allocations` (phase 7, task 7.5): `StepBench::upgraders`: ten game masters on (18, 3) of the town
+  with 10,000,000 gold, two swords in the equipment pocket and stacks of the protection scroll and the +0 row's
+  materials, the NPC's upgrade window open; each round one sends `bench_force` (its next attempt fails, without the
+  command's path) and `up_gr 20 0 0`: the gate (the window, the NPC in reach), the busy check, the row, the cost
+  checked and spent (the gold path and its gold event, three kinds of items and their events), the roll, the sword
+  kept with its `changed` event, the answer held (`gold`, three `ivn`, `shop_end`, `eff`, the chat and middle lines,
+  the end of the animation, the last three also to the map), the save sent at once; the bench answers every save as
+  stored in the same step, so the answer is released. The test checks no line was refused, every sword kept and no
+  answer still held. A forced failure with the scroll, not a forced success: the synthetic table has three rows, a
+  success would run out of them in three attempts, a protected failure repeats with the same path. Measured 39, then
+  28 once an event's detail is written on the stack and boxed once (`attempt::Detail`): what is left is the five
+  events' source and detail (by design: each is stored text), the held answer's bytes (grown as packets are held)
+  and the save's snapshot; the plan's "the held answer and the snapshot only" did not count the events (D142).
 - `walk_allocations`: movement's own `walk` (`testkit::budgets::WALK_EAST`, `WALK_BACK`, `WALK_TOO_FAR`): ten
   players walk one cell and back, each accepted walk checked (speed, cell, distance), answered with `cond` and shown
   to the nine others as `mv`; one walk in fifty goes 11 cells, refused with `cond` and `tp` to the map. The test

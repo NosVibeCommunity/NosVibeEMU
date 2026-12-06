@@ -17,7 +17,7 @@ use packets::chat::{ChatColor, ChatText, Guri};
 use packets::ui::{DialogAnswer, Info, Question};
 use packets::upgrades::{LinesEffect, PickItem};
 use std::borrow::Cow;
-use std::fmt::Write as _;
+use core::fmt::Write as _;
 
 /// The source of an identification's events.
 pub const IDENTIFY_SOURCE: &str = "upgrade shell identify";
@@ -180,14 +180,14 @@ pub fn identify(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
             weight: 0,
         })
         .collect();
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(detail, "{{\"pearls\":{pearls},\"shell\":");
     shell_json(&mut detail, u16::from(level), &lines);
     detail.push('}');
     if let Some(item) = ctx.player_mut(player).and_then(|p| p.items_mut().get_mut(at)) {
         item.lines.get_or_insert_with(Box::default).shell = Some(ShellLines::new(u16::from(level), lines));
     }
-    attempt::changed(ctx, player, at, IDENTIFY_SOURCE, detail);
+    attempt::changed(ctx, player, at, IDENTIFY_SOURCE, &detail);
     let mut answer = Answer::new(ctx, player);
     answer.slot(at);
     answer.middle(text::IDENTIFIED);
@@ -315,7 +315,7 @@ pub fn use_shell(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) ->
                 .is_none_or(|def| !MAIN_WEAPON_ONLY.contains(&def.option))
         });
     }
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(
         detail,
         "{{\"roll\":{},\"of\":{RATE_UNIT},\"outcome\":\"{}\",\"item\":{}}}",
@@ -323,13 +323,14 @@ pub fn use_shell(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) ->
         if lost { "lost" } else { "success" },
         vnum.get()
     );
-    attempt::destroyed(ctx, player, shell_at, APPLY_SOURCE, detail);
+    attempt::destroyed(ctx, player, shell_at, APPLY_SOURCE, &detail);
     if lost {
         Answer::new(ctx, player).middle(text::BROKEN);
         return Ok(ItemUsed::Kept);
     }
     let count = lines.len();
-    let mut detail = String::from("{\"shell\":");
+    let mut detail = attempt::Detail::new();
+    let _ = detail.write_str("{\"shell\":");
     shell_json(&mut detail, shell.level, &lines);
     let _ = write!(detail, ",\"bound\":{}}}", me.get());
     let mut id = None;
@@ -339,7 +340,7 @@ pub fn use_shell(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) ->
         item.bound = Some(me);
         id = Some(item.id);
     }
-    attempt::changed(ctx, player, at, APPLY_SOURCE, detail);
+    attempt::changed(ctx, player, at, APPLY_SOURCE, &detail);
     if let Some(instance) = id {
         ctx.emit(Event::ItemChanged { player, instance });
     }
@@ -398,9 +399,9 @@ pub fn erase(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Res
         }
         id = Some(item.id);
     }
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(detail, "{{\"shell\":[{lines},0]}}");
-    attempt::changed(ctx, player, at, ERASER_SOURCE, detail);
+    attempt::changed(ctx, player, at, ERASER_SOURCE, &detail);
     if let Some(instance) = id {
         ctx.emit(Event::ItemChanged { player, instance });
     }
@@ -427,7 +428,7 @@ fn middle(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) -> Result<ItemUsed, 
 
 /// A shell's lines as JSON for an event's detail: `{"level":n,"lines":[[grade,option,value,weight],...]}` (grade as
 /// its rank, C 0 to S 3).
-pub fn shell_json(out: &mut String, level: u16, lines: &[ShellLine]) {
+pub fn shell_json(out: &mut impl core::fmt::Write, level: u16, lines: &[ShellLine]) {
     let _ = write!(out, "{{\"level\":{level},\"lines\":[");
     for (index, line) in lines.iter().enumerate() {
         let comma = if index > 0 { "," } else { "" };
@@ -440,5 +441,5 @@ pub fn shell_json(out: &mut String, level: u16, lines: &[ShellLine]) {
             line.weight
         );
     }
-    out.push_str("]}");
+    let _ = out.write_str("]}");
 }

@@ -118,7 +118,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
             .is_some_and(|lines| lines.cellons.iter().any(|held| held.option == line.option))
     });
     let added = line.filter(|_| !duplicate);
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(
         detail,
         "{{\"roll\":{},\"of\":{RATE_UNIT},\"outcome\":\"{}\",\"cellon\":{},\"lines\":[{held},{}]",
@@ -140,7 +140,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         cellons.push(line);
         lines.cellons = cellons.into_boxed_slice();
     }
-    attempt::changed(ctx, player, at, SOURCE, detail);
+    attempt::changed(ctx, player, at, SOURCE, &detail);
     if added.is_some()
         && let Some(id) = ctx.player(player).and_then(|p| p.items().get(at)).map(|item| item.id)
     {
@@ -203,9 +203,9 @@ pub fn erase(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Res
             item.lines = None;
         }
     }
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(detail, "{{\"lines\":[{held},0]}}");
-    attempt::changed(ctx, player, at, ERASER_SOURCE, detail);
+    attempt::changed(ctx, player, at, ERASER_SOURCE, &detail);
     if let Some(id) = ctx.player(player).and_then(|p| p.items().get(at)).map(|item| item.id) {
         ctx.emit(Event::ItemChanged { player, instance: id });
     }

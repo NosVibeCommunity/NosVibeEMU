@@ -1,4 +1,4 @@
-//! `up_gr`: the type table and its gates (D144, `docs/spec/upgrades/equipment.md` §1).
+//! `up_gr`: the type table and its gates (D144, `docs/spec/upgrades/equipment.md` §2).
 //!
 //! One packet, one table: each type names its handler and what may open it. A type outside the table, or with no
 //! window that allows it: nothing but the end of the working animation (the reference's answer to what it does not
@@ -6,7 +6,7 @@
 //! ([`crate::attempt`]).
 
 use crate::attempt::refuse;
-use crate::{conversion, equipment, messages, runes, shell_upgrade, sum, tattoos};
+use crate::{conversion, equipment, messages, rarity, runes, shell_upgrade, sum, tattoos};
 use game_api::items::ItemPlace;
 use game_api::{Ctx, OpenWindow, PacketError, PlayerKey, WindowKind};
 use ids::Pocket;
@@ -45,6 +45,8 @@ pub struct UpgradeType {
 /// scroll).
 const EQUIPMENT_WINDOWS: &[u8] = &[window_code::UPGRADE, upgrade_type::EQUIPMENT_SCROLL];
 const GOLD_SCROLL_WINDOWS: &[u8] = &[window_code::UPGRADE, upgrade_type::EQUIPMENT_GOLD_SCROLL];
+/// The windows rarity's scroll variant comes from: the NPC's rarity window, or its own (`wopen 21`).
+const RARITY_WINDOWS: &[u8] = &[window_code::RARITY, upgrade_type::RARITY_SCROLL];
 
 /// The partner conversion's window (`wopen 0`, the reference's "partner exchange").
 pub const PARTNER_WINDOW: u8 = 0;
@@ -71,6 +73,11 @@ pub const TYPES: &[UpgradeType] = &[
         handler: crate::cellons::request,
     },
     UpgradeType {
+        kind: upgrade_type::RARITY,
+        gate: Gate::Window(&[window_code::RARITY]),
+        handler: rarity::request,
+    },
+    UpgradeType {
         kind: upgrade_type::SUM,
         gate: Gate::Window(&[window_code::SUM]),
         handler: sum::request,
@@ -79,6 +86,11 @@ pub const TYPES: &[UpgradeType] = &[
         kind: upgrade_type::EQUIPMENT_SCROLL,
         gate: Gate::Window(EQUIPMENT_WINDOWS),
         handler: equipment::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::RARITY_SCROLL,
+        gate: Gate::Window(RARITY_WINDOWS),
+        handler: rarity::request,
     },
     UpgradeType {
         kind: upgrade_type::EQUIPMENT_GOLD_SCROLL,

@@ -681,25 +681,59 @@ impl ProbeWorld {
         self.pump().map(drop)
     }
 
-    /// Client `index` talks to the first NPC placement with a dialog `dialogs.toml` has (D131): put on its cell by
-    /// `player.teleport`, then `npc_req 2 <id>`, the dialog's first `n_run` button, and `npc.inspect`. Nothing when the
-    /// content has none, or its NPC is not standing there.
+    /// Client `index` talks to the first NPC placement with a dialog `dialogs.toml` has (D131), then to the first one
+    /// with a skill shop: put on its cell by `player.teleport`, then `npc_req 2 <id>`, the dialog's first `n_run`
+    /// button, and `npc.inspect`; with gold given (`player.gold`), each shopping tab of its dialog listed and the tab's
+    /// first row bought (an item, or a skill: the shops system's reads, task 7.4), and its crafting list opened with
+    /// its first recipe's materials asked when the dialog has the button. Nothing when the content has none, or its
+    /// NPC is not standing there.
     fn talk(&mut self, index: usize) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
-        let placement = content.spawns().iter().find_map(|file| {
-            let npc = file
-                .npcs()
+        let with_dialog =
+            |npc: &&content::SpawnDef| npc.npc.dialog.is_some_and(|id| content.dialogs().get(id).is_some());
+        let first = content
+            .spawns()
+            .iter()
+            .find_map(|file| file.npcs().iter().find(with_dialog).map(|npc| (file.map(), npc)));
+        let teacher = content.spawns().iter().find_map(|file| {
+            file.npcs()
                 .iter()
-                .find(|npc| npc.npc.dialog.is_some_and(|id| content.dialogs().get(id).is_some()))?;
-            Some((file.map(), npc.id, npc.cell, npc.npc.dialog?))
+                .filter(with_dialog)
+                .find(|npc| {
+                    content
+                        .shops()
+                        .get(ids::SpawnId::npc(npc.id.get()))
+                        .is_some_and(|(_, shop)| shop.is_skill_shop())
+                })
+                .map(|npc| (file.map(), npc))
         });
-        let (Some((map, spawn, cell, dialog)), Some(client)) = (placement, self.clients.get(index)) else {
+        for (map, npc) in first.into_iter().chain(teacher) {
+            let (spawn, cell) = (ids::SpawnId::npc(npc.id.get()), npc.cell);
+            let Some(dialog) = npc.npc.dialog else {
+                continue;
+            };
+            self.talk_to(index, (map, spawn, cell, dialog))?;
+        }
+        Ok(())
+    }
+
+    /// [`Self::talk`] to one placement.
+    fn talk_to(
+        &mut self,
+        index: usize,
+        (map, spawn, cell, dialog): (ids::MapId, ids::SpawnId, content::CellPos, u32),
+    ) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let Some(client) = self.clients.get(index) else {
             return Ok(());
         };
         let (channel, name) = (client.channel, client.name.clone());
         let args = format!("player={name} map={map} x={} y={}", cell.x, cell.y);
         self.command(channel, "player.teleport", &args)
             .map_err(|e| ProbeFailure::setup(format!("player.teleport {args}: {e}")))?;
+        let args = format!("amount=1000000 player={name}");
+        self.command(channel, "player.gold", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.gold {args}: {e}")))?;
         self.pump()?;
         let npc = self
             .player(index)
@@ -715,15 +749,117 @@ impl ProbeWorld {
             return Ok(());
         };
         let mut lines = vec![format!("npc_req 2 {id}")];
-        if let Some(&(kind, arg)) = content.dialogs().get(dialog).and_then(|d| d.runs.first()) {
+        let buttons = content.dialogs().get(dialog);
+        if let Some(&(kind, arg)) = buttons.and_then(|d| d.runs.first()) {
             lines.push(format!("n_run {kind} {arg} 2 {id}"));
+        }
+        let shop = content.shops().get(spawn).map(|(_, shop)| shop);
+        for &tab in buttons.map_or(&[][..], |d| &d.shopping) {
+            lines.push(format!("shopping {tab} 0 2 {id}"));
+            // An item row's slot (one bought), or a skill (the purchase checked: the reads of the skill shop).
+            let first = shop.and_then(|shop| {
+                shop.items_on(tab)
+                    .next()
+                    .map(|row| format!("buy 2 {id} {} 1", row.slot))
+                    .or_else(|| {
+                        shop.skills_on(tab)
+                            .next()
+                            .map(|row| format!("buy 2 {id} {} 0", row.skill.get()))
+                    })
+            });
+            lines.extend(first);
+        }
+        if let Some(&(kind, arg)) = buttons.and_then(|d| d.runs.iter().find(|&&(kind, _)| kind == 14)) {
+            lines.push(format!("n_run {kind} {arg} 2 {id}"));
+            let recipes = content.recipes();
+            let made = recipes
+                .of(content::Producer::Npc(spawn))
+                .next()
+                .map(|recipe| recipe.item.get());
+            if let Some(item) = made {
+                lines.push(format!("pdtse 1 {item}"));
+            }
         }
         let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
         self.send(index, &lines)?;
         let args = format!("npc={}", spawn.get());
         self.command(channel, "npc.inspect", &args)
             .map_err(|e| ProbeFailure::setup(format!("npc.inspect {args}: {e}")))?;
+        self.pump()?;
+        // The dialog's first button the upgrade window (`n_run 2`): an attempt in it (task 7.5).
+        if let Some(&(kind @ 2, arg)) = buttons.and_then(|d| d.runs.first()) {
+            // The rarity window: `n_run 12 7`.
+            let rarity = buttons
+                .and_then(|d| d.runs.iter().find(|&&run| run == (12, 7)))
+                .map(|&(kind, arg)| format!("n_run {kind} {arg} 2 {id}"));
+            self.upgrade(index, &format!("n_run {kind} {arg} 2 {id}"), rarity.as_deref())?;
+        }
+        Ok(())
+    }
+
+    /// Client `index` opens its NPC's upgrade window again (`open`: the crafting list replaced it), then tries an
+    /// equipment upgrade on a new weapon of the first kind the table upgrades, without its materials (the upgrades
+    /// system's reads: the table, the item's definition, its name for the missing material), and uses the cellon eraser
+    /// with nothing to point at (the upgrade items' table: the perfume and the eraser). Then, when the dialog opens the
+    /// rarity window (`rarity`) and the content has a shell amulet, it wears one and gambles a new weapon of rarity −1
+    /// of the amulet's kind with the rarity table's materials: a rarity below 0 always succeeds, so the amulet's shell is
+    /// drawn (the shell tables). Nothing for what the content has not.
+    fn upgrade(&mut self, index: usize, open: &str, rarity: Option<&str>) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let Some(client) = self.clients.get(index) else {
+            return Ok(());
+        };
+        let (channel, name, character) = (client.channel, client.name.clone(), client.character.get());
+        let rules = content.upgrade_rules();
+        let weapon = |heroic: Option<bool>| {
+            content.items().iter().find(|item| {
+                let stats = item.stats();
+                stats.slot == Some(EquipSlot::MainWeapon)
+                    && heroic.is_none_or(|heroic| stats.heroic == heroic)
+                    && rules.upgrade(stats.heroic, 0).is_some()
+            })
+        };
+        let mut lines = vec![open.to_owned()];
+        if let Some(weapon) = weapon(None)
+            && let Some(slot) = self.create(channel, &format!("vnum={} player={name}", weapon.id().get()))?
+        {
+            lines.push(format!("up_gr 1 0 {slot}"));
+        }
+        let eraser = content.cellons().costs().eraser;
+        if eraser != 0
+            && let Some(slot) = self.create(channel, &format!("vnum={eraser} player={name}"))?
+        {
+            lines.push(format!("u_i 1 {character} 1 {slot}"));
+        }
+        let amulet = rules.rarity().amulet.iter().find(|row| row.shell);
+        if let (Some(rarity), Some(amulet)) = (rarity, amulet)
+            && let Some(weapon) = weapon(Some(amulet.heroic))
+            && let Some(worn) = self.create(channel, &format!("vnum={} player={name}", amulet.item))?
+        {
+            for material in &rules.rarity().materials {
+                let args = format!("vnum={} amount={} player={name}", material.item, material.amount);
+                self.create(channel, &args)?;
+            }
+            let args = format!("vnum={} rarity=-1 player={name}", weapon.id().get());
+            if let Some(slot) = self.create(channel, &args)? {
+                lines.push(format!("wear {worn} 0"));
+                lines.push(rarity.to_owned());
+                lines.push(format!("up_gr 7 0 {slot}"));
+            }
+        }
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        self.send(index, &lines)?;
         self.pump().map(drop)
+    }
+
+    /// `item.create` with `args`: the pocket slot the item went to, if the answer names one.
+    fn create(&mut self, channel: ChannelId, args: &str) -> Result<Option<u8>, ProbeFailure> {
+        let made = self
+            .command(channel, "item.create", args)
+            .map_err(|e| ProbeFailure::setup(format!("item.create {args}: {e}")))?;
+        Ok(made
+            .split_once("\"slot\":")
+            .and_then(|(_, rest)| rest.split(|c: char| !c.is_ascii_digit()).next()?.parse::<u8>().ok()))
     }
 
     /// A monster of the content's first hostile kind with skills (`ai.hostility` 1) put next to client `index` by

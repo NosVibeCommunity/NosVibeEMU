@@ -7,6 +7,8 @@
 //!   ([`attempt::Answer`]); refusals at once ([`attempt::refuse`]).
 //! - [`equipment`]: the upgrade +1 to +10 (`up_gr 1`, `20`, `43`), normal and heroic tables, the fixed mark and the
 //!   reinforcement amulet ([`amulet`]).
+//! - [`rarity`]: rarity gambling (`up_gr 7`, `21`) with its question, amulets and scroll; the bonus rolled again by
+//!   `rules::items::rarity`.
 //! - [`sum`]: the glove and boot sum (`up_gr 8`). [`conversion`]: partner conversion (`up_gr 0`). [`perfume`]: the
 //!   perfume's `u_i` and `guri 205`. [`cellons`]: `up_gr 3` and the cellon eraser.
 //! - [`shells`]: identifying a shell (`guri 204`), putting it on an item, the magic eraser. [`shell_upgrade`]: the
@@ -26,6 +28,7 @@ pub mod equipment;
 pub mod items;
 pub mod messages;
 pub mod perfume;
+pub mod rarity;
 pub mod route;
 pub mod runes;
 pub mod shell_upgrade;
@@ -47,7 +50,7 @@ content::declare_reads!(
         ItemAttributes: ReadAtUse, // an amulet's uses; an item's name
         UpgradeRules: ReadAtUse, // the equipment upgrade, rarity, sum, partner conversion, perfume
         Cellons: ReadAtUse,   // the cellon costs, chances, options and the eraser
-        Shells: ReadAtUse,    // identification, application, the shell upgrade's table and modes, the shell items
+        Shells: ReadAtUse,    // identification, application, the shell upgrade, the shell items, the shell amulets' draws
         Runes: ReadAtUse,     // the carving steps, scrolls and tools, the rune lines drawn
         Tattoos: ReadAtUse,   // the designs, learning, the upgrade steps, the change scrolls
         Skills: ReadAtUse,    // a tattoo skill's name

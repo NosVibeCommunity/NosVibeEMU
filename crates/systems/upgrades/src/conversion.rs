@@ -70,7 +70,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
 
     cost.spend(ctx, player, SOURCE);
     let now = ctx.now();
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(
         detail,
         "{{\"converted\":[{},{}],\"into\":{}}}",
@@ -78,7 +78,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         result.get(),
         id.get()
     );
-    let Some(old) = attempt::destroyed(ctx, player, at, SOURCE, detail.clone()) else {
+    let Some(old) = attempt::destroyed(ctx, player, at, SOURCE, &detail) else {
         return Ok(());
     };
     let mut new = ItemInstance::new(id, result, 1);
@@ -98,7 +98,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
             vnum: result,
             amount: 1,
             source: SOURCE.into(),
-            detail: Some(detail.into_boxed_str()),
+            detail: Some(detail.as_str().into()),
         });
     }
     let mut answer = Answer::new(ctx, player);

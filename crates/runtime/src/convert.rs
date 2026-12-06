@@ -18,7 +18,7 @@ use world::items::{
 };
 use world::{
     AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, GoldEvent, MateLimits, PendingGoldEvent,
-    PointPool, ProgressRecord, QuickEntry,
+    PointPool, ProgressRecord, QuickEntry, Standing,
 };
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
@@ -78,6 +78,15 @@ fn progress_of(stats: &CharacterStats) -> ProgressRecord {
         },
         gold: stats.gold,
         gold_events: Vec::new(),
+        standing: Standing {
+            reputation: stats.reputation,
+            // Kept whole in the world (`world::Standing`): a stored fraction is cut toward zero.
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "a dignity is far inside i32; a fraction is cut"
+            )]
+            dignity: extra.dignity as i32,
+        },
         points: PointPool {
             normal: extra.sp_points,
             additional: extra.sp_additional_points,
@@ -123,7 +132,12 @@ fn store_progress(stats: &mut CharacterStats, progress: &ProgressRecord) {
     stats.job_level_xp = progress.earned.job_xp;
     stats.hero_xp = progress.earned.hero_xp;
     stats.gold = progress.gold;
+    stats.reputation = progress.standing.reputation;
     let extra = &mut stats.extra;
+    #[expect(clippy::cast_precision_loss, reason = "a dignity is far inside f32's whole numbers")]
+    {
+        extra.dignity = progress.standing.dignity as f32;
+    }
     extra.sp_points = progress.points.normal;
     extra.sp_additional_points = progress.points.additional;
     extra.sp_refilled_day = progress.points.refilled_day;

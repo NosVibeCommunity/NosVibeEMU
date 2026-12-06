@@ -23,7 +23,7 @@ use packets::upgrades::{
 };
 use rules::items::shells::{self as shell_rules, MAX_LINE_WEIGHT};
 use std::borrow::Cow;
-use std::fmt::Write as _;
+use core::fmt::Write as _;
 
 /// The source of an attempt's events.
 pub const SOURCE: &str = "upgrade shell";
@@ -249,7 +249,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
     }
     let protects = mode_rule.protects;
     let mut lowered = None;
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let mut id = None;
     if let Some(item) = ctx.player_mut(player).and_then(|p| p.items_mut().get_mut(at)) {
         if let Some(shell) = item.lines.as_deref_mut().and_then(|lines| lines.shell.as_mut()) {
@@ -290,7 +290,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         item.bound.get_or_insert(me);
         id = Some(item.id);
     }
-    attempt::changed(ctx, player, at, SOURCE, detail);
+    attempt::changed(ctx, player, at, SOURCE, &detail);
     if let Some(instance) = id {
         ctx.emit(Event::ItemChanged { player, instance });
     }
@@ -517,7 +517,7 @@ fn lower(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>, all: bool)
     }
     let source = if all { PURIFIER_SOURCE } else { SOLVENT_SOURCE };
     cost.spend(ctx, player, source);
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let mut id = None;
     if let Some(item) = ctx.player_mut(player).and_then(|p| p.items_mut().get_mut(at))
         && let Some(shell) = item.lines.as_deref_mut().and_then(|lines| lines.shell.as_mut())
@@ -535,7 +535,7 @@ fn lower(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>, all: bool)
         detail.push('}');
         id = Some(item.id);
     }
-    attempt::changed(ctx, player, at, source, detail);
+    attempt::changed(ctx, player, at, source, &detail);
     if let Some(instance) = id {
         ctx.emit(Event::ItemChanged { player, instance });
     }

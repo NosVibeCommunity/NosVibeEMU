@@ -20,6 +20,7 @@ pub mod monsters;
 pub mod movement;
 pub mod npcs;
 pub mod rewards;
+pub mod shops;
 pub mod specialists;
 pub mod ui;
 pub mod upgrades;

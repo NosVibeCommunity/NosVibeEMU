@@ -19,7 +19,7 @@ use ids::{Class, EquipSlot, ItemVnum, Pocket};
 use packets::chat::ChatColor;
 use packets::items::RuneEntry;
 use packets::upgrades::{OpenScrollWindow, RuneCarved, ShopEnd, UpgradeRequest, upgrade_type};
-use std::fmt::Write as _;
+use core::fmt::Write as _;
 
 /// The source of a carving's events.
 pub const SOURCE: &str = "upgrade runes";
@@ -256,7 +256,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
     }
     let after = if outcome == Outcome::Success { level + 1 } else { level };
     let ruins = outcome == Outcome::Ruin && !protected;
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(
         detail,
         "{{\"roll\":{},\"of\":{RATE_UNIT},\"outcome\":\"{}\",\"runes\":[{level},{after}],\"protected\":{protected},\
@@ -293,7 +293,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         item.bound.get_or_insert(me);
         id = Some(item.id);
     }
-    attempt::changed(ctx, player, at, SOURCE, detail);
+    attempt::changed(ctx, player, at, SOURCE, &detail);
     if let Some(instance) = id {
         ctx.emit(Event::ItemChanged { player, instance });
     }
@@ -382,9 +382,9 @@ fn remove(ctx: &mut Ctx<'_>, player: PlayerKey, at: ItemPlace, used: bool) -> Re
         }
         id = Some(item.id);
     }
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(detail, "{{\"runes\":[{level},0]}}");
-    attempt::changed(ctx, player, at, REMOVE_SOURCE, detail);
+    attempt::changed(ctx, player, at, REMOVE_SOURCE, &detail);
     if let Some(instance) = id {
         ctx.emit(Event::ItemChanged { player, instance });
     }
@@ -471,7 +471,9 @@ pub fn use_anvil(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) ->
         }
         id = Some(item.id);
     }
-    attempt::changed(ctx, player, at, ANVIL_SOURCE, String::from("{\"ruined\":[true,false]}"));
+    let mut detail = attempt::Detail::new();
+    let _ = detail.write_str("{\"ruined\":[true,false]}");
+    attempt::changed(ctx, player, at, ANVIL_SOURCE, &detail);
     if let Some(instance) = id {
         ctx.emit(Event::ItemChanged { player, instance });
     }
@@ -527,9 +529,9 @@ pub fn use_solvent(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) 
         runes.solvent_used = true;
         id = Some(item.id);
     }
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(detail, "{{\"runes\":[{level},{}]}}", level - 1);
-    attempt::changed(ctx, player, at, SOLVENT_SOURCE, detail);
+    attempt::changed(ctx, player, at, SOLVENT_SOURCE, &detail);
     if let Some(instance) = id {
         ctx.emit(Event::ItemChanged { player, instance });
     }
