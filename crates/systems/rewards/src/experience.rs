@@ -2,9 +2,10 @@
 //! up to levels ([`add`]), and what the player is shown ([`give`], [`send_levels`]).
 
 use crate::Reads;
-use content::Progression;
-use game_api::{Audience, Ctx, Earned, Entity, Event, Levels, PlayerKey};
-use ids::Class;
+use content::{Progression, Specialists, View, XpTable};
+use game_api::items::{ItemPlace, SpecialistProgress};
+use game_api::{Audience, Ctx, Earned, Entity, Event, Levels, Player, PlayerKey};
+use ids::{Class, EquipSlot, ItemInstanceId};
 use packets::chat::{ChatColor, ChatText, MessageKind, ScreenMessage, Speech};
 use packets::entity::EntityRef;
 use packets::monsters::EntityEffect;
@@ -40,6 +41,9 @@ pub const JOB_LEVEL_UP: &str = "Your job level has been increased!";
 /// `INFORMATION_HERO_LEVELUP` (reference server, English, its spelling kept).
 pub const HERO_LEVEL_UP: &str = "You hero level has been increased!";
 
+/// `SPECIALIST_SHOUTMESSAGE_LEVELUP` (reference server, English): the card a player is transformed with levelled up.
+pub const CARD_LEVEL_UP: &str = "Specialist level increased!";
+
 /// `INTERACTION_CHATMESSAGE_XP_NOT_FIRST_HIT` (reference server, English), to a killer that is not the owner.
 pub const NOT_FIRST_HIT: &str = "You didn't deal the first blow, so you receive only a part of the experience.";
 
@@ -52,6 +56,8 @@ pub struct Experience {
     pub job: u64,
     /// Hero experience.
     pub hero: u64,
+    /// The experience of the card the character is transformed with (D112).
+    pub card: u64,
 }
 
 /// A monster's experience and job experience before rates and penalties: its definition's `xp` and `job_xp` (the
@@ -69,22 +75,31 @@ pub fn monster_experience(level: u8, xp: i32, job_xp: i32) -> (i32, i32) {
     (base.saturating_add(xp).max(0), job_base.saturating_add(job_xp).max(0))
 }
 
-/// What a kill gives a character of `level` and `hero_level` for a monster of `monster_level` worth `xp` and `job_xp`
-/// ([`monster_experience`]);
-/// divided when the character is not the monster's owner (`not_owner`).
+/// What a kill gives a character of `level` and `hero_level`, transformed with a card of `card_level` or not, for a
+/// monster of `monster_level` worth `xp` and `job_xp` ([`monster_experience`]); divided when the character is not the
+/// monster's owner (`not_owner`).
 ///
 /// Each kind: the monster's value × its rate, × the penalty percent of the level difference (floored), × the
 /// low-level multiplier; then divided (integer division) for a non-owner. Job experience has no penalty from
 /// `job_free_from_monster_level` on; hero experience is given only to a hero (hero level above 0). The character's
 /// level counts up to the highest level of the table.
 ///
+/// Transformed (D112), the card gets the job experience × the job rate × the job penalty × the card's low-level
+/// multiplier (`specialists.toml` `[experience] low_level`), and the character keeps `character_job_percent` of its own
+/// job experience from card level `character_job_from_level` on, none below.
+///
 /// Source: reference server, the experience generation (its order of floors and multipliers, the penalty by level
-/// difference, the low-level multipliers, the division by 3 for a non-owner); the values are `progression.toml`'s.
+/// difference, the low-level multipliers, the division by 3 for a non-owner; transformed: the card's job experience
+/// with its own low-level multiplier, the character's job rate halved from card level 20 and 0 below); the values are
+/// `progression.toml`'s and `specialists.toml`'s.
 #[must_use]
+#[expect(clippy::too_many_arguments, reason = "the kill's numbers, each its own")]
 pub fn kill_experience(
     progression: &Progression,
+    specialists: &Specialists,
     level: u8,
     hero_level: u8,
+    card_level: Option<u8>,
     monster_level: u8,
     xp: i32,
     job_xp: i32,
@@ -104,20 +119,27 @@ pub fn kill_experience(
     let low = u64::from(progression.low_level_times(level));
     let low_job = u64::from(progression.low_job_times(level));
     let scaled = |value: u64, rate: u16, percent: u64, times: u64| value * u64::from(rate) * percent / 100 * times;
+    let job = scaled(job_xp, rates.job_xp, job_penalty, low_job);
     let mut gained = Experience {
         level: scaled(xp, rates.xp, penalty, low),
-        job: scaled(job_xp, rates.job_xp, job_penalty, low_job),
+        job: card_level.map_or(job, |card| {
+            job * u64::from(specialists.character_job_percent(card)) / 100
+        }),
         hero: if hero_level > 0 {
             scaled(xp, rates.hero_xp, penalty, low)
         } else {
             0
         },
+        card: card_level.map_or(0, |card| {
+            scaled(job_xp, rates.job_xp, job_penalty, u64::from(specialists.low_level_times(card)))
+        }),
     };
     if not_owner {
         let divisor = u64::from(table.penalty.not_owner_divisor.max(1));
         gained.level /= divisor;
         gained.job /= divisor;
         gained.hero /= divisor;
+        gained.card /= divisor;
     }
     gained
 }
@@ -208,10 +230,12 @@ fn climb(level: &mut u8, xp: &mut u64, max: u8, need: impl Fn(u8) -> Option<u64>
     gained
 }
 
-/// Gives a player experience: added to its own ([`add`]), then what changed shown and told (see [`announce`]).
-/// Nothing for a dead player or one not in the world.
+/// Gives a player experience: added to its own ([`add`]) and to the card it is transformed with ([`give_card`]),
+/// then what changed shown and told (a card level up: [`announce_card`]; then [`announce`]). Nothing for a dead player
+/// or one not in the world.
 pub fn give(ctx: &mut Ctx<'_>, player: PlayerKey, gained: Experience) {
-    let progression = ctx.view::<Reads>().progression();
+    let view = ctx.view::<Reads>();
+    let progression = view.progression();
     let Some(p) = ctx.player_mut(player) else {
         return;
     };
@@ -224,7 +248,79 @@ pub fn give(ctx: &mut Ctx<'_>, player: PlayerKey, gained: Experience) {
     let gains = add(progression, adventurer, &mut levels, &mut earned, gained);
     p.levels = levels;
     p.progress_mut().earned = earned;
+    if let Some((instance, _)) = give_card(view, p, gained.card).filter(|&(_, levels)| levels > 0) {
+        announce_card(ctx, player, instance);
+    }
+    // `lev` follows (it shows the card's experience while transformed).
     announce(ctx, player, gains);
+}
+
+/// The level of the card `player` is transformed with, if it still wears it (a kill feeds it: D112).
+#[must_use]
+pub fn card_level(view: View<'_, Reads>, player: &Player) -> Option<u8> {
+    transformed_card(view, player).map(|(_, _, progress)| progress.level)
+}
+
+/// The card `player` is transformed with, if it still wears it: its instance, definition's experience table and
+/// progress.
+fn transformed_card(view: View<'_, Reads>, player: &Player) -> Option<(ItemInstanceId, XpTable, SpecialistProgress)> {
+    let t = player.specialist.as_deref()?;
+    let card = player
+        .items()
+        .worn_in(EquipSlot::Specialist)
+        .filter(|card| card.id == t.card)?;
+    let table = view.item(card.vnum)?.specialist?.xp_table;
+    Some((card.id, table, card.specialist()))
+}
+
+/// Adds `xp` to the card `player` is transformed with: towards its next level by its table, a level up each time it
+/// reaches what the level needs (the rest carried over), nothing at the highest level. Its instance and the levels
+/// gained, when it has a card.
+///
+/// Source: reference server, the specialist's experience (none past the highest card level; the need of its level
+/// taken off and the level raised; 0 experience at the highest).
+fn give_card(view: View<'_, Reads>, player: &mut Player, xp: u64) -> Option<(ItemInstanceId, u8)> {
+    if xp == 0 {
+        return None;
+    }
+    let (instance, table, mut progress) = transformed_card(view, player)?;
+    let rules = view.specialists();
+    let max = rules.experience().max_level;
+    if progress.level >= max {
+        return Some((instance, 0));
+    }
+    progress.xp = progress.xp.saturating_add(xp);
+    let levels = climb(&mut progress.level, &mut progress.xp, max, |level| rules.level_xp(table, level));
+    if let Some(card) = player.items_mut().get_mut(ItemPlace::Worn(EquipSlot::Specialist)) {
+        card.set_specialist(progress);
+    }
+    Some((instance, levels))
+}
+
+/// A card level up: [`Event::ItemChanged`] (the sheet's free points, `slinfo`, the card's skills: `ski` when one
+/// opens), the message in the middle of the screen and the job level-up effect to the map.
+///
+/// Source: reference server, the specialist level-up handler (the message, the job level-up effect in range, the
+/// card's skills learned again; `lev` after).
+fn announce_card(ctx: &mut Ctx<'_>, player: PlayerKey, instance: ItemInstanceId) {
+    ctx.emit(Event::ItemChanged { player, instance });
+    let Some((character, instance)) = ctx.player(player).map(|p| (p.character(), p.instance())) else {
+        return;
+    };
+    ctx.send(
+        player,
+        &ScreenMessage {
+            kind: MessageKind::Middle,
+            message: ChatText::new(CARD_LEVEL_UP),
+        },
+    );
+    if let Some(instance) = instance {
+        let effect = EntityEffect {
+            entity: EntityRef::player(character),
+            effect: JOB_LEVEL_UP_EFFECT,
+        };
+        ctx.broadcast(Audience::Map(instance), &effect);
+    }
 }
 
 /// What a gain shows: a refill heals fully (combat's heal path) with its effect to the player; a level up sends
@@ -309,13 +405,17 @@ pub fn tell_not_first(ctx: &mut Ctx<'_>, player: PlayerKey) {
 /// Above level 92 the level's experience is in thousands; an adventurer's job level reads its own table (at its
 /// highest too: `experience.md` question 8); a character
 /// that is not a hero yet is shown what hero level 1 needs. Reputation and skill points are not kept yet: 0.
+/// Transformed (D112), the job fields are the card's: its level, its experience and what its level needs.
 ///
-/// Source: reference server, the `lev` generator ("refresh level").
+/// Source: reference server, the `lev` generator ("refresh level"; the card's level and experience in the job fields
+/// while transformed).
 pub fn send_levels(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let progression = ctx.view::<Reads>().progression();
+    let view = ctx.view::<Reads>();
+    let progression = view.progression();
     let Some(p) = ctx.player(player) else {
         return;
     };
+    let card = transformed_card(view, p);
     let levels = p.levels;
     let earned = p.progress().earned;
     // The table by the class: at its highest job level an adventurer's need is 0, not another class's.
@@ -327,13 +427,25 @@ pub fn send_levels(ctx: &mut Ctx<'_>, player: PlayerKey) {
             value
         }
     };
+    let (job_level, job_level_xp, job_need) = match card {
+        Some((_, table, progress)) => (
+            progress.level,
+            progress.xp,
+            view.specialists().level_xp(table, progress.level).unwrap_or(0),
+        ),
+        None => (
+            levels.job,
+            earned.job_xp,
+            progression.job_xp(levels.job, adventurer).unwrap_or(0),
+        ),
+    };
     let packet = LevelsPacket {
         level: levels.level,
         level_xp: thousands(earned.level_xp),
-        job_level: levels.job,
-        job_level_xp: earned.job_xp,
+        job_level,
+        job_level_xp,
         level_xp_max: thousands(progression.level_xp(levels.level).unwrap_or(0)),
-        job_level_xp_max: narrow(progression.job_xp(levels.job, adventurer).unwrap_or(0)),
+        job_level_xp_max: narrow(job_need),
         reputation: 0,
         cp: 0,
         hero_level_xp: earned.hero_xp,
@@ -346,4 +458,13 @@ pub fn send_levels(ctx: &mut Ctx<'_>, player: PlayerKey) {
 
 fn narrow(value: u64) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
+}
+
+/// On [`Event::Transformed`] and [`Event::TurnedBack`]: `lev` (its job fields are the card's while transformed).
+///
+/// Source: reference server, the transform and untransform handlers (`lev` sent with the form).
+pub fn on_form_changed(ctx: &mut Ctx<'_>, event: &Event) {
+    if let Event::Transformed { player } | Event::TurnedBack { player } = *event {
+        send_levels(ctx, player);
+    }
 }

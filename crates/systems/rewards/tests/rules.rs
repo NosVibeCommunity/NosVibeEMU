@@ -3,6 +3,7 @@
 //! up to level 3; a non-owner's divided by 2; the refill up to level 4) (`docs/spec/rewards/experience.md`).
 
 use crate::support::content;
+use content::Specialists;
 use game_api::{Earned, Levels};
 use system_rewards::drops::penalised;
 use system_rewards::experience::{Experience, Gains, add, kill_experience};
@@ -18,66 +19,72 @@ fn a_kill_gives_its_experience_with_the_penalty_and_the_low_level_multiplier() {
     let content = content();
     let p = content.progression();
     // Monster 1 of the synthetic content: level 3, 12 experience, 4 job experience.
-    let low = kill_experience(p, 1, 0, 3, 12, 4, false);
+    let low = kill_experience(p, &Specialists::default(), 1, 0, None, 3, 12, 4, false);
     assert_eq!(
         low,
         Experience {
             level: 24,
             job: 8,
-            hero: 0
+            hero: 0,
+            card: 0
         },
         "×2 at level 1"
     );
     assert_eq!(
-        kill_experience(p, 6, 0, 3, 12, 4, false),
+        kill_experience(p, &Specialists::default(), 6, 0, None, 3, 12, 4, false),
         Experience {
             level: 12,
             job: 4,
-            hero: 0
+            hero: 0,
+            card: 0
         },
         "3 above: free"
     );
     // 4 above: 80 % of 12 is 9.6, floored.
     assert_eq!(
-        kill_experience(p, 7, 0, 3, 12, 4, false),
+        kill_experience(p, &Specialists::default(), 7, 0, None, 3, 12, 4, false),
         Experience {
             level: 9,
             job: 3,
-            hero: 0
+            hero: 0,
+            card: 0
         }
     );
     assert_eq!(
-        kill_experience(p, 9, 0, 3, 12, 4, false),
+        kill_experience(p, &Specialists::default(), 9, 0, None, 3, 12, 4, false),
         Experience {
             level: 2,
             job: 0,
-            hero: 0
+            hero: 0,
+            card: 0
         },
         "20 %"
     );
     // Past the steps: 5 %; a level above the table's highest counts as the highest (10: 7 above).
-    assert_eq!(kill_experience(p, 200, 0, 3, 100, 100, false).level, 5);
+    assert_eq!(kill_experience(p, &Specialists::default(), 200, 0, None, 3, 100, 100, false).level, 5);
     // A monster above the player: no penalty.
     assert_eq!(
-        kill_experience(p, 4, 0, 9, 12, 4, false),
+        kill_experience(p, &Specialists::default(), 4, 0, None, 9, 12, 4, false),
         Experience {
             level: 12,
             job: 4,
-            hero: 0
+            hero: 0,
+            card: 0
         }
     );
     // A non-owner: divided by 2 after everything (24 → 12, 8 → 4); a hero gets hero experience.
     assert_eq!(
-        kill_experience(p, 1, 0, 3, 12, 4, true),
+        kill_experience(p, &Specialists::default(), 1, 0, None, 3, 12, 4, true),
         Experience {
             level: 12,
             job: 4,
-            hero: 0
+            hero: 0,
+            card: 0
         }
     );
-    assert_eq!(kill_experience(p, 5, 1, 3, 12, 4, false).hero, 12);
+    assert_eq!(kill_experience(p, &Specialists::default(), 5, 1, None, 3, 12, 4, false).hero, 12);
     // A monster worth nothing (or less) gives nothing.
-    assert_eq!(kill_experience(p, 1, 0, 3, -5, 0, false), Experience::default());
+    assert_eq!(kill_experience(p, &Specialists::default(), 1, 0, None, 3, -5, 0, false), Experience::default());
 }
 
 /// Source: reference server, the final experience and the level up (the need taken off and the rest kept, 0 at the
@@ -97,6 +104,7 @@ fn experience_adds_up_to_levels() {
             level: 260,
             job: 0,
             hero: 0,
+            card: 0,
         },
     );
     assert_eq!(
@@ -126,6 +134,7 @@ fn experience_adds_up_to_levels() {
             level: 1_000_000,
             job: 0,
             hero: 0,
+            card: 0,
         },
     );
     assert_eq!((l.level, e.level_xp), (10, 0));
@@ -138,6 +147,7 @@ fn experience_adds_up_to_levels() {
             level: 50,
             job: 0,
             hero: 0,
+            card: 0,
         },
     );
     assert_eq!(
@@ -158,6 +168,7 @@ fn experience_adds_up_to_levels() {
             level: 0,
             job: 300,
             hero: 0,
+            card: 0,
         },
     );
     assert_eq!((l.job, e.job_xp, gains.jobs), (5, 0, 1));
@@ -172,6 +183,7 @@ fn experience_adds_up_to_levels() {
             level: 0,
             job: 70,
             hero: 0,
+            card: 0,
         },
     );
     assert_eq!((l.job, e.job_xp), (2, 10));
@@ -188,7 +200,8 @@ fn experience_adds_up_to_levels() {
             Experience {
                 level: 0,
                 job: 0,
-                hero: 99_999
+                hero: 99_999,
+                card: 0,
             }
         ),
         Gains::default()
@@ -216,7 +229,8 @@ fn a_low_level_refills_each_tenth_of_its_bar() {
             Experience {
                 level: 5,
                 job: 0,
-                hero: 0
+                hero: 0,
+                card: 0
             }
         )
         .refilled
@@ -230,7 +244,8 @@ fn a_low_level_refills_each_tenth_of_its_bar() {
             Experience {
                 level: 5,
                 job: 0,
-                hero: 0
+                hero: 0,
+                card: 0
             }
         )
         .refilled,
@@ -248,7 +263,8 @@ fn a_low_level_refills_each_tenth_of_its_bar() {
             Experience {
                 level: 1000,
                 job: 0,
-                hero: 0
+                hero: 0,
+                card: 0
             }
         )
         .refilled
@@ -278,4 +294,26 @@ fn a_monster_gives_its_level_base_plus_its_offsets() {
     assert_eq!(monster_experience(20, 0, 0), (1400, 120));
     assert_eq!(monster_experience(61, 0, 0), (4270, 105));
     assert_eq!(monster_experience(43, -16_498, -200), (0, 0));
+}
+
+/// Transformed, the card gets the job experience with its own low-level multiplier (synthetic `specialists.toml`: ×10
+/// up to card level 2, ×5 up to 4), and the character keeps half its job experience from card level 5, none below.
+///
+/// Source: reference server, the experience generation (the card's job experience with its low-level multiplier; the
+/// character's job rate halved from card level 20 and 0 below) (`docs/spec/rewards/experience.md` §6).
+#[test]
+fn a_kill_while_transformed_feeds_the_card_and_shares_the_job_experience_by_its_level() {
+    let content = content();
+    let p = content.progression();
+    let s = content.specialists();
+    // Monster 1: level 3, 4 job experience; a character of level 6 takes it whole (×1, no penalty).
+    let at = |card| kill_experience(p, s, 6, 0, card, 3, 12, 4, false);
+    assert_eq!((at(None).job, at(None).card), (4, 0), "untransformed: no card experience");
+    assert_eq!((at(Some(1)).job, at(Some(1)).card), (0, 40), "card level 1: ×10, the character none");
+    assert_eq!((at(Some(2)).job, at(Some(2)).card), (0, 40), "level 2: the band's last");
+    assert_eq!((at(Some(3)).job, at(Some(3)).card), (0, 20), "level 3: ×5");
+    assert_eq!((at(Some(4)).job, at(Some(4)).card), (0, 20), "level 4: ×5");
+    assert_eq!((at(Some(5)).job, at(Some(5)).card), (2, 4), "level 5: ×1, the character half");
+    // A non-owner's is divided like the rest.
+    assert_eq!(kill_experience(p, s, 6, 0, Some(1), 3, 12, 4, true).card, 20);
 }

@@ -35,6 +35,8 @@ content::declare_reads!(
         Drops: ReadAtUse,       // the monster's and the map's drop lists
         MapAttributes: ReadAtUse, // whether a map is a base map (gold)
         MapGrid: ReadAtUse,     // the walkable cells a drop lands on
+        SpecialistRules: ReadAtUse, // a card's experience tables, low-level multipliers, the character's job share
+        ItemStats: ReadAtUse,   // a card's experience table (`specialist.xp_table`)
     }
 );
 
@@ -47,6 +49,9 @@ pub fn register(r: &mut Registrar<'_>) {
     r.map_join(MapJoinSlot::GroundItems, ground::send_ground);
 
     r.on(EventKind::Died, drops::on_died);
+    // `lev` shows the card's level while transformed (D112).
+    r.on(EventKind::Transformed, experience::on_form_changed);
+    r.on(EventKind::TurnedBack, experience::on_form_changed);
 
     r.tick(ground::tick);
 
