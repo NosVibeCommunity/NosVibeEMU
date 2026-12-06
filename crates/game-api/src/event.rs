@@ -171,6 +171,20 @@ pub enum Event {
         /// Whose.
         entity: Entity,
     },
+    /// A player transformed with its worn specialist card: [`world::Player::specialist`] holds the transformation. The
+    /// specialists system raises it after its own packets (`docs/spec/specialists/transformation.md` §3); presence
+    /// shows the look to the instance, the stats system rebuilds the sheet with the card, combat swaps the skill list.
+    Transformed {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// A player turned back from its specialist card: [`world::Player::specialist`] is `None` again (`sl 0`, both
+    /// point pools empty, the card taken off, an abort action, a reload). Raised by the specialists system, followed
+    /// as [`Event::Transformed`] is. Not raised when a player leaves the world transformed: it is dropped silently.
+    TurnedBack {
+        /// The player.
+        player: PlayerKey,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -208,6 +222,8 @@ impl Event {
             Self::DamageRequested { .. } => EventKind::DamageRequested,
             Self::CardApplied { .. } => EventKind::CardApplied,
             Self::BuffsChanged { .. } => EventKind::BuffsChanged,
+            Self::Transformed { .. } => EventKind::Transformed,
+            Self::TurnedBack { .. } => EventKind::TurnedBack,
         }
     }
 }
@@ -257,11 +273,15 @@ pub enum EventKind {
     CardApplied,
     /// [`Event::BuffsChanged`].
     BuffsChanged,
+    /// [`Event::Transformed`].
+    Transformed,
+    /// [`Event::TurnedBack`].
+    TurnedBack,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 23] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -283,6 +303,8 @@ impl EventKind {
         Self::DamageRequested,
         Self::CardApplied,
         Self::BuffsChanged,
+        Self::Transformed,
+        Self::TurnedBack,
     ];
 
     /// Its position in [`EventKind::ALL`].

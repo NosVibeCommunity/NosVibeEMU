@@ -126,6 +126,8 @@ pub fn on_maxima_changed(ctx: &mut Ctx<'_>, event: &Event) {
         | Event::ItemChanged { player, .. }
         | Event::LevelChanged { player }
         | Event::SkillsChanged { player }
+        | Event::Transformed { player }
+        | Event::TurnedBack { player }
         | Event::BuffsChanged {
             entity: Entity::Player(player),
         } => player,

@@ -68,6 +68,8 @@ pub fn register(r: &mut Registrar<'_>) {
         EventKind::LevelChanged,
         EventKind::SkillsChanged,
         EventKind::BuffsChanged,
+        EventKind::Transformed,
+        EventKind::TurnedBack,
     ] {
         r.on(kind, window::on_source_changed);
     }

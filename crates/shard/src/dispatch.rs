@@ -131,7 +131,9 @@ impl Shard {
             | Event::TattooChanged { player }
             | Event::LevelChanged { player }
             | Event::Revived { player }
-            | Event::SkillsChanged { player } => self.state.world.player(player).and_then(Player::instance),
+            | Event::SkillsChanged { player }
+            | Event::Transformed { player }
+            | Event::TurnedBack { player } => self.state.world.player(player).and_then(Player::instance),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
             Event::Damaged { target, .. }
