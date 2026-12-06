@@ -7,17 +7,25 @@
 //! actions end in `&@` and a comment of the client's authors (`n_run 13 0&@`): the comment is dropped. A `%` line
 //! whose value is not a number is a line its authors commented out (`% c`, `% //c …`: 38 in the owner's client): it
 //! is counted and skipped, and the lines after it stay in the dialog before.
+//!
+//! The client's shop signs (`shoptype.dat`, [`signs`]) go into the same file: per sign, the services its shop window
+//! offers.
 
-use content::{DialogDoc, DialogsDoc};
+use content::{DialogDoc, DialogsDoc, SignDoc};
 use std::collections::BTreeMap;
 use std::fmt;
 
 /// The record of `NSgtdData.NOS`.
 pub const FILE: &str = "npctalk.dat";
 
+/// The record of `NSgtdData.NOS` with the shop signs.
+pub const SIGNS_FILE: &str = "shoptype.dat";
+
 /// What the import read.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct DialogReport {
+    /// Shop signs read (`shoptype.dat`).
+    pub signs: usize,
     /// Dialogs read (every `%` line with a number), and how many have a server action.
     pub dialogs: (usize, usize),
     /// `%` lines whose value is not a number: lines commented out, skipped.
@@ -39,8 +47,8 @@ impl fmt::Display for DialogReport {
         write!(
             f,
             "dialogs: {} ({} with a server action), n_run {}, shopping {}; page turns not kept {}; lines commented out \
-             {}",
-            self.dialogs.0, self.dialogs.1, self.runs, self.shopping, self.page_turns, self.commented
+             {}; shop signs {}",
+            self.dialogs.0, self.dialogs.1, self.runs, self.shopping, self.page_turns, self.commented, self.signs
         )?;
         if !self.other.is_empty() {
             let other: Vec<String> = self
@@ -132,7 +140,45 @@ pub fn dialogs(text: &str) -> Result<(DialogsDoc, DialogReport), String> {
     );
     report.runs = dialogs.iter().map(|dialog| dialog.run.len()).sum();
     report.shopping = dialogs.iter().map(|dialog| dialog.shopping.len()).sum();
-    Ok((DialogsDoc { dialog: dialogs }, report))
+    Ok((
+        DialogsDoc {
+            dialog: dialogs,
+            sign: Vec::new(),
+        },
+        report,
+    ))
+}
+
+/// The shop signs of `shoptype.dat`'s text (decoded rows): each line `<sign> <service> <service>…`; lines starting
+/// with `#` are its authors' comments (the service names, the shop each sign is for), `~` ends the file.
+///
+/// # Errors
+///
+/// A message when a line is not numbers or a sign comes twice.
+pub fn signs(text: &str) -> Result<Vec<SignDoc>, String> {
+    let mut signs: Vec<SignDoc> = Vec::new();
+    let mut seen = BTreeMap::new();
+    for (index, line) in text.split('\n').enumerate() {
+        let number = index + 1;
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') || line == "~" {
+            continue;
+        }
+        let mut words = line.split_whitespace().map(str::parse::<u8>);
+        let (Some(Ok(id)), Ok(mut services)) = (words.next(), words.collect::<Result<Vec<u8>, _>>()) else {
+            return Err(format!("{SIGNS_FILE}:{number}: not a sign and its services: {line}"));
+        };
+        if let Some(first) = seen.insert(id, number) {
+            return Err(format!(
+                "{SIGNS_FILE}:{number}: sign {id} again (first at line {first})"
+            ));
+        }
+        services.sort_unstable();
+        services.dedup();
+        signs.push(SignDoc { id, services });
+    }
+    signs.sort_by_key(|sign| sign.id);
+    Ok(signs)
 }
 
 /// `dialogs.toml`: one line per dialog (`{ id = 7, run = [[2, 0]], shopping = [3] }` as `[[dialog]]` tables).
@@ -162,6 +208,17 @@ pub fn document(doc: &DialogsDoc, header: &str) -> String {
             let tabs: Vec<String> = dialog.shopping.iter().map(u8::to_string).collect();
             out.push_str("shopping = [");
             out.push_str(&tabs.join(", "));
+            out.push_str("]\n");
+        }
+    }
+    for sign in &doc.sign {
+        out.push_str("\n[[sign]]\nid = ");
+        out.push_str(&sign.id.to_string());
+        out.push('\n');
+        if !sign.services.is_empty() {
+            let services: Vec<String> = sign.services.iter().map(u8::to_string).collect();
+            out.push_str("services = [");
+            out.push_str(&services.join(", "));
             out.push_str("]\n");
         }
     }

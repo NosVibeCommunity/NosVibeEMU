@@ -95,13 +95,25 @@ fn a_dialog_button_opens_its_window_and_records_it() {
     assert_eq!(window(&sim).map(|w| w.window), Some(WindowKind::Npc { code: 41 }));
 }
 
+/// The upgrade, jewellery, rarity, sum and specialist windows are tabs of the shop window its sign names
+/// (`shoptype.dat`), not buttons of the dialog: dialog 100 has none of them, its sign 1 has their services (council
+/// P7A N1). The upgrade window's tab may send any argument.
+#[test]
+fn a_service_of_the_shop_sign_opens_its_window() {
+    let (mut sim, session) = entered(NEAR);
+    assert_eq!(exchange(&mut sim, session, "n_run 2 5 2 1"), ["wopen 1 0"]);
+    assert_eq!(exchange(&mut sim, session, "n_run 12 7 2 1"), ["wopen 7 0"]);
+    assert_eq!(exchange(&mut sim, session, "n_run 12 9 2 1"), ["wopen 9 0"]);
+    assert_eq!(window(&sim).map(|w| w.window), Some(WindowKind::Npc { code: 9 }));
+}
+
 #[test]
 fn a_request_the_dialog_cannot_send_is_refused() {
     let (mut sim, session) = entered(NEAR);
-    // Dialog 100 has `n_run 12` with 7, 8, 9 and 41: not 32 (the bazaar), which the reference would open.
+    // The NPC's sign offers `n_run 12` with 7, 8, 9 and 41: not 32 (the bazaar), which the reference would open.
     assert!(exchange(&mut sim, session, "n_run 12 32 2 1").is_empty());
-    // A known kind with an argument the dialog lacks.
-    assert!(exchange(&mut sim, session, "n_run 2 5 2 1").is_empty());
+    // A known kind with an argument the dialog lacks, and no service of the sign sends it.
+    assert!(exchange(&mut sim, session, "n_run 14 1 2 1").is_empty());
     // Without the NPC, or naming something else than an NPC.
     assert!(exchange(&mut sim, session, "n_run 2 0").is_empty());
     assert!(exchange(&mut sim, session, "n_run 2 0 1 1").is_empty());

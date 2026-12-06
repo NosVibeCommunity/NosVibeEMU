@@ -42,18 +42,43 @@ fn refused(content: &Content, path: &str, from: &str, to: &str) -> Vec<Reason> {
 fn a_dialog_offers_exactly_the_buttons_it_lists() {
     let content = synthetic();
     let dialogs = content.view::<Reads>().dialogs();
-    let upgrade = dialogs.get(100).unwrap();
-    assert!(upgrade.offers_run(2, 0));
-    assert!(upgrade.offers_run(12, 41));
-    // Same kind, another argument: n_run 12 opens only the windows its buttons name (D133).
-    assert!(!upgrade.offers_run(12, 42));
-    assert!(upgrade.offers_run_kind(12));
-    assert!(!upgrade.offers_run_kind(4));
-    assert!(upgrade.offers_shopping(1) && upgrade.offers_shopping(2));
-    assert!(!upgrade.offers_shopping(0));
+    let town = dialogs.get(100).unwrap();
+    assert!(town.offers_run(14, 0));
+    assert!(!town.offers_run(14, 1) && !town.offers_run(2, 0));
+    assert!(town.offers_run_kind(14));
+    assert!(!town.offers_run_kind(12));
+    // A dialog's `shopping` names its shop's sign (council P7A N1).
+    assert!(town.offers_shopping(1));
+    assert!(!town.offers_shopping(2));
     assert!(dialogs.get(7).unwrap().runs.is_empty());
     assert!(dialogs.get(8).is_none());
     assert!(content.gaps().missing_dialogs.is_empty());
+}
+
+/// The shop signs (`shoptype.dat`): the services of a sign's window open the windows their tabs name, each with its
+/// argument where the window needs one (council P7A N1).
+#[test]
+fn a_sign_offers_the_windows_of_its_services() {
+    let content = synthetic();
+    let dialogs = content.view::<Reads>().dialogs();
+    let town = dialogs.sign(1).unwrap();
+    for (kind, arg) in [(2, 0), (2, 3), (10, 0), (12, 7), (12, 8), (12, 9), (12, 41)] {
+        assert!(town.offers_run(kind, arg), "n_run {kind} {arg}");
+    }
+    // Same kind, another window: n_run 12 opens only the windows its services name (D133); no production service.
+    assert!(!town.offers_run(12, 42) && !town.offers_run(14, 0) && !town.offers_run(4, 0));
+    let teacher = dialogs.sign(2).unwrap();
+    assert!(!teacher.offers_run(2, 0));
+    assert!(dialogs.sign(3).is_none());
+    // A sign twice is refused.
+    let reasons = refused(&content, "dialogs.toml", "[[sign]]\nid = 2", "[[sign]]\nid = 1");
+    assert!(
+        reasons.contains(&Reason::Duplicate {
+            kind: ContentKind::Dialog,
+            id: 1
+        }),
+        "{reasons:?}"
+    );
 }
 
 #[test]
@@ -349,7 +374,7 @@ fn each_new_part_has_its_diff() {
         let prepared = edited(&content, path, from, to).unwrap();
         content::Diff::between(&content, prepared.content())
     };
-    let changed = diff("dialogs.toml", "shopping = [1, 2]", "shopping = [1]");
+    let changed = diff("dialogs.toml", "shopping = [1]", "shopping = [1, 2]");
     assert_eq!(changed.dialogs().changed(), [100]);
     assert_eq!(changed.parts().collect::<Vec<_>>(), [ContentPart::Dialogs]);
     let changed = diff(

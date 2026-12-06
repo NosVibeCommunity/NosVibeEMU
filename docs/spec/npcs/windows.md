@@ -35,8 +35,8 @@ items (7.5–7.7).
 | `n_run 12 <code> 2 <npc>` | `wopen <code> 0`, only for a `<code>` the NPC's dialog has a button for (a code outside 0–255: nothing) | reference (the open-window run handler: any code the client names, a defect not copied) |
 | `n_run 14 <arg> 2 <npc>` | `wopen 27 0` and the recipe list: the shops system (7.4), which records `Npc { code: 27 }` the same way | plan D137 |
 
-Each is registered by the npcs system with `needs_npc: true`, so the dialog and reach checks of
-[`dialogs.md`](dialogs.md) §3 run first.
+Each is registered by the npcs system with `needs_npc: true`, so the reach check and the offer check (the NPC's
+dialog or its shop sign's services) of [`dialogs.md`](dialogs.md) §3 run first.
 
 ## 4. Open questions
 

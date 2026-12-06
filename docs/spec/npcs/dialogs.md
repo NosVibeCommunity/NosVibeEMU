@@ -16,7 +16,7 @@ Sources are named per rule: **plan** (the decision), **reference** (the referenc
 | `npc_req <entity kind> <id>` | C→S | the entity clicked: `2` an NPC (its client ID); `1` a player's shop | reference (`npc_req` client packet) |
 | `npc_req 2 <id> <dialog>` | S→C | the NPC's client ID, the dialog the client draws from `npctalk.dat` | reference (the NPC dialog packet) |
 | `n_run <kind> <arg> [<entity kind> <id> [<confirmation>]]` | C→S | a button of a dialog (`n_run <kind> <arg> 2 <npc>`), or an answer the server asked for (the mate window's `n_run 4 <action> 3 <mate>`) | reference (`n_run` packet: run type, argument, visual type, NPC ID, confirmation) |
-| `shop 2 <id> 1 <menu> <sign> <name>` | S→C | the sign over an NPC with a shop: `menu` and `sign` (the client's `shoptype.dat`) from `shops/<map>.toml`, the name to the end of the line | reference (the NPC shop packet; the map listing sends it after the NPC's `in`) |
+| `shop 2 <id> 1 <menu> <sign> <name>` | S→C | the sign over an NPC with a shop: `menu` and `sign` (the client's `shoptype.dat`) from `shops/<map>.toml`, the name to the end of the line. A click on the sign opens the sign's shop window on the client, as a dialog's `shopping <sign>` does | reference (the NPC shop packet; the map listing sends it after the NPC's `in`); client (`npctalk.dat`'s `shopping <n>` are the signs of `shoptype.dat`) |
 
 ## 2. Talking (`npc_req`)
 
@@ -33,12 +33,12 @@ Sources are named per rule: **plan** (the decision), **reference** (the referenc
 | Rule | Source |
 |---|---|
 | `n_run` is the npcs system's; each kind is a registration (`Registrar::npc_run(kind, NpcRun { needs_npc, handler })`, one per kind, a second refused like a packet header). An unknown kind does nothing | plan D134; reference: its handler container (one per run type, an unknown one logged) |
-| A kind **from a dialog** (`needs_npc: true`) runs only when the line names an NPC (entity kind `2` and an ID), that NPC is at hand (§2), and **its dialog has the button** `n_run <kind> <arg>` (`dialogs.toml`, imported from `npctalk.dat`). Its handler gets the NPC | plan D131, D132; reference: neither check (so its `n_run 12` opens any window the client names: a defect not copied) |
+| A kind **from a dialog** (`needs_npc: true`) runs only when the line names an NPC (entity kind `2` and an ID), that NPC is at hand (§2), and it **offers** `n_run <kind> <arg>` (`Ctx::npc_offers_run`): a button of its dialog (`dialogs.toml`, imported from `npctalk.dat`), or a service tab of its shop's window: the sign of its shop (`shops/<map>.toml` `sign`) has the service that sends it (`[[sign]]`, imported from `shoptype.dat`; `content::SERVICE_RUNS`: 4 upgrade `n_run 2`, 6 rarity `12 7`, 10 jewellery `10`, 12 sum `12 8`, 13 and 21 production `14`, 20 specialist upgrade `12 9`, 45 perfection `12 41`). Its handler gets the NPC | plan D131, D132; client (`shoptype.dat`: the upgrade, rarity, sum and specialist windows are tabs of the shop window, which is why `npctalk.dat` has almost no `n_run 2`, `10`, `12`; council P7A N1); reference: neither check (so its `n_run 12` opens any window the client names: a defect not copied) |
 | A kind **not from a dialog** (`needs_npc: false`: the mate window's `n_run 4`) runs as sent; its handler checks what it needs | plan D134; reference (the mate handler) |
 | The handler runs as its own system (`Ctx::dispatch_npc_run`): its content view, timers and pins are its own. A panic in it is contained in the npcs system's call (its scope names `npcs`) | ours (the registry's second level, D134) |
 | Refused requests answer nothing (the client sent what its own dialog cannot); the engine counts them as refused packets | plan D131 |
 | Kinds of Phase 7: `2`, `10`, `12` (windows, here), `14` (crafting, the shops system: task 7.4), `4` (mates, the companions system). Every other `npctalk.dat` kind answers nothing until its system exists | plan D133, D151 |
-| A reload that removes a button refuses the next request that needs it (`Dialogs` read at use) | plan (the reload table) |
+| A reload that removes a button or a service refuses the next request that needs it (`Dialogs` and `Shops` read at use) | plan (the reload table) |
 
 ## 4. The shop sign
 

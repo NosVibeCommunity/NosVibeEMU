@@ -1,6 +1,6 @@
 //! Shops and crafting in the simulator (D135–D137): each rule of `docs/spec/shops/shops.md` and `crafting.md`.
 
-use crate::support::{FAR, Hero, exchange, of, player, window};
+use crate::support::{FAR, Hero, commit, content, exchange, of, player, window};
 use game_api::items::ItemPlace;
 use game_api::{Standing, WindowKind};
 use ids::{CharacterId, ItemVnum, Pocket};
@@ -29,9 +29,55 @@ fn a_tab_lists_its_rows_with_the_tax_and_records_the_window() {
         exchange(&mut sim, session, "shopping 2 0 2 1"),
         ["n_inv 2 1 0 100 1.3.1243.-1.100 0.4.75.0.0.50.0.0"]
     );
-    // A tab the dialog lacks, another entity kind: nothing.
+    // The tabs are the shop's: the NPC's dialog names only its sign (`shopping 1`), the client's window sends the tab
+    // (council P7A N1). A tab the shop lacks, another entity kind: nothing.
     assert!(exchange(&mut sim, session, "shopping 3 0 2 1").is_empty());
     assert!(exchange(&mut sim, session, "shopping 1 0 1 1").is_empty());
+}
+
+/// A family (5) or miniland (4) shop lists nothing and sells nothing: no item shop (`shops.md` §9; council P7A N10).
+#[test]
+fn a_family_or_miniland_shop_lists_and_sells_nothing() {
+    for menu in [4, 5] {
+        let (mut sim, session) = Hero::near(1000).enter();
+        let base = content();
+        commit(
+            &mut sim,
+            &base,
+            "shops/1.toml",
+            "sign = 1\n",
+            &format!("sign = 1\nmenu = {menu}\n"),
+        );
+        sim.received(session).unwrap();
+        assert!(
+            exchange(&mut sim, session, "shopping 1 0 2 1").is_empty(),
+            "menu {menu}"
+        );
+        assert_eq!(window(&sim), None);
+    }
+}
+
+/// A window a reload took away is closed: the buy is refused and nothing is listed again (council P7A N9).
+#[test]
+fn a_buy_after_a_reload_took_the_tab_away_lists_nothing_and_closes_the_window() {
+    let (mut sim, session) = Hero::near(1000).enter();
+    assert_eq!(of(&exchange(&mut sim, session, "shopping 2 0 2 1"), "n_inv").len(), 1);
+    let base = content();
+    let text = String::from_utf8(base.source().file("shops/1.toml").unwrap().to_vec()).unwrap();
+    let tab_2 = &text[text.find("[[shop.tab]]\ntab = 2").unwrap()..];
+    commit(&mut sim, &base, "shops/1.toml", tab_2, "");
+    sim.received(session).unwrap();
+    assert!(exchange(&mut sim, session, "buy 2 1 3 1").is_empty());
+    assert_eq!(window(&sim), None);
+    assert_eq!(player(&sim).progress().gold(), 1000);
+    // The menu changed to a family shop: the item tab's window closes as well.
+    let (mut sim, session) = Hero::near(1000).enter();
+    exchange(&mut sim, session, "shopping 1 0 2 1");
+    commit(&mut sim, &base, "shops/1.toml", "sign = 1\n", "sign = 1\nmenu = 5\n");
+    sim.received(session).unwrap();
+    assert!(exchange(&mut sim, session, "buy 2 1 1 1").is_empty());
+    assert!(exchange(&mut sim, session, "sell 2 1 0 0 1").is_empty());
+    assert_eq!(window(&sim), None);
 }
 
 #[test]

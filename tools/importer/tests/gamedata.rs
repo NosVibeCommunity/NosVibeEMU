@@ -255,6 +255,25 @@ fn npctalk_dat() -> String {
     .join("\n")
 }
 
+/// `shoptype.dat`: two signs, invented, of the client's shape: the authors' comments, a service twice, a trailing
+/// space, the end mark.
+fn shoptype_dat() -> String {
+    [
+        "#data format",
+        "# index service...(up to 6)",
+        "#4 upgrade",
+        "",
+        "#a smith",
+        "3 1 2 4 4 ",
+        "",
+        "#an alchemist",
+        "7 11 12 20 45",
+        "~",
+        "",
+    ]
+    .join("\n")
+}
+
 fn client(scratch: &Scratch) {
     let (item, card, skill, monster, bcard) = (item_dat(), card_dat(), skill_dat(), monster_dat(), bcard_dat());
     scratch.write(
@@ -266,6 +285,7 @@ fn client(scratch: &Scratch) {
             ("monster.dat", monster.as_bytes()),
             ("BCard.dat", bcard.as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
+            ("shoptype.dat", shoptype_dat().as_bytes()),
         ]),
     );
     // uk "Caf\xE9" (é in 1252), fr the same, cz "\x9Aaty" (š in 1250).
@@ -655,6 +675,7 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
             ("monster.dat", monster_dat().as_bytes()),
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
+            ("shoptype.dat", shoptype_dat().as_bytes()),
         ]),
     );
     assert_eq!(run(&args("client")), ExitCode::FAILURE);
@@ -733,6 +754,7 @@ fn a_record_without_definitions_replaces_nothing() {
         ("monster.dat", monster_dat()),
         ("BCard.dat", bcard_dat()),
         ("npctalk.dat", npctalk_dat()),
+        ("shoptype.dat", shoptype_dat()),
     ];
     for empty in 0..records.len() {
         let texts: Vec<(&str, &[u8])> = records
@@ -828,6 +850,7 @@ fn basic_positions_past_the_slot_are_kept() {
             ("monster.dat", monster_dat().as_bytes()),
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
+            ("shoptype.dat", shoptype_dat().as_bytes()),
         ]),
     );
     let args: Vec<OsString> = vec![
@@ -864,6 +887,7 @@ fn flag_values_and_a_replaced_morph_are_kept() {
             ("monster.dat", monster_dat().as_bytes()),
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
+            ("shoptype.dat", shoptype_dat().as_bytes()),
         ]),
     );
     let args: Vec<OsString> = vec![
@@ -905,6 +929,7 @@ fn a_miniland_side_of_zero_is_one_cell() {
             ("monster.dat", monster_dat().as_bytes()),
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
+            ("shoptype.dat", shoptype_dat().as_bytes()),
         ]),
     );
     let args: Vec<OsString> = vec![
@@ -927,12 +952,35 @@ fn the_dialogs_keep_only_what_their_buttons_send_the_server() {
     let content = imported(&scratch);
     let text = std::fs::read_to_string(scratch.path("content/dialogs.toml")).unwrap();
     assert!(
-        text.ends_with("\n[[dialog]]\nid = 1\nrun = [[13, 0], [14, 0]]\nshopping = [3]\n\n[[dialog]]\nid = 2\n\n[[dialog]]\nid = 7\nrun = [[12, 9]]\n"),
+        text.ends_with(
+            "\n[[dialog]]\nid = 1\nrun = [[13, 0], [14, 0]]\nshopping = [3]\n\n[[dialog]]\nid = 2\n\n[[dialog]]\nid = \
+             7\nrun = [[12, 9]]\n\n[[sign]]\nid = 3\nservices = [1, 2, 4]\n\n[[sign]]\nid = 7\nservices = [11, 12, 20, \
+             45]\n"
+        ),
         "{text}"
     );
     let dialogs = content.dialogs();
     assert!(dialogs.get(1).unwrap().offers_run(13, 0));
     assert!(dialogs.get(2).unwrap().runs.is_empty());
+    // The signs' services open the service windows without a dialog button (council P7A N1): 4 the upgrade
+    // (`n_run 2`, any argument), 12 the sum (`n_run 12 8` only), 20 the specialist upgrade (`n_run 12 9`).
+    let smith = dialogs.sign(3).unwrap();
+    assert!(smith.offers_run(2, 0) && smith.offers_run(2, 5));
+    assert!(!smith.offers_run(12, 8) && !smith.offers_run(14, 0));
+    let alchemist = dialogs.sign(7).unwrap();
+    assert!(alchemist.offers_run(12, 8) && alchemist.offers_run(12, 9) && alchemist.offers_run(12, 41));
+    assert!(!alchemist.offers_run(12, 7) && !alchemist.offers_run(2, 0));
+    assert!(dialogs.sign(4).is_none());
+    assert!(
+        importer::gamedata::dialogs::signs("3 1\n3 2\n")
+            .unwrap_err()
+            .contains("sign 3 again")
+    );
+    assert!(
+        importer::gamedata::dialogs::signs("3 x\n")
+            .unwrap_err()
+            .contains("not a sign")
+    );
     let (_, report) = importer::gamedata::dialogs::dialogs(&npctalk_dat()).unwrap();
     assert_eq!(report.dialogs, (3, 2));
     assert_eq!((report.runs, report.shopping, report.page_turns), (3, 1, 2));

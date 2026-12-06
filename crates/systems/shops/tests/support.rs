@@ -1,6 +1,6 @@
 //! The simulator with one character in the world.
 
-use content::{CellPos, Content};
+use content::{CellPos, ChangeSet, Content};
 use game_api::items::{ItemInstance, ItemPlace, ItemsSnapshot};
 use game_api::{OpenWindow, Player, ProgressRecord, Role, Standing};
 use ids::{
@@ -131,4 +131,17 @@ pub fn of<'a>(lines: &'a [String], header: &str) -> Vec<&'a str> {
         .filter(|line| line.split(' ').next() == Some(header))
         .map(String::as_str)
         .collect()
+}
+
+/// A content version made by editing a text file of `current`, committed to the simulator.
+pub fn commit(sim: &mut Simulator, current: &Content, path: &str, from: &str, to: &str) -> Arc<Content> {
+    let text = String::from_utf8(current.source().file(path).unwrap().to_vec()).unwrap();
+    assert!(text.contains(from), "{path} holds {from:?}");
+    let mut changes = ChangeSet::new();
+    changes.write(path, text.replacen(from, to, 1).into_bytes());
+    let prepared = content::prepare(current, changes).expect("the change set is valid");
+    let (content, diff, _) = prepared.into_parts();
+    let content = Arc::new(content);
+    sim.commit_content(Arc::clone(&content), Arc::new(diff)).unwrap();
+    content
 }

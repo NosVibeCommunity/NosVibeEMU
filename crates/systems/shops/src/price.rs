@@ -1,6 +1,6 @@
 //! The prices of the shops (`docs/spec/shops/shops.md` §3, D136): pure, so each rule is tested alone.
 
-use ids::{Class, ItemKind};
+use ids::ItemKind;
 
 /// A row's unit price before tax: its own price, else the item's.
 ///
@@ -36,15 +36,4 @@ pub fn sale(item_price: u64, kind: ItemKind, divisor: u32) -> u64 {
     } else {
         (item_price / u64::from(divisor.max(1))).max(1)
     }
-}
-
-/// The class points a character has: `40` for a class other than the adventurer, plus `2` per job level, less the
-/// costs of the learned skills that are not passive (`cp_costs`).
-///
-/// Source: reference server, the player's class points (`(class > 0 ? 40 : 0) + job level × 2 − Σ CP cost of the
-/// non-passive skills`).
-#[must_use]
-pub fn class_points(class: Class, job_level: u8, cp_costs: impl IntoIterator<Item = u8>) -> i64 {
-    let max = if class == Class::Adventurer { 0 } else { 40 } + 2 * i64::from(job_level);
-    max - cp_costs.into_iter().map(i64::from).sum::<i64>()
 }
