@@ -127,6 +127,7 @@ struct Values {
     runes_ruined: bool,
     fixed: bool,
     charges: Option<u16>,
+    resistances: [i16; 4],
     fairy_rate: u16,
     specialist: SpecialistProgress,
     partner: PartnerProgress,
@@ -149,6 +150,7 @@ impl Values {
                 .is_some_and(|runes| runes.ruined),
             fixed: item.lines.as_deref().is_some_and(|lines| lines.fixed),
             charges: item.lines.as_deref().and_then(|lines| lines.charges),
+            resistances: item.lines.as_deref().map_or([0; 4], |lines| lines.resistances),
             fairy_rate: item.lines.as_deref().and_then(|lines| lines.fairy_rate).unwrap_or(0),
             specialist: item.specialist(),
             partner: item.partner(),
@@ -506,6 +508,8 @@ fn send_fashion(
     item: &Values,
 ) {
     let [melee, ranged, magic, dodge] = defences(stats, item);
+    // The definition's resistances and what a sum fused into the item (D146).
+    let [fused_fire, fused_water, fused_light, fused_shadow] = item.resistances.map(i32::from);
     let r = stats.resistances;
     let not_bound = item.bound.is_none();
     match slot {
@@ -519,10 +523,10 @@ fn send_fashion(
                 ranged_defence: ranged,
                 magic_defence: magic,
                 dodge,
-                fire: i32::from(r.fire),
-                water: i32::from(r.water),
-                light: i32::from(r.light),
-                shadow: i32::from(r.dark),
+                fire: i32::from(r.fire) + fused_fire,
+                water: i32::from(r.water) + fused_water,
+                light: i32::from(r.light) + fused_light,
+                shadow: i32::from(r.dark) + fused_shadow,
                 price: attributes.price,
                 unknown_12: -1,
                 not_bound,
@@ -560,10 +564,10 @@ fn send_fashion(
                 ranged_defence: ranged,
                 magic_defence: magic,
                 dodge,
-                fire: i32::from(r.fire),
-                water: i32::from(r.water),
-                light: i32::from(r.light),
-                shadow: i32::from(r.dark),
+                fire: i32::from(r.fire) + fused_fire,
+                water: i32::from(r.water) + fused_water,
+                light: i32::from(r.light) + fused_light,
+                shadow: i32::from(r.dark) + fused_shadow,
                 price: attributes.price,
                 upgrade: item.upgrade,
                 unknown_13: 0,
