@@ -22,6 +22,7 @@ pub mod npcs;
 pub mod rewards;
 pub mod specialists;
 pub mod ui;
+pub mod upgrades;
 pub mod world;
 
 /// Whether a client line with this header may carry a secret (a password) after the handshake: a log shows only its
