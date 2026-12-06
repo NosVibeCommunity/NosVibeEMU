@@ -9,6 +9,8 @@ end
 local b = quick_login("brawler")
 for _, skill in { 200, 202, 203 } do
     b:send("$skill " .. skill)
+    -- Live, a command's answer may come after the next send: each is waited for.
+    b:expect("say")
 end
 b:received()
 
@@ -46,7 +48,14 @@ b:send("u_s 3 3 " .. foe)
 assert_eq(b:expect_next("ct").line, "ct 1 " .. b.id .. " 3 " .. foe .. " 21 4100 203", "its cast animation")
 b:expect_none("su")
 wait(1100)
-assert_eq(b:expect("su").words[5], "203", "it landed")
+-- The brawler's own hit (live, the monster's may come first).
+local landed
+for _, packet in b:received() do
+    if packet.header == "su" and packet.words[1] == "1" and landed == nil then
+        landed = packet
+    end
+end
+assert_eq(landed ~= nil and landed.words[5], "203", "it landed")
 
 -- Skill 202 is aimed at the brawler and hits the enemies within 3 cells: the monster, in an area's hit mode.
 b:received()

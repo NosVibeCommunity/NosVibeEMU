@@ -11,7 +11,7 @@ ada:received()
 local item, gold
 for _ = 1, 40 do
     world.command("monster.spawn", { vnum = 1, moves = "no", player = "Brawler" })
-    world.command("monster.kill", { radius = 3, player = "Brawler" })
+    world.command("monster.kill", { radius = 5, player = "Brawler" })
     world.command("player.heal", { player = "Brawler" })
     for _, packet in b:received() do
         if packet.header == "drop" and packet.words[1] == "30" and item == nil then

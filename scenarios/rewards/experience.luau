@@ -6,7 +6,7 @@ b:received()
 
 -- Monster 1 (level 3, 12 experience, 4 job experience) killed at level 1: ×2 (synthetic `low_level`, `low_job`).
 world.command("monster.spawn", { vnum = 1, moves = "no", player = "Brawler" })
-world.command("monster.kill", { radius = 3, player = "Brawler" })
+world.command("monster.kill", { radius = 5, player = "Brawler" })
 assert_eq(b:expect("eff").line, "eff 1 " .. b.id .. " 5", "the refill of a tenth of the bar")
 assert_eq(b:expect("lev").line, "lev 1 24 1 8 100 40 0 0 0 0 10000 0", "24 of 100, job 8 of 40")
 
@@ -26,7 +26,7 @@ assert_eq(b:expect("msg").line, "msg 0 Your job level has been increased!")
 world.command("player.level", { level = 9, player = "Brawler" })
 b:received()
 world.command("monster.spawn", { vnum = 1, moves = "no", player = "Brawler" })
-world.command("monster.kill", { radius = 3, player = "Brawler" })
+world.command("monster.kill", { radius = 5, player = "Brawler" })
 assert_eq(b:expect("lev").line, "lev 9 2 2 0 7500 90 0 0 0 0 10000 0", "the penalty")
 
 -- A relog keeps the levels and the experience.
