@@ -9,8 +9,8 @@ use ids::{AccountId, ChannelId, CharacterId, MapId};
 use rules::stats::{Holder, StatSheet};
 use std::sync::Arc;
 use testkit::budgets::{
-    BENCH_MATE_REARM, BENCH_MV, BENCH_REARM, BENCH_SP_REARM, SKILL_ON_TARGET, StepBench, WALK_BACK, WALK_EAST,
-    WALK_TOO_FAR, WEAR_SWAP, bench_character, check, report,
+    BENCH_FORCE, BENCH_MATE_REARM, BENCH_MV, BENCH_REARM, BENCH_SP_REARM, SKILL_ON_TARGET, StepBench, WALK_BACK,
+    WALK_EAST, WALK_TOO_FAR, WEAR_SWAP, bench_character, check, report,
 };
 use testkit::harness::synthetic_content;
 use testkit::sim::{Login, Region, Role, SimConfig, Simulator};
@@ -110,6 +110,37 @@ fn an_npc_request_allocates_nothing_once_warm() {
     let open = world.players().filter(|(_, player)| player.window().is_some()).count();
     assert_eq!(open, 10, "every player's window is open");
     check("npc_request_allocations", per_request).unwrap();
+}
+
+/// An upgrade attempt (task 7.5, D141, D144): ten upgraders next to the town's NPC with its upgrade window open; each
+/// round one forces its next attempt to fail (`bench_force`) and sends `up_gr 20 0 0`: the gate (the window, the
+/// NPC in reach), the busy check, the row of +0, the cost checked and spent (gold through the gold path with its gold
+/// event, two materials and the protection scroll with their item events), the roll, the item kept with its `changed`
+/// event, the answer held (`gold`, three `ivn`, `shop_end`, `eff` also to the map, the chat and middle lines, the end
+/// of the animation also to the map), the save sent at once and answered as stored, the answer released. What it
+/// allocates by design: the events' text (source and detail), the held answer's bytes and the save's snapshot.
+#[test]
+fn an_upgrade_attempt_allocates_only_its_events_answer_and_snapshot() {
+    let mut bench = StepBench::upgraders(synthetic_content(), 10, TOWN, CellPos::new(18, 3)).unwrap();
+    for session in 1..=10 {
+        bench.send(session, &["n_run 2 0 2 1"]);
+    }
+    let per_attempt = per_round(100, 1000, |n| {
+        let session = 1 + u64::from(n % 10);
+        bench.send(session, &[BENCH_FORCE, "up_gr 20 0 0"]);
+    });
+    let stats = bench.shard().stats();
+    assert_eq!(stats.refused_packets, 0, "{stats:?}");
+    let world = bench.shard().world();
+    let kept = world.players().all(|(_, player)| {
+        player
+            .items()
+            .get(game_api::items::ItemPlace::Pocket(ids::Pocket::Equipment, 0))
+            .is_some()
+            && !player.is_holding()
+    });
+    assert!(kept, "every sword kept, every answer released");
+    check("upgrade_attempt_allocations", per_attempt).unwrap();
 }
 
 /// A walk-shaped packet handled, the player moved and `mv` broadcast to the nine others of its map: the engine's

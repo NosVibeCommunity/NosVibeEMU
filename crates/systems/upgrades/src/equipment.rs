@@ -173,7 +173,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
     } else {
         upgrade
     };
-    let mut detail = String::new();
+    let mut detail = attempt::Detail::new();
     let _ = write!(
         detail,
         "{{\"roll\":{},\"of\":{},\"outcome\":\"{}\",\"upgrade\":[{upgrade},{after}],\"protected\":{}}}",
@@ -184,7 +184,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
     );
     let destroyed = outcome == Outcome::Fail && protection == Protection::None;
     if destroyed {
-        attempt::destroyed(ctx, player, at, SOURCE, detail);
+        attempt::destroyed(ctx, player, at, SOURCE, &detail);
     } else {
         if let Some(item) = ctx.player_mut(player).and_then(|p| p.items_mut().get_mut(at)) {
             match outcome {
@@ -193,7 +193,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
                 Outcome::Fail => {}
             }
         }
-        attempt::changed(ctx, player, at, SOURCE, detail);
+        attempt::changed(ctx, player, at, SOURCE, &detail);
         if let Some(id) = ctx.player(player).and_then(|p| p.items().get(at)).map(|item| item.id) {
             ctx.emit(Event::ItemChanged { player, instance: id });
         }

@@ -28,6 +28,57 @@ pub const MAX_PARTS: usize = 8;
 /// Source: reference server, inventory add packet of the equipment pocket (`ItemSubType == 7`).
 const BOUND_MARK_SUB_KIND: u8 = 7;
 
+/// An event's detail written on the stack (a JSON object's text, at most [`Detail::CAPACITY`] bytes; what passes it is
+/// cut): the event boxes it once, so a detail costs one allocation.
+#[derive(Clone, Copy)]
+pub struct Detail {
+    bytes: [u8; Detail::CAPACITY],
+    len: usize,
+}
+
+impl Detail {
+    /// The most bytes a detail holds.
+    pub const CAPACITY: usize = 256;
+
+    /// An empty detail.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            bytes: [0; Self::CAPACITY],
+            len: 0,
+        }
+    }
+
+    /// Its text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        core::str::from_utf8(&self.bytes[..self.len]).unwrap_or("")
+    }
+
+    /// Appends a character.
+    pub fn push(&mut self, c: char) {
+        let _ = core::fmt::Write::write_char(self, c);
+    }
+}
+
+impl Default for Detail {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl core::fmt::Write for Detail {
+    fn write_str(&mut self, text: &str) -> core::fmt::Result {
+        let end = self.len + text.len();
+        let Some(room) = self.bytes.get_mut(self.len..end) else {
+            return Err(core::fmt::Error);
+        };
+        room.copy_from_slice(text.as_bytes());
+        self.len = end;
+        Ok(())
+    }
+}
+
 /// What an attempt spends, gathered and checked before any of it is spent (D144: no partial spending).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cost {
@@ -158,7 +209,7 @@ fn take(ctx: &mut Ctx<'_>, player: PlayerKey, item: ItemVnum, mut amount: u32, s
         let Some(stack) = items.get(place) else { return };
         let here = u32::from(stack.amount).min(amount);
         let (id, left) = (stack.id, u32::from(stack.amount) - here);
-        let mut detail = String::new();
+        let mut detail = Detail::new();
         let _ = write!(detail, "{{\"spent\":{here}}}");
         if left == 0 {
             items.remove(place);
@@ -176,7 +227,7 @@ fn take(ctx: &mut Ctx<'_>, player: PlayerKey, item: ItemVnum, mut amount: u32, s
             vnum: item,
             amount: u16::try_from(if left == 0 { here } else { left }).unwrap_or(u16::MAX),
             source: source.into(),
-            detail: Some(detail.into_boxed_str()),
+            detail: Some(detail.as_str().into()),
         });
         amount -= here;
         Answer::new(ctx, player).slot(place);
@@ -248,7 +299,7 @@ pub fn draw(ctx: &mut Ctx<'_>, player: PlayerKey, bound: u32) -> u32 {
 }
 
 /// Logs that the item at `place` changed (its values are already changed), with `detail` (a JSON object's text).
-pub fn changed(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, source: &str, detail: String) {
+pub fn changed(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, source: &str, detail: &Detail) {
     log(ctx, player, place, ItemEventKind::Changed, source, detail);
 }
 
@@ -258,7 +309,7 @@ pub fn destroyed(
     player: PlayerKey,
     place: ItemPlace,
     source: &str,
-    detail: String,
+    detail: &Detail,
 ) -> Option<ItemInstance> {
     log(ctx, player, place, ItemEventKind::Destroyed, source, detail);
     let item = ctx.player_mut(player)?.items_mut().remove(place);
@@ -266,7 +317,7 @@ pub fn destroyed(
     item
 }
 
-fn log(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, kind: ItemEventKind, source: &str, detail: String) {
+fn log(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, kind: ItemEventKind, source: &str, detail: &Detail) {
     let now = ctx.now();
     let Some(p) = ctx.player_mut(player) else { return };
     let items = p.items_mut();
@@ -278,7 +329,7 @@ fn log(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, kind: ItemEventKi
         vnum: item.vnum,
         amount: item.amount,
         source: source.into(),
-        detail: Some(detail.into_boxed_str()),
+        detail: Some(detail.as_str().into()),
     };
     items.log(event);
 }
