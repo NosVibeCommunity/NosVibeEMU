@@ -364,3 +364,48 @@ fn a_weapon_shell_counts_for_its_own_weapon_only() {
     assert_eq!(hit_with(&both, false).values, hit_with(&alone, false).values);
     assert!(hit_with(&both, true).values.base > hit_with(&alone, true).values.base);
 }
+
+/// The miss chance of a hit, from its enumerated outcomes.
+fn miss_chance(ctx: &rules::combat::HitContext<'_>) -> f64 {
+    let mut rolls = Enumerate::new();
+    let mut missed = 0.0;
+    loop {
+        if hit(ctx, &Constants::default(), &mut rolls, &mut Off).landing == Landing::Miss {
+            missed += rolls.probability();
+        }
+        if !rolls.advance() {
+            break;
+        }
+    }
+    missed
+}
+
+/// `damage.md` §2.10: a side under `morale.no_effect`, or the target under the attacker's `morale.ignore_target`,
+/// counts 0 for its whole `level + morale`, at Step 9 and at Step 0 alike. A level-99 attacker on a level-15 monster:
+/// morale 84, or 99 when the monster's side does not count; and the hit is surer.
+#[test]
+fn morale_states_drop_the_whole_side_term() {
+    let attacker = || player(99, 0, Range { min: 321, max: 321 }, 0);
+    let plain = context(attacker(), monster(15, 0), melee());
+    assert_eq!(forced(&plain, MIN).values.morale, 84);
+    let mut ignoring = attacker();
+    ignoring.states = StateSet::default().with(StateFlag::MoraleIgnoreTarget);
+    let ignored = context(ignoring, monster(15, 0), melee());
+    assert_eq!(forced(&ignored, MIN).values.morale, 99);
+    let mut numb = monster(15, 0);
+    numb.states = StateSet::default().with(StateFlag::MoraleNoEffect);
+    let numbed = context(attacker(), numb, melee());
+    assert_eq!(forced(&numbed, MIN).values.morale, 99);
+    // Step 0 reads the same terms: a target whose side counts 0 is easier to hit.
+    let mut even = player(60, 0, Range { min: 10, max: 10 }, 0);
+    even.attack.hit = 100;
+    let against = |numb: bool| {
+        let mut target = monster(60, 0);
+        target.defence.dodge = [100, 100];
+        if numb {
+            target.states = StateSet::default().with(StateFlag::MoraleNoEffect);
+        }
+        miss_chance(&context(even.clone(), target, melee()))
+    };
+    assert!(against(true) < against(false), "{} < {}", against(true), against(false));
+}

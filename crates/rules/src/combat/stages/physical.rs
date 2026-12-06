@@ -21,3 +21,10 @@ pub const fn morale(attacker_level: i32, attacker_morale: i32, target_level: i32
         .saturating_add(attacker_morale)
         .saturating_sub(target_level.saturating_add(target_morale))
 }
+
+/// One side's term of the morale, `level + morale`, or 0 when it does not count: a side under `morale.no_effect`, or
+/// the target under the attacker's `morale.ignore_target` (`damage.md` §2.10). Step 0 reads the same terms.
+#[must_use]
+pub const fn morale_side(level: i32, morale: i32, counts: bool) -> i32 {
+    if counts { level.saturating_add(morale) } else { 0 }
+}

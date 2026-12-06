@@ -107,8 +107,19 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
         sink: &mut off,
         on: false,
     };
-    let morale_a = early.stat(att, StatId::Morale, Step::Hit, quiet);
-    let morale_d = early.stat(tgt, StatId::Morale, Step::Hit, quiet);
+    // Each side's `level + morale`, 0 for a side whose morale does not count (§2.10), as at Step 9.
+    let counts_a = !has(a, StateFlag::MoraleNoEffect);
+    let counts_d = !has(d, StateFlag::MoraleNoEffect) && !has(a, StateFlag::MoraleIgnoreTarget);
+    let side_a = physical::morale_side(
+        i32::from(a.level),
+        early.stat(att, StatId::Morale, Step::Hit, quiet),
+        counts_a,
+    );
+    let side_d = physical::morale_side(
+        i32::from(d.level),
+        early.stat(tgt, StatId::Morale, Step::Hit, quiet),
+        counts_d,
+    );
     let magic = kind == AttackKind::Magic;
     let chance = if magic || has(d, StateFlag::CannotDodge) {
         Chance::ALWAYS
@@ -145,13 +156,7 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
             early.stat(tgt, StatId::DodgePct, Step::Hit, quiet),
             RoundingChoice::Floor,
         );
-        hit_stage::hit_chance(
-            hit_rate,
-            dodge,
-            i32::from(a.level).saturating_add(morale_a),
-            i32::from(d.level).saturating_add(morale_d),
-            &constants.hit,
-        )
+        hit_stage::hit_chance(hit_rate, dodge, side_a, side_d, &constants.hit)
     };
     let landed = rolls.hit(chance);
     roll_chance(&mut t, RollKind::Hit, chance, landed);
@@ -500,19 +505,22 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
     values.physical = n;
 
     // 9. Morale.
-    let morale_a = if has(a, StateFlag::MoraleNoEffect) {
-        0
-    } else {
+    // A side whose morale does not count adds neither its level nor its morale (§2.10).
+    let morale_a = if counts_a {
         s.stat(att, StatId::Morale, Step::Morale, &mut t)
-    };
-    let morale_d = if has(d, StateFlag::MoraleNoEffect) || has(a, StateFlag::MoraleIgnoreTarget) {
-        0
     } else {
-        s.stat(tgt, StatId::Morale, Step::Morale, &mut t)
+        0
     };
-    let m = physical::morale(i32::from(a.level), morale_a, i32::from(d.level), morale_d);
+    let morale_d = if counts_d {
+        s.stat(tgt, StatId::Morale, Step::Morale, &mut t)
+    } else {
+        0
+    };
+    let m = physical::morale_side(i32::from(a.level), morale_a, counts_a)
+        .saturating_sub(physical::morale_side(i32::from(d.level), morale_d, counts_d));
     stage!(t, Step::Morale, Rounding::Exact, m, "attacker_level" => a.level, "attacker_morale" => morale_a,
-        "target_level" => d.level, "target_morale" => morale_d);
+        "target_level" => d.level, "target_morale" => morale_d, "attacker_counts" => counts_a,
+        "target_counts" => counts_d);
     values.morale = m;
 
     // 10. Type B.
