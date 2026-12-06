@@ -38,7 +38,7 @@ time.advance(2000)
 s:received()
 a:received()
 s:send("sl 1")
-assert_eq(s:expect_next("sp").line, "sp 0 5000 10000 1000", "the pool")
+assert_eq(s:expect_next("sp").line, "sp 0 5000 1000 1000", "the pool: a new character's, the content's maximum")
 local mode = s:expect_next("c_mode")
 assert_eq({ mode.words[3], mode.words[4], mode.words[5] }, { "2", "0", "0" }, "the card's morph, upgrade and wings")
 -- The sheet, the card's skills and `lev` come between (task 6.3), then the end of the dancing and the effect.
