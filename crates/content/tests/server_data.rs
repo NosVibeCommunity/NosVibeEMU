@@ -144,6 +144,9 @@ fn the_server_data_is_optional() {
         "drops/maps.toml",
         "drops/monsters/00.toml",
         "progression.toml",
+        "shops/1.toml",
+        "shops/2.toml",
+        "recipes.toml",
     ] {
         changes.remove(path);
     }
@@ -151,7 +154,13 @@ fn the_server_data_is_optional() {
     let diff = bare.diff();
     assert_eq!(
         diff.parts().collect::<Vec<_>>(),
-        [ContentPart::Spawns, ContentPart::Drops, ContentPart::Progression]
+        [
+            ContentPart::Spawns,
+            ContentPart::Drops,
+            ContentPart::Progression,
+            ContentPart::Shops,
+            ContentPart::Recipes
+        ]
     );
     let bare = bare.content();
     assert!(bare.spawns().is_empty() && bare.drops().is_empty() && bare.map_drops().all().is_empty());
@@ -212,7 +221,28 @@ fn placements_stand_on_walkable_cells_of_maps_that_exist() {
         )]
     );
     // An NPC's number may be a monster's; another file's NPC's may not.
-    assert!(edited(&content, "spawns/2.toml", "[[npc]]\nid = 2", "[[npc]]\nid = 3").is_ok());
+    // (The field's shop names its NPC: it moves with it.)
+    let mut changes = ChangeSet::new();
+    for (path, from, to) in [
+        ("spawns/2.toml", "[[npc]]\nid = 2", "[[npc]]\nid = 3"),
+        ("shops/2.toml", "npc = 2", "npc = 3"),
+    ] {
+        let text = String::from_utf8(content.source().file(path).unwrap().to_vec()).unwrap();
+        changes.write(path, text.replacen(from, to, 1).into_bytes());
+    }
+    assert!(content::prepare(&content, changes).is_ok());
+    assert_eq!(
+        refused(&content, "spawns/2.toml", "[[npc]]\nid = 2", "[[npc]]\nid = 3"),
+        [(
+            "shops/2.toml".to_owned(),
+            None,
+            Some("shop.npc"),
+            Reason::Unknown {
+                kind: ContentKind::Spawn,
+                id: 2
+            }
+        )]
+    );
     assert_eq!(
         refused(&content, "spawns/2.toml", "[[npc]]\nid = 2", "[[npc]]\nid = 1"),
         [at("spawns/2.toml", 25, "id", Reason::DuplicateSpawn(SpawnId::npc(1)))]
@@ -587,9 +617,10 @@ fn a_one_map_edit_changes_its_placements_and_shares_the_others() {
         after.on(MapId::new(2)).unwrap()
     ));
 
-    // The town's NPC moved to the field's file: changed, on both maps.
+    // The town's NPC moved to the field's file: changed, on both maps (its shop, which names it on its own map, goes).
     let mut changes = ChangeSet::new();
     changes.remove("spawns/1.toml");
+    changes.remove("shops/1.toml");
     let field = String::from_utf8(content.source().file("spawns/2.toml").unwrap().to_vec()).unwrap();
     changes.write(
         "spawns/2.toml",

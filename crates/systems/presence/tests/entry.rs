@@ -40,8 +40,8 @@ const HERO1_IN_TOWN: [&str; 27] = [
     "pairy 1 1 0 0 0 0",
     "gp 22 6 2 -1 1 0",
     "gp 1 6 3 -1 2 0",
-    // The synthetic town's NPC (placement 1, `spawns/1.toml`): client ID 1, full HP and MP, no dialog.
-    "in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0",
+    // The synthetic town's NPC (placement 1, `spawns/1.toml`): client ID 1, full HP and MP, its dialog 100 (format 5).
+    "in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0",
 ];
 
 /// The world entry's lines before the map join: `ski`, `exts`, `sc_p_stc`, the six pockets, `gold`, `sp` and the two

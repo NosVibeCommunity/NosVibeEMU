@@ -9,6 +9,7 @@ use crate::grid::{Grid, GridError};
 use crate::kinds::card::{CardDef, CardFile};
 use crate::kinds::class::{Classes, ClassesDoc};
 use crate::kinds::companion::{Companions, CompanionsDoc};
+use crate::kinds::dialog::{Dialogs, DialogsDoc};
 use crate::kinds::drop::{MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsFile};
 use crate::kinds::format::{FORMAT, FormatDoc};
 use crate::kinds::formula::{Formula, FormulaDoc};
@@ -17,6 +18,9 @@ use crate::kinds::map::MapDoc;
 use crate::kinds::monster::{MonsterDef, MonsterFile};
 use crate::kinds::portal::PortalDoc;
 use crate::kinds::progression::{Progression, ProgressionDoc};
+use crate::kinds::recipe::{Recipes, RecipesDoc};
+use crate::kinds::rules::{UpgradeRules, UpgradeRulesDoc};
+use crate::kinds::shop::{MapShops, ShopFileDoc};
 use crate::kinds::skill::{SkillDef, SkillFile};
 use crate::kinds::spawn::{MapSpawns, SpawnFile};
 use crate::kinds::specialist::{Specialists, SpecialistsDoc};
@@ -93,6 +97,20 @@ pub const PROGRESSION_FILE: &str = "progression.toml";
 pub const SPECIALISTS_FILE: &str = "specialists.toml";
 /// The companions' rules and tables (format 4).
 pub const COMPANIONS_FILE: &str = "companions.toml";
+/// What each NPC dialog's buttons send (format 5).
+pub const DIALOGS_FILE: &str = "dialogs.toml";
+/// The folder of NPC shops: `shops/<map>.toml`, one file per map (format 5).
+pub const SHOPS_FOLDER: &str = "shops";
+/// Crafting recipes (format 5).
+pub const RECIPES_FILE: &str = "recipes.toml";
+/// The equipment upgrade rules (format 5).
+pub const EQUIPMENT_FILE: &str = "upgrades/equipment.toml";
+
+/// The path of the shops file of a map: `shops/<map>.toml`, the map's number without leading zeros.
+#[must_use]
+pub fn shops_path(map: MapId) -> String {
+    format!("{SHOPS_FOLDER}/{map}{DOCUMENT_EXTENSION}")
+}
 
 /// The path of the placements file of a map: `spawns/<map>.toml`, the map's number without leading zeros.
 #[must_use]
@@ -149,6 +167,14 @@ pub(crate) enum FileKind {
     Specialists,
     /// `companions.toml`.
     Companions,
+    /// `dialogs.toml`.
+    Dialogs,
+    /// `shops/<map>.toml`: the shops of a map's NPCs.
+    Shops(MapId),
+    /// `recipes.toml`.
+    Recipes,
+    /// `upgrades/equipment.toml`.
+    UpgradeRules,
     /// `formula.toml`.
     Formula,
     /// `bcards.toml`.
@@ -189,6 +215,9 @@ impl FileKind {
             PROGRESSION_FILE => return Self::Progression,
             SPECIALISTS_FILE => return Self::Specialists,
             COMPANIONS_FILE => return Self::Companions,
+            DIALOGS_FILE => return Self::Dialogs,
+            RECIPES_FILE => return Self::Recipes,
+            EQUIPMENT_FILE => return Self::UpgradeRules,
             _ => {}
         }
         let Some((folder, name)) = path.split_once('/') else {
@@ -216,9 +245,10 @@ impl FileKind {
             SKILLS_FOLDER if !nested => thousand_number(name).map_or(Self::Unexpected, Self::Skills),
             MONSTERS_FOLDER if !nested => thousand_number(name).map_or(Self::Unexpected, Self::Monsters),
             SPAWNS_FOLDER if !nested => spawn_number(name).map_or(Self::Unexpected, Self::Spawns),
+            SHOPS_FOLDER if !nested => spawn_number(name).map_or(Self::Unexpected, Self::Shops),
             TEXTS_FOLDER => text_file(name).map_or(Self::Unexpected, |(lang, table)| Self::Text(lang, table)),
             MAPS_FOLDER | PORTALS_FOLDER | GRIDS_FOLDER | ITEMS_FOLDER | CARDS_FOLDER | SKILLS_FOLDER
-            | MONSTERS_FOLDER | UPGRADES_FOLDER | SPAWNS_FOLDER => Self::Unexpected,
+            | MONSTERS_FOLDER | UPGRADES_FOLDER | SPAWNS_FOLDER | SHOPS_FOLDER => Self::Unexpected,
             _ => Self::Other,
         }
     }
@@ -226,7 +256,8 @@ impl FileKind {
 
 /// The order of problems across files: the format, the world, then the files of maps, portals and grids (of any
 /// kind: a wrong file of `maps/` comes with the maps), then the game data (items, monsters, upgrades, classes), then
-/// the server data (spawns, drops, progression, specialists, companions), then anything else.
+/// the server data (spawns, drops, progression, specialists, companions, dialogs, shops, recipes), then anything
+/// else.
 pub(crate) fn rank(path: &str) -> u8 {
     let folder = path.split_once('/').map_or(path, |(folder, _)| folder);
     match folder {
@@ -248,7 +279,10 @@ pub(crate) fn rank(path: &str) -> u8 {
         PROGRESSION_FILE => 15,
         SPECIALISTS_FILE => 16,
         COMPANIONS_FILE => 17,
-        _ => 18,
+        DIALOGS_FILE => 18,
+        SHOPS_FOLDER => 19,
+        RECIPES_FILE => 20,
+        _ => 21,
     }
 }
 
@@ -366,6 +400,14 @@ pub(crate) enum Parsed {
     Specialists(Arc<Specialists>),
     /// `companions.toml`, checked alone.
     Companions(Arc<Companions>),
+    /// `dialogs.toml`, checked alone.
+    Dialogs(Arc<Dialogs>),
+    /// A shops file, checked alone.
+    Shops(Arc<MapShops>),
+    /// `recipes.toml`, checked alone.
+    Recipes(Arc<Recipes>),
+    /// `upgrades/equipment.toml`, checked alone.
+    UpgradeRules(Arc<UpgradeRules>),
     /// `formula.toml`, checked alone.
     Formula(Arc<Formula>),
     /// `bcards.toml`, checked alone.
@@ -510,6 +552,19 @@ impl SourceFile {
                 Parsed::Specialists(single::<SpecialistsDoc, _>(path, &bytes, Specialists::check)?)
             }
             FileKind::Companions => Parsed::Companions(single::<CompanionsDoc, _>(path, &bytes, Companions::check)?),
+            FileKind::Dialogs => Parsed::Dialogs(single::<DialogsDoc, _>(path, &bytes, Dialogs::check)?),
+            FileKind::Shops(map) => {
+                let (_, doc) = document::<ShopFileDoc>(path, &bytes)?;
+                let mut problems = Vec::new();
+                match MapShops::read(path, map, &doc, &mut problems) {
+                    Some(shops) => Parsed::Shops(Arc::new(shops)),
+                    None => return Err(problems),
+                }
+            }
+            FileKind::Recipes => Parsed::Recipes(single::<RecipesDoc, _>(path, &bytes, Recipes::check)?),
+            FileKind::UpgradeRules => {
+                Parsed::UpgradeRules(single::<UpgradeRulesDoc, _>(path, &bytes, UpgradeRules::check)?)
+            }
             FileKind::Formula => Parsed::Formula(single::<FormulaDoc, _>(path, &bytes, Formula::check)?),
             FileKind::Unexpected | FileKind::Other => {
                 return Err(vec![Problem::new(Location::file(path), Reason::UnexpectedFile)]);
@@ -565,6 +620,10 @@ impl SourceFile {
             | Parsed::Progression(_)
             | Parsed::Specialists(_)
             | Parsed::Companions(_)
+            | Parsed::Dialogs(_)
+            | Parsed::Shops(_)
+            | Parsed::Recipes(_)
+            | Parsed::UpgradeRules(_)
             | Parsed::Formula(_) => 0,
         }
     }

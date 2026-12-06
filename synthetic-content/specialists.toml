@@ -55,3 +55,106 @@ cards = [21]
 [[wings]]
 design = 2
 cards = [4, 21]
+
+# Format 5: the card upgrade, perfection, the upgrade buffs, the blessing and the wings looks (invented values of the
+# reference data's shape; rates in parts of 10,000).
+[[card_group]]
+name = "first"
+cards = [50, 1051]
+
+[[upgrade]]
+upgrade = 0
+level = 1
+success = 8000
+gold = 2000
+materials = [{ item = 1233, amount = 1 }, { item = 1234, amount = 1 }]
+souls = [{ group = "first", item = 1235, amount = 1 }]
+scrolls = [1236]
+
+[[upgrade]]
+upgrade = 1
+level = 1
+success = 7000
+destroy = 500
+gold = 2000
+materials = [{ item = 1233, amount = 2 }, { item = 1234, amount = 1 }]
+souls = [{ group = "first", item = 1235, amount = 2 }]
+scrolls = [1236]
+
+[[upgrade]]
+upgrade = 2
+level = 10
+success = 5000
+destroy = 2000
+gold = 5000
+materials = [{ item = 1233, amount = 3 }, { item = 1234, amount = 2 }]
+souls = [{ item = 1235, amount = 3 }]
+scrolls = [1236]
+
+[[free_scroll]]
+kind = 35
+item = 1241
+cards = [50]
+
+[sigil]
+item = 1238
+below = 15
+
+[[perfection]]
+from = 0
+to = 9
+gold = 500
+stones = 1
+success = 7000
+points = [1, 1]
+
+[[perfection]]
+from = 10
+to = 99
+gold = 1000
+stones = 2
+success = 5000
+points = [1, 2]
+
+[perfection_weights]
+attack = 4
+defence = 4
+element = 4
+hp_mp = 4
+fire = 1
+water = 1
+light = 1
+dark = 1
+
+[[stones]]
+group = "first"
+item = 1237
+
+[[upgrade_buff]]
+upgrade = 18
+card = 5
+
+[[upgrade_buff]]
+upgrade = 19
+card = 6
+
+[[upgrade_buff]]
+upgrade = 20
+card = 7
+
+[blessing]
+upgrade = 20
+gem = [{ item = 1239, element = 1 }]
+card = [{ element = 1, card = 8 }]
+
+[[wings_item]]
+item = 1240
+designs = [1, 2]
+
+[[wings_look]]
+design = 1
+look = 71
+
+[[wings_look]]
+design = 2
+look = 71

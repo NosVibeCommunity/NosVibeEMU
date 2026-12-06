@@ -9,3 +9,28 @@ skills = [700, 701]
 item = 901
 cast = 18
 skills = [702]
+
+# Format 5: learning, upgrading and changing tattoos (invented values of the reference data's shape; parts of 10,000).
+[learn]
+most = 2
+gold = 2000
+materials = [{ item = 1232, amount = 3 }]
+
+[[step]]
+upgrade = 0
+fail = 2500
+gold = 3000
+materials = [{ item = 1232, amount = 2 }]
+
+[[step]]
+upgrade = 1
+fail = 3000
+downgrade = 1000
+gold = 6000
+materials = [{ item = 1232, amount = 4 }]
+
+[change]
+scrolls = [1231]
+random_scrolls = [1231]
+protection = 1229
+remover = 1230

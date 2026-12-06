@@ -8,6 +8,10 @@
 
 use crate::kinds::effect::{ScaleName, Slot, decode_text, slot};
 use crate::kinds::item::ShellKind;
+use crate::kinds::upgrade_costs::{
+    CarvingSides, CellonCost, CellonCosts, RuneCarving, RuneScrolls, RuneStep, ShellApply, ShellIdentify, ShellRules,
+    ShellUpgradeItems, ShellUpgradeModes, ShellUpgradeStep, TattooChange, TattooCosts, TattooLearn, TattooStep,
+};
 use crate::problem::{Location, Problem, Reason};
 use effects::{BCardId, CellonOption, Container, Coverage, DecodeError, ShellOption};
 use ids::{CellonOptionId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
@@ -52,6 +56,21 @@ pub struct ShellsDoc {
     /// The draw tables: per shell kind, weapon or armour, and rarity, the category of each line.
     #[serde(default)]
     pub draw: Vec<ShellDrawDoc>,
+    /// `[identify]` (format 5).
+    #[serde(default)]
+    pub identify: ShellIdentify,
+    /// `[apply]` (format 5).
+    #[serde(default)]
+    pub apply: ShellApply,
+    /// `[[upgrade]]`: the shell upgrade by total weight (format 5).
+    #[serde(default)]
+    pub upgrade: Vec<ShellUpgradeStep>,
+    /// `[upgrade_modes]` (format 5).
+    #[serde(default)]
+    pub upgrade_modes: ShellUpgradeModes,
+    /// `[upgrade_items]` (format 5).
+    #[serde(default)]
+    pub upgrade_items: ShellUpgradeItems,
 }
 
 /// A shell option.
@@ -67,6 +86,18 @@ pub struct ShellOptionDoc {
     /// (`docs/spec/content/format.md`, open question: the level scaling); a grade without a range does not have it.
     #[serde(default)]
     pub ranges: GradeRanges,
+    /// What one weight of the shell upgrade adds to a line of the option: the sheet reads `value + weight × bonus`
+    /// (second reference server's `upgrade_bonus`; format 5).
+    #[serde(default, skip_serializing_if = "is_zero_i32")]
+    pub upgrade_bonus: i32,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if takes a reference"
+)]
+const fn is_zero_i32(value: &i32) -> bool {
+    *value == 0
 }
 
 /// The ranges of an option per grade: `ranges = { c = [80, 100], b = [120, 150] }`.
@@ -147,6 +178,8 @@ pub struct ShellOptionDef {
     pub armor: bool,
     /// Its range per grade, in grade order.
     pub ranges: Box<[(ShellGrade, [i32; 2])]>,
+    /// What one weight of the shell upgrade adds to a line of it.
+    pub upgrade_bonus: i32,
 }
 
 impl ShellOptionDef {
@@ -193,6 +226,8 @@ pub struct Shells {
     draws: Box<[ShellDraw]>,
     /// The index "shell options by grade and item kind": (grade, armour, option), sorted.
     by_grade: Box<[(ShellGrade, bool, ShellOptionId)]>,
+    /// Identification, application and the shell upgrade (format 5).
+    rules: ShellRules,
 }
 
 impl Shells {
@@ -248,6 +283,21 @@ impl Shells {
         &self.draws
     }
 
+    /// Identification, application and the shell upgrade (`[identify]`, `[apply]`, `[[upgrade]]`,
+    /// `[upgrade_modes]`, `[upgrade_items]`).
+    #[must_use]
+    pub const fn rules(&self) -> &ShellRules {
+        &self.rules
+    }
+
+    /// Every item the shell tables name, with its field (for the whole-content check).
+    #[must_use]
+    pub fn items(&self) -> Vec<(&'static str, u32)> {
+        let mut out = Vec::new();
+        self.rules.items(&mut out);
+        out
+    }
+
     /// The document checked alone (the texts are checked with the whole candidate).
     pub fn check(doc: &ShellsDoc, location: &Location, problems: &mut Vec<Problem>) -> Option<Self> {
         let before = problems.len();
@@ -277,6 +327,7 @@ impl Shells {
                 text: option.text,
                 armor: option.id >= FIRST_ARMOR_SHELL_OPTION,
                 ranges: ranges.into(),
+                upgrade_bonus: option.upgrade_bonus,
             });
         }
         options.sort_by_key(|option| option.id);
@@ -381,11 +432,20 @@ impl Shells {
             .flat_map(|option| option.ranges.iter().map(|&(grade, _)| (grade, option.armor, option.id)))
             .collect();
         by_grade.sort_unstable();
+        let mut rules = ShellRules {
+            identify: doc.identify,
+            apply: doc.apply,
+            upgrade: doc.upgrade.clone(),
+            upgrade_modes: doc.upgrade_modes,
+            upgrade_items: doc.upgrade_items,
+        };
+        rules.check(location, problems);
         (problems.len() == before).then(|| Self {
             options: options.into(),
             categories: categories.into(),
             draws: draws.into(),
             by_grade: by_grade.into(),
+            rules,
         })
     }
 }
@@ -406,6 +466,15 @@ pub struct RunesDoc {
     /// The carving steps: what reaching each level draws.
     #[serde(default)]
     pub level: Vec<RuneLevelDoc>,
+    /// `[carving]`: which items may be carved (format 5).
+    #[serde(default)]
+    pub carving: CarvingSides,
+    /// `[[step]]`: the cost and rates of each carving attempt (format 5).
+    #[serde(default)]
+    pub step: Vec<RuneStep>,
+    /// `[scrolls]`: the scrolls and tools of carving (format 5).
+    #[serde(default)]
+    pub scrolls: RuneScrolls,
 }
 
 /// The most plain lines and rune powers an item of one side holds.
@@ -509,6 +578,8 @@ pub struct Runes {
     /// Weapon, then armour.
     limits: [RuneLimits; 2],
     coverage: Coverage,
+    /// The carving attempts' costs and rates (format 5).
+    carving: RuneCarving,
 }
 
 impl Runes {
@@ -558,6 +629,20 @@ impl Runes {
     #[must_use]
     pub fn max_level(&self) -> u8 {
         self.levels.last().map_or(0, |level| level.level)
+    }
+
+    /// The carving attempts' costs and rates (`[carving]`, `[[step]]`, `[scrolls]`).
+    #[must_use]
+    pub const fn carving(&self) -> &RuneCarving {
+        &self.carving
+    }
+
+    /// Every item the carving tables name, with its field (for the whole-content check).
+    #[must_use]
+    pub fn items(&self) -> Vec<(&'static str, u32)> {
+        let mut out = Vec::new();
+        self.carving.items(&mut out);
+        out
     }
 
     /// The document checked alone.
@@ -639,11 +724,18 @@ impl Runes {
         if levels.iter().any(|level| level.level == 0) {
             problems.push(Problem::new(location.field("level"), Reason::Zero));
         }
+        let mut carving = RuneCarving {
+            carving: doc.carving,
+            step: doc.step.clone(),
+            scrolls: doc.scrolls.clone(),
+        };
+        carving.check(location, problems);
         (problems.len() == before).then(|| Self {
             runes: runes.into(),
             levels: levels.into(),
             limits: [doc.weapon, doc.armor],
             coverage,
+            carving,
         })
     }
 }
@@ -655,6 +747,15 @@ pub struct CellonsDoc {
     /// The options.
     #[serde(default)]
     pub option: Vec<CellonOptionDoc>,
+    /// `[[cost]]`: the cellon item and gold of each level (format 5).
+    #[serde(default)]
+    pub cost: Vec<CellonCost>,
+    /// The rate of success by the lines a jewel holds (format 5).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chances: Vec<u16>,
+    /// The cellon eraser (format 5).
+    #[serde(default)]
+    pub eraser: u32,
 }
 
 /// A cellon option.
@@ -713,6 +814,8 @@ impl CellonOptionDef {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Cellons {
     options: Box<[CellonOptionDef]>,
+    /// The costs and chances (format 5).
+    costs: CellonCosts,
 }
 
 impl Cellons {
@@ -729,6 +832,20 @@ impl Cellons {
             .binary_search_by_key(&id, |option| option.id)
             .ok()
             .and_then(|index| self.options.get(index))
+    }
+
+    /// The costs and chances of adding a cellon (`[[cost]]`, `chances`, `eraser`).
+    #[must_use]
+    pub const fn costs(&self) -> &CellonCosts {
+        &self.costs
+    }
+
+    /// Every item the cost tables name, with its field (for the whole-content check).
+    #[must_use]
+    pub fn items(&self) -> Vec<(&'static str, u32)> {
+        let mut out = Vec::new();
+        self.costs.items(&mut out);
+        out
     }
 
     /// The document checked alone.
@@ -764,8 +881,15 @@ impl Cellons {
             });
         }
         options.sort_by_key(|option| option.id);
+        let mut costs = CellonCosts {
+            cost: doc.cost.clone(),
+            chances: doc.chances.clone(),
+            eraser: doc.eraser,
+        };
+        costs.check(location, problems);
         (problems.len() == before).then(|| Self {
             options: options.into(),
+            costs,
         })
     }
 }
@@ -777,6 +901,15 @@ pub struct TattoosDoc {
     /// The designs.
     #[serde(default)]
     pub tattoo: Vec<TattooDoc>,
+    /// `[learn]` (format 5).
+    #[serde(default)]
+    pub learn: TattooLearn,
+    /// `[[step]]` (format 5).
+    #[serde(default)]
+    pub step: Vec<TattooStep>,
+    /// `[change]` (format 5).
+    #[serde(default)]
+    pub change: TattooChange,
 }
 
 /// A tattoo design. Source: reference server, tattoo options (the design's item, its cast and its skills).
@@ -810,6 +943,8 @@ pub struct Tattoos {
     designs: Box<[TattooDef]>,
     /// (skill, position of its design), sorted.
     by_skill: Box<[(SkillVnum, u32)]>,
+    /// Learning, upgrading and changing (format 5).
+    costs: TattooCosts,
 }
 
 impl Tattoos {
@@ -826,6 +961,20 @@ impl Tattoos {
             .binary_search_by_key(&item, |design| design.item)
             .ok()
             .and_then(|index| self.designs.get(index))
+    }
+
+    /// Learning, upgrading and changing tattoos (`[learn]`, `[[step]]`, `[change]`).
+    #[must_use]
+    pub const fn costs(&self) -> &TattooCosts {
+        &self.costs
+    }
+
+    /// Every item the cost tables name, with its field (for the whole-content check).
+    #[must_use]
+    pub fn items(&self) -> Vec<(&'static str, u32)> {
+        let mut out = Vec::new();
+        self.costs.items(&mut out);
+        out
     }
 
     /// The design a tattoo skill belongs to (the index "tattoo designs by skill").
@@ -876,9 +1025,16 @@ impl Tattoos {
                 ));
             }
         }
+        let mut costs = TattooCosts {
+            learn: doc.learn.clone(),
+            step: doc.step.clone(),
+            change: doc.change.clone(),
+        };
+        costs.check(location, problems);
         (problems.len() == before).then(|| Self {
             designs: designs.into(),
             by_skill: by_skill.into(),
+            costs,
         })
     }
 }
@@ -1018,6 +1174,7 @@ impl Shells {
                 .map(|draw| size_of_val(&*draw.lines) + size_of_val(&*draw.chances))
                 .sum::<usize>()
             + size_of_val(&*self.by_grade)
+            + self.rules.heap_bytes()
     }
 }
 
@@ -1029,6 +1186,7 @@ impl Runes {
             + self.runes.iter().map(|rune| size_of_val(&*rune.tiers)).sum::<usize>()
             + size_of_val(&*self.levels)
             + effects::ServerId::COUNT * size_of::<u32>()
+            + self.carving.heap_bytes()
     }
 }
 
@@ -1042,6 +1200,7 @@ impl Cellons {
                 .iter()
                 .map(|option| size_of_val(&*option.ranges))
                 .sum::<usize>()
+            + self.costs.heap_bytes()
     }
 }
 
@@ -1056,5 +1215,6 @@ impl Tattoos {
                 .map(|design| size_of_val(&*design.skills))
                 .sum::<usize>()
             + size_of_val(&*self.by_skill)
+            + self.costs.heap_bytes()
     }
 }

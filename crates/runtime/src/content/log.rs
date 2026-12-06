@@ -217,6 +217,10 @@ fn diff_counts(diff: &Diff) -> Value {
             ContentPart::Progression => json!(diff.progression()),
             ContentPart::SpecialistRules => json!(diff.specialists()),
             ContentPart::CompanionRules => json!(diff.companions()),
+            ContentPart::Dialogs => counts(diff.dialogs()),
+            ContentPart::Shops => counts(diff.shops()),
+            ContentPart::Recipes => counts(diff.recipes()),
+            ContentPart::UpgradeRules => json!(diff.upgrade_rules()),
         };
         parts.insert(part.name().replace(' ', "_"), value);
     }
@@ -552,6 +556,10 @@ mod tests {
                     "progression": false,
                     "specialist_rules": false,
                     "companion_rules": false,
+                    "dialogs": { "added": 0, "removed": 0, "changed": 0 },
+                    "shops": { "added": 0, "removed": 0, "changed": 0 },
+                    "recipes": { "added": 0, "removed": 0, "changed": 0 },
+                    "upgrade_rules": false,
                 },
                 "stages_us": { "read": null, "parse": 12, "validate": null, "diff": null, "plan": null, "commit": null },
             })

@@ -44,6 +44,14 @@ pub enum ContentKind {
     Specialists,
     /// The companions' rules and tables ([`crate::Companions`]).
     Companions,
+    /// The NPC dialogs of the client ([`crate::Dialogs`]).
+    Dialog,
+    /// NPC shops ([`crate::Shops`]).
+    Shop,
+    /// Crafting recipes ([`crate::Recipes`]).
+    Recipe,
+    /// The equipment upgrade rules ([`crate::UpgradeRules`]): one document.
+    UpgradeRules,
 }
 
 impl ContentKind {
@@ -70,6 +78,10 @@ impl ContentKind {
             Self::Progression => "progression",
             Self::Specialists => "specialists",
             Self::Companions => "companions",
+            Self::Dialog => "dialog",
+            Self::Shop => "shop",
+            Self::Recipe => "recipe",
+            Self::UpgradeRules => "upgrade rules",
         }
     }
 }
@@ -138,11 +150,19 @@ pub enum ContentPart {
     SpecialistRules,
     /// The companions' rules and tables (`companions.toml`).
     CompanionRules,
+    /// What each NPC dialog's buttons send (`dialogs.toml`).
+    Dialogs,
+    /// NPC shops (`shops/<map>.toml`): their names, signs and rows.
+    Shops,
+    /// Crafting recipes (`recipes.toml`).
+    Recipes,
+    /// The equipment upgrade rules (`upgrades/equipment.toml`).
+    UpgradeRules,
 }
 
 impl ContentPart {
     /// Every part.
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 26] = [
         Self::MapGrid,
         Self::MapAttributes,
         Self::Portals,
@@ -165,6 +185,10 @@ impl ContentPart {
         Self::Progression,
         Self::SpecialistRules,
         Self::CompanionRules,
+        Self::Dialogs,
+        Self::Shops,
+        Self::Recipes,
+        Self::UpgradeRules,
     ];
 
     /// The kind it belongs to.
@@ -190,12 +214,17 @@ impl ContentPart {
             Self::Progression => ContentKind::Progression,
             Self::SpecialistRules => ContentKind::Specialists,
             Self::CompanionRules => ContentKind::Companions,
+            Self::Dialogs => ContentKind::Dialog,
+            Self::Shops => ContentKind::Shop,
+            Self::Recipes => ContentKind::Recipe,
+            Self::UpgradeRules => ContentKind::UpgradeRules,
         }
     }
 
     /// Its name in reports: `map grid`, `map attributes`, `portals`, `world settings`, `base speed`, `item stats`,
     /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`,
-    /// `formula`, `texts`, `spawns`, `drops`, `progression`, `specialist rules`, `companion rules`.
+    /// `formula`, `texts`, `spawns`, `drops`, `progression`, `specialist rules`, `companion rules`, `dialogs`, `shops`,
+    /// `recipes`, `upgrade rules`.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -221,6 +250,10 @@ impl ContentPart {
             Self::Progression => "progression",
             Self::SpecialistRules => "specialist rules",
             Self::CompanionRules => "companion rules",
+            Self::Dialogs => "dialogs",
+            Self::Shops => "shops",
+            Self::Recipes => "recipes",
+            Self::UpgradeRules => "upgrade rules",
         }
     }
 }
