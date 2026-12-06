@@ -62,6 +62,7 @@ system-combat = { path = "crates/systems/combat" }
 system-companions = { path = "crates/systems/companions" }
 system-inventory = { path = "crates/systems/inventory" }
 system-movement = { path = "crates/systems/movement" }
+system-npcs = { path = "crates/systems/npcs" }
 system-monsters = { path = "crates/systems/monsters" }
 system-portals = { path = "crates/systems/portals" }
 system-presence = { path = "crates/systems/presence" }

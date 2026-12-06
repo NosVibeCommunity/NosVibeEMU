@@ -17,7 +17,7 @@ use game_api::{Register, Registry, RegistryBuilder, RegistryErrors};
 /// animation and effect), moved after `rewards` in task 6.3 (the sheet, the card's skills and `lev` come before its
 /// animation and effect, and turning back ends with the cooldown's `sd`); `companions` in task 6.4 (after `presence`,
 /// so a joiner's mates are drawn after its `in`; before `stats` and `combat`, which follow a mate's arrival and its
-/// record's changes).
+/// record's changes); Phase 7's `npcs` in task 7.3 (after `monsters`, whose NPCs it talks for).
 pub const SYSTEMS: &[(&str, Register)] = &[
     (system_presence::NAME, system_presence::register),
     (system_movement::NAME, system_movement::register),
@@ -26,6 +26,7 @@ pub const SYSTEMS: &[(&str, Register)] = &[
     (system_companions::NAME, system_companions::register),
     (system_stats::NAME, system_stats::register),
     (system_monsters::NAME, system_monsters::register),
+    (system_npcs::NAME, system_npcs::register),
     (system_combat::NAME, system_combat::register),
     (system_rewards::NAME, system_rewards::register),
     (system_specialists::NAME, system_specialists::register),

@@ -5,8 +5,8 @@
 use crate::{Reads, look};
 use content::{CellPos, Grid};
 use game_api::{
-    Audience, CompanionKind, CompanionRef, Ctx, Event, Location, MapInstanceId, MateKey, NewMate, PacketError, Player,
-    PlayerKey, TeamDelay,
+    Audience, CompanionKind, CompanionRef, Ctx, Event, Location, MapInstanceId, MateKey, NewMate, NpcRunCall,
+    PacketError, Player, PlayerKey, TeamDelay,
 };
 use packets::chat::{ChatColor, ChatText, MessageKind, ScreenMessage, Speech};
 use packets::companions::{Control, DialogRun, mate_action};
@@ -319,14 +319,12 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
 ///
 /// Source: reference server, the mate dialog handler, its send back and summon events.
 ///
+/// Registered for `n_run 4` with the npcs system, which owns the header (D134): the mate window sends it, not an NPC's
+/// dialog.
+///
 /// # Errors
-/// [`PacketError::Malformed`] when the line is not an `n_run`; [`PacketError::NotNow`] when the player stands on no
-/// map, or names no companion of its own.
-pub fn dialog(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
-    let run: DialogRun = game_api::decode(line)?;
-    if run.run != DialogRun::MATE {
-        return Ok(());
-    }
+/// [`PacketError::NotNow`] when the player stands on no map, or names no companion of its own.
+pub fn dialog(ctx: &mut Ctx<'_>, player: PlayerKey, run: NpcRunCall) -> Result<(), PacketError> {
     ctx.player(player)
         .and_then(Player::instance)
         .ok_or(PacketError::NotNow)?;
@@ -346,7 +344,7 @@ pub fn dialog(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
     let in_team = record.in_team;
     // An inert companion (its monster gone, D67) stays in the kennel.
     let defined = ctx.view::<Reads>().monster(record.vnum).is_some();
-    match run.action {
+    match run.arg {
         mate_action::KICK_FROM_ANYWHERE if in_team => {
             let arguments = [
                 i64::from(DialogRun::MATE),
