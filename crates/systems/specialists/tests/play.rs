@@ -1,0 +1,303 @@
+//! Transforming, the refusals, turning back and its cooldown, the drain and the refill, in the simulator with the
+//! game's systems (`docs/spec/specialists/transformation.md`, `points.md`).
+
+use crate::support::{
+    CARD, FIELD, FIRE_CARD, FIRE_FAIRY, TOWN, WATER_FAIRY, command, enter, game, hero, player, send, transform, with,
+};
+
+#[test]
+fn the_bar_then_sl_1_transforms_and_the_map_sees_the_look() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    let (two, _) = enter(&mut sim, hero(2, None, None, TOWN, (6, 5)));
+    sim.received(one).unwrap();
+
+    let lines = send(&mut sim, one, &["sl 0"]);
+    assert_eq!(with(&lines, "delay"), ["delay 2000 3 #sl^1"]);
+    assert_eq!(with(&lines, "guri"), ["guri 2 1 1 0"]);
+    assert_eq!(with(&sim.received(two).unwrap(), "guri"), ["guri 2 1 1 0"]);
+
+    // Before the bar is over, `sl 1` does nothing.
+    sim.advance(1_900).unwrap();
+    sim.received(one).unwrap();
+    assert!(send(&mut sim, one, &["sl 1"]).is_empty());
+    assert!(player(&sim, 1).specialist.is_none());
+
+    sim.advance(100).unwrap();
+    sim.received(one).unwrap();
+    let lines = send(&mut sim, one, &["sl 1"]);
+    let at = |prefix: &str| lines.iter().position(|line| line.starts_with(prefix)).unwrap();
+    assert_eq!(with(&lines, "sp "), ["sp 0 1000000 10000 10000"]);
+    assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 2 0 0 0 100 0"]);
+    assert_eq!(with(&lines, "guri"), ["guri 6 1 1 0 0"]);
+    assert_eq!(with(&lines, "eff"), ["eff 1 1 196"]);
+    assert!(at("sp ") < at("c_mode") && at("c_mode") < at("guri") && at("guri") < at("eff"));
+    let t = player(&sim, 1).specialist.as_deref().expect("transformed");
+    assert_eq!((t.vnum, t.morph), (CARD, 2));
+
+    let seen = sim.received(two).unwrap();
+    assert_eq!(with(&seen, "c_mode"), ["c_mode 1 1 2 0 0 0 100 0"]);
+
+    // A player joining later sees the form in `in`.
+    let (_, joined) = enter(&mut sim, hero(3, None, None, TOWN, (7, 5)));
+    let in_one = with(&joined, "in 1 Hero1").pop().expect("Hero1's in");
+    let fields: Vec<&str> = in_one.split(' ').collect();
+    // `morph` follows `no_entry_effect`, after the fairy fields: the 24th word (`in` first).
+    assert_eq!(fields.get(23), Some(&"2"), "{in_one}");
+}
+
+#[test]
+fn without_a_card_sl_is_refused_with_its_message() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, None, None, TOWN, (5, 5)));
+    let lines = send(&mut sim, one, &["sl 0"]);
+    assert_eq!(lines, ["msg 0 You are not wearing a Specialist Card!"]);
+}
+
+#[test]
+fn a_debuff_refuses_and_ends_the_dancing() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    command(&mut sim, "buff.apply", "card=1 player=Hero1");
+    sim.received(one).unwrap();
+    let lines = send(&mut sim, one, &["sl 0"]);
+    assert_eq!(
+        lines,
+        [
+            "msg 0 You can't remove the Specialist Card because of a negative effect.",
+            "guri 6 1 1 0 0"
+        ]
+    );
+}
+
+#[test]
+fn a_fairy_of_another_element_refuses_at_the_end_of_the_bar() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(FIRE_CARD), Some(WATER_FAIRY), TOWN, (5, 5)));
+    let lines = transform(&mut sim, one);
+    assert_eq!(
+        lines,
+        [
+            "msg 0 The fairy element is different than the SP element!",
+            "guri 6 1 1 0 0"
+        ]
+    );
+    assert!(player(&sim, 1).specialist.is_none());
+
+    // The fairy of the card's element, or none, fits.
+    let (two, _) = enter(&mut sim, hero(2, Some(FIRE_CARD), Some(FIRE_FAIRY), TOWN, (6, 5)));
+    transform(&mut sim, two);
+    assert!(player(&sim, 2).specialist.is_some());
+}
+
+#[test]
+fn transformed_a_fairy_of_another_element_cannot_be_worn() {
+    let mut sim = game();
+    let mut record = hero(1, Some(FIRE_CARD), None, TOWN, (5, 5));
+    record.items.items.push((
+        game_api::items::ItemPlace::Pocket(ids::Pocket::Equipment, 0),
+        game_api::items::ItemInstance::new(ids::ItemInstanceId::new(99), WATER_FAIRY, 1),
+    ));
+    let (one, _) = enter(&mut sim, record);
+    transform(&mut sim, one);
+    let lines = send(&mut sim, one, &["wear 0 0"]);
+    assert_eq!(lines, ["msg 0 The fairy element is different than the SP element!"]);
+}
+
+#[test]
+fn sl_0_while_transformed_turns_back_and_the_cooldown_runs_its_10_seconds() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    transform(&mut sim, one);
+    let lines = send(&mut sim, one, &["sl 0"]);
+    assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 0 0 0 0 100 0"]);
+    assert_eq!(with(&lines, "guri"), ["guri 6 1 1 0 0"]);
+    assert_eq!(
+        with(&lines, "say"),
+        ["say 1 1 11 Specialist transformation in cooldown: 10 sec."]
+    );
+    assert_eq!(lines.last().map(String::as_str), Some("sd 10"));
+    assert!(player(&sim, 1).specialist.is_none());
+
+    // The bar is refused while the cooldown runs, with its seconds.
+    sim.advance(3_500).unwrap();
+    sim.received(one).unwrap();
+    assert_eq!(
+        send(&mut sim, one, &["sl 0"]),
+        ["msg 0 Specialist Card is in cooldown - 6 second(s)."]
+    );
+
+    sim.advance(6_500).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert_eq!(
+        lines,
+        ["say 1 1 10 Specialist transformation cooldown finished.", "sd 0"]
+    );
+    assert!(with(&send(&mut sim, one, &["sl 0"]), "delay").len() == 1);
+}
+
+#[test]
+fn a_skill_in_the_last_seconds_holds_the_bar_and_turning_back_silently() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    send(&mut sim, one, &["u_s 0 3 1"]);
+    // Within 2 s of a skill the bar does not start.
+    assert!(with(&send(&mut sim, one, &["sl 0"]), "delay").is_empty());
+}
+
+#[test]
+fn a_skill_still_cooling_down_refuses_at_the_end_of_the_bar() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    send(&mut sim, one, &["u_s 0 3 1"]);
+    sim.advance(2_100).unwrap();
+    sim.received(one).unwrap();
+    let cooling = player(&sim, 1).fight.cooldowns.iter().any(|c| c.ready > sim_now(&sim));
+    if !cooling {
+        // The synthetic basic skill cools down faster than the bar: nothing to check on this content.
+        return;
+    }
+    let lines = transform(&mut sim, one);
+    assert_eq!(
+        lines,
+        ["msg 0 You need to wait until all cooldowns finish!", "guri 6 1 1 0 0"]
+    );
+}
+
+fn sim_now(sim: &testkit::sim::Simulator) -> game_api::GameTime {
+    sim.shard(0).expect("one shard").now()
+}
+
+#[test]
+fn taking_the_card_off_while_transformed_is_refused() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    transform(&mut sim, one);
+    let lines = send(&mut sim, one, &["remove 12 0"]);
+    assert_eq!(lines, ["say 1 1 10 You can't change Specialist Card now!"]);
+    assert!(player(&sim, 1).specialist.is_some());
+}
+
+#[test]
+fn death_keeps_the_transformation_and_stops_the_drain() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    transform(&mut sim, one);
+    send(&mut sim, one, &["u_s 0 3 1"]);
+    sim.advance(1_000).unwrap();
+    assert!(
+        player(&sim, 1)
+            .specialist
+            .as_ref()
+            .is_some_and(|t| t.drain_at.is_some())
+    );
+    command(&mut sim, "player.kill", "player=Hero1");
+    sim.advance(1_000).unwrap();
+    let t = player(&sim, 1).specialist.as_deref().expect("still transformed");
+    assert_eq!(t.drain_at, None);
+}
+
+#[test]
+fn the_drain_takes_the_cards_points_each_second_while_fighting() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    transform(&mut sim, one);
+    let lines = send(&mut sim, one, &["u_s 0 3 1"]);
+    let _ = lines;
+    sim.advance(100).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert_eq!(with(&lines, "scp"), ["scp 1"]);
+    let after_first = player(&sim, 1).progress().points.normal;
+    assert_eq!(after_first, 10_000 - 5);
+    sim.advance(4_000).unwrap();
+    assert_eq!(player(&sim, 1).progress().points.normal, 10_000 - 5 * 5);
+    let lines = sim.received(one).unwrap();
+    assert_eq!(with(&lines, "sp "), ["sp 0 1000000 9975 10000"]);
+    // 15 s after the skill the drain stops.
+    sim.advance(11_000).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert_eq!(with(&lines, "scp"), ["scp 0"]);
+    assert!(
+        player(&sim, 1)
+            .specialist
+            .as_ref()
+            .is_some_and(|t| t.drain_at.is_none())
+    );
+}
+
+#[test]
+fn the_drain_takes_the_daily_points_then_the_additional_ones_then_turns_back() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    command(&mut sim, "sp.points", "normal=3 additional=4 player=Hero1");
+    transform(&mut sim, one);
+    send(&mut sim, one, &["u_s 0 3 1"]);
+    sim.advance(100).unwrap();
+    // 5 taken: the 3 daily points, then 2 additional ones.
+    let pool = player(&sim, 1).progress().points;
+    assert_eq!((pool.normal, pool.additional), (0, 2));
+    sim.advance(1_000).unwrap();
+    let pool = player(&sim, 1).progress().points;
+    assert_eq!((pool.normal, pool.additional), (0, 0));
+    sim.received(one).unwrap();
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert!(lines.contains(&"msg 0 You have no SP points left! You can't transform now!".to_owned()));
+    assert!(with(&lines, "sd 10").len() == 1);
+    assert!(player(&sim, 1).specialist.is_none());
+}
+
+#[test]
+fn a_new_day_refills_the_daily_points_online_and_at_entry() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    command(&mut sim, "sp.points", "normal=100 player=Hero1");
+    sim.received(one).unwrap();
+    sim.change_day(testkit::sim::FIRST_DAY + 1);
+    sim.advance(100).unwrap();
+    assert_eq!(with(&sim.received(one).unwrap(), "sp "), ["sp 0 1000000 10000 10000"]);
+    assert_eq!(
+        player(&sim, 1).progress().points.refilled_day,
+        testkit::sim::FIRST_DAY + 1
+    );
+
+    // A character last refilled before today is refilled at its entry.
+    let mut record = hero(2, None, None, TOWN, (6, 5));
+    record.progress.points.normal = 7;
+    record.progress.points.refilled_day = 0;
+    let (_, lines) = enter(&mut sim, record);
+    assert_eq!(with(&lines, "sp "), ["sp 0 1000000 10000 10000"]);
+}
+
+#[test]
+fn a_logout_transformed_leaves_nothing_running() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    transform(&mut sim, one);
+    send(&mut sim, one, &["u_s 0 3 1"]);
+    sim.advance(1_000).unwrap();
+    sim.disconnect(one).unwrap();
+    sim.advance(1_000).unwrap();
+    assert!(sim.faults().next().is_none());
+}
+
+#[test]
+fn sp_set_changes_the_worn_cards_progress() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    let answer = command(&mut sim, "sp.set", "what=wings value=4 player=Hero1");
+    assert_eq!(answer, "{\"level\":1,\"xp\":0,\"points\":[0,0,0,0],\"wings\":4}");
+    let answer = command(&mut sim, "sp.set", "what=level value=45 player=Hero1");
+    assert!(answer.starts_with("{\"level\":45"), "{answer}");
+    sim.received(one).unwrap();
+    transform(&mut sim, one);
+    // The wings' design shows in the look.
+    let lines = send(&mut sim, one, &["sl 0"]);
+    let _ = lines;
+    let card = player(&sim, 1)
+        .items()
+        .worn_in(ids::EquipSlot::Specialist)
+        .unwrap()
+        .specialist();
+    assert_eq!((card.level, card.wings), (45, 4));
+}

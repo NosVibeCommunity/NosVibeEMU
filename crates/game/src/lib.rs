@@ -13,12 +13,14 @@ use game_api::{Register, Registry, RegistryBuilder, RegistryErrors};
 /// task 4.5; Phase 5's `monsters` in task 5.2 and `combat` in task 5.6 (after `stats`, so a sheet a change rebuilds
 /// is current when combat reads it; after `monsters`, so a monster's AI has seen a hit before combat's death of it);
 /// `rewards` in task 5.8 and `buffs` in task 5.7 (after `combat`: a death's buffs end once combat has dealt with the
-/// death).
+/// death); Phase 6's `specialists` in task 6.2 (after `presence`, so a transformation's `c_mode` comes before its
+/// animation and effect; before `stats` and `combat`, which follow it with the sheet and the skill list).
 pub const SYSTEMS: &[(&str, Register)] = &[
     (system_presence::NAME, system_presence::register),
     (system_movement::NAME, system_movement::register),
     (system_portals::NAME, system_portals::register),
     (system_inventory::NAME, system_inventory::register),
+    (system_specialists::NAME, system_specialists::register),
     (system_stats::NAME, system_stats::register),
     (system_monsters::NAME, system_monsters::register),
     (system_combat::NAME, system_combat::register),

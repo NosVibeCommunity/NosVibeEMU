@@ -72,6 +72,9 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_rewards::NAME, "MapGrid", "ReadAtUse"),
         (system_buffs::NAME, "Cards", "ReadAtUse"),
         (system_buffs::NAME, "Monsters", "ReadAtUse"),
+        (system_inventory::NAME, "Skills", "ReadAtUse"),
+        (system_specialists::NAME, "ItemStats", "ReadAtUse"),
+        (system_specialists::NAME, "ItemAttributes", "ReadAtUse"),
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))
