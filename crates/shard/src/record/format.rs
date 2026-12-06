@@ -88,7 +88,8 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// 12: each player's and each entering character's specialist point pool (`points`) and quick bar slots by morph
 /// (`quick` words start with the morph); each player's specialist bar and cooldown (`sp_bar`, `sp_ready`) and its
 /// transformation (`transform`); each item's specialist and partner card progress (`sp`, `partner`); the
-/// `day_changed` message and the day of an entering character (`day`).
+/// `day_changed` message and the day of an entering character (`day`); a running buff that lasts while its holder
+/// stays transformed (`/t` after its next ticks).
 pub const FORMAT_VERSION: u32 = 12;
 
 /// Why a recording file does not read.
@@ -1177,8 +1178,9 @@ fn monster_cast_of(text: &str) -> Option<Option<MonsterCast>> {
     Some(Some(MonsterCast::new(skill, on_self, ends)))
 }
 
-/// Running buffs as `<card>/<level>/<caster>/<started>/<ends>/<side effects>/<version>/<next ticks>` joined by `,`
-/// (each time `-` when none, the next ticks joined by `+`, `~` for a buff without effects); `-` for none.
+/// Running buffs as `<card>/<level>/<caster>/<started>/<ends>/<side effects>/<version>/<next ticks>[/t]` joined by `,`
+/// (each time `-` when none, the next ticks joined by `+`, `~` for a buff without effects, `/t` for one that lasts
+/// while its holder stays transformed); `-` for none.
 fn effects_text(states: &[BuffState]) -> String {
     let words: Vec<String> = states
         .iter()
@@ -1189,7 +1191,7 @@ fn effects_text(states: &[BuffState]) -> String {
                 .map(|time| optional(time.map(GameTime::as_millis)))
                 .collect();
             format!(
-                "{}/{}/{}/{}/{}/{}/{}/{}",
+                "{}/{}/{}/{}/{}/{}/{}/{}{}",
                 state.card.get(),
                 state.level,
                 state.caster.map_or_else(|| "-".to_owned(), entity_text),
@@ -1202,6 +1204,7 @@ fn effects_text(states: &[BuffState]) -> String {
                 } else {
                     next.join("+")
                 },
+                if state.while_transformed { "/t" } else { "" },
             )
         })
         .collect();
@@ -1239,6 +1242,11 @@ fn effects_of(text: &str) -> Option<Vec<BuffState>> {
                 "~" => Vec::new(),
                 ticks => ticks.split('+').map(time).collect::<Option<Vec<_>>>()?,
             };
+            let while_transformed = match parts.next() {
+                None => false,
+                Some("t") => true,
+                Some(_) => return None,
+            };
             parts.next().is_none().then_some(BuffState {
                 card,
                 level,
@@ -1248,6 +1256,7 @@ fn effects_of(text: &str) -> Option<Vec<BuffState>> {
                 side_at,
                 version,
                 next,
+                while_transformed,
             })
         })
         .collect()
