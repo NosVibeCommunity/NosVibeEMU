@@ -124,6 +124,9 @@ struct Values {
     bonus: RarityBonus,
     bound: Option<CharacterId>,
     rune_level: u8,
+    runes_ruined: bool,
+    fixed: bool,
+    charges: Option<u16>,
     fairy_rate: u16,
     specialist: SpecialistProgress,
     partner: PartnerProgress,
@@ -139,6 +142,13 @@ impl Values {
             bonus: item.bonus,
             bound: item.bound,
             rune_level: crate::listing::rune_level(item),
+            runes_ruined: item
+                .lines
+                .as_deref()
+                .and_then(|lines| lines.runes.as_ref())
+                .is_some_and(|runes| runes.ruined),
+            fixed: item.lines.as_deref().is_some_and(|lines| lines.fixed),
+            charges: item.lines.as_deref().and_then(|lines| lines.charges),
             fairy_rate: item.lines.as_deref().and_then(|lines| lines.fairy_rate).unwrap_or(0),
             specialist: item.specialist(),
             partner: item.partner(),
@@ -177,7 +187,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 item: item.vnum,
                 rarity: item.rarity.get(),
                 upgrade: item.upgrade,
-                fixed: false,
+                fixed: item.fixed,
                 level: stats.level,
                 damage_min: i32::from(least) + item.bonus.min_damage,
                 damage_max: i32::from(most) + item.bonus.max_damage,
@@ -196,7 +206,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                     lines: Cow::Borrowed(shells.get(..shell_count).unwrap_or_default()),
                 },
                 rune_level: item.rune_level,
-                runes_ruined: false,
+                runes_ruined: item.runes_ruined,
                 rune_count: count(rune_count),
                 runes: RuneList {
                     lines: Cow::Borrowed(runes.get(..rune_count).unwrap_or_default()),
@@ -212,7 +222,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 item: item.vnum,
                 rarity: item.rarity.get(),
                 upgrade: item.upgrade,
-                fixed: false,
+                fixed: item.fixed,
                 level: stats.level,
                 melee_defence: defence[0],
                 ranged_defence: defence[1],
@@ -228,7 +238,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                     lines: Cow::Borrowed(shells.get(..shell_count).unwrap_or_default()),
                 },
                 rune_level: item.rune_level,
-                runes_ruined: false,
+                runes_ruined: item.runes_ruined,
                 rune_count: count(rune_count),
                 runes: RuneList {
                     lines: Cow::Borrowed(runes.get(..rune_count).unwrap_or_default()),
@@ -527,7 +537,7 @@ fn send_fashion(
                 item: item.vnum,
                 rarity: item.rarity.get(),
                 upgrade: item.upgrade,
-                fixed: false,
+                fixed: item.fixed,
                 level: stats.level,
                 melee_defence: melee,
                 ranged_defence: ranged,
@@ -576,8 +586,9 @@ fn send_jewel(
     let seconds = i64::from(attributes.duration.unwrap_or(0));
     match slot {
         EquipSlot::Amulet | EquipSlot::MiniPet => {
-            // An amulet: its uses, else its time in tenths of a second; a mini-pet its time as the definition has it.
-            let duration = match (slot, attributes.uses) {
+            // An amulet: its charges left (D145), else a new one's uses, else its time in tenths of a second; a
+            // mini-pet its time as the definition has it.
+            let duration = match (slot, item.charges.map(u32::from).or(attributes.uses)) {
                 (EquipSlot::Amulet, Some(uses)) if uses > 0 => i64::from(uses),
                 (EquipSlot::Amulet, _) => seconds * 10,
                 _ => seconds,
@@ -626,7 +637,7 @@ fn send_jewel(
                     monsters_left: 0,
                     bound: item.bound.map_or(0, CharacterId::get),
                     runes_downgraded: false,
-                    fixed: false,
+                    fixed: item.fixed,
                     unknown_13: 0,
                 },
             );
