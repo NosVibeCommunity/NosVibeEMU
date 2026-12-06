@@ -138,7 +138,8 @@ fn attacked(ctx: &mut Ctx<'_>, event: &Event) {
     ctx.send_text(player, &format!("attacked {} {skill}", monster.client_id().get()));
 }
 
-/// A level-1 swordsman `Hero<n>` saved (version 1) on `cell` of `map`.
+/// A level-1 swordsman `Hero<n>` saved (version 1) on `cell` of `map`, with far more HP than its sheet's maximum: the
+/// combat system answers the monsters' attacks (task 5.6), and the hero outlives every test of the AI.
 pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
     CharacterRecord {
         id: CharacterId::new(n),
@@ -150,7 +151,7 @@ pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         level: 1,
         job_level: 1,
         hero_level: 0,
-        hp: 221,
+        hp: 1_000_000,
         mp: 60,
         map,
         cell,

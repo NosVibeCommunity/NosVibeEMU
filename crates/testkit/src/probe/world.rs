@@ -453,7 +453,8 @@ impl ProbeWorld {
         }
 
         // A monster engages the first client: one of the first hostile kind with skills is put next to it and time
-        // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`).
+        // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`) and
+        // combat answers its attacks; then the client dies and revives at its save point.
         if let Some(&index) = open.first() {
             self.encounter(index)?;
         }
@@ -624,7 +625,20 @@ impl ProbeWorld {
         let args = format!("vnum={} player={name}", monster.id.get());
         self.command(channel, "monster.spawn", &args)
             .map_err(|e| ProbeFailure::setup(format!("monster.spawn {args}: {e}")))?;
-        self.advance(3_000)
+        self.advance(3_000)?;
+        // The client learns a skill (combat's read of the skills, whatever the monster did) ...
+        if let Some(skill) = content.skills().iter().next() {
+            let args = format!("skill={} player={name}", skill.id.get());
+            self.command(channel, "skill.learn", &args)
+                .map_err(|e| ProbeFailure::setup(format!("skill.learn {args}: {e}")))?;
+        }
+        // ... then dies and, without an answer, revives at its map's save point (combat's reads of the save points
+        // and the grids).
+        let args = format!("player={name}");
+        self.command(channel, "player.kill", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.kill {args}: {e}")))?;
+        let forced = content.progression().revive().forced_delay_ms;
+        self.advance(u64::from(forced) + 500)
     }
 
     /// Moves the clock, then reads what the clients got.

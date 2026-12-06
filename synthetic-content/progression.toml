@@ -64,7 +64,7 @@ mp = 20
 dialog_delay_ms = 1500
 forced_delay_ms = 20000
 free_up_to_level = 3
-item = 30
+item = 1003
 item_amount = 2
 paid_percent = 40
 

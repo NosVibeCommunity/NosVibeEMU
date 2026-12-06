@@ -443,12 +443,12 @@ fn progression_is_whole_and_in_range() {
         )]
     );
     assert_eq!(
-        refused(&content, path, "item = 30", "item = 1003"),
+        refused(&content, path, "item = 1003", "item = 1004"),
         [at(
             "revive.item",
             Reason::Unknown {
                 kind: ContentKind::Item,
-                id: 1003
+                id: 1004
             }
         )]
     );

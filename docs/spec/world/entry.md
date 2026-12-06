@@ -91,6 +91,10 @@ when enabled, the family packets for a member, and the quick list; after the map
 reference server's order, empty pockets too), by the inventory system ([`../items/inventory.md`](../items/inventory.md)
 §1; *reference server: the startup inventory, inventory extensions packet*).
 
+**Filled in Phase 5** (task 5.6, the combat system): the skill list (`ski`: the class's base skills, the tattoos,
+the learned skills by cast ID with the passive ones last; sent again after every change of skills or tattoos) and
+the quick list (`qslot 0` and `qslot 1`, thirty slots each) ([`../combat/skills.md`](../combat/skills.md) §1, §2).
+
 **Settled in Phase 2:** every other world entry slot is left out, not sent empty. Reasons: each of these packets has
 its own handler in the client (*client notes: handler table*), and none was found reading state another of them sets;
 the only dependency found between entry packets is `c_info` before `at` (§2). Each comes with the system that owns

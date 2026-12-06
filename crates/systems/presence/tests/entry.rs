@@ -7,9 +7,11 @@ use game_api::Role;
 use ids::Class;
 
 /// What a level-1 swordsman `Hero1` without items on (11, 6) of the town receives on entering, line by line: the
-/// world entry's pockets (the inventory system), the map join of presence with the equipment window (the inventory
-/// system), then the town's portals (the portals system) and its NPC (the monsters system).
-const HERO1_IN_TOWN: [&str; 21] = [
+/// world entry's skill list (the combat system), pockets (the inventory system) and quick bars (combat), the map join
+/// of presence with the equipment window (the inventory system), then the town's portals (the portals system) and its
+/// NPC (the monsters system).
+const HERO1_IN_TOWN: [&str; 24] = [
+    "ski 0 220 221",
     "exts 0 48 48 48 0",
     "inv 0",
     "inv 1",
@@ -17,6 +19,8 @@ const HERO1_IN_TOWN: [&str; 21] = [
     "inv 3",
     "inv 6",
     "inv 7",
+    QUICK_BAR_0,
+    QUICK_BAR_1,
     "c_info Hero1 - -1 -1 - 1 0 0 0 0 1 0 0 0 0 0 0 0 0",
     "c_mode 1 1 0 0 0 0 100 0",
     "equip 0 0",
@@ -35,8 +39,12 @@ const HERO1_IN_TOWN: [&str; 21] = [
     "in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0",
 ];
 
-/// The world entry's lines before the map join: `exts` and the six pockets.
-const WORLD_ENTRY: usize = 7;
+/// The world entry's lines before the map join: `ski`, `exts`, the six pockets and the two quick bars.
+const WORLD_ENTRY: usize = 10;
+
+/// An empty quick bar 0 and 1.
+const QUICK_BAR_0: &str = "qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1";
+const QUICK_BAR_1: &str = "qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1";
 
 #[test]
 fn entering_an_empty_map_sends_the_map_join_and_nothing_else() {

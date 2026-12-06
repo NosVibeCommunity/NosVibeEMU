@@ -133,15 +133,21 @@ fn walk(x: u16, y: u16) -> String {
     format!("walk {x} {y} {} 14", packets::movement::Walk::check_of(x, y))
 }
 
+/// Dead through combat's damage path (`player.kill`) once the cooldown is over.
 #[test]
 fn a_dead_player_takes_no_portal() {
     let mut sim = game(1);
-    sim.store_mut().insert(testkit::sim::CharacterRecord {
-        hp: 0,
-        ..character(1, TOWN, CellPos::new(21, 6))
-    });
+    sim.store_mut().insert(character(1, TOWN, CellPos::new(21, 6)));
     let taker = sim.enter(login_as(1, Role::Player)).unwrap();
     sim.advance(COOLDOWN).unwrap();
+    sim.command(
+        crate::support::CH1,
+        "player.kill",
+        "player=Hero1",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
     preq(&mut sim, taker);
     assert_eq!(position(&sim, taker).0, TOWN);
     assert_eq!(refused(&sim), 1);

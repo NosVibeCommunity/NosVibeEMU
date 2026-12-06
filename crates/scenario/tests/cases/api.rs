@@ -344,8 +344,9 @@ fn the_simulator_s_transcript_is_what_clients_sent_and_received() {
     )
     .unwrap();
     let lines: Vec<&str> = transcript.lines().collect();
-    // The world entry's pockets (the inventory system), then the map join.
-    assert_eq!(lines[0], "[    0.000] #1 < exts 0 48 48 48 0");
+    // The world entry's skill list (the combat system) and pockets (the inventory system), then the map join.
+    assert_eq!(lines[0], "[    0.000] #1 < ski 0 200 201");
+    assert_eq!(lines[1], "[    0.000] #1 < exts 0 48 48 48 0");
     assert!(
         lines.contains(&"[    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0"),
         "{transcript}"

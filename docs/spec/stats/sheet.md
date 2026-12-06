@@ -141,6 +141,7 @@ constant or base speed). Never per hit or per packet. *Plan D62.*
 | `rune` | each line: the rune's slot at the line's tier (`RuneDef::at_tier`), decoded by the content as a rune | catalogue §1 (runes are BCards) |
 | `cellon` | each line: its option decoded with its value by `effects::decode::cellon` | ref: cellon options |
 | `fairy` | the worn fairy's element; its definition's rate and its instance's extra rate to `element.fairy` (96.1 effects add to the same stat) | ref: element rate (fairy item rate + instance rate + fairy-element effects) |
+| `passive` | each slot of each learned passive skill (kind `passive`) as the content decoded it (`Container::Tattoo` with the slot's cast type: passive at cast 0, procs otherwise; the reader declares `Skills`). A skill the content no longer has adds nothing | reference server: passive skills' BCards join the permanent effects ("refresh passive BCards"); task 5.6 |
 | `tattoo` | each of the tattoo skill's slots as the content decoded them for a tattoo (`View::tattoo_effects`: `Container::Tattoo` with the slot's cast type, passive at cast 0, procs otherwise; the reader declares `Skills` and `Tattoos`) | plan D57 (tattoos are skills); catalogue §4.2; `effects.md` §3.2 |
 
 - **Values resolve with the holder's level** (×L, L÷), for items, runes and tattoos alike. *Catalogue §0.*

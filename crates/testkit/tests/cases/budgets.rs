@@ -9,7 +9,8 @@ use ids::{AccountId, ChannelId, CharacterId, MapId};
 use rules::stats::{Holder, StatSheet};
 use std::sync::Arc;
 use testkit::budgets::{
-    BENCH_MV, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, WEAR_SWAP, bench_character, check, report,
+    BENCH_MV, BENCH_REARM, SKILL_ON_TARGET, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, WEAR_SWAP, bench_character,
+    check, report,
 };
 use testkit::harness::synthetic_content;
 use testkit::sim::{Login, Region, Role, SimConfig, Simulator};
@@ -688,4 +689,50 @@ fn a_hit_allocates_nothing() {
     });
     assert!(least < most, "the hits vary (misses deal 0): {least}..{most}");
     check("hit_pipeline_allocations", per_hit).unwrap();
+}
+
+/// A skill bench: one player who knows the synthetic skills, a monster of kind 1 east of it that never dies.
+fn skill_bench() -> StepBench {
+    let mut bench = StepBench::fighters(synthetic_content(), 1, TOWN, SQUARE).unwrap();
+    bench.send(1, &["bench_target 1"]);
+    bench
+}
+
+/// Whether the last use landed: skill 200 is cooling down.
+fn landed(bench: &StepBench) -> bool {
+    let world = bench.shard().world();
+    world
+        .players()
+        .any(|(_, p)| p.fight.cooldowns.iter().any(|c| c.skill.get() == 200))
+}
+
+/// One `u_s` on a monster (phase 5 D102): the checks in the reference server's order, `ct`, the hit context and the
+/// pipeline, the damage path, `su` to the instance, the cooldown; after `bench_rearm` (the cooldown dropped, the HP
+/// full), so every use lands. No allocation once warm (`skill_dispatch_allocations`).
+#[test]
+fn a_skill_use_allocates_nothing_once_warm() {
+    let mut bench = skill_bench();
+    let per_use = per_round(100, 1000, |_| bench.send(1, &[BENCH_REARM, SKILL_ON_TARGET]));
+    assert!(landed(&bench), "the skill landed");
+    assert_eq!(bench.shard().stats().refused_packets, 0);
+    check("skill_dispatch_allocations", per_use).unwrap();
+}
+
+/// The time of one `u_s` on a monster through the shard, its rearm line included, optimised (`skill_dispatch_ns`,
+/// D102). Nightly, `xtask bench`.
+#[test]
+#[ignore = "a timing: run optimised, with `xtask bench`"]
+fn bench_skill_dispatch() {
+    let mut bench = skill_bench();
+    for _ in 0..10_000 {
+        bench.send(1, &[BENCH_REARM, SKILL_ON_TARGET]);
+    }
+    let rounds = 100_000u32;
+    let started = std::time::Instant::now();
+    for _ in 0..rounds {
+        bench.send(1, &[BENCH_REARM, SKILL_ON_TARGET]);
+    }
+    let per_use = started.elapsed().as_nanos() as f64 / f64::from(rounds);
+    assert!(landed(&bench));
+    check("skill_dispatch_ns", per_use.round()).unwrap();
 }

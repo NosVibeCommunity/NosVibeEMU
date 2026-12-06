@@ -668,7 +668,7 @@ fn a_refused_import_replaces_nothing() {
     ];
     assert_eq!(run(&args), ExitCode::FAILURE);
     assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 27);
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 28);
     assert!(!scratch.path("content/.import-staging").exists());
 }
 

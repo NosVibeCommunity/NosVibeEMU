@@ -183,10 +183,11 @@ fn grid<'c>(ctx: &Ctx<'c>, instance: MapInstanceId) -> Option<&'c Grid> {
     ctx.view::<Reads>().grid(map)
 }
 
-/// The cell of a target a monster may keep: a visible player on the same instance, on a cell where monsters aggro.
-/// Other entities are no targets yet (pets, other monsters: later phases).
+/// The cell of a target a monster may keep: a living, visible player on the same instance, on a cell where monsters
+/// aggro. Other entities are no targets yet (pets, other monsters: later phases).
 ///
-/// Source: reference server, a monster's target checks (on its map, not hidden, not on a cell without monster aggro).
+/// Source: reference server, a monster's target checks (alive, on its map, not hidden, not on a cell without monster
+/// aggro).
 fn target_cell(ctx: &Ctx<'_>, instance: MapInstanceId, target: Entity, grid: &Grid) -> Option<CellPos> {
     let Entity::Player(key) = target else {
         return None;
@@ -194,6 +195,7 @@ fn target_cell(ctx: &Ctx<'_>, instance: MapInstanceId, target: Entity, grid: &Gr
     let player = ctx.player(key)?;
     let at = player.location()?;
     let allowed = at.instance == instance
+        && !player.fight.is_dead()
         && !player.flags.invisible
         && grid.cell(at.cell).is_some_and(|flags| flags.allows_monster_aggro());
     allowed.then_some(at.cell)

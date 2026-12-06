@@ -185,7 +185,7 @@ fn every_combat_packet_survives_a_round_trip() {
         let flag = rng.next().is_multiple_of(2);
         let tattoos: Vec<(u16, u8)> = (0..rng.below(3)).map(|_| (u16(&mut rng), rng.next() as u8)).collect();
         let skills: Vec<u16> = (0..rng.below(20)).map(|_| u16(&mut rng)).collect();
-        let entries = (!tattoos.is_empty() || !skills.is_empty()).then(|| SkillEntries {
+        let entries = (!tattoos.is_empty() || !skills.is_empty()).then_some(SkillEntries {
             tattoos: Cow::Owned(tattoos),
             skills: Cow::Owned(skills),
         });

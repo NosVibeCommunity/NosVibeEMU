@@ -86,7 +86,7 @@ monster has no state: it leaves its table (task 5.2's despawn). `until` is when 
 | Then a draw (0–99) under `ai.basic_hit_chance × 20` decides whether it attacks now; else it thinks again after `reposition_ms`. A monster without `basic_hit_chance` never attacks | reference server: fight (`BasicHitChance == 0 || Random() >= BasicHitChance × 20`) |
 | A monster sharing its cell with another monster steps toward its target instead, 60 % of the time (a step batch, never onto the target's cell), and thinks again after `chase_think_ms` | reference server: fight (another monster on its cell, `Random() < 60`) |
 | An attack raises `Event::MonsterAttacks { monster, target, skill }` (`None`: the basic attack). Its rhythm: the next attack no sooner than `max(800, (2 + basic_cast_time + 2 × attack.cooldown) × 100)` ms; it thinks again after `max(200, (2 + basic_cast_time) × 100) + basic_cast_time × 100` ms. Times in tenths of a second (`monster.dat`) | reference server: fight (`tickToAdd`, `castTick`, the next tick after the cast) |
-| A skill's own cast time, cooldown and MP cost are combat's to check when it answers the event (task 5.6); the AI does not track skill cooldowns. Open question 4 | ours: combat owns skills |
+| A skill's own cooldown and MP cost are combat's to check when it answers the event: a skill that cannot be used now is replaced by the basic attack in the same attack ([`../combat/hits.md`](../combat/hits.md) §4); the AI does not track skill cooldowns. Question 4, settled | reference server: fight (`replacedBasic`); combat owns skills |
 
 ## 5. Movement and paths
 
@@ -135,9 +135,10 @@ Measured 2026-12-06 on the agent machine (release, [`../toolkit/budgets.md`](../
    a whole cap fits, so a tick never expands more; the others wait for the next tick, counted (§5).
 3. **One target.** *Settled* (council P5A): the reference server's behaviour is kept, a list of attackers with the
    nearest followed at each think (§3), bounded to eight (ours) so it allocates nothing; combat reads it.
-4. **Monster skill cooldowns.** The AI draws a skill by its chance every engaged think and leaves cooldowns, cast
-   times and MP to combat; when combat refuses an attack for a cooldown, the reference server would have used the
-   basic attack instead in the same think. Task 5.6 decides whether `MonsterAttacks` falls back or the AI tracks
-   skill cooldowns.
+4. **Monster skill cooldowns.** *Settled* (task 5.6): `MonsterAttacks` falls back. The AI draws a skill by its
+   chance every engaged think and leaves cooldowns and MP to combat, which uses the basic attack in the same attack
+   when the skill is cooling down or costs more MP than the monster has, as the reference server does
+   ([`../combat/hits.md`](../combat/hits.md) §4). The skills' cooldown is one per monster there (`hits.md` question
+   3).
 5. **Hostility 7 and the amulet (100).** Two monster kinds of the client hold hostility 7, which the reference
    server does not name; none holds 100. Both are passive here.

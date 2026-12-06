@@ -27,6 +27,7 @@ movement (task 2.13).
 | `equip_allocations` (per `wear` with a swap) | 0 | 0 | 0 | the same, a geared player's `wear 0 0` (§3) | every pull request |
 | `stat_recompute_allocations` (per rebuild of full gear, warm) | 0 | 0 | 0 | counting allocator around `StatSheet::rebuild` (§3) | every pull request |
 | `hit_pipeline_allocations` (per hit, player → monster, full gear, trace off) | 0 (phase 5 D102) | 0 | 0 | counting allocator around `rules::combat::hit` (§3) | every pull request |
+| `skill_dispatch_allocations` (per `u_s` on a monster) | 0 (phase 5 D102) | 0 | 0 | counting allocator around shard steps: `bench_rearm`, then `u_s` (§3) | every pull request |
 | `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7); 528 with the progress and fight boxes (task 5.6: learned skills, quick bar, saved buffs; the combat state) | 640 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
 | `stat_sheet_bytes` (the sheet on a player, full gear) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128; 3648 at task 5.2 (the spatial index holds each player: 16 B, and the entity tables' rows) | 5472 (re-based at 5.2) | `World::instance_bytes` | every pull request |
@@ -46,6 +47,7 @@ movement (task 2.13).
 | `walk_dispatch_instructions` | ~27000 (§4) | 6045 | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
 | `equip_dispatch_ns` | — (§4) | 2814 (2344 again) | 4221 | wall time of one `wear` with a swap through the shard (§4) | nightly (`xtask bench`) |
 | `equip_dispatch_instructions` | — (§4) | 31246 | 46869 | callgrind's instruction count of the same `wear` (§4) | nightly (`xtask bench`) |
+| `skill_dispatch_ns` (one `u_s` on a monster) | — (phase 5 D102) | 2329 (2311 again) | 3494 | wall time of one `bench_rearm` and `u_s` through the shard (§4) | nightly (`xtask bench`) |
 | `hit_pipeline_instructions` (player → monster, full gear, trace off) | — (phase 5 D102) | 3700 | 5550 | callgrind's instruction count of one `rules::combat::hit` (§4) | nightly (`xtask bench`) |
 | `stat_recompute_ns` (full gear, warm) | — | 1189 (1117 again) | 1784 | wall time of one `StatSheet::rebuild` (§4) | nightly (`xtask bench`) |
 | `ai_tick_allocations` (per map tick, 200 monsters chasing 100 players) | 0 | 0 | 0 | counting allocator around `StepBench::tick` after a minute's warm-up (task 5.3) | every pull request |
@@ -181,6 +183,13 @@ the stats system rebuilds the 100 sheets and sends their windows before the shar
   the first synthetic skill that has effects, rolls drawn from a seeded `world::Rng` (crits, procs and the range vary);
   2000 hits after 10, tracing off. The test checks the hits deal varying damage. Measured 0 at once: the pipeline
   keeps its procs and actions in fixed arrays on the stack (`docs/spec/combat/damage.md` §6).
+- `skill_dispatch_allocations` (phase 5, task 5.6): `StepBench::fighters`: one player who knows the synthetic skills
+  on the town, a monster of kind 1 east of it (`bench_target 1`: it never dies); each step `bench_rearm` (the
+  player's cooldowns dropped, every HP set high) then `u_s 0 3 2` (skill 200 on the monster): the checks, `ct`, the
+  hit context and the pipeline, the damage path and `Damaged`, `su` to the instance, the cooldown. 1000 steps after
+  100; the test checks the last use landed and no line was refused. Measured 0 at once: the skill's effects go into
+  a stack array, the area's targets into one, the packets through the engine's buffers (`docs/spec/combat/hits.md`
+  §1).
 - `walk_allocations`: movement's own `walk` (`testkit::budgets::WALK_EAST`, `WALK_BACK`, `WALK_TOO_FAR`): ten
   players walk one cell and back, each accepted walk checked (speed, cell, distance), answered with `cond` and shown
   to the nine others as `mv`; one walk in fifty goes 11 cells, refused with `cond` and `tp` to the map. The test
@@ -193,7 +202,9 @@ the stats system rebuilds the 100 sheets and sends their windows before the shar
 each, mean wall time per step: queue, parse, dispatch, move, `mv` to nine, flush. `bench_walk_dispatch`: the same
 with movement's own `walk` (`walk_dispatch_ns`): its checks and the walker's `cond` besides. `bench_equip_dispatch`
 (task 4.7): 100 000 `wear` swaps of [`equip_allocations`](#3-allocations-on-the-hot-paths)'s geared players
-(`equip_dispatch_ns`); `bench_stat_recompute`: 200 000 rebuilds of full gear (`stat_recompute_ns`).
+(`equip_dispatch_ns`); `bench_stat_recompute`: 200 000 rebuilds of full gear (`stat_recompute_ns`);
+`bench_skill_dispatch` (task 5.6): 100 000 steps of [`skill_dispatch_allocations`](#3-allocations-on-the-hot-paths)'s
+`bench_rearm` and `u_s` after 10 000 (`skill_dispatch_ns`; budget × 1.5).
 
 `hit_pipeline_instructions` (phase 5, task 5.4; `xtask bench`): `hit_pipeline` in the same file, one hit of
 [`hit_pipeline_allocations`](#3-allocations-on-the-hot-paths)'s bench after 200 warm ones: 3700 instructions, budget

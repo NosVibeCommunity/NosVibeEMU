@@ -223,6 +223,12 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `stats.schema` | | gm | | | every stat, bucket and profile name with its group, unit and description, versioned (`../stats/api.md` §5) |
 | `monster.inspect` | `vnum` | gm | | | a monster's data and its decoded effects (`../stats/api.md` §6) |
 | `monster.spawn` (`mob`) | `vnum` [`amount`: 1 to 50] [`moves`: `yes`, `no`] [`player`] | gm | W | | the monsters put on walkable cells drawn within 3 of the player (client ID and cell each), the vnum and the map; they stand for no placement and never respawn ([`../monsters/entities.md`](../monsters/entities.md) §8) |
+| `monster.kill` (`kill`) | [`radius`: 1 to 30, default 1] [`player`] | gm | W | | the client IDs of the monsters killed around the player through the damage path, the player as the dealer ([`../combat/death.md`](../combat/death.md) §1). Registered by `combat`, as the rest |
+| `player.heal` (`heal`) | [`player`] | gm | W | | full HP and MP through the heal path; refused for the dead (`../combat/hits.md` §3) |
+| `player.kill` (`die`) | [`player`] | gm | W | | the player dies through the damage path, without a dealer, and its revival starts (`../combat/death.md` §2) |
+| `skill.learn` (`skill`) | `skill` (a number, `all`, `forget`) [`vnum`] [`player`] | gm | W | | the skills learned, or the one forgotten; `ski` again (`../combat/skills.md` §1) |
+| `combat.trace` (`trace`) | `mode` (`on`, `off`, a hit's number) [`player`] | gm | W | | tracing on or off, or that hit's breakdown as a JSON array of lines (`../combat/trace.md` §1) |
+| `combat.explain` | `attacker` `target` `skill` [`rolls`: `expected`, `min`, `max`, `crit`, `seeded`] | gm | | | one hit on the live world, nothing changed, as JSON (`"schema": 1`; `../combat/trace.md` §2) |
 | `item.create` (`item`) | `vnum` [`amount`] [`rarity`] [`upgrade`] [`player`] | gm | W | | the item made, where it went and its rolled rarity bonus ([`../items/commands.md`](../items/commands.md) §2). Registered by `inventory`, as the rest |
 | `item.shell` (`shell`) | `slot` `action` (`random`, `clear`, `set`) [`grade`] [`level`] [`lines`] [`player`] | gm | W | | the item's shell (`../items/commands.md` §3) |
 | `item.runes` (`runes`) | `slot` `level` (a level, `random`, `clear`) [`player`] | gm | W | | the carved runes (§4 there) |

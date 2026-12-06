@@ -24,11 +24,14 @@ pub const REST_WINDOW_MS: u64 = 1000;
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not a `walk`; [`PacketError::NotNow`] when the player stands on no
-/// map.
+/// map or is dead (reference server: a dead character does not walk; `docs/spec/combat/death.md` §2).
 pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let request: WalkRequest = game_api::decode(line)?;
     let now = ctx.now();
-    let walker = ctx.player(player).ok_or(PacketError::NotNow)?;
+    let walker = ctx
+        .player(player)
+        .filter(|p| !p.fight.is_dead())
+        .ok_or(PacketError::NotNow)?;
     let at = walker.location().ok_or(PacketError::NotNow)?;
     let (character, speed, invisible) = (walker.character(), walker.speed, walker.flags.invisible);
     let from = expected_start(walker, at.cell, now);

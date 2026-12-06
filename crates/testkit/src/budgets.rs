@@ -16,6 +16,10 @@
 //!   the equip rules, the move, the item events, the sheet's rebuild and the packets (task 4.7, D71).
 //! - [`HitBench`]: one hit of the damage pipeline, player → monster, full gear, trace off (`hit_pipeline_*`, phase 5
 //!   D102).
+//! - [`StepBench::fighters`], `bench_target` and `bench_rearm` ([`BENCH_TARGET`], [`BENCH_REARM`]): players who know
+//!   the synthetic skills, a monster next to the sender that never dies, and a line that makes the sender's skills
+//!   ready again (and the fighters' HP full): one `u_s` on a monster after it, with its checks, the pipeline and
+//!   `su` (`skill_dispatch_*`, phase 5 D102).
 
 use content::{CellPos, Content};
 use game_api::items::{ItemInstance, ItemPlace};
@@ -131,6 +135,21 @@ pub const BENCH_MV: &str = "bench_mv";
 /// The header of [`bench_system`]'s horde: `bench_horde <vnum> <count>`.
 pub const BENCH_HORDE: &str = "bench_horde";
 
+/// The header of [`bench_system`]'s target: `bench_target <vnum>`, one monster of `vnum` on the cell east of the
+/// sender, standing still, with [`BENCH_HP`].
+pub const BENCH_TARGET: &str = "bench_target";
+
+/// The header of [`bench_system`]'s rearm: `bench_rearm`: the sender's cooldowns and cast dropped, its HP and every
+/// monster's of its instance set to [`BENCH_HP`], so the next `u_s` is used and hits.
+pub const BENCH_REARM: &str = "bench_rearm";
+
+/// The HP of the skill bench's fighters: no hit kills them.
+pub const BENCH_HP: u32 = 1_000_000_000;
+
+/// The skill bench's use: skill 200 (cast ID 0, the synthetic basic attack) on the monster `bench_target` puts
+/// first on the town, client ID 2 (after the town's NPC).
+pub const SKILL_ON_TARGET: &str = "u_s 0 3 2";
+
 content::declare_reads!(
     /// What [`bench_system`] reads: a monster kind's maxima and a map's walkable cells, for its horde.
     pub struct BenchReads {
@@ -148,6 +167,49 @@ pub fn bench_system(r: &mut Registrar<'_>) {
     r.reads::<BenchReads>();
     r.packet(BENCH_MV, bench_mv);
     r.packet(BENCH_HORDE, bench_horde);
+    r.packet(BENCH_TARGET, bench_target);
+    r.packet(BENCH_REARM, bench_rearm);
+}
+
+fn bench_target(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let vnum = line
+        .split(' ')
+        .nth(1)
+        .and_then(|word| word.parse::<u32>().ok())
+        .map(ids::MonsterVnum::new)
+        .ok_or(PacketError::NotNow)?;
+    let at = ctx
+        .player(player)
+        .and_then(world::Player::location)
+        .ok_or(PacketError::NotNow)?;
+    let new = world::NewMonster {
+        vnum,
+        spawn: None,
+        cell: CellPos::new(at.cell.x + 1, at.cell.y),
+        direction: 2,
+        moves: false,
+        hp: BENCH_HP,
+        mp: 0,
+    };
+    ctx.spawn_monster(at.instance, new).map_err(|_| PacketError::NotNow)?;
+    Ok(())
+}
+
+fn bench_rearm(ctx: &mut Ctx<'_>, player: PlayerKey, _line: &str) -> Result<(), PacketError> {
+    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
+    p.fight.cooldowns.clear();
+    p.fight.cast = None;
+    p.fight.dead_since = None;
+    p.hp = BENCH_HP;
+    let instance = p.instance().ok_or(PacketError::NotNow)?;
+    let mut after = None;
+    while let Some((key, _)) = ctx.world().next_monster(instance, after) {
+        if let Some(m) = ctx.monster_mut(key) {
+            m.hp = BENCH_HP;
+        }
+        after = Some(key);
+    }
+    Ok(())
 }
 
 /// `bench_horde <vnum> <count>`: `count` monsters of `vnum` on random walkable cells of the sender's map, with full HP,
@@ -254,6 +316,20 @@ impl StepBench {
     /// [`RegistryErrors`] when the systems' registrations conflict.
     pub fn new(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
         Self::with(content, players, |n| bench_character(n, map, cell))
+    }
+
+    /// [`StepBench::new`] with every player knowing the synthetic skills 200 to 203 (for [`SKILL_ON_TARGET`]).
+    ///
+    /// # Errors
+    /// [`RegistryErrors`] when the systems' registrations conflict.
+    pub fn fighters(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
+        Self::with(content, players, |n| CharacterRecord {
+            progress: Box::new(world::ProgressRecord {
+                skills: (200..=203).map(ids::SkillVnum::new).collect(),
+                ..world::ProgressRecord::default()
+            }),
+            ..bench_character(n, map, cell)
+        })
     }
 
     /// [`StepBench::new`] with every player a [`geared_character`].
