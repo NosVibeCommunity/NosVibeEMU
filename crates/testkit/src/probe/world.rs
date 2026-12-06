@@ -736,10 +736,12 @@ impl ProbeWorld {
     /// [`ProbeWorld::activity`]). Nothing when the content has no hostile kind or the client no team on its map.
     fn mates_fight(&mut self, index: usize) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
-        let hostile = content
-            .monsters()
-            .iter()
-            .find(|monster| monster.ai.iter().any(|(row, value)| &**row == "hostility" && *value == 1));
+        let hostile = content.monsters().iter().find(|monster| {
+            monster
+                .ai
+                .iter()
+                .any(|(row, value)| &**row == "hostility" && *value == 1)
+        });
         let (Some(monster), Some(client)) = (hostile, self.clients.get(index)) else {
             return Ok(());
         };

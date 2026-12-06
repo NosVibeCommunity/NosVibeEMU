@@ -231,7 +231,11 @@ fn note_with_team(ctx: &mut Ctx<'_>, key: MonsterKey, entity: Entity, grid: &Gri
     let mut side = [None::<Entity>; 3];
     side[0] = Some(Entity::Player(owner));
     if let Some(companions) = ctx.player(owner).and_then(game_api::Player::companions) {
-        for (slot, mate) in side.iter_mut().skip(1).zip(companions.team_members().filter_map(game_api::Companion::mate)) {
+        for (slot, mate) in side
+            .iter_mut()
+            .skip(1)
+            .zip(companions.team_members().filter_map(game_api::Companion::mate))
+        {
             *slot = Some(Entity::Mate(mate));
         }
     }

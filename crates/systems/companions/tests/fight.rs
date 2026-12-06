@@ -2,7 +2,7 @@
 //! the kennel or a saver, regeneration, the experience share and a level up.
 
 use crate::support::{
-    CH1, mates_in, FIELD, PET, command, enter, game, hero_with, mate_of, record, send, server, with, world,
+    CH1, FIELD, PET, command, enter, game, hero_with, mate_of, mates_in, record, send, server, with, world,
 };
 use game_api::items::{ItemInstance, ItemPlace};
 use game_api::{Companion, CompanionRef, Entity};
@@ -68,9 +68,14 @@ fn isolate(sim: &mut Simulator, session: testkit::sim::SessionId, pet: u32, mons
             let (Some(x), Some(y)) = (at.x.checked_add_signed(dx), at.y.checked_add_signed(dy)) else {
                 return false;
             };
-            sim.command(CH1, "player.teleport", &format!("x={x} y={y} player=Hero1"), testkit::sim::CommandCaller::Operator)
-                .unwrap()
-                .is_ok()
+            sim.command(
+                CH1,
+                "player.teleport",
+                &format!("x={x} y={y} player=Hero1"),
+                testkit::sim::CommandCaller::Operator,
+            )
+            .unwrap()
+            .is_ok()
         });
     assert!(moved, "the hero moved away");
     let placed = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)]
@@ -162,7 +167,10 @@ fn a_monster_turns_on_the_pet_that_hit_it() {
         .map(|(key, _)| world(&sim, 0).attackers(key).iter().map(|a| a.entity).collect())
         .unwrap();
     assert!(attackers.contains(&Entity::Mate(key)), "{attackers:?}");
-    assert!(attackers.iter().any(|a| matches!(a, Entity::Player(_))), "{attackers:?}");
+    assert!(
+        attackers.iter().any(|a| matches!(a, Entity::Player(_))),
+        "{attackers:?}"
+    );
     sim.advance(20_000).unwrap();
     let lines = sim.received(one).unwrap();
     let on_someone = with(&lines, &format!("su 3 {monster} "));
@@ -190,7 +198,10 @@ fn a_fallen_pet_without_a_saver_goes_to_the_kennel() {
         }
     }
     assert_eq!(with(&lines, &format!("die 2 {id} ")).len(), 1, "{lines:?}");
-    assert!(lines.iter().any(|line| line == "msg 0 NosMate went back to Miniland."), "{lines:?}");
+    assert!(
+        lines.iter().any(|line| line == "msg 0 NosMate went back to Miniland."),
+        "{lines:?}"
+    );
     assert!(lines.iter().any(|line| line == &format!("out 2 {id}")), "{lines:?}");
     let pet = record(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
     assert!(!pet.in_team);
@@ -226,7 +237,10 @@ fn savers_bring_a_fallen_pet_back() {
             }
         }
         assert!(!fell.is_empty(), "the pet fell");
-        assert!(fell.iter().any(|line| line.starts_with("ivn 1 0.")), "the saver used: {fell:?}");
+        assert!(
+            fell.iter().any(|line| line.starts_with("ivn 1 0.")),
+            "the saver used: {fell:?}"
+        );
         let down = record(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
         assert!(down.in_team && down.hp == 0 && down.live.revival.is_some(), "{down:?}");
         // The monster away, so the pet is not hit again when it comes back.
@@ -299,7 +313,10 @@ fn the_pets_kill_shares_its_experience_and_levels_it_up() {
     let pet = record(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
     assert_eq!((pet.level, pet.xp, pet.loyalty), (4, 4, 600));
     assert!(lines.iter().any(|line| line.starts_with("sc_p ")), "{lines:?}");
-    assert!(lines.iter().any(|line| line.starts_with("msg 0 Your NosMate ")), "{lines:?}");
+    assert!(
+        lines.iter().any(|line| line.starts_with("msg 0 Your NosMate ")),
+        "{lines:?}"
+    );
     let gained = crate::support::player(&sim, 1).progress().earned.level_xp - xp_before;
     assert_eq!(gained, 188);
 }

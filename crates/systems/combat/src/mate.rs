@@ -136,7 +136,11 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
     else {
         return;
     };
-    if !ctx.world().mate_record(mate).is_some_and(|(_, record)| record.is_alive()) {
+    if !ctx
+        .world()
+        .mate_record(mate)
+        .is_some_and(|(_, record)| record.is_alive())
+    {
         return;
     }
     let me = Entity::Mate(mate);
@@ -170,7 +174,8 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
         return;
     };
     let around = matches!(def.hit, SkillHit::EnemiesInArea)
-        || (def.hit == SkillHit::SpecialArea && (on_self || landing.is_some_and(|l| l != rules::combat::Landing::Miss)));
+        || (def.hit == SkillHit::SpecialArea
+            && (on_self || landing.is_some_and(|l| l != rules::combat::Landing::Miss)));
     let mut hits = usize::from(landing.is_some());
     if around && def.area > 0 {
         hits += area(ctx, mate, def, weapon, target, shown);
@@ -242,7 +247,10 @@ pub fn fire(ctx: &mut Ctx<'_>, player: PlayerKey, event: TriggerEvent) {
         return;
     };
     for index in 0..count {
-        let Some(entry) = ctx.player(player).and_then(|p| p.stats.sheet.procs().get(index).copied()) else {
+        let Some(entry) = ctx
+            .player(player)
+            .and_then(|p| p.stats.sheet.procs().get(index).copied())
+        else {
             return;
         };
         if entry.effect.when != Activation::Trigger(event) {

@@ -16,8 +16,8 @@ use crate::{Reads, look};
 use content::{CompanionRegeneration, Lang, MonsterDef, SkillDef, SkillKind};
 use game_api::items::{ItemEvent, ItemEventKind, ItemPlace};
 use game_api::{
-    CompanionKind, CompanionRef, Ctx, Entity, EntityKind, Event, GameTime, MapInstanceId, MateKey,
-    MateRevival, PacketError, Player, PlayerKey,
+    CompanionKind, CompanionRef, Ctx, Entity, EntityKind, Event, GameTime, MapInstanceId, MateKey, MateRevival,
+    PacketError, Player, PlayerKey,
 };
 use ids::{ItemVnum, PartnerPart, Pocket, SkillVnum, TextKey, TextTable};
 use packets::companions::MateAttack;
@@ -145,10 +145,7 @@ fn card_attack_effect(ctx: &Ctx<'_>, player: PlayerKey, mate: MateKey) -> Option
         .find(|(part, _)| *part == PartnerPart::Specialist)?
         .1;
     let morph = view.item(card.vnum)?.specialist?.morph;
-    view.companions()
-        .partner_card(morph)?
-        .attack_effect
-        .map(i32::from)
+    view.companions().partner_card(morph)?.attack_effect.map(i32::from)
 }
 
 /// The attack a mate makes on an order.
@@ -268,16 +265,20 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     let rules = ctx.view::<Reads>().companions();
     let revival = rules.revival();
     let partner = at.kind == CompanionKind::Partner;
-    let auto = ctx
-        .player(player)
-        .is_some_and(|p| p.progress().auto_revive.of(at.kind));
+    let auto = ctx.player(player).is_some_and(|p| p.progress().auto_revive.of(at.kind));
     if auto {
         let instant = rules
             .instant_savers(partner)
             .find(|&saver| held(ctx, player, saver) >= u32::from(revival.saver_amount));
         if let Some(saver) = instant {
             take(ctx, player, saver, u32::from(revival.saver_amount));
-            schedule(ctx, player, at, now.plus_millis(u64::from(revival.instant_delay_ms)), revival.instant_percent);
+            schedule(
+                ctx,
+                player,
+                at,
+                now.plus_millis(u64::from(revival.instant_delay_ms)),
+                revival.instant_percent,
+            );
             tell(ctx, player, if partner { PARTNER_SAVED } else { PET_SAVED }, false);
             return;
         }
@@ -285,14 +286,32 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
         let amount = u32::from(revival.delayed_saver_amount);
         if held(ctx, player, delayed) >= amount {
             take(ctx, player, delayed, amount);
-            schedule(ctx, player, at, now.plus_millis(u64::from(revival.delayed_delay_ms)), revival.delayed_percent);
-            tell(ctx, player, if partner { PARTNER_WILL_BE_BACK } else { PET_WILL_BE_BACK }, false);
+            schedule(
+                ctx,
+                player,
+                at,
+                now.plus_millis(u64::from(revival.delayed_delay_ms)),
+                revival.delayed_percent,
+            );
+            tell(
+                ctx,
+                player,
+                if partner {
+                    PARTNER_WILL_BE_BACK
+                } else {
+                    PET_WILL_BE_BACK
+                },
+                false,
+            );
             return;
         }
         let name = ctx
             .view::<Reads>()
             .item_attributes(delayed)
-            .and_then(|def| ctx.view::<Reads>().text(Lang::Uk, TextKey::new(TextTable::Item, def.name)))
+            .and_then(|def| {
+                ctx.view::<Reads>()
+                    .text(Lang::Uk, TextKey::new(TextTable::Item, def.name))
+            })
             .unwrap_or("");
         let text = NOT_ENOUGH_ITEMS
             .replace("{0}", &amount.to_string())
@@ -300,7 +319,12 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
         tell(ctx, player, &text, false);
     }
     to_kennel(ctx, player, at, revival.kennel_hp);
-    tell(ctx, player, if partner { PARTNER_WENT_BACK } else { PET_WENT_BACK }, false);
+    tell(
+        ctx,
+        player,
+        if partner { PARTNER_WENT_BACK } else { PET_WENT_BACK },
+        false,
+    );
 }
 
 /// A dead team member to the kennel: out of the team and off the map, with `hp` HP and MP.
@@ -455,7 +479,11 @@ pub fn revive(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, percent: u
         team::take_off(ctx, mate, audience);
     }
     let shown = crate::sheet::numbers(ctx, player, at);
-    let share = |max: u32| u32::try_from(u64::from(max) * u64::from(percent) / 100).unwrap_or(max).max(1);
+    let share = |max: u32| {
+        u32::try_from(u64::from(max) * u64::from(percent) / 100)
+            .unwrap_or(max)
+            .max(1)
+    };
     let Some(record) = ctx.player_mut(player).and_then(|p| p.companions_mut().get_mut(at)) else {
         return;
     };

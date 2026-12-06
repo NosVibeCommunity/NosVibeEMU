@@ -16,7 +16,8 @@ use world::items::{
     WallTime,
 };
 use world::{
-    AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, MateLimits, PointPool, ProgressRecord, QuickEntry,
+    AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, MateLimits, PointPool, ProgressRecord,
+    QuickEntry,
 };
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a

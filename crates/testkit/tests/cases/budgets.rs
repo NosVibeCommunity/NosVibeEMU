@@ -9,8 +9,8 @@ use ids::{AccountId, ChannelId, CharacterId, MapId};
 use rules::stats::{Holder, StatSheet};
 use std::sync::Arc;
 use testkit::budgets::{
-    BENCH_MATE_REARM, BENCH_MV, BENCH_REARM, BENCH_SP_REARM, SKILL_ON_TARGET, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, WEAR_SWAP,
-    bench_character, check, report,
+    BENCH_MATE_REARM, BENCH_MV, BENCH_REARM, BENCH_SP_REARM, SKILL_ON_TARGET, StepBench, WALK_BACK, WALK_EAST,
+    WALK_TOO_FAR, WEAR_SWAP, bench_character, check, report,
 };
 use testkit::harness::synthetic_content;
 use testkit::sim::{Login, Region, Role, SimConfig, Simulator};

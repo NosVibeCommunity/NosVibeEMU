@@ -671,10 +671,7 @@ fn current(ctx: &mut Ctx<'_>, target: Entity) -> Option<hit::Taken> {
     let (hp, hp_max) = match target {
         Entity::Player(key) => (ctx.player(key)?.hp, hit::maxima_of_player(ctx, key).0),
         Entity::Monster(key) => (ctx.monster(key)?.hp, hit::maxima_of_monster(ctx, key)?.0),
-        Entity::Mate(key) => (
-            ctx.world().mate_record(key)?.1.hp,
-            crate::mate::maxima(ctx, key)?.0,
-        ),
+        Entity::Mate(key) => (ctx.world().mate_record(key)?.1.hp, crate::mate::maxima(ctx, key)?.0),
         Entity::Npc(_) | Entity::Ground(_) => return None,
     };
     Some(hit::Taken {

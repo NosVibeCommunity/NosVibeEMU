@@ -412,10 +412,9 @@ fn write_companions(out: &mut String, companions: &[Companion]) -> fmt::Result {
             u8::from(c.in_team),
             c.skin,
             live_text(&c.live),
-            c.live.revival.map_or_else(
-                || "-".to_owned(),
-                |r| format!("{}:{}", r.at.as_millis(), r.percent)
-            )
+            c.live
+                .revival
+                .map_or_else(|| "-".to_owned(), |r| format!("{}:{}", r.at.as_millis(), r.percent))
         )?;
     }
     Ok(())
@@ -2000,7 +1999,9 @@ impl<'a> Fields<'a> {
     ) -> Result<Option<T>, FormatError> {
         match self.raw(key)? {
             "-" => Ok(None),
-            raw => map(raw).map(Some).ok_or_else(|| self.error(FormatErrorKind::BadValue(key))),
+            raw => map(raw)
+                .map(Some)
+                .ok_or_else(|| self.error(FormatErrorKind::BadValue(key))),
         }
     }
 

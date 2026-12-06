@@ -32,14 +32,18 @@ pub fn member(player: &Player, kind: CompanionKind) -> Member {
 /// experience; the multiplier by the pet's and the partner's state: alive, dead or absent).
 #[must_use]
 pub fn team_xp(rules: &Companions, player: &Player, xp: i32) -> i32 {
-    let multiplier = rules.owner_multiplier(member(player, CompanionKind::Pet), member(player, CompanionKind::Partner));
+    let multiplier = rules.owner_multiplier(
+        member(player, CompanionKind::Pet),
+        member(player, CompanionKind::Partner),
+    );
     ceil_times(multiplier, xp)
 }
 
 /// `⌈value × factor⌉`.
 fn ceil_times(factor: Decimal, value: i32) -> i32 {
     let product = i64::from(value) * factor.ten_thousandths();
-    i32::try_from(product.div_euclid(Decimal::ONE) + i64::from(product.rem_euclid(Decimal::ONE) > 0)).unwrap_or(i32::MAX)
+    i32::try_from(product.div_euclid(Decimal::ONE) + i64::from(product.rem_euclid(Decimal::ONE) > 0))
+        .unwrap_or(i32::MAX)
 }
 
 /// A living team member's share of a monster's experience `xp`: `⌊⌊xp × share × rate⌋ × penalty⌋`, its share by its
@@ -93,20 +97,14 @@ pub fn gain(rules: &Companions, partner: bool, owner_level: u8, level: u8, xp: u
         return unchanged;
     };
     if level == owner_level && xp >= need {
-        return Gained {
-            xp: need,
-            ..unchanged
-        };
+        return Gained { xp: need, ..unchanged };
     }
     let xp = xp.saturating_add(gained);
     if xp < need {
         return Gained { xp, ..unchanged };
     }
     if level >= owner_level {
-        return Gained {
-            xp: need,
-            ..unchanged
-        };
+        return Gained { xp: need, ..unchanged };
     }
     let level = level + 1;
     Gained {

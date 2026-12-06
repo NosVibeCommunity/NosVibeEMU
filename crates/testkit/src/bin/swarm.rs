@@ -593,9 +593,14 @@ async fn setup(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
 /// A bot wears a specialist card made at `upgrade` and transforms with it: `wear`, `sl 0`, the bar, `sl 1`.
 async fn transform(shared: &Arc<Shared>, bot: &mut Bot, vnum: u32, upgrade: u32) -> Result<(), String> {
     let made = shared
-        .call("item.create", json!({ "vnum": vnum, "upgrade": upgrade, "player": bot.name }))
+        .call(
+            "item.create",
+            json!({ "vnum": vnum, "upgrade": upgrade, "player": bot.name }),
+        )
         .await?;
-    let slot = made["slot"].as_u64().ok_or(format!("card {vnum}: no pocket slot in the answer"))?;
+    let slot = made["slot"]
+        .as_u64()
+        .ok_or(format!("card {vnum}: no pocket slot in the answer"))?;
     bot.client
         .send(&format!("wear {slot} 0"))
         .await

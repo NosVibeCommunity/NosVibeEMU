@@ -810,7 +810,18 @@ fn a_recording_with_companions_replays() {
     // HP and MP aside: a team member below its maxima regenerates (task 6.6).
     let shape = |all: &[game_api::Companion]| {
         all.iter()
-            .map(|c| (c.at(), c.vnum, c.level, c.xp, c.loyalty, c.name.clone(), c.in_team, c.skin))
+            .map(|c| {
+                (
+                    c.at(),
+                    c.vnum,
+                    c.level,
+                    c.xp,
+                    c.loyalty,
+                    c.name.clone(),
+                    c.in_team,
+                    c.skin,
+                )
+            })
             .collect::<Vec<_>>()
     };
     assert_eq!(shape(&hero.companions), shape(&team()));
