@@ -96,6 +96,12 @@ fn tables(scratch: &Scratch) {
     );
 }
 
+/// The synthetic content in `content/`, without its shops: they stand on NPC placements the conversion replaces.
+fn synthetic_content(scratch: &Scratch) {
+    scratch.copy(synthetic(), "content");
+    std::fs::remove_dir_all(scratch.path("content/shops")).unwrap();
+}
+
 /// The reference folder of a scratch directory.
 struct Folder<'a>(&'a Scratch);
 
@@ -120,7 +126,7 @@ impl Files for Folder<'_> {
 fn placements_and_map_drops_become_content_the_server_loads() {
     let scratch = Scratch::new("reference-data");
     reference(&scratch);
-    scratch.copy(synthetic(), "content");
+    synthetic_content(&scratch);
     let before = snapshot(&scratch.path("content"));
     let args: Vec<OsString> = vec![
         "reference-data".into(),
@@ -232,7 +238,7 @@ fn a_file_the_reader_refuses_writes_nothing() {
 #[test]
 fn a_missing_or_incomplete_source_replaces_nothing() {
     let scratch = Scratch::new("reference-missing");
-    scratch.copy(synthetic(), "content");
+    synthetic_content(&scratch);
     let before = snapshot(&scratch.path("content"));
     let run_on = |source: &str| {
         let args: Vec<OsString> = vec![
@@ -298,7 +304,7 @@ fn a_misspelled_key_or_a_wrong_shape_replaces_nothing() {
 
     let scratch = Scratch::new("reference-shape-cli");
     reference(&scratch);
-    scratch.copy(synthetic(), "content");
+    synthetic_content(&scratch);
     let before = snapshot(&scratch.path("content"));
     scratch.write(&format!("ref/{DROPS}"), "drops: {}\n");
     let args: Vec<OsString> = vec![
@@ -349,7 +355,7 @@ fn yml_files_are_read_as_yaml_files_are() {
 fn the_specialist_and_companion_lists_fill_their_sections() {
     let scratch = Scratch::new("reference-tables");
     reference(&scratch);
-    scratch.copy(synthetic(), "content");
+    synthetic_content(&scratch);
     let loaded = content::load(&scratch.path("content")).unwrap();
     let converted = reference::convert(&Folder(&scratch), &loaded).unwrap();
     let report = &converted.report;

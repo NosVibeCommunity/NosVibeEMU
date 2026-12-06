@@ -48,7 +48,7 @@ fn refused(
 #[test]
 fn the_synthetic_content_holds_every_kind() {
     let content = synthetic();
-    assert_eq!(content.items().len(), 37);
+    assert_eq!(content.items().len(), 81);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
     assert_eq!(content.cards().len(), 18);
     assert_eq!(content.skills().len(), 31);
@@ -71,7 +71,7 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(sword.attributes().stack, 1);
     assert_eq!(
         content.items().iter().map(content::ItemDef::id).next_back(),
-        Some(ItemVnum::new(1100))
+        Some(ItemVnum::new(1243))
     );
 }
 

@@ -116,5 +116,9 @@ same_by_eq!(
     crate::Formula,
     crate::Progression,
     crate::Specialists,
-    crate::Companions
+    crate::Companions,
+    crate::Dialogs,
+    crate::Shops,
+    crate::Recipes,
+    crate::UpgradeRules
 );

@@ -25,7 +25,7 @@
 [    0.000] #1 < pairy 1 1 0 0 0 0
 [    0.000] #1 < gp 22 6 2 -1 1 0
 [    0.000] #1 < gp 1 6 3 -1 2 0
-[    0.000] #1 < in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] content.overlay {"overlay":[{"bytes":15,"path":"maps/none.toml"},{"bytes":616,"path":"portals/portals.toml"}]}
 [    0.000] content.apply {"caller":"operator","origin":"apply","problems":[{"field":null,"file":"maps/none.toml","line":1,"reason":"missing field `name_id`"},{"field":"to_map","file":"portals/portals.toml","line":69,"reason":"there is no map 99"}],"reason":"the content is refused","result":"refused","version":1}
 [    0.000] content.overlay {"overlay":[]}

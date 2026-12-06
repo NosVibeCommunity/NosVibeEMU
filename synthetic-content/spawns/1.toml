@@ -1,4 +1,5 @@
-# Synthetic placements of the town (map 1): one NPC (docs/spec/content/format.md §2, `spawns/`).
+# Synthetic placements of the town (map 1): one NPC (docs/spec/content/format.md §2, `spawns/`), the item shop and
+# upgrade NPC of dialog 100 (format 5).
 
 [[npc]]
 id = 1
@@ -6,3 +7,4 @@ vnum = 2
 x = 20
 y = 2
 dir = 6
+dialog = 100

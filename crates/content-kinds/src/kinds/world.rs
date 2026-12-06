@@ -26,6 +26,9 @@ pub struct WorldDoc {
     pub maps: MapsDoc,
     /// `[saves]`: periodic saves.
     pub saves: SavesDoc,
+    /// `[economy]`: NPC reach, the gold limit, the shop tax and prices, durable answers (format 5,
+    /// `docs/plan/phase-7.md` D132, D136, D140, D141).
+    pub economy: EconomyDoc,
     /// `[[respawn]]`: where the dead of some maps revive, and how (`docs/spec/combat/death.md` §2); the dead of a map
     /// none lists revive at the start point.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -218,6 +221,82 @@ pub struct SavesDoc {
     pub interval_seconds: u32,
 }
 
+/// `[economy]`.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct EconomyDoc {
+    /// How far from an NPC a player may talk to it, use its shop or its windows: octile distance in cells, truncated
+    /// (reference server: 5, its NPC shop's buy check; D132).
+    pub npc_reach: u8,
+    /// The most gold a character holds (reference server: 1,000,000,000; D136, D140).
+    pub max_gold: u64,
+    /// A sale's unit price is the item's price divided by this, at least 1 (reference server: 20; D136).
+    pub sell_divisor: u32,
+    /// How long after a failed durable save it is sent again, in milliseconds (D141: 10,000).
+    pub durable_retry_ms: u32,
+    /// The shop tax by dignity (D136): the first row whose `dignity` the character's is at or below sets the percent
+    /// of the price paid; none, 100 %.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tax: Vec<TaxDoc>,
+}
+
+/// A row of `[[economy.tax]]`: `{ dignity = -200, percent = 110 }`.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct TaxDoc {
+    /// Applies at this dignity and below.
+    pub dignity: i32,
+    /// The percent of the price paid (above 100 a tax).
+    pub percent: u16,
+}
+
+/// The economy settings, checked ([`EconomyDoc`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Economy {
+    /// NPC reach in cells.
+    pub npc_reach: u8,
+    /// The gold limit.
+    pub max_gold: u64,
+    /// The sale divisor, above 0.
+    pub sell_divisor: u32,
+    /// The durable save retry, in milliseconds, above 0.
+    pub durable_retry_ms: u32,
+    /// The tax rows, by falling dignity.
+    tax: Box<[TaxDoc]>,
+}
+
+impl Economy {
+    /// The settings of a checked document (tax rows sorted by falling dignity).
+    #[must_use]
+    pub fn new(doc: &EconomyDoc) -> Self {
+        let mut tax = doc.tax.clone();
+        tax.sort_by_key(|row| core::cmp::Reverse(row.dignity));
+        Self {
+            npc_reach: doc.npc_reach,
+            max_gold: doc.max_gold,
+            sell_divisor: doc.sell_divisor,
+            durable_retry_ms: doc.durable_retry_ms,
+            tax: tax.into(),
+        }
+    }
+
+    /// The percent of the price a character of `dignity` pays: the lowest row at or above its dignity, else 100.
+    #[must_use]
+    pub fn tax_percent(&self, dignity: i32) -> u16 {
+        self.tax
+            .iter()
+            .rev()
+            .find(|row| dignity <= row.dignity)
+            .map_or(100, |row| row.percent)
+    }
+
+    /// The tax rows, by falling dignity.
+    #[must_use]
+    pub fn tax(&self) -> &[TaxDoc] {
+        &self.tax
+    }
+}
+
 /// Where new characters appear: a centre cell and a radius around it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StartPoint {
@@ -282,6 +361,7 @@ pub struct WorldSettings {
     save_interval_seconds: u32,
     start_skills: Box<[(Class, ids::SkillVnum)]>,
     respawns: Box<[(MapId, Respawn)]>,
+    economy: Economy,
 }
 
 impl core::fmt::Debug for WorldSettings {
@@ -298,6 +378,7 @@ impl core::fmt::Debug for WorldSettings {
             .field("save_interval_seconds", &self.save_interval_seconds)
             .field("start_skills", &self.start_skills)
             .field("respawns", &self.respawns)
+            .field("economy", &self.economy)
             .finish_non_exhaustive()
     }
 }
@@ -376,6 +457,12 @@ impl<'c> WorldSettingsRef<'c> {
     pub fn respawn(self, map: MapId) -> Respawn {
         self.0.respawn(map)
     }
+
+    /// The economy settings (`[economy]`).
+    #[must_use]
+    pub const fn economy(self) -> &'c Economy {
+        &self.0.economy
+    }
 }
 
 impl PartialEq for WorldSettingsRef<'_> {
@@ -411,6 +498,7 @@ impl core::fmt::Debug for AllSettings<'_> {
             .field("save_interval_seconds", &world.save_interval_seconds)
             .field("start_skills", &world.start_skills)
             .field("respawns", &world.respawns)
+            .field("economy", &world.economy)
             .finish()
     }
 }
@@ -495,6 +583,7 @@ impl WorldSettings {
                 respawns.dedup_by_key(|(map, _)| *map);
                 respawns.into()
             },
+            economy: Economy::new(&doc.economy),
         }
     }
 
@@ -572,6 +661,13 @@ impl WorldSettings {
             && self.save_interval_seconds == other.save_interval_seconds
             && self.start_skills == other.start_skills
             && self.respawns == other.respawns
+            && self.economy == other.economy
+    }
+
+    /// The economy settings (`[economy]`).
+    #[must_use]
+    pub const fn economy(&self) -> &Economy {
+        &self.economy
     }
 
     /// The walk tolerances.

@@ -1,0 +1,11 @@
+# Synthetic shops of the field (map 2, format 5): NPC 2 teaches two adventurer skills.
+
+[[shop]]
+npc = 2
+name = "Synthetic Teacher"
+menu = 1
+sign = 2
+
+[[shop.tab]]
+tab = 0
+skills = [200, 201]

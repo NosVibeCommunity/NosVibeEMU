@@ -13,9 +13,10 @@ use crate::kinds::spawn::MapSpawns;
 use crate::kinds::text::Lang;
 use crate::reload::ContentPart;
 use crate::source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, FORMULA_FILE, GRIDS_FOLDER, ITEMS_FOLDER,
-    MAP_DROPS_FILE, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE,
-    SHELLS_FILE, SKILLS_FOLDER, SPECIALISTS_FILE, Source, TATTOOS_FILE, WORLD_FILE, grid_path, spawns_path, text_path,
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, DIALOGS_FILE, EQUIPMENT_FILE, FORMULA_FILE,
+    GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER,
+    PROGRESSION_FILE, RECIPES_FILE, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, SPECIALISTS_FILE, Source, TATTOOS_FILE,
+    WORLD_FILE, grid_path, shops_path, spawns_path, text_path,
 };
 use crate::version::Content;
 use core::fmt;
@@ -121,7 +122,8 @@ pub fn focus(content: &Content, class: Class) -> Option<Focus> {
 /// - `WorldSettings`: the portal cooldown;
 /// - `BaseSpeed`: the focus class's base speed;
 /// - the game data's parts: [`game_data`]; the server data's (`Spawns`, `Drops`, `Progression`, `SpecialistRules`,
-///   `CompanionRules`): [`server_data`].
+///   `CompanionRules`): [`server_data`]; the economy data's (`Dialogs`, `Shops`, `Recipes`, `UpgradeRules`):
+///   [`economy_data`].
 ///
 /// # Errors
 ///
@@ -222,8 +224,95 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
         | ContentPart::CompanionRules => {
             server_data(part, &mut edits, content, focus)?;
         }
+        ContentPart::Dialogs | ContentPart::Shops | ContentPart::Recipes | ContentPart::UpgradeRules => {
+            economy_data(part, &mut edits, content)?;
+        }
     }
     edits.finish()
+}
+
+/// The mutations of the economy parts (format 5, see [`mutation`]):
+///
+/// - `Dialogs`: the first dialog with a run loses its first run (a run a request then lacks), else the first dialog's
+///   first shopping tab;
+/// - `Shops`: the first item shop's first row gets a price one above (or below) what it costs now (a price read by a
+///   buy);
+/// - `Recipes`: the first recipe's first material amount;
+/// - `UpgradeRules`: the first normal upgrade row's failure rate (a rate read by an attempt).
+fn economy_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content) -> Result<(), ProbeError> {
+    let none = |what| ProbeError::NotPossible(what);
+    match part {
+        ContentPart::Dialogs => {
+            let dialogs = content.dialogs().all();
+            let dialog = dialogs
+                .iter()
+                .find(|dialog| !dialog.runs.is_empty())
+                .or_else(|| dialogs.iter().find(|dialog| !dialog.shopping.is_empty()))
+                .ok_or(none("the content has no dialog with a button"))?;
+            let entry = edits.entry_in(DIALOGS_FILE, "dialog", dialog.id)?;
+            let key = if dialog.runs.is_empty() { "shopping" } else { "run" };
+            if let Some(list) = entry.get_mut(key).and_then(toml::Value::as_array_mut)
+                && !list.is_empty()
+            {
+                list.remove(0);
+            }
+        }
+        ContentPart::Shops => {
+            let (map, shop) = content
+                .shops()
+                .iter()
+                .find(|(_, shop)| !shop.items.is_empty())
+                .ok_or(none("the content has no item shop"))?;
+            let row = shop.items.first().ok_or(none("the content has no item shop"))?;
+            let price = row
+                .price
+                .or_else(|| content.item(row.item).map(|item| item.attributes().price))
+                .unwrap_or(1);
+            let path = shops_path(map);
+            let entry = edits.entry_keyed(&path, "shop", "npc", shop.npc.get())?;
+            let first = entry
+                .get_mut("tab")
+                .and_then(toml::Value::as_array_mut)
+                .and_then(|tabs| tabs.first_mut())
+                .and_then(|tab| tab.get_mut("items"))
+                .and_then(toml::Value::as_array_mut)
+                .and_then(|items| items.first_mut())
+                .and_then(toml::Value::as_table_mut)
+                .ok_or(ProbeError::BadFile(path))?;
+            let other = other_value(i64::try_from(price).unwrap_or(i64::MAX), i64::from(u32::MAX)).max(1);
+            first.insert("price".into(), toml::Value::Integer(other));
+        }
+        ContentPart::Recipes => {
+            let recipe = content
+                .recipes()
+                .all()
+                .first()
+                .ok_or(none("the content has no recipe"))?;
+            let entry = edits.entry_in(RECIPES_FILE, "recipe", recipe.id)?;
+            let material = entry
+                .get_mut("materials")
+                .and_then(toml::Value::as_array_mut)
+                .and_then(|materials| materials.first_mut())
+                .and_then(toml::Value::as_table_mut)
+                .ok_or(none("the first recipe has no material"))?;
+            bump_within(material, "amount", i64::from(u16::MAX));
+        }
+        ContentPart::UpgradeRules => {
+            let rules = content.upgrade_rules();
+            let row = rules
+                .doc()
+                .upgrade
+                .first()
+                .ok_or(none("the content has no upgrade row"))?;
+            let most = i64::from(crate::kinds::cost::RATE_UNIT - row.fixed);
+            let upgrade = row.upgrade;
+            let entry = edits.entry_keyed(EQUIPMENT_FILE, "upgrade", "upgrade", u32::from(upgrade))?;
+            let fail = entry.get("fail").and_then(toml::Value::as_integer).unwrap_or(0);
+            entry.insert("fail".into(), toml::Value::Integer(other_value(fail, most)));
+        }
+        _ => return Err(none("not an economy part")),
+    }
+    Ok(())
 }
 
 /// The item the game-data mutations change and the probe players wear: the first weapon, in ID order, else the first
@@ -281,6 +370,52 @@ pub fn remove_item(content: &Content, item: ItemVnum) -> Result<ChangeSet, Probe
     if content.map_drops().all().iter().any(|drop| drop.drop.item == item) {
         edits.edited.insert(MAP_DROPS_FILE.to_owned());
         edits.entries(MAP_DROPS_FILE, "drop")?.retain(|drop| !gives(drop));
+    }
+    // Shop rows that sell it (a tab left empty goes, and a shop left without a tab), and recipes that make or spend it.
+    for (map, _) in content
+        .shops()
+        .iter()
+        .filter(|(_, shop)| shop.items.iter().any(|row| row.item == item))
+    {
+        let path = shops_path(map);
+        edits.edited.insert(path.clone());
+        for shop in edits.entries(&path, "shop")?.iter_mut() {
+            if let Some(tabs) = shop.get_mut("tab").and_then(toml::Value::as_array_mut) {
+                for tab in tabs.iter_mut() {
+                    if let Some(rows) = tab.get_mut("items").and_then(toml::Value::as_array_mut) {
+                        rows.retain(|row| !gives(row));
+                    }
+                }
+                tabs.retain(|tab| {
+                    tab.get("items")
+                        .and_then(toml::Value::as_array)
+                        .is_none_or(|rows| !rows.is_empty())
+                });
+            }
+        }
+        edits.entries(&path, "shop")?.retain(|shop| {
+            shop.get("tab")
+                .and_then(toml::Value::as_array)
+                .is_some_and(|tabs| !tabs.is_empty())
+        });
+    }
+    let names = |recipe: &crate::kinds::recipe::RecipeDef| {
+        recipe.item == item
+            || recipe.materials.iter().any(|material| material.vnum() == item)
+            || recipe.producer == crate::kinds::recipe::Producer::Item(item)
+    };
+    if content.recipes().all().iter().any(names) {
+        let gone: Vec<i64> = content
+            .recipes()
+            .all()
+            .iter()
+            .filter(|recipe| names(recipe))
+            .map(|recipe| i64::from(recipe.id))
+            .collect();
+        edits.edited.insert(RECIPES_FILE.to_owned());
+        edits
+            .entries(RECIPES_FILE, "recipe")?
+            .retain(|recipe| !gone.contains(&recipe.get("id").and_then(toml::Value::as_integer).unwrap_or(-1)));
     }
     edits.finish()
 }
@@ -465,6 +600,10 @@ fn game_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus:
         | ContentPart::Progression
         | ContentPart::SpecialistRules
         | ContentPart::CompanionRules
+        | ContentPart::Dialogs
+        | ContentPart::Shops
+        | ContentPart::Recipes
+        | ContentPart::UpgradeRules
         | ContentPart::Formula => return Err(none("not a game-data part")),
     }
     Ok(())
@@ -780,6 +919,30 @@ pub fn remove_map(content: &Content, map: MapId) -> Result<ChangeSet, ProbeError
     }
     if content.spawns().on(map).is_some() {
         edits.raw.remove(spawns_path(map));
+    }
+    if content.shops().on(map).is_some() {
+        edits.raw.remove(shops_path(map));
+    }
+    // The recipes made at the map's NPCs go with them.
+    let npcs: Vec<u32> = content
+        .spawns()
+        .on(map)
+        .map(|file| file.npcs().iter().map(|npc| npc.id.get()).collect())
+        .unwrap_or_default();
+    let at_map = |recipe: &toml::Value| {
+        recipe
+            .get("npc")
+            .and_then(toml::Value::as_integer)
+            .is_some_and(|npc| npcs.iter().any(|&own| i64::from(own) == npc))
+    };
+    if content
+        .recipes()
+        .all()
+        .iter()
+        .any(|recipe| matches!(recipe.producer, crate::kinds::recipe::Producer::Npc(npc) if npcs.contains(&npc.get())))
+    {
+        edits.edited.insert(RECIPES_FILE.to_owned());
+        edits.entries(RECIPES_FILE, "recipe")?.retain(|recipe| !at_map(recipe));
     }
     if content.map_drops().on(map).next().is_some() {
         edits.edited.insert(MAP_DROPS_FILE.to_owned());

@@ -102,6 +102,8 @@ pub(crate) fn check(data: &Data, base: Option<&Gaps>, problems: &mut Vec<Problem
         companions(&mut refs, &data.companions);
     }
     let cardless_skills = specialist_skills(&mut refs, base);
+    economy(&mut refs);
+    let missing_dialogs = missing_dialogs(data);
     for option in data.shells.options() {
         refs.text(
             TextTable::Client,
@@ -150,6 +152,7 @@ pub(crate) fn check(data: &Data, base: Option<&Gaps>, problems: &mut Vec<Problem
     }
     Gaps {
         cardless_skills,
+        missing_dialogs,
         texts: texts.into_iter().collect(),
         definitions: definitions
             .into_iter()
@@ -234,6 +237,101 @@ fn specialist_skills(refs: &mut Refs<'_>, base: Option<&Gaps>) -> Box<[ids::Skil
     refs.problems.extend(missing);
     gaps.sort_unstable();
     gaps.into()
+}
+
+/// The whole-content checks of the economy data (format 5, `docs/spec/content/format.md` §3): every item, skill,
+/// card, monster and NPC placement the shops, recipes and cost tables name exists; a shop stands on an NPC placement
+/// of its own file's map; a recipe's producer placement is an NPC placement.
+fn economy(refs: &mut Refs<'_>) {
+    use crate::source::{EQUIPMENT_FILE, RECIPES_FILE, RUNES_FILE, SPECIALISTS_FILE};
+    use ids::ItemVnum;
+    let data = refs.data;
+    // While a placements file is refused, its placements are missing: the shops and recipes on them are not checked
+    // (the file's refusal says why).
+    let spawns_refused = refs
+        .problems
+        .iter()
+        .any(|problem| problem.location.file.starts_with(crate::source::SPAWNS_FOLDER));
+    for (map, shop) in data.shops.iter() {
+        let at = Location::file(crate::source::shops_path(map));
+        let placed = data.spawns.get(shop.npc).is_some_and(|(on, _)| on == map);
+        if !placed && !spawns_refused {
+            refs.problems.push(Problem::new(
+                at.field("shop.npc"),
+                Reason::Unknown {
+                    kind: ContentKind::Spawn,
+                    id: shop.npc.get(),
+                },
+            ));
+        }
+        for row in shop.items.iter() {
+            refs.exists(Reference::Item(row.item), at.field("shop.tab.items.item"));
+        }
+        for row in shop.skills.iter() {
+            refs.exists(Reference::Skill(row.skill), at.field("shop.tab.skills"));
+        }
+    }
+    let at = Location::file(RECIPES_FILE);
+    for recipe in data.recipes.all() {
+        refs.exists(Reference::Item(recipe.item), at.field("recipe.item"));
+        for material in recipe.materials.iter() {
+            refs.exists(Reference::Item(material.vnum()), at.field("recipe.materials"));
+        }
+        match recipe.producer {
+            crate::kinds::recipe::Producer::Npc(npc) => {
+                if data.spawns.get(npc).is_none() && !spawns_refused {
+                    refs.problems.push(Problem::new(
+                        at.field("recipe.npc"),
+                        Reason::Unknown {
+                            kind: ContentKind::Spawn,
+                            id: npc.get(),
+                        },
+                    ));
+                }
+            }
+            crate::kinds::recipe::Producer::NpcVnum(vnum) => {
+                refs.exists(Reference::Monster(vnum), at.field("recipe.npc_vnum"));
+            }
+            crate::kinds::recipe::Producer::Item(item) => {
+                refs.exists(Reference::Item(item), at.field("recipe.producer_item"));
+            }
+        }
+    }
+    let named: [(&str, Vec<(&'static str, u32)>); 6] = [
+        (EQUIPMENT_FILE, data.upgrade_rules.items().collect()),
+        (SHELLS_FILE, data.shells.items()),
+        (RUNES_FILE, data.runes.items()),
+        (CELLONS_FILE, data.cellons.items()),
+        (TATTOOS_FILE, data.tattoos.items()),
+        (SPECIALISTS_FILE, data.specialists.card_items()),
+    ];
+    for (file, items) in named {
+        let at = Location::file(file);
+        for (field, item) in items {
+            refs.exists(Reference::Item(ItemVnum::new(item)), at.field(field));
+        }
+    }
+    let at = Location::file(SPECIALISTS_FILE);
+    for (field, card) in data.specialists.card_buffs() {
+        refs.exists(Reference::Card(ids::CardId::new(card)), at.field(field));
+    }
+}
+
+/// The dialogs NPC placements name that `dialogs.toml` lacks (none when it has no dialog): reported, not refused.
+fn missing_dialogs(data: &Data) -> Box<[u32]> {
+    if data.dialogs.all().is_empty() {
+        return Box::default();
+    }
+    let mut missing: Vec<u32> = data
+        .spawns
+        .iter()
+        .flat_map(|file| file.npcs().iter())
+        .filter_map(|npc| npc.npc.dialog)
+        .filter(|&dialog| data.dialogs.get(dialog).is_none())
+        .collect();
+    missing.sort_unstable();
+    missing.dedup();
+    missing.into()
 }
 
 /// The checks' state: the candidate and where problems go.
