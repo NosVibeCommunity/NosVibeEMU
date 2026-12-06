@@ -41,15 +41,18 @@ reference server: a battle entity's heal (clamped, not on the dead).*
 ## 4. Monster attacks
 
 `MonsterAttacks { monster, target, skill }` (the AI's choice and reach: [`../monsters/ai.md`](../monsters/ai.md) §4)
-is answered at once, through the same pipeline.
+is answered at once, through the same pipeline; a skill is cast as a player's is.
 
 | Rule | Source |
 |---|---|
-| The target must be a living player on the monster's instance, not an invisible game master; the monster must live | reference server: monster target checks |
-| The skill the AI drew is used when the monster's skill cooldown is over and it has the skill's MP: it pays them and its skills cool down `cooldown × 100` ms | reference server: monster fight |
+| The target must be a living player on the monster's instance, not an invisible game master; the monster must live and not be casting a skill already | reference server: monster target checks; monster fight (it thinks again only after its cast) |
+| The skill the AI drew is used when the monster's skill cooldown is over and it has the skill's MP: it pays them and its skills cool down `cooldown × 100` ms from the cast's end | reference server: monster fight (the last skill's time: the cast's end plus its cooldown) |
+| A skill used: `ct` to the instance, aimed at the target or, for a skill aimed at its user or that buffs allies, at the monster itself; it lands at once, or `cast_time × 100` ms later on the combat system's tick (the cast is on the monster's row, `world::MonsterCast`, recorded); meanwhile the monster stands (its next think waits for the cast's end) and attacks nothing else | reference server: monster fight (the cast packet, the cast's end, the next think after it), the skill's execution |
+| When it lands, by the kind it affects: **enemies** take its damage as a player's skill gives it ([`skills.md`](skills.md) §5): the target alone (`target_only`), the target then the players within its area (`special_area`, a miss on the target stopping the others), or the players within its area of the target or of the monster itself (`enemies_in_area`); a **debuff for enemies** shows on the target without damage (`su` mode -1), and on the players around in an area (mode 5), and its effects aimed at the target run on each (`buffs.md` §6); a **buff for allies** runs its effects on the monster itself (no monster allies yet). A skill on the monster that touched no one shows on it (`su` mode -1). Its per-cast effects on itself run once. A monster that died or that a state keeps from attacking (`cannot_attack`) casts nothing; a target gone, dead or invisible is skipped | reference server: the skill's execution (damage, debuff for enemies, buff for allies), the debuff path's `su` (it sends mode -2 before -1 to the main target: one `su` here, question 6) |
 | Else the basic attack, in the same attack (`ai.md` question 4, settled) | reference server: monster fight (`replacedBasic`) |
 | The basic attack's `su`: skill 0, cooldown 0, hit animation 11, hit effect its `ai` row `attack_effect` | reference server: a monster's basic skill (`HitAnimation = 11`, `HitEffect = AttackEffect`) |
 | The AI never targets a dead player: a death ends the chase ([`death.md`](death.md) §2) | reference server: target checks (alive) |
+| **MP regeneration**: a monster whose kind regenerates MP (`ai.behaviour` bit 1024) and is below its maximum gets 1 % of it back (truncated) every 3 s: a deadline on its row (`mp_regen`, recorded) that the combat system's map tick runs while its instance is active | reference server: a monster's mana regeneration (`RegeneratesMp`, every 3 s, 1 % of the maximum) |
 
 ## 5. The attacker damage record (what task 5.8 reads)
 
@@ -100,3 +103,6 @@ follow as `<card>.<caster level>`, in the order they landed (task 5.7, [`buffs.m
    of the flat and percent recovery is ours.
 5. **Bosses.** The content has no "big monster" flag; `Fighter::boss` is false, so conditions on big monsters never
    hold.
+6. **A monster's debuff `su`.** The reference server sends the debuff's main target two `su` without damage, mode
+   -2 ("no damage, failed") then -1; one (-1) is sent here. To check in the real client whether the first matters.
+   A monster's basic attack sends no `ct` here (its skills do); the reference server sends one for both.

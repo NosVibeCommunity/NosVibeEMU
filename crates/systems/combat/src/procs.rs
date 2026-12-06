@@ -5,7 +5,7 @@
 //! never inside the hit (catalogue §6.4.2).
 
 use crate::{Reads, hit};
-use effects::{Activation, CastTarget, EffectKind, Pool};
+use effects::{Action, Activation, CastTarget, EffectKind, Party, Pool};
 use game_api::{Ctx, Entity, Event};
 use rules::combat::{HitOutcome, Side};
 use rules::procs::{Order, Pools, Whom, order, points, tattoo_card};
@@ -20,7 +20,13 @@ pub fn after_hit(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, outcome: &
             Side::Target => (target, attacker),
         };
         let tattoo = tattoo_level(ctx, holder, fired.source);
-        for order in order(fired.action, &fired.effect, fired.amount).into_iter().flatten() {
+        // A skill's per-target action cast on "every target around" lands on this hit's target.
+        let action = if fired.source.side == Side::Skill {
+            at_target(fired.action)
+        } else {
+            fired.action
+        };
+        for order in order(action, &fired.effect, fired.amount).into_iter().flatten() {
             let order = match (order, tattoo) {
                 (Order::Apply { to, card }, Some(level)) => Order::Apply {
                     to,
@@ -78,6 +84,43 @@ pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally:
         for order in order(action, effect, amount).into_iter().flatten() {
             carry(ctx, caster, Some(caster), order);
         }
+    }
+}
+
+/// A skill's per-target effects (cast on its target, around, or on both) on `target`, for a skill that lands on it
+/// without a hit (a debuff): each rolls its chance; the target is the caster's opponent.
+///
+/// Source: reference server, a debuff skill's BCards on each of its targets ("after attack, all targets").
+pub fn on_target(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, target: Entity) {
+    let level = level_of(ctx, caster);
+    for effect in def.effects.iter().flat_map(|slot| slot.decoded.effects()) {
+        let Activation::Cast(CastTarget::Target | CastTarget::AllAround | CastTarget::TargetAndCaster) = effect.when
+        else {
+            continue;
+        };
+        let EffectKind::Proc { chance, action } = effect.what else {
+            continue;
+        };
+        let chance = chance.resolve(u16::from(level));
+        if chance < 100 && i64::try_from(ctx.rng().below(100)).unwrap_or(i64::MAX) >= i64::from(chance) {
+            continue;
+        }
+        let amount = effect.args.amount().map_or(0, |value| value.resolve(u16::from(level)));
+        for order in order(at_target(action), effect, amount).into_iter().flatten() {
+            carry(ctx, caster, Some(target), order);
+        }
+    }
+}
+
+/// A skill's action cast on "every target around" (cast type 3) lands on each target the skill reaches: the
+/// opponent of each hit or debuff.
+///
+/// Source: reference server, a skill's BCards of cast type 3 run on each of its targets (council P5B W13).
+const fn at_target(action: Action) -> Action {
+    match action {
+        Action::ApplyCard(Party::Around) => Action::ApplyCard(Party::Opponent),
+        Action::Restore(pool, basis, Party::Around) => Action::Restore(pool, basis, Party::Opponent),
+        other => other,
     }
 }
 

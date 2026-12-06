@@ -15,6 +15,34 @@ skills = [{ skill = 1, chance = 10 }]
 basic_effects = [{ slot = 1, bcard = "25.1", first = 5, second = 1, cast = 1 }]
 ai = { notice_range = 5, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2 }
 
+# Council P5B (invented numbers, placed nowhere: `monster.spawn`): a caster whose debuff takes a second to cast and
+# that regenerates its MP, and one that buffs itself.
+
+[[monster]]
+id = 30
+name = 1
+level = 3
+race = { race = 2, sub = 1 }
+hp = 400
+mp = 200
+speed = 10
+attack = { kind = "magic", level = 3, damage = [4, 8], hit_rate = 10, range = 3, cooldown = 10 }
+defence = { level = 3 }
+skills = [{ skill = 207, chance = 100 }]
+ai = { notice_range = 5, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2, behaviour = 1024 }
+
+[[monster]]
+id = 31
+name = 1
+level = 3
+race = { race = 2, sub = 1 }
+hp = 400
+speed = 10
+attack = { kind = "melee", level = 3, damage = [4, 8], hit_rate = 10, range = 1, cooldown = 10 }
+defence = { level = 3 }
+skills = [{ skill = 208, chance = 100 }]
+ai = { notice_range = 5, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2 }
+
 [[monster]]
 id = 2
 name = 2

@@ -75,7 +75,11 @@ A proc of a hit (`HitOutcome::actions`: the attacker's effects and the skill's o
 skill's per-cast effects on its caster (once per use, catalogue §6.4.2: those cast on the caster, and for a skill
 aimed at allies or at its user those cast on the target: no groups yet, the caster is its only ally), a buff's start
 or periodic effect: `rules::procs::order` turns its action into orders, and the combat and buffs systems turn them
-into events. One level of chaining: what an order causes runs as its own event, never inside the hit.
+into events. One level of chaining: what an order causes runs as its own event, never inside the hit. A skill that
+lands on someone without a hit (a monster's debuff: [`hits.md`](hits.md) §4) runs its effects aimed at the target on
+each of them, each rolling its chance. A skill's action cast on "every target around" (cast type 3, party `around`)
+lands on each target the skill reaches: the opponent of each of its hits or debuffs (council P5B; reference server: a
+skill's cast type 3 BCards run on each of its targets).
 
 | Action (its stable name: `effects::Action`'s `Display`) | Order | Event | Source |
 |---|---|---|---|

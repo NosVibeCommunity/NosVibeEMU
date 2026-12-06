@@ -1,9 +1,9 @@
 //! The combat system's map tick: every deadline of its players' [`game_api::Fight`] that fell due (`skills.md` §5,
-//! `death.md` §3, `hits.md` §6). Combat schedules no timer: what is due is read from the players' state, so a
+//! `death.md` §3, `hits.md` §6), then its monsters' (a cast landing, an MP regeneration: `hits.md` §4). Combat schedules no timer: what is due is read from the players' state, so a
 //! recording restores it as data, and nothing is left to cancel when a player dies or leaves. The deadlines land on
 //! the tick at or after them (the shard ticks every 100 ms; cast times and cooldowns are in tenths of a second).
 
-use crate::{Reads, cast, death, regen};
+use crate::{Reads, cast, death, monster, regen};
 use game_api::{Ctx, MapInstanceId, PlayerKey};
 use packets::combat::SkillReady;
 
@@ -23,6 +23,28 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
         // Still in its place: the next one. Gone: the next one took its place.
         if at(ctx, index) == Some(player) {
             index += 1;
+        }
+    }
+    monsters(ctx, instance);
+}
+
+/// Each monster of the instance, in key order: a skill whose cast is over lands, and an MP regeneration due runs
+/// ([`monster`]).
+fn monsters(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
+    let now = ctx.now();
+    let mut after = None;
+    while let Some((key, m)) = ctx.world().next_monster(instance, after) {
+        after = Some(key);
+        let cast = m.cast.filter(|cast| cast.ends() <= now);
+        let regen_due = m.mp_regen_at() <= now;
+        if let Some(cast) = cast {
+            if let Some(m) = ctx.monster_mut(key) {
+                m.cast = None;
+            }
+            monster::land(ctx, key, cast);
+        }
+        if regen_due {
+            monster::regenerate_mp(ctx, key);
         }
     }
 }

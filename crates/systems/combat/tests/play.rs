@@ -315,3 +315,135 @@ fn every_player_of_a_crowded_map_regenerates() {
     let hurt = world.players().filter(|(_, p)| p.hp == 100).count();
     assert_eq!(hurt, 0, "every hero regenerated");
 }
+
+/// Spawns one monster of `vnum` that stands still next to Hero1; its client ID.
+fn spawn_next_to_hero(sim: &mut testkit::sim::Simulator, vnum: u32) -> u32 {
+    let answer = command(sim, "monster.spawn", &format!("vnum={vnum} moves=no player=Hero1"));
+    let digits: String = answer
+        .split_once("\"id\":")
+        .map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect())
+        .unwrap_or_default();
+    digits.parse().unwrap_or_else(|_| panic!("{answer}"))
+}
+
+/// A monster's skill with a cast time (207: a debuff, 1 s, card 1 on its target) is cast like a player's: `ct` at
+/// once, then after its cast time its target shows it without damage (`su` mode -1) and takes the card; the monster
+/// spends its MP.
+///
+/// Source: reference server, monster fight (the cast packet, the cast's end `cast_time × 100` ms on) and the debuff
+/// path (`su` without damage, the skill's effects on the target).
+#[test]
+fn a_monster_casts_a_debuff_with_a_cast_time() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let id = spawn_next_to_hero(&mut sim, 30);
+    sim.received(hero).unwrap();
+    let mut cast = Vec::new();
+    for _ in 0..40 {
+        sim.advance(100).unwrap();
+        let lines = sim.received(hero).unwrap();
+        cast = with(&lines, &format!("ct 3 {id} 1 1 "));
+        if !cast.is_empty() {
+            assert!(with(&lines, &format!("su 3 {id} ")).is_empty(), "not before its cast time: {lines:?}");
+            break;
+        }
+    }
+    assert_eq!(cast, [format!("ct 3 {id} 1 1 22 4101 207")]);
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, &format!("su 3 {id} 1 1 207 "));
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+    assert_eq!(with(&lines, "bf 1 1 0.1."), ["bf 1 1 0.1.50 3"], "{lines:?}");
+}
+
+/// A monster's skill aimed at itself that buffs allies (208: card 4) lands on the monster: `su` on itself without
+/// damage, the card on it, no hit on the player.
+///
+/// Source: reference server, monster fight (a skill aimed at itself targets the monster) and the buff path.
+#[test]
+fn a_monster_buffs_itself() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let id = spawn_next_to_hero(&mut sim, 31);
+    sim.received(hero).unwrap();
+    let mut lines = Vec::new();
+    for _ in 0..40 {
+        sim.advance(100).unwrap();
+        lines = sim.received(hero).unwrap();
+        if !with(&lines, &format!("su 3 {id} 3 {id} 208 ")).is_empty() {
+            break;
+        }
+    }
+    let hits = with(&lines, &format!("su 3 {id} 3 {id} 208 "));
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+    assert!(with(&lines, &format!("su 3 {id} 1 1 208 ")).is_empty(), "{lines:?}");
+    let world = sim.shard(0).expect("one shard").world();
+    let (key, _) = world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == id)
+        .expect("the monster");
+    let cards: Vec<u16> = world
+        .effects(game_api::Entity::Monster(key))
+        .map(|effects| effects.buffs().iter().map(|buff| buff.card.get()).collect())
+        .unwrap_or_default();
+    assert_eq!(cards, [4]);
+}
+
+/// A monster whose kind regenerates MP (`ai.behaviour` 1024) gets 1 % of its maximum back every 3 s once it spent
+/// some: monster 30 casts its debuff (30 MP; its next cast waits 5 s for its cooldown).
+///
+/// Source: reference server, a monster's mana regeneration.
+#[test]
+fn a_monster_regenerates_its_mp() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 1_000_000, TOWN, (12, 6)));
+    let id = spawn_next_to_hero(&mut sim, 30);
+    let mp = |sim: &testkit::sim::Simulator| {
+        let world = sim.shard(0).expect("one shard").world();
+        world
+            .instances()
+            .flat_map(|(instance, _)| world.monsters(instance))
+            .find(|(_, m)| m.client_id().get() == id)
+            .map(|(_, m)| m.mp)
+            .expect("the monster")
+    };
+    let full = mp(&sim);
+    for _ in 0..40 {
+        sim.advance(100).unwrap();
+        if !with(&sim.received(hero).unwrap(), &format!("su 3 {id} 1 1 207 ")).is_empty() {
+            break;
+        }
+    }
+    let spent = mp(&sim);
+    assert!(spent < full, "it cast its skill: {spent} of {full}");
+    sim.advance(3_000).unwrap();
+    assert_eq!(mp(&sim), spent + full / 100, "1 % every 3 s");
+}
+
+/// A skill's card cast on "every target around" (cast type 3; skill 209: card 1) lands on the monster it hits.
+///
+/// Source: reference server, a skill's BCards of cast type 3 run on each of its targets.
+#[test]
+fn a_skill_card_for_every_target_lands_on_the_monster_hit() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=209 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_s 9 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, "su 1 1 3 1 209 ");
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_ne!(hits[0].split(' ').nth(14), Some("1"), "the hit landed: {hits:?}");
+    let world = sim.shard(0).expect("one shard").world();
+    let cards: Vec<u16> = world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .filter(|(_, m)| m.client_id().get() == 1)
+        .filter_map(|(key, _)| world.effects(game_api::Entity::Monster(key)))
+        .flat_map(|effects| effects.buffs().iter().map(|buff| buff.card.get()))
+        .collect();
+    assert_eq!(cards, [1]);
+}

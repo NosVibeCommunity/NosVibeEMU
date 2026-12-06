@@ -455,7 +455,7 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
         SkillHit::AlliesInArea | SkillHit::PlayerAndMates | SkillHit::SpecialZone => {}
     }
     if hits == 0 && on_self {
-        show_on_self(ctx, player, at.instance, shown);
+        show_on_self(ctx, player, shown);
     }
     let ally = on_self || matches!(def.hit, SkillHit::AlliesInArea | SkillHit::PlayerAndMates);
     procs::on_cast(ctx, attacker, def, ally);
@@ -615,27 +615,57 @@ fn instance_of(ctx: &Ctx<'_>, entity: Entity) -> Option<MapInstanceId> {
 
 /// `su` of a skill on its own caster, without damage (mode -1): what a skill aimed at its caster that hit no one
 /// shows.
-fn show_on_self(ctx: &mut Ctx<'_>, player: PlayerKey, instance: MapInstanceId, shown: Shown) {
-    let (hp_max, _) = hit::maxima_of_player(ctx, player);
-    let Some(p) = ctx.player(player) else {
+fn show_on_self(ctx: &mut Ctx<'_>, player: PlayerKey, shown: Shown) {
+    let me = Entity::Player(player);
+    show(ctx, me, me, shown, NO_DAMAGE);
+}
+
+/// `su` of `caster`'s skill on `target` without damage, in `mode`, to the target's instance: a buff, a debuff, a
+/// skill on its caster.
+///
+/// Source: reference server, the buff and debuff paths' `su` (no damage; mode -1 on the caster or the main target, 5
+/// on the others of an area).
+pub fn show(ctx: &mut Ctx<'_>, caster: Entity, target: Entity, shown: Shown, mode: i8) {
+    let (hp, hp_max) = match target {
+        Entity::Player(key) => {
+            let Some(hp) = ctx.player(key).map(|p| p.hp) else {
+                return;
+            };
+            (hp, hit::maxima_of_player(ctx, key).0)
+        }
+        Entity::Monster(key) => {
+            let Some(hp) = ctx.monster(key).map(|m| m.hp) else {
+                return;
+            };
+            let Some((hp_max, _)) = hit::maxima_of_monster(ctx, key) else {
+                return;
+            };
+            (hp, hp_max)
+        }
+        Entity::Npc(_) | Entity::Ground(_) => return,
+    };
+    let (Some(from), Some(whom), Some(instance)) = (
+        entity_ref(ctx.world(), caster),
+        entity_ref(ctx.world(), target),
+        instance_of(ctx, target),
+    ) else {
         return;
     };
-    let me = EntityRef::player(p.character());
     let su = Hit {
-        caster: me,
-        target: me,
+        caster: from,
+        target: whom,
         skill: shown.skill,
         cooldown: shown.cooldown,
         animation: shown.animation,
         effect: shown.effect,
         unknown_8: 0,
         unknown_9: 0,
-        alive: true,
-        hp_percent: rules::stats::MonsterSheet::percent(p.hp, hp_max),
+        alive: hp > 0,
+        hp_percent: rules::stats::MonsterSheet::percent(hp, hp_max),
         damage: 0,
-        mode: NO_DAMAGE,
+        mode,
         reflection: false,
-        hp: Some(p.hp),
+        hp: Some(hp),
         hp_max: Some(hp_max),
     };
     ctx.broadcast(Audience::Instance(instance), &su);
