@@ -6,3 +6,4 @@
 6	Rooted
 7	Vigour
 8	Stunned
+9	Fury

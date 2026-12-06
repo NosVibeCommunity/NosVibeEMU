@@ -14,3 +14,7 @@
 14	Maximum HP is decreased by %s.
 15	Cannot attack.
 16	Cannot attack.
+17	Critical damage is increased by %s%%.
+18	Critical damage is decreased by %s%%.
+19	The fairy's element rises by %s.
+20	The fairy's element falls by %s.

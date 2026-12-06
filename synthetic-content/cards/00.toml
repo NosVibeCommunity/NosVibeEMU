@@ -70,3 +70,13 @@ group = 7
 duration = 30
 disposition = "bad"
 effects = [{ bcard = "1.1" }]
+
+# Council P5B: a fury (critical damage +50 %, the fairy's element +30, 5 s).
+
+[[card]]
+id = 8
+name = 9
+level = 1
+group = 8
+duration = 50
+effects = [{ bcard = "5.2", first = 50 }, { bcard = "96.1", first = 30 }]

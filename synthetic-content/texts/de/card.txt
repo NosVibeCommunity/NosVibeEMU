@@ -6,3 +6,4 @@
 6	Verwurzelt
 7	Kraft
 8	Betäubt
+9	Wut

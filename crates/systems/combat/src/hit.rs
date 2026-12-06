@@ -243,8 +243,8 @@ pub fn monster_fighter(sheet: &MonsterSheet, hp: u32) -> Fighter<'static> {
 
 /// A buffed monster's fighter, attacking with `kind` (`docs/spec/combat/buffs.md` §3): its overlay is its first layer (D88: the pipeline
 /// adds it to the kind's numbers), whose always-on flat values join the numbers the pipeline starts from, as a player's
-/// sheet's join its profiles (attack, hit rate, critical chance by its attack kind; defences, dodge, resistances); its
-/// good and bad buffs are counted.
+/// sheet's join its profiles (attack, hit rate, critical chance and damage by its attack kind, the fairy's element
+/// rate; defences, dodge, resistances); its good and bad buffs are counted.
 pub fn with_buffs<'w>(fighter: &mut Fighter<'w>, effects: &'w game_api::Effects, kind: AttackKind) {
     use effects::StatId as S;
     (fighter.buffs, fighter.debuffs) = effects.counts();
@@ -263,6 +263,11 @@ pub fn with_buffs<'w>(fighter: &mut Fighter<'w>, effects: &'w game_api::Effects,
     a.own.max = a.own.max.saturating_add(attack);
     a.hit = a.hit.saturating_add(hit).saturating_add(total(S::HitFlatAll));
     a.crit_chance = a.crit_chance.saturating_add(total(S::CritChance));
+    // The pipeline reads these two from the fighter without its layers' totals (a player's sheet holds them there).
+    a.crit_damage = a
+        .crit_damage
+        .saturating_add(overlay.bucket(effects::Bucket::PhysicalCritDamage));
+    fighter.element_rate = fighter.element_rate.saturating_add(total(S::ElementFairy));
     let d = &mut fighter.defence;
     let all = total(S::DefenceFlatAll);
     for (value, stat) in d

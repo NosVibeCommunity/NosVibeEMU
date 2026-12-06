@@ -14,3 +14,7 @@
 14	Maximale TP um %s verringert.
 15	Kann nicht angreifen.
 16	Kann nicht angreifen.
+17	Kritischer Schaden um %s%% erhöht.
+18	Kritischer Schaden um %s%% verringert.
+19	Das Element der Fee steigt um %s.
+20	Das Element der Fee sinkt um %s.

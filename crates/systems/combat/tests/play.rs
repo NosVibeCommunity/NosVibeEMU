@@ -447,3 +447,26 @@ fn a_skill_card_for_every_target_lands_on_the_monster_hit() {
         .collect();
     assert_eq!(cards, [1]);
 }
+
+/// A buffed monster's fighter holds its overlay's always-on critical damage and fairy element (card 8: +50, +30),
+/// which the pipeline reads from the fighter, not from its layers.
+#[test]
+fn a_buffed_monster_fights_with_its_critical_damage_and_fairy_element() {
+    let mut sim = game();
+    fighter(&mut sim);
+    command(&mut sim, "buff.apply", "card=8 monster=1 player=Hero1");
+    let world = sim.shard(0).expect("one shard").world();
+    let (key, m) = world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == 1)
+        .expect("monster 1");
+    let content = crate::support::content();
+    let sheet = rules::stats::MonsterSheet::of(content.monster(m.vnum).expect("its kind"));
+    let plain = system_combat::hit::monster_fighter(&sheet, m.hp);
+    let mut buffed = system_combat::hit::monster_fighter(&sheet, m.hp);
+    let effects = world.effects(game_api::Entity::Monster(key)).expect("its buffs");
+    system_combat::hit::with_buffs(&mut buffed, effects, content::AttackKind::Melee);
+    assert_eq!(buffed.attack.crit_damage, plain.attack.crit_damage + 50);
+    assert_eq!(buffed.element_rate, plain.element_rate + 30);
+}
