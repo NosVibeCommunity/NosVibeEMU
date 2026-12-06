@@ -119,10 +119,10 @@ pub(crate) fn place_team(ctx: &mut Ctx<'_>, player: PlayerKey, at: Location) -> 
             placed = true;
             // Its sheet before anything shows it (`in 2`'s gauges, the windows).
             crate::sheet::rebuild(ctx, key);
-            crate::skills::give_owner_buffs(ctx, player, companion);
             ctx.emit(Event::MateJoined { mate: key });
         }
     }
+    crate::skills::sync_owner_buffs(ctx, player);
     placed
 }
 
@@ -514,7 +514,6 @@ pub fn send_back(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef) 
 /// pet's owner buffs and skill bar emptied, the lists, the party).
 pub fn leave_team(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef) {
     crate::cards::on_leave_team(ctx, player, companion);
-    crate::skills::end_owner_buffs(ctx, player, companion);
     let mate = ctx
         .player(player)
         .and_then(Player::companions)
@@ -527,6 +526,7 @@ pub fn leave_team(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef)
     if let Some(companions) = ctx.player_mut(player).map(Player::companions_mut) {
         let _ = companions.set_team(companion, false);
     }
+    crate::skills::sync_owner_buffs(ctx, player);
     if companion.kind == CompanionKind::Pet {
         crate::skills::clear_pet_skill(ctx, player);
     }

@@ -11,7 +11,7 @@ use crate::{Reads, look, messages, skills, team};
 use content::SkillKind;
 use content::{Companions, ItemStats, Rank, View};
 use game_api::items::{ItemEvent, ItemEventKind, ItemPlace, PartnerProgress, PartnerSkill};
-use game_api::{CompanionBar, CompanionRef, Ctx, Event, GameTime, MateKey, PacketError, Player, PlayerKey};
+use game_api::{CompanionBar, CompanionRef, Ctx, GameTime, MateKey, PacketError, Player, PlayerKey};
 use ids::{CardId, ItemVnum, PartnerPart};
 use packets::companions::{
     CardCooldown, CardSkillList, CardSkills, ClearCardSkills, MateBar, MateDance, MateMode, PartnerLearn,
@@ -197,21 +197,11 @@ fn transform(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, mate: MateK
     send_card_skills(ctx, player, at);
     look::send_window(ctx, player, at);
     look::send_party(ctx, player);
-    if let Some(card) = owner_buff(ctx, player, at) {
-        let level = ctx.player(player).map_or(1, |p| p.levels.level);
-        ctx.emit(Event::CardApplied {
-            target: game_api::Entity::Player(player),
-            card,
-            caster: Some(game_api::Entity::Player(player)),
-            level,
-            while_transformed: false,
-            while_companion: false,
-        });
-    }
+    skills::sync_owner_buffs(ctx, player);
 }
 
 /// The owner's buff of `player`'s partner `at`'s card: `[[partner_card]]` by the card's look, by the average rank.
-fn owner_buff(ctx: &Ctx<'_>, player: PlayerKey, at: CompanionRef) -> Option<CardId> {
+pub(crate) fn owner_buff(ctx: &Ctx<'_>, player: PlayerKey, at: CompanionRef) -> Option<CardId> {
     let card = ctx.player(player)?.items().get(card_place(at.slot))?;
     let view = ctx.view::<Reads>();
     let morph = u16::try_from(view.item_attributes(card.vnum)?.morph).ok()?;
@@ -309,7 +299,6 @@ pub fn turn_back(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
 /// `in 2` nor its window and the party list (the leave sends its single `out 2`, the windows and the party list, so
 /// the partner does not flash back on the map before it goes).
 fn turn_back_with(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, redraw_it: bool) {
-    let buff = owner_buff(ctx, player, at);
     let cooldown_ms = ctx.view::<Reads>().companions().doc().partner_cards.cooldown_ms;
     let ready_at = ctx.now().plus_millis(u64::from(cooldown_ms));
     let Some(live) = live_mut(ctx, player, at) else {
@@ -322,12 +311,7 @@ fn turn_back_with(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, redraw
     live.bar = None;
     live.card_ready_at = Some(ready_at);
     live.skill_ready_at = [None; game_api::COMPANION_SKILLS];
-    if let Some(card) = buff {
-        ctx.emit(Event::CardEndRequested {
-            target: game_api::Entity::Player(player),
-            card,
-        });
-    }
+    skills::sync_owner_buffs(ctx, player);
     let seconds = cooldown_ms.div_ceil(1000);
     team::tell_chat(ctx, player, &messages::stay_time(seconds));
     let mate = ctx

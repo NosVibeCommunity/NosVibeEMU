@@ -59,8 +59,8 @@ pub fn register(r: &mut Registrar<'_>) {
     );
     r.reconcile(
         content::reload::ContentPart::CompanionRules,
-        reconcile::sheets,
-        Some(reconcile::check_sheets),
+        reconcile::companion_rules,
+        Some(reconcile::check_rules),
     );
     for part in [
         content::reload::ContentPart::ItemStats,

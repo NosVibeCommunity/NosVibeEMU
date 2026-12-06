@@ -304,6 +304,8 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     let Some((player, at)) = look::owner_of(ctx.world(), mate) else {
         return;
     };
+    // What it granted its owner ends with its fall (a revival grants it again when it is placed).
+    crate::skills::sync_owner_buffs(ctx, player);
     let now = ctx.now();
     let rules = ctx.view::<Reads>().companions();
     let revival = rules.revival();

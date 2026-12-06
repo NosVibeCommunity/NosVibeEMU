@@ -5,7 +5,7 @@
 use crate::{Reads, look};
 use content::{CellPos, Decimal, SkillAffects, SkillAttack, SkillDef, SkillKind, View};
 use game_api::{
-    CompanionKind, CompanionRef, Ctx, Entity, EntityKind, Event, MateKey, MonsterKey, PacketError, Player, PlayerKey,
+    CompanionKind, Ctx, Entity, EntityKind, Event, MateKey, MonsterKey, PacketError, Player, PlayerKey,
 };
 use ids::{CardId, MonsterVnum, SkillVnum};
 use packets::companions::{PetSkill, PetSkillCooldown, PetSkillUse};
@@ -305,57 +305,89 @@ pub fn clear_pet_skill(ctx: &mut Ctx<'_>, player: PlayerKey) {
     );
 }
 
-/// The buffs a pet gives its owner while in the team (`companions.toml` `[[pet_buffs]]`), on its owner: applied when
-/// it stands on the owner's map ([`give_owner_buffs`]), ended when it leaves the team ([`end_owner_buffs`]).
+/// The buffs a pet gives its owner while in the team (`companions.toml` `[[pet_buffs]]`).
 fn owner_cards(ctx: &Ctx<'_>, vnum: MonsterVnum) -> OwnerCards {
     OwnerCards::of(ctx.view::<Reads>().companions().pet_buffs(vnum))
 }
 
-/// The pet `at` of `player` stands on its map: its owner gets its pet's buffs, at the owner's level.
-///
-/// Source: reference server, the mate's owner buffs (added when the pet joins the team).
-pub fn give_owner_buffs(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
-    if at.kind != CompanionKind::Pet {
-        return;
-    }
-    let Some((vnum, level)) = ctx
-        .player(player)
-        .and_then(|p| Some((p.companions()?.get(at)?.vnum, p.levels.level)))
-    else {
-        return;
+/// The most buffs a team grants its owner at once: its pet's and its partner card's one.
+const TEAM_CARDS: usize = OWNER_CARDS + 1;
+
+/// The most companion-granted buffs [`sync_owner_buffs`] ends at once (those of a team before a reload included).
+const RUNNING_CARDS: usize = 2 * TEAM_CARDS;
+
+/// The cards `player`'s team grants it now: each living team member whose monster is defined gives its own — a pet
+/// its owner buffs (`[[pet_buffs]]`), a transformed partner its card's buff (`[[partner_card]]` by the average rank).
+fn granted(ctx: &Ctx<'_>, player: PlayerKey) -> [Option<CardId>; TEAM_CARDS] {
+    let mut cards = [None; TEAM_CARDS];
+    let mut count = 0;
+    let mut add = |card: CardId| {
+        if let Some(slot) = cards.get_mut(count) {
+            *slot = Some(card);
+            count += 1;
+        }
     };
-    for card in owner_cards(ctx, vnum).iter() {
-        ctx.emit(Event::CardApplied {
-            target: Entity::Player(player),
-            card,
-            caster: Some(Entity::Player(player)),
-            level,
-            while_transformed: false,
-            while_companion: false,
-        });
+    let view = ctx.view::<Reads>();
+    let Some(companions) = ctx.player(player).and_then(Player::companions) else {
+        return cards;
+    };
+    for record in companions.team_members() {
+        if !record.is_alive() || view.monster(record.vnum).is_none() {
+            continue;
+        }
+        match record.at().kind {
+            CompanionKind::Pet => owner_cards(ctx, record.vnum).iter().for_each(&mut add),
+            CompanionKind::Partner if record.live.transformed => {
+                if let Some(card) = crate::cards::owner_buff(ctx, player, record.at()) {
+                    add(card);
+                }
+            }
+            CompanionKind::Partner => {}
+        }
     }
+    cards
 }
 
-/// The pet `at` of `player` leaves the team: its buffs on its owner end.
+/// The cards `player`'s team grants it now (the reconciler's checker).
+pub fn granted_cards(ctx: &Ctx<'_>, player: PlayerKey) -> impl Iterator<Item = CardId> {
+    granted(ctx, player).into_iter().flatten()
+}
+
+/// Keeps the buffs `player`'s team grants it in step with its team (D123, D124): each buff a companion granted that
+/// no living team member grants any more ends; each one it grants that does not run lands, at the owner's level, for
+/// as long as the companion stays (`while_companion`: no end, not saved). Called whenever what the team grants may
+/// have changed: a member placed (an entry, a summon, a revival), leaving the team, falling, a partner transforming or
+/// turning back, a reload of the companion tables.
 ///
-/// Source: reference server, the mate's owner buffs (removed when the pet leaves the team).
-pub fn end_owner_buffs(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
-    if at.kind != CompanionKind::Pet {
-        return;
+/// Source: reference server, the pet and partner buffs (no duration; added when the pet joins the team or the
+/// partner uses its card, removed when it leaves, falls or turns back).
+pub fn sync_owner_buffs(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    let wanted = granted(ctx, player);
+    let holder = Entity::Player(player);
+    let mut running = [None::<CardId>; RUNNING_CARDS];
+    if let Some(effects) = ctx.effects(holder) {
+        let granted = effects.buffs().iter().filter(|buff| buff.while_companion);
+        for (slot, buff) in running.iter_mut().zip(granted) {
+            *slot = Some(buff.card);
+        }
     }
-    let Some(vnum) = ctx
-        .player(player)
-        .and_then(Player::companions)
-        .and_then(|c| c.get(at))
-        .map(|record| record.vnum)
-    else {
-        return;
-    };
-    for card in owner_cards(ctx, vnum).iter() {
-        ctx.emit(Event::CardEndRequested {
-            target: Entity::Player(player),
-            card,
-        });
+    for card in running.into_iter().flatten() {
+        if !wanted.contains(&Some(card)) {
+            ctx.emit(Event::CardEndRequested { target: holder, card });
+        }
+    }
+    let level = ctx.player(player).map_or(1, |p| p.levels.level);
+    for card in wanted.into_iter().flatten() {
+        if !running.contains(&Some(card)) {
+            ctx.emit(Event::CardApplied {
+                target: holder,
+                card,
+                caster: Some(holder),
+                level,
+                while_transformed: false,
+                while_companion: true,
+            });
+        }
     }
 }
 

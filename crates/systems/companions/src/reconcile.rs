@@ -76,6 +76,55 @@ pub fn sheets(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId) {
     }
 }
 
+/// After a commit that changed the companion tables: the sheets ([`sheets`]), then the buffs each player of `instance`
+/// with a team holds from it, in step with what its team grants under the new tables (the pets' owner buffs, the
+/// partner cards' buffs: [`crate::skills::sync_owner_buffs`]).
+///
+/// Source: plan, the reload table (`CompanionRules`: companions' sheets dirty; owner buffs: council P6B).
+pub fn companion_rules(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId) {
+    sheets(ctx, diff, instance);
+    let mut index = 0;
+    while let Some(player) = ctx
+        .world()
+        .instance(instance)
+        .and_then(|map| map.players().get(index).copied())
+    {
+        index += 1;
+        if ctx.player(player).and_then(game_api::Player::companions).is_some() {
+            crate::skills::sync_owner_buffs(ctx, player);
+        }
+    }
+}
+
+/// The checker of the companion tables: the sheets ([`check_sheets`]), and every player's buffs that a companion
+/// grants are those its team grants under the version the shard runs on.
+pub fn check_rules(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
+    check_sheets(ctx, violations);
+    for (key, player) in ctx.world().players() {
+        let mut running: Vec<ids::CardId> = ctx
+            .effects(game_api::Entity::Player(key))
+            .map(|effects| {
+                effects
+                    .buffs()
+                    .iter()
+                    .filter(|buff| buff.while_companion)
+                    .map(|buff| buff.card)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut wanted: Vec<ids::CardId> = crate::skills::granted_cards(ctx, key).collect();
+        running.sort_unstable();
+        wanted.sort_unstable();
+        wanted.dedup();
+        if running != wanted {
+            violations.push(format!(
+                "{}'s buffs from its companions are {running:?}, its team grants {wanted:?}",
+                player.name
+            ));
+        }
+    }
+}
+
 /// The checker of the sheets: every mate's sheet is the one a rebuild from the version the shard runs on gives.
 pub fn check_sheets(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
     let view = ctx.view::<Reads>();

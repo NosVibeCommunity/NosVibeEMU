@@ -555,3 +555,58 @@ fn a_skills_share_of_most_hp_reads_the_partners_pools() {
     let after = record(&sim, 0, 1, CompanionRef::partner(0)).unwrap().hp;
     assert_eq!(after, (hp + (hp_max / 10).max(1)).min(hp_max));
 }
+
+/// The cards Hero1 runs, and whether each lasts while a companion grants it.
+fn owner_cards(sim: &Simulator) -> Vec<(u16, bool)> {
+    let w = world(sim, 0);
+    let key = w.player_by_character(ids::CharacterId::new(1)).unwrap();
+    w.effects(game_api::Entity::Player(key))
+        .map(|effects| effects.buffs().iter().map(|buff| (buff.card.get(), buff.while_companion)).collect())
+        .unwrap_or_default()
+}
+
+/// A team pet's owner buff (pet 40: card 21, a 5 s card) lasts while the pet stays: past the card's time, never
+/// saved; it ends when the pet is sent back. A reload of the companion tables that names another card swaps it.
+///
+/// Source: reference server, the pet buffs (`BuffFlag.PET`: no duration, removed when the pet leaves the team).
+#[test]
+fn a_pets_owner_buff_lasts_while_the_pet_stays() {
+    let mut sim = crate::support::game();
+    let pet = companion(CompanionRef::pet(0), SKILLED_PET, 1, true);
+    let (session, _) = enter(&mut sim, hero_with(1, TOWN, (5, 5), vec![pet], Vec::new()));
+    assert_eq!(owner_cards(&sim), [(21, true)]);
+    sim.advance(6_000).unwrap();
+    assert_eq!(owner_cards(&sim), [(21, true)], "past the card's 5 s");
+    assert!(crate::support::player(&sim, 1).progress().buffs.is_empty(), "not saved");
+
+    let current = crate::support::content();
+    let text = String::from_utf8(current.source().file("companions.toml").unwrap().to_vec()).unwrap();
+    let edited = text.replacen("pet = 40\ncards = [21]", "pet = 40\ncards = [22]", 1);
+    assert_ne!(edited, text);
+    let mut changes = content::ChangeSet::new();
+    changes.write("companions.toml", edited.into_bytes());
+    let (next, diff, _) = content::prepare(&current, changes).expect("valid").into_parts();
+    sim.commit_content(std::sync::Arc::new(next), std::sync::Arc::new(diff)).unwrap();
+    assert_eq!(owner_cards(&sim), [(22, true)], "swapped by the reload");
+    assert!(sim.check_content().is_empty());
+
+    let (id, _) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
+    send(&mut sim, session, &[&format!("n_run 4 5 3 {id}")]);
+    sim.advance(3_000).unwrap();
+    send(&mut sim, session, &[&format!("n_run 4 6 3 {id}")]);
+    assert!(owner_cards(&sim).is_empty(), "sent back");
+}
+
+/// A transformed partner's card buff for its owner lasts while it stays transformed, and ends when it turns back.
+///
+/// Source: reference server, the partner card buff (`BuffFlag.PARTNER`: no duration, removed on turning back).
+#[test]
+fn a_partner_cards_owner_buff_lasts_while_it_stays_transformed() {
+    let (mut sim, session, _) = carded(None, Role::GameMaster);
+    transform(&mut sim, session);
+    assert_eq!(owner_cards(&sim), [(21, true)]);
+    sim.advance(6_000).unwrap();
+    assert_eq!(owner_cards(&sim), [(21, true)], "past the card's 5 s");
+    send(&mut sim, session, &["psl 0"]);
+    assert!(owner_cards(&sim).is_empty(), "turned back");
+}
