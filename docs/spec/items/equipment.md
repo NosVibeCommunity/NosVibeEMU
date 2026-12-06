@@ -71,8 +71,8 @@ source `client wear`, detail `{"bound":<character>}` (saved with the next save).
 - `Event::Equipped { player, slot }` (§5): presence sends the map the new look (§4).
 
 *Ref: `wear` handler and equip handler (the order of `ivn` and `equip` in each case).* Wearing is only from the
-equipment pocket; the reference server also wears specialist cards and costumes from their own pockets through its
-item use (`u_i`), which is not this task's (open question 1).
+equipment pocket; specialist cards and costumes are also worn from their own pockets through the item use (`u_i`,
+task 7.3: [`use.md`](use.md) §3), with the same rules.
 
 ## 3. Take off
 
@@ -121,8 +121,8 @@ Card now!". Other languages come with the server's translations
 
 ## 7. Open questions
 
-1. **Wearing from the specialist and costume pockets** (`u_i` of a card or a costume): the reference server's item use
-   wears them; here only `wear` from the equipment pocket. With the item use (a later task).
+1. **Wearing from the specialist and costume pockets.** *Settled in task 7.3 (D134):* `u_i` of a card or a costume
+   wears it from its pocket ([`use.md`](use.md) §3).
 2. **`expires_at` on binding**: a timed item that binds when worn starts its time then in the reference server; we
    keep no wall clock in the world (`AGENTS.md` §1.6) and expiry is Phase 6 (D78): `expires_at` is left as it is.
 3. **The order of `sc` against `equip`**: the reference server sends the sheet before `equip`; ours comes from the
