@@ -47,5 +47,6 @@ content::declare_reads!(
         BaseSpeed: ReadAtUse,
         Spawns: ReadAtUse,  // an NPC's dialog (`Ctx::npc_dialog`, D131)
         Dialogs: ReadAtUse, // what that dialog offers, checked at each request
+        Shops: ReadAtUse,   // an NPC's shop sign, whose services open windows (`Ctx::npc_offers_run`)
     }
 );

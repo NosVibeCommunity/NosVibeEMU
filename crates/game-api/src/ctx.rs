@@ -547,6 +547,28 @@ impl<'s> Ctx<'s> {
         view.dialogs().get(id)
     }
 
+    /// Whether `npc` offers `player` the button `n_run <kind> <arg>` (D131): its dialog ([`Ctx::npc_dialog`]) has it,
+    /// or its shop's sign (`shops/<map>.toml` `sign`, the client's `shoptype.dat` in `dialogs.toml`) has the service
+    /// whose tab sends it ([`content::SERVICE_RUNS`]: the upgrade, jewellery, rarity, sum, specialist and crafting
+    /// windows are tabs of the shop window, not dialog buttons; council P7A N1).
+    #[must_use]
+    pub fn npc_offers_run(&self, player: PlayerKey, npc: NpcKey, kind: i32, arg: i32) -> bool {
+        if self
+            .npc_dialog(player, npc)
+            .is_some_and(|dialog| dialog.offers_run(kind, arg))
+        {
+            return true;
+        }
+        let view = self.engine_view();
+        let Some(spawn) = self.world.npc(npc).and_then(Npc::spawn) else {
+            return false;
+        };
+        view.shops()
+            .get(spawn)
+            .and_then(|(_, shop)| view.dialogs().sign(shop.sign))
+            .is_some_and(|sign| sign.offers_run(kind, arg))
+    }
+
     /// The dialog number `npc`'s placement names (what `npc_req` answers), whether or not `dialogs.toml` has it.
     #[must_use]
     pub fn npc_dialog_id(&self, player: PlayerKey, npc: NpcKey) -> Option<u32> {
