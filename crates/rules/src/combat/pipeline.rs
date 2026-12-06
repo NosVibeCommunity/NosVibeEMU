@@ -482,9 +482,11 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
         stage!(t, Step::CritDamage, Rounding::Floor, n, "physical" => before, "bonus_pct" => bonus);
     }
 
-    // 8. The hidden defence of a monster hit by a player.
+    // 8. The hidden defence of a monster hit by a player, or by a companion under `mate_hidden_defence` (D120).
     let direction = ctx.direction();
-    let hidden = if direction == Direction::PlayerToMonster {
+    let hidden_applies = direction == Direction::PlayerToMonster
+        || (direction == Direction::MateToMonster && switches.mate_hidden_defence);
+    let hidden = if hidden_applies {
         Formula::band_value(&constants.hidden_defence, d.level)
     } else {
         0
@@ -775,8 +777,8 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
         stage!(t, Step::LowDamage, Rounding::Exact, hp, "before" => before, "threshold" => low.threshold);
     }
 
-    // 16. A monster's level bonus on a player, after everything (research §4.2).
-    if direction == Direction::MonsterToPlayer {
+    // 16. A monster's level bonus on a player or a companion, after everything (research §4.2; D120).
+    if matches!(direction, Direction::MonsterToPlayer | Direction::MonsterToMate) {
         let bonus = Formula::band_value(&constants.monster_bonus, a.level);
         if bonus > 0 {
             let before = hp;

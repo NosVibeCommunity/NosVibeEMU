@@ -190,6 +190,8 @@ pub enum FighterKind {
     Player,
     /// A monster (or an NPC that fights).
     Monster,
+    /// A player's companion on a map: a pet or a partner (D120). It fights monsters only.
+    Mate,
 }
 
 /// A monster's race and sub-race, the client's codes (`content::Race`; catalogue §4.6: race × 10 + sub-race).
@@ -413,6 +415,19 @@ impl<'a> Fighter<'a> {
         }
     }
 
+    /// A companion from its sheet (D120): its one attack (`main`, its monster's kind), its defences, its element and
+    /// rate ([`StatSheet::attack_element`]: a transformed partner's card's, else its monster's), its level (its
+    /// morale's level: reference server), at `hp` of the sheet's maximum. Not a monster for the race and boss
+    /// conditions (`race` `None`).
+    #[must_use]
+    pub fn mate(sheet: &'a StatSheet, level: u8, hp: i32) -> Self {
+        Self {
+            kind: FighterKind::Mate,
+            level,
+            ..Self::player(sheet, sheet.main(), hp)
+        }
+    }
+
     /// The layers it has, in order.
     pub fn layers(&self) -> impl Iterator<Item = (u8, &'a dyn Layer)> + use<'a> {
         let layers = self.layers;
@@ -472,6 +487,11 @@ pub enum Direction {
     PlayerToPlayer,
     /// A monster hits a monster: no level correction.
     MonsterToMonster,
+    /// A companion hits a monster: the player → monster stages with the companion's numbers, its morale its level;
+    /// the hidden defence when the `mate_hidden_defence` switch holds (D120, `Assumed`).
+    MateToMonster,
+    /// A monster hits a companion: the monster → player stages, the monster's level bonus included (D120).
+    MonsterToMate,
 }
 
 /// Everything one hit reads.
@@ -494,8 +514,13 @@ impl HitContext<'_> {
         match (self.attacker.kind, self.target.kind) {
             (FighterKind::Player, FighterKind::Monster) => Direction::PlayerToMonster,
             (FighterKind::Monster, FighterKind::Player) => Direction::MonsterToPlayer,
-            (FighterKind::Player, FighterKind::Player) => Direction::PlayerToPlayer,
             (FighterKind::Monster, FighterKind::Monster) => Direction::MonsterToMonster,
+            (FighterKind::Mate, FighterKind::Monster) => Direction::MateToMonster,
+            (FighterKind::Monster, FighterKind::Mate) => Direction::MonsterToMate,
+            // Players and companions never fight each other (D120: no PvP); were they to, the PvP stages apply.
+            (FighterKind::Player | FighterKind::Mate, FighterKind::Player | FighterKind::Mate) => {
+                Direction::PlayerToPlayer
+            }
         }
     }
 

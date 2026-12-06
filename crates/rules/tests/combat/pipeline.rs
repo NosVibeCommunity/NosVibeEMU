@@ -66,6 +66,53 @@ fn hidden_defence_comes_off_the_physical_damage_after_the_crit() {
     assert_eq!(forced_with(&ctx, &at_end, MIN).damage, 486);
 }
 
+/// D120: a companion hits a monster through the player → monster stages; the monster's hidden defence applies under
+/// `mate_hidden_defence` (`Assumed`), else the hit keeps it.
+#[test]
+fn a_companion_meets_the_hidden_defence_behind_its_switch() {
+    let mut attacker = player(57, 0, Range { min: 500, max: 500 }, 0);
+    attacker.kind = FighterKind::Mate;
+    let ctx = context(attacker, monster(57, 0), melee());
+    assert_eq!(ctx.direction(), rules::combat::Direction::MateToMonster);
+    let on = forced(&ctx, MIN);
+    assert_eq!(on.values.level_correction, -114);
+    let mut off = Constants::default();
+    off.switches.mate_hidden_defence = false;
+    let without = forced_with(&ctx, &off, MIN);
+    assert_eq!(without.values.level_correction, 0);
+    assert_eq!(without.damage, on.damage + 114);
+}
+
+/// D120: a monster hits a companion through the monster → player stages, its level bonus included.
+#[test]
+fn a_monster_adds_its_level_bonus_on_a_companion() {
+    let mut attacker = monster(65, 0);
+    attacker.attack.own = Range { min: 0, max: 0 };
+    let mut target = player(65, 0, Range::default(), 0);
+    target.kind = FighterKind::Mate;
+    target.defence.total = [1000; 3];
+    let ctx = context(attacker, target, melee());
+    assert_eq!(ctx.direction(), rules::combat::Direction::MonsterToMate);
+    assert_eq!(forced(&ctx, MIN).damage, 1 + 325);
+}
+
+/// D120: an effect for the holder's companions (BCard 104.4, "damage dealt by NosMates") counts on a companion's
+/// side only.
+#[test]
+fn the_mates_condition_holds_for_a_companion_only() {
+    let mut layer = Plain::new();
+    layer
+        .conditional
+        .push(conditional(Bucket::TotalCommon, 50, Condition::Mates));
+    let damage = |kind| {
+        let mut attacker = with_layer(player(30, 0, Range { min: 985, max: 985 }, 0), &layer);
+        attacker.kind = kind;
+        forced(&context(attacker, monster(30, 0), melee()), MIN).damage
+    };
+    assert_eq!(damage(FighterKind::Player), 1000);
+    assert_eq!(damage(FighterKind::Mate), 1500);
+}
+
 /// Owner's decision: shell S-% (and race shells) before defence, rounded up, before the +15.
 #[test]
 fn shell_pct_and_race_shells_apply_before_defence() {

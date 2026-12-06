@@ -1,9 +1,10 @@
 //! Whether an effect's [`Condition`] holds for a hit, from its holder's side (`damage.md` §3).
 //!
 //! The holder is the attacker or the target; "the target" of a condition is the other side of the hit, "the attack"
-//! is this hit. Conditions the hit cannot see (areas, hidden states, mates) do not hold: their effects stay out of the
+//! is this hit. Conditions the hit cannot see (areas, hidden states, a kill by a companion) do not hold: their effects stay out of the
 //! hit, and the trace shows nothing for them (`damage.md` §3, open questions). A transformed player's bar (D115) is
-//! seen: `by.rage` holds and scales by it; the other bars' conditions wait for their cards' own code.
+//! seen: `by.rage` holds and scales by it; the other bars' conditions wait for their cards' own code. An effect for
+//! the holder's companions (`mates`) holds on a companion's side (D120).
 
 use content::{AttackKind, Element};
 use effects::{Arg, Condition, Effect};
@@ -123,6 +124,9 @@ pub fn holds(effect: &Effect, side: Side, ctx: &HitContext<'_>) -> bool {
         },
         C::HolderMonster => holder.kind == FighterKind::Monster,
         C::HolderPlayer => holder.kind == FighterKind::Player,
+        // An effect "for the holder's companions" counts on a companion's own side (D120): the effect reached the
+        // companion's sheet. Source: BCard 104.4 (damage dealt by the NosMates).
+        C::Mates => holder.kind == FighterKind::Mate,
         C::Skill => match (effect.args.skill(), ctx.skill.skill) {
             (Some(named), Some(used)) => named == used,
             _ => false,
@@ -131,7 +135,7 @@ pub fn holds(effect: &Effect, side: Side, ctx: &HitContext<'_>) -> bool {
         // D115: the holder's bar, a transformed player's. Source: reference server, "attack increased by the rage bar"
         // (60.41: the bar's points × the value, as flat attack before defence).
         C::ByRage => holder.bar.is_some(),
-        // What the hit cannot see yet: areas, hidden states, factions, mates, card and skill groups; the heat, fuel,
+        // What the hit cannot see yet: areas, hidden states, factions, a kill by a companion, card and skill groups; the heat, fuel,
         // token and gravitation bars (each card's own rule: `docs/spec/specialists/skills.md` question 3).
         _ => false,
     }
