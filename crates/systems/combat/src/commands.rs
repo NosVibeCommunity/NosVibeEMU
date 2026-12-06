@@ -447,9 +447,17 @@ fn explain(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandEr
                 quote(&mut rolled, roll.kind.name());
                 let _ = write!(
                     rolled,
-                    ",\"low\":{},\"high\":{},\"value\":{}}}",
+                    ",\"low\":{},\"high\":{},\"value\":{}",
                     roll.low, roll.high, roll.value
                 );
+                // A proc's roll names what rolled, as a modifier does.
+                if let Some(resolved) = roll.source.and_then(|source| sources.resolve(source)) {
+                    rolled.push_str(",\"source\":");
+                    quote(&mut rolled, &resolved.source);
+                    rolled.push_str(",\"text\":");
+                    quote(&mut rolled, &resolved.text);
+                }
+                rolled.push('}');
             }
         }
     }

@@ -528,6 +528,23 @@ fn explain_names_each_modifier_with_its_source_and_text() {
     );
 }
 
+/// A proc's roll names what rolled, like a modifier: skill 209's card for every target it hits (BCard 25.1: card 1
+/// with a 100 % chance), whose text names the card it causes.
+///
+/// Source: plan §8.2, D93 (every modifier and roll); `docs/spec/combat/trace.md` §1.
+#[test]
+fn explain_names_the_source_and_text_of_a_proc_roll() {
+    let mut sim = game();
+    fighter(&mut sim);
+    let answer = command(&mut sim, "combat.explain", "attacker=Hero1 target=1 skill=209");
+    let at = answer.find("{\"kind\":\"proc\"").unwrap_or_else(|| panic!("{answer}"));
+    let roll = &answer[at..answer[at..].find('}').map_or(answer.len(), |end| at + end + 1)];
+    assert!(
+        roll.contains("\"source\":\"skill 209\",\"text\":\"With a 100% chance, causes [Sore Arm].\""),
+        "{roll}"
+    );
+}
+
 /// A player killed by a monster: `die` names the monster by its client ID, which only its instance knows, so it goes
 /// to the instance and not to a linked map (the town's twin, map 5).
 #[test]

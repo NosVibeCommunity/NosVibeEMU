@@ -649,6 +649,13 @@ impl ProbeWorld {
             let args = format!("skill={} player={name}", skill.id.get());
             self.command(channel, "skill.learn", &args)
                 .map_err(|e| ProbeFailure::setup(format!("skill.learn {args}: {e}")))?;
+            // ... and explains a hit of it on the monster, every modifier with its source and text (combat's reads of
+            // the texts and of the card names in them) ...
+            if let Some(id) = first_id(&spawned) {
+                let args = format!("attacker={name} target={id} skill={}", skill.id.get());
+                self.command(channel, "combat.explain", &args)
+                    .map_err(|e| ProbeFailure::setup(format!("combat.explain {args}: {e}")))?;
+            }
         }
         // ... kills monsters of that kind until an item lies on the ground (the rewards' reads of the monsters, the
         // drop lists, the maps and the grids), and picks it up (the inventory's reads of the ground's rules and the

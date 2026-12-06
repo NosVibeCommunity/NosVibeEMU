@@ -239,8 +239,8 @@ fn source_name(source: Source) -> String {
     }
 }
 
-/// The full breakdown of a hit, one line per stage, modifier (with its source and text) and roll (the form of
-/// `damage-lab explain`).
+/// The full breakdown of a hit, one line per stage, modifier and roll, a modifier and a proc's roll with its source and
+/// text (the form of `damage-lab explain`).
 #[must_use]
 pub fn breakdown(names: &str, outcome: &HitOutcome, trace: &Recorded, sources: &Sources<'_, '_>) -> String {
     let mut out = String::new();
@@ -276,7 +276,7 @@ pub fn breakdown(names: &str, outcome: &HitOutcome, trace: &Recorded, sources: &
                 out.push('\n');
             }
             Event::Roll(roll) => {
-                let _ = writeln!(
+                let _ = write!(
                     out,
                     "  roll {} {}..{} -> {}",
                     roll.kind.name(),
@@ -284,6 +284,10 @@ pub fn breakdown(names: &str, outcome: &HitOutcome, trace: &Recorded, sources: &
                     roll.high,
                     roll.value
                 );
+                if let Some(resolved) = roll.source.and_then(|source| sources.resolve(source)) {
+                    let _ = write!(out, " {}: {}", resolved.source, resolved.text);
+                }
+                out.push('\n');
             }
         }
     }
