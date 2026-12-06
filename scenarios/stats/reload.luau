@@ -287,6 +287,81 @@ area = 2
 cooldown = 10
 hit_animation = 20
 hit_effect = 4017
+
+# Phase 6 (task 6.1): specialist skills, tied to their card by `upgrade_type` (the card's `specialist.morph`): card
+# 50's basic attack (300) and a skill opening at card level 4 (301), card 1051's basic attack (302); the partner card
+# 1055's three skills by slot (310–312); the pet 40's own skill (320).
+
+[[skill]]
+id = 300
+name = 1
+kind = "player"
+cast_id = 0
+class = 32
+range = 1
+cooldown = 5
+upgrade_type = 1
+
+[[skill]]
+id = 301
+name = 1
+kind = "player"
+cast_id = 1
+class = 32
+range = 2
+cooldown = 20
+mp_cost = 10
+upgrade_type = 1
+specialist_level = 4
+effects = [{ bcard = "3.2", first = 20, cast = 1 }]
+
+[[skill]]
+id = 302
+name = 1
+kind = "player"
+cast_id = 0
+class = 33
+attack = "ranged"
+range = 6
+cooldown = 5
+upgrade_type = 3
+
+[[skill]]
+id = 310
+name = 1
+kind = "partner"
+cast_id = 0
+range = 1
+cooldown = 30
+upgrade_type = 5
+effects = [{ bcard = "3.2", first = 10, cast = 1 }]
+
+[[skill]]
+id = 311
+name = 1
+kind = "partner"
+cast_id = 1
+range = 3
+cooldown = 40
+upgrade_type = 5
+effects = [{ bcard = "3.2", first = 15, cast = 1 }]
+
+[[skill]]
+id = 312
+name = 1
+kind = "partner"
+cast_id = 2
+range = 1
+cooldown = 60
+upgrade_type = 5
+
+[[skill]]
+id = 320
+name = 1
+kind = "partner"
+range = 2
+cooldown = 50
+effects = [{ bcard = "3.2", first = 8, cast = 1 }]
 ]==]
 assert_eq(content.edit({ ["skills/00.toml"] = skills }).result, "applied", "the tattoo skill changed")
 assert_eq(g:expect_next("sc").words[3], tostring(before + 30), "+30 from the tattoo")

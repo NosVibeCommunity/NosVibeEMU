@@ -14,7 +14,7 @@ world settings and the class constants (`classes.toml`), which are the reference
 | grid 6 (no map) | 32 × 20, the field's size | used by no map, so never read: a test that draws the field (or the twin) on it carries its file in the change set (a changed client map, `docs/spec/content/reload.md` §1) |
 
 Each arrival cell on another map is next to a portal back, never on it. `content.toml` names the format
-(`format = 3`).
+(`format = 4`).
 
 ## Game data
 

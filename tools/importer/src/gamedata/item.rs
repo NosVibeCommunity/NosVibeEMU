@@ -6,8 +6,8 @@ use super::slots::{self, Slot, Stored};
 use crate::dat::{DataError, Notes, Take};
 use content::AttackKind;
 use content::{
-    CellonSlots, Crit, Defence, EffectDoc, Element, ElementDoc, Heal, ItemDoc, ItemFlag, Miniland, Name, Resistances,
-    Sex, ShellItem, ShellKind, Specialist, Usage,
+    CellonSlots, Crit, Defence, EffectDoc, Element, ElementDoc, Elements, Heal, ItemDoc, ItemFlag, Miniland, Name,
+    Resistances, Sex, ShellItem, ShellKind, Specialist, Usage, XpTable,
 };
 use ids::{Class, EquipSlot, ItemKind, Pocket};
 
@@ -417,6 +417,10 @@ fn specialist(doc: &mut ItemDoc, data: &mut Take) {
         ..Specialist::default()
     };
     let morph: u16 = data.int(12);
+    if !partner {
+        card.xp_table = xp_table(doc.id);
+        card.fairy_elements = fairy_elements(doc.id);
+    }
     if partner {
         card.element = element(data.get(1), data);
         card.element_rate = data.int(2);
@@ -436,7 +440,71 @@ fn specialist(doc: &mut ItemDoc, data: &mut Take) {
         dark: data.int(16),
     };
     doc.resistances = (resistances != Resistances::default()).then_some(resistances);
+    if !partner {
+        card.element = forced_element(doc.id).unwrap_or_else(|| highest_resistance(resistances));
+    }
     doc.specialist = Some(card);
+}
+
+/// A player card's element: its highest resistance, the first of fire, water, light and shadow on a tie, neutral when
+/// none is above 0 (reference server, its specialist reader).
+fn highest_resistance(resistances: Resistances) -> Element {
+    let mut best = (Element::Neutral, 0);
+    for (element, value) in [
+        (Element::Fire, resistances.fire),
+        (Element::Water, resistances.water),
+        (Element::Light, resistances.light),
+        (Element::Shadow, resistances.dark),
+    ] {
+        if value > best.1 {
+            best = (element, value);
+        }
+    }
+    best.0
+}
+
+/// The player cards whose element is not their highest resistance: server-side data, the reference server's forced
+/// elements (`docs/spec/content/import.md` §4).
+pub const FORCED_ELEMENTS: [(u32, Element); 4] = [
+    (901, Element::Fire),
+    (903, Element::Water),
+    (906, Element::Light),
+    (909, Element::Light),
+];
+
+fn forced_element(id: u32) -> Option<Element> {
+    FORCED_ELEMENTS
+        .iter()
+        .find(|&&(card, _)| card == id)
+        .map(|&(_, element)| element)
+}
+
+/// The fun cards (the pyjama, the chicken and the pirate): server-side data, the reference server's card lists.
+pub const FUN_CARDS: [u32; 3] = [900, 907, 4099];
+
+/// The side-job cards (the angler and the chef, and their limited copies): server-side data, as `FUN_CARDS`.
+pub const SIDE_JOB_CARDS: [u32; 4] = [4562, 4575, 8429, 8438];
+
+fn xp_table(id: u32) -> XpTable {
+    if FUN_CARDS.contains(&id) {
+        XpTable::Fun
+    } else if SIDE_JOB_CARDS.contains(&id) {
+        XpTable::SideJob
+    } else {
+        XpTable::Normal
+    }
+}
+
+/// The card that may be worn with a light or a shadow fairy (the renegade): server-side data, the reference server's
+/// one exception to the fairy element rule (decision D113 of `docs/plan/phase-6.md`).
+pub const RENEGADE: u32 = 4489;
+
+fn fairy_elements(id: u32) -> Elements {
+    if id == RENEGADE {
+        Elements::EMPTY.with(Element::Light).with(Element::Shadow)
+    } else {
+        Elements::EMPTY
+    }
 }
 
 /// Shells: the levels and the shell type (sub-type 1: an armour shell).
@@ -497,4 +565,34 @@ fn effects(buff: &mut Take) -> Vec<EffectDoc> {
         }
     }
     effects
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{fairy_elements, forced_element, highest_resistance, xp_table};
+    use content::{Element, Resistances, XpTable};
+
+    #[test]
+    fn a_player_cards_element_is_its_highest_resistance_or_forced() {
+        let resist = |fire, water, light, dark| Resistances {
+            fire,
+            water,
+            light,
+            dark,
+        };
+        assert_eq!(highest_resistance(resist(0, 0, 0, 0)), Element::Neutral);
+        assert_eq!(highest_resistance(resist(-5, 0, 0, 0)), Element::Neutral);
+        assert_eq!(highest_resistance(resist(3, 5, 5, 1)), Element::Water);
+        assert_eq!(highest_resistance(resist(0, 0, 0, 2)), Element::Shadow);
+        assert_eq!(forced_element(909), Some(Element::Light));
+        assert_eq!(forced_element(910), None);
+        assert_eq!(xp_table(907), XpTable::Fun);
+        assert_eq!(xp_table(8438), XpTable::SideJob);
+        assert_eq!(xp_table(901), XpTable::Normal);
+        assert_eq!(
+            fairy_elements(4489).iter().collect::<Vec<_>>(),
+            [Element::Light, Element::Shadow]
+        );
+        assert!(fairy_elements(901).is_empty());
+    }
 }

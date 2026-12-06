@@ -6,6 +6,7 @@ use crate::chunk::{Chunk, ChunkedTable, HeapBytes as _, NumberedId};
 use crate::digest::Fnv1a;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
+use crate::kinds::companion::Companions;
 use crate::kinds::drop::{MapDrops, MonsterDrops};
 use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
@@ -13,6 +14,7 @@ use crate::kinds::monster::MonsterDef;
 use crate::kinds::progression::Progression;
 use crate::kinds::skill::SkillDef;
 use crate::kinds::spawn::{MapSpawns, Spawns};
+use crate::kinds::specialist::Specialists;
 use crate::kinds::text::{Templates, TextChunk, TextFile, Texts};
 use crate::kinds::upgrade::{Cellons, Runes, Shells, TattooEffects, Tattoos};
 use crate::table::{Definition, Same};
@@ -42,6 +44,10 @@ pub(crate) struct Data {
     pub map_drops: Arc<MapDrops>,
     /// The progression tables and constants.
     pub progression: Arc<Progression>,
+    /// The specialist cards' rules and tables (format 4, D125).
+    pub specialists: Arc<Specialists>,
+    /// The companions' rules and tables.
+    pub companions: Arc<Companions>,
     /// The coverage report: how often the content's slots use each server id (a derived index of the items, cards,
     /// skills, monsters and runes, rebuilt when one of them is new).
     pub coverage: Arc<Coverage>,
@@ -99,6 +105,8 @@ pub(crate) struct DataDigests {
     pub drops: u64,
     pub map_drops: u64,
     pub progression: u64,
+    pub specialists: u64,
+    pub companions: u64,
 }
 
 /// What the files of a candidate were read as, before the whole-candidate checks: the chunks of each large kind and
@@ -121,6 +129,8 @@ pub(crate) struct DataSources {
     pub drops: Vec<Arc<Chunk<MonsterDrops>>>,
     pub map_drops: Option<Arc<MapDrops>>,
     pub progression: Option<Arc<Progression>>,
+    pub specialists: Option<Arc<Specialists>>,
+    pub companions: Option<Arc<Companions>>,
 }
 
 impl Data {
@@ -153,6 +163,8 @@ impl Data {
             drops: reuse_or_build(sources.drops, base.map(|b| &b.drops)),
             map_drops: sources.map_drops.unwrap_or_default(),
             progression: sources.progression.unwrap_or_default(),
+            specialists: sources.specialists.unwrap_or_default(),
+            companions: sources.companions.unwrap_or_default(),
             coverage: Arc::default(),
             tattoo_effects: Arc::default(),
             gaps: Arc::default(),
@@ -238,6 +250,8 @@ impl Data {
             drops: self.drops.digest(),
             map_drops: self.map_drops.digest(),
             progression: debug_digest(&*self.progression),
+            specialists: debug_digest(&*self.specialists),
+            companions: debug_digest(&*self.companions),
         }
     }
 
@@ -274,6 +288,8 @@ impl Data {
             drops: equal_chunks(self.drops, &base.drops),
             map_drops: whole(self.map_drops, &base.map_drops),
             progression: whole(self.progression, &base.progression),
+            specialists: whole(self.specialists, &base.specialists),
+            companions: whole(self.companions, &base.companions),
             coverage: self.coverage,
             tattoo_effects: self.tattoo_effects,
             gaps: if self.gaps == base.gaps {
@@ -331,6 +347,8 @@ impl Data {
                 data.map_drops.digest()
             },
             progression: shared_digest(&data.progression, &base.progression, base_digests.progression),
+            specialists: shared_digest(&data.specialists, &base.specialists, base_digests.specialists),
+            companions: shared_digest(&data.companions, &base.companions, base_digests.companions),
         };
         (data, digests)
     }
@@ -370,7 +388,17 @@ impl Data {
                 }
             )*};
         }
-        take!(shells, runes, cellons, tattoos, classes, formula, progression);
+        take!(
+            shells,
+            runes,
+            cellons,
+            tattoos,
+            classes,
+            formula,
+            progression,
+            specialists,
+            companions
+        );
         if self.map_drops.same(&other.map_drops) {
             self.map_drops = Arc::clone(&other.map_drops);
             digests.map_drops = theirs.map_drops;
@@ -441,6 +469,14 @@ impl Data {
             address(&self.progression),
             size_of::<Progression>() + self.progression.heap_bytes(),
         );
+        add(
+            address(&self.specialists),
+            size_of::<Specialists>() + self.specialists.heap_bytes(),
+        );
+        add(
+            address(&self.companions),
+            size_of::<Companions>() + self.companions.heap_bytes(),
+        );
     }
 
     /// The digest over the tables' digests, in a fixed order.
@@ -461,13 +497,16 @@ impl Data {
             drops,
             map_drops,
             progression,
+            specialists,
+            companions,
         } = digests;
         let _ = write!(
             into,
             " items {items:016x} cards {cards:016x} skills {skills:016x} monsters {monsters:016x} shells {shells:016x} \
              runes {runes:016x} cellons {cellons:016x} tattoos {tattoos:016x} classes {classes:016x} formula {formula:016x} \
              texts {texts:016x} \
-             spawns {spawns:016x} drops {drops:016x} map drops {map_drops:016x} progression {progression:016x}"
+             spawns {spawns:016x} drops {drops:016x} map drops {map_drops:016x} progression {progression:016x} \
+             specialists {specialists:016x} companions {companions:016x}"
         );
     }
 }

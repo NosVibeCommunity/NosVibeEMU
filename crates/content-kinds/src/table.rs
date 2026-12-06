@@ -114,5 +114,7 @@ same_by_eq!(
     crate::Tattoos,
     crate::Classes,
     crate::Formula,
-    crate::Progression
+    crate::Progression,
+    crate::Specialists,
+    crate::Companions
 );

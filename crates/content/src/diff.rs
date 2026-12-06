@@ -156,6 +156,13 @@ pub enum Touched<'d> {
 /// | `Spawns` | a placement is added, removed, or changes (its map, vnum, cell, direction, movement, respawn) | the maps of the changed files, before and after |
 /// | `Drops` | a monster's drop list is added, removed or changes (by vnum); a map drop (by its number) | all |
 /// | `Progression` | any value of `progression.toml` | all |
+///
+/// The server data of format 4 (`docs/plan/phase-6.md`, "Reload"):
+///
+/// | Part | Changed when | Maps touched |
+/// |---|---|---|
+/// | `SpecialistRules` | any value of `specialists.toml` | all |
+/// | `CompanionRules` | any value of `companions.toml` | all |
 #[derive(Debug, PartialEq, Eq)]
 pub struct Diff {
     map_grid: Changes<MapId>,
@@ -188,6 +195,8 @@ pub struct Diff {
     drops: Changes<MonsterVnum>,
     map_drops: Changes<u32>,
     progression: bool,
+    specialists: bool,
+    companions: bool,
 }
 
 impl Diff {
@@ -284,6 +293,10 @@ impl Diff {
         };
         let progression = !Arc::ptr_eq(&old_data.progression, &new_data.progression)
             && *old_data.progression != *new_data.progression;
+        let specialists = !Arc::ptr_eq(&old_data.specialists, &new_data.specialists)
+            && *old_data.specialists != *new_data.specialists;
+        let companions =
+            !Arc::ptr_eq(&old_data.companions, &new_data.companions) && *old_data.companions != *new_data.companions;
         let formula = first || old_data.formula != new_data.formula;
         Self {
             map_grid,
@@ -313,6 +326,8 @@ impl Diff {
             drops,
             map_drops,
             progression,
+            specialists,
+            companions,
         }
     }
 
@@ -346,6 +361,8 @@ impl Diff {
             ContentPart::Spawns => !self.spawns.is_empty(),
             ContentPart::Drops => !self.drops.is_empty() || !self.map_drops.is_empty(),
             ContentPart::Progression => self.progression,
+            ContentPart::SpecialistRules => self.specialists,
+            ContentPart::CompanionRules => self.companions,
         }
     }
 
@@ -380,7 +397,9 @@ impl Diff {
             | ContentPart::Formula
             | ContentPart::Texts
             | ContentPart::Drops
-            | ContentPart::Progression => Touched::All,
+            | ContentPart::Progression
+            | ContentPart::SpecialistRules
+            | ContentPart::CompanionRules => Touched::All,
         }
     }
 
@@ -514,6 +533,18 @@ impl Diff {
     #[must_use]
     pub const fn progression(&self) -> bool {
         self.progression
+    }
+
+    /// Whether any value of `specialists.toml` changed.
+    #[must_use]
+    pub const fn specialists(&self) -> bool {
+        self.specialists
+    }
+
+    /// Whether any value of `companions.toml` changed.
+    #[must_use]
+    pub const fn companions(&self) -> bool {
+        self.companions
     }
 
     /// The classes whose base-stat constants changed, in code order.
@@ -918,6 +949,14 @@ impl fmt::Display for Diff {
         if self.progression {
             line(f)?;
             f.write_str("progression: changed")?;
+        }
+        if self.specialists {
+            line(f)?;
+            f.write_str("specialists: changed")?;
+        }
+        if self.companions {
+            line(f)?;
+            f.write_str("companions: changed")?;
         }
         if lines == 0 {
             f.write_str("no change")?;

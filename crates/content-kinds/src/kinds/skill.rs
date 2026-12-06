@@ -85,6 +85,10 @@ pub struct SkillDoc {
     /// The client's upgrade type (it ties partner specialist skills to their card's morph).
     #[serde(default)]
     pub upgrade_type: u16,
+    /// A player specialist skill's specialist level: the card level it opens at (server data, written once by the
+    /// importer; decision D111 of `docs/plan/phase-6.md`). 0 for every other skill.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub specialist_level: u8,
     /// A passive skill's bonus to attack, defence, hit rate and dodge (the client stores it where an upgrade stores its
     /// base skill).
     #[serde(default)]
@@ -308,6 +312,8 @@ pub struct SkillDef {
     pub upgrade_of: Option<SkillVnum>,
     /// The upgrade type.
     pub upgrade_type: u16,
+    /// The card level a specialist skill opens at.
+    pub specialist_level: u8,
     /// A passive skill's bonus.
     pub passive_bonus: i32,
     /// Dash speed.
@@ -403,6 +409,7 @@ impl SkillDef {
             secondary_weapon: doc.secondary_weapon,
             upgrade_of: doc.upgrade_of.map(SkillVnum::new),
             upgrade_type: doc.upgrade_type,
+            specialist_level: doc.specialist_level,
             passive_bonus: doc.passive_bonus,
             dash_speed: doc.dash_speed,
             special_cost: doc.special_cost,
@@ -449,4 +456,8 @@ impl Same for SkillDef {
 pub struct SkillFile {
     #[serde(default)]
     pub skill: Vec<toml::Spanned<SkillDoc>>,
+}
+
+const fn is_zero(value: &u8) -> bool {
+    *value == 0
 }
