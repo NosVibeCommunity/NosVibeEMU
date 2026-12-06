@@ -20,8 +20,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
-    Appearance, Attackers, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc, Player,
-    PlayerFlags, PlayerKey, PopulationLayout, Progress, Respawn, Rng, Role, SaveState, SessionId, SlabKey,
+    Appearance, Attackers, Fight, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc,
+    Player, PlayerFlags, PlayerKey, PopulationLayout, Progress, Respawn, Rng, Role, SaveState, SessionId, SlabKey,
     SlabLayoutError, Walk, WorldError,
 };
 
@@ -155,6 +155,8 @@ pub struct PlayerState {
     pub progress: Progress,
     /// Whether its progress changed since its last save.
     pub progress_changed: bool,
+    /// Its state in combat (a game master's trace left out).
+    pub fight: Fight,
     /// Its cell, on the instance that lists it; `None` when it stands on no map.
     pub cell: Option<CellPos>,
 }
@@ -349,6 +351,10 @@ impl Shard {
                 map_changed_at: player.map_changed_at(),
                 progress: player.progress().clone(),
                 progress_changed: player.progress_changed(),
+                fight: Fight {
+                    trace: None,
+                    ..(*player.fight).clone()
+                },
                 save: player.save(),
                 items: player.items().clone(),
                 cell: player.location().map(|at| at.cell),
@@ -462,6 +468,7 @@ impl Shard {
             player.stats.shown = saved.cell.is_some().then_some(shown);
             player.last_walk = saved.last_walk;
             player.rested_at = saved.rested_at;
+            *player.fight = saved.fight.clone();
             let key = state.world.insert_player(player)?;
             if key.slab_key() != saved.key {
                 return Err(RestoreError::Inconsistent("a player did not get its recorded slot"));

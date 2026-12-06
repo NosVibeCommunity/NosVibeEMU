@@ -12,7 +12,7 @@
     "equip_allocations": 0,
     "stat_recompute_allocations": 0,
     "hit_pipeline_allocations": 0,
-    "player_entity_bytes": 408,
+    "player_entity_bytes": 640,
     "stat_sheet_bytes": 7560,
     "map_instance_bytes": 5472,
     "monster_entity_bytes": 128,

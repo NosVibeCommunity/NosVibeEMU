@@ -101,6 +101,9 @@ pub struct Monster {
     /// The content version whose maxima of its kind its HP and MP are a share of: the one it came to life or was last
     /// rescaled under (a definition reload rescales only the monsters of an earlier one: `entities.md` §7).
     pub maxima_version: ContentVersion,
+    /// When its skills may be used again: one ready time for all of them, set by the last skill it used
+    /// (`docs/spec/combat/hits.md` §4; the combat system's).
+    pub skills_ready: GameTime,
 }
 
 impl AiState {
@@ -131,6 +134,7 @@ impl Monster {
             next_attack: now,
             route: Route::NONE,
             maxima_version: ContentVersion::FIRST,
+            skills_ready: GameTime::ZERO,
         }
     }
 

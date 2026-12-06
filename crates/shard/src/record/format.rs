@@ -52,9 +52,10 @@ use world::items::{
     WallTime,
 };
 use world::{
-    Ai, AiState, Appearance, Attackers, BuffRecord, ClientId, Entity, GameTime, GroundItem, GroundKey, Levels,
-    MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey,
-    Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId, SlabKey, Walk, path::Route,
+    Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Cooldown, Entity, Fight, GameTime, GroundItem,
+    GroundKey, Levels, MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags,
+    PlayerKey, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId, SlabKey, Walk,
+    path::Route,
 };
 
 /// The first word of a recording file.
@@ -76,7 +77,9 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// tables' free slots, its client ID counter (`next_id`) and its respawns due (`respawn` lines).
 /// 9: each player's and each entering character's skills, quick bar and saved buffs (`skills`, `quick`, `buffs`), a
 /// player's HP and MP last saved (`vitals`) and whether its progress changed (`progress_changed`), the damage each
-/// attacker of a monster dealt (`<entity>@<last>:<damage>`).
+/// attacker of a monster dealt (`<entity>@<last>:<damage>`); each player's state in combat (`dead`, `asked`, `hurt`,
+/// `skilled`, `regen`, `cast`, `cooldowns`; a game master's trace is not recorded) and each monster's skill cooldown
+/// (`skills_ready`).
 pub const FORMAT_VERSION: u32 = 9;
 
 /// Why a recording file does not read.
@@ -311,6 +314,23 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
                 .map(|b| format!("{}.{}.{}", b.card.get(), b.level, b.ends.as_millis()))
         ),
         u8::from(p.progress_changed),
+    )?;
+    let fight = &p.fight;
+    write!(
+        out,
+        " dead={} asked={} hurt={} skilled={} regen={} cast={} cooldowns={}",
+        optional(fight.dead_since.map(GameTime::as_millis)),
+        u8::from(fight.revive_asked),
+        optional(fight.last_damage.map(GameTime::as_millis)),
+        optional(fight.last_skill.map(GameTime::as_millis)),
+        optional(fight.regen_at.map(GameTime::as_millis)),
+        fight.cast.map_or_else(|| "-".to_owned(), cast_text),
+        dashed(
+            fight
+                .cooldowns
+                .iter()
+                .map(|c| format!("{}.{}.{}", c.skill.get(), c.cast_id, c.ready.as_millis()))
+        ),
     )?;
     let items = &p.items;
     write!(
@@ -816,7 +836,7 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
         writeln!(
             out,
             "monster key={key} vnum={} spawn={} id={} cell={} spawn_cell={} dir={} moves={} hp={} mp={} ai={} \
-             next_think={} next_attack={} route={} attackers={} maxima={}",
+             next_think={} next_attack={} route={} attackers={} maxima={} skills_ready={}",
             m.vnum.get(),
             spawn_text(m.spawn()),
             m.client_id(),
@@ -831,7 +851,8 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
             m.next_attack.as_millis(),
             route_text(m.route),
             attackers_text(p.attackers.iter().find(|(slot, _)| slot == key).map(|(_, list)| list)),
-            m.maxima_version
+            m.maxima_version,
+            m.skills_ready.as_millis()
         )?;
     }
     for (key, n) in &p.npcs {
@@ -914,6 +935,57 @@ fn entity_text(entity: Entity) -> String {
         Entity::Npc(key) => format!("npc:{}:{}", key.instance().slab_key(), key.slab_key()),
         Entity::Ground(key) => format!("ground:{}:{}", key.instance().slab_key(), key.slab_key()),
     }
+}
+
+/// A skill being cast: `<skill>@<ends>@<aim>`, the aim `<entity>` (with `/<x>,<y>` for a dash's cell) or
+/// `cell/<x>,<y>`.
+fn cast_text(cast: Cast) -> String {
+    let aim = match cast.aim {
+        Aim::Entity { target, dash: None } => entity_text(target),
+        Aim::Entity {
+            target,
+            dash: Some(cell),
+        } => format!("{}/{}", entity_text(target), cell_text(cell)),
+        Aim::Cell(cell) => format!("cell/{}", cell_text(cell)),
+    };
+    format!("{}@{}@{aim}", cast.skill.get(), cast.ends.as_millis())
+}
+
+fn cast_of(text: &str) -> Option<Cast> {
+    let mut parts = text.splitn(3, '@');
+    let skill = SkillVnum::new(parts.next()?.parse().ok()?);
+    let ends = GameTime::from_millis(parts.next()?.parse().ok()?);
+    let aim = parts.next()?;
+    let aim = match aim.split_once('/') {
+        Some(("cell", cell)) => Aim::Cell(cell_of(cell)?),
+        Some((entity, cell)) => Aim::Entity {
+            target: entity_of(entity)?,
+            dash: Some(cell_of(cell)?),
+        },
+        None => Aim::Entity {
+            target: entity_of(aim)?,
+            dash: None,
+        },
+    };
+    Some(Cast { skill, aim, ends })
+}
+
+/// Cooldowns as `<skill>.<cast id>.<ready>` joined by `,`; `-` for none.
+fn cooldowns_of(text: &str) -> Option<Vec<Cooldown>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|word| {
+            let mut parts = word.split('.');
+            let cooldown = Cooldown {
+                skill: SkillVnum::new(parts.next()?.parse().ok()?),
+                cast_id: parts.next()?.parse().ok()?,
+                ready: GameTime::from_millis(parts.next()?.parse().ok()?),
+            };
+            parts.next().is_none().then_some(cooldown)
+        })
+        .collect()
 }
 
 fn entity_of(text: &str) -> Option<Entity> {
@@ -1045,6 +1117,7 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
         };
         let mut monster = Monster::restored(new, ClientId::new(f.num("id")?), f.mapped("cell", cell_of)?, ai);
         monster.maxima_version = ContentVersion::new(f.num("maxima")?);
+        monster.skills_ready = f.time("skills_ready")?;
         let key = f.key("key")?;
         let attackers = f.mapped("attackers", attackers_of)?;
         if !attackers.is_empty() {
@@ -1766,6 +1839,19 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             progress
         },
         progress_changed: f.flag("progress_changed")?,
+        fight: Fight {
+            dead_since: f.optional("dead")?.map(GameTime::from_millis),
+            revive_asked: f.flag("asked")?,
+            last_damage: f.optional("hurt")?.map(GameTime::from_millis),
+            last_skill: f.optional("skilled")?.map(GameTime::from_millis),
+            regen_at: f.optional("regen")?.map(GameTime::from_millis),
+            cast: match f.raw("cast")? {
+                "-" => None,
+                text => Some(cast_of(text).ok_or_else(|| f.error(FormatErrorKind::BadValue("cast")))?),
+            },
+            cooldowns: f.mapped("cooldowns", cooldowns_of)?,
+            trace: None,
+        },
         cell: match f.raw("cell")? {
             "-" => None,
             _ => {

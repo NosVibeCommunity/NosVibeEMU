@@ -1,5 +1,6 @@
 //! [`Player`]: a character in the world, one row of the players table.
 
+use crate::fight::Fight;
 use crate::instance::MapInstanceId;
 use crate::items::Inventory;
 use crate::progress::Progress;
@@ -288,6 +289,8 @@ pub struct Player {
     pub(crate) progress: Box<Progress>,
     /// Whether its progress changed since the last snapshot (or that snapshot failed).
     pub(crate) progress_changed: bool,
+    /// Its state in combat: the combat system's (boxed: a fighting player's lists stay off the row).
+    pub fight: Box<Fight>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -335,6 +338,7 @@ impl Player {
             stats: Box::default(),
             progress: Box::new(progress),
             progress_changed: false,
+            fight: Box::default(),
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -470,6 +474,8 @@ impl Player {
             + self.sheet_bytes()
             + size_of::<Progress>()
             + self.progress.heap_bytes()
+            + size_of::<Fight>()
+            + self.fight.heap_bytes()
     }
 
     /// The bytes its stat sheet takes (its box and the sheet's lists): measured on its own (`stat_sheet_bytes`,

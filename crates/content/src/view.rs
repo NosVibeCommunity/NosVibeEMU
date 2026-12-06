@@ -86,6 +86,17 @@ macro_rules! data_accessors {
             self.content.skill(skill)
         }
 
+        /// Every skill, by number ([`ContentPart::Skills`]): for a command that lists them (a game master's "learn
+        /// every skill of the class"), never for the game path.
+        pub fn all_skills(&self) -> impl Iterator<Item = &'c SkillDef> + 'c
+        where
+            R: $reads<parts::Skills>,
+        {
+            listed!(Skills, $pinned);
+            self.note(ContentPart::Skills);
+            self.content.skills().iter()
+        }
+
         /// A monster or NPC ([`ContentPart::Monsters`]).
         #[must_use]
         pub fn monster(&self, monster: MonsterVnum) -> Option<&'c MonsterDef>
