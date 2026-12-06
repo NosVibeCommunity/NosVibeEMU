@@ -21,8 +21,6 @@ content.workspace = true
 game-api.workspace = true
 ids.workspace = true
 packets.workspace = true
-# The fairy rule shared with the specialists system (`rules::specialist`, D113).
-rules.workspace = true
 workspace-hack.workspace = true
 
 [dev-dependencies]

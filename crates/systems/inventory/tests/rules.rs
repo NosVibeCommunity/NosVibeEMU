@@ -2,7 +2,7 @@
 //! handler: `system_inventory::equip::check` on the synthetic content's items.
 
 use crate::support::{item, stats, vnum};
-use content::Element;
+use content::{Element, Specialist};
 use ids::{CharacterId, Class, EquipSlot, Gender, Rarity};
 use system_inventory::equip::{Allowed, Refusal, Wearer, check};
 
@@ -181,7 +181,7 @@ fn transformed_no_card_is_worn_and_a_fairy_must_fit_the_cards_element() {
         class: Class::Swordsman,
         level: 20,
         job_level: 10,
-        transformed: Some(Element::Neutral),
+        transformed: Some(Specialist::default()),
         ..ADVENTURER
     };
     let card = item(1, vnum::CARD, 1);
@@ -192,8 +192,12 @@ fn transformed_no_card_is_worn_and_a_fairy_must_fit_the_cards_element() {
     // The synthetic fairy is of fire: a neutral card takes it, a water card does not, a fire card does.
     let fairy = item(2, vnum::FAIRY, 1);
     assert!(check(&swordsman, &fairy, Some(stats(vnum::FAIRY)), false).is_ok());
+    let card = |element| Specialist {
+        element,
+        ..Specialist::default()
+    };
     let water = Wearer {
-        transformed: Some(Element::Water),
+        transformed: Some(card(Element::Water)),
         ..swordsman
     };
     assert_eq!(
@@ -201,7 +205,7 @@ fn transformed_no_card_is_worn_and_a_fairy_must_fit_the_cards_element() {
         Err(Refusal::FairyElement)
     );
     let fire = Wearer {
-        transformed: Some(Element::Fire),
+        transformed: Some(card(Element::Fire)),
         ..swordsman
     };
     assert!(check(&fire, &fairy, Some(stats(vnum::FAIRY)), false).is_ok());

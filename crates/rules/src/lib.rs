@@ -6,5 +6,4 @@
 pub mod combat;
 pub mod position;
 pub mod procs;
-pub mod specialist;
 pub mod stats;

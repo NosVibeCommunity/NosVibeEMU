@@ -5,7 +5,7 @@
 //! client redraws and emit the event the stats system and presence follow.
 
 use crate::{Reads, listing, messages};
-use content::{Element, ItemAttributes, ItemStats, Sex, View};
+use content::{ItemAttributes, ItemStats, Sex, Specialist, View};
 use game_api::items::{ItemEvent, ItemEventKind, ItemInstance, ItemPlace, MoveError};
 use game_api::{Ctx, Event, PacketError, Player, PlayerKey};
 use ids::{CharacterId, Class, EquipSlot, Gender, ItemKind, Pocket, Rarity};
@@ -26,19 +26,18 @@ pub struct Wearer {
     pub job_level: u8,
     /// Its hero level.
     pub hero_level: u8,
-    /// The element of the card it is transformed with (D113); `None` untransformed.
-    pub transformed: Option<Element>,
+    /// The card it is transformed with (D113: its element and the fairy elements it accepts); `None` untransformed.
+    pub transformed: Option<Specialist>,
 }
 
 impl Wearer {
     /// The wearer a player is, its transformation's card element read from `view`.
     #[must_use]
     pub fn of(player: &Player, view: View<'_, Reads>) -> Self {
-        let transformed = player.specialist.as_deref().map(|t| {
-            view.item(t.vnum)
-                .and_then(|stats| stats.specialist)
-                .map_or(Element::Neutral, |card| card.element)
-        });
+        let transformed = player
+            .specialist
+            .as_deref()
+            .map(|t| view.item(t.vnum).and_then(|stats| stats.specialist).unwrap_or_default());
         Self {
             character: player.character(),
             class: player.appearance.class,
@@ -97,7 +96,7 @@ const BINDING_FAIRY_RATES: [u16; 2] = [70, 80];
 ///    transformed; a destroyed specialist card (rarity −2) is refused with its message;
 /// 3. the level (the hero level for a heroic item) must reach the item's, and the sex must fit;
 /// 4. the class must be one of the item's, except for jewellery, gloves and boots;
-///    while transformed, a fairy must fit the card's element ([`rules::specialist::fairy_fits`], D113);
+///    while transformed, a fairy must fit the card's element (`content::Specialist::accepts_fairy`, D113);
 /// 5. an item bound to another character is refused (the reference server checks it for weapons and armour; ours for
 ///    every item: a bound item never changes owner, so this is a guard);
 /// 6. the job level must reach the item's;
@@ -135,7 +134,8 @@ pub fn check(
     }
     if slot == EquipSlot::Fairy
         && let Some(card) = wearer.transformed
-        && !rules::specialist::fairy_fits(card, stats.element.map(|element| element.element), &[])
+        && let Some(fairy) = stats.element
+        && !card.accepts_fairy(fairy.element)
     {
         return Err(Refusal::FairyElement);
     }
