@@ -139,6 +139,9 @@ fn n_run_sends_back_and_summons() {
         ["msg 0 Your NosMate has returned to the Miniland."]
     );
     assert_eq!(with(&lines, "pinit").len(), 1);
+    // Its skill leaves the bar (reference: the mate leave team event).
+    assert_eq!(with(&lines, "petski"), ["petski -2"]);
+    assert_eq!(with(&lines, "pet_cool2"), ["pet_cool2  0 0 0"]);
     assert_eq!(with(&sim.received(two).unwrap(), "out "), [format!("out 2 {pet}")]);
     let pet0 = record(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
     assert!(!pet0.in_team && pet0.mate().is_none());
@@ -156,6 +159,8 @@ fn n_run_sends_back_and_summons() {
     assert_eq!((cell.x, cell.y), (6, 6));
     assert_eq!(mates_in(&lines).len(), 1);
     assert_eq!(with(&lines, "ctl "), [format!("ctl 2 {summoned} 3 0")]);
+    // Its skill on the bar (pet monster 1 has none: `petski -2`, reference), with its cooldown.
+    assert_eq!(with(&lines, "petski"), ["petski -2"]);
     assert_eq!(mates_in(&sim.received(two).unwrap()).len(), 1);
 
     // Pet 0 now: another pet is in the team.

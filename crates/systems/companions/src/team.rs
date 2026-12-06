@@ -471,8 +471,12 @@ pub fn send_back(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef) 
     tell(ctx, player, text, true);
 }
 
-/// A team member out of the team, without a message: off the map (`out 2`), its window, the party list
-/// ([`Event::CompanionChanged`]).
+/// A team member out of the team, without a message: a transformed partner turned back without being drawn again,
+/// its owner's buffs ended, off the map (`out 2`), a pet's skill off the bar (`petski -2`, `pet_cool2`), its window,
+/// the party list ([`Event::CompanionChanged`]).
+///
+/// Source: reference server, the mate leave team event (removed from the map, `out`, the partner card taken off, the
+/// pet's owner buffs and skill bar emptied, the lists, the party).
 pub fn leave_team(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef) {
     crate::cards::on_leave_team(ctx, player, companion);
     crate::skills::end_owner_buffs(ctx, player, companion);
@@ -487,6 +491,9 @@ pub fn leave_team(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef)
     }
     if let Some(companions) = ctx.player_mut(player).map(Player::companions_mut) {
         let _ = companions.set_team(companion, false);
+    }
+    if companion.kind == CompanionKind::Pet {
+        crate::skills::clear_pet_skill(ctx, player);
     }
     ctx.emit(Event::CompanionChanged { player, companion });
     look::send_windows(ctx, player, None);
@@ -518,7 +525,9 @@ pub fn summon(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef) {
 }
 
 /// A companion into the team with no check but the team rule: on the map next to its owner when it stands on one,
-/// drawn there, then its windows and the party list.
+/// drawn there, a pet's skill on the bar (`petski`, `pet_cool2`), then its windows and the party list.
+///
+/// Source: reference server, the mate join team event (the pet's owner buffs, then its skill and cooldown).
 pub fn join_team(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef) {
     let joined = ctx
         .player_mut(player)
@@ -542,6 +551,9 @@ pub fn join_team(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef) 
             look::send_in(ctx, audience, mate);
         }
         send_control(ctx, player, mate);
+        if companion.kind == CompanionKind::Pet {
+            crate::skills::send_pet_skill(ctx, player);
+        }
     }
     look::send_windows(ctx, player, None);
     look::send_party(ctx, player);

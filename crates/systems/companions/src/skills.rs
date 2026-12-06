@@ -236,6 +236,22 @@ pub fn send_pet_skill(ctx: &mut Ctx<'_>, player: PlayerKey) {
     }
 }
 
+/// `petski -2` and `pet_cool2 0`: `player`'s pet left the team, its skill leaves the bar.
+///
+/// Source: reference server, the mate leave team event (the pet's skill packet of no skill and its cooldown at 0).
+pub fn clear_pet_skill(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    ctx.send(player, &PetSkill::of(None));
+    ctx.send(
+        player,
+        &PetSkillCooldown {
+            unknown_0: packets::companions::Empty,
+            tenths: 0,
+            unknown_2: 0,
+            unknown_3: 0,
+        },
+    );
+}
+
 /// The buffs a pet gives its owner while in the team (`companions.toml` `[[pet_buffs]]`), on its owner: applied when
 /// it stands on the owner's map ([`give_owner_buffs`]), ended when it leaves the team ([`end_owner_buffs`]).
 fn owner_cards(ctx: &Ctx<'_>, vnum: MonsterVnum) -> OwnerCards {
