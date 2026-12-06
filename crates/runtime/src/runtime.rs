@@ -390,7 +390,8 @@ impl Runtime {
             let host = ShardHost::new(index, shard, inbox, Arc::clone(&clock), Arc::clone(&hub))
                 .with_recordings(config.recordings.clone())
                 .with_writer(writer)
-                .with_item_ids(item_ids.clone());
+                .with_item_ids(item_ids.clone())
+                .with_day(config.day);
             let spawned = std::thread::Builder::new()
                 .name(format!("shard-{index}"))
                 .spawn(move || host.run());

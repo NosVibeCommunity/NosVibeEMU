@@ -2,10 +2,10 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 11
+//! nosvibe-recording 12
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
-//! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
+//! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:- day=20430
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=-
 //! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1 skills_ready=0 cast=- mp_regen=0 effects=-
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
@@ -182,13 +182,15 @@ impl Recording {
         let [a, b, c, d] = snapshot.rng;
         writeln!(
             out,
-            "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={} next_pin={} item_ids={} asked={} item_block={}",
+            "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={} next_pin={} item_ids={} asked={} item_block={} \
+             day={}",
             snapshot.now.as_millis(),
             optional(snapshot.next_tick.map(GameTime::as_millis)),
             snapshot.next_pin.get(),
             runs_text(snapshot.item_ids.runs()),
             u8::from(snapshot.item_ids.is_requested()),
-            item_block_text(&snapshot.item_block)
+            item_block_text(&snapshot.item_block),
+            snapshot.day
         )?;
         for instance in &snapshot.instances {
             let p = &instance.population;
@@ -959,6 +961,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             writeln!(out, "item_block generation={generation} vnums={}", vnums_text(vnums))
         }
         Inbound::ItemLift { generation } => writeln!(out, "item_lift generation={generation}"),
+        Inbound::DayChanged { day } => writeln!(out, "day_changed day={day}"),
         Inbound::Packets { session } => {
             writeln!(out, "packets session={} lines={}", session.get(), lines.len())?;
             for line in lines {
@@ -1815,6 +1818,7 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
         next_pin: PinKey::new(f.num("next_pin")?),
         item_ids: ItemIds::restore(f.mapped("item_ids", runs_of)?, f.flag("asked")?),
         item_block: f.mapped("item_block", item_block_of)?,
+        day: f.num("day")?,
     };
     while lines.peek_starts_with("instance") {
         let (n, rest) = lines.expect("instance")?;
@@ -2323,6 +2327,7 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
         "item_lift" => Inbound::ItemLift {
             generation: f.num("generation")?,
         },
+        "day_changed" => Inbound::DayChanged { day: f.num("day")? },
         _ => return Err(bad(FormatErrorKind::UnexpectedLine)),
     };
     Ok(Event::Message {

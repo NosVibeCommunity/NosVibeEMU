@@ -83,6 +83,44 @@ pub struct RuntimeConfig {
     pub recordings: PathBuf,
     /// The content's sources, the versions kept and the change log (`docs/spec/content/reload.md` §8).
     pub content: ContentConfig,
+    /// When a new day begins: the shards' `DayChanged` (`docs/spec/specialists/points.md` §3).
+    pub day: DayConfig,
+}
+
+/// When a new game day begins (`[world] day_starts_at`, `[world] utc_offset_minutes`): the specialist points refill
+/// once per day (D109).
+///
+/// Source: reference server, the specialist point refill (every day at 00:01, the server's time).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DayConfig {
+    /// Minutes after local midnight the day begins at: 1 (00:01).
+    pub starts_at_minutes: u16,
+    /// The server's time zone as minutes east of UTC: 0. A fixed offset: summer time is not followed (the standard
+    /// library has no time zones; `docs/spec/specialists/points.md`, question 2).
+    pub utc_offset_minutes: i16,
+}
+
+impl Default for DayConfig {
+    fn default() -> Self {
+        Self {
+            starts_at_minutes: 1,
+            utc_offset_minutes: 0,
+        }
+    }
+}
+
+impl DayConfig {
+    /// The day number of a wall-clock time (microseconds since the Unix epoch): days since 1970-01-01 in the
+    /// configured zone, each beginning at the configured time. Never below 1 for a time after 1970-01-02, so 0 stays
+    /// "never refilled".
+    #[must_use]
+    pub fn day_of(self, unix_micros: i64) -> u32 {
+        const MICROS_PER_MINUTE: i64 = 60_000_000;
+        const MINUTES_PER_DAY: i64 = 1_440;
+        let minutes = unix_micros.div_euclid(MICROS_PER_MINUTE) + i64::from(self.utc_offset_minutes)
+            - i64::from(self.starts_at_minutes);
+        u32::try_from(minutes.div_euclid(MINUTES_PER_DAY).max(0)).unwrap_or(u32::MAX)
+    }
 }
 
 /// Where the content comes from and what the host keeps of its changes: `[world] content` and `[content]`
@@ -174,6 +212,7 @@ impl RuntimeConfig {
             inbox_limit: DEFAULT_INBOX_LIMIT,
             recordings: PathBuf::from(DEFAULT_RECORDINGS),
             content: ContentConfig::default(),
+            day: DayConfig::default(),
         }
     }
 }
@@ -188,5 +227,31 @@ pub const fn default_shards(channels: usize) -> usize {
         2
     } else {
         channels
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DayConfig;
+
+    const MINUTE: i64 = 60_000_000;
+    const DAY: i64 = 1_440 * MINUTE;
+
+    #[test]
+    fn a_day_begins_at_its_configured_minute_in_the_configured_zone() {
+        let day = DayConfig::default();
+        // 1970-01-11 00:00 UTC is still day 9; 00:01 starts day 10.
+        assert_eq!(day.day_of(10 * DAY), 9);
+        assert_eq!(day.day_of(10 * DAY + MINUTE - 1), 9);
+        assert_eq!(day.day_of(10 * DAY + MINUTE), 10);
+        // An hour east of UTC: 23:01 UTC the evening before is 00:01 there.
+        let east = DayConfig {
+            utc_offset_minutes: 60,
+            ..day
+        };
+        assert_eq!(east.day_of(10 * DAY - 59 * MINUTE), 10);
+        assert_eq!(east.day_of(10 * DAY - 60 * MINUTE), 9);
+        // Before the epoch: day 0, never negative.
+        assert_eq!(day.day_of(-DAY), 0);
     }
 }

@@ -53,6 +53,8 @@ pub struct Snapshot {
     /// The items no new instance may be made of now ([`crate::Inbound::ItemBlock`]), with the latest reload generation
     /// seen.
     pub item_block: ItemBlock,
+    /// The current day ([`crate::Inbound::DayChanged`]).
+    pub day: u32,
 }
 
 /// A pin of a [`Snapshot`]: of the version the shard runs on.
@@ -481,6 +483,7 @@ impl Shard {
             next_pin: state.pins.next_key(),
             item_ids: world.item_ids().clone(),
             item_block: world.item_block().clone(),
+            day: world.day(),
         })
     }
 
@@ -626,6 +629,7 @@ impl Shard {
         }
         *state.world.item_ids_mut() = snapshot.item_ids.clone();
         *state.world.item_block_mut() = snapshot.item_block.clone();
+        state.world.set_day(snapshot.day);
         let pins = &mut state.pins;
         pins.resume_at(snapshot.next_pin);
         for pin in &snapshot.pins {
