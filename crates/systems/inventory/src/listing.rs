@@ -162,6 +162,13 @@ pub fn send_slot(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) {
     ctx.send(player, &PocketSlot { pocket, entry });
 }
 
+/// On `PocketSlotChanged` (another system changed a slot: a shop, a craft): [`send_slot`].
+pub fn on_slot_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
+    if let game_api::Event::PocketSlotChanged { player, pocket, slot } = *event {
+        send_slot(ctx, player, ItemPlace::Pocket(pocket, slot));
+    }
+}
+
 /// The `equip` line of an inventory: the main weapon's and the armour's upgrade and rarity, then each worn item by
 /// slot, written into `buffer`.
 ///

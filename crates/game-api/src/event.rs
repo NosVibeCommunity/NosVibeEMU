@@ -1,6 +1,6 @@
 //! [`Event`]: what happened, for the systems that subscribed to it.
 
-use ids::{CardId, EquipSlot, ItemInstanceId, SkillVnum};
+use ids::{CardId, EquipSlot, ItemInstanceId, Pocket, SkillVnum};
 use world::{CompanionRef, Entity, Location, MapInstanceId, MateKey, MonsterKey, NpcKey, PlayerKey};
 
 /// Something that happened in a shard. The engine raises the lifecycle events at fixed points of its sequences
@@ -294,6 +294,22 @@ pub enum Event {
         /// The NPC.
         npc: NpcKey,
     },
+    /// A system other than the inventory changed what a pocket slot holds (a shop's purchase or sale, a craft): the
+    /// inventory sends the slot as it is now (`ivn`). Raised by the shops system (task 7.4).
+    PocketSlotChanged {
+        /// The player.
+        player: PlayerKey,
+        /// The pocket.
+        pocket: Pocket,
+        /// The slot.
+        slot: u8,
+    },
+    /// A system other than combat learned or forgot skills of a player (the skill shop, task 7.4): combat sends `ski`
+    /// again and raises [`Event::SkillsChanged`].
+    SkillsTaught {
+        /// The player.
+        player: PlayerKey,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -343,6 +359,8 @@ impl Event {
             Self::VisibilityChanged { .. } => EventKind::VisibilityChanged,
             Self::ClassChanged { .. } => EventKind::ClassChanged,
             Self::NpcTalked { .. } => EventKind::NpcTalked,
+            Self::PocketSlotChanged { .. } => EventKind::PocketSlotChanged,
+            Self::SkillsTaught { .. } => EventKind::SkillsTaught,
         }
     }
 }
@@ -416,11 +434,15 @@ pub enum EventKind {
     ClassChanged,
     /// [`Event::NpcTalked`].
     NpcTalked,
+    /// [`Event::PocketSlotChanged`].
+    PocketSlotChanged,
+    /// [`Event::SkillsTaught`].
+    SkillsTaught,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 33] = [
+    pub const ALL: [Self; 35] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -454,6 +476,8 @@ impl EventKind {
         Self::VisibilityChanged,
         Self::ClassChanged,
         Self::NpcTalked,
+        Self::PocketSlotChanged,
+        Self::SkillsTaught,
     ];
 
     /// Its position in [`EventKind::ALL`].
