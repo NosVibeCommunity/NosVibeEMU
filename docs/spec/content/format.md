@@ -389,7 +389,7 @@ tables compare exactly; problems name them in ten-thousandths.
 
 | Section | Keys | Meaning |
 |---|---|---|
-| `[limits]` | `max_level`, `max_loyalty`, `level_up_loyalty`, `order_distance`, `follow_distance` | the highest companion level (never above the owner's); loyalty's most (a new companion has it) and what a level up adds; an order (`ptctl`) may send a companion at most `order_distance` cells; one `follow_distance` cells behind is placed next to its owner |
+| `[limits]` | `max_level`, `max_loyalty`, `level_up_loyalty`, `order_distance` | the highest companion level (never above the owner's); loyalty's most (a new companion has it) and what a level up adds; an order (`ptctl`) may send a companion at most `order_distance` cells |
 | `[[stats]]` | `race`, `hp = { a, b, c, fixed }`, `mp = { d, a, g, z, fixed }`, `attack = { melee, ranged, magic }` (each `[a, b]`), `hit_rate = { melee, ranged }`, `dodge = [a, b]`, `defence_base`, `defence_growth` (`{ melee, ranged, magic }`, decimals) | the per-race values of the companion stats formulas ([`../companions/stats.md`](../companions/stats.md), task 6.5); a race without a row has every value 0; `fixed` replaces a curve (the objects' race) |
 | `[experience]` | `level`, `pet_factor`, `partner_factor` | the base table (level `n` to `n + 1`, from 1; at least `max_level − 1` values); a pet's table is `level × pet_factor`, a partner's `level × partner_factor`, rounded down (`Companions::level_xp`) |
 | | `owner = { pet_alive, pet_dead, partner_alive, partner_dead, both_alive, pet_alive_partner_dead, pet_dead_partner_alive, both_dead }` | the owner's experience multiplier by its team's state (`Companions::owner_multiplier`; 1 with no team) |

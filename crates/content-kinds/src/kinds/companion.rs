@@ -161,8 +161,6 @@ pub struct Limits {
     pub level_up_loyalty: u16,
     /// An order (`ptctl`) may send a companion at most this many cells away.
     pub order_distance: u8,
-    /// A companion this many cells or more behind its owner after a walk is placed next to it again.
-    pub follow_distance: u8,
 }
 
 /// `[[stats]]`: the per-race values of the companion stats formulas (`docs/spec/companions/stats.md`; reference
@@ -679,12 +677,14 @@ impl Companions {
             0,
             i64::from(limits.max_loyalty),
         );
-        for (field, value) in [
-            ("limits.order_distance", limits.order_distance),
-            ("limits.follow_distance", limits.follow_distance),
-        ] {
-            range(problems, location, field, i64::from(value), 1, i64::from(u8::MAX));
-        }
+        range(
+            problems,
+            location,
+            "limits.order_distance",
+            i64::from(limits.order_distance),
+            1,
+            i64::from(u8::MAX),
+        );
         let experience = &doc.experience;
         range(
             problems,

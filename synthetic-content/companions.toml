@@ -6,7 +6,6 @@ max_level = 10
 max_loyalty = 1000
 level_up_loyalty = 100
 order_distance = 20
-follow_distance = 20
 
 [[stats]]
 race = 0
