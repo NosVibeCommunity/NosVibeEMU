@@ -55,6 +55,13 @@ pub struct CardDoc {
     /// Runs without a duration.
     #[serde(default)]
     pub constant: bool,
+    /// Survives a logout with its time left, and a death (server data: the reference server's one-hour item buffs;
+    /// `docs/spec/combat/buffs.md` §5).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub saved: bool,
+    /// Survives its holder's death (server data: the reference server's buffs kept at death; every `saved` card is).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub kept_on_death: bool,
     /// The delay before its side effects start, as the client stores it.
     #[serde(default)]
     pub side_effects_delay: u32,
@@ -152,6 +159,10 @@ pub struct CardDef {
     pub partner_level: u8,
     /// Runs without a duration.
     pub constant: bool,
+    /// Survives a logout and a death.
+    pub saved: bool,
+    /// Survives a death.
+    pub kept_on_death: bool,
     /// The delay of its side effects, as stored.
     pub side_effects_delay: u32,
     /// The card it applies when it expires.
@@ -225,6 +236,8 @@ impl CardDef {
             element: doc.element,
             partner_level: doc.partner_level,
             constant: doc.constant,
+            saved: doc.saved,
+            kept_on_death: doc.kept_on_death || doc.saved,
             side_effects_delay: doc.side_effects_delay,
             on_expiry: doc.on_expiry.map(|expiry| (CardId::new(expiry.card), expiry.chance)),
             effects: effects.into(),
@@ -257,6 +270,14 @@ impl Same for CardDef {
     fn same(&self, other: &Self) -> bool {
         self == other
     }
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if takes a reference"
+)]
+const fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// A file of card documents.

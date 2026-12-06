@@ -239,8 +239,12 @@ change: no sheet is recomputed.
 | `on_expiry` | table | none | `{ card, chance }`: the card that may follow it |
 | `effects`, `side_effects` | list | none | at most 3 and 2 slots |
 | `side_effects_delay` | u32 | 0 | when the side effects start |
+| `saved` | bool | false | server data (task 5.7): survives a logout with its time left, and a death (`../combat/buffs.md` §5) |
+| `kept_on_death` | bool | false | server data (task 5.7): survives its holder's death; every `saved` card does too |
 
-*Source:* the client's `Card.dat` as the reference server's card reader names it.
+*Source:* the client's `Card.dat` as the reference server's card reader names it; `saved` and `kept_on_death` are the
+reference server's buff flags ("keep on logout", "not removed on death"), which the client does not hold
+([`import.md`](import.md) §5).
 
 ### `[[skill]]` (`skills/<nn>.toml`)
 
