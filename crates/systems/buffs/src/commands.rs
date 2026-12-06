@@ -32,6 +32,7 @@ pub const APPLY: CommandSpec = CommandSpec {
                 ParamKind::Integer,
                 "the caster's level (default: the player's)",
             ),
+            Param::optional("monster", ParamKind::Integer, "a monster's client ID on the player's map"),
             Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
         ]
     },
