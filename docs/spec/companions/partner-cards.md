@@ -51,7 +51,7 @@ buffs, the hit's seam), `look.rs` (the card's form); the card's wearing is the i
 
 | Rule | Source |
 |---|---|
-| On the owner's join and when a pet joins the team, a team pet's skill: `petski <skill> -1 -1` (`petski -2` without one), then `pet_cool2  <tenths> 0 0` with its cooldown left; a pet leaving the team (sent back, removed, fallen to the kennel): `petski -2`, `pet_cool2  0 0 0` | ref: the pet skill packets, the mate join and leave team events |
+| On the owner's join, when a pet joins the team and when a fallen team pet comes back (a revival), a team pet's skill: `petski <skill> -1 -1` (`petski -2` without one), then `pet_cool2  <tenths> 0 0` with its cooldown left; a pet leaving the team (sent back, removed, fallen to the kennel): `petski -2`, `pet_cool2  0 0 0` | ref: the pet skill packets, the mate join and leave team events |
 | A living pet in the team gives its owner its `[[pet_buffs]]` cards at the owner's level, for as long as it stays (no end, kept on the owner's death and specialist change, never saved; granted again when it is placed); they end when it leaves the team or falls; a reload of the companion tables swaps them | ref: the mate's owner buffs (`BuffFlag.PET`: no duration); council P6B |
 
 ## 6. Open questions
