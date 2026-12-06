@@ -11,7 +11,7 @@
 //!   the player, broadcasts `mv` to the rest of the map): the engine's parse, dispatch and broadcast path alone,
 //!   without movement's checks. Movement's own `walk` ([`WALK_EAST`], [`WALK_BACK`]) is measured on the same harness.
 //! - `bench_horde <vnum> <count>` ([`BENCH_HORDE`]): `count` monsters of `vnum` on random walkable cells of the
-//!   sender's map, with full HP: the AI's load (`ai_tick_ns`, task 5.3); [`StepBench::tick`] times one map tick.
+//!   sender's map, with full HP, and [`BENCH_HP`] for the map's players, who keep being chased: the AI's load (`ai_tick_ns`, task 5.3); [`StepBench::tick`] times one map tick.
 //! - [`StepBench::geared`]: players wearing a full set ([`geared_character`]), for the equip path ([`WEAR_SWAP`]):
 //!   the equip rules, the move, the item events, the sheet's rebuild and the packets (task 4.7, D71).
 //! - [`HitBench`]: one hit of the damage pipeline, player → monster, full gear, trace off (`hit_pipeline_*`, phase 5
@@ -242,7 +242,7 @@ fn bench_rearm(ctx: &mut Ctx<'_>, player: PlayerKey, _line: &str) -> Result<(), 
 }
 
 /// `bench_horde <vnum> <count>`: `count` monsters of `vnum` on random walkable cells of the sender's map, with full HP,
-/// standing for no placement and shown to nobody (the bench reads no packets).
+/// standing for no placement and shown to nobody (the bench reads no packets); the map's players get [`BENCH_HP`].
 fn bench_horde(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let mut words = line.split(' ').skip(1).map(str::parse::<u32>);
     let (Some(Ok(vnum)), Some(Ok(count))) = (words.next(), words.next()) else {
@@ -275,6 +275,14 @@ fn bench_horde(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
             mp,
         };
         ctx.spawn_monster(instance, new).map_err(|_| PacketError::NotNow)?;
+    }
+    // The chased do not die: a dead player revives off the map, which then idles out with its horde.
+    let chased = ctx.world().instance(instance).map_or(0, |i| i.players().len());
+    for n in 0..chased {
+        let key = ctx.world().instance(instance).and_then(|i| i.players().get(n).copied());
+        if let Some(p) = key.and_then(|key| ctx.player_mut(key)) {
+            p.hp = BENCH_HP;
+        }
     }
     Ok(())
 }
