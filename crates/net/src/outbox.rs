@@ -53,7 +53,7 @@ pub enum OutputEnd {
 }
 
 /// The capacity an idle queue keeps of each of its two buffers: enough for the packets of a quiet moment.
-pub const OUTPUT_KEEP: usize = 4 * 1024;
+pub const OUTPUT_KEEP: usize = 1024;
 
 #[derive(Debug)]
 struct Shared {
@@ -76,6 +76,8 @@ struct State {
     in_flight: usize,
     /// The capacity of the writer's buffer.
     batch_capacity: usize,
+    /// Whether the writer is awake or has already been notified, so further pushes skip `work.notify_one()`.
+    notified: bool,
     status: Status,
 }
 
@@ -99,6 +101,7 @@ impl Outbox {
                     pending: Vec::new(),
                     in_flight: 0,
                     batch_capacity: 0,
+                    notified: true,
                     status: Status::Open,
                 }),
                 work: Notify::new(),
@@ -146,8 +149,12 @@ impl Outbox {
             self.abort_with(OutputEnd::Overflow);
             return Err(Closed);
         }
+        let wake = !state.notified;
+        state.notified = true;
         drop(state);
-        self.shared.work.notify_one();
+        if wake {
+            self.shared.work.notify_one();
+        }
         Ok(())
     }
 
@@ -194,8 +201,12 @@ impl Outbox {
         if state.status == Status::Open {
             state.status = Status::Closing;
         }
+        let wake = !state.notified;
+        state.notified = true;
         drop(state);
-        self.shared.work.notify_one();
+        if wake {
+            self.shared.work.notify_one();
+        }
     }
 
     /// Closes the queue at once: what is queued is dropped.
@@ -208,8 +219,12 @@ impl Outbox {
         if matches!(state.status, Status::Open | Status::Closing) {
             state.status = Status::Aborting(reason);
         }
+        let wake = !state.notified;
+        state.notified = true;
         drop(state);
-        self.shared.work.notify_one();
+        if wake {
+            self.shared.work.notify_one();
+        }
         // A writer waiting on the socket registered before it read the status, so it hears this.
         self.shared.aborted.notify_waiters();
     }
@@ -280,16 +295,28 @@ impl Outbox {
             }
             match status {
                 Status::Open => {
-                    // Idle: give back what a burst grew.
+                    // Idle: give back what a burst grew, outside the mutex so producers never block on deallocation.
                     shrink(&mut batch);
-                    {
+                    let work = self.shared.work.notified();
+                    let mut work = std::pin::pin!(work);
+                    work.as_mut().enable();
+                    let mut oversized = Vec::new();
+                    let wait = {
                         let mut state = self.state();
-                        if state.pending.is_empty() {
-                            shrink(&mut state.pending);
+                        if state.pending.is_empty() && state.pending.capacity() > OUTPUT_KEEP {
+                            std::mem::swap(&mut state.pending, &mut oversized);
                         }
                         state.batch_capacity = batch.capacity();
+                        let idle = state.pending.is_empty() && state.status == Status::Open;
+                        if idle {
+                            state.notified = false;
+                        }
+                        idle
+                    };
+                    drop(oversized);
+                    if wait {
+                        work.await;
                     }
-                    self.shared.work.notified().await;
                 }
                 _ => {
                     // Closing with nothing left: tell the peer we are done.

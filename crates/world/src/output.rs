@@ -28,9 +28,9 @@ pub enum Audience {
 pub const OUTPUT_LIMIT: usize = 256 * 1024;
 
 /// The capacity a session's buffer keeps after a quiet step; a buffer a burst grew beyond it shrinks back at the first
-/// flush of less than a quarter of it, or at the first flush that finds it empty, so an idle session holds little and
-/// a busy one does not reallocate every step.
-pub const OUTPUT_KEEP: usize = 4 * 1024;
+/// flush of less than a quarter of it (smoothed across steps on crowded maps), or at the first flush that finds it
+/// empty, so an idle session holds little and a busy one does not reallocate every step.
+pub const OUTPUT_KEEP: usize = 1024;
 
 /// One session's output for the host, after a step.
 #[derive(Debug)]
@@ -67,12 +67,14 @@ impl Output {
     }
 
     /// Empties the buffer after a flush; whether it must now be listed as grown (it kept a burst's capacity and was
-    /// not listed yet).
-    pub(crate) fn clear(&mut self) -> bool {
+    /// not listed yet). When `shrink_budget` is non-zero and the step was quiet, shrinks immediately and decrements
+    /// the budget; otherwise leaves it listed so a crowded map does not reallocate hundreds of buffers in one flush.
+    pub(crate) fn clear(&mut self, shrink_budget: &mut usize) -> bool {
         let quiet = self.bytes.len() < OUTPUT_KEEP / 4;
         self.bytes.clear();
         self.overflowed = false;
-        if quiet {
+        if quiet && self.bytes.capacity() > OUTPUT_KEEP && *shrink_budget > 0 {
+            *shrink_budget -= 1;
             self.shrink();
             return false;
         }

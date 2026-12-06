@@ -393,14 +393,21 @@ impl World {
         instance: MapInstanceId,
         linked: impl FnOnce(MapId) -> Option<MapId>,
     ) -> Option<MapInstanceId> {
-        let found = self.instances.get(instance.0)?;
-        let (channel, map) = (found.channel(), found.map());
-        if self.base.get(&(channel, map)) != Some(&instance) {
+        if self.base.len() < 2 {
             return None;
         }
-        let linked = match self.held_links.binary_search_by_key(&map, |&(held, _)| held) {
-            Ok(index) => self.held_links.get(index).and_then(|&(_, before)| before),
-            Err(_) => linked(map),
+        let found = self.instances.get(instance.0)?;
+        if !found.is_base() {
+            return None;
+        }
+        let (channel, map) = (found.channel(), found.map());
+        let linked = if self.held_links.is_empty() {
+            linked(map)
+        } else {
+            match self.held_links.binary_search_by_key(&map, |&(held, _)| held) {
+                Ok(index) => self.held_links.get(index).and_then(|&(_, before)| before),
+                Err(_) => linked(map),
+            }
         }?;
         self.base.get(&(channel, linked)).copied()
     }
@@ -445,7 +452,7 @@ impl World {
         if let Some(&id) = self.base.get(&(channel, map)) {
             return (id, false);
         }
-        let id = MapInstanceId(self.instances.insert(MapInstance::new(map, channel, now)));
+        let id = MapInstanceId(self.instances.insert(MapInstance::new_base(map, channel, now)));
         self.base.insert((channel, map), id);
         (id, true)
     }
@@ -1120,6 +1127,68 @@ impl World {
     /// audience (once in all when it is ASCII), and the bytes appended to each recipient's buffer. `content` says
     /// which maps are linked ([`World::linked_instance`]).
     pub fn broadcast(&mut self, content: &Content, audience: Audience, text: &str) {
+        if text.is_ascii() {
+            match audience {
+                Audience::Player(key) => {
+                    let Some(entry) = self.players.get_mut(key.0) else {
+                        return;
+                    };
+                    self.packed.clear();
+                    encode_server_packet(text.as_bytes(), &mut self.packed);
+                    self.packed_packets += 1;
+                    append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
+                    return;
+                }
+                Audience::Map(instance)
+                | Audience::MapExcept(instance, _)
+                | Audience::Instance(instance)
+                | Audience::InstanceExcept(instance, _) => {
+                    let (except, linked) = match audience {
+                        Audience::Map(_) => (None, self.linked_instance(content, instance)),
+                        Audience::MapExcept(_, except) => (Some(except), self.linked_instance(content, instance)),
+                        Audience::Instance(_) => (None, None),
+                        Audience::InstanceExcept(_, except) => (Some(except), None),
+                        _ => unreachable!(),
+                    };
+                    let Self {
+                        instances,
+                        players,
+                        packed,
+                        packed_packets,
+                        stage,
+                        pending,
+                        ..
+                    } = self;
+                    let primary = instances.get(instance.0).map(MapInstance::players).unwrap_or(&[]);
+                    let secondary = linked
+                        .and_then(|id| instances.get(id.0))
+                        .map(MapInstance::players)
+                        .unwrap_or(&[]);
+                    let has_recipient = |slice: &[PlayerKey]| match except {
+                        None => !slice.is_empty(),
+                        Some(ex) => slice.len() > 1 || (slice.len() == 1 && slice[0] != ex),
+                    };
+                    if !has_recipient(primary) && !has_recipient(secondary) {
+                        return;
+                    }
+                    packed.clear();
+                    encode_server_packet(text.as_bytes(), packed);
+                    *packed_packets += 1;
+                    for slice in [primary, secondary] {
+                        for &key in slice {
+                            if Some(key) == except {
+                                continue;
+                            }
+                            if let Some(entry) = players.get_mut(key.0) {
+                                append(entry, key, packed, stage, pending);
+                            }
+                        }
+                    }
+                    return;
+                }
+                Audience::Shard => {}
+            }
+        }
         self.recipients.clear();
         let (instance, except, linked) = match audience {
             Audience::Player(key) => {
@@ -1237,6 +1306,7 @@ impl World {
             }
             true
         });
+        let mut shrink_budget = 8usize;
         for key in self.pending.drain(..) {
             let Some(entry) = self.players.get_mut(key.0) else {
                 continue; // It left in the same step.
@@ -1247,7 +1317,7 @@ impl World {
                 bytes: &entry.output.bytes,
                 overflowed: entry.output.overflowed,
             });
-            if entry.output.clear() {
+            if entry.output.clear(&mut shrink_budget) {
                 self.oversized.push(key);
             }
         }
