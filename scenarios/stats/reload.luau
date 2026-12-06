@@ -266,6 +266,27 @@ cooldown = 100
 hit_animation = 17
 hit_effect = 4014
 effects = [{ bcard = "25.1", first = 100, second = 4 }]
+
+[[skill]]
+id = 210
+name = 1
+kind = "monster"
+range = 5
+cooldown = 10
+mp_cost = 10000
+hit_animation = 19
+hit_effect = 4016
+
+[[skill]]
+id = 211
+name = 1
+kind = "monster"
+hit = "enemies_in_area"
+range = 5
+area = 2
+cooldown = 10
+hit_animation = 20
+hit_effect = 4017
 ]==]
 assert_eq(content.edit({ ["skills/00.toml"] = skills }).result, "applied", "the tattoo skill changed")
 assert_eq(g:expect_next("sc").words[3], tostring(before + 30), "+30 from the tattoo")
