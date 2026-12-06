@@ -9,7 +9,7 @@ use crate::instance::{MapInstance, MapInstanceId};
 use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
-use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
+use crate::output::{Audience, CODEPAGES, Flushed, OUTPUT_SHRINKS_PER_FLUSH, Output, codepage_index};
 use crate::path::{PathFinder, PathStats, Search};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::population::{PopulationLayout, Respawn};
@@ -1291,7 +1291,9 @@ impl World {
     /// the buffers (they keep their capacity).
     pub fn flush(&mut self, flush: &mut dyn FnMut(Flushed<'_>)) {
         // A grown buffer that got nothing in this step shrinks back; one still in use keeps its capacity. A key whose
-        // player left (or whose slot a new player took) just leaves the list.
+        // player left (or whose slot a new player took) just leaves the list. Idle and quiet buffers share one budget
+        // of shrinks per flush; those past it stay listed for the next flushes.
+        let mut shrink_budget = OUTPUT_SHRINKS_PER_FLUSH;
         let players = &mut self.players;
         self.oversized.retain(|key| {
             let Some(entry) = players.get_mut(key.0) else {
@@ -1300,13 +1302,13 @@ impl World {
             if !entry.output.listed {
                 return false;
             }
-            if entry.output.is_idle() {
+            if entry.output.is_idle() && shrink_budget > 0 {
+                shrink_budget -= 1;
                 entry.output.shrink();
                 return false;
             }
             true
         });
-        let mut shrink_budget = 8usize;
         for key in self.pending.drain(..) {
             let Some(entry) = self.players.get_mut(key.0) else {
                 continue; // It left in the same step.
