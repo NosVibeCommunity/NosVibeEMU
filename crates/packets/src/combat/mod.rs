@@ -1,6 +1,6 @@
 //! Skills, hits, death and revival (`docs/spec/combat/skills.md`, `hits.md`, `death.md`): the skill list (`ski`), the
 //! quick bar (`qslot`, `qset` both ways), a skill used (`u_s`, `u_as`) and its answers (`ct`, `su`, `sr`, `cancel`),
-//! a death (`die`) and a revival (`revival` from the client, `revive` to the map).
+//! a death (`die`) and a revival (`revival` from the client, `revive` to the map), the target window (`ncif`, `st`).
 //!
 //! Sources: reference server, the packets of the same headers and their generators (named on each).
 
@@ -390,4 +390,82 @@ pub struct Revive {
 pub struct Revival {
     /// `0`: revive in place (paying above the free level); `1`: at the save point.
     pub kind: u8,
+}
+
+/// `ncif`, client to server: the player selected an entity (the target window asks for its state).
+///
+/// Source: reference server, the target information packet (`ncif <type> <id>`) and its handler (answered with `st`
+/// for a living entity other than the player itself).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "ncif")]
+pub struct TargetInfo {
+    /// The entity.
+    pub target: EntityRef,
+}
+
+/// A running effect in a `st`: `<card>.<caster level>`.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[packet(sep = '.')]
+pub struct StatusBuff {
+    /// The card.
+    pub card: u16,
+    /// Its caster's level.
+    pub level: u8,
+}
+
+/// The running effects of a `st`, space separated.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StatusBuffs<'a>(pub Cow<'a, [StatusBuff]>);
+
+impl<'a> Field<'a> for StatusBuffs<'a> {
+    fn encode(&self, w: &mut Writer<'_>) {
+        for (index, buff) in self.0.iter().enumerate() {
+            if index > 0 {
+                w.separator(b' ');
+            }
+            buff.encode(w);
+        }
+    }
+
+    fn decode(r: &mut Reader<'a>) -> Result<Self, DecodeError> {
+        let mut buffs = Vec::new();
+        while !r.is_at_end() {
+            buffs.push(StatusBuff::decode(r)?);
+        }
+        Ok(Self(Cow::Owned(buffs)))
+    }
+}
+
+/// `st`, server to client: an entity's state for the target window.
+///
+/// Source: reference server, the status packet and its generator (type, ID, level, hero level, HP and MP in percent,
+/// HP, MP, their maxima, a field the client needs to read the effects after it (its icon shows for 3 or 4 only; the
+/// generator leaves it empty, which the client skips: `0` here), then each running effect as `<card>.<caster
+/// level>`).
+#[derive(Packet, Clone, Debug, PartialEq, Eq)]
+#[packet(header = "st")]
+pub struct Status<'a> {
+    /// The entity.
+    pub entity: EntityRef,
+    /// Its level.
+    pub level: u8,
+    /// Its hero level (0 for a monster).
+    pub hero_level: u8,
+    /// Its HP in percent.
+    pub hp_percent: u8,
+    /// Its MP in percent.
+    pub mp_percent: u8,
+    /// Its HP.
+    pub hp: u32,
+    /// Its MP.
+    pub mp: u32,
+    /// Its maximum HP.
+    pub hp_max: u32,
+    /// Its maximum MP.
+    pub mp_max: u32,
+    /// `0` (see the source).
+    pub unknown_10: u8,
+    /// Its running effects, left out without any.
+    #[packet(rest)]
+    pub buffs: Option<StatusBuffs<'a>>,
 }

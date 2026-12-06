@@ -5,7 +5,8 @@ use std::borrow::Cow;
 
 use packets::combat::{
     Cancel, CastStart, Died, QUICK_CELLS, QuickBar, QuickCell, QuickCells, QuickSet, QuickSetCell, QuickSetKind,
-    QuickSlot, Revival, Revive, SkillEntries, SkillHit, SkillList, SkillReady, UseAreaSkill, UseSkill,
+    QuickSlot, Revival, Revive, SkillEntries, SkillHit, SkillList, SkillReady, Status, StatusBuff, StatusBuffs,
+    TargetInfo, UseAreaSkill, UseSkill,
 };
 use packets::entity::EntityRef;
 
@@ -107,6 +108,43 @@ fn the_server_lines() {
         "revive 1 42 0",
         Revive
     );
+    wire!(
+        Status {
+            entity: EntityRef::monster(17),
+            level: 12,
+            hero_level: 0,
+            hp_percent: 50,
+            mp_percent: 100,
+            hp: 120,
+            mp: 40,
+            hp_max: 240,
+            mp_max: 40,
+            unknown_10: 0,
+            buffs: None,
+        },
+        "st 3 17 12 0 50 100 120 40 240 40 0",
+        Status<'_>
+    );
+    wire!(
+        Status {
+            entity: player(42),
+            level: 30,
+            hero_level: 2,
+            hp_percent: 100,
+            mp_percent: 90,
+            hp: 900,
+            mp: 450,
+            hp_max: 900,
+            mp_max: 500,
+            unknown_10: 0,
+            buffs: Some(StatusBuffs(Cow::Borrowed(&[
+                StatusBuff { card: 7, level: 30 },
+                StatusBuff { card: 21, level: 1 }
+            ]))),
+        },
+        "st 1 42 30 2 100 90 900 450 900 500 0 7.30 21.1",
+        Status<'_>
+    );
 }
 
 #[test]
@@ -130,6 +168,8 @@ fn the_client_lines() {
     );
     let removed: QuickSet = proto::decode_line("qset 3 1 7").unwrap();
     assert_eq!((removed.kind, removed.group), (QuickSetKind::Remove, None));
+    let selected: TargetInfo = proto::decode_line("ncif 3 17").unwrap();
+    assert_eq!(selected.target, EntityRef::monster(17));
     let revival: Revival = proto::decode_line("revival 1").unwrap();
     assert_eq!(revival.kind, 1);
     assert!(proto::decode_line::<QuickSet>("qset 4 0 0").is_err(), "no such request");
