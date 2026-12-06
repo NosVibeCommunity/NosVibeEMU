@@ -9,9 +9,9 @@
 
 use crate::chat::ChatText;
 use crate::monsters::{NpcIn, NpcTag};
-use proto::{DecodeError, DecodeErrorKind, Field, Reader, Writer};
 /// The `-1`-or-value field of `sc_n` (re-exported: systems build the packet without `proto`).
 pub use proto::Nullable;
+use proto::{DecodeError, DecodeErrorKind, Field, Reader, Writer};
 use proto_derive::Packet;
 
 /// `in 2` of a mate: an NPC's layout with its owner (kind 3, the owner's character), the entry effect never shown,
