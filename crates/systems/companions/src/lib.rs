@@ -10,7 +10,8 @@
 //! - [`reconcile`]: a reload that changes a companion's monster redraws its mate; one that removes it sends the
 //!   companion to the kennel (D67's rule).
 //! - [`fight`] (task 6.6): `suctl` checked and handed to combat (`Event::MateAttacks`), a fallen team member's fate
-//!   (a saver or the kennel), its revival and the regeneration on the map tick, its experience and level up shown.
+//!   (a saver or the kennel), its revival and the regeneration on the map tick, its owner's buffs again when the owner
+//!   revives, its experience and level up shown.
 //! - [`commands`]: `mate.add`, `mate.remove`, `mate.level`.
 //!
 //! The records are on the owner ([`game_api::Player::companions`]), the only copy of what is saved; a mate names its
@@ -88,6 +89,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::LeftMap, team::leave_with_owner);
     r.on(EventKind::VisibilityChanged, team::on_visibility_changed);
     r.on(EventKind::Died, fight::on_died);
+    r.on(EventKind::Revived, fight::on_owner_revived);
     r.on(EventKind::CompanionProgressed, fight::on_progressed);
     r.on(EventKind::PartnerGearChanged, sheet::on_gear_changed);
     r.on(EventKind::BuffsChanged, sheet::on_buffs_changed);

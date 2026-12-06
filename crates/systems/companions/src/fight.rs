@@ -379,6 +379,20 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     );
 }
 
+/// On [`Event::Revived`] of a player: the buffs its team grants it, in step again. A team member brought back while
+/// its owner lay dead could not give it its buffs then (a dead holder takes none), and a revival in place changes no
+/// map, so nothing else would.
+///
+/// Source: reference server, the pet and partner buffs (on the owner while its companion is in the team and alive).
+pub fn on_owner_revived(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::Revived { player } = *event else {
+        return;
+    };
+    if ctx.player(player).and_then(Player::companions).is_some() {
+        crate::skills::sync_owner_buffs(ctx, player);
+    }
+}
+
 /// A dead team member to the kennel: out of the team and off the map, with `hp` HP and MP.
 fn to_kennel(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, hp: u32) {
     if let Some(record) = ctx.player_mut(player).and_then(|p| p.companions_mut().get_mut(at)) {

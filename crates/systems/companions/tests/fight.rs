@@ -463,3 +463,45 @@ fn suctl_with_a_self_buff_skill_buffs_the_pet() {
         .is_some_and(|effects| effects.get(ids::CardId::new(4)).is_some());
     assert!(buffed, "{lines:?}");
 }
+
+/// Whether Hero1 holds card `card`.
+fn owner_holds(sim: &Simulator, card: u16) -> bool {
+    let (key, _) = world(sim, 0).players().next().expect("Hero1");
+    world(sim, 0)
+        .effects(Entity::Player(key))
+        .is_some_and(|effects| effects.get(ids::CardId::new(card)).is_some())
+}
+
+/// A pet brought back by its saver while its owner lies dead cannot give it its owner buff then (a dead holder takes
+/// none); the owner's revival in place, on the same map, gives it.
+///
+/// Source: reference server, the pet buffs (on the owner while the pet is in the team and alive); the synthetic
+/// `[[pet_buffs]]` (pet 40: card 21) and `[revive]` (the dialog after 1.5 s, free in place up to level 3).
+#[test]
+fn a_pet_revived_while_its_owner_is_dead_buffs_it_once_it_revives_in_place() {
+    let mut sim = game();
+    let skilled = Companion::new(
+        CompanionRef::pet(0),
+        ids::MonsterVnum::new(40),
+        1,
+        0,
+        500,
+        (100, 50),
+        None,
+        true,
+        0,
+    );
+    let (one, _) = enter(&mut sim, hero_at(1, 3, vec![skilled], vec![stack(900, 1082, 1, 0)]));
+    assert!(owner_holds(&sim, 21));
+    command(&mut sim, "player.kill", "player=Hero1");
+    command(&mut sim, "mate.kill", "kind=pet player=Hero1");
+    assert!(!owner_holds(&sim, 21), "the fallen pet's buff ended");
+    sim.advance(1_600).unwrap();
+    assert!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().is_alive(), "the saver brought it back");
+    assert!(!owner_holds(&sim, 21), "its dead owner took no buff");
+    sim.received(one).unwrap();
+    sim.send(one, &["revival 0"]).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert_eq!(with(&lines, "revive "), ["revive 1 1 0"], "{lines:?}");
+    assert!(owner_holds(&sim, 21), "{lines:?}");
+}
