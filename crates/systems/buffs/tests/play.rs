@@ -215,3 +215,22 @@ fn a_side_effect_acts_once_when_it_starts() {
     command(&mut sim, "buff.apply", "card=24 player=Hero1");
     assert_eq!(player(&sim, 1).hp, 40);
 }
+
+/// Saved cards (the one-hour item buffs) are out of the group rule: cards 6 and 25 of one group run side by side, and
+/// the same card starts over.
+///
+/// Source: reference server, the buff add handler (the group rule skipped for "big" buffs, the one-hour item buffs).
+#[test]
+fn saved_cards_of_one_group_run_side_by_side() {
+    let mut sim = game();
+    enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    command(&mut sim, "buff.apply", "card=6 player=Hero1");
+    let answer = command(&mut sim, "buff.apply", "card=25 player=Hero1");
+    assert_eq!(answer, r#"{"card":25,"landing":"landed"}"#);
+    assert_eq!(cards(&sim, 1), [6, 25]);
+    let answer = command(&mut sim, "buff.apply", "card=6 player=Hero1");
+    assert_eq!(answer, r#"{"card":6,"landing":"renewed"}"#);
+    let mut running = cards(&sim, 1);
+    running.sort_unstable();
+    assert_eq!(running, [6, 25]);
+}

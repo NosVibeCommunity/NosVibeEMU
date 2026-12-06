@@ -130,3 +130,14 @@ group = 24
 duration = 50
 disposition = "bad"
 side_effects = [{ bcard = "22.1", first = -30 }]
+
+# Council P5B: another saved hour of card 6's group (+50 maximum HP).
+
+[[card]]
+id = 25
+name = 15
+level = 1
+group = 6
+duration = 36000
+saved = true
+effects = [{ bcard = "33.1", first = 50 }]

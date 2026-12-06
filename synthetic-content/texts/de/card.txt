@@ -12,3 +12,4 @@
 12	Glücksspiel
 13	Langsames Gift
 14	Schnelles Gift
+15	Kraft II

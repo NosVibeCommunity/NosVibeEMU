@@ -59,7 +59,8 @@ pub fn on_card_applied(ctx: &mut Ctx<'_>, event: &Event) {
 /// card, its start effects run once, `BuffsChanged`.
 ///
 /// Source: reference server, the buff add handler (element check; the same card removed first; by group: a higher
-/// level stays, the same level and card refreshes, anything else replaces); catalogue §2.1 R1; catalogue §6.4.8 (every
+/// level stays, the same level and card refreshes, anything else replaces; the group rule skipped when either buff is
+/// "big", the one-hour item buffs kept on logout); catalogue §2.1 R1; catalogue §6.4.8 (every
 /// bad card through the resistance check).
 pub fn land(ctx: &mut Ctx<'_>, target: Entity, card: CardId, caster: Option<Entity>, level: u8) -> Landing {
     land_until(ctx, target, card, caster, level, None)
@@ -89,11 +90,24 @@ pub fn land_until(
     let Some(effects) = ctx.effects_mut(target) else {
         return Landing::Refused;
     };
-    let landing = match effects.in_group(def.group) {
-        Some(same) if same.card == card => Landing::Renewed,
-        Some(other) if other.card_level > def.level => return Landing::Outranked(other.card),
-        Some(other) => Landing::Replaced(other.card),
-        None => Landing::Landed,
+    // A saved card (the one-hour item buffs) is out of the group rule: saved cards of one group run side by side, and
+    // beside the group's other card; the same card starts over.
+    let rival = || {
+        effects
+            .buffs()
+            .iter()
+            .find(|buff| buff.group == def.group && !buff.saved)
+    };
+    let landing = if effects.get(card).is_some() {
+        Landing::Renewed
+    } else if def.saved {
+        Landing::Landed
+    } else {
+        match rival() {
+            Some(other) if other.card_level > def.level => return Landing::Outranked(other.card),
+            Some(other) => Landing::Replaced(other.card),
+            None => Landing::Landed,
+        }
     };
     let mut buff = Buff::new(def, level, caster, now, version);
     if ends.is_some() {

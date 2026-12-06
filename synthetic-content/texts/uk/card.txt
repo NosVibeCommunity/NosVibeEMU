@@ -12,3 +12,4 @@
 12	Gamble
 13	Slow Poison
 14	Quick Poison
+15	Vigour II
