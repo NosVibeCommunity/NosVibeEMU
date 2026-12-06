@@ -2,21 +2,20 @@
 //! text from the client's constant strings. A line whose option the content no longer has is inert.
 
 use effects::decode::cellon;
-use ids::{EquipSlot, TextKey, TextTable};
+use ids::{TextKey, TextTable};
 
-use crate::stats::input::{Gear, StatsContent};
+use crate::stats::input::{StatsContent, WornLines};
 use crate::stats::sheet::{ItemPart, Source, StatSheet, TextRef};
 
-/// Adds the cellon lines of the item worn in `slot`.
+/// Adds the cellon lines of a worn jewel.
 pub(super) fn add(
     sheet: &mut StatSheet,
-    slot: EquipSlot,
     source: &dyn Fn(ItemPart) -> Source,
-    gear: &dyn Gear,
+    lines: &dyn WornLines,
     content: &dyn StatsContent,
 ) {
     for line in 0..=u8::MAX {
-        let Some((option, value)) = gear.cellon_line(slot, usize::from(line)) else {
+        let Some((option, value)) = lines.cellon_line(usize::from(line)) else {
             break;
         };
         let Some(def) = content.cellon_option(option) else {

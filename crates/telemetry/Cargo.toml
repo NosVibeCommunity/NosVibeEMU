@@ -12,9 +12,10 @@ autotests = false
 name = "main"
 path = "tests/main.rs"
 
-# Low-level telemetry may use `unsafe` (plan §5, AGENTS.md §1.5): a global allocator is an `unsafe` trait. The table is
-# `[workspace.lints]` entry for entry with `unsafe_code` at `deny`, like `proto`'s; the one `unsafe` item allows it
-# locally (docs/architecture/crate-graph.md).
+# Low-level telemetry may use `unsafe` (plan §5, AGENTS.md §1.5): a global allocator is an `unsafe` trait, and
+# `process::trim_heap` calls glibc's `malloc_trim` (an FFI call, on linux-gnu only). The table is `[workspace.lints]`
+# entry for entry with `unsafe_code` at `deny`, like `proto`'s; the two `unsafe` items allow it locally
+# (docs/architecture/crate-graph.md).
 [lints.rust]
 unsafe_code = "deny"
 

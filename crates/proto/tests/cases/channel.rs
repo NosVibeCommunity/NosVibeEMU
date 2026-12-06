@@ -159,6 +159,83 @@ fn a_packet_longer_than_the_limit_is_an_error() {
     assert_eq!(decoder.next_packet(), Err(FrameError::TooLong { limit: 16 }));
 }
 
+/// Packets past the receive buffer's first 512 bytes, up to the largest that fits the limit, whatever the reads: the
+/// buffer grows on demand and gives the room back between them.
+#[test]
+fn packets_above_the_initial_buffer_up_to_the_limit_decode() {
+    const LIMIT: usize = 4096;
+    let encode = |len: usize| {
+        let text: Vec<u8> = (0..len).map(|i| b'a' + u8::try_from(i % 26).unwrap()).collect();
+        let mut out = Vec::new();
+        channel::encode_server_packet(&text, &mut out);
+        (text, out)
+    };
+    // The longest text whose packet is exactly the limit.
+    let largest = (1..LIMIT).rev().find(|&len| encode(len).1.len() <= LIMIT).unwrap();
+    assert_eq!(encode(largest).1.len(), LIMIT);
+    let lengths = [500, 511, 512, 513, 1000, 1024, 2047, 2048, 2049, 3000, largest, 10];
+    let mut stream = Vec::new();
+    let mut texts = Vec::new();
+    for len in lengths {
+        let (text, bytes) = encode(len);
+        texts.push(text);
+        stream.extend_from_slice(&bytes);
+    }
+    for chunk_size in [1, 7, 511, 512, 513, 4096] {
+        let mut decoder = ChannelDecoder::from_server(LIMIT);
+        let mut got = Vec::new();
+        let mut rest = &stream[..];
+        while !rest.is_empty() {
+            let room = decoder.read_buf();
+            assert!(!room.is_empty(), "reads of {chunk_size}: no room");
+            let n = room.len().min(chunk_size).min(rest.len());
+            room[..n].copy_from_slice(&rest[..n]);
+            decoder.filled(n);
+            rest = &rest[n..];
+            while let Some(packet) = decoder.next_packet().unwrap() {
+                got.push(packet.to_vec());
+            }
+        }
+        assert_eq!(got, texts, "reads of {chunk_size}");
+    }
+    // The same through `feed`, one packet at a time.
+    let mut decoder = ChannelDecoder::from_server(LIMIT);
+    for (len, text) in lengths.iter().zip(&texts) {
+        decoder.feed(&encode(*len).1).unwrap();
+        assert_eq!(decoder.next_packet().unwrap(), Some(&text[..]));
+        assert_eq!(decoder.next_packet().unwrap(), None);
+    }
+}
+
+/// An unfinished packet that fills the limit is too long, read or fed; a feed past the limit is refused whole.
+#[test]
+fn an_unfinished_packet_at_the_limit_is_too_long() {
+    const LIMIT: usize = 4096;
+    let mut decoder = ChannelDecoder::from_server(LIMIT);
+    let mut read = 0;
+    loop {
+        let room = decoder.read_buf();
+        if room.is_empty() {
+            break;
+        }
+        room.fill(0x05);
+        let n = room.len();
+        decoder.filled(n);
+        read += n;
+        if read < LIMIT {
+            assert_eq!(decoder.next_packet(), Ok(None));
+        }
+    }
+    assert_eq!(read, LIMIT);
+    assert_eq!(decoder.next_packet(), Err(FrameError::TooLong { limit: LIMIT }));
+    let mut fed = ChannelDecoder::from_server(LIMIT);
+    fed.feed(&[0x05; LIMIT - 1]).unwrap();
+    assert_eq!(fed.next_packet(), Ok(None));
+    assert_eq!(fed.feed(&[0x05; 2]), Err(FrameError::TooLong { limit: LIMIT }));
+    fed.feed(&[0x05]).unwrap();
+    assert_eq!(fed.next_packet(), Err(FrameError::TooLong { limit: LIMIT }));
+}
+
 #[test]
 fn client_packing_has_the_sizes_of_the_clients_packer() {
     // Sizes from the client's own send path (reverse engineering notes): runs of digits, spaces, `-` and `.` take

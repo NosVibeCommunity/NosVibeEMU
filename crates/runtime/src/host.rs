@@ -806,7 +806,9 @@ impl ShardHost {
                 }
                 // Only what reached the connection's queue is captured (and answers a `wait.packet`): bytes the
                 // client never gets are not its output (council G9, J1).
-                if let Some(capture) = captures.get_mut(&flushed.session) {
+                if !captures.is_empty()
+                    && let Some(capture) = captures.get_mut(&flushed.session)
+                {
                     capture.record_output(flushed.bytes);
                 }
                 // A marked session's map join ends with this step's output to it (never captured: no script sees

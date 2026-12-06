@@ -413,10 +413,14 @@ pub fn registry() -> Result<game_api::Registry, game_api::RegistryErrors> {
 /// Loads the content folder off the async threads (it reads and checks every file).
 async fn load_content(path: PathBuf) -> Result<content::Content, Failed> {
     let shown = path.display().to_string();
-    tokio::task::spawn_blocking(move || content::load(&path))
-        .await
-        .map_err(|e| failed("loading the content")(&e))?
-        .map_err(|e| Failed(format!("loading the content from {shown}: {e}")))
+    tokio::task::spawn_blocking(move || {
+        let loaded = content::load(&path);
+        telemetry::trim_heap();
+        loaded
+    })
+    .await
+    .map_err(|e| failed("loading the content")(&e))?
+    .map_err(|e| Failed(format!("loading the content from {shown}: {e}")))
 }
 
 /// A seed for a world whose configuration sets none: from the clock, logged at the start so a run can be replayed.

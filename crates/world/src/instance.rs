@@ -53,6 +53,8 @@ pub const INLINE_PLAYERS: usize = 8;
 pub struct MapInstance {
     map: MapId,
     channel: ChannelId,
+    /// Whether this instance is the channel's base instance for `map`.
+    is_base: bool,
     players: SmallVec<[PlayerKey; INLINE_PLAYERS]>,
     lifecycle: Lifecycle,
     /// Counts the times it went warm: a wind-down timer scheduled for an earlier one is stale.
@@ -66,11 +68,24 @@ impl MapInstance {
         Self {
             map,
             channel,
+            is_base: false,
             players: SmallVec::new(),
             lifecycle: Lifecycle::Warm { since: now },
             warm_epoch: 0,
             population: Population::default(),
         }
+    }
+
+    pub(crate) fn new_base(map: MapId, channel: ChannelId, now: GameTime) -> Self {
+        let mut instance = Self::new(map, channel, now);
+        instance.is_base = true;
+        instance
+    }
+
+    /// Whether this is the base instance of its map on its channel.
+    #[must_use]
+    pub const fn is_base(&self) -> bool {
+        self.is_base
     }
 
     /// The map it is an instance of.

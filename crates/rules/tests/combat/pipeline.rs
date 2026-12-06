@@ -365,6 +365,29 @@ fn a_weapon_shell_counts_for_its_own_weapon_only() {
     assert!(hit_with(&both, true).values.base > hit_with(&alone, true).values.base);
 }
 
+/// A secondary weapon whose shell lines are all conditional (here only "against plants") still counts for its own
+/// weapon only: a sword hit on a plant deals what it deals without the crossbow.
+#[test]
+fn a_weapon_shell_of_conditional_lines_only_counts_for_its_own_weapon_only() {
+    use crate::stats::support::{TestGear, Worn, sheet_on, synthetic};
+    use ids::{Class, EquipSlot};
+    let content = synthetic();
+    let sword = || Worn::new(EquipSlot::MainWeapon, 1);
+    let crossbow = Worn::new(EquipSlot::SecondaryWeapon, 74).shell(9, 500);
+    let alone = sheet_on(content, Class::Swordsman, 30, &TestGear::wearing([sword()]));
+    let both = sheet_on(content, Class::Swordsman, 30, &TestGear::wearing([sword(), crossbow]));
+    let hit_with = |sheet: &rules::stats::StatSheet, secondary: bool| {
+        let profile = if secondary { sheet.secondary() } else { sheet.main() };
+        let mut attacker = rules::combat::Fighter::player(sheet, profile, 1000);
+        attacker.weapon = Some(u8::from(secondary));
+        // `monster` is a low-level plant (race 0, sub-race 0).
+        forced(&context(attacker, monster(30, 0), melee()), MIN)
+    };
+    assert_eq!(hit_with(&both, false).values, hit_with(&alone, false).values);
+    assert_eq!(hit_with(&both, false).damage, hit_with(&alone, false).damage);
+    assert!(hit_with(&both, true).damage > hit_with(&alone, true).damage);
+}
+
 /// The miss chance of a hit, from its enumerated outcomes.
 fn miss_chance(ctx: &rules::combat::HitContext<'_>) -> f64 {
     let mut rolls = Enumerate::new();

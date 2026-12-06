@@ -66,6 +66,40 @@ pub struct BuffSlot {
     pub effect: Effect,
 }
 
+/// Lines (shell, rune, cellon) of one worn item, read directly without per-line slot lookups.
+pub trait WornLines {
+    /// Whether this item has any shell, rune, or cellon lines at all.
+    fn has_lines(&self) -> bool {
+        true
+    }
+    /// Shell line `index`: its option and value.
+    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32)>;
+    /// Carved rune line `index`: the rune and its tier.
+    fn rune_line(&self, index: usize) -> Option<(RuneId, u8)>;
+    /// Cellon line `index`: its option and value.
+    fn cellon_line(&self, index: usize) -> Option<(CellonOptionId, i32)>;
+}
+
+/// Default [`WornLines`] adapter forwarding to [`Gear`]'s per-slot methods.
+struct SlotLines<'a, G: Gear + ?Sized> {
+    gear: &'a G,
+    slot: EquipSlot,
+}
+
+impl<G: Gear + ?Sized> WornLines for SlotLines<'_, G> {
+    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32)> {
+        self.gear.shell_line(self.slot, index)
+    }
+
+    fn rune_line(&self, index: usize) -> Option<(RuneId, u8)> {
+        self.gear.rune_line(self.slot, index)
+    }
+
+    fn cellon_line(&self, index: usize) -> Option<(CellonOptionId, i32)> {
+        self.gear.cellon_line(self.slot, index)
+    }
+}
+
 /// A character's worn items and tattoos, as the sheet reads them. Every accessor is a lookup; none allocates.
 pub trait Gear {
     /// The item worn in a slot.
@@ -76,6 +110,14 @@ pub trait Gear {
     fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)>;
     /// Cellon line `index` of the item worn in `slot`: its option and value.
     fn cellon_line(&self, slot: EquipSlot, index: usize) -> Option<(CellonOptionId, i32)>;
+    /// Visits every worn item in [`EquipSlot::ALL`] order together with its lines.
+    fn visit_worn(&self, visit: &mut dyn FnMut(EquipSlot, WornItem, &dyn WornLines)) {
+        for &slot in EquipSlot::ALL {
+            if let Some(worn) = self.worn(slot) {
+                visit(slot, worn, &SlotLines { gear: self, slot });
+            }
+        }
+    }
     /// Tattoo `index` (0 or 1): its skill and level.
     fn tattoo(&self, index: usize) -> Option<(SkillVnum, u8)>;
     /// Learned skill `index` (from 0, in a fixed order); the passive ones enter the sheet. None by default: gear

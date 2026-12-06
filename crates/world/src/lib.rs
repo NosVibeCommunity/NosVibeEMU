@@ -45,7 +45,7 @@ pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
 pub use monsters::{Ai, AiState, Monster, MonsterCast, NewMonster};
 pub use npcs::{NewNpc, Npc};
-pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT};
+pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT, OUTPUT_SHRINKS_PER_FLUSH};
 pub use player::{
     Appearance, CharacterStats, Levels, Location, NewPlayer, Player, PlayerFlags, PlayerKey, Role, START_DIRECTION,
     SaveState, SessionId, Walk,

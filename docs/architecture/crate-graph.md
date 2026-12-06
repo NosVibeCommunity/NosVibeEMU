@@ -33,7 +33,7 @@ task 0.1 for the owner to confirm or change.
 | `persistence` | `ids`, `content` | proposal |
 | `lobby` | `ids`, `proto`, `packets`, `net`, `persistence`, `content` | decision 0004 (everything before the world: sessions, login, character screen) |
 | `control` | `ids`, `content`, `world`, `game-api` | proposal |
-| `telemetry` | nothing (a leaf: the counting allocator, histograms, the resident size) | D17 (low-level telemetry, the only crate besides `proto` allowed `unsafe`) |
+| `telemetry` | nothing (a leaf: the counting allocator, histograms, the resident size, the heap trim) | D17 (low-level telemetry, the only crate besides `proto` allowed `unsafe`) |
 | `runtime` | `ids`, `proto`, `packets`, `content`, `world`, `game-api`, `shard`, `lobby`, `net`, `persistence`, `control`, `telemetry` | D17 (the host: shard threads, the clock, saves, the step metrics) |
 | `server` | every library crate above (the systems through `game`) | D17 |
 | `testkit` | every library crate above (the systems through `game`) | D17 |
