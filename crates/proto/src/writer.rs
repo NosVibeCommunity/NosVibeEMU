@@ -92,3 +92,64 @@ pub(crate) fn decimal(mut value: u64, digits: &mut [u8; 20]) -> &[u8] {
     }
     digits.get(start..).unwrap_or(&[])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Writer;
+    use alloc::format;
+    use alloc::string::{String, ToString};
+
+    fn u(value: u64) -> String {
+        let mut out = String::new();
+        Writer::new(&mut out).push_u64(value);
+        out
+    }
+
+    fn i(value: i64) -> String {
+        let mut out = String::new();
+        Writer::new(&mut out).push_i64(value);
+        out
+    }
+
+    #[test]
+    fn every_small_number_and_its_neighbours_of_each_power_of_ten() {
+        for value in 0..=105 {
+            assert_eq!(u(value), format!("{value}"));
+        }
+        let mut power = 1u64;
+        loop {
+            for value in [power - 1, power, power + 1] {
+                assert_eq!(u(value), format!("{value}"));
+            }
+            let Some(next) = power.checked_mul(10) else { break };
+            power = next;
+        }
+    }
+
+    #[test]
+    fn odd_and_even_digit_counts_and_the_extremes() {
+        // 1, 12, 123, ... up to twenty digits: the pair loop ends on one digit or on two.
+        let mut value = 0u64;
+        for digits in 1..=20u64 {
+            value = value * 10 + digits % 10;
+            assert_eq!(u(value).len(), usize::try_from(digits).unwrap());
+            assert_eq!(u(value), value.to_string());
+        }
+        assert_eq!(u(u64::MAX), "18446744073709551615");
+        assert_eq!(i(i64::MAX), "9223372036854775807");
+        assert_eq!(i(i64::MIN), "-9223372036854775808");
+        assert_eq!(i(-1), "-1");
+        assert_eq!(i(-10), "-10");
+        assert_eq!(i(0), "0");
+    }
+
+    #[test]
+    fn numbers_append_to_what_the_buffer_holds() {
+        let mut out = String::from("in 1 ");
+        let mut writer = Writer::new(&mut out);
+        writer.push_u64(7);
+        writer.separator(b' ');
+        writer.push_u64(1234);
+        assert_eq!(out, "in 1 7 1234");
+    }
+}

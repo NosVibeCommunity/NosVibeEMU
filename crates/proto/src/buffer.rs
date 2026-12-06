@@ -98,3 +98,75 @@ impl RecvBuffer {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{INITIAL_SIZE, RecvBuffer};
+    use crate::error::FrameError;
+    use alloc::vec::Vec;
+
+    /// Fills the spare room completely; how many bytes that was.
+    fn fill(buffer: &mut RecvBuffer, byte: u8) -> usize {
+        let room = buffer.spare();
+        room.fill(byte);
+        let n = room.len();
+        buffer.commit(n);
+        n
+    }
+
+    #[test]
+    fn it_starts_small_doubles_when_full_and_stops_at_the_limit() {
+        let mut buffer = RecvBuffer::new(4096);
+        assert_eq!(buffer.spare().len(), INITIAL_SIZE);
+        let mut sizes = Vec::new();
+        loop {
+            let n = fill(&mut buffer, 0x41);
+            if n == 0 {
+                break;
+            }
+            sizes.push(buffer.end);
+        }
+        assert_eq!(sizes, [512, 1024, 2048, 4096]);
+        assert_eq!(buffer.data.len(), 4096);
+        assert!(buffer.spare().is_empty(), "full at the limit");
+        assert_eq!(buffer.pending_mut().len(), 4096);
+    }
+
+    #[test]
+    fn a_limit_below_the_initial_size_is_the_whole_buffer() {
+        let mut buffer = RecvBuffer::new(100);
+        assert_eq!(fill(&mut buffer, 1), 100);
+        assert!(buffer.spare().is_empty());
+        assert_eq!(buffer.data.capacity(), 100);
+    }
+
+    #[test]
+    fn it_shrinks_back_once_drained_and_keeps_an_unfinished_packet() {
+        let mut buffer = RecvBuffer::new(8192);
+        while fill(&mut buffer, 7) > 0 {}
+        assert_eq!(buffer.data.len(), 8192);
+        // Everything but the last 10 bytes is taken: those move to the front, the buffer keeps its size.
+        assert_eq!(buffer.take(8182, 0).len(), 8182);
+        assert_eq!(buffer.spare().len(), 8192 - 10);
+        assert_eq!(buffer.pending_mut(), [7; 10]);
+        // Drained: the next read finds the initial size again.
+        assert_eq!(buffer.take(9, 1).len(), 9);
+        assert_eq!(buffer.spare().len(), INITIAL_SIZE);
+        assert_eq!(buffer.data.capacity(), INITIAL_SIZE);
+    }
+
+    #[test]
+    fn extend_grows_to_exactly_the_limit_and_refuses_past_it() {
+        let mut buffer = RecvBuffer::new(4096);
+        buffer.extend(&[1; 600]).unwrap();
+        assert_eq!(buffer.pending_mut().len(), 600);
+        buffer.extend(&[2; 3496]).unwrap();
+        assert_eq!(buffer.pending_mut().len(), 4096);
+        assert!(buffer.data.capacity() <= 4096);
+        assert_eq!(buffer.extend(&[3]), Err(FrameError::TooLong { limit: 4096 }));
+        assert_eq!(buffer.pending_mut().len(), 4096, "nothing of a refused extend is kept");
+        let mut fresh = RecvBuffer::new(4096);
+        assert_eq!(fresh.extend(&[0; 4097]), Err(FrameError::TooLong { limit: 4096 }));
+        assert!(fresh.pending_mut().is_empty());
+    }
+}
