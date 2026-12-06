@@ -179,7 +179,10 @@ pub fn send_control(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
     send_condition(ctx, player, mate);
 }
 
-/// `cond 2` of `player`'s own mate: free to attack and move, its sheet's speed.
+/// `cond 2` of `player`'s own mate: whether it may attack and move, and its speed, from its sheet (its buffs' states
+/// and speed included).
+///
+/// Source: reference server, the mate's `cond` (its `CanAttack`, `CanMove` and speed).
 pub fn send_condition(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
     let Some((id, at)) = ctx
         .world()
@@ -188,16 +191,19 @@ pub fn send_condition(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
     else {
         return;
     };
-    let speed = crate::sheet::numbers(ctx, player, at).speed;
-    ctx.send(
-        player,
-        &Condition {
-            entity: EntityRef::npc(id),
-            cannot_attack: false,
-            cannot_move: false,
-            speed,
-        },
-    );
+    let shown = crate::sheet::numbers(ctx, player, at);
+    ctx.send(player, &condition(id, shown));
+}
+
+/// The `cond 2` of a mate known by `id` that shows `shown`.
+#[must_use]
+pub const fn condition(id: u32, shown: crate::sheet::Shown) -> Condition {
+    Condition {
+        entity: EntityRef::npc(id),
+        cannot_attack: shown.cannot_attack,
+        cannot_move: shown.cannot_move,
+        speed: shown.speed,
+    }
 }
 
 /// On [`Event::JoinedMap`]: the other players of the map get the joiner's mates (`in 2`), after its own `in` (the

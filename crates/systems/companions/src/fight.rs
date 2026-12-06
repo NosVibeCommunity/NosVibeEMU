@@ -57,8 +57,9 @@ pub const PARTNER_WENT_BACK: &str = "Partner went back to Miniland.";
 pub const NOT_ENOUGH_ITEMS: &str = "Not enough items - {0}x {1}.";
 
 /// `suctl <cast> <unknown> <mate> <target kind> <target id>`: one of the player's own mates attacks a monster of its
-/// map. Checked in the reference server's order, each failure ignored (no answer): the owner visible; the mate its
-/// own, on its map, alive, not resting; a pet with loyalty above 0; the target a living monster of the map, not of the
+/// map. Checked in the reference server's order, each failure ignored (no answer): the mate its own, on its map; its
+/// owner alive and visible, the mate alive, not resting, no state keeping it from attacking (then its `cond 2`,
+/// [`may_attack`]); a pet with loyalty above 0; the target a living monster of the map, not of the
 /// fixed race (no PvP: never a player or an NPC). The attack: a pet's first monster skill by its rate (its rate 0:
 /// always), when ready and its MP suffices, else the basic attack, which waits its own cooldown (at most 1 s); a
 /// partner always uses its basic attack. The target within the attack's range + 3 + its cell size. Then the skill's
@@ -75,12 +76,12 @@ pub fn attack(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
     let order: MateAttack = game_api::decode(line)?;
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
     let instance = p.instance().ok_or(PacketError::NotNow)?;
-    if p.flags.invisible || p.fight.is_dead() {
-        return Ok(());
-    }
     let Some(mate) = look::own_mate(ctx.world(), player, order.mate) else {
         return Ok(());
     };
+    if !may_attack(ctx, player, mate) {
+        return Ok(());
+    }
     let Some(target) = monster_target(ctx, instance, order.target) else {
         return Ok(());
     };
@@ -167,14 +168,51 @@ fn monster_target(ctx: &Ctx<'_>, instance: MapInstanceId, target: EntityRef) -> 
     if target.kind() != RefKind::Monster {
         return None;
     }
-    let id = game_api::ClientId::new(target.client_id()?);
-    let entity = ctx.world().entity_by_client_id(instance, EntityKind::Monster, id)?;
+    living_enemy(ctx, instance, target.client_id()?).map(Entity::Monster)
+}
+
+/// The living monster of `instance` known by client ID `id` that a mate may attack: not of the fixed race (no PvP:
+/// never a player or an NPC).
+///
+/// Source: reference server, `suctl`, `u_pet` and `u_ps` (a target that is gone, dead or of the fixed race refused).
+pub(crate) fn living_enemy(ctx: &Ctx<'_>, instance: MapInstanceId, id: u32) -> Option<game_api::MonsterKey> {
+    let entity = ctx
+        .world()
+        .entity_by_client_id(instance, EntityKind::Monster, game_api::ClientId::new(id))?;
     let Entity::Monster(key) = entity else {
         return None;
     };
     let m = ctx.monster(key).filter(|m| m.hp > 0)?;
     let def = ctx.view::<Reads>().monster(m.vnum)?;
-    (def.race.race != FIXED_RACE).then_some(entity)
+    (def.race.race != FIXED_RACE).then_some(key)
+}
+
+/// The checks every attack order of the client passes first, in the reference server's order, after the mate was
+/// found its owner's: its owner alive and visible; the mate alive and not resting; no state keeping it from
+/// attacking (then the owner gets its `cond 2`, the client's view of what it may do). Whether it may attack.
+///
+/// Source: reference server, `suctl`, `u_pet` and `u_ps` (the owner may fight and is not invisible; the mate alive,
+/// not casting, not sitting, `CanAttack`).
+pub(crate) fn may_attack(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) -> bool {
+    let owner_ok = ctx
+        .player(player)
+        .is_some_and(|p| !p.flags.invisible && !p.fight.is_dead());
+    let Some((alive, sitting, at, id)) = ctx
+        .world()
+        .mate_record(mate)
+        .map(|(m, record)| (record.is_alive(), m.sitting, record.at(), m.client_id().get()))
+    else {
+        return false;
+    };
+    if !owner_ok || !alive || sitting {
+        return false;
+    }
+    let shown = crate::sheet::numbers(ctx, player, at);
+    if shown.cannot_attack {
+        ctx.send(player, &team::condition(id, shown));
+        return false;
+    }
+    true
 }
 
 /// What a mate attacks with now, after the checks on the mate itself (alive, not resting, a pet's loyalty); `None`
@@ -224,7 +262,7 @@ fn monster_skill<'v>(view: content::View<'v, Reads>, def: &MonsterDef) -> Option
 }
 
 /// Whether `target` stands within the mate's reach: `range` + [`REACH_SLACK`] + the target's cell size.
-fn in_reach(ctx: &Ctx<'_>, mate: MateKey, target: Entity, range: u8) -> bool {
+pub(crate) fn in_reach(ctx: &Ctx<'_>, mate: MateKey, target: Entity, range: u8) -> bool {
     let Entity::Monster(key) = target else {
         return false;
     };

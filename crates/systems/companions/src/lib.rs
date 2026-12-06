@@ -89,6 +89,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::Died, fight::on_died);
     r.on(EventKind::CompanionProgressed, fight::on_progressed);
     r.on(EventKind::PartnerGearChanged, sheet::on_gear_changed);
+    r.on(EventKind::BuffsChanged, sheet::on_buffs_changed);
     r.on(EventKind::ItemChanged, sheet::on_card_changed);
 
     r.tick(team::tick);

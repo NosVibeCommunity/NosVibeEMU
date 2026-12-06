@@ -26,6 +26,10 @@ pub struct Shown {
     pub attack_kind: u8,
     /// Its speed.
     pub speed: u8,
+    /// It may not move (a hold: its sheet's `cannot_move` state).
+    pub cannot_move: bool,
+    /// It may not attack (its sheet's `cannot_attack` state).
+    pub cannot_attack: bool,
     /// The window's fighting numbers.
     pub numbers: MateNumbers,
 }
@@ -38,11 +42,14 @@ impl Shown {
         let defence = sheet.defence();
         let vitals = sheet.vitals();
         let [fire, water, light, dark] = defence.resistances;
+        let states = sheet.states();
         Self {
             hp_max: u32::try_from(vitals.hp_max).unwrap_or(0),
             mp_max: u32::try_from(vitals.mp_max).unwrap_or(0),
             attack_kind: main.code,
             speed: vitals.speed,
+            cannot_move: states.contains(effects::StateFlag::CannotMove),
+            cannot_attack: states.contains(effects::StateFlag::CannotAttack),
             numbers: MateNumbers {
                 attack_upgrade: main.upgrade,
                 damage_min: main.min,
@@ -171,6 +178,52 @@ pub fn on_gear_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
     if let Some(mate) = mate {
         crate::look::send_gauges(ctx, player, mate);
         crate::team::send_condition(ctx, player, mate);
+    }
+}
+
+/// [`game_api::Event::BuffsChanged`] of a mate (a card landed, ended, its side effects started): its sheet rebuilt
+/// with its buffs, its HP and MP cut to the new maxima, `pst` (its buffs and gauges); when what the sheet shows changed
+/// (a number, its speed, a state), its window and `cond` too.
+///
+/// Source: reference server, a mate's buff add and remove (its statistics refreshed, HP and MP within the maxima, the
+/// mate's life packet with its buffs, its window and condition).
+pub fn on_buffs_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
+    let game_api::Event::BuffsChanged {
+        entity: game_api::Entity::Mate(mate),
+    } = *event
+    else {
+        return;
+    };
+    let Some((owner, at)) = crate::look::owner_of(ctx.world(), mate) else {
+        return;
+    };
+    let before = numbers(ctx, owner, at);
+    if !rebuild(ctx, mate) {
+        return;
+    }
+    let after = numbers(ctx, owner, at);
+    clamp_vitals(ctx, owner, at, after);
+    crate::look::send_gauges(ctx, owner, mate);
+    if after != before {
+        crate::look::send_window(ctx, owner, at);
+        crate::team::send_condition(ctx, owner, mate);
+    }
+}
+
+/// Cuts `player`'s companion `at`'s HP and MP to `shown`'s maxima (a fallen one stays at 0, a living one keeps 1 HP);
+/// marks the record for the next save only when it cuts.
+pub fn clamp_vitals(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, shown: Shown) {
+    let over = ctx
+        .player(player)
+        .and_then(Player::companions)
+        .and_then(|c| c.get(at))
+        .is_some_and(|record| record.hp > shown.hp_max.max(1) || record.mp > shown.mp_max);
+    if !over {
+        return;
+    }
+    if let Some(record) = ctx.player_mut(player).and_then(|p| p.companions_mut().get_mut(at)) {
+        record.hp = record.hp.min(shown.hp_max.max(1));
+        record.mp = record.mp.min(shown.mp_max);
     }
 }
 

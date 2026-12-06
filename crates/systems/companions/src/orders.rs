@@ -7,7 +7,7 @@ use game_api::{Audience, Ctx, PacketError, Player, PlayerKey};
 use packets::chat::{ChatColor, ChatText, Speech};
 use packets::companions::{MateSay, MoveMates};
 use packets::entity::EntityRef;
-use packets::movement::{Condition, Moved};
+use packets::movement::Moved;
 
 /// The chat colour of a mate's line.
 ///
@@ -19,10 +19,11 @@ pub const MATE_COLOR: ChatColor = ChatColor::new(2);
 /// Source: reference server, the `say_p` handler (cut at 60).
 pub const SAY_MAX: usize = 60;
 
-/// `ptctl <map> <n> {<id> <x> <y>}`: each of the player's own mates named goes to its cell, if it is alive, the cell
-/// walkable, and at most `order_distance` cells (octile) from where it stands; the owner gets the mate's `cond` for
-/// each order it names, the others of the map its `mv 2` (the client moved it already). An ID that is not one of
-/// the player's mates on its map is skipped.
+/// `ptctl <map> <n> {<id> <x> <y>}`: each of the player's own mates named goes to its cell, if it is alive, may move
+/// (no `cannot_move` state on its sheet), the cell walkable, and at most `order_distance` cells (octile) from where it
+/// stands; the owner gets the mate's `cond` (its sheet's speed and states) for each order it names, the others of the
+/// map its `mv 2` at its sheet's speed (the client moved it already). An ID that is not one of the player's mates on
+/// its map is skipped.
 ///
 /// Source: reference server, the `ptctl` handler (the checks in its order: alive, may move, the cell not blocked,
 /// distance at most 20; `cond` to the owner first; the walk to the map but the sender).
@@ -43,27 +44,22 @@ pub fn move_mates(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<()
         let Some(mate) = crate::look::own_mate(ctx.world(), player, order.id) else {
             continue;
         };
-        let Some((alive, from, speed)) = ctx.world().mate_record(mate).map(|(m, record)| {
-            let speed = view.monster(record.vnum).map_or(0, |def| def.speed);
-            (record.is_alive(), m.cell(), speed)
-        }) else {
+        let Some((alive, from, at)) = ctx
+            .world()
+            .mate_record(mate)
+            .map(|(m, record)| (record.is_alive(), m.cell(), record.at()))
+        else {
             continue;
         };
         if !alive {
             continue;
         }
         let id = order.id;
-        ctx.send(
-            player,
-            &Condition {
-                entity: EntityRef::npc(id),
-                cannot_attack: false,
-                cannot_move: false,
-                speed,
-            },
-        );
+        let shown = crate::sheet::numbers(ctx, player, at);
+        let speed = shown.speed;
+        ctx.send(player, &crate::team::condition(id, shown));
         let to = content::CellPos { x: order.x, y: order.y };
-        if !grid.is_walkable(to) || rules::position::octile_distance(from, to) > order_distance {
+        if shown.cannot_move || !grid.is_walkable(to) || rules::position::octile_distance(from, to) > order_distance {
             continue;
         }
         if ctx.move_mate(mate, to).is_err() {
