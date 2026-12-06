@@ -771,27 +771,8 @@ pub struct MateSay<'a> {
     pub message: ChatText<'a>,
 }
 
-/// `n_run <kind> <action> <entity kind> <id>`, client to server: an NPC dialog's action; kind `4` acts on one of the
-/// player's mates (its ID is the mate's, which `sc_p`/`sc_n` gave).
-///
-/// Source: reference server, the `n_run` packet (run type, argument, visual type, NPC ID) and its mate handler.
-#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
-#[packet(header = "n_run")]
-pub struct DialogRun {
-    /// The run kind: [`DialogRun::MATE`] for a mate's actions.
-    pub run: u16,
-    /// The action.
-    pub action: i32,
-    /// The entity kind (`3` for a mate's actions, as the reference server's prompts write it).
-    pub entity_kind: Option<u8>,
-    /// The entity's ID.
-    pub id: Option<i64>,
-}
-
-impl DialogRun {
-    /// The run kind of a mate's actions.
-    pub const MATE: u16 = 4;
-}
+/// `n_run`: moved to [`crate::npcs`] with the npcs system (task 7.3), which owns the header; kind 4 is the mates'.
+pub use crate::npcs::DialogRun;
 
 /// The mate actions of `n_run 4` (the reference server's mate run types).
 ///

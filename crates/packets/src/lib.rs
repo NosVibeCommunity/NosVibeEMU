@@ -18,6 +18,7 @@ pub mod items;
 pub mod login;
 pub mod monsters;
 pub mod movement;
+pub mod npcs;
 pub mod rewards;
 pub mod specialists;
 pub mod ui;
