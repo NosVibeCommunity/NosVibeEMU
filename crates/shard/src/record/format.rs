@@ -2,7 +2,7 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 9
+//! nosvibe-recording 10
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
@@ -10,7 +10,7 @@
 //! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! respawn due=31200 spawn=monster:3
-//! player key=1#2 session=1 account=1 role=player … vitals=221,221 skills=200,201 quick=- buffs=- progress_changed=0 tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! player key=1#2 session=1 account=1 role=player … vitals=221,221 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
