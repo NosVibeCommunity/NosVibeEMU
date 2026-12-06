@@ -252,3 +252,34 @@ fn the_sheets_specialist_points_raise_the_levels() {
     assert_eq!(card.added, [2, 2, 2, 2]);
     assert_eq!(card.levels, [7, 2, 2, 2]);
 }
+
+/// A shell option on both weapons counts once, the higher value (+15 main, +14 secondary give 15), per option; BCards
+/// add to it, and both lines stay on the sheet.
+///
+/// Source: reference server, the specialist statistics (each `SL` shell option's highest value on the two weapons).
+#[test]
+fn the_weapon_shells_give_their_higher_specialist_points() {
+    let shells = "[[option]]\nid = 26\ntext = 1\nranges = { c = [1, 20] }\n\n\
+                  [[option]]\nid = 30\ntext = 1\nranges = { c = [1, 5] }\n";
+    let content = with(&[
+        ("items/02.toml", &items(&[(2000, "ring", r#"{ bcard = "49.4", first = 2 }"#)])),
+        ("upgrades/shells.toml", shells),
+    ]);
+    // Option 26: `sp_attack`; 30: `sp_all`.
+    let gear = TestGear::wearing([
+        Worn::new(EquipSlot::Specialist, CARD),
+        Worn::new(EquipSlot::MainWeapon, 1).shell(26, 15).shell(30, 1),
+        Worn::new(EquipSlot::SecondaryWeapon, 8).shell(26, 14).shell(30, 3),
+        Worn::new(EquipSlot::Ring, 2000),
+    ])
+    .transformed(30, [0; 4]);
+    let sheet = sheet_on(&content, Class::Swordsman, 20, &gear);
+    let card = sheet.specialist().unwrap();
+    // attack: 15 (the higher shell) + 3 (`sp_all`'s higher) + 2 (the ring's BCard, every kind).
+    assert_eq!(card.added, [20, 5, 5, 5]);
+    assert_eq!(
+        sheet.sources_of(Target::Stat(StatId::SpPointsAttack)).count(),
+        2,
+        "both shell lines are kept"
+    );
+}

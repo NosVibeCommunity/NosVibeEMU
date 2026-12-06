@@ -51,7 +51,7 @@ The reference also stops when no skill is cooling down; we follow the plan's 15 
 | Rule | Source |
 |---|---|
 | **Free points** of a card: `max(0, level − from_level) × per_level + by_upgrade[upgrade]` (`specialists.toml` `[free_points]`: from level 20, 3 a level; +1 5 … +15 173), less what it spent (never below 0). The sheet shows the first two as `specialist.free_points` contributions (parts `level`, `upgrade`) | ref: `SpPointsBasic`; plan D110 |
-| **Effective level** of a kind: the points spent turned into a level by the kind's cost table (`[costs]`: a row's `base + (points − from) / step`, past the last row its last level), plus the sheet's `sp_points.<kind>` and `sp_points.all` totals (weapon shells, BCards, buffs), within 0 and the upgrade's cap (`level_cap`: 100 up to +15) | ref: `SlPoint`, the specialist statistics (shells and BCards added, capped by the upgrade) |
+| **Effective level** of a kind: the points spent turned into a level by the kind's cost table (`[costs]`: a row's `base + (points − from) / step`, past the last row its last level), plus the sheet's `sp_points.<kind>` and `sp_points.all` values (BCards and buffs added; the weapon shells give, per option, the higher of the two weapons' values, not their sum: +15 main and +14 secondary give 15), within 0 and the upgrade's cap (`level_cap`: 100 up to +15) | ref: `SlPoint`, the specialist statistics (each shell option's highest value on the two weapons, BCards added, capped by the upgrade) |
 | `slinfo` shows each kind's level by its cost table alone, without the sheet's points (the reference's `SlPoint`); the weapon shell's points are its `shell_points`, 0 here (question 4) | ref: `slinfo` generation |
 
 ## 6. What a level gives (D110; `../stats/sheet.md` §3.6)

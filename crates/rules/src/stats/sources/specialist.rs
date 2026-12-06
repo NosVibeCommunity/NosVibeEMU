@@ -4,7 +4,7 @@
 //! `specialists.toml`). Untransformed, a worn card adds nothing (D76).
 //!
 //! It runs after every other source: a kind's effective level reads the sheet's `sp_points.<kind>` and
-//! `sp_points.all` totals (shell options, BCards, buffs).
+//! `sp_points.all` totals (BCards and buffs added, the weapon shells' higher value per option).
 //!
 //! Source: reference server, the specialist statistics (the effective level of each kind: the points spent turned into
 //! a level by its cost table, plus the weapon shell's and the BCards' specialist points, capped by the upgrade; the
@@ -89,8 +89,8 @@ pub(super) fn add(sheet: &mut StatSheet, card: Transformed, content: &dyn StatsC
     sheet.number(source(SpecialistPart::Level), free, clamp(i64::from(by_level)));
     sheet.number(source(SpecialistPart::Upgrade), free, clamp(i64::from(by_upgrade)));
 
-    let all = sheet.total(StatId::SpPointsAll);
-    let added = KIND_STATS.map(|stat| sheet.total(stat).saturating_add(all));
+    let all = counted(sheet, StatId::SpPointsAll);
+    let added = KIND_STATS.map(|stat| counted(sheet, stat).saturating_add(all));
     let levels = effective_levels(rules, card.upgrade, card.points, added);
     sheet.specialist = Some(SpecialistProfile {
         instance: card.instance,
@@ -128,6 +128,21 @@ pub(super) fn add(sheet: &mut StatSheet, card: Transformed, content: &dyn StatsC
             );
         }
     }
+}
+
+/// The `sp_points` stat's value as the card reads it: the weapon shells give the higher of the two weapons' values,
+/// not their sum; every other source (BCards, buffs) adds. Each line stays a contribution of its own on the sheet.
+///
+/// Source: reference server, the specialist statistics (each shell option's highest value on the two weapons).
+fn counted(sheet: &StatSheet, stat: StatId) -> i32 {
+    let target = Target::Stat(stat);
+    let main = sheet.weapon_share(target, 0);
+    let secondary = sheet.weapon_share(target, 1);
+    sheet
+        .raw_total(stat)
+        .saturating_sub(main)
+        .saturating_sub(secondary)
+        .saturating_add(main.max(secondary))
 }
 
 /// One fixed bonus of a kind's level, each value a contribution of its own. The critical dodge is left out: the
